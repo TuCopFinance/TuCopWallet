@@ -4,6 +4,7 @@ import {
   createWithdrawal,
   getParty,
   partyCanTransact,
+  listDestinations,
 } from 'src/bridgeramp/api'
 import {
   openWalletPartySession,
@@ -86,16 +87,34 @@ describe('platformFetch', () => {
     })
   })
 
-  it('refuses a proxy-prefixed path', async () => {
+  it('refuses paths that are not upstream platform paths', async () => {
     await expect(
-      platformFetch({ method: 'GET', path: 'api/tucopramp/parties/me', fetchImpl: jest.fn() })
-    ).rejects.toThrow('unversioned upstream path')
+      platformFetch({ method: 'GET', path: '/api/tucopramp/parties/me', fetchImpl: jest.fn() })
+    ).rejects.toThrow('upstream platform path')
+  })
+})
+
+describe('listDestinations pagination', () => {
+  it('walks pages with starting_after until has_more is false and returns a flat array', async () => {
+    const page = (ids: string[], hasMore: boolean) =>
+      response(200, { data: ids.map((id) => ({ id })), has_more: hasMore })
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(page(['dst_1', 'dst_2'], true))
+      .mockResolvedValueOnce(page(['dst_3'], false))
+    const result = await listDestinations('tps_1', { baseUrl: BASE, fetchImpl })
+    expect(result.map((d) => d.id)).toEqual(['dst_1', 'dst_2', 'dst_3'])
+    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/destinations`)
+    expect(fetchImpl.mock.calls[1][0]).toBe(`${BASE}/destinations?starting_after=dst_2`)
   })
 
-  it('refuses a path that still carries the retired version prefix', async () => {
-    await expect(
-      platformFetch({ method: 'GET', path: '/v1/parties/me', fetchImpl: jest.fn() })
-    ).rejects.toThrow('unversioned upstream path')
+  it('returns a single page as-is when has_more is false', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(response(200, { data: [{ id: 'dst_1' }], has_more: false }))
+    const result = await listDestinations('tps_1', { baseUrl: BASE, fetchImpl })
+    expect(result).toHaveLength(1)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -200,15 +219,29 @@ describe('api wrappers', () => {
     expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).toEqual({ destination_id: 'dst_1' })
   })
 
-  it('sends a fresh request id on every call and never the retired version header', async () => {
+  it('sends no version header: the server reads none and paths are unversioned', async () => {
     const fetchImpl = jest.fn().mockImplementation(async () => response(200, {}))
     await createWithdrawal('tps_1', { destination_id: 'dst_1' }, 'idem-5', {
       baseUrl: BASE,
       fetchImpl,
     })
-    const headers = fetchImpl.mock.calls[0][1].headers
-    expect(headers['X-Request-Id']).toEqual(expect.any(String))
-    expect(headers['TuCOPRamp-Version']).toBeUndefined()
+    expect(fetchImpl.mock.calls[0][1].headers['TuCOPRamp-Version']).toBeUndefined()
+  })
+
+  it('sends a fresh request id on every call', async () => {
+    const fetchImpl = jest.fn().mockImplementation(async () => response(200, {}))
+    await createWithdrawal('tps_1', { destination_id: 'dst_1' }, 'idem-5', {
+      baseUrl: BASE,
+      fetchImpl,
+    })
+    await createWithdrawal('tps_1', { destination_id: 'dst_1' }, 'idem-6', {
+      baseUrl: BASE,
+      fetchImpl,
+    })
+    const first = fetchImpl.mock.calls[0][1].headers['X-Request-Id']
+    const second = fetchImpl.mock.calls[1][1].headers['X-Request-Id']
+    expect(first).toEqual(expect.any(String))
+    expect(second).not.toBe(first)
   })
 
   it('signs out with DELETE /sessions/current and the session header', async () => {
@@ -216,7 +249,7 @@ describe('api wrappers', () => {
     await revokePartySession('tps_1', { baseUrl: BASE, fetchImpl })
     expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/sessions/current`, {
       method: 'DELETE',
-      headers: { 'X-Request-Id': expect.any(String), 'X-TuCOPRamp-Party-Session': 'tps_1' },
+      headers: { 'X-TuCOPRamp-Party-Session': 'tps_1', 'X-Request-Id': expect.any(String) },
       body: undefined,
     })
   })

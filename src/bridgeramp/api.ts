@@ -3,8 +3,7 @@ import { PlatformFetchArgs, platformFetch } from 'src/bridgeramp/platformClient'
 
 // Typed wrappers over TuCOPRamp's platform API for TuCOP Ramp powered by
 // Bridge. Shapes follow TuCOPRamp main developer-docs (parties.mdx,
-// destinations.mdx, withdrawals.mdx, deposits.mdx). TuCOPRamp runs one
-// unversioned API: paths carry no version.
+// destinations.mdx, withdrawals.mdx, deposits.mdx; API version 2026-10-08).
 
 type CallOpts = Pick<PlatformFetchArgs, 'baseUrl' | 'fetchImpl'>
 
@@ -116,13 +115,40 @@ export interface Destination {
   updated_at: string
 }
 
-export function listDestinations(partySession: string, opts?: CallOpts): Promise<Destination[]> {
-  return platformFetch<Destination[]>({
-    ...opts,
-    method: 'GET',
-    path: '/destinations',
-    partySession,
-  })
+// The list comes paged as { data, has_more } (newest first, limit 1..100,
+// default 100; next page via starting_after = last id of the previous one).
+// Typing it as a bare array shipped a crash-in-waiting: the slice stored the
+// envelope and the withdraw screen called .filter on it (caught by the Ramp
+// team's 2026-11-15 cross review). The pages are walked here so callers keep
+// receiving a plain Destination[]; a person holds a handful of Bre-B keys,
+// so the page cap is a defensive bound, not an expected path.
+interface DestinationsPage {
+  data: Destination[]
+  has_more: boolean
+}
+
+const DESTINATIONS_MAX_PAGES = 5
+
+export async function listDestinations(
+  partySession: string,
+  opts?: CallOpts
+): Promise<Destination[]> {
+  const all: Destination[] = []
+  let startingAfter: string | undefined
+  for (let pageCount = 0; pageCount < DESTINATIONS_MAX_PAGES; pageCount++) {
+    const page = await platformFetch<DestinationsPage>({
+      ...opts,
+      method: 'GET',
+      path: startingAfter
+        ? `/destinations?starting_after=${encodeURIComponent(startingAfter)}`
+        : '/destinations',
+      partySession,
+    })
+    all.push(...(page.data ?? []))
+    if (!page.has_more || page.data.length === 0) break
+    startingAfter = page.data[page.data.length - 1].id
+  }
+  return all
 }
 
 export function getDestination(
@@ -236,12 +262,12 @@ export interface Withdrawal {
   }
   // TuCOP's fee on this address, e.g. 150 = 1.5 percent of what arrives.
   fee_bps: number | null
-  // How long the payout usually takes once the USDC land. TuCOPRamp asks
-  // integrators to quote this instead of hard-coding a window, since it can
-  // move. Optional here so an older response still parses.
-  settlement_time?: { min_minutes: number; max_minutes: number }
   return_address: Address | null
-  // Only on GET /v1/withdrawals/{id}; most recent first.
+  // Expected payout window in minutes after the USDC arrive. The docs ask
+  // consumers to read it instead of hardcoding 15-30; the poll budget in
+  // saga.ts derives from it when present.
+  settlement_time?: { min_minutes: number; max_minutes: number }
+  // Only on GET /withdrawals/{id}; most recent first.
   payouts?: WithdrawalPayout[]
   created_at: string
 }
@@ -327,7 +353,7 @@ export interface DepositAccount {
   // Where Bridge sends the USDC.
   destination: { address: Address; chain: string; asset: 'USDC'; token_contract: Address }
   fee_bps: number
-  // Only on GET /v1/deposits/{id}; most recent first.
+  // Only on GET /deposits/{id}; most recent first.
   events?: DepositEvent[]
   created_at: string
 }

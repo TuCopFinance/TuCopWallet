@@ -12,23 +12,30 @@ const TAG = 'bridgeramp/platformClient'
 const REQUEST_TIMEOUT_MS = 30_000
 
 // Bridge Ramp talks to TuCOPRamp's platform API (/sessions, /parties,
-// /destinations, /quotes, ...), not to the /p2p/* routes TuCOP Ramp uses. The platform API authenticates the APP with a consumer key
+// /destinations, /quotes, ...), not to the /p2p/* routes TuCOP Ramp
+// uses. The platform API authenticates the APP with a consumer key
 // (X-TuCOPRamp-Key) and the USER with a party session
 // (X-TuCOPRamp-Party-Session). The consumer key never ships in the app: the
 // wallet hits the same backend proxy as TuCOP Ramp and the proxy adds the key
 // before forwarding. The party session is the user's and travels end to end.
 const PARTY_SESSION_HEADER = 'X-TuCOPRamp-Party-Session'
-// TuCOPRamp asks every caller to send a fresh id per request and to quote it
-// when reporting a problem, so support can find the call on their side.
+// TuCOPRamp asks for a fresh id per request so support can find the call on
+// their side when a user reports a problem.
 const REQUEST_ID_HEADER = 'X-Request-Id'
 
-// We used to pin `TuCOPRamp-Version: 2026-10-08` here so a newer default
-// upstream could not change shapes under an app already in stores. That
-// protection is gone: TuCOPRamp now runs a single unversioned API and marks
-// the header deprecated, with "do not send it" and a 400 invalid_api_version
-// for any value outside the enum. Pinning buys nothing and turns the day they
-// retire the value into an outage for every shipped build, so we stopped
-// sending it.
+// The platform paths the wallet is allowed to hit. TuCOPRamp dropped the /v1
+// prefix for good (no path version, no version header; conventions.mdx says
+// so explicitly and the server reads none), so instead of asserting a prefix
+// we assert against this explicit list: a typo'd path fails here instead of
+// reaching the proxy as a signed-for-nothing request.
+const PLATFORM_PATH_PREFIXES = [
+  '/sessions/',
+  '/parties',
+  '/destinations',
+  '/quotes',
+  '/withdrawals',
+  '/deposits',
+] as const
 
 export interface PlatformFetchArgs {
   method: HttpMethod
@@ -44,10 +51,8 @@ export interface PlatformFetchArgs {
 }
 
 export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
-  // TuCOPRamp dropped the version prefix: the paths carry none. Catch a
-  // leftover `/v1/` here rather than letting it 404 at the proxy.
-  if (!args.path.startsWith('/') || args.path.startsWith('/v1/')) {
-    throw new Error(`platformFetch: path must be an unversioned upstream path, got "${args.path}"`)
+  if (!PLATFORM_PATH_PREFIXES.some((p) => args.path === p || args.path.startsWith(p))) {
+    throw new Error(`platformFetch: path must be an upstream platform path, got "${args.path}"`)
   }
   const baseUrl = args.baseUrl ?? TUCOPRAMP_API_BASE_URL
   const doFetch: FetchImpl =
@@ -85,8 +90,7 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
     `${args.method} ${args.path} failed`,
     `status=${response.status}`,
     `code=${envelope.code}`,
-    // TuCOPRamp echoes its own id when it reaches them; ours is the fallback
-    // so a failure always leaves something support can be given.
+    // Ours is the fallback so a failure always leaves an id support can use.
     `request_id=${envelope.request_id ?? requestId}`
   )
   throw new TucopRampError({

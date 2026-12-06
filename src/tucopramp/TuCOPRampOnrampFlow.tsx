@@ -105,7 +105,15 @@ const MAX_PROOF_BYTES = 10 * 1024 * 1024
 // Statuses with an open order the poller follows (also during the upload
 // step, so an order that expires or is cancelled by an operator is noticed
 // before a late upload).
-const POLLED_STATUSES = ['awaiting-proof-upload', 'uploading-proof', 'awaiting-review', 'verifying']
+// refund-owed is open (it transitions to refunded), so the poller must keep
+// following it; see isOnrampTerminal in saga.ts.
+const POLLED_STATUSES = [
+  'awaiting-proof-upload',
+  'uploading-proof',
+  'awaiting-review',
+  'verifying',
+  'refund-owed',
+]
 
 function proofFileName(uri: string, type: string): string {
   const fromUri = uri.split('?')[0].split('/').pop()
@@ -655,6 +663,8 @@ function TuCOPRampOnrampFlow(_props: Props) {
 
         {(status === 'completed' ||
           status === 'rejected' ||
+          status === 'refund-owed' ||
+          status === 'refunded' ||
           status === 'cancelled' ||
           status === 'expired') && (
           <View style={styles.centered}>
@@ -663,17 +673,25 @@ function TuCOPRampOnrampFlow(_props: Props) {
                 ? t('tucopramp.completed')
                 : status === 'rejected'
                   ? t('tucopramp.rejected')
-                  : status === 'expired'
-                    ? t('tucopramp.expired')
-                    : t('tucopramp.cancelled')}
+                  : status === 'refund-owed'
+                    ? t('tucopramp.onrampRefundOwed')
+                    : status === 'refunded'
+                      ? t('tucopramp.onrampRefunded')
+                      : status === 'expired'
+                        ? t('tucopramp.expired')
+                        : t('tucopramp.cancelled')}
             </Text>
             {status !== 'completed' && (
               <Text style={styles.terminalBody}>
                 {status === 'rejected'
                   ? t('tucopramp.rejectedBody')
-                  : status === 'expired'
-                    ? t('tucopramp.expiredBody')
-                    : t('tucopramp.cancelledBody')}
+                  : status === 'refund-owed'
+                    ? t('tucopramp.onrampRefundOwedBody')
+                    : status === 'refunded'
+                      ? t('tucopramp.onrampRefundedBody')
+                      : status === 'expired'
+                        ? t('tucopramp.expiredBody')
+                        : t('tucopramp.cancelledBody')}
               </Text>
             )}
             {status === 'rejected' && !!orderId && (

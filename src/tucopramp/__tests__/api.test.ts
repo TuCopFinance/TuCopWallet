@@ -465,6 +465,43 @@ describe('tucopramp/api', () => {
   })
 
   describe('createOnrampOrder', () => {
+    it('injects the signing wallet as wallet_address and keeps the wallet signature', async () => {
+      mockFetch.mockResponseOnce(
+        JSON.stringify({
+          order_id: 'o-1',
+          status: 'AWAITING_PROOF',
+          receiving_account: { kind: 'bre_b_key', bre_b_key: '@tucop', display_name: 'TuCop' },
+          gross_amount_cop: 100_000,
+          expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+          proof_upload_required: true,
+          instructions: 'transfer',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+      await createOnrampOrder(
+        makeAuth(),
+        {
+          gross_amount_cop: 100_000,
+          cedula: '1234567890',
+          full_name: 'Ana Perez',
+          email: 'ana@example.com',
+          consent_accepted: true,
+        },
+        'idem-wallet'
+      )
+      const init = mockFetch.mock.calls[0][1] as RequestInit
+      const body = JSON.parse(init.body as string)
+      // The destination is always the signing wallet, lowercased. Ramp does
+      // NOT compare it with the signer (gifting is allowed upstream), so
+      // this injection is the wallet's own-wallet-only guarantee.
+      expect(body.wallet_address).toBe(TEST_WALLET.toLowerCase())
+      // ADR-011 was reverted: the on-ramp POSTs are wallet-signed again.
+      const headers = init.headers as Record<string, string>
+      expect(headers['X-Wallet-Address']).toBe(TEST_WALLET.toLowerCase())
+      expect(headers['X-Wallet-Timestamp']).toBeTruthy()
+      expect(headers['X-Wallet-Signature']).toBeTruthy()
+    })
+
     it('rejects when consent is missing', async () => {
       mockFetch.mockResponseOnce(
         JSON.stringify({ code: 'consent_required', status: 400, detail: 'consent missing' }),

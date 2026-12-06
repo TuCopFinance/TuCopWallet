@@ -4692,6 +4692,8 @@
                 "poll-timeout",
                 "quote-ready",
                 "quoting",
+                "refund-owed",
+                "refunded",
                 "rejected",
                 "uploading-proof",
                 "verifying"

@@ -113,7 +113,7 @@ export function getMe(auth: TucopRampAuth, opts?: CallOpts): Promise<MeResponse>
   })
 }
 
-// Server PATCH /v1/p2p/users/cedula. Body { new_cedula, reason } (both required
+// Server PATCH /p2p/users/cedula. Body { new_cedula, reason } (both required
 // per openapi P2PPatchCedulaRequest). Server rejects with 409
 // cedula_locked_by_active_order when there is any non-terminal order — the UI
 // should surface that state before firing this call to avoid the round-trip.
@@ -202,14 +202,20 @@ export function getOnrampQuote(
 
 export function createOnrampOrder(
   auth: TucopRampAuth,
-  body: OnrampOrderRequest,
+  // wallet_address is injected below from `auth`, never taken from the
+  // caller: Ramp allows on-ramping to a wallet the signer does not hold (a
+  // gift) and does NOT compare the body's destination with the signing
+  // wallet, so restricting the destination to "the user's own wallet" is the
+  // wallet's job. Omitting the field from the parameter type makes it
+  // impossible for a screen to pass a different destination.
+  body: Omit<OnrampOrderRequest, 'wallet_address'>,
   idempotencyKey: string,
   opts?: CallOpts
 ): Promise<OnrampOrderResponse> {
   return tucopRampFetch<OnrampOrderResponse>({
     method: 'POST',
     upstreamPath: '/p2p/onramp/orders',
-    body,
+    body: { ...body, wallet_address: auth.walletAddress.toLowerCase() },
     idempotencyKey,
     walletAddress: auth.walletAddress,
     keychainAccounts: auth.keychainAccounts,
