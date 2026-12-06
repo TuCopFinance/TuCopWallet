@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid'
 import { Address, Hex } from 'viem'
 import { getSiweSigningFunction } from 'src/fiatconnect/clients'
 import { FetchImpl, HttpMethod, parseErrorEnvelope } from 'src/tucopramp/client'
@@ -18,6 +19,10 @@ const REQUEST_TIMEOUT_MS = 30_000
 // wallet hits the same backend proxy as TuCOP Ramp and the proxy adds the key
 // before forwarding. The party session is the user's and travels end to end.
 const PARTY_SESSION_HEADER = 'X-TuCOPRamp-Party-Session'
+// TuCOPRamp asks for a fresh id per request so support can find the call on
+// their side when a user reports a problem.
+const REQUEST_ID_HEADER = 'X-Request-Id'
+
 // The platform paths the wallet is allowed to hit. TuCOPRamp dropped the /v1
 // prefix for good (no path version, no version header; conventions.mdx says
 // so explicitly and the server reads none), so instead of asserting a prefix
@@ -42,6 +47,7 @@ export interface PlatformFetchArgs {
   // Overrides for tests.
   baseUrl?: string
   fetchImpl?: FetchImpl
+  requestId?: string
 }
 
 export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
@@ -53,7 +59,8 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
     args.fetchImpl ?? ((url, init) => fetchWithTimeout(url, init ?? null, REQUEST_TIMEOUT_MS))
 
   const bodyStr = args.body === undefined ? undefined : JSON.stringify(args.body)
-  const headers: Record<string, string> = {}
+  const requestId = args.requestId ?? uuidv4()
+  const headers: Record<string, string> = { [REQUEST_ID_HEADER]: requestId }
   if (bodyStr !== undefined) {
     headers['Content-Type'] = 'application/json'
   }
@@ -83,7 +90,8 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
     `${args.method} ${args.path} failed`,
     `status=${response.status}`,
     `code=${envelope.code}`,
-    envelope.request_id ? `request_id=${envelope.request_id}` : ''
+    // Ours is the fallback so a failure always leaves an id support can use.
+    `request_id=${envelope.request_id ?? requestId}`
   )
   throw new TucopRampError({
     httpStatus: response.status,

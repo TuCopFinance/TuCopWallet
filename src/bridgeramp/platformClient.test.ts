@@ -39,6 +39,7 @@ describe('platformFetch', () => {
       idempotencyKey: 'idem-1',
       baseUrl: BASE,
       fetchImpl,
+      requestId: 'req-1',
     })
     expect(result).toEqual({ ok: true })
     expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/destinations`, {
@@ -47,6 +48,7 @@ describe('platformFetch', () => {
         'Content-Type': 'application/json',
         'X-TuCOPRamp-Party-Session': 'tps_abc',
         'Idempotency-Key': 'idem-1',
+        'X-Request-Id': 'req-1',
       },
       body: JSON.stringify({ ownership: 'first_party' }),
     })
@@ -61,7 +63,7 @@ describe('platformFetch', () => {
       fetchImpl,
     })
     expect(result).toBeUndefined()
-    expect(fetchImpl.mock.calls[0][1].headers).toEqual({})
+    expect(fetchImpl.mock.calls[0][1].headers).toEqual({ 'X-Request-Id': expect.any(String) })
   })
 
   it('throws a TucopRampError with the server code on non-2xx', async () => {
@@ -226,12 +228,28 @@ describe('api wrappers', () => {
     expect(fetchImpl.mock.calls[0][1].headers['TuCOPRamp-Version']).toBeUndefined()
   })
 
+  it('sends a fresh request id on every call', async () => {
+    const fetchImpl = jest.fn().mockImplementation(async () => response(200, {}))
+    await createWithdrawal('tps_1', { destination_id: 'dst_1' }, 'idem-5', {
+      baseUrl: BASE,
+      fetchImpl,
+    })
+    await createWithdrawal('tps_1', { destination_id: 'dst_1' }, 'idem-6', {
+      baseUrl: BASE,
+      fetchImpl,
+    })
+    const first = fetchImpl.mock.calls[0][1].headers['X-Request-Id']
+    const second = fetchImpl.mock.calls[1][1].headers['X-Request-Id']
+    expect(first).toEqual(expect.any(String))
+    expect(second).not.toBe(first)
+  })
+
   it('signs out with DELETE /sessions/current and the session header', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(response(204))
     await revokePartySession('tps_1', { baseUrl: BASE, fetchImpl })
     expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/sessions/current`, {
       method: 'DELETE',
-      headers: { 'X-TuCOPRamp-Party-Session': 'tps_1' },
+      headers: { 'X-TuCOPRamp-Party-Session': 'tps_1', 'X-Request-Id': expect.any(String) },
       body: undefined,
     })
   })
