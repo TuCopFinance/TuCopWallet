@@ -2,6 +2,7 @@ import { PayloadAction } from '@reduxjs/toolkit'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import type { WithdrawalPayout } from 'src/bridgeramp/api'
+import type { MentoDirection } from 'src/bridgeramp/mentoRouter'
 import {
   depositCreating,
   depositFailed,
@@ -30,7 +31,8 @@ import {
   onrampQuoteReady,
   onrampQuoting,
 } from 'src/tucopramp/slice'
-import { call, takeEvery } from 'typed-redux-saga'
+import { RootState } from 'src/redux/reducers'
+import { call, select, takeEvery } from 'typed-redux-saga'
 
 // Funnel instrumentation for both ramps.
 //
@@ -78,6 +80,8 @@ const STEPS: Record<string, { run: Run; step: Step }> = {
   [withdrawAwaitingPayout.type]: { run: BRIDGE_OFF, step: 'order' },
   [withdrawPayoutUpdated.type]: { run: BRIDGE_OFF, step: 'payout' },
   [withdrawFailed.type]: { run: BRIDGE_OFF, step: 'error' },
+  // The run is resolved from the swap direction: the deposit conversion
+  // dispatches the same action.
   [swapFailed.type]: { run: BRIDGE_OFF, step: 'error' },
 
   [depositCreating.type]: { run: BRIDGE_ON, step: 'start' },
@@ -88,52 +92,94 @@ const STEPS: Record<string, { run: Run; step: Step }> = {
 
 const WATCHED = Object.keys(STEPS)
 
+// Statuses that end a TuCOP Ramp run without a completion. Without them a
+// cancelled, expired or rejected order would never close its run.
+const P2P_DEAD_ENDS = new Set(['cancelled', 'expired', 'rejected', 'refunded'])
+
+// A quote left open this long is treated as abandoned, so the next quote
+// counts as a new run instead of being swallowed as a re-quote.
+const ABANDONED_AFTER_MS = 30 * 60 * 1000
+
 // Last stage seen per run, so an error can say where it happened. Keyed by
 // ramp + direction because the two ramps and the two directions are
 // independent; a user can only have one run of each open at a time.
 const lastStage = new Map<string, RampFunnelStage>()
+const lastSeenAt = new Map<string, number>()
+// Runs already reported as completed or failed. Polling re-dispatches the
+// final status, and each repeat must not count as another completion.
+const closed = new Set<string>()
 
 const keyOf = (run: Run) => `${run.ramp}:${run.direction}`
 
+function setStage(run: Run, stage: RampFunnelStage) {
+  lastStage.set(keyOf(run), stage)
+  lastSeenAt.set(keyOf(run), Date.now())
+}
+
+function isOpen(run: Run) {
+  const seenAt = lastSeenAt.get(keyOf(run))
+  return (
+    lastStage.has(keyOf(run)) && seenAt !== undefined && Date.now() - seenAt < ABANDONED_AFTER_MS
+  )
+}
+
 function start(run: Run) {
-  lastStage.set(keyOf(run), 'start')
+  // Amount edits and the expired-quote refetch before submit dispatch the
+  // same quoting action mid-run; only a fresh run is a start.
+  if (isOpen(run)) return
+  closed.delete(keyOf(run))
+  setStage(run, 'start')
   AppAnalytics.track(FiatExchangeEvents.ramp_flow_start, { ...run })
 }
 
+function close(run: Run) {
+  lastStage.delete(keyOf(run))
+  lastSeenAt.delete(keyOf(run))
+  closed.add(keyOf(run))
+}
+
 function quoted(run: Run) {
-  lastStage.set(keyOf(run), 'quote')
+  setStage(run, 'quote')
   AppAnalytics.track(FiatExchangeEvents.ramp_quote_ready, { ...run })
 }
 
 function ordered(run: Run) {
-  lastStage.set(keyOf(run), 'order')
+  setStage(run, 'order')
   AppAnalytics.track(FiatExchangeEvents.ramp_order_created, { ...run })
 }
 
 function finish(run: Run) {
-  lastStage.set(keyOf(run), 'settlement')
+  if (closed.has(keyOf(run))) return
   AppAnalytics.track(FiatExchangeEvents.ramp_flow_completed, { ...run })
-  lastStage.delete(keyOf(run))
+  close(run)
 }
 
 function fail(run: Run, errorCode?: string) {
+  if (closed.has(keyOf(run))) return
   AppAnalytics.track(FiatExchangeEvents.ramp_flow_error, {
     ...run,
     stage: lastStage.get(keyOf(run)) ?? 'start',
     errorCode,
   })
-  lastStage.delete(keyOf(run))
+  close(run)
 }
 
 // Exported for the tests: a finished run must not leak its stage into the next.
 export function resetRampFunnelStages() {
   lastStage.clear()
+  lastSeenAt.clear()
+  closed.clear()
 }
 
-export function handleRampAnalyticsAction(action: PayloadAction<Record<string, unknown>>) {
+export function handleRampAnalyticsAction(
+  action: PayloadAction<Record<string, unknown>>,
+  swapDirection?: MentoDirection | null
+) {
   const entry = STEPS[action.type]
   if (!entry) return
-  const { run, step } = entry
+  const { step } = entry
+  const run =
+    action.type === swapFailed.type && swapDirection === 'usdcToCopm' ? BRIDGE_ON : entry.run
 
   switch (step) {
     case 'start':
@@ -143,15 +189,19 @@ export function handleRampAnalyticsAction(action: PayloadAction<Record<string, u
     case 'order':
       return ordered(run)
     case 'stage:order':
-      lastStage.set(keyOf(run), 'order')
+      setStage(run, 'order')
       return
-    case 'completed':
+    case 'completed': {
       // tucopramp advances through many statuses on the same action; only the
       // final one is a completion.
-      if (action.payload?.status === 'completed' || action.type === depositSettled.type) {
+      const status = action.payload?.status as string | undefined
+      if (status === 'completed' || action.type === depositSettled.type) {
         finish(run)
+      } else if (status && P2P_DEAD_ENDS.has(status)) {
+        fail(run, `status_${status}`)
       }
       return
+    }
     case 'payout': {
       // Reuse the slice's own mapping so this never drifts from the status the
       // reducer treats as final.
@@ -161,13 +211,19 @@ export function handleRampAnalyticsAction(action: PayloadAction<Record<string, u
       if (outcome === 'failed') fail(run, `payout_${payout.status}`)
       return
     }
-    case 'error':
-      return fail(run, action.payload?.code as string | undefined)
+    case 'error': {
+      const code = action.payload?.code as string | undefined
+      // The deposit conversion waits for market hours and retries on its own;
+      // the run is still alive.
+      if (action.type === swapFailed.type && code === 'market_closed') return
+      return fail(run, code)
+    }
   }
 }
 
 function* trackRampAction(action: PayloadAction<Record<string, unknown>>) {
-  yield* call(handleRampAnalyticsAction, action)
+  const swapDirection = yield* select((s: RootState) => s.bridgeramp.swap.direction)
+  yield* call(handleRampAnalyticsAction, action, swapDirection)
 }
 
 export function* rampAnalyticsSaga() {
