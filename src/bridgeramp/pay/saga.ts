@@ -1,0 +1,621 @@
+import { createAction, PayloadAction } from '@reduxjs/toolkit'
+import BigNumber from 'bignumber.js'
+import { Address, Hex } from 'viem'
+import { Destination } from 'src/bridgeramp/api'
+import { USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
+import {
+  Payment,
+  PayQuote,
+  cancelPayment,
+  confirmPayDestination,
+  createPayQuote,
+  createPayment,
+  createThirdPartyDestination,
+  getPayDestination,
+  getPayment,
+  paymentOutcome,
+  quoteUsdcToSend,
+} from 'src/bridgeramp/pay/api'
+import {
+  PayError,
+  PayErrorScope,
+  getPayState,
+  resetPayState,
+  updatePayState,
+} from 'src/bridgeramp/pay/store'
+import { ensurePartySession } from 'src/bridgeramp/saga'
+import { sessionCleared } from 'src/bridgeramp/slice'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
+import { TokenBalanceWithAddress } from 'src/tokens/slice'
+import { BaseStandbyTransaction } from 'src/transactions/slice'
+import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
+import { TucopRampError } from 'src/tucopramp/types'
+import Logger from 'src/utils/Logger'
+import { publicClient } from 'src/viem'
+import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
+import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
+import { sendPreparedTransactions } from 'src/viem/saga'
+import { clearFlow, findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
+import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
+import { walletAddressSelector } from 'src/web3/selectors'
+import { call, delay, put, select, takeLatest, takeLeading } from 'typed-redux-saga'
+
+const TAG = 'bridgeramp/pay/saga'
+
+// Starter tier for pay, per payment. The server enforces it (and the daily /
+// monthly integrator totals); the app checks first so the user gets the
+// message before a quote.
+export const PAY_MIN_USDC = 15
+export const PAY_MAX_USDC = 500
+
+// Reference amount for the estimate quote: well inside the per-payment range
+// so the quote is not refused for its size. Only its rate is used.
+const ESTIMATE_REFERENCE_COP = '100000.00'
+
+const DESTINATION_POLL_DELAY_MS = 5_000
+// The directory usually answers in a minute but can take up to ~10; the docs
+// ask not to give up early. 144 x 5 s = 12 minutes.
+const DESTINATION_POLL_MAX_ATTEMPTS = 144
+const PAYMENT_POLL_DELAY_MS = 15_000
+// Detection takes ~15 minutes after the USDC land, settlement 15-30 more.
+const PAYMENT_DETECTION_MINUTES = 15
+const PAYMENT_POLL_CUSHION_MINUTES = 10
+const PAYMENT_POLL_MIN_ATTEMPTS = 220
+// The deposit amount may move while the payment awaits funds; never send more
+// than this over what the user reviewed.
+const DEPOSIT_AMOUNT_TOLERANCE = new BigNumber('0.005')
+
+// Codes on POST /payments that are about the quote or the destination, not
+// about another payment being open.
+const KNOWN_PAYMENT_CONFLICTS = new Set([
+  'quote_expired',
+  'quote_already_used',
+  'destination_not_verified',
+  'destination_not_confirmed',
+  'party_not_verified',
+  'idempotency_in_progress',
+  'deposit_in_flight',
+  'client_limit_exceeded',
+])
+
+export const payRegisterRecipient = createAction<{
+  breBKey: string
+  ownerName: string
+  idempotencyKey: string
+}>('bridgeRampPay/registerRecipient')
+export const payConfirmRecipient = createAction<{ idempotencyKey: string }>(
+  'bridgeRampPay/confirmRecipient'
+)
+export const payRequestQuote = createAction<{
+  // Whole dollars typed by the user, decimal string.
+  usdc: string
+  idempotencyKey: string
+}>('bridgeRampPay/requestQuote')
+export const paySend = createAction<{ idempotencyKey: string }>('bridgeRampPay/send')
+export const payPoll = createAction<{ paymentId: string }>('bridgeRampPay/poll')
+// Back out before sending: cancel a payment that was opened but not funded.
+export const payAbandon = createAction('bridgeRampPay/abandon')
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+export function normalizeBreBKey(input: string): string {
+  return input.trim().replace(/\s+/g, '').toLowerCase()
+}
+
+// At least two words and five characters, as the directory asks.
+export function isValidOwnerName(input: string): boolean {
+  const name = input.trim().replace(/\s+/g, ' ')
+  return name.length >= 5 && name.split(' ').length >= 2
+}
+
+export function payUsdcInRange(usdc: BigNumber.Value): boolean {
+  const amount = new BigNumber(usdc)
+  return amount.isFinite() && amount.gte(PAY_MIN_USDC) && amount.lte(PAY_MAX_USDC)
+}
+
+// COP received per USDC sent, fees included.
+export function effectiveRateFromQuote(quote: PayQuote): string | null {
+  const cop = new BigNumber(quote.destination_amount.amount)
+  const usdc = new BigNumber(quoteUsdcToSend(quote))
+  if (!cop.isFinite() || !usdc.isFinite() || usdc.lte(0)) return null
+  return cop.dividedBy(usdc).toFixed()
+}
+
+// COP to ask the quote for so that the user sends about `usdc`. Rounded down
+// to whole pesos so the quote never asks for more than the user typed.
+export function copForUsdc(usdc: string, effectiveRate: string): string {
+  return new BigNumber(usdc).times(effectiveRate).integerValue(BigNumber.ROUND_FLOOR).toFixed(2)
+}
+
+function isQuoteExpired(quote: Pick<PayQuote, 'expires_at'>, nowMs = Date.now()): boolean {
+  return new Date(quote.expires_at).getTime() <= nowMs
+}
+
+function payFlowId(paymentId: string): string {
+  return `bridgeramppay-${paymentId}`
+}
+
+export function paymentPollMaxAttempts(settlementMaxMinutes: number | undefined): number {
+  if (
+    typeof settlementMaxMinutes !== 'number' ||
+    !Number.isFinite(settlementMaxMinutes) ||
+    settlementMaxMinutes <= 0
+  ) {
+    return PAYMENT_POLL_MIN_ATTEMPTS
+  }
+  const minutes = settlementMaxMinutes + PAYMENT_DETECTION_MINUTES + PAYMENT_POLL_CUSHION_MINUTES
+  return Math.max(PAYMENT_POLL_MIN_ATTEMPTS, Math.ceil((minutes * 60_000) / PAYMENT_POLL_DELAY_MS))
+}
+
+function envelopeField(err: TucopRampError, key: string): string | undefined {
+  const value = (err.envelope as unknown as Record<string, unknown>)?.[key]
+  if (value === undefined || value === null) return undefined
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
+
+// Maps an API failure to what the screen shows. Branches on `code` only.
+export function toPayError(err: unknown, scope: PayErrorScope, fallback: string): PayError {
+  if (!(err instanceof TucopRampError)) {
+    return { scope, code: fallback }
+  }
+  let code = err.code
+  if (scope === 'payment' && err.httpStatus === 409 && !KNOWN_PAYMENT_CONFLICTS.has(code)) {
+    // The docs allow one open payment per payer but do not name the code.
+    code = 'open_payment'
+  }
+  if (code === 'quote_already_used') code = 'quote_expired'
+  if (code.startsWith('rate_limited')) code = 'rate_limited'
+  return {
+    scope,
+    code,
+    requestId: err.request_id,
+    check: envelopeField(err, 'check'),
+    limit: envelopeField(err, 'limit') ?? envelopeField(err, 'minimum'),
+  }
+}
+
+function isSessionError(err: unknown): boolean {
+  return (
+    err instanceof TucopRampError &&
+    (err.code === 'party_session_invalid' || err.code === 'party_session_required')
+  )
+}
+
+function isNotEnabled(err: unknown): boolean {
+  return err instanceof TucopRampError && err.code === 'product_not_enabled'
+}
+
+// Same as the ramp's withSession: one fresh session and retry on a session
+// error, so a token that expired in the background is invisible here.
+function* withPaySession<T>(request: (token: string) => Promise<T>) {
+  let token = yield* call(ensurePartySession)
+  try {
+    return yield* call(request, token)
+  } catch (err) {
+    if (!isSessionError(err)) throw err
+    yield* put(sessionCleared())
+    token = yield* call(ensurePartySession, true)
+    return yield* call(request, token)
+  }
+}
+
+function report(err: unknown, action: string, errorCode: string) {
+  captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
+    feature: 'bridgeramp',
+    provider: 'bridge',
+    action,
+    errorCode,
+    extra: { service: 'pay' },
+  })
+}
+
+function fail(error: PayError, patch: Parameters<typeof updatePayState>[0] = {}) {
+  updatePayState({
+    busy: false,
+    error,
+    unavailable: error.code === 'product_not_enabled',
+    ...patch,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Recipient
+// ---------------------------------------------------------------------------
+
+export function* registerRecipientSaga(
+  action: PayloadAction<{ breBKey: string; ownerName: string; idempotencyKey: string }>
+) {
+  const { idempotencyKey } = action.payload
+  const breBKey = normalizeBreBKey(action.payload.breBKey)
+  const ownerName = action.payload.ownerName.trim().replace(/\s+/g, ' ')
+  if (!breBKey || !isValidOwnerName(ownerName)) {
+    fail({ scope: 'recipient', code: 'invalid_input' })
+    return
+  }
+  updatePayState({
+    step: 'verifying',
+    busy: true,
+    error: null,
+    unavailable: false,
+    destination: null,
+    effectiveRate: null,
+    quote: null,
+  })
+  let destination: Destination
+  try {
+    destination = yield* withPaySession((token) =>
+      createThirdPartyDestination(token, { breBKey, ownerName }, idempotencyKey)
+    )
+  } catch (err) {
+    Logger.warn(TAG, 'createThirdPartyDestination failed', err)
+    fail(toPayError(err, 'recipient', 'destination_create_failed'), { step: 'recipient' })
+    return
+  }
+  if (destination.ownership !== 'third_party') {
+    fail({ scope: 'recipient', code: 'own_key' }, { step: 'recipient' })
+    return
+  }
+  updatePayState({ destination })
+  let attempts = 0
+  while (destination.status === 'pending' && attempts < DESTINATION_POLL_MAX_ATTEMPTS) {
+    yield* delay(DESTINATION_POLL_DELAY_MS)
+    attempts++
+    try {
+      destination = yield* withPaySession((token) => getPayDestination(token, destination.id))
+      updatePayState({ destination })
+    } catch (err) {
+      Logger.warn(TAG, 'getPayDestination failed, will retry', err)
+    }
+  }
+  if (destination.status === 'verified') {
+    updatePayState({ step: 'confirm_recipient', busy: false })
+    return
+  }
+  const code =
+    destination.status === 'rejected'
+      ? (destination.rejection_reason ?? 'directory_no_match')
+      : 'verification_timeout'
+  fail({ scope: 'recipient', code }, { step: 'recipient' })
+}
+
+export function* confirmRecipientSaga(action: PayloadAction<{ idempotencyKey: string }>) {
+  const { destination } = getPayState()
+  if (!destination || destination.status !== 'verified') {
+    Logger.warn(TAG, 'confirm ignored: no verified destination')
+    return
+  }
+  updatePayState({ busy: true, error: null })
+  try {
+    const confirmed = yield* withPaySession((token) =>
+      confirmPayDestination(token, destination.id, action.payload.idempotencyKey)
+    )
+    updatePayState({ destination: confirmed, step: 'amount', busy: false })
+  } catch (err) {
+    Logger.warn(TAG, 'confirmPayDestination failed', err)
+    fail(toPayError(err, 'recipient', 'destination_confirm_failed'))
+    return
+  }
+  yield* call(fetchEstimateSaga)
+}
+
+// ---------------------------------------------------------------------------
+// Estimate and quote
+// ---------------------------------------------------------------------------
+
+// GET /direct/rates is not proxied, so the estimate comes from a quote at a
+// reference amount. The quote is never paid; it expires on its own.
+function* fetchEstimateSaga() {
+  const { destination } = getPayState()
+  if (!destination) return
+  try {
+    const quote = yield* withPaySession((token) =>
+      createPayQuote(
+        token,
+        { destinationId: destination.id, amountCop: ESTIMATE_REFERENCE_COP },
+        `estimate-${destination.id}-${Date.now()}`
+      )
+    )
+    updatePayState({ effectiveRate: effectiveRateFromQuote(quote) })
+  } catch (err) {
+    Logger.warn(TAG, 'estimate quote failed', err)
+    if (isNotEnabled(err)) {
+      fail(toPayError(err, 'estimate', 'estimate_failed'))
+      return
+    }
+    // The estimate is a hint; the review quote is what counts.
+    updatePayState({ effectiveRate: null })
+  }
+}
+
+export function* requestQuoteSaga(action: PayloadAction<{ usdc: string; idempotencyKey: string }>) {
+  const { usdc, idempotencyKey } = action.payload
+  const { destination } = getPayState()
+  if (!destination) return
+  if (!payUsdcInRange(usdc)) {
+    fail({ scope: 'quote', code: 'out_of_range' })
+    return
+  }
+  updatePayState({ busy: true, error: null, usdc })
+  if (!getPayState().effectiveRate) {
+    yield* call(fetchEstimateSaga)
+    if (getPayState().unavailable) return
+  }
+  const effectiveRate = getPayState().effectiveRate
+  if (!effectiveRate) {
+    fail({ scope: 'quote', code: 'rate_unavailable' })
+    return
+  }
+  try {
+    const quote = yield* withPaySession((token) =>
+      createPayQuote(
+        token,
+        { destinationId: destination.id, amountCop: copForUsdc(usdc, effectiveRate) },
+        idempotencyKey
+      )
+    )
+    const refreshed = effectiveRateFromQuote(quote)
+    updatePayState({
+      quote,
+      step: 'review',
+      busy: false,
+      ...(refreshed ? { effectiveRate: refreshed } : {}),
+    })
+  } catch (err) {
+    Logger.warn(TAG, 'pay quote failed', err)
+    fail(toPayError(err, 'quote', 'quote_failed'))
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Payment and funding
+// ---------------------------------------------------------------------------
+
+class PayDepositGuardError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'PayDepositGuardError'
+  }
+}
+
+// The address must take USDC on Celo, and the amount must be what the user
+// reviewed (within a small tolerance). Anything else would strand or overpay.
+export function assertPayDeposit(payment: Payment, reviewedUsdc: string): string {
+  const deposit = payment.deposit
+  if (!deposit) throw new PayDepositGuardError('payment has no deposit')
+  if (deposit.asset !== 'USDC') throw new PayDepositGuardError('deposit asset is not USDC')
+  if (deposit.chain !== 'eip155:42220' && deposit.chain !== 'celo') {
+    throw new PayDepositGuardError('deposit chain is not Celo')
+  }
+  if (deposit.token_contract.toLowerCase() !== USDC_ADDRESS_CELO.toLowerCase()) {
+    throw new PayDepositGuardError('deposit token is not USDC on Celo')
+  }
+  const amount = new BigNumber(deposit.amount)
+  if (!amount.isFinite() || amount.lte(0)) {
+    throw new PayDepositGuardError('deposit amount is not positive')
+  }
+  const ceiling = new BigNumber(reviewedUsdc).times(DEPOSIT_AMOUNT_TOLERANCE.plus(1))
+  if (amount.gt(ceiling)) throw new PayDepositGuardError('deposit amount above the reviewed one')
+  return amount.shiftedBy(USDC_DECIMALS).integerValue(BigNumber.ROUND_CEIL).toFixed(0)
+}
+
+function* tryCancel(paymentId: string) {
+  try {
+    yield* withPaySession((token) => cancelPayment(token, paymentId, `cancel-${paymentId}`))
+  } catch (err) {
+    // Unfunded payments are canceled by the server after 30 minutes anyway.
+    Logger.warn(TAG, `cancel ${paymentId} failed`, err)
+  }
+}
+
+// Sends `amount` USDC base units to the deposit address. Returns the tx hash,
+// or the reason no USDC left the wallet (a reverted transfer moves none). Reuses a transfer already broadcast
+// for the same payment (sentTransactionLog keyed by flowId).
+type TransferError = 'broadcast_failed' | 'insufficient_balance' | 'insufficient_gas' | 'reverted'
+type TransferResult =
+  | { error: TransferError; txHash?: undefined }
+  | { error?: undefined; txHash: Hex }
+
+function* transferUsdc(payment: Payment, amount: string) {
+  const recipient = payment.deposit!.address
+  const flowId = payFlowId(payment.id)
+  const networkId = NetworkId['celo-mainnet']
+  let txHash: Hex
+  const alreadySent = yield* select(findRecordByIndexSelector, flowId, 0)
+  if (alreadySent && alreadySent.status !== 'failed') {
+    txHash = alreadySent.hash as Hex
+  } else {
+    const walletAddress = yield* select(walletAddressSelector)
+    const tokensById = yield* select(tokensByIdSelector, [networkId])
+    const usdcToken = tokensById[networkConfig.usdcTokenId]
+    const feeCurrencies = yield* select(feeCurrenciesSelector, networkId)
+    if (!walletAddress || !usdcToken?.address) {
+      return { error: 'broadcast_failed' } as TransferResult
+    }
+    if (usdcToken.balance.shiftedBy(USDC_DECIMALS).lt(amount)) {
+      return { error: 'insufficient_balance' } as TransferResult
+    }
+    const prepared = yield* call(prepareERC20TransferTransaction, {
+      fromWalletAddress: walletAddress,
+      toWalletAddress: recipient,
+      sendToken: usdcToken as TokenBalanceWithAddress,
+      amount: BigInt(amount),
+      feeCurrencies,
+    })
+    if (prepared.type !== 'possible') {
+      return { error: 'insufficient_gas' } as TransferResult
+    }
+    const value = new BigNumber(amount).shiftedBy(-USDC_DECIMALS).toFixed()
+    const context = newTransactionContext(TAG, `Pay ${flowId}`)
+    const createStandbyTx = (
+      transactionHash: string,
+      feeCurrencyId?: string
+    ): BaseStandbyTransaction => ({
+      context,
+      networkId,
+      type: TokenTransactionTypeV2.Sent,
+      amount: { value: `-${value}`, tokenId: networkConfig.usdcTokenId },
+      address: recipient,
+      metadata: {},
+      transactionHash,
+      feeCurrencyId,
+    })
+    const [hash] = yield* call(
+      sendPreparedTransactions,
+      getSerializablePreparedTransactions(prepared.transactions),
+      networkId,
+      [createStandbyTx],
+      false,
+      flowId
+    )
+    txHash = hash as Hex
+  }
+  updatePayState({ txHash })
+  const receipt = yield* call(
+    [publicClient[networkIdToNetwork[networkId]], 'waitForTransactionReceipt'],
+    { hash: txHash }
+  )
+  yield* put(clearFlow({ flowId }))
+  if (receipt.status !== 'success') {
+    return { error: 'reverted' } as TransferResult
+  }
+  return { txHash } as TransferResult
+}
+
+export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
+  const { idempotencyKey } = action.payload
+  const { quote, step } = getPayState()
+  if (step !== 'review' || !quote) {
+    Logger.warn(TAG, `send ignored at step ${step}`)
+    return
+  }
+  if (isQuoteExpired(quote)) {
+    fail({ scope: 'payment', code: 'quote_expired' })
+    return
+  }
+  const reviewedUsdc = quoteUsdcToSend(quote)
+  updatePayState({ step: 'sending', busy: true, error: null, txHash: null })
+
+  const walletAddress = yield* select(walletAddressSelector)
+  let payment: Payment
+  try {
+    const created = yield* withPaySession((token) =>
+      createPayment(
+        token,
+        { quoteId: quote.id, returnAddress: (walletAddress as Address) ?? undefined },
+        `${idempotencyKey}-payment`
+      )
+    )
+    // The deposit amount can move while awaiting funds: read it fresh.
+    payment = yield* withPaySession((token) => getPayment(token, created.id))
+    updatePayState({ payment })
+  } catch (err) {
+    Logger.warn(TAG, 'createPayment failed', err)
+    const error = toPayError(err, 'payment', 'payment_create_failed')
+    if (error.code !== 'open_payment' && error.code !== 'quote_expired') {
+      report(err, 'pay_payment_create_failed', error.code)
+    }
+    fail(error, { step: 'amount', quote: null })
+    return
+  }
+
+  if (payment.status !== 'awaiting_funds') {
+    fail({ scope: 'payment', code: `status_${payment.status}` }, { step: 'amount', quote: null })
+    return
+  }
+
+  let amount: string
+  try {
+    amount = assertPayDeposit(payment, reviewedUsdc)
+  } catch (err) {
+    report(err, 'pay_deposit_guard', 'invalid_deposit')
+    yield* call(tryCancel, payment.id)
+    fail({ scope: 'send', code: 'invalid_deposit' }, { step: 'amount', quote: null, payment: null })
+    return
+  }
+
+  try {
+    const result = yield* call(transferUsdc, payment, amount)
+    if (result.error) {
+      yield* call(tryCancel, payment.id)
+      if (result.error !== 'insufficient_balance' && result.error !== 'insufficient_gas') {
+        report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
+      }
+      fail(
+        { scope: 'send', code: result.error },
+        { step: 'amount', quote: null, payment: null, txHash: null }
+      )
+      return
+    }
+  } catch (err) {
+    const sent = yield* select(findRecordByIndexSelector, payFlowId(payment.id), 0)
+    const broadcast = !!sent && sent.status !== 'failed'
+    Logger.warn(TAG, `pay transfer failed (broadcast=${broadcast})`, err)
+    report(err, broadcast ? 'pay_receipt_failed' : 'pay_broadcast_failed', 'transfer')
+    if (!broadcast) {
+      yield* call(tryCancel, payment.id)
+      fail(
+        { scope: 'send', code: 'broadcast_failed' },
+        { step: 'amount', quote: null, payment: null }
+      )
+      return
+    }
+    // Sent but the receipt is unknown: the payment status tells the rest.
+    updatePayState({ error: { scope: 'send', code: 'receipt_unknown' } })
+  }
+
+  updatePayState({ step: 'tracking', busy: false })
+  yield* call(pollPaymentSaga, payPoll({ paymentId: payment.id }))
+}
+
+export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string }>) {
+  const { paymentId } = action.payload
+  let attempts = 0
+  let maxAttempts = PAYMENT_POLL_MIN_ATTEMPTS
+  while (attempts < maxAttempts) {
+    try {
+      const payment = yield* withPaySession((token) => getPayment(token, paymentId))
+      maxAttempts = paymentPollMaxAttempts(payment.settlement_time?.max_minutes)
+      const outcome = paymentOutcome(payment)
+      if (outcome === 'pending') {
+        updatePayState({ payment })
+      } else {
+        if (outcome === 'failed') {
+          report(new Error(`pay payment ${payment.status}`), 'pay_not_completed', payment.status)
+        }
+        updatePayState({ payment, step: 'done', busy: false })
+        return
+      }
+    } catch (err) {
+      Logger.warn(TAG, 'getPayment failed, will retry', err)
+    }
+    yield* delay(PAYMENT_POLL_DELAY_MS)
+    attempts++
+  }
+  Logger.warn(TAG, `pay poll gave up after ${attempts} attempts`)
+  updatePayState({
+    busy: false,
+    error: { scope: 'tracking', code: 'poll_timeout' },
+  })
+}
+
+export function* abandonSaga() {
+  const { payment, step } = getPayState()
+  // Never drop a payment whose USDC may be on its way.
+  if (step === 'sending' || step === 'tracking') return
+  if (payment && payment.status === 'awaiting_funds') {
+    yield* call(tryCancel, payment.id)
+  }
+  resetPayState()
+}
+
+export function* bridgeRampPaySaga() {
+  yield* takeLeading(payRegisterRecipient.type, registerRecipientSaga)
+  yield* takeLeading(payConfirmRecipient.type, confirmRecipientSaga)
+  yield* takeLeading(payRequestQuote.type, requestQuoteSaga)
+  yield* takeLeading(paySend.type, sendSaga)
+  yield* takeLatest(payPoll.type, pollPaymentSaga)
+  yield* takeLeading(payAbandon.type, abandonSaga)
+}

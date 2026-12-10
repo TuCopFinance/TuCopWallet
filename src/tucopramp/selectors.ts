@@ -22,10 +22,6 @@ export const offrampErrorRetryAfterSecondsSelector = (state: RootState) =>
   state.tucopramp.offramp.errorRetryAfterSeconds
 export const offrampErrorRequestIdSelector = (state: RootState) =>
   state.tucopramp.offramp.errorRequestId
-export const offrampErrorRemainingDailySelector = (state: RootState) =>
-  state.tucopramp.offramp.errorRemainingDailyCop
-export const offrampErrorRemainingMonthlySelector = (state: RootState) =>
-  state.tucopramp.offramp.errorRemainingMonthlyCop
 export const offrampPendingIdempotencyKeySelector = (state: RootState) =>
   state.tucopramp.offramp.pendingIdempotencyKey
 export const offrampProofUrlSelector = (state: RootState) => state.tucopramp.offramp.proofUrl
@@ -60,10 +56,6 @@ export const onrampErrorRetryAfterSecondsSelector = (state: RootState) =>
   state.tucopramp.onramp.errorRetryAfterSeconds
 export const onrampErrorRequestIdSelector = (state: RootState) =>
   state.tucopramp.onramp.errorRequestId
-export const onrampErrorRemainingDailySelector = (state: RootState) =>
-  state.tucopramp.onramp.errorRemainingDailyCop
-export const onrampErrorRemainingMonthlySelector = (state: RootState) =>
-  state.tucopramp.onramp.errorRemainingMonthlyCop
 export const onrampProofUploadErrorCodeSelector = (state: RootState) =>
   state.tucopramp.onramp.proofUploadErrorCode
 export const onrampActiveCheckStatusSelector = (state: RootState) =>

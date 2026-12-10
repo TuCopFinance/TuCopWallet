@@ -88,9 +88,10 @@ interface ProofUrl {
 // the server's Retry-After response header via TucopRampError.retryAfterSeconds).
 // request_id is populated for every RFC 7807 error envelope the server returns
 // (client.ts parses it out of the JSON body).
-// errorRemainingDailyCop / errorRemainingMonthlyCop carry the user's remaining
-// daily / monthly amounts for amount_limit_exceeded, read from the error body
-// when the server includes them, else from the last quote.
+// errorRemainingDailyCop / errorRemainingMonthlyCop carry the INTEGRATOR's
+// remaining daily / monthly tier (not the person's) for amount_limit_exceeded,
+// read from the error body or the last quote. Kept for diagnostics only: the
+// UI never presents them as the user's own cupo.
 interface FlowErrorMeta {
   errorCode: string | null
   errorRetryAfterSeconds: number | null

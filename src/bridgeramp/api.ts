@@ -370,7 +370,9 @@ export function createDepositAccount(
     ...opts,
     method: 'POST',
     path: DEPOSITS_PATH,
-    body: request,
+    // The deposit account must name its chain (400 chain_required otherwise);
+    // the wallet only lives on Celo.
+    body: { ...request, chain: 'celo' },
     partySession,
     idempotencyKey,
   })

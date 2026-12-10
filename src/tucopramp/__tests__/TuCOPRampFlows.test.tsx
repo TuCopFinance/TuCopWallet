@@ -267,7 +267,7 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(queryByTestId('tucopramp-active-order-cancel-hint')).toBeNull()
   })
 
-  it('shows the remaining limits on an amount_limit_exceeded error', () => {
+  it('shows the per-order bounds, not the integrator cupo, on amount_limit_exceeded', () => {
     const { getByTestId } = renderOfframp(
       tucopramp((s) => {
         s.offramp.status = 'error'
@@ -277,9 +277,22 @@ describe('TuCOPRampOfframpFlow', () => {
         s.offramp.errorRemainingMonthlyCop = 1_200_000
       })
     )
-    expect(getByTestId('tucopramp-offramp-error-limits')).toHaveTextContent(
-      /tucopramp.remainingLimits.*"daily":"50.000".*"monthly":"1.200.000"/
+    const limitsText = getByTestId('tucopramp-offramp-error-limits')
+    expect(limitsText).toHaveTextContent(
+      /tucopramp.orderLimitsSummary.*"min":"100.000".*"max":"2.000.000"/
     )
+    expect(limitsText).not.toHaveTextContent(/1.200.000/)
+  })
+
+  it('never shows the integrator remaining tier on the offramp quote', () => {
+    const { queryByTestId } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.status = 'quote-ready'
+        s.offramp.activeCheckStatus = 'done'
+        s.offramp.lastQuote = quote
+      })
+    )
+    expect(queryByTestId('tucopramp-offramp-remaining-limits')).toBeNull()
   })
 
   it('shows a refresh action when the poller gave up', () => {
@@ -317,9 +330,23 @@ describe('TuCOPRampOnrampFlow', () => {
     expect(getByTestId('tucopramp-onramp-quote-amount')).toHaveTextContent(
       /tucopramp.amountDigitalPesos.*200.000/
     )
-    expect(getByTestId('tucopramp-onramp-no-fee')).toBeTruthy()
+    expect(getByTestId('tucopramp-onramp-no-fee')).toHaveTextContent('tucopramp.noFee')
     expect(queryByText(/COPm/)).toBeNull()
     expect(getByTestId('tucopramp-onramp-edit')).toBeTruthy()
+    expect(queryByText(/tucopramp.remainingLimits/)).toBeNull()
+  })
+
+  it('shows the fee text the quote returns instead of the hardcoded copy', () => {
+    const { getByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'quote-ready'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.lastQuote = { ...quote, display_text: 'Comisión asumida por el servicio' }
+      })
+    )
+    expect(getByTestId('tucopramp-onramp-no-fee')).toHaveTextContent(
+      'Comisión asumida por el servicio'
+    )
   })
 
   it('keeps the order on the upload step with an inline upload error', () => {

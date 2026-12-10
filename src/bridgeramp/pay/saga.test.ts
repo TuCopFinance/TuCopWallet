@@ -1,0 +1,503 @@
+import BigNumber from 'bignumber.js'
+import { expectSaga } from 'redux-saga-test-plan'
+import { Destination } from 'src/bridgeramp/api'
+import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
+import * as payApi from 'src/bridgeramp/pay/api'
+import { Payment, PayQuote } from 'src/bridgeramp/pay/api'
+import {
+  abandonSaga,
+  assertPayDeposit,
+  confirmRecipientSaga,
+  copForUsdc,
+  effectiveRateFromQuote,
+  isValidOwnerName,
+  normalizeBreBKey,
+  payConfirmRecipient,
+  payPoll,
+  payRegisterRecipient,
+  payRequestQuote,
+  paySend,
+  paymentPollMaxAttempts,
+  pollPaymentSaga,
+  registerRecipientSaga,
+  requestQuoteSaga,
+  sendSaga,
+  toPayError,
+} from 'src/bridgeramp/pay/saga'
+import {
+  getPayState,
+  initialPayState,
+  resetPayState,
+  updatePayState,
+} from 'src/bridgeramp/pay/store'
+import { ensurePartySession } from 'src/bridgeramp/saga'
+import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
+import { TucopRampError } from 'src/tucopramp/types'
+import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
+import { sendPreparedTransactions } from 'src/viem/saga'
+import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
+import networkConfig from 'src/web3/networkConfig'
+import { walletAddressSelector } from 'src/web3/selectors'
+
+jest.mock('src/utils/Logger')
+jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
+// The pure helpers stay real but are required lazily: requiring the actual
+// module inside the factory re-enters it through the root saga import chain
+// and hands the saga a second, unconfigured mock.
+jest.mock('src/bridgeramp/pay/api', () => ({
+  paymentOutcome: (...args: any[]) =>
+    jest.requireActual('src/bridgeramp/pay/api').paymentOutcome(...args),
+  quoteUsdcToSend: (...args: any[]) =>
+    jest.requireActual('src/bridgeramp/pay/api').quoteUsdcToSend(...args),
+  createThirdPartyDestination: jest.fn(),
+  getPayDestination: jest.fn(),
+  confirmPayDestination: jest.fn(),
+  createPayQuote: jest.fn(),
+  createPayment: jest.fn(),
+  getPayment: jest.fn(),
+  cancelPayment: jest.fn(),
+}))
+
+const api = jest.mocked(payApi)
+
+const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
+const DEPOSIT = '0xe2d21f9bd38d4555c340395d31af39ee3b11a995'
+
+const pendingDestination: Destination = {
+  id: 'dst_1',
+  ownership: 'third_party',
+  rail: 'bre_b',
+  status: 'pending',
+  key_masked: '****4567',
+  owner_name: 'Ana Perez',
+  holder: null,
+  rejection_reason: null,
+  verified_at: null,
+  confirmed_at: null,
+  created_at: '2026-12-10T00:00:00Z',
+  updated_at: '2026-12-10T00:00:00Z',
+}
+const verifiedDestination: Destination = {
+  ...pendingDestination,
+  status: 'verified',
+  holder: { name: 'ANA PEREZ', bank: 'Banco X', document_last4: '1234' },
+  verified_at: '2026-12-10T00:01:00Z',
+}
+const confirmedDestination: Destination = {
+  ...verifiedDestination,
+  confirmed_at: '2026-12-10T00:02:00Z',
+}
+
+function quote(overrides: Partial<PayQuote> = {}): PayQuote {
+  return {
+    id: 'qt_1',
+    product: 'pay',
+    destination_id: 'dst_1',
+    destination_amount: { amount: '100000.00', asset: 'COP' },
+    source_amount: { amount: '25.00', asset: 'USDC' },
+    fees: { tucop: { amount: '0.50', asset: 'USDC' } },
+    total_amount: { amount: '25.00', asset: 'USDC' },
+    rate: { value: '4080', base: 'USDC', quote: 'COP' },
+    expires_at: new Date(Date.now() + 120_000).toISOString(),
+    created_at: new Date().toISOString(),
+    ...overrides,
+  }
+}
+
+function payment(overrides: Partial<Payment> = {}): Payment {
+  return {
+    id: 'pay_1',
+    product: 'pay',
+    status: 'awaiting_funds',
+    quote_id: 'qt_1',
+    destination_id: 'dst_1',
+    destination_amount: { amount: '200000.00', asset: 'COP' },
+    source_amount: { amount: '50.00', asset: 'USDC' },
+    deposit: {
+      address: DEPOSIT,
+      chain: 'eip155:42220',
+      asset: 'USDC',
+      token_contract: USDC_ADDRESS_CELO,
+      amount: '50.00',
+    },
+    return_address: USER,
+    error_code: null,
+    created_at: '2026-12-10T00:00:00Z',
+    updated_at: '2026-12-10T00:00:00Z',
+    ...overrides,
+  }
+}
+
+function apiError(httpStatus: number, code: string, extra: object = {}) {
+  return new TucopRampError({
+    httpStatus,
+    code,
+    message: code,
+    request_id: 'req_1',
+    envelope: { code, ...extra },
+  })
+}
+
+const usdcToken = {
+  tokenId: networkConfig.usdcTokenId,
+  address: USDC_ADDRESS_CELO,
+  decimals: 6,
+  balance: new BigNumber(100),
+}
+
+// One dynamic provider for every effect the pay sagas use.
+function providers(receiptStatus: 'success' | 'reverted' = 'success') {
+  return {
+    call(effect: any, next: () => any) {
+      if (effect.fn && effect.fn.name === 'delayP') return undefined
+      if (effect.fn === ensurePartySession) return 'tps_1'
+      if (effect.fn === prepareERC20TransferTransaction) {
+        return { type: 'possible', transactions: [{ from: USER, to: USDC_ADDRESS_CELO }] }
+      }
+      if (effect.fn === sendPreparedTransactions) return ['0xabc']
+      if (effect.args?.[0]?.hash === '0xabc') return { status: receiptStatus }
+      return next()
+    },
+    select(effect: any, next: () => any) {
+      if (effect.selector === walletAddressSelector) return USER
+      if (effect.selector === findRecordByIndexSelector) return undefined
+      if (effect.selector === tokensByIdSelector) {
+        return { [networkConfig.usdcTokenId]: usdcToken }
+      }
+      if (effect.selector === feeCurrenciesSelector) return [usdcToken]
+      return next()
+    },
+  }
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  resetPayState()
+})
+
+describe('helpers', () => {
+  it('normalizes keys and validates names', () => {
+    expect(normalizeBreBKey(' 300 123 4567 ')).toBe('3001234567')
+    expect(normalizeBreBKey('Ana@Mail.com')).toBe('ana@mail.com')
+    expect(isValidOwnerName('Ana Perez')).toBe(true)
+    expect(isValidOwnerName('Ana')).toBe(false)
+    expect(isValidOwnerName('A B')).toBe(false)
+  })
+
+  it('derives the effective rate and the COP to ask for', () => {
+    expect(effectiveRateFromQuote(quote())).toBe('4000')
+    expect(copForUsdc('50', '4000')).toBe('200000.00')
+    expect(copForUsdc('12.345', '4000.7')).toBe('49388.00')
+  })
+
+  it('stretches the poll budget to the settlement window', () => {
+    expect(paymentPollMaxAttempts(undefined)).toBe(220)
+    expect(paymentPollMaxAttempts(30)).toBe(220)
+    expect(paymentPollMaxAttempts(60)).toBe(340)
+  })
+
+  it('maps API errors to screen errors', () => {
+    expect(toPayError(apiError(409, 'payment_open_for_payer'), 'payment', 'x').code).toBe(
+      'open_payment'
+    )
+    expect(toPayError(apiError(409, 'quote_already_used'), 'payment', 'x').code).toBe(
+      'quote_expired'
+    )
+    expect(toPayError(apiError(409, 'destination_not_confirmed'), 'payment', 'x').code).toBe(
+      'destination_not_confirmed'
+    )
+    expect(toPayError(apiError(429, 'rate_limited_party_session'), 'quote', 'x').code).toBe(
+      'rate_limited'
+    )
+    expect(
+      toPayError(
+        apiError(422, 'pay_limit_exceeded', { check: 'integrator_day', limit: '7000' }),
+        'quote',
+        'x'
+      )
+    ).toEqual({
+      scope: 'quote',
+      code: 'pay_limit_exceeded',
+      requestId: 'req_1',
+      check: 'integrator_day',
+      limit: '7000',
+    })
+    expect(toPayError(new Error('boom'), 'send', 'fallback')).toEqual({
+      scope: 'send',
+      code: 'fallback',
+    })
+  })
+
+  it('guards the deposit before sending', () => {
+    expect(assertPayDeposit(payment(), '50.00')).toBe('50000000')
+    expect(() =>
+      assertPayDeposit(payment({ deposit: { ...payment().deposit!, amount: '51.00' } }), '50.00')
+    ).toThrow('above the reviewed')
+    expect(() =>
+      assertPayDeposit(payment({ deposit: { ...payment().deposit!, chain: 'stellar' } }), '50')
+    ).toThrow('not Celo')
+    expect(() =>
+      assertPayDeposit(
+        payment({ deposit: { ...payment().deposit!, token_contract: DEPOSIT } }),
+        '50'
+      )
+    ).toThrow('not USDC on Celo')
+  })
+})
+
+describe('registerRecipientSaga', () => {
+  it('polls the destination until verified', async () => {
+    api.createThirdPartyDestination.mockResolvedValue(pendingDestination)
+    api.getPayDestination
+      .mockResolvedValueOnce(pendingDestination)
+      .mockResolvedValueOnce(verifiedDestination)
+    await expectSaga(
+      registerRecipientSaga,
+      payRegisterRecipient({
+        breBKey: '300 123 4567',
+        ownerName: ' Ana  Perez ',
+        idempotencyKey: 'k',
+      })
+    )
+      .provide(providers())
+      .run()
+    expect(api.createThirdPartyDestination).toHaveBeenCalledWith(
+      'tps_1',
+      { breBKey: '3001234567', ownerName: 'Ana Perez' },
+      'k'
+    )
+    expect(getPayState().step).toBe('confirm_recipient')
+    expect(getPayState().destination).toEqual(verifiedDestination)
+  })
+
+  it('goes back with the rejection reason', async () => {
+    api.createThirdPartyDestination.mockResolvedValue({
+      ...pendingDestination,
+      status: 'rejected',
+      rejection_reason: 'directory_no_match',
+    })
+    await expectSaga(
+      registerRecipientSaga,
+      payRegisterRecipient({ breBKey: '3001234567', ownerName: 'Ana Perez', idempotencyKey: 'k' })
+    )
+      .provide(providers())
+      .run()
+    expect(getPayState().step).toBe('recipient')
+    expect(getPayState().error).toEqual({ scope: 'recipient', code: 'directory_no_match' })
+  })
+
+  it('refuses the user own key', async () => {
+    api.createThirdPartyDestination.mockResolvedValue({
+      ...verifiedDestination,
+      ownership: 'first_party',
+    })
+    await expectSaga(
+      registerRecipientSaga,
+      payRegisterRecipient({ breBKey: '3001234567', ownerName: 'Ana Perez', idempotencyKey: 'k' })
+    )
+      .provide(providers())
+      .run()
+    expect(getPayState().error?.code).toBe('own_key')
+  })
+
+  it('marks the service unavailable when pay is not enabled', async () => {
+    api.createThirdPartyDestination.mockRejectedValue(apiError(403, 'product_not_enabled'))
+    await expectSaga(
+      registerRecipientSaga,
+      payRegisterRecipient({ breBKey: '3001234567', ownerName: 'Ana Perez', idempotencyKey: 'k' })
+    )
+      .provide(providers())
+      .run()
+    expect(getPayState().unavailable).toBe(true)
+  })
+})
+
+describe('confirm, estimate and quote', () => {
+  it('confirms the holder then fetches the estimate rate', async () => {
+    updatePayState({ step: 'confirm_recipient', destination: verifiedDestination })
+    api.confirmPayDestination.mockResolvedValue(confirmedDestination)
+    api.createPayQuote.mockResolvedValue(quote())
+    await expectSaga(confirmRecipientSaga, payConfirmRecipient({ idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(api.confirmPayDestination).toHaveBeenCalledWith('tps_1', 'dst_1', 'k')
+    expect(api.createPayQuote).toHaveBeenCalledWith(
+      'tps_1',
+      { destinationId: 'dst_1', amountCop: '100000.00' },
+      expect.stringMatching(/^estimate-dst_1-/)
+    )
+    expect(getPayState().step).toBe('amount')
+    expect(getPayState().effectiveRate).toBe('4000')
+  })
+
+  it('rejects amounts outside the starter range without calling the API', async () => {
+    updatePayState({ step: 'amount', destination: confirmedDestination, effectiveRate: '4000' })
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '600', idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(api.createPayQuote).not.toHaveBeenCalled()
+    expect(getPayState().error?.code).toBe('out_of_range')
+  })
+
+  it('quotes the COP equivalent of the typed dollars', async () => {
+    updatePayState({ step: 'amount', destination: confirmedDestination, effectiveRate: '4000' })
+    const q = quote({
+      id: 'qt_2',
+      destination_amount: { amount: '200000.00', asset: 'COP' },
+      total_amount: { amount: '50.00', asset: 'USDC' },
+    })
+    api.createPayQuote.mockResolvedValue(q)
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(api.createPayQuote).toHaveBeenCalledWith(
+      'tps_1',
+      { destinationId: 'dst_1', amountCop: '200000.00' },
+      'k'
+    )
+    expect(getPayState()).toMatchObject({ step: 'review', quote: q, usdc: '50', busy: false })
+  })
+
+  it('shows the limit error from the server', async () => {
+    updatePayState({ step: 'amount', destination: confirmedDestination, effectiveRate: '4000' })
+    api.createPayQuote.mockRejectedValue(
+      apiError(422, 'pay_limit_exceeded', { check: 'integrator_month', limit: '20000' })
+    )
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(getPayState().error).toMatchObject({
+      code: 'pay_limit_exceeded',
+      check: 'integrator_month',
+    })
+    expect(getPayState().step).toBe('amount')
+  })
+})
+
+describe('sendSaga', () => {
+  const reviewQuote = quote({
+    destination_amount: { amount: '200000.00', asset: 'COP' },
+    total_amount: { amount: '50.00', asset: 'USDC' },
+  })
+
+  function review() {
+    updatePayState({
+      step: 'review',
+      destination: confirmedDestination,
+      quote: reviewQuote,
+      usdc: '50',
+    })
+  }
+
+  it('creates the payment, sends the USDC and follows it to completion', async () => {
+    review()
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment
+      .mockResolvedValueOnce(payment())
+      .mockResolvedValueOnce(payment({ status: 'processing' }))
+      .mockResolvedValueOnce(payment({ status: 'completed' }))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers())
+      .call.like({
+        fn: prepareERC20TransferTransaction,
+        args: [
+          {
+            fromWalletAddress: USER,
+            toWalletAddress: DEPOSIT,
+            sendToken: usdcToken,
+            amount: BigInt(50_000_000),
+            feeCurrencies: [usdcToken],
+          },
+        ],
+      })
+      .run()
+    expect(api.createPayment).toHaveBeenCalledWith(
+      'tps_1',
+      { quoteId: 'qt_1', returnAddress: USER },
+      'k-payment'
+    )
+    expect(getPayState()).toMatchObject({ step: 'done', txHash: '0xabc' })
+    expect(getPayState().payment?.status).toBe('completed')
+    expect(api.cancelPayment).not.toHaveBeenCalled()
+  })
+
+  it('tells the user about another open payment', async () => {
+    review()
+    api.createPayment.mockRejectedValue(apiError(409, 'payment_already_open'))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(getPayState().error).toMatchObject({ scope: 'payment', code: 'open_payment' })
+    expect(getPayState().step).toBe('amount')
+  })
+
+  it('does not create a payment from an expired quote', async () => {
+    updatePayState({
+      step: 'review',
+      destination: confirmedDestination,
+      quote: quote({ expires_at: new Date(Date.now() - 1000).toISOString() }),
+    })
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState().error?.code).toBe('quote_expired')
+    expect(getPayState().step).toBe('review')
+  })
+
+  it('cancels and sends nothing when the deposit amount moved up', async () => {
+    review()
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment.mockResolvedValue(
+      payment({ deposit: { ...payment().deposit!, amount: '55.00' } })
+    )
+    api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers())
+      .not.call.fn(sendPreparedTransactions)
+      .run()
+    expect(api.cancelPayment).toHaveBeenCalledWith('tps_1', 'pay_1', 'cancel-pay_1')
+    expect(getPayState().error?.code).toBe('invalid_deposit')
+  })
+
+  it('cancels the payment when the transfer reverts', async () => {
+    review()
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment.mockResolvedValue(payment())
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers('reverted'))
+      .run()
+    expect(api.cancelPayment).toHaveBeenCalled()
+    expect(getPayState().error?.code).toBe('reverted')
+    expect(getPayState().step).toBe('amount')
+  })
+})
+
+describe('pollPaymentSaga and abandonSaga', () => {
+  it('ends on a payment canceled unfunded', async () => {
+    updatePayState({ step: 'tracking' })
+    api.getPayment.mockResolvedValue(
+      payment({ status: 'canceled', error_code: 'expired_unfunded' })
+    )
+    await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1' }))
+      .provide(providers())
+      .run()
+    expect(getPayState().step).toBe('done')
+    expect(getPayState().payment?.error_code).toBe('expired_unfunded')
+  })
+
+  it('cancels an unfunded payment when the user backs out', async () => {
+    updatePayState({ step: 'amount', payment: payment() })
+    api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }))
+    await expectSaga(abandonSaga).provide(providers()).run()
+    expect(api.cancelPayment).toHaveBeenCalled()
+    expect(getPayState()).toEqual(initialPayState)
+  })
+
+  it('never drops a payment that is being tracked', async () => {
+    updatePayState({ step: 'tracking', payment: payment({ status: 'processing' }) })
+    await expectSaga(abandonSaga).provide(providers()).run()
+    expect(api.cancelPayment).not.toHaveBeenCalled()
+    expect(getPayState().step).toBe('tracking')
+  })
+})

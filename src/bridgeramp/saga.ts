@@ -14,6 +14,7 @@ import {
 } from 'src/bridgeramp/mentoRouter'
 import { Actions as AccountActions } from 'src/account/actions'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
+import { usdcAmountInRange } from 'src/bridgeramp/display'
 import {
   CreatePartyRequest,
   createDepositAccount,
@@ -80,6 +81,7 @@ import {
   buildBridgeDepositConversionCalls,
 } from 'src/bridgeramp/swapCalls'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import { TucopRampError } from 'src/tucopramp/types'
@@ -567,9 +569,10 @@ export function* registerDestinationSaga(
   }
 }
 
-// Bridge does not pay out below this (withdrawals.mdx); the address reports
-// its own floor and that wins when present.
-const WITHDRAW_MIN_COP = 4_000
+// The withdraw quote is only read for its rate. Priced at the address floor
+// when it reports one, else at this amount (about 50 dollars), which sits
+// inside the per-operation bounds.
+const RATE_PROBE_COP = 200_000
 
 // COP Bridge should pay for `usdc` at the quote's rate, after TuCOP's fee.
 // Whole pesos, rounded down: the user sees the least they will get.
@@ -589,6 +592,10 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
   const walletAddress = yield* select(walletAddressSelector)
   if (!walletAddress) {
     yield* put(withdrawFailed({ code: 'no_wallet' }))
+    return
+  }
+  if (!usdcAmountInRange(usdcMinOut)) {
+    yield* put(withdrawFailed({ code: 'amount_limit_exceeded' }))
     return
   }
   let withdrawal: Withdrawal
@@ -615,9 +622,8 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     yield* put(withdrawFailed({ code: 'withdrawal_disabled' }))
     return
   }
-  const minCop = new BigNumber(
-    withdrawal.deposit.minimum_destination_amount?.amount ?? WITHDRAW_MIN_COP
-  )
+  const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
+  const minCop = floorAmount ? new BigNumber(floorAmount) : null
   let quote
   try {
     // Priced at the floor: only the rate is used, and a quote below the
@@ -625,7 +631,13 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     quote = yield* withSession((token) =>
       createWithdrawQuote(
         token,
-        { destination_id: destinationId, amount_cop: { amount: minCop.toFixed(2), asset: 'COP' } },
+        {
+          destination_id: destinationId,
+          amount_cop: {
+            amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
+            asset: 'COP',
+          },
+        },
         `${idempotencyKey}-quote`
       )
     )
@@ -637,7 +649,7 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     return
   }
   const estimatedCop = estimateWithdrawCop(usdcMinOut, quote.rate.value, withdrawal.fee_bps ?? 0)
-  if (estimatedCop.isLessThan(minCop)) {
+  if (minCop && estimatedCop.isLessThan(minCop)) {
     yield* put(withdrawFailed({ code: 'amount_below_minimum' }))
     return
   }
@@ -1126,6 +1138,7 @@ export function* bridgeRampSaga() {
   yield* takeLeading(createBridgeRampParty.type, createPartySaga)
   yield* takeLeading(registerBridgeRampDestination.type, registerDestinationSaga)
   yield* takeLeading(startBridgeRampWithdraw.type, startWithdrawSaga)
+  yield* takeLeading(sendUsdcToBridgeWithdrawal.type, sendUsdcToBridgeWithdrawalSaga)
   yield* takeLatest(pollBridgeRampWithdrawal.type, pollWithdrawalSaga)
   yield* takeEvery(swapConfirmed.type, onSwapConfirmedSaga)
   yield* takeLeading(AccountActions.CLEAR_STORED_ACCOUNT, revokeBridgeRampSessionSaga)

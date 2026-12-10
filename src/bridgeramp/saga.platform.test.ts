@@ -415,16 +415,23 @@ describe('startWithdrawSaga', () => {
     )
   })
 
-  it('refuses a swap that would pay out below the floor', async () => {
-    mockedApi.createWithdrawal.mockResolvedValue(withdrawal)
-    mockedApi.getWithdrawal.mockResolvedValue(withdrawal)
+  it('refuses a swap that would pay out below the address floor', async () => {
+    const highFloor = {
+      ...withdrawal,
+      deposit: {
+        ...withdrawal.deposit,
+        minimum_destination_amount: { amount: '500000.00', asset: 'COP' },
+      },
+    }
+    mockedApi.createWithdrawal.mockResolvedValue(highFloor)
+    mockedApi.getWithdrawal.mockResolvedValue(highFloor)
     mockedApi.createWithdrawQuote.mockResolvedValue(quote)
     await expectSaga(
       startWithdrawSaga,
       startBridgeRampWithdraw({
         destinationId: 'dst_1',
         copmAmountIn: '1',
-        usdcMinOut: '1.000000',
+        usdcMinOut: '60.000000',
         idempotencyKey: 'idem',
       })
     )
@@ -432,6 +439,47 @@ describe('startWithdrawSaga', () => {
       .provide([[matchers.select(walletAddressSelector), USER]])
       .put(withdrawFailed({ code: 'amount_below_minimum' }))
       .run()
+  })
+
+  it.each(['49.999999', '2000.000001'])(
+    'refuses %s dollars before opening anything: bounds are 50 to 2,000 per operation',
+    async (usdcMinOut) => {
+      await expectSaga(
+        startWithdrawSaga,
+        startBridgeRampWithdraw({
+          destinationId: 'dst_1',
+          copmAmountIn: '1',
+          usdcMinOut,
+          idempotencyKey: 'idem',
+        })
+      )
+        .withReducer(rootReducer, root(withSession()))
+        .provide([[matchers.select(walletAddressSelector), USER]])
+        .put(withdrawFailed({ code: 'amount_limit_exceeded' }))
+        .run()
+      expect(mockedApi.createWithdrawal).not.toHaveBeenCalled()
+    }
+  )
+
+  it('prices the rate at a probe amount when the address reports no floor', async () => {
+    // The type says the floor is always there; the saga still copes without it.
+    const noFloor = {
+      ...withdrawal,
+      deposit: { ...withdrawal.deposit, minimum_destination_amount: undefined },
+    } as unknown as api.Withdrawal
+    mockedApi.createWithdrawal.mockResolvedValue(noFloor)
+    mockedApi.getWithdrawal.mockResolvedValue(noFloor)
+    mockedApi.createWithdrawQuote.mockResolvedValue(quote)
+    await expectSaga(startWithdrawSaga, action)
+      .withReducer(rootReducer, root(withSession()))
+      .provide([[matchers.select(walletAddressSelector), USER]])
+      .put.like({ action: { type: withdrawReady.type } })
+      .run()
+    expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
+      'tps_live',
+      { destination_id: 'dst_1', amount_cop: { amount: '200000.00', asset: 'COP' } },
+      'idem-quote'
+    )
   })
 
   it('fails with the server code when the address is refused', async () => {

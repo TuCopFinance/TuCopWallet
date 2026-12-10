@@ -108,6 +108,10 @@ export enum StatsigFeatureGates {
   // Surfaces the TuCOP Ramp (Bridge) card for deposits (COP via Bre-B -> USDC on
   // Celo -> COPm on Mento). Default OFF until TuCOPRamp ships /v1/deposit.
   SHOW_BRIDGERAMP_ONRAMP = 'show_bridgeramp_onramp',
+  // TuCOP Ramp in dollars: withdraw USDC to the user's Bre-B key, or receive
+  // USDC from a Bre-B deposit, with no Mento conversion. Default OFF.
+  SHOW_USDCRAMP_OFFRAMP = 'show_usdcramp_offramp',
+  SHOW_USDCRAMP_ONRAMP = 'show_usdcramp_onramp',
 }
 
 export enum StatsigExperiments {

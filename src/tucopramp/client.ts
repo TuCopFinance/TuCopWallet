@@ -20,6 +20,7 @@ export type FetchImpl = (url: string, init?: RequestInit) => Promise<Response>
 
 export interface SignedRequestFields {
   timestamp: string
+  nonce: string
   signature: Hex
   canonical: string
 }
@@ -28,10 +29,15 @@ export interface SignTucopRampRequestArgs {
   method: string
   upstreamPath: string
   body?: string
+  // Proof upload only: the SHA-256 of the file bytes, signed in place of the
+  // body hash because TuCOPRamp verifies the signature before it reads the
+  // multipart body.
+  contentSha256?: string
   walletAddress: Address
   keychainAccounts: KeychainAccounts
   // Overrides for tests.
   now?: () => number
+  nonce?: () => string
 }
 
 // Build the canonical string per the published auth contract
@@ -39,7 +45,9 @@ export interface SignTucopRampRequestArgs {
 // the wallet address going into the X-Wallet-Address header.
 //
 // The canonical string format is:
-//   TuCOPRamp:<METHOD>:<PATH>:<WALLET_ADDRESS>:<TIMESTAMP>:<BODY_HASH>
+//   TuCOPRamp:<METHOD>:<PATH>:<WALLET_ADDRESS>:<TIMESTAMP>:<BODY_HASH>:<NONCE>
+// The nonce is spent per wallet once the signature verifies, so every attempt
+// (retries included) has to be signed again with a new one.
 // where <PATH> is the UPSTREAM path TuCOPRamp will verify, not the proxy-
 // prefixed path the wallet actually hits. The Pattern B proxy strips
 // `/api/tucopramp` before forwarding, so we sign what upstream sees.
@@ -61,8 +69,9 @@ export async function signTucopRampRequest(
   // hash byte-per-byte, so treating a missing body as '' on mutating methods
   // covers both edge cases (multipart + no-body POST) automatically.
   const isMutating = method === 'POST' || method === 'PATCH' || method === 'PUT'
-  const bodyHash = isMutating ? sha256Hex(args.body ?? '') : ''
-  const canonical = `${CANONICAL_PREFIX}:${method}:${args.upstreamPath}:${address}:${timestamp}:${bodyHash}`
+  const bodyHash = args.contentSha256 ?? (isMutating ? sha256Hex(args.body ?? '') : '')
+  const nonce = (args.nonce ?? newWalletNonce)()
+  const canonical = `${CANONICAL_PREFIX}:${method}:${args.upstreamPath}:${address}:${timestamp}:${bodyHash}:${nonce}`
   // Sign with the account that owns X-Wallet-Address, looked up explicitly.
   // The previous helper (getSiweSigningFunction) signed with getAccounts()[0],
   // which happens to match today because the wallet is single-account, but a
@@ -81,7 +90,12 @@ export async function signTucopRampRequest(
     throw new Error(`tucopramp: no keychain account for ${signerAddress}`)
   }
   const signature = (await viemAccount.signMessage({ message: canonical })) as Hex
-  return { timestamp, signature, canonical }
+  return { timestamp, nonce, signature, canonical }
+}
+
+// 16 random bytes in hex: inside the 16..128 [A-Za-z0-9_-] the server accepts.
+export function newWalletNonce(): string {
+  return crypto.randomBytes(16).toString('hex')
 }
 
 export interface TucopRampFetchArgs {
@@ -101,6 +115,7 @@ export interface TucopRampFetchArgs {
   baseUrl?: string
   fetchImpl?: FetchImpl
   now?: () => number
+  nonce?: () => string
 }
 
 // The one wallet-side entry point for talking to TuCOPRamp via the backend
@@ -109,7 +124,8 @@ export interface TucopRampFetchArgs {
 // throwing on non-2xx.
 //
 // Does NOT retry on non-2xx responses, with ONE exception: a 401
-// signature_expired is re-signed and re-sent once with a fresh timestamp
+// signature_expired or signature_replayed is re-signed and re-sent once with
+// a fresh timestamp and nonce
 // (a slow request or a backgrounded app can push the signature past the
 // server's 300s window; the retry costs nothing and recovers that case).
 // Everything else: fetchWithTimeout already applies a retry-on-5xx policy at
@@ -172,9 +188,11 @@ async function tucopRampFetchAttempt<T>(
       walletAddress: args.walletAddress,
       keychainAccounts: args.keychainAccounts,
       now: args.now,
+      nonce: args.nonce,
     })
     headers['X-Wallet-Address'] = args.walletAddress.toLowerCase()
     headers['X-Wallet-Timestamp'] = signed.timestamp
+    headers['X-Wallet-Nonce'] = signed.nonce
     headers['X-Wallet-Signature'] = signed.signature
   }
 
@@ -202,8 +220,12 @@ async function tucopRampFetchAttempt<T>(
     envelope.request_id ? `request_id=${envelope.request_id}` : ''
   )
 
-  if (envelope.code === 'signature_expired' && !args.skipWalletAuth && !isSignatureRetry) {
-    Logger.info(TAG, 'signature_expired; re-signing once with a fresh timestamp')
+  if (
+    (envelope.code === 'signature_expired' || envelope.code === 'signature_replayed') &&
+    !args.skipWalletAuth &&
+    !isSignatureRetry
+  ) {
+    Logger.info(TAG, `${envelope.code}; re-signing once with a fresh timestamp and nonce`)
     return tucopRampFetchAttempt(args, true)
   }
 

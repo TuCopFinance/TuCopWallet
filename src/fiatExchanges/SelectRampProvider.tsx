@@ -2,7 +2,6 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import {
@@ -20,6 +19,7 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
+import Screen from 'src/components/Screen'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -90,6 +90,13 @@ function SelectRampProvider({ route }: Props) {
   const bridgeEnabled = enabledProviders.some((provider) => provider.requiresCopmOracle)
   const p2pShown = enabledProviders.some((provider) => !provider.requiresCopmOracle)
   const hasActiveP2POfframp = useHasActiveP2POfframp()
+  // The order history covers both directions, so it shows whenever P2P is on
+  // for either one.
+  const p2pOrdersShown = RAMP_PROVIDERS.some(
+    (provider) =>
+      !provider.requiresCopmOracle &&
+      (getFeatureGate(provider.gate.offramp) || getFeatureGate(provider.gate.onramp))
+  )
 
   useEffect(() => {
     AppAnalytics.track(FiatExchangeEvents.ramp_chooser_open, { direction })
@@ -100,7 +107,7 @@ function SelectRampProvider({ route }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <Screen edges={['bottom']} padding={0}>
       <View style={styles.content}>
         <Text style={styles.title}>{t(`rampProviders.${direction}.title`)}</Text>
         <Text style={styles.subtitle}>{t(`rampProviders.${direction}.subtitle`)}</Text>
@@ -142,8 +149,19 @@ function SelectRampProvider({ route }: Props) {
             {t('rampProviders.noneAvailable')}
           </Text>
         )}
+
+        {p2pOrdersShown && (
+          <Text
+            style={styles.ordersLink}
+            onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
+            accessibilityRole="button"
+            testID="ramp-p2p-orders"
+          >
+            {t('p2pOrders.entry')}
+          </Text>
+        )}
       </View>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
@@ -206,9 +224,6 @@ function ProviderCard({
         </View>
         <View style={styles.providerInfo}>
           <Text style={styles.providerName}>{t(`${provider.i18nKey}.name`)}</Text>
-          <Text style={styles.providerBy} testID={`ramp-provider-${provider.id}-by`}>
-            {t(`${provider.i18nKey}.by`)}
-          </Text>
           <Text style={styles.providerSubtitle}>
             {t(`${provider.i18nKey}.${direction}.tagline`)}
           </Text>
@@ -256,10 +271,6 @@ function ProviderCard({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.white,
-  },
   content: {
     flex: 1,
     padding: Spacing.Thick24,
@@ -318,10 +329,6 @@ const styles = StyleSheet.create({
     ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
   },
-  providerBy: {
-    ...typeScale.labelSmall,
-    color: Colors.gray4,
-  },
   providerSubtitle: {
     ...typeScale.bodySmall,
     color: Colors.gray4,
@@ -344,6 +351,12 @@ const styles = StyleSheet.create({
     ...typeScale.bodySmall,
     color: Colors.gray4,
     marginTop: Spacing.Smallest8,
+  },
+  ordersLink: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.primary,
+    marginTop: Spacing.Smallest8,
+    alignSelf: 'center',
   },
   retryLink: {
     ...typeScale.labelSemiBoldSmall,
