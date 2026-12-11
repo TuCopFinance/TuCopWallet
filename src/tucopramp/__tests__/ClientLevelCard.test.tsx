@@ -10,7 +10,7 @@ const HALF: ClientLimitsHalf = {
   blocked: false,
   next_level: {
     level: 2,
-    name: 'confiable',
+    name: 'basico',
     missing: { completed_operations: 5, days: 0, incident_free_days: 0 },
     verified_shortcut: false,
   },
@@ -60,7 +60,7 @@ describe('ClientLevelCard', () => {
     expect(service).toHaveTextContent(/800\.00/)
     expect(service).toHaveTextContent(/2,800\.00/)
     expect(getByTestId('client-level-card-next')).toHaveTextContent(
-      /clientLimits\.nextLevel\.missing, .*confiable/
+      /clientLimits\.nextLevel\.missing, .*basico/
     )
   })
 
@@ -80,5 +80,73 @@ describe('ClientLevelCard', () => {
     expect(getByTestId('client-level-card-blocked')).toBeTruthy()
     expect(queryByTestId('client-level-card-withdraw')).toBeNull()
     expect(queryByTestId('client-level-card-next')).toBeNull()
+  })
+})
+
+describe('ClientLevelCard with five levels', () => {
+  it('tells an inactive client they dropped a level and keeps their limits', () => {
+    const { getByTestId } = render(
+      <ClientLevelCard limits={{ ...HALF, inactive: true }} services={['withdraw']} />
+    )
+    expect(getByTestId('client-level-card-inactive')).toHaveTextContent(/clientLimits\.inactive/)
+    expect(getByTestId('client-level-card-withdraw')).toHaveTextContent(/clientLimits\.remaining/)
+    expect(getByTestId('client-level-card-next')).toBeTruthy()
+  })
+
+  it('shows no inactive note when inactive is false or missing', () => {
+    const { queryByTestId, rerender } = render(
+      <ClientLevelCard limits={{ ...HALF, inactive: false }} services={['withdraw']} />
+    )
+    expect(queryByTestId('client-level-card-inactive')).toBeNull()
+    rerender(<ClientLevelCard limits={HALF} services={['withdraw']} />)
+    expect(queryByTestId('client-level-card-inactive')).toBeNull()
+  })
+
+  it('shows only the blocked note for a blocked client that is also inactive', () => {
+    const { getByTestId, queryByTestId } = render(
+      <ClientLevelCard
+        limits={{ ...HALF, inactive: true, blocked: true, next_level: null }}
+        services={['withdraw']}
+      />
+    )
+    expect(getByTestId('client-level-card-blocked')).toBeTruthy()
+    expect(queryByTestId('client-level-card-inactive')).toBeNull()
+  })
+
+  it.each([
+    [4, 'frecuente'],
+    [5, 'comercio'],
+  ])('names level %i (%s) and shows no next level', (level, name) => {
+    const { getByTestId, queryByTestId } = render(
+      <ClientLevelCard
+        limits={{ ...HALF, level, level_name: name, next_level: null }}
+        services={['withdraw']}
+      />
+    )
+    expect(getByTestId('client-level-card-level')).toHaveTextContent(
+      new RegExp(`clientLimits\\.levels\\.${name}`)
+    )
+    expect(queryByTestId('client-level-card-next')).toBeNull()
+  })
+
+  it('names basico, the level a Direct party starts at', () => {
+    const { getByTestId } = render(
+      <ClientLevelCard
+        limits={{
+          ...HALF,
+          level: 2,
+          level_name: 'basico',
+          next_level: {
+            level: 3,
+            name: 'confiable',
+            missing: { completed_operations: 2, days: 0, incident_free_days: 0 },
+            verified_shortcut: false,
+          },
+        }}
+        services={['withdraw']}
+      />
+    )
+    expect(getByTestId('client-level-card-level')).toHaveTextContent(/clientLimits\.levels\.basico/)
+    expect(getByTestId('client-level-card-next')).toHaveTextContent(/confiable/)
   })
 })

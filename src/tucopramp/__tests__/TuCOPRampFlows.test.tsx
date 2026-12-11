@@ -461,3 +461,82 @@ describe('TuCOPRampOnrampFlow', () => {
     expect(types).toContain(onrampReset.type)
   })
 })
+
+describe('P2P refusals by the new client limit checks', () => {
+  afterEach(() => {
+    clearClientLimitErrors()
+  })
+
+  function refusal(
+    service: 'p2p_onramp' | 'p2p_offramp',
+    check: 'identity_mismatch' | 'service_paused' | 'capacity_reached',
+    resetsAt: string | null
+  ) {
+    clearClientLimitErrors()
+    rememberClientLimitError({
+      code: 'client_limit_exceeded',
+      check,
+      service,
+      currency: 'COP',
+      level: check === 'capacity_reached' ? 5 : 1,
+      limit: check === 'capacity_reached' ? '50000000' : null,
+      remaining: check === 'capacity_reached' ? '0' : null,
+      resets_at: resetsAt,
+    })
+  }
+
+  const onrampError = () =>
+    tucopramp((s) => {
+      s.onramp.status = 'error'
+      s.onramp.activeCheckStatus = 'done'
+      s.onramp.errorCode = 'client_limit_exceeded'
+    })
+
+  const offrampError = () =>
+    tucopramp((s) => {
+      s.offramp.status = 'error'
+      s.offramp.activeCheckStatus = 'done'
+      s.offramp.errorCode = 'client_limit_exceeded'
+    })
+
+  it('sends an onramp identity_mismatch to support, with no amounts or reset time', () => {
+    refusal('p2p_onramp', 'identity_mismatch', null)
+    const body = renderOnramp(onrampError()).getByTestId('tucopramp-onramp-error-body')
+    expect(body).toHaveTextContent(/clientLimits\.errors\.identity_mismatch/)
+    expect(body).not.toHaveTextContent(/clientLimits\.errors\.resetsAt/)
+    expect(body).not.toHaveTextContent(/clientLimits\.errors\.generic/)
+  })
+
+  it('sends an offramp identity_mismatch to support too', () => {
+    refusal('p2p_offramp', 'identity_mismatch', null)
+    const body = renderOfframp(offrampError()).getByTestId('tucopramp-offramp-error-body')
+    expect(body).toHaveTextContent(/clientLimits\.errors\.identity_mismatch/)
+  })
+
+  it('says the onramp is paused until the date, without the level reset suffix', () => {
+    refusal('p2p_onramp', 'service_paused', '2027-01-01T05:00:00.000Z')
+    const body = renderOnramp(onrampError()).getByTestId('tucopramp-onramp-error-body')
+    expect(body).toHaveTextContent(/clientLimits\.errors\.service_paused, \{"time":/)
+    expect(body).not.toHaveTextContent(/clientLimits\.errors\.resetsAt/)
+  })
+
+  it('uses the paused copy without a date on the offramp when resets_at is missing', () => {
+    refusal('p2p_offramp', 'service_paused', null)
+    const body = renderOfframp(offrampError()).getByTestId('tucopramp-offramp-error-body')
+    expect(body).toHaveTextContent(/clientLimits\.errors\.service_pausedNoTime/)
+  })
+
+  it('tells a commerce client on the offramp when the shared capacity renews', () => {
+    refusal('p2p_offramp', 'capacity_reached', '2026-12-12T05:00:00.000Z')
+    const body = renderOfframp(offrampError()).getByTestId('tucopramp-offramp-error-body')
+    expect(body).toHaveTextContent(/clientLimits\.errors\.capacity_reached, \{"time":/)
+    expect(body).not.toHaveTextContent(/clientLimits\.errors\.resetsAt/)
+  })
+
+  it('never shows a refusal remembered for the other direction', () => {
+    refusal('p2p_offramp', 'identity_mismatch', null)
+    const body = renderOnramp(onrampError()).getByTestId('tucopramp-onramp-error-body')
+    expect(body).toHaveTextContent(/clientLimits\.errors\.generic/)
+    expect(body).not.toHaveTextContent(/identity_mismatch/)
+  })
+})
