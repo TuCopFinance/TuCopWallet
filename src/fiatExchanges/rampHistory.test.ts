@@ -81,6 +81,9 @@ describe('rampHistory', () => {
       directRef: { kind: 'pay', paymentId: 'pay_7' },
     })
     expect(clientPaymentItem({ ...payment, amount_cop: '200000.00' }).amountCop).toBe('200000.00')
+    const noStatusTime = clientPaymentItem({ ...payment, status_at: null })
+    expect(noStatusTime.createdAt).toBe('2026-12-07T10:00:00Z')
+    expect(noStatusTime.labelKey).toBe('rampOrders.status.paid')
     expect(clientPaymentItem({ ...payment, status: 'awaiting_funds' }, true)).not.toHaveProperty(
       'directRef'
     )

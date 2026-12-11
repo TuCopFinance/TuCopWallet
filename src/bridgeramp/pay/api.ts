@@ -195,7 +195,8 @@ export interface ClientPayment {
   id: string
   created_at: string
   status: PaymentStatus | string
-  status_at: string
+  // Null until the backend has seen a status change; rows date by created_at.
+  status_at: string | null
   amount_usdc: string
   amount_cop: string | null
 }
