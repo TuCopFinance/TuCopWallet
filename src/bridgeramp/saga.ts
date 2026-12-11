@@ -14,7 +14,7 @@ import {
 } from 'src/bridgeramp/mentoRouter'
 import { Actions as AccountActions } from 'src/account/actions'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
-import { usdcAmountInRange } from 'src/bridgeramp/display'
+import { usdcInRange, usdcTierRange } from 'src/bridgeramp/limits'
 import {
   CreatePartyRequest,
   createDepositAccount,
@@ -601,7 +601,7 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     yield* put(withdrawFailed({ code: 'no_wallet' }))
     return
   }
-  if (!usdcAmountInRange(usdcMinOut)) {
+  if (!usdcInRange(usdcMinOut, usdcTierRange('withdraw'))) {
     yield* put(withdrawFailed({ code: 'amount_limit_exceeded' }))
     return
   }

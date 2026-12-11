@@ -17,6 +17,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
+import { ClientLimitsContext } from 'src/bridgeramp/limits'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import UsdcRampPanel from 'src/usdcramp/UsdcRampPanel'
 
@@ -104,26 +105,28 @@ function BridgeRampFlow({ route }: Props) {
         />
       )}
 
-      {usdc ? (
-        <UsdcRampPanel direction={direction} />
-      ) : (
-        <>
-          {oracleStale && (
-            <InLineNotification
-              variant={NotificationVariant.Warning}
-              description={staleMessage}
-              style={styles.notice}
-              testID="bridgeramp-oracle-stale"
-            />
-          )}
+      <ClientLimitsContext.Provider value={clientLimits}>
+        {usdc ? (
+          <UsdcRampPanel direction={direction} />
+        ) : (
+          <>
+            {oracleStale && (
+              <InLineNotification
+                variant={NotificationVariant.Warning}
+                description={staleMessage}
+                style={styles.notice}
+                testID="bridgeramp-oracle-stale"
+              />
+            )}
 
-          {direction === 'offramp' ? (
-            <BridgeRampWithdraw oracleStale={oracleStale} />
-          ) : (
-            <BridgeRampDeposit />
-          )}
-        </>
-      )}
+            {direction === 'offramp' ? (
+              <BridgeRampWithdraw oracleStale={oracleStale} />
+            ) : (
+              <BridgeRampDeposit />
+            )}
+          </>
+        )}
+      </ClientLimitsContext.Provider>
     </Screen>
   )
 }

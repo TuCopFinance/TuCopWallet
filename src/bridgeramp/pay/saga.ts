@@ -23,6 +23,7 @@ import {
   resetPayState,
   updatePayState,
 } from 'src/bridgeramp/pay/store'
+import { usdcInRange, usdcTierRange } from 'src/bridgeramp/limits'
 import { ensurePartySession } from 'src/bridgeramp/saga'
 import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
 import {
@@ -49,12 +50,6 @@ import { walletAddressSelector } from 'src/web3/selectors'
 import { call, delay, put, select, takeLatest, takeLeading } from 'typed-redux-saga'
 
 const TAG = 'bridgeramp/pay/saga'
-
-// Starter tier for pay, per payment. The server enforces it (and the daily /
-// monthly integrator totals); the app checks first so the user gets the
-// message before a quote.
-export const PAY_MIN_USDC = 15
-export const PAY_MAX_USDC = 500
 
 // Reference amount for the estimate quote: well inside the per-payment range
 // so the quote is not refused for its size. Only its rate is used.
@@ -118,11 +113,6 @@ export function normalizeBreBKey(input: string): string {
 export function isValidOwnerName(input: string): boolean {
   const name = input.trim().replace(/\s+/g, ' ')
   return name.length >= 5 && name.split(' ').length >= 2
-}
-
-export function payUsdcInRange(usdc: BigNumber.Value): boolean {
-  const amount = new BigNumber(usdc)
-  return amount.isFinite() && amount.gte(PAY_MIN_USDC) && amount.lte(PAY_MAX_USDC)
 }
 
 // COP received per USDC sent, fees included.
@@ -344,7 +334,9 @@ export function* requestQuoteSaga(action: PayloadAction<{ usdc: string; idempote
   const { usdc, idempotencyKey } = action.payload
   const { destination } = getPayState()
   if (!destination) return
-  if (!payUsdcInRange(usdc)) {
+  // The tier range from remote config; the screen already narrowed it to the
+  // person's level, and the server enforces both.
+  if (!usdcInRange(usdc, usdcTierRange('pay'))) {
     fail({ scope: 'quote', code: 'out_of_range' })
     return
   }

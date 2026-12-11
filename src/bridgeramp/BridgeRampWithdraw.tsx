@@ -19,16 +19,14 @@ import { Address } from 'viem'
 import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
   PartyBlocker,
-  RAMP_MAX_USDC,
-  RAMP_MIN_USDC,
   digitalPesosLabel,
   dollarsLabel,
   feeUnitLabel,
   formatCop,
   partyBlocker,
   pesosLabel,
-  usdcAmountInRange,
 } from 'src/bridgeramp/display'
+import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import {
   COPM_DECIMALS,
   MentoQuote,
@@ -190,6 +188,7 @@ function BridgeRampWithdraw({ oracleStale }: Props) {
 // ---------------------------------------------------------------------------
 
 function AmountStep({ oracleStale }: Props) {
+  const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const party = useSelector(bridgeRampPartySelector)
@@ -216,7 +215,7 @@ function AmountStep({ oracleStale }: Props) {
           minAmountOut(quoteState.quote, BRIDGE_RAMP_SLIPPAGE_BPS).toString()
         ).shiftedBy(-USDC_DECIMALS)
       : null
-  const outOfRange = usdcMinOutWhole !== null && !usdcAmountInRange(usdcMinOutWhole)
+  const outOfRange = usdcMinOutWhole !== null && !usdcInRange(usdcMinOutWhole, range)
   const exceedsBalance =
     amountValid && !!copmTokenInfo && copmTokenInfo.balance.isLessThan(amountNum)
 
@@ -274,10 +273,10 @@ function AmountStep({ oracleStale }: Props) {
       {outOfRange && quoteState.state === 'ready' && (
         <Text style={styles.helperError} testID="bridgeramp-out-of-range">
           {t('bridgeramp.amountOutOfRangeUsd', {
-            min: dollarsLabel(t, RAMP_MIN_USDC),
-            max: dollarsLabel(t, RAMP_MAX_USDC),
-            minCop: formatCop(quoteState.quote.copPerUsd.times(RAMP_MIN_USDC)),
-            maxCop: formatCop(quoteState.quote.copPerUsd.times(RAMP_MAX_USDC)),
+            min: dollarsLabel(t, range.min),
+            max: dollarsLabel(t, range.max),
+            minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
+            maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
           })}
         </Text>
       )}
@@ -325,8 +324,8 @@ function AmountStep({ oracleStale }: Props) {
                 min: formatCop(
                   withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0
                 ),
-                minUsd: dollarsLabel(t, RAMP_MIN_USDC),
-                maxUsd: dollarsLabel(t, RAMP_MAX_USDC),
+                minUsd: dollarsLabel(t, range.min),
+                maxUsd: dollarsLabel(t, range.max),
               }),
             withdraw.errorRequestId
           )}
@@ -747,6 +746,7 @@ function destinationErrorMessage(t: TFunction, code: string | null): string {
 // ---------------------------------------------------------------------------
 
 function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracleStale: boolean }) {
+  const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
@@ -789,7 +789,7 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
   const belowFloor = estimatedCop !== null && minCop !== null && estimatedCop.isLessThan(minCop)
   const outOfUsdcRange =
     minOut !== null &&
-    !usdcAmountInRange(new BigNumber(minOut.toString()).shiftedBy(-USDC_DECIMALS))
+    !usdcInRange(new BigNumber(minOut.toString()).shiftedBy(-USDC_DECIMALS), range)
   const rateMoved = belowFloor || outOfUsdcRange
 
   const calls = useMemo(() => {
@@ -953,8 +953,8 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
             belowFloor && minCop
               ? t('bridgeramp.review.rateMoved', { min: formatCop(minCop) })
               : t('bridgeramp.review.rateMovedUsd', {
-                  min: dollarsLabel(t, RAMP_MIN_USDC),
-                  max: dollarsLabel(t, RAMP_MAX_USDC),
+                  min: dollarsLabel(t, range.min),
+                  max: dollarsLabel(t, range.max),
                 })
           }
           ctaLabel={receiptUnknown ? undefined : t('bridgeramp.review.startOver')}

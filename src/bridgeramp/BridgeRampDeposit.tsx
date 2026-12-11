@@ -4,14 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
-import {
-  RAMP_MAX_USDC,
-  RAMP_MIN_USDC,
-  digitalPesosLabel,
-  dollarsLabel,
-  formatCop,
-  pesosLabel,
-} from 'src/bridgeramp/display'
+import { digitalPesosLabel, dollarsLabel, formatCop, pesosLabel } from 'src/bridgeramp/display'
+import { useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
   checkBridgeRampDeposit,
@@ -199,6 +193,7 @@ function estimateDepositPesos(amountCop: number, feeBps: number): BigNumber {
 }
 
 function EstimateBox({ feeBps }: { feeBps: number }) {
+  const range = useUsdcRange('deposit')
   const { t } = useTranslation()
   const [amountCop, setAmountCop] = useState('')
   const amountNum = Number(amountCop.replace(/[^0-9]/g, ''))
@@ -218,8 +213,8 @@ function EstimateBox({ feeBps }: { feeBps: number }) {
       />
       <Text style={styles.quoteNote} testID="bridgeramp-deposit-bounds">
         {t('bridgeramp.deposit.boundsNote', {
-          min: dollarsLabel(t, RAMP_MIN_USDC),
-          max: dollarsLabel(t, RAMP_MAX_USDC),
+          min: dollarsLabel(t, range.min),
+          max: dollarsLabel(t, range.max),
         })}
       </Text>
       {amountValid && (

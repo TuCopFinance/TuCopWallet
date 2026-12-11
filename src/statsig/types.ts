@@ -17,6 +17,9 @@ export enum StatsigDynamicConfigs {
   // config flip instead of an app release. Values are validated against a
   // compiled host allowlist in src/web3/backendHosts.ts before use.
   BACKEND_HOSTS = 'backend_hosts',
+  // Per-operation dollar range of our TuCOP Ramp integrator tier (withdraw,
+  // deposit, pay), so a tier change needs no store release.
+  RAMP_USDC_LIMITS = 'ramp_usdc_limits',
 }
 
 // Separating into different enum from StatsigDynamicConfigs to allow for more strict typing

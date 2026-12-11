@@ -18,13 +18,8 @@ import {
   Row,
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
-import {
-  RAMP_MAX_USDC,
-  RAMP_MIN_USDC,
-  dollarsLabel,
-  pesosLabel,
-  usdcAmountInRange,
-} from 'src/bridgeramp/display'
+import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
   fetchBridgeRampDestinations,
@@ -128,6 +123,7 @@ function UsdcWithdraw() {
 }
 
 function UsdcAmountStep() {
+  const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const destinations = useSelector(bridgeRampDestinationsSelector)
@@ -146,7 +142,7 @@ function UsdcAmountStep() {
   const exceedsBalance =
     !!baseUnits && new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS).isGreaterThan(balance)
   const outOfRange =
-    !!baseUnits && !usdcAmountInRange(new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS))
+    !!baseUnits && !usdcInRange(new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS), range)
   const creating = withdraw.status === 'creating'
   const canContinue = !!selected && !!baseUnits && !outOfRange && !exceedsBalance && !creating
 
@@ -196,8 +192,8 @@ function UsdcAmountStep() {
       {outOfRange && (
         <Text style={styles.error} testID="usdcramp-out-of-range">
           {t('usdcRamp.outOfRange', {
-            min: dollarsLabel(t, RAMP_MIN_USDC),
-            max: dollarsLabel(t, RAMP_MAX_USDC),
+            min: dollarsLabel(t, range.min),
+            max: dollarsLabel(t, range.max),
           })}
         </Text>
       )}
@@ -216,8 +212,8 @@ function UsdcAmountStep() {
                 defaultValue: t('usdcRamp.startErrors.generic', {
                   code: withdraw.errorCode ?? 'unknown',
                 }),
-                minUsd: dollarsLabel(t, RAMP_MIN_USDC),
-                maxUsd: dollarsLabel(t, RAMP_MAX_USDC),
+                minUsd: dollarsLabel(t, range.min),
+                maxUsd: dollarsLabel(t, range.max),
               }),
             withdraw.errorRequestId
           )}

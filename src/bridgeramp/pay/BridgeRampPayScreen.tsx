@@ -7,10 +7,14 @@ import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import {
+  ClientLimitsContext,
+  usdcInRange,
+  usdcTierRange,
+  useUsdcRange,
+} from 'src/bridgeramp/limits'
 import { PayQuote, paymentOutcome, quoteUsdcToSend } from 'src/bridgeramp/pay/api'
 import {
-  PAY_MAX_USDC,
-  PAY_MIN_USDC,
   isValidOwnerName,
   payAbandon,
   payConfirmRecipient,
@@ -19,7 +23,6 @@ import {
   payRegisterRecipient,
   payRequestQuote,
   paySend,
-  payUsdcInRange,
 } from 'src/bridgeramp/pay/saga'
 import { PayError, usePayState } from 'src/bridgeramp/pay/store'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
@@ -33,7 +36,7 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { clientLimitErrorMessage } from 'src/tucopramp/clientLimits'
+import { clientLimitErrorMessage, useClientLimits } from 'src/tucopramp/clientLimits'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import networkConfig from 'src/web3/networkConfig'
@@ -51,6 +54,7 @@ function BridgeRampPayScreen() {
   const party = useSelector(bridgeRampPartySelector)
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const pay = usePayState()
+  const clientLimits = useClientLimits('direct')
 
   useEffect(() => {
     if (enabled) dispatch(fetchBridgeRampParty())
@@ -112,7 +116,7 @@ function BridgeRampPayScreen() {
     >
       <Text style={styles.title}>{t('bridgeRampPay.title')}</Text>
       <Text style={styles.body}>{t('bridgeRampPay.explainer')}</Text>
-      {content}
+      <ClientLimitsContext.Provider value={clientLimits}>{content}</ClientLimitsContext.Provider>
     </Screen>
   )
 }
@@ -128,8 +132,8 @@ function payErrorMessage(t: TFunction, error: PayError): string {
   }
   const message = t(`bridgeRampPay.errors.${error.code}`, {
     defaultValue: t('bridgeRampPay.errors.generic', { code: error.code }),
-    min: PAY_MIN_USDC,
-    max: PAY_MAX_USDC,
+    min: usdcTierRange('pay').min,
+    max: usdcTierRange('pay').max,
     limit: error.limit ?? '',
   })
   const limitDetail =
@@ -283,7 +287,8 @@ function AmountStep() {
   const [amount, setAmount] = useState(pay.usdc ?? '')
   const usdc = parseDollars(amount)
   const balance = usdcToken?.balance ?? new BigNumber(0)
-  const inRange = !!usdc && payUsdcInRange(usdc)
+  const range = useUsdcRange('pay')
+  const inRange = !!usdc && usdcInRange(usdc, range)
   const exceedsBalance = !!usdc && new BigNumber(usdc).gt(balance)
   const estimate =
     usdc && pay.effectiveRate
@@ -312,11 +317,11 @@ function AmountStep() {
         {t('bridgeRampPay.amount.balance', { amount: dollarsLabel(t, balance) })}
       </Text>
       <Text style={styles.helper}>
-        {t('bridgeRampPay.amount.limits', { min: PAY_MIN_USDC, max: PAY_MAX_USDC })}
+        {t('bridgeRampPay.amount.limits', { min: range.min, max: range.max })}
       </Text>
       {!!usdc && !inRange && (
         <Text style={styles.helperError} testID="bridgeramppay-out-of-range">
-          {t('bridgeRampPay.errors.out_of_range', { min: PAY_MIN_USDC, max: PAY_MAX_USDC })}
+          {t('bridgeRampPay.errors.out_of_range', { min: range.min, max: range.max })}
         </Text>
       )}
       {exceedsBalance && (
