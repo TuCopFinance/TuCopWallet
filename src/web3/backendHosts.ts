@@ -104,15 +104,24 @@ export function toEffectivePrimaryUrl(url: string): string {
   return `${primary}${url.slice(DEFAULT_BACKEND_PRIMARY.length)}`
 }
 
+// Ramp traffic stays on the primary. The fallback backend does not serve
+// the Direct routes or the client levels, and a P2P or Direct call that
+// lands there answers a 404 the ramp screens would show as a broken order.
+// When the primary is down the ramp says it is unavailable instead.
+const PRIMARY_ONLY_PATH_PREFIXES = ['/api/tucopramp/', '/api/tucopramp?']
+
 // If `url` points at the effective primary backend, return the same URL
 // re-rooted at the fallback host. Null for every other origin (third-party
 // APIs, RPC nodes, localhost dev overrides) so the failover logic in
-// fetchWithTimeout can never touch traffic that is not ours.
+// fetchWithTimeout can never touch traffic that is not ours, and null for
+// the primary-only ramp routes.
 export function toBackendFallbackUrl(url: string): string | null {
   const { primary, fallback } = getBackendHosts()
   if (!url.startsWith(`${primary}/`) && url !== primary) return null
   if (primary === fallback) return null
-  return `${fallback}${url.slice(primary.length)}`
+  const path = url.slice(primary.length)
+  if (PRIMARY_ONLY_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))) return null
+  return `${fallback}${path}`
 }
 
 // For tests.
