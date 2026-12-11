@@ -47,7 +47,7 @@ import { sendPreparedTransactions } from 'src/viem/saga'
 import { clearFlow, findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { call, delay, put, select, takeLatest, takeLeading } from 'typed-redux-saga'
+import { call, delay, put, select, takeLeading } from 'typed-redux-saga'
 
 const TAG = 'bridgeramp/pay/saga'
 
@@ -598,8 +598,26 @@ function* dropPending(paymentId: string, code: string) {
   updatePayState({ busy: false, error: { scope: 'tracking', code, requestId: paymentId } })
 }
 
+// One poll loop per payment: the screen's mount, its refresh and a resume
+// can each ask for one while another is still running.
+let activePollId: string | null = null
+
 export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string; createdAt?: number }>) {
   const { paymentId, createdAt } = action.payload
+  if (activePollId === paymentId) {
+    Logger.debug(TAG, `poll already running for ${paymentId}`)
+    return
+  }
+  activePollId = paymentId
+  try {
+    yield* call(pollPaymentLoop, paymentId, createdAt)
+  } finally {
+    if (activePollId === paymentId) activePollId = null
+  }
+}
+
+function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
+  if (getPayState().error?.scope === 'tracking') updatePayState({ error: null })
   let attempts = 0
   let maxAttempts = PAYMENT_POLL_MIN_ATTEMPTS
   while (attempts < maxAttempts) {
@@ -678,7 +696,7 @@ export function* bridgeRampPaySaga() {
   yield* takeLeading(payConfirmRecipient.type, confirmRecipientSaga)
   yield* takeLeading(payRequestQuote.type, requestQuoteSaga)
   yield* takeLeading(paySend.type, sendSaga)
-  yield* takeLatest(payPoll.type, pollPaymentSaga)
+  yield* takeLeading(payPoll.type, pollPaymentSaga)
   yield* takeLeading(payAbandon.type, abandonSaga)
   yield* takeLeading(payResume.type, resumePaymentSaga)
 }

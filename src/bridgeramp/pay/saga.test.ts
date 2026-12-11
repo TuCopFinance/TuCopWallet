@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import { fork } from 'redux-saga/effects'
 import { expectSaga } from 'redux-saga-test-plan'
 import { Destination } from 'src/bridgeramp/api'
 import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
@@ -646,6 +647,27 @@ describe('pollPaymentSaga and abandonSaga', () => {
       code: 'payment_not_found',
       requestId: 'pay_1',
     })
+  })
+
+  it('runs a single poll loop per payment', async () => {
+    updatePayState({ step: 'tracking' })
+    api.getPayment.mockResolvedValue(payment({ status: 'completed' }))
+    function* pollTwice() {
+      yield fork(pollPaymentSaga, payPoll({ paymentId: 'pay_1' }))
+      yield fork(pollPaymentSaga, payPoll({ paymentId: 'pay_1' }))
+    }
+    await expectSaga(pollTwice).provide(providers()).run()
+    expect(api.getPayment).toHaveBeenCalledTimes(1)
+    expect(getPayState().step).toBe('done')
+  })
+
+  it('clears the timeout notice when the person refreshes', async () => {
+    updatePayState({ step: 'tracking', error: { scope: 'tracking', code: 'poll_timeout' } })
+    api.getPayment.mockResolvedValue(payment({ status: 'completed' }))
+    await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1' }))
+      .provide(providers())
+      .run()
+    expect(getPayState().error).toBeNull()
   })
 
   it('never drops a payment that is being tracked', async () => {
