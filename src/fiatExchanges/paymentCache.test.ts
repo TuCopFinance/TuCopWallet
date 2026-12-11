@@ -1,5 +1,9 @@
 import { Payment, getPayment } from 'src/bridgeramp/pay/api'
-import { clearPaymentCache, getPaymentOnce } from 'src/fiatExchanges/paymentCache'
+import {
+  PAYMENT_CACHE_TTL_MS,
+  clearPaymentCache,
+  getPaymentOnce,
+} from 'src/fiatExchanges/paymentCache'
 
 jest.mock('src/bridgeramp/pay/api', () => ({
   ...jest.requireActual('src/bridgeramp/pay/api'),
@@ -45,5 +49,21 @@ describe('getPaymentOnce', () => {
       .mockResolvedValueOnce(payment('pay_1', 'completed'))
     await expect(getPaymentOnce('tok', 'pay_1')).rejects.toThrow('network')
     expect((await getPaymentOnce('tok', 'pay_1')).status).toBe('completed')
+  })
+
+  it('reads a final payment again after an hour, so a later refund shows', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    jest
+      .mocked(getPayment)
+      .mockResolvedValueOnce(payment('pay_1', 'completed'))
+      .mockResolvedValueOnce(payment('pay_1', 'refunded'))
+    await getPaymentOnce('tok', 'pay_1')
+    now.mockReturnValue(1_000_000 + PAYMENT_CACHE_TTL_MS - 1)
+    expect((await getPaymentOnce('tok', 'pay_1')).status).toBe('completed')
+    expect(getPayment).toHaveBeenCalledTimes(1)
+    now.mockReturnValue(1_000_000 + PAYMENT_CACHE_TTL_MS)
+    expect((await getPaymentOnce('tok', 'pay_1')).status).toBe('refunded')
+    expect(getPayment).toHaveBeenCalledTimes(2)
+    now.mockRestore()
   })
 })
