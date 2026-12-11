@@ -156,17 +156,30 @@ describe('ClientLevelCard with five levels', () => {
 
   it('says the wallet starts at Nuevo amounts only when wallet_proven is false', () => {
     const unproven = render(
-      <ClientLevelCard limits={{ ...HALF, wallet_proven: false }} services={['withdraw']} />
+      <ClientLevelCard
+        limits={{ ...HALF, level: 3, level_name: 'confiable', wallet_proven: false }}
+        services={['withdraw']}
+      />
     )
     expect(unproven.getByTestId('client-level-card-unproven')).toHaveTextContent(
       /clientLimits\.walletUnproven/
     )
     const proven = render(
-      <ClientLevelCard limits={{ ...HALF, wallet_proven: true }} services={['withdraw']} />
+      <ClientLevelCard
+        limits={{ ...HALF, level: 3, level_name: 'confiable', wallet_proven: true }}
+        services={['withdraw']}
+      />
     )
     expect(proven.queryByTestId('client-level-card-unproven')).toBeNull()
     const missing = render(<ClientLevelCard limits={HALF} services={['withdraw']} />)
     expect(missing.queryByTestId('client-level-card-unproven')).toBeNull()
+  })
+
+  it('shows no Nuevo note to a client who is at Nuevo anyway', () => {
+    const { queryByTestId } = render(
+      <ClientLevelCard limits={{ ...HALF, wallet_proven: false }} services={['withdraw']} />
+    )
+    expect(queryByTestId('client-level-card-unproven')).toBeNull()
   })
 
   it('shows the level and amounts exactly as returned, also for an unproven wallet', () => {

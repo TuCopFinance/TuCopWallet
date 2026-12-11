@@ -41,7 +41,9 @@ export default function ClientLevelCard({ limits, services, testID = 'client-lev
           {t('clientLimits.inactive')}
         </Text>
       )}
-      {!limits.blocked && limits.wallet_proven === false && (
+      {/* level is the client's (document's) level; an unproven wallet only
+          runs below it when that level is above Nuevo. */}
+      {!limits.blocked && limits.wallet_proven === false && limits.level > 1 && (
         <Text style={styles.line} testID={`${testID}-unproven`}>
           {t('clientLimits.walletUnproven')}
         </Text>
