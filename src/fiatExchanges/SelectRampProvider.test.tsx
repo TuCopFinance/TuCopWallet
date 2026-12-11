@@ -49,14 +49,23 @@ describe('SelectRampProvider', () => {
     mockOracle.mockResolvedValue(freshOracle)
   })
 
+  it('never names the payment providers on the cards', () => {
+    enableGates([
+      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+    ])
+
+    const { queryByTestId } = renderScreen('offramp')
+
+    expect(queryByTestId('ramp-provider-tucopramp-by')).toBeNull()
+    expect(queryByTestId('ramp-provider-bridgeramp-by')).toBeNull()
+  })
+
   it('lists TuCOP Ramp as coming soon when its gate is off and opens the P2P off-ramp flow', () => {
     enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
 
     const { getByTestId, queryByTestId } = renderScreen('offramp')
 
-    expect(getByTestId('ramp-provider-tucopramp-by')).toHaveTextContent(
-      'rampProviders.tucopramp.by'
-    )
     expect(getByTestId('ramp-provider-bridgeramp-coming-soon')).toHaveTextContent(
       'rampProviders.comingSoon'
     )
@@ -87,9 +96,6 @@ describe('SelectRampProvider', () => {
 
     const { getByTestId, queryByTestId } = renderScreen('offramp')
 
-    expect(getByTestId('ramp-provider-bridgeramp-by')).toHaveTextContent(
-      'rampProviders.bridgeramp.by'
-    )
     await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull())
     expect(queryByTestId('ramp-provider-bridgeramp-blocked')).toBeNull()
 
@@ -244,5 +250,57 @@ describe('SelectRampProvider', () => {
     })
 
     expect(getByTestId('ramp-resume-offramp')).toBeTruthy()
+  })
+  describe('P2P order history', () => {
+    it('links to the P2P orders when P2P is on in either direction', () => {
+      enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP])
+
+      const { getByTestId } = renderScreen('offramp')
+
+      fireEvent.press(getByTestId('ramp-p2p-orders'))
+      expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrdersScreen)
+    })
+
+    it('has no link when P2P is off', () => {
+      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+
+      const { queryByTestId } = renderScreen('offramp')
+
+      expect(queryByTestId('ramp-p2p-orders')).toBeNull()
+    })
+  })
+
+  describe('pay to a key', () => {
+    it('offers paying with dollars next to the withdraw options', () => {
+      enableGates([
+        StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+        StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+      ])
+
+      const { getByTestId } = renderScreen('offramp')
+
+      expect(getByTestId('ramp-pay-to-key')).toHaveTextContent(/rampProviders\.pay\.title/)
+      fireEvent.press(getByTestId('ramp-pay-to-key'))
+      expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampPay)
+    })
+
+    it('is hidden while the dollar withdraw gate is off', () => {
+      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+
+      const { queryByTestId } = renderScreen('offramp')
+
+      expect(queryByTestId('ramp-pay-to-key')).toBeNull()
+    })
+
+    it('is not offered on the deposit chooser', () => {
+      enableGates([
+        StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP,
+        StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+      ])
+
+      const { queryByTestId } = renderScreen('onramp')
+
+      expect(queryByTestId('ramp-pay-to-key')).toBeNull()
+    })
   })
 })

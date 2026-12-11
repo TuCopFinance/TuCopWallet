@@ -7,6 +7,8 @@ import { getFeatureGate } from 'src/statsig'
 import { NetworkId } from 'src/transactions/types'
 import TuCOPRampOfframpFlow from 'src/tucopramp/TuCOPRampOfframpFlow'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
+import { useClientLimits } from 'src/tucopramp/clientLimits'
+import { clearClientLimitErrors, rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { stopOfframpPolling, stopOnrampPolling } from 'src/tucopramp/saga'
 import reducer, { State, offrampReset, onrampReset } from 'src/tucopramp/slice'
 import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tucopramp/types'
@@ -15,6 +17,10 @@ import { createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
 
 jest.mock('src/statsig')
+jest.mock('src/tucopramp/clientLimits', () => ({
+  ...jest.requireActual('src/tucopramp/clientLimits'),
+  useClientLimits: jest.fn(() => null),
+}))
 jest.mock('src/send/usePrepareSendTransactions', () => ({
   usePrepareSendTransactions: () => ({
     prepareTransactionsResult: undefined,
@@ -267,7 +273,7 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(queryByTestId('tucopramp-active-order-cancel-hint')).toBeNull()
   })
 
-  it('shows the remaining limits on an amount_limit_exceeded error', () => {
+  it('shows the per-order bounds, not the integrator cupo, on amount_limit_exceeded', () => {
     const { getByTestId } = renderOfframp(
       tucopramp((s) => {
         s.offramp.status = 'error'
@@ -277,9 +283,79 @@ describe('TuCOPRampOfframpFlow', () => {
         s.offramp.errorRemainingMonthlyCop = 1_200_000
       })
     )
-    expect(getByTestId('tucopramp-offramp-error-limits')).toHaveTextContent(
-      /tucopramp.remainingLimits.*"daily":"50.000".*"monthly":"1.200.000"/
+    const limitsText = getByTestId('tucopramp-offramp-error-limits')
+    expect(limitsText).toHaveTextContent(
+      /tucopramp.orderLimitsSummary.*"min":"100.000".*"max":"2.000.000"/
     )
+    expect(limitsText).not.toHaveTextContent(/1.200.000/)
+  })
+
+  it("explains a refusal by the person's own level with its numbers", () => {
+    clearClientLimitErrors()
+    rememberClientLimitError({
+      code: 'client_limit_exceeded',
+      check: 'day',
+      service: 'p2p_offramp',
+      currency: 'COP',
+      level: 1,
+      limit: '1000000',
+      remaining: '200000',
+      resets_at: '2026-12-11T05:00:00.000Z',
+    })
+    const { getByTestId } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.status = 'error'
+        s.offramp.activeCheckStatus = 'done'
+        s.offramp.errorCode = 'client_limit_exceeded'
+      })
+    )
+    const body = getByTestId('tucopramp-offramp-error-body')
+    expect(body).toHaveTextContent(/clientLimits.errors.day/)
+    expect(body).toHaveTextContent(/1,000,000/)
+    expect(body).toHaveTextContent(/200,000/)
+    expect(body).toHaveTextContent(/clientLimits.errors.resetsAt/)
+  })
+
+  it('shows the level card on the amount step only when limits came back', () => {
+    const state = tucopramp((s) => {
+      s.offramp.activeCheckStatus = 'done'
+    })
+    const hidden = renderOfframp(state)
+    expect(hidden.queryByTestId('client-level-card')).toBeNull()
+    hidden.unmount()
+
+    jest.mocked(useClientLimits).mockReturnValue({
+      level: 1,
+      level_name: 'nuevo',
+      manual: false,
+      blocked: false,
+      next_level: null,
+      services: {
+        p2p_offramp: {
+          currency: 'COP',
+          available: true,
+          min_per_operation: '100000',
+          max_per_operation: '500000',
+          day: { limit: '1000000', used: '0', remaining: '1000000' },
+          month: { limit: '2000000', used: '0', remaining: '2000000' },
+          open_operations: { limit: 1, current: 0 },
+        },
+      },
+    })
+    const shown = renderOfframp(state)
+    expect(shown.getByTestId('client-level-card-p2p_offramp')).toBeTruthy()
+    jest.mocked(useClientLimits).mockReturnValue(null)
+  })
+
+  it('never shows the integrator remaining tier on the offramp quote', () => {
+    const { queryByTestId } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.status = 'quote-ready'
+        s.offramp.activeCheckStatus = 'done'
+        s.offramp.lastQuote = quote
+      })
+    )
+    expect(queryByTestId('tucopramp-offramp-remaining-limits')).toBeNull()
   })
 
   it('shows a refresh action when the poller gave up', () => {
@@ -317,9 +393,23 @@ describe('TuCOPRampOnrampFlow', () => {
     expect(getByTestId('tucopramp-onramp-quote-amount')).toHaveTextContent(
       /tucopramp.amountDigitalPesos.*200.000/
     )
-    expect(getByTestId('tucopramp-onramp-no-fee')).toBeTruthy()
+    expect(getByTestId('tucopramp-onramp-no-fee')).toHaveTextContent('tucopramp.noFee')
     expect(queryByText(/COPm/)).toBeNull()
     expect(getByTestId('tucopramp-onramp-edit')).toBeTruthy()
+    expect(queryByText(/tucopramp.remainingLimits/)).toBeNull()
+  })
+
+  it('shows the fee text the quote returns instead of the hardcoded copy', () => {
+    const { getByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'quote-ready'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.lastQuote = { ...quote, display_text: 'Comisión asumida por el servicio' }
+      })
+    )
+    expect(getByTestId('tucopramp-onramp-no-fee')).toHaveTextContent(
+      'Comisión asumida por el servicio'
+    )
   })
 
   it('keeps the order on the upload step with an inline upload error', () => {

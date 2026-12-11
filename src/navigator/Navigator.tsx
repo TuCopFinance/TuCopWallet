@@ -135,8 +135,11 @@ import WalletConnectSessionsScreen from 'src/walletConnect/screens/Sessions'
 import WalletConnectRequest from 'src/walletConnect/screens/WalletConnectRequest'
 import SelectRampProvider from 'src/fiatExchanges/SelectRampProvider'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
+import BridgeRampPayScreen from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import TuCOPRampOfframpFlow from 'src/tucopramp/TuCOPRampOfframpFlow'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
+import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen'
+import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
 import TuCOPRampUpdateCedulaScreen from 'src/tucopramp/TuCOPRampUpdateCedulaScreen'
 import WebViewScreen from 'src/webview/WebViewScreen'
 
@@ -637,6 +640,11 @@ const rampScreens = (Navigator: typeof Stack) => (
       options={headerWithBackButton}
     />
     <Navigator.Screen
+      name={Screens.BridgeRampPay}
+      component={BridgeRampPayScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
       name={Screens.TuCOPRampOfframpFlow}
       component={TuCOPRampOfframpFlow}
       options={headerWithBackButton}
@@ -649,6 +657,16 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.TuCOPRampUpdateCedulaScreen}
       component={TuCOPRampUpdateCedulaScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.TuCOPRampOrdersScreen}
+      component={TuCOPRampOrdersScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.TuCOPRampOrderDetailScreen}
+      component={TuCOPRampOrderDetailScreen}
       options={headerWithBackButton}
     />
   </>

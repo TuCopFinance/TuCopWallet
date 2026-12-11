@@ -2,10 +2,20 @@ import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
 import { Party, partyCanTransact } from 'src/bridgeramp/api'
 
-// Bridge pays nothing below this (COP). Enforced in the app until TuCOPRamp
-// returns limits for the wallet consumer; the withdrawal address reports its
-// own floor and that wins when present.
-export const BRIDGE_MIN_COP = 4_000
+// Per-operation bounds of the integrator tier for USDC withdrawals and
+// deposits, in dollars. The server enforces them too; the app checks first so
+// the user is not sent into a swap the payout would refuse.
+export const RAMP_MIN_USDC = 50
+export const RAMP_MAX_USDC = 2_000
+
+export function usdcAmountInRange(usdc: BigNumber.Value): boolean {
+  const amount = new BigNumber(usdc)
+  return (
+    amount.isFinite() &&
+    amount.isGreaterThanOrEqualTo(RAMP_MIN_USDC) &&
+    amount.isLessThanOrEqualTo(RAMP_MAX_USDC)
+  )
+}
 
 // Amounts on these screens go through BigNumber's toFormat, which App.tsx
 // configures with the device's separators, so every number reads the same.

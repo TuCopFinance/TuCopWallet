@@ -1,0 +1,178 @@
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import * as React from 'react'
+import { Alert, Linking } from 'react-native'
+import { Provider } from 'react-redux'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { cancelOrder, getOrder, getProofUrl, listOrders } from 'src/tucopramp/api'
+import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen'
+import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
+import { P2POrderDetail } from 'src/tucopramp/orderStatus'
+import { TucopRampError } from 'src/tucopramp/types'
+import { createMockStore, getMockStackScreenProps } from 'test/utils'
+
+jest.mock('src/tucopramp/api', () => ({
+  ...jest.requireActual('src/tucopramp/api'),
+  listOrders: jest.fn(),
+  getOrder: jest.fn(),
+  cancelOrder: jest.fn(),
+  getProofUrl: jest.fn(),
+}))
+jest.mock('src/web3/contracts', () => ({ getKeychainAccounts: jest.fn(async () => ({})) }))
+jest.mock('uuid', () => ({ v4: () => 'uuid-1' }))
+
+const USER = '0x8f51dc0791cdddce08052fff939eb7cf0c17856'
+
+const summary = {
+  id: 'ord-1',
+  order_type: 'offramp' as const,
+  status: 'PROCESSING',
+  gross_amount_cop: 150_000,
+  gross_amount_copm: 150_000,
+  created_at: '2026-12-01T15:00:00Z',
+  expires_at: '2026-12-02T15:00:00Z',
+}
+
+function detail(overrides: Partial<P2POrderDetail> = {}): P2POrderDetail {
+  return {
+    id: 'ord-1',
+    order_type: 'offramp',
+    status: 'COMPLETED',
+    gross_amount_cop: 150_000,
+    gross_amount_copm: 150_000,
+    fee_percent: 0,
+    fee_amount_cop: 0,
+    fee_absorbed_by: 'tucop',
+    net_amount_to_user_cop: 150_000,
+    payout: { method: 'bre_b_key', bre_b_key: '3001234567' },
+    proofs_available: ['operator_outgoing'],
+    created_at: '2026-12-01T15:00:00Z',
+    updated_at: '2026-12-01T16:00:00Z',
+    expires_at: '2026-12-02T15:00:00Z',
+    incoming_tx_hash: '0xabc',
+    ...overrides,
+  }
+}
+
+function withStore(node: React.ReactElement) {
+  return <Provider store={createMockStore({ web3: { account: USER } })}>{node}</Provider>
+}
+
+describe('TuCOPRampOrdersScreen', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('lists the orders and opens one', async () => {
+    jest.mocked(listOrders).mockResolvedValue({ orders: [summary], next_cursor: null })
+    const { getByTestId, getByText } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    await waitFor(() => expect(getByTestId('p2p-order-ord-1')).toBeTruthy())
+    expect(getByText('p2pOrders.status.offramp.PROCESSING, {"status":"PROCESSING"}')).toBeTruthy()
+
+    fireEvent.press(getByTestId('p2p-order-ord-1'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })
+  })
+
+  it('shows the empty state', async () => {
+    jest.mocked(listOrders).mockResolvedValue({ orders: [], next_cursor: null })
+    const { findByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('p2p-orders-empty')).toBeTruthy()
+  })
+
+  it('shows the error and retries', async () => {
+    jest
+      .mocked(listOrders)
+      .mockRejectedValueOnce(
+        new TucopRampError({
+          httpStatus: 401,
+          code: 'signature_invalid',
+          message: '',
+          envelope: { code: 'signature_invalid' },
+        })
+      )
+      .mockResolvedValueOnce({ orders: [summary], next_cursor: null })
+    const { findByTestId, getByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('p2p-orders-error')).toHaveTextContent(
+      'tucopramp.errors.signature_invalid'
+    )
+    fireEvent.press(getByTestId('p2p-orders-retry'))
+    expect(await findByTestId('p2p-order-ord-1')).toBeTruthy()
+  })
+})
+
+describe('TuCOPRampOrderDetailScreen', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  function renderDetail() {
+    return render(
+      withStore(
+        <TuCOPRampOrderDetailScreen
+          {...getMockStackScreenProps(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })}
+        />
+      )
+    )
+  }
+
+  it('opens the payout receipt through a fresh proof URL', async () => {
+    jest.mocked(getOrder).mockResolvedValue(detail())
+    jest
+      .mocked(getProofUrl)
+      .mockResolvedValue({ url: 'https://api.ramp.tucop.xyz/p2p/proofs/x?sig=1', expires_at: '' })
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const { findByTestId, queryByTestId } = renderDetail()
+
+    fireEvent.press(await findByTestId('p2p-order-receipt'))
+    await waitFor(() =>
+      expect(openURL).toHaveBeenCalledWith('https://api.ramp.tucop.xyz/p2p/proofs/x?sig=1')
+    )
+    expect(jest.mocked(getProofUrl).mock.calls[0][1]).toBe('ord-1')
+    expect(jest.mocked(getProofUrl).mock.calls[0][2]).toBe('operator_outgoing')
+    expect(queryByTestId('p2p-order-cancel')).toBeNull()
+  })
+
+  it('shows why a refund is owed', async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        status: 'REFUND_OWED',
+        rejected_reason: 'La llave no existe',
+        proofs_available: [],
+      })
+    )
+    const { findByTestId } = renderDetail()
+    expect(await findByTestId('p2p-order-status-REFUND_OWED')).toBeTruthy()
+    expect(await findByTestId('p2p-order-rejected-reason')).toHaveTextContent(
+      'p2pOrders.rejectedReason, {"reason":"La llave no existe"}'
+    )
+  })
+
+  it('cancels an on-ramp still waiting for its receipt', async () => {
+    jest
+      .mocked(getOrder)
+      .mockResolvedValue(
+        detail({ order_type: 'onramp', status: 'AWAITING_PROOF', proofs_available: [] })
+      )
+    jest
+      .mocked(cancelOrder)
+      .mockResolvedValue({ id: 'ord-1', status: 'CANCELLED', cancelled_at: '' })
+    jest.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) => {
+      buttons?.[1]?.onPress?.()
+    })
+    const { findByTestId } = renderDetail()
+
+    fireEvent.press(await findByTestId('p2p-order-cancel'))
+    await waitFor(() => expect(cancelOrder).toHaveBeenCalled())
+    expect(jest.mocked(cancelOrder).mock.calls[0][1]).toBe('ord-1')
+    expect(jest.mocked(cancelOrder).mock.calls[0][2]).toBe('uuid-1')
+    await waitFor(() => expect(getOrder).toHaveBeenCalledTimes(2))
+  })
+})

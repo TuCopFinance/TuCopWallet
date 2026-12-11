@@ -26,6 +26,8 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
+import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
+import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { formatCop, formatPercent } from 'src/tucopramp/format'
@@ -78,8 +80,6 @@ import {
   offrampDepositTxHashSelector,
   offrampDepositTxStatusSelector,
   offrampErrorCodeSelector,
-  offrampErrorRemainingDailySelector,
-  offrampErrorRemainingMonthlySelector,
   offrampErrorRequestIdSelector,
   offrampErrorRetryAfterSecondsSelector,
   offrampLastPayoutSelector,
@@ -146,6 +146,7 @@ function TuCOPRampOfframpFlow(_props: Props) {
   const quote = useSelector(offrampLastQuoteSelector)
   const order = useSelector(offrampCurrentOrderSelector)
   const errorCode = useSelector(offrampErrorCodeSelector)
+  const clientLimits = useClientLimits('p2p')
   const proofUrl = useSelector(offrampProofUrlSelector)
   const proofUrlLoading = useSelector(offrampProofUrlLoadingSelector)
   const proofUrlErrorCode = useSelector(offrampProofUrlErrorCodeSelector)
@@ -166,8 +167,6 @@ function TuCOPRampOfframpFlow(_props: Props) {
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState<boolean>(false)
   const errorRetryAfterSeconds = useSelector(offrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(offrampErrorRequestIdSelector)
-  const errorRemainingDaily = useSelector(offrampErrorRemainingDailySelector)
-  const errorRemainingMonthly = useSelector(offrampErrorRemainingMonthlySelector)
   const limits = useSelector(effectiveLimitsSelector)
 
   const walletAddress = useSelector(walletAddressSelector)
@@ -888,6 +887,7 @@ function TuCOPRampOfframpFlow(_props: Props) {
 
         {(status === 'idle' || status === 'quoting') && activeCheckStatus !== 'checking' && (
           <View>
+            <ClientLevelCard limits={clientLimits} services={['p2p_offramp']} />
             <Text style={styles.label}>{t('tucopramp.amountLabel')}</Text>
             <TextInput
               style={styles.input}
@@ -1204,13 +1204,6 @@ function TuCOPRampOfframpFlow(_props: Props) {
               )
             })()}
 
-            <Text style={styles.helper} testID="tucopramp-offramp-remaining-limits">
-              {t('tucopramp.remainingLimits', {
-                daily: formatCop(quote.remaining_daily_cop),
-                monthly: formatCop(quote.remaining_monthly_cop),
-              })}
-            </Text>
-
             {!!quoteBalanceIssue && (
               <InLineNotification
                 variant={NotificationVariant.Error}
@@ -1505,19 +1498,15 @@ function TuCOPRampOfframpFlow(_props: Props) {
           <View style={styles.centered}>
             <Text style={styles.errorHeading}>{t('tucopramp.errorHeading')}</Text>
             <Text style={styles.body} testID="tucopramp-offramp-error-body">
-              {t(errorMessageKey(errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
+              {clientLimitCopyForCode(t, errorCode, 'p2p_offramp') ??
+                t(errorMessageKey(errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
             </Text>
             {errorCode === 'amount_limit_exceeded' && (
               <Text style={styles.terminalBody} testID="tucopramp-offramp-error-limits">
-                {errorRemainingDaily !== null || errorRemainingMonthly !== null
-                  ? t('tucopramp.remainingLimits', {
-                      daily: formatCop(errorRemainingDaily ?? limits.max_daily_cop),
-                      monthly: formatCop(errorRemainingMonthly ?? limits.max_monthly_cop),
-                    })
-                  : t('tucopramp.limitsSummary', {
-                      daily: formatCop(limits.max_daily_cop),
-                      monthly: formatCop(limits.max_monthly_cop),
-                    })}
+                {t('tucopramp.orderLimitsSummary', {
+                  min: formatCop(limits.min_order_cop),
+                  max: formatCop(limits.max_order_cop),
+                })}
               </Text>
             )}
             <ErrorFooter

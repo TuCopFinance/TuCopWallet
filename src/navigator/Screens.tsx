@@ -113,9 +113,12 @@ export enum Screens {
   MarranitosMyStakes = 'MarranitosMyStakes',
   SelectRampProvider = 'SelectRampProvider',
   BridgeRampFlow = 'BridgeRampFlow',
+  BridgeRampPay = 'BridgeRampPay',
   TuCOPRampOfframpFlow = 'TuCOPRampOfframpFlow',
   TuCOPRampOnrampFlow = 'TuCOPRampOnrampFlow',
   TuCOPRampUpdateCedulaScreen = 'TuCOPRampUpdateCedulaScreen',
+  TuCOPRampOrdersScreen = 'TuCOPRampOrdersScreen',
+  TuCOPRampOrderDetailScreen = 'TuCOPRampOrderDetailScreen',
   // Digital Gold (XAUt0)
   GoldHome = 'GoldHome',
   GoldInfoScreen = 'GoldInfoScreen',

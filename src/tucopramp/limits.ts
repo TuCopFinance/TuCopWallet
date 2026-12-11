@@ -11,11 +11,13 @@
 
 import type { TucopRampLimits } from 'src/tucopramp/types'
 
+// Integrator starter tier. The daily/monthly caps belong to the integrator,
+// not to the person, so the app never shows them as the user's own cupo.
 export const TUCOPRAMP_HARDCODED_LIMITS: TucopRampLimits = {
   min_order_cop: 100_000,
-  max_order_cop: 500_000,
-  max_daily_cop: 1_000_000,
-  max_monthly_cop: 3_000_000,
+  max_order_cop: 2_000_000,
+  max_daily_cop: 50_000_000,
+  max_monthly_cop: 100_000_000,
 }
 
 // --------------- document types (multi-doc support, 2026-09-08) ---------------

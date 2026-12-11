@@ -1,4 +1,5 @@
 import {
+  createDepositAccount,
   createFirstPartyDestination,
   createWithdrawQuote,
   createWithdrawal,
@@ -42,7 +43,7 @@ describe('platformFetch', () => {
       requestId: 'req-1',
     })
     expect(result).toEqual({ ok: true })
-    expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/destinations`, {
+    expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/direct/destinations`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -104,8 +105,8 @@ describe('listDestinations pagination', () => {
       .mockResolvedValueOnce(page(['dst_3'], false))
     const result = await listDestinations('tps_1', { baseUrl: BASE, fetchImpl })
     expect(result.map((d) => d.id)).toEqual(['dst_1', 'dst_2', 'dst_3'])
-    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/destinations`)
-    expect(fetchImpl.mock.calls[1][0]).toBe(`${BASE}/destinations?starting_after=dst_2`)
+    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/direct/destinations`)
+    expect(fetchImpl.mock.calls[1][0]).toBe(`${BASE}/direct/destinations?starting_after=dst_2`)
   })
 
   it('returns a single page as-is when has_more is false', async () => {
@@ -135,12 +136,12 @@ describe('openWalletPartySession', () => {
     expect(session.token).toBe('tps_1')
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
-      `${BASE}/sessions/wallet/nonce`,
+      `${BASE}/direct/sessions/wallet/nonce`,
       expect.objectContaining({ body: JSON.stringify({ address: USER }) })
     )
     expect(fetchImpl).toHaveBeenNthCalledWith(
       2,
-      `${BASE}/sessions/wallet`,
+      `${BASE}/direct/sessions/wallet`,
       expect.objectContaining({
         body: JSON.stringify({
           address: USER,
@@ -171,7 +172,7 @@ describe('api wrappers', () => {
   it('getParty hits /parties/me with the session', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(response(200, party))
     await expect(getParty('tps_1', { baseUrl: BASE, fetchImpl })).resolves.toEqual(party)
-    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/parties/me`)
+    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/direct/parties/me`)
     expect(fetchImpl.mock.calls[0][1].headers['X-TuCOPRamp-Party-Session']).toBe('tps_1')
   })
 
@@ -197,6 +198,19 @@ describe('api wrappers', () => {
     expect(fetchImpl.mock.calls[0][1].headers['Idempotency-Key']).toBe('idem-2')
   })
 
+  it('createDepositAccount always names the celo chain under /direct/deposits', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(response(201, { id: 'dep_1' }))
+    await createDepositAccount('tps_1', { wallet_address: USER }, 'idem-dep', {
+      baseUrl: BASE,
+      fetchImpl,
+    })
+    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/direct/deposits`)
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({
+      wallet_address: USER,
+      chain: 'celo',
+    })
+  })
+
   it('withdraw quote prices COP; withdrawal asks only for the destination', async () => {
     const fetchImpl = jest.fn().mockImplementation(async () => response(200, {}))
     await createWithdrawQuote(
@@ -205,7 +219,7 @@ describe('api wrappers', () => {
       'idem-3',
       { baseUrl: BASE, fetchImpl }
     )
-    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/quotes`)
+    expect(fetchImpl.mock.calls[0][0]).toBe(`${BASE}/direct/quotes`)
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({
       product: 'withdraw',
       destination_id: 'dst_1',
@@ -215,7 +229,7 @@ describe('api wrappers', () => {
       baseUrl: BASE,
       fetchImpl,
     })
-    expect(fetchImpl.mock.calls[1][0]).toBe(`${BASE}/withdrawals`)
+    expect(fetchImpl.mock.calls[1][0]).toBe(`${BASE}/direct/withdrawals`)
     expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).toEqual({ destination_id: 'dst_1' })
   })
 
@@ -247,7 +261,7 @@ describe('api wrappers', () => {
   it('signs out with DELETE /sessions/current and the session header', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(response(204))
     await revokePartySession('tps_1', { baseUrl: BASE, fetchImpl })
-    expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/sessions/current`, {
+    expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/direct/sessions/current`, {
       method: 'DELETE',
       headers: { 'X-TuCOPRamp-Party-Session': 'tps_1', 'X-Request-Id': expect.any(String) },
       body: undefined,

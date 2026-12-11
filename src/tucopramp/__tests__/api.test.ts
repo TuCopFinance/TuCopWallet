@@ -633,10 +633,13 @@ describe('tucopramp/api', () => {
         JSON.stringify({ id: 'ord-9', status: 'CANCELLED', cancelled_at: '2026-09-07T05:00:00Z' }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       )
-      await cancelOrder(authCapturing, 'ord-9', 'idem-cancel-9', { now: () => 1_700_000_000_000 })
+      await cancelOrder(authCapturing, 'ord-9', 'idem-cancel-9', {
+        now: () => 1_700_000_000_000,
+        nonce: () => 'nonce000000000000009',
+      })
       expect(capturedMessages).toHaveLength(1)
       expect(capturedMessages[0]).toBe(
-        'TuCOPRamp:POST:/p2p/orders/ord-9/cancel:0xabc0000000000000000000000000000000000000:1700000000:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        'TuCOPRamp:POST:/p2p/orders/ord-9/cancel:0xabc0000000000000000000000000000000000000:1700000000:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855:nonce000000000000009'
       )
     })
   })
@@ -662,11 +665,15 @@ describe('tucopramp/api', () => {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       })
-      const res = await uploadProof(makeAuth('0xsig'), 'ord-1', {
-        uri: 'file:///proof.png',
-        name: 'proof.png',
-        type: 'image/png',
-      })
+      const res = await uploadProof(
+        makeAuth('0xsig'),
+        'ord-1',
+        { uri: 'file:///proof.png', name: 'proof.png', type: 'image/png' },
+        {
+          hashFile: async () => '7ee14e915e73fa50f5249cee729f908661e0b91eebd627b73153f2840e39de74',
+          nonce: () => 'nonce000000000000001',
+        }
+      )
       expect(res.proof_id).toBe('p1')
 
       const [url, init] = mockFetch.mock.calls[0]
@@ -674,17 +681,18 @@ describe('tucopramp/api', () => {
       const headers = new Headers((init as RequestInit)?.headers)
       expect(headers.get('X-Wallet-Address')).toBe(TEST_WALLET)
       expect(headers.get('X-Wallet-Signature')).toBe('0xsig')
+      expect(headers.get('X-Wallet-Nonce')).toBe('nonce000000000000001')
+      expect(headers.get('X-Wallet-Content-Sha256')).toBe(
+        '7ee14e915e73fa50f5249cee729f908661e0b91eebd627b73153f2840e39de74'
+      )
       // We deliberately did NOT set Content-Type; runtime injects multipart/form-data
       // with the boundary. The header should not appear on our explicit headers map.
       expect(headers.get('Content-Type')).toBeNull()
     })
 
-    // Regression guard: server verifies signature against sha256(empty buffer)
-    // = e3b0c442...b855, because wallet-auth middleware runs before multer
-    // parses the multipart body (see Ramp p2p.uploads.ts:12-17 +
-    // wallet-auth.ts:72-74). If the wallet ever regresses to signing the
-    // literal empty string, every proof upload returns 401 signature_invalid.
-    it('signs multipart with sha256("") body-hash, matching Ramp server side', async () => {
+    // TuCOPRamp checks the signature before it reads the multipart body, so
+    // the signed BODY_HASH is the file's SHA-256 from X-Wallet-Content-Sha256.
+    it('signs the SHA-256 of the file, not of the multipart body', async () => {
       const capturedMessages: string[] = []
       const authCapturing: TucopRampAuth = {
         walletAddress: TEST_WALLET,
@@ -709,13 +717,16 @@ describe('tucopramp/api', () => {
         authCapturing,
         'ord-2',
         { uri: 'file:///r.png', name: 'r.png', type: 'image/png' },
-        { now: () => 1_700_000_000_000 }
+        {
+          now: () => 1_700_000_000_000,
+          nonce: () => 'nonce000000000000002',
+          hashFile: async () =>
+            '7ee14e915e73fa50f5249cee729f908661e0b91eebd627b73153f2840e39de74'.toUpperCase(),
+        }
       )
       expect(capturedMessages).toHaveLength(1)
-      // Full canonical string, no truncation. If this fails, the wallet is
-      // out of sync with the server's signature verification.
       expect(capturedMessages[0]).toBe(
-        'TuCOPRamp:POST:/p2p/orders/ord-2/proof:0xabc0000000000000000000000000000000000000:1700000000:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        'TuCOPRamp:POST:/p2p/orders/ord-2/proof:0xabc0000000000000000000000000000000000000:1700000000:7ee14e915e73fa50f5249cee729f908661e0b91eebd627b73153f2840e39de74:nonce000000000000002'
       )
     })
 
@@ -725,11 +736,15 @@ describe('tucopramp/api', () => {
         headers: { 'Content-Type': 'application/json' },
       })
       await expect(
-        uploadProof(makeAuth(), 'ord-1', {
-          uri: 'file:///big.pdf',
-          name: 'big.pdf',
-          type: 'application/pdf',
-        })
+        uploadProof(
+          makeAuth(),
+          'ord-1',
+          { uri: 'file:///big.pdf', name: 'big.pdf', type: 'application/pdf' },
+          {
+            hashFile: async () =>
+              '7ee14e915e73fa50f5249cee729f908661e0b91eebd627b73153f2840e39de74',
+          }
+        )
       ).rejects.toMatchObject({ code: 'proof_too_large', httpStatus: 400 })
     })
   })

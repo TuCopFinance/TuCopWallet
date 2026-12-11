@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { Address, Hex } from 'viem'
 import { getSiweSigningFunction } from 'src/fiatconnect/clients'
 import { FetchImpl, HttpMethod, parseErrorEnvelope } from 'src/tucopramp/client'
+import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
@@ -10,6 +11,10 @@ import { TUCOPRAMP_API_BASE_URL } from 'src/web3/networkConfig'
 
 const TAG = 'bridgeramp/platformClient'
 const REQUEST_TIMEOUT_MS = 30_000
+// TuCOPRamp serves the direct (platform) API under /direct; the old /ramp and
+// bare paths are gone. Callers keep naming the bare path; the prefix is added
+// on the wire only.
+const DIRECT_PATH_PREFIX = '/direct'
 
 // Bridge Ramp talks to TuCOPRamp's platform API (/sessions, /parties,
 // /destinations, /quotes, ...), not to the /p2p/* routes TuCOP Ramp
@@ -35,6 +40,10 @@ const PLATFORM_PATH_PREFIXES = [
   '/quotes',
   '/withdrawals',
   '/deposits',
+  '/payments',
+  '/document-types',
+  '/limits',
+  '/rates',
 ] as const
 
 export interface PlatformFetchArgs {
@@ -71,7 +80,7 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
     headers['Idempotency-Key'] = args.idempotencyKey
   }
 
-  const response = await doFetch(`${baseUrl}${args.path}`, {
+  const response = await doFetch(`${baseUrl}${DIRECT_PATH_PREFIX}${args.path}`, {
     method: args.method,
     headers,
     body: bodyStr,
@@ -93,6 +102,7 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
     // Ours is the fallback so a failure always leaves an id support can use.
     `request_id=${envelope.request_id ?? requestId}`
   )
+  rememberClientLimitError(envelope)
   throw new TucopRampError({
     httpStatus: response.status,
     code: envelope.code,

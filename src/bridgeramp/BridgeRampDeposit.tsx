@@ -5,7 +5,8 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-nati
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
 import {
-  BRIDGE_MIN_COP,
+  RAMP_MAX_USDC,
+  RAMP_MIN_USDC,
   digitalPesosLabel,
   dollarsLabel,
   formatCop,
@@ -32,6 +33,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 // How often the screen refreshes balances while waiting for Bridge's payout.
@@ -100,11 +102,12 @@ function DepositSection() {
         variant={NotificationVariant.Error}
         description={withSupportCode(
           t,
-          t(`bridgeramp.deposit.accountErrors.${deposit.errorCode}`, {
-            defaultValue: t('bridgeramp.deposit.accountError', {
-              code: deposit.errorCode ?? 'unknown',
+          clientLimitCopyForCode(t, deposit.errorCode, 'deposit') ??
+            t(`bridgeramp.deposit.accountErrors.${deposit.errorCode}`, {
+              defaultValue: t('bridgeramp.deposit.accountError', {
+                code: deposit.errorCode ?? 'unknown',
+              }),
             }),
-          }),
           deposit.errorRequestId
         )}
         ctaLabel={t('bridgeramp.retry')}
@@ -199,7 +202,7 @@ function EstimateBox({ feeBps }: { feeBps: number }) {
   const { t } = useTranslation()
   const [amountCop, setAmountCop] = useState('')
   const amountNum = Number(amountCop.replace(/[^0-9]/g, ''))
-  const amountValid = Number.isFinite(amountNum) && amountNum >= BRIDGE_MIN_COP
+  const amountValid = Number.isFinite(amountNum) && amountNum > 0
 
   return (
     <View style={styles.section}>
@@ -213,11 +216,12 @@ function EstimateBox({ feeBps }: { feeBps: number }) {
         placeholderTextColor={Colors.gray4}
         testID="bridgeramp-amount"
       />
-      {amountCop.length > 0 && !amountValid && (
-        <Text style={styles.helperError}>
-          {t('bridgeramp.amountBelowMin', { min: formatCop(BRIDGE_MIN_COP) })}
-        </Text>
-      )}
+      <Text style={styles.quoteNote} testID="bridgeramp-deposit-bounds">
+        {t('bridgeramp.deposit.boundsNote', {
+          min: dollarsLabel(t, RAMP_MIN_USDC),
+          max: dollarsLabel(t, RAMP_MAX_USDC),
+        })}
+      </Text>
       {amountValid && (
         <View style={styles.quoteBox} testID="bridgeramp-quote">
           <Row label={t('bridgeramp.onramp.quoteIn')} value={pesosLabel(t, amountNum)} />
@@ -325,7 +329,6 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.Smallest8,
     padding: Spacing.Small12,
   },
-  helperError: { ...typeScale.bodySmall, color: Colors.error, marginTop: Spacing.Smallest8 },
   spinner: { marginTop: Spacing.Regular16 },
   quoteBox: {
     marginTop: Spacing.Regular16,
