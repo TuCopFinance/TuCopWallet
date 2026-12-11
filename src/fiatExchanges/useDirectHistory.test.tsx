@@ -3,7 +3,7 @@ import * as React from 'react'
 import { Text } from 'react-native'
 import { Provider } from 'react-redux'
 import { listDeposits, listWithdrawals } from 'src/bridgeramp/api'
-import { Payment, getPayment } from 'src/bridgeramp/pay/api'
+import { Payment, getPayment, listClientPayments } from 'src/bridgeramp/pay/api'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { clearPaymentCache } from 'src/fiatExchanges/paymentCache'
 import { createMockStore } from 'test/utils'
@@ -16,6 +16,7 @@ jest.mock('src/bridgeramp/api', () => ({
 jest.mock('src/bridgeramp/pay/api', () => ({
   ...jest.requireActual('src/bridgeramp/pay/api'),
   getPayment: jest.fn(),
+  listClientPayments: jest.fn(async () => ({ items: [], next_cursor: null })),
 }))
 
 const WALLET = '0xabc0000000000000000000000000000000000001'
@@ -67,6 +68,7 @@ describe('useDirectHistory payments', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     clearPaymentCache()
+    jest.mocked(listClientPayments).mockResolvedValue({ items: [], next_cursor: null })
   })
 
   it('reads the payments this wallet funded and lists the finished ones', async () => {
@@ -86,6 +88,53 @@ describe('useDirectHistory payments', () => {
     expect(rows.match(/direct-pay-pay_3/g)).toHaveLength(1)
     expect(listWithdrawals).toHaveBeenCalled()
     expect(listDeposits).toHaveBeenCalled()
+  })
+
+  it('shows the backend list, reads only the recorded payments it lacks', async () => {
+    jest.mocked(listClientPayments).mockResolvedValue({
+      items: [
+        {
+          id: 'pay_1',
+          created_at: '2026-12-07T10:00:00Z',
+          status: 'refunded',
+          status_at: '2026-12-07T11:00:00Z',
+          amount_usdc: '25.00',
+          amount_cop: '100000.00',
+        },
+        {
+          id: 'pay_9',
+          created_at: '2026-12-06T10:00:00Z',
+          status: 'completed',
+          status_at: '2026-12-06T10:05:00Z',
+          amount_usdc: '10.00',
+          amount_cop: null,
+        },
+      ],
+      next_cursor: null,
+    })
+    jest.mocked(getPayment).mockImplementation(async (_token, id) => payment(id, 'completed'))
+    const { getByTestId } = renderWith(null)
+    await waitFor(() => expect(getByTestId('rows')).toHaveTextContent(/^loaded\|/))
+    expect(listClientPayments).toHaveBeenCalledWith('tok', { limit: 20 })
+    // pay_1 is in the backend list: its row wins and it is not read again.
+    expect(jest.mocked(getPayment).mock.calls.map((call) => call[1])).toEqual(['pay_3'])
+    const rows = getByTestId('rows').props.children.join('')
+    expect(rows).toContain('direct-pay-pay_1:rampOrders.status.returnedToWallet:d')
+    // A payment made from another phone or wallet of the client.
+    expect(rows).toContain('direct-pay-pay_9:rampOrders.status.paid:d')
+    expect(rows).toContain('direct-pay-pay_3:rampOrders.status.paid:d')
+    expect(rows.match(/direct-pay-pay_1/g)).toHaveLength(1)
+  })
+
+  it('falls back to the recorded payments when the backend list fails', async () => {
+    jest.mocked(listClientPayments).mockRejectedValue(new Error('not found'))
+    jest.mocked(getPayment).mockImplementation(async (_token, id) => payment(id, 'completed'))
+    const { getByTestId } = renderWith(null)
+    await waitFor(() => expect(getByTestId('rows')).toHaveTextContent(/^loaded\|/))
+    expect(jest.mocked(getPayment).mock.calls.map((call) => call[1])).toEqual(['pay_3', 'pay_1'])
+    const rows = getByTestId('rows').props.children.join('')
+    expect(rows).toContain('direct-pay-pay_1:rampOrders.status.paid:d')
+    expect(rows).toContain('direct-pay-pay_3:rampOrders.status.paid:d')
   })
 
   it('leaves out a payment that cannot be read instead of failing the list', async () => {

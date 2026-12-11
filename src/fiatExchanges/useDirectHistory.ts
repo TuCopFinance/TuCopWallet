@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getDeposit, getWithdrawal, listDeposits, listWithdrawals } from 'src/bridgeramp/api'
-import { Payment } from 'src/bridgeramp/pay/api'
+import { ClientPayment, Payment, listClientPayments } from 'src/bridgeramp/pay/api'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import {
   bridgeRampPartySelector,
@@ -10,6 +10,7 @@ import {
 } from 'src/bridgeramp/selectors'
 import {
   RampHistoryItem,
+  clientPaymentItem,
   depositItems,
   mergeHistory,
   paymentItem,
@@ -39,7 +40,9 @@ export interface DirectHistoryState {
 
 // TuCOP Ramp sales (payouts of the withdrawal addresses), purchases (activity
 // of the deposit key) and payments to keys. Payments cannot be listed
-// upstream: the app records the ones it funds and reads each of them.
+// upstream: our backend lists the client's payments (any wallet or phone, so
+// a restore gets them back), and the payments this phone recorded fill in
+// whatever that list lacks. On the same id the backend's row wins.
 
 // A payment that cannot be read (gone, another party, network) is left out
 // rather than failing the whole list.
@@ -48,6 +51,35 @@ function readPayment(token: string, paymentId: string): Promise<Payment | null> 
     Logger.warn(TAG, `payment ${paymentId} not read`, err)
     return null
   })
+}
+
+// Without the backend list (older backend, network) the phone's own record
+// still shows its payments.
+function listServerPayments(token: string): Promise<ClientPayment[]> {
+  return listClientPayments(token, { limit: MAX_PAYMENTS })
+    .then((page) => page.items ?? [])
+    .catch((err) => {
+      Logger.warn(TAG, 'client payments not listed', err)
+      return []
+    })
+}
+
+async function paymentRows(
+  token: string,
+  recordedIds: string[],
+  resumableId: string | null
+): Promise<RampHistoryItem[]> {
+  const server = await listServerPayments(token)
+  const listed = new Set(server.map((payment) => payment.id))
+  const local = await Promise.all(
+    recordedIds.filter((id) => !listed.has(id)).map((id) => readPayment(token, id))
+  )
+  return [
+    ...server.map((payment) => clientPaymentItem(payment, payment.id === resumableId)),
+    ...local
+      .filter((payment): payment is Payment => !!payment)
+      .map((payment) => paymentItem(payment, payment.id === resumableId)),
+  ]
 }
 
 export function useDirectHistory(enabled: boolean): DirectHistoryState {
@@ -87,7 +119,7 @@ export function useDirectHistory(enabled: boolean): DirectHistoryState {
       listDeposits(token).then((list) =>
         Promise.all(list.slice(0, MAX_ACCOUNTS).map((d) => getDeposit(token, d.id)))
       ),
-      Promise.all(paymentIds.map((id) => readPayment(token, id))),
+      paymentRows(token, paymentIds, resumableId),
     ])
       .then(([withdrawals, deposits, payments]) => {
         if (cancelled) return
@@ -96,8 +128,6 @@ export function useDirectHistory(enabled: boolean): DirectHistoryState {
             withdrawals.flatMap((w) => (w.payouts ?? []).map((p) => payoutItem(w, p))),
             deposits.flatMap(depositItems),
             payments
-              .filter((payment): payment is Payment => !!payment)
-              .map((payment) => paymentItem(payment, payment.id === resumableId))
           )
         )
         setStatus('loaded')

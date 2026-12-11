@@ -188,6 +188,42 @@ export function getPayment(
   })
 }
 
+// Upstream has no payments list, so our backend lists the payments it saw
+// for this client: every wallet and phone of the person, newest first. It
+// has no recipient key or name; GET /payments/{id} has them.
+export interface ClientPayment {
+  id: string
+  created_at: string
+  status: PaymentStatus | string
+  status_at: string
+  amount_usdc: string
+  amount_cop: string | null
+}
+
+export interface ClientPaymentsPage {
+  items: ClientPayment[]
+  next_cursor: string | null
+}
+
+export function listClientPayments(
+  partySession: string,
+  page: { limit?: number; before?: string } = {},
+  opts?: CallOpts
+): Promise<ClientPaymentsPage> {
+  const query = [
+    page.limit !== undefined ? `limit=${page.limit}` : null,
+    page.before ? `before=${encodeURIComponent(page.before)}` : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join('&')
+  return platformFetch<ClientPaymentsPage>({
+    ...opts,
+    method: 'GET',
+    path: `/client-payments${query ? `?${query}` : ''}`,
+    partySession,
+  })
+}
+
 // Only while awaiting_funds; used when the user backs out before sending.
 export function cancelPayment(
   partySession: string,

@@ -1,5 +1,5 @@
 import { DepositAccount, DepositEvent, Withdrawal, WithdrawalPayout } from 'src/bridgeramp/api'
-import { Payment } from 'src/bridgeramp/pay/api'
+import { ClientPayment, Payment } from 'src/bridgeramp/pay/api'
 import { OrderTone, describeOrderStatus } from 'src/tucopramp/orderStatus'
 import { OrderSummary } from 'src/tucopramp/types'
 
@@ -134,6 +134,21 @@ export function paymentItem(payment: Payment, resumable = false): RampHistoryIte
     createdAt: payment.created_at,
     amountCop: amountOf(payment.destination_amount, 'COP'),
     amountUsd: amountOf(payment.total_amount ?? payment.source_amount, 'USDC'),
+    tone: view.tone,
+    labelKey: `rampOrders.status.${view.label}`,
+    ...(resumable ? {} : { directRef: { kind: 'pay' as const, paymentId: payment.id } }),
+  }
+}
+
+export function clientPaymentItem(payment: ClientPayment, resumable = false): RampHistoryItem {
+  const view = paymentView(payment.status)
+  return {
+    id: `direct-pay-${payment.id}`,
+    ramp: 'direct',
+    kind: 'pay',
+    createdAt: payment.created_at,
+    amountCop: payment.amount_cop,
+    amountUsd: payment.amount_usdc,
     tone: view.tone,
     labelKey: `rampOrders.status.${view.label}`,
     ...(resumable ? {} : { directRef: { kind: 'pay' as const, paymentId: payment.id } }),

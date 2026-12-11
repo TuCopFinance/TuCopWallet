@@ -46,6 +46,10 @@ const PLATFORM_PATH_PREFIXES = [
   '/rates',
 ] as const
 
+// Our backend's own routes: served by the proxy itself, never forwarded
+// upstream, so they carry no /direct prefix. Same party session header.
+const BACKEND_PATH_PREFIXES = ['/client-payments'] as const
+
 export interface PlatformFetchArgs {
   method: HttpMethod
   // Upstream path, e.g. '/parties/me'.
@@ -60,7 +64,13 @@ export interface PlatformFetchArgs {
 }
 
 export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
-  if (!PLATFORM_PATH_PREFIXES.some((p) => args.path === p || args.path.startsWith(p))) {
+  const isBackendPath = BACKEND_PATH_PREFIXES.some(
+    (p) => args.path === p || args.path.startsWith(`${p}?`)
+  )
+  if (
+    !isBackendPath &&
+    !PLATFORM_PATH_PREFIXES.some((p) => args.path === p || args.path.startsWith(p))
+  ) {
     throw new Error(`platformFetch: path must be an upstream platform path, got "${args.path}"`)
   }
   const baseUrl = args.baseUrl ?? TUCOPRAMP_API_BASE_URL
@@ -80,7 +90,8 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
     headers['Idempotency-Key'] = args.idempotencyKey
   }
 
-  const response = await doFetch(`${baseUrl}${DIRECT_PATH_PREFIX}${args.path}`, {
+  const pathPrefix = isBackendPath ? '' : DIRECT_PATH_PREFIX
+  const response = await doFetch(`${baseUrl}${pathPrefix}${args.path}`, {
     method: args.method,
     headers,
     body: bodyStr,

@@ -2,6 +2,7 @@ import { DepositAccount, Withdrawal } from 'src/bridgeramp/api'
 import { Payment } from 'src/bridgeramp/pay/api'
 import {
   depositItems,
+  clientPaymentItem,
   mergeHistory,
   p2pItem,
   paymentItem,
@@ -59,6 +60,29 @@ describe('rampHistory', () => {
     expect(paymentItem({ ...payment, status: 'processing' }, true)).not.toHaveProperty('directRef')
     expect(paymentItem({ ...payment, status: 'refunded' }).labelKey).toBe(
       'rampOrders.status.returnedToWallet'
+    )
+  })
+
+  it('turns a payment from the backend list into the same row', () => {
+    const payment = {
+      id: 'pay_7',
+      created_at: '2026-12-07T10:00:00Z',
+      status: 'completed',
+      status_at: '2026-12-07T10:05:00Z',
+      amount_usdc: '50.75',
+      amount_cop: null,
+    }
+    expect(clientPaymentItem(payment)).toMatchObject({
+      id: 'direct-pay-pay_7',
+      kind: 'pay',
+      amountCop: null,
+      amountUsd: '50.75',
+      labelKey: 'rampOrders.status.paid',
+      directRef: { kind: 'pay', paymentId: 'pay_7' },
+    })
+    expect(clientPaymentItem({ ...payment, amount_cop: '200000.00' }).amountCop).toBe('200000.00')
+    expect(clientPaymentItem({ ...payment, status: 'awaiting_funds' }, true)).not.toHaveProperty(
+      'directRef'
     )
   })
 

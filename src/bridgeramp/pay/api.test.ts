@@ -5,6 +5,7 @@ import {
   createPayment,
   createThirdPartyDestination,
   getPayment,
+  listClientPayments,
   paymentOutcome,
   quoteUsdcToSend,
 } from 'src/bridgeramp/pay/api'
@@ -100,6 +101,22 @@ describe('pay api', () => {
     expect(lastCall(fetchImpl).url).toBe(`${BASE}/direct/payments/pay%201`)
     await cancelPayment('tps_1', 'pay_1', 'idem-5', { baseUrl: BASE, fetchImpl })
     expect(lastCall(fetchImpl).url).toBe(`${BASE}/direct/payments/pay_1/cancel`)
+  })
+
+  it("lists the client's payments from the backend, not upstream", async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockImplementation(async () => response(200, { items: [], next_cursor: null }))
+    const page = await listClientPayments('tps_1', { limit: 20 }, { baseUrl: BASE, fetchImpl })
+    expect(page).toEqual({ items: [], next_cursor: null })
+    const req = lastCall(fetchImpl)
+    expect(req.url).toBe(`${BASE}/client-payments?limit=20`)
+    expect(req.method).toBe('GET')
+    expect(req.headers['X-TuCOPRamp-Party-Session']).toBe('tps_1')
+    await listClientPayments('tps_1', { before: 'c/1+2' }, { baseUrl: BASE, fetchImpl })
+    expect(lastCall(fetchImpl).url).toBe(`${BASE}/client-payments?before=c%2F1%2B2`)
+    await listClientPayments('tps_1', undefined, { baseUrl: BASE, fetchImpl })
+    expect(lastCall(fetchImpl).url).toBe(`${BASE}/client-payments`)
   })
 
   it('throws a TucopRampError with the envelope on failure', async () => {
