@@ -247,6 +247,7 @@ describe('store state', () => {
             "status": "idle",
             "value": null,
           },
+          "pendingPayment": null,
           "session": null,
           "swap": {
             "amountIn": null,

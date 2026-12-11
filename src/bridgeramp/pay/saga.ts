@@ -24,7 +24,13 @@ import {
   updatePayState,
 } from 'src/bridgeramp/pay/store'
 import { ensurePartySession } from 'src/bridgeramp/saga'
-import { sessionCleared } from 'src/bridgeramp/slice'
+import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
+import {
+  payPendingCleared,
+  payPendingSaved,
+  payPendingTxHash,
+  sessionCleared,
+} from 'src/bridgeramp/slice'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
@@ -97,6 +103,8 @@ export const paySend = createAction<{ idempotencyKey: string }>('bridgeRampPay/s
 export const payPoll = createAction<{ paymentId: string }>('bridgeRampPay/poll')
 // Back out before sending: cancel a payment that was opened but not funded.
 export const payAbandon = createAction('bridgeRampPay/abandon')
+// Pick up a payment that was in flight when the app was killed.
+export const payResume = createAction('bridgeRampPay/resume')
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -475,6 +483,7 @@ function* transferUsdc(payment: Payment, amount: string) {
     txHash = hash as Hex
   }
   updatePayState({ txHash })
+  yield* put(payPendingTxHash({ paymentId: payment.id, txHash }))
   const receipt = yield* call(
     [publicClient[networkIdToNetwork[networkId]], 'waitForTransactionReceipt'],
     { hash: txHash }
@@ -542,10 +551,14 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     return
   }
 
+  // From here USDC may leave the wallet: keep the payment across an app kill.
+  yield* put(payPendingSaved({ paymentId: payment.id, createdAt: Date.now() }))
+
   try {
     const result = yield* call(transferUsdc, payment, amount)
     if (result.error) {
       yield* call(tryCancel, payment.id)
+      yield* put(payPendingCleared({ paymentId: payment.id }))
       if (result.error !== 'insufficient_balance' && result.error !== 'insufficient_gas') {
         report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
       }
@@ -562,6 +575,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     report(err, broadcast ? 'pay_receipt_failed' : 'pay_broadcast_failed', 'transfer')
     if (!broadcast) {
       yield* call(tryCancel, payment.id)
+      yield* put(payPendingCleared({ paymentId: payment.id }))
       fail(
         { scope: 'send', code: 'broadcast_failed' },
         { step: 'amount', quote: null, payment: null }
@@ -591,6 +605,7 @@ export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string }>) {
         if (outcome === 'failed') {
           report(new Error(`pay payment ${payment.status}`), 'pay_not_completed', payment.status)
         }
+        yield* put(payPendingCleared({ paymentId }))
         updatePayState({ payment, step: 'done', busy: false })
         return
       }
@@ -600,11 +615,24 @@ export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string }>) {
     yield* delay(PAYMENT_POLL_DELAY_MS)
     attempts++
   }
-  Logger.warn(TAG, `pay poll gave up after ${attempts} attempts`)
+  // The USDC was sent and the pesos are still owed: support has to look at
+  // it. The pending record stays so the next visit keeps tracking it.
+  report(
+    new Error(`pay poll gave up after ${attempts} attempts`),
+    'pay_poll_exhausted',
+    'poll_timeout'
+  )
   updatePayState({
     busy: false,
     error: { scope: 'tracking', code: 'poll_timeout' },
   })
+}
+
+export function* resumePaymentSaga() {
+  const pending = yield* select(bridgeRampPendingPaymentSelector)
+  if (!pending || getPayState().step !== 'recipient') return
+  updatePayState({ step: 'tracking', busy: false, error: null, txHash: pending.txHash })
+  yield* call(pollPaymentSaga, payPoll({ paymentId: pending.paymentId }))
 }
 
 export function* abandonSaga() {
@@ -624,4 +652,5 @@ export function* bridgeRampPaySaga() {
   yield* takeLeading(paySend.type, sendSaga)
   yield* takeLatest(payPoll.type, pollPaymentSaga)
   yield* takeLeading(payAbandon.type, abandonSaga)
+  yield* takeLeading(payResume.type, resumePaymentSaga)
 }

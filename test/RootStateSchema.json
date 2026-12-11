@@ -919,6 +919,29 @@
             ],
             "type": "object"
         },
+        "BridgeRampPendingPayment": {
+            "additionalProperties": false,
+            "properties": {
+                "createdAt": {
+                    "type": "number"
+                },
+                "paymentId": {
+                    "type": "string"
+                },
+                "txHash": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                }
+            },
+            "required": [
+                "createdAt",
+                "paymentId",
+                "txHash"
+            ],
+            "type": "object"
+        },
         "BridgeRampSession": {
             "additionalProperties": false,
             "properties": {
@@ -8313,6 +8336,16 @@
                 "party": {
                     "$ref": "#/definitions/BridgeRampPartyState"
                 },
+                "pendingPayment": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/BridgeRampPendingPayment"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "session": {
                     "anyOf": [
                         {
@@ -8334,6 +8367,7 @@
                 "deposit",
                 "destinations",
                 "party",
+                "pendingPayment",
                 "session",
                 "swap",
                 "withdraw"

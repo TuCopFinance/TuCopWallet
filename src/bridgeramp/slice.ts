@@ -177,7 +177,17 @@ export interface BridgeRampDepositState {
   converting: boolean
 }
 
+// A third-party payment whose USDC may already be on its way. Persisted so a
+// funded payment is not lost when the app is killed: the pay screen resumes
+// tracking it on the next visit and the ramp chooser points to it.
+export interface BridgeRampPendingPayment {
+  paymentId: string
+  txHash: string | null
+  createdAt: number // ms
+}
+
 interface State {
+  pendingPayment: BridgeRampPendingPayment | null
   session: BridgeRampSession | null
   party: BridgeRampPartyState
   destinations: BridgeRampDestinationsState
@@ -242,6 +252,7 @@ const initialDepositState: BridgeRampDepositState = {
 }
 
 export const initialState: State = {
+  pendingPayment: null,
   session: null,
   party: initialPartyState,
   destinations: initialDestinationsState,
@@ -263,6 +274,19 @@ const slice = createSlice({
   name: 'bridgeramp',
   initialState,
   reducers: {
+    payPendingSaved: (state, action: PayloadAction<{ paymentId: string; createdAt: number }>) => {
+      state.pendingPayment = { ...action.payload, txHash: null }
+    },
+    payPendingTxHash: (state, action: PayloadAction<{ paymentId: string; txHash: string }>) => {
+      if (state.pendingPayment?.paymentId === action.payload.paymentId) {
+        state.pendingPayment.txHash = action.payload.txHash
+      }
+    },
+    payPendingCleared: (state, action: PayloadAction<{ paymentId: string }>) => {
+      if (state.pendingPayment?.paymentId === action.payload.paymentId) {
+        state.pendingPayment = null
+      }
+    },
     sessionOpened: (state, action: PayloadAction<BridgeRampSession>) => {
       state.session = action.payload
     },
@@ -575,8 +599,18 @@ const slice = createSlice({
             pending: persistedDeposit.pending ?? null,
           }
         : state.deposit
+      const persistedPending = rehydrated?.pendingPayment
+      const pendingPayment =
+        persistedPending && typeof persistedPending.paymentId === 'string'
+          ? {
+              paymentId: persistedPending.paymentId,
+              txHash: persistedPending.txHash ?? null,
+              createdAt: persistedPending.createdAt ?? Date.now(),
+            }
+          : null
       return {
         ...state,
+        pendingPayment,
         withdraw: keepWithdraw ? { ...initialWithdrawState, ...persistedWithdraw } : state.withdraw,
         deposit,
       }
@@ -585,6 +619,9 @@ const slice = createSlice({
 })
 
 export const {
+  payPendingSaved,
+  payPendingTxHash,
+  payPendingCleared,
   sessionOpened,
   sessionCleared,
   partyLoading,

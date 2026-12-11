@@ -3945,6 +3945,7 @@ export const v255Schema = {
   // bridgeramp slice added without a persist version bump, same policy as
   // tucopramp above: additive slice with an initialState, no migration.
   bridgeramp: {
+    pendingPayment: null,
     session: null,
     party: {
       status: 'idle',

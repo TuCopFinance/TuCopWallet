@@ -15,6 +15,7 @@ import {
   payAbandon,
   payConfirmRecipient,
   payPoll,
+  payResume,
   payRegisterRecipient,
   payRequestQuote,
   paySend,
@@ -55,6 +56,8 @@ function BridgeRampPayScreen() {
     if (enabled) dispatch(fetchBridgeRampParty())
     if (pay.step === 'tracking' && pay.payment) {
       dispatch(payPoll({ paymentId: pay.payment.id }))
+    } else if (pay.step === 'recipient') {
+      dispatch(payResume())
     }
   }, [])
 

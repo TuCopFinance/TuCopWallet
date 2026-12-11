@@ -19,6 +19,7 @@ import {
   paySend,
   paymentPollMaxAttempts,
   pollPaymentSaga,
+  resumePaymentSaga,
   registerRecipientSaga,
   requestQuoteSaga,
   sendSaga,
@@ -31,6 +32,9 @@ import {
   updatePayState,
 } from 'src/bridgeramp/pay/store'
 import { ensurePartySession } from 'src/bridgeramp/saga'
+import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
+import { payPendingCleared, payPendingSaved, payPendingTxHash } from 'src/bridgeramp/slice'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TucopRampError } from 'src/tucopramp/types'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
@@ -440,6 +444,9 @@ describe('sendSaga', () => {
       .mockResolvedValueOnce(payment({ status: 'completed' }))
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
       .provide(providers())
+      .put.like({ action: { type: payPendingSaved.type, payload: { paymentId: 'pay_1' } } })
+      .put(payPendingTxHash({ paymentId: 'pay_1', txHash: '0xabc' }))
+      .put(payPendingCleared({ paymentId: 'pay_1' }))
       .call.like({
         fn: prepareERC20TransferTransaction,
         args: [
@@ -508,6 +515,7 @@ describe('sendSaga', () => {
     api.getPayment.mockResolvedValue(payment())
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
       .provide(providers('reverted'))
+      .put(payPendingCleared({ paymentId: 'pay_1' }))
       .run()
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState().error?.code).toBe('reverted')
@@ -533,6 +541,54 @@ describe('pollPaymentSaga and abandonSaga', () => {
     api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }))
     await expectSaga(abandonSaga).provide(providers()).run()
     expect(api.cancelPayment).toHaveBeenCalled()
+    expect(getPayState()).toEqual(initialPayState)
+  })
+
+  it('reports to Sentry and keeps the payment when the poll gives up', async () => {
+    updatePayState({ step: 'tracking' })
+    api.getPayment.mockResolvedValue(payment({ status: 'processing' }))
+    await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1' }))
+      .provide(providers())
+      .not.put(payPendingCleared({ paymentId: 'pay_1' }))
+      .run()
+    expect(getPayState().error).toMatchObject({ scope: 'tracking', code: 'poll_timeout' })
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ action: 'pay_poll_exhausted', errorCode: 'poll_timeout' })
+    )
+  })
+
+  it('resumes tracking a payment saved before the app was killed', async () => {
+    const base = providers()
+    api.getPayment.mockResolvedValue(payment({ status: 'completed' }))
+    await expectSaga(resumePaymentSaga)
+      .provide({
+        ...base,
+        select(effect: any, next: () => any) {
+          if (effect.selector === bridgeRampPendingPaymentSelector) {
+            return { paymentId: 'pay_1', txHash: '0xabc', createdAt: 1 }
+          }
+          return base.select(effect, next)
+        },
+      })
+      .put(payPendingCleared({ paymentId: 'pay_1' }))
+      .run()
+    expect(api.getPayment).toHaveBeenCalledWith('tps_1', 'pay_1')
+    expect(getPayState()).toMatchObject({ step: 'done', txHash: '0xabc' })
+  })
+
+  it('does not resume when nothing is pending', async () => {
+    const base = providers()
+    await expectSaga(resumePaymentSaga)
+      .provide({
+        ...base,
+        select(effect: any, next: () => any) {
+          if (effect.selector === bridgeRampPendingPaymentSelector) return null
+          return base.select(effect, next)
+        },
+      })
+      .run()
+    expect(api.getPayment).not.toHaveBeenCalled()
     expect(getPayState()).toEqual(initialPayState)
   })
 
