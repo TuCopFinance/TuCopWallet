@@ -18,6 +18,7 @@ import {
   payRequestQuote,
   paySend,
   paymentPollMaxAttempts,
+  PENDING_PAYMENT_MAX_AGE_MS,
   pollPaymentSaga,
   resumePaymentSaga,
   registerRecipientSaga,
@@ -566,7 +567,7 @@ describe('pollPaymentSaga and abandonSaga', () => {
         ...base,
         select(effect: any, next: () => any) {
           if (effect.selector === bridgeRampPendingPaymentSelector) {
-            return { paymentId: 'pay_1', txHash: '0xabc', createdAt: 1 }
+            return { paymentId: 'pay_1', txHash: '0xabc', createdAt: Date.now() }
           }
           return base.select(effect, next)
         },
@@ -590,6 +591,61 @@ describe('pollPaymentSaga and abandonSaga', () => {
       .run()
     expect(api.getPayment).not.toHaveBeenCalled()
     expect(getPayState()).toEqual(initialPayState)
+  })
+
+  it('drops a pending payment past the max age with the support code', async () => {
+    const base = providers()
+    await expectSaga(resumePaymentSaga)
+      .provide({
+        ...base,
+        select(effect: any, next: () => any) {
+          if (effect.selector === bridgeRampPendingPaymentSelector) {
+            return {
+              paymentId: 'pay_1',
+              txHash: '0xabc',
+              createdAt: Date.now() - PENDING_PAYMENT_MAX_AGE_MS - 1000,
+            }
+          }
+          return base.select(effect, next)
+        },
+      })
+      .put(payPendingCleared({ paymentId: 'pay_1' }))
+      .run()
+    expect(api.getPayment).not.toHaveBeenCalled()
+    expect(getPayState().step).toBe('recipient')
+    expect(getPayState().error).toMatchObject({
+      scope: 'tracking',
+      code: 'pending_expired',
+      requestId: 'pay_1',
+    })
+  })
+
+  it('stops polling once the pending payment passes the max age', async () => {
+    updatePayState({ step: 'tracking' })
+    await expectSaga(
+      pollPaymentSaga,
+      payPoll({ paymentId: 'pay_1', createdAt: Date.now() - PENDING_PAYMENT_MAX_AGE_MS - 1000 })
+    )
+      .provide(providers())
+      .put(payPendingCleared({ paymentId: 'pay_1' }))
+      .run()
+    expect(api.getPayment).not.toHaveBeenCalled()
+    expect(getPayState().error).toMatchObject({ scope: 'tracking', code: 'pending_expired' })
+  })
+
+  it.each([404, 403])('drops the pending payment when the API answers %i', async (status) => {
+    updatePayState({ step: 'tracking' })
+    api.getPayment.mockRejectedValue(apiError(status, 'payment_not_found'))
+    await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1', createdAt: Date.now() }))
+      .provide(providers())
+      .put(payPendingCleared({ paymentId: 'pay_1' }))
+      .run()
+    expect(api.getPayment).toHaveBeenCalledTimes(1)
+    expect(getPayState().error).toMatchObject({
+      scope: 'tracking',
+      code: 'payment_not_found',
+      requestId: 'pay_1',
+    })
   })
 
   it('never drops a payment that is being tracked', async () => {

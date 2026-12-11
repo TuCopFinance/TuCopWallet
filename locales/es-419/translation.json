@@ -4340,7 +4340,9 @@
       "receipt_unknown": "Enviamos tus dólares pero aún no tenemos confirmación. Seguimos revisando el estado del pago.",
       "rate_limited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
       "client_limit_exceeded": "Este pago supera los límites de tu nivel.",
-      "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos."
+      "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
+      "pending_expired": "No pudimos confirmar cómo terminó tu pago anterior. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
+      "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código."
     },
     "shareReceipt": "Compartir comprobante",
     "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}."

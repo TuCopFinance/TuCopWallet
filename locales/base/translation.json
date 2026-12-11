@@ -4229,7 +4229,9 @@
       "receipt_unknown": "We sent your dollars but do not have a confirmation yet. We keep checking the payment status.",
       "rate_limited": "Too many attempts. Wait a moment and try again.",
       "client_limit_exceeded": "This payment goes over the limits of your level.",
-      "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes."
+      "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes.",
+      "pending_expired": "We couldn't confirm how your last payment ended. If you sent dollars and the payment did not arrive, contact support with this code.",
+      "payment_not_found": "We couldn't find this payment. If you sent dollars and the payment did not arrive, contact support with this code."
     },
     "shareReceipt": "Share receipt",
     "receipt": "TuCOP payment: {{amount}} to {{name}} ({{key}}). Operation {{id}}."

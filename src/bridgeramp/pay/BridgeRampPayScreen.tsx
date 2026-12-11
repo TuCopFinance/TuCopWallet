@@ -26,7 +26,7 @@ import {
 } from 'src/bridgeramp/pay/saga'
 import { PayError, usePayState } from 'src/bridgeramp/pay/store'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
-import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
+import { bridgeRampPartySelector, bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
@@ -56,12 +56,13 @@ function BridgeRampPayScreen() {
   const party = useSelector(bridgeRampPartySelector)
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const pay = usePayState()
+  const pending = useSelector(bridgeRampPendingPaymentSelector)
   const clientLimits = useClientLimits('direct')
 
   useEffect(() => {
     if (enabled) dispatch(fetchBridgeRampParty())
     if (pay.step === 'tracking' && pay.payment) {
-      dispatch(payPoll({ paymentId: pay.payment.id }))
+      dispatch(payPoll({ paymentId: pay.payment.id, createdAt: pending?.createdAt }))
     } else if (pay.step === 'recipient') {
       dispatch(payResume())
     }
@@ -208,7 +209,7 @@ function RecipientStep() {
           <Text style={styles.helper}>{t('bridgeRampPay.recipient.verifying')}</Text>
         </View>
       )}
-      <ErrorNotice scopes={['recipient']} />
+      <ErrorNotice scopes={['recipient', 'tracking']} />
       <Button
         text={t('bridgeRampPay.continue')}
         onPress={() =>
@@ -252,7 +253,7 @@ function ConfirmRecipientStep() {
         )}
         <Row label={t('bridgeRampPay.confirm.key')} value={destination.key_masked} />
       </View>
-      <ErrorNotice scopes={['recipient']} />
+      <ErrorNotice scopes={['recipient', 'tracking']} />
       <Button
         text={t('bridgeRampPay.confirm.yes')}
         onPress={() => dispatch(payConfirmRecipient({ idempotencyKey: uuidv4() }))}
@@ -461,6 +462,7 @@ function StatusStep() {
   const dispatch = useDispatch()
   const pay = usePayState()
   const payment = pay.payment
+  const pendingPayment = useSelector(bridgeRampPendingPaymentSelector)
   const outcome = pay.step === 'done' && payment ? paymentOutcome(payment) : null
   const state = pay.step === 'sending' ? 'sending' : (outcome ?? 'processing')
   const pending = state === 'sending' || state === 'processing'
@@ -484,13 +486,15 @@ function StatusStep() {
         </Text>
       )}
       {pending && <ActivityIndicator style={styles.spinner} color={Colors.primary} />}
-      <ErrorNotice scopes={['send']} />
-      {pay.error?.scope === 'tracking' && payment && (
+      <ErrorNotice scopes={pay.error?.code === 'poll_timeout' ? ['send'] : ['send', 'tracking']} />
+      {pay.error?.scope === 'tracking' && pay.error.code === 'poll_timeout' && payment && (
         <InLineNotification
           variant={NotificationVariant.Info}
           description={t('bridgeRampPay.status.pollTimeout')}
           ctaLabel={t('bridgeRampPay.status.refresh')}
-          onPressCta={() => dispatch(payPoll({ paymentId: payment.id }))}
+          onPressCta={() =>
+            dispatch(payPoll({ paymentId: payment.id, createdAt: pendingPayment?.createdAt }))
+          }
           style={styles.notice}
           testID="bridgeramppay-poll-timeout"
         />

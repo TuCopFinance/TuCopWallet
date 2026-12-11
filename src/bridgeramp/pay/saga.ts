@@ -64,6 +64,9 @@ const PAYMENT_POLL_DELAY_MS = 15_000
 const PAYMENT_DETECTION_MINUTES = 15
 const PAYMENT_POLL_CUSHION_MINUTES = 10
 const PAYMENT_POLL_MIN_ATTEMPTS = 220
+// A pending payment older than this is not tracked again: the person gets
+// the support path with the payment id instead of another long poll.
+export const PENDING_PAYMENT_MAX_AGE_MS = 2 * 60 * 60 * 1000
 // The deposit amount may move while the payment awaits funds; never send more
 // than this over what the user reviewed.
 const DEPOSIT_AMOUNT_TOLERANCE = new BigNumber('0.005')
@@ -95,7 +98,7 @@ export const payRequestQuote = createAction<{
   idempotencyKey: string
 }>('bridgeRampPay/requestQuote')
 export const paySend = createAction<{ idempotencyKey: string }>('bridgeRampPay/send')
-export const payPoll = createAction<{ paymentId: string }>('bridgeRampPay/poll')
+export const payPoll = createAction<{ paymentId: string; createdAt?: number }>('bridgeRampPay/poll')
 // Back out before sending: cancel a payment that was opened but not funded.
 export const payAbandon = createAction('bridgeRampPay/abandon')
 // Pick up a payment that was in flight when the app was killed.
@@ -544,7 +547,8 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   }
 
   // From here USDC may leave the wallet: keep the payment across an app kill.
-  yield* put(payPendingSaved({ paymentId: payment.id, createdAt: Date.now() }))
+  const createdAt = Date.now()
+  yield* put(payPendingSaved({ paymentId: payment.id, createdAt }))
 
   try {
     const result = yield* call(transferUsdc, payment, amount)
@@ -579,14 +583,30 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   }
 
   updatePayState({ step: 'tracking', busy: false })
-  yield* call(pollPaymentSaga, payPoll({ paymentId: payment.id }))
+  yield* call(pollPaymentSaga, payPoll({ paymentId: payment.id, createdAt }))
 }
 
-export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string }>) {
-  const { paymentId } = action.payload
+function isPendingExpired(createdAt: number | undefined, nowMs = Date.now()): boolean {
+  return typeof createdAt === 'number' && nowMs - createdAt > PENDING_PAYMENT_MAX_AGE_MS
+}
+
+// Stops tracking for good: the pending record goes and the screen shows the
+// support path with the payment id as the code.
+function* dropPending(paymentId: string, code: string) {
+  report(new Error(`pay pending ${code}`), 'pay_pending_dropped', code)
+  yield* put(payPendingCleared({ paymentId }))
+  updatePayState({ busy: false, error: { scope: 'tracking', code, requestId: paymentId } })
+}
+
+export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string; createdAt?: number }>) {
+  const { paymentId, createdAt } = action.payload
   let attempts = 0
   let maxAttempts = PAYMENT_POLL_MIN_ATTEMPTS
   while (attempts < maxAttempts) {
+    if (isPendingExpired(createdAt)) {
+      yield* call(dropPending, paymentId, 'pending_expired')
+      return
+    }
     try {
       const payment = yield* withPaySession((token) => getPayment(token, paymentId))
       maxAttempts = paymentPollMaxAttempts(payment.settlement_time?.max_minutes)
@@ -602,6 +622,15 @@ export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string }>) {
         return
       }
     } catch (err) {
+      if (
+        err instanceof TucopRampError &&
+        (err.httpStatus === 404 || err.httpStatus === 403) &&
+        !isSessionError(err)
+      ) {
+        Logger.warn(TAG, `getPayment ${err.httpStatus}, dropping the pending payment`)
+        yield* call(dropPending, paymentId, 'payment_not_found')
+        return
+      }
       Logger.warn(TAG, 'getPayment failed, will retry', err)
     }
     yield* delay(PAYMENT_POLL_DELAY_MS)
@@ -623,8 +652,15 @@ export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string }>) {
 export function* resumePaymentSaga() {
   const pending = yield* select(bridgeRampPendingPaymentSelector)
   if (!pending || getPayState().step !== 'recipient') return
+  if (isPendingExpired(pending.createdAt)) {
+    yield* call(dropPending, pending.paymentId, 'pending_expired')
+    return
+  }
   updatePayState({ step: 'tracking', busy: false, error: null, txHash: pending.txHash })
-  yield* call(pollPaymentSaga, payPoll({ paymentId: pending.paymentId }))
+  yield* call(
+    pollPaymentSaga,
+    payPoll({ paymentId: pending.paymentId, createdAt: pending.createdAt })
+  )
 }
 
 export function* abandonSaga() {
