@@ -49,11 +49,14 @@ function renderPay() {
       },
     } as RootState['bridgeramp'],
   })
-  return render(
-    <Provider store={store}>
-      <BridgeRampPayScreen />
-    </Provider>
-  )
+  return {
+    store,
+    ...render(
+      <Provider store={store}>
+        <BridgeRampPayScreen />
+      </Provider>
+    ),
+  }
 }
 
 function refusedOnQuote(clientLimit: ClientLimitError | null) {
@@ -182,5 +185,16 @@ describe('payErrorMessage', () => {
     )
     expect(message).toContain('"min":20')
     expect(message).toContain('"max":100')
+  })
+})
+
+describe('BridgeRampPayScreen with the pay gate off', () => {
+  it('does not resume or poll a payment', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { store, getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-unavailable')).toBeTruthy()
+    const types = store.getActions().map((action: { type: string }) => action.type)
+    expect(types).not.toContain('bridgeRampPay/resume')
+    expect(types).not.toContain('bridgeRampPay/poll')
   })
 })

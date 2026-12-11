@@ -55,7 +55,9 @@ function BridgeRampPayScreen() {
   const clientLimits = useClientLimits('direct')
 
   useEffect(() => {
-    if (enabled) dispatch(fetchBridgeRampParty())
+    // With the pay gate off nothing is fetched, polled or resumed.
+    if (!enabled) return
+    dispatch(fetchBridgeRampParty())
     if (pay.step === 'tracking' && pay.payment) {
       dispatch(payPoll({ paymentId: pay.payment.id, createdAt: pending?.createdAt }))
     } else if (pay.step === 'recipient') {
