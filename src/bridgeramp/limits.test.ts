@@ -55,6 +55,14 @@ describe('applyClientLimits', () => {
     expect(applyClientLimits(tier, half({ pay: usdcService('5', '2000') }), 'pay')).toEqual(tier)
   })
 
+  it('ignores a level max of zero or less', () => {
+    expect(applyClientLimits(tier, half({ pay: usdcService('20', '0') }), 'pay')).toEqual({
+      min: 20,
+      max: 500,
+    })
+    expect(applyClientLimits(tier, half({ pay: usdcService(null, '-5') }), 'pay')).toEqual(tier)
+  })
+
   it('keeps the tier range without levels or for another currency', () => {
     expect(applyClientLimits(tier, null, 'pay')).toEqual(tier)
     expect(

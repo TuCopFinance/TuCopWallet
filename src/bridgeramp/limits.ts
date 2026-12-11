@@ -51,7 +51,9 @@ export function applyClientLimits(
   const ownMax = new BigNumber(own.max_per_operation ?? NaN)
   return {
     min: ownMin.isFinite() ? Math.max(range.min, ownMin.toNumber()) : range.min,
-    max: ownMax.isFinite() ? Math.min(range.max, ownMax.toNumber()) : range.max,
+    // A level max of 0 or less is not a usable range; the server's level
+    // error covers that case.
+    max: ownMax.isFinite() && ownMax.gt(0) ? Math.min(range.max, ownMax.toNumber()) : range.max,
   }
 }
 
