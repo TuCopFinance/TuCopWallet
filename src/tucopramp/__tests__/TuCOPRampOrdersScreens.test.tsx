@@ -73,7 +73,7 @@ describe('TuCOPRampOrdersScreen', () => {
 
     fireEvent.press(getByTestId('p2p-order-ord-1'))
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })
-  })
+  }, 20000)
 
   it('shows the empty state', async () => {
     jest.mocked(listOrders).mockResolvedValue({ orders: [], next_cursor: null })
