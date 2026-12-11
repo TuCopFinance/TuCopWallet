@@ -382,18 +382,18 @@ describe('TuCOPRampOfframpFlow', () => {
 })
 
 describe('TuCOPRampOnrampFlow', () => {
-  it('shows the quote in pesos digitales, without COPm and with "Sin comisión"', () => {
-    const { getByTestId, queryByText } = renderOnramp(
+  it('shows the quote in pesos digitales, without COPm and no fee line without display_text', () => {
+    const { getByTestId, queryByTestId, queryByText } = renderOnramp(
       tucopramp((s) => {
         s.onramp.status = 'quote-ready'
         s.onramp.activeCheckStatus = 'done'
-        s.onramp.lastQuote = quote
+        s.onramp.lastQuote = { ...quote, display_text: '' }
       })
     )
     expect(getByTestId('tucopramp-onramp-quote-amount')).toHaveTextContent(
       /tucopramp.amountDigitalPesos.*200.000/
     )
-    expect(getByTestId('tucopramp-onramp-no-fee')).toHaveTextContent('tucopramp.noFee')
+    expect(queryByTestId('tucopramp-onramp-no-fee')).toBeNull()
     expect(queryByText(/COPm/)).toBeNull()
     expect(getByTestId('tucopramp-onramp-edit')).toBeTruthy()
     expect(queryByText(/tucopramp.remainingLimits/)).toBeNull()

@@ -3601,7 +3601,6 @@
     },
     "amountPesos": "{{amount}} pesos",
     "amountDigitalPesos": "{{amount}} digital pesos",
-    "noFee": "Fee covered by TuCOP",
     "editCta": "Edit",
     "balanceErrors": {
       "insufficientBalance": "You don't have enough digital pesos. Your balance is {{balance}} digital pesos.",
@@ -3801,7 +3800,7 @@
       "logo": "P2P",
       "name": "TuCOP Ramp P2P",
       "timing": "Up to 24 hours",
-      "cost": "Fee covered by TuCOP",
+      "cost": "You'll see the fee before confirming",
       "offramp": {
         "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key."
       },

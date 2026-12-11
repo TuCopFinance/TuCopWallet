@@ -2,7 +2,7 @@ import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
@@ -504,6 +504,25 @@ function StatusStep() {
         </View>
       )}
       {!!payment && <Row label={t('bridgeRampPay.status.operationId')} value={payment.id} />}
+      {state === 'completed' && !!payment && (
+        <Button
+          text={t('bridgeRampPay.shareReceipt')}
+          onPress={() =>
+            Share.share({
+              message: t('bridgeRampPay.receipt', {
+                amount: cop ? pesosLabel(t, cop) : '',
+                name: pay.destination?.holder?.name ?? pay.destination?.owner_name ?? '',
+                key: pay.destination?.key_masked ?? '',
+                id: payment.id,
+              }),
+            }).catch(() => undefined)
+          }
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="bridgeramppay-share"
+        />
+      )}
       {!pending && (
         <Button
           text={t('bridgeRampPay.done')}

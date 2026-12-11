@@ -457,9 +457,6 @@ function UsdcDeposit() {
       {!!instructions.account_holder_name && (
         <Row label={t('usdcRamp.onramp.holder')} value={instructions.account_holder_name} />
       )}
-      {!!instructions.bank_name && (
-        <Row label={t('usdcRamp.onramp.bank')} value={instructions.bank_name} />
-      )}
       <Row
         label={t('usdcRamp.onramp.fee')}
         value={t('usdcRamp.percent', { value: new BigNumber(feeBps).div(100).toFixed() })}

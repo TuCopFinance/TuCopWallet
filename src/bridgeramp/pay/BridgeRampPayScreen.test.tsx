@@ -1,6 +1,8 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
+import { Share } from 'react-native'
 import { Provider } from 'react-redux'
+import { Payment } from 'src/bridgeramp/pay/api'
 import BridgeRampPayScreen from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import { resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
@@ -134,5 +136,36 @@ describe('BridgeRampPayScreen client limit refusals', () => {
     const notice = getByTestId('bridgeramppay-error-client_limit_exceeded')
     expect(notice).toHaveTextContent(/clientLimits\.errors\.service_paused/)
     expect(notice).toHaveTextContent(/bridgeramp\.supportCode.*req-123/)
+  })
+})
+
+describe('BridgeRampPayScreen completed payment', () => {
+  const payment = {
+    id: 'pay_1',
+    status: 'completed',
+    destination_amount: { amount: '245500.00', asset: 'COP' },
+  } as Payment
+
+  it('shows the step badge and shares the receipt', () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' })
+    updatePayState({ step: 'done', payment })
+    const { getByTestId } = renderPay()
+
+    expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":5,"total":5}'
+    )
+    fireEvent.press(getByTestId('bridgeramppay-share'))
+    expect(share).toHaveBeenCalledWith({
+      message: expect.stringContaining('bridgeRampPay.receipt'),
+    })
+    expect(share.mock.calls[0][0]).toMatchObject({
+      message: expect.stringContaining('"id":"pay_1"'),
+    })
+  })
+
+  it('does not offer the receipt while the payment is on its way', () => {
+    updatePayState({ step: 'tracking', payment: { ...payment, status: 'processing' } })
+    const { queryByTestId } = renderPay()
+    expect(queryByTestId('bridgeramppay-share')).toBeNull()
   })
 })

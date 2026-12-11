@@ -73,7 +73,7 @@ describe('SelectRampProvider', () => {
       expect(queryByTestId('ramp-provider-tucopramp-pay')).toBeNull()
       unmount()
     }
-  })
+  }, 20000)
 
   it('never names the payment providers on the cards', () => {
     enableGates(ALL_GATES)

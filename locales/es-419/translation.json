@@ -3615,7 +3615,6 @@
     },
     "amountPesos": "{{amount}} pesos",
     "amountDigitalPesos": "{{amount}} pesos digitales",
-    "noFee": "Comisión la asume TuCOP",
     "editCta": "Editar",
     "balanceErrors": {
       "insufficientBalance": "No tienes suficientes pesos digitales. Tu saldo es de {{balance}} pesos digitales.",
@@ -3815,7 +3814,7 @@
       "logo": "P2P",
       "name": "TuCOP Ramp P2P",
       "timing": "Hasta 24 horas",
-      "cost": "Comisión la asume TuCOP",
+      "cost": "Verás la comisión antes de confirmar",
       "offramp": {
         "tagline": "Envías tus pesos digitales y TuCOP te paga a tu cuenta bancaria o llave Bre-B."
       },

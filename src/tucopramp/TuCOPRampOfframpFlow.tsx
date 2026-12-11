@@ -1202,9 +1202,9 @@ function TuCOPRampOfframpFlow(_props: Props) {
                       })}
                     </Text>
                   </View>
-                  {quote.fee_amount_cop === 0 && (
+                  {quote.fee_amount_cop === 0 && !!quote.display_text?.trim() && (
                     <Text style={styles.noFeeNote} testID="tucopramp-offramp-no-fee">
-                      {t('tucopramp.noFee')}
+                      {quote.display_text.trim()}
                     </Text>
                   )}
                 </View>

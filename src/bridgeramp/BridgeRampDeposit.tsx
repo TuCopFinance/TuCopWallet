@@ -149,9 +149,6 @@ function DepositSection() {
       {!!instructions.account_holder_name && (
         <Row label={t('bridgeramp.deposit.holder')} value={instructions.account_holder_name} />
       )}
-      {!!instructions.bank_name && (
-        <Row label={t('bridgeramp.deposit.bank')} value={instructions.bank_name} />
-      )}
       <Row
         label={t('bridgeramp.deposit.fee')}
         value={`${new BigNumber(feeBps).dividedBy(100).toFormat()} %`}

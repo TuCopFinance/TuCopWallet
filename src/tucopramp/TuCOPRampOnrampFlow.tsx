@@ -480,11 +480,11 @@ function TuCOPRampOnrampFlow(_props: Props) {
                   <Text style={styles.quoteFee}>
                     {t('tucopramp.quoteFee', { fee: formatCop(quote.fee_amount_cop) })}
                   </Text>
-                ) : (
+                ) : quote.display_text?.trim() ? (
                   <Text style={styles.noFeeNote} testID="tucopramp-onramp-no-fee">
-                    {quote.display_text?.trim() || t('tucopramp.noFee')}
+                    {quote.display_text.trim()}
                   </Text>
-                )}
+                ) : null}
                 <TouchableOpacity
                   style={styles.consentRow}
                   onPress={() => setConsentAccepted((v) => !v)}

@@ -179,9 +179,7 @@ function Amounts({ order }: { order: P2POrderDetail }) {
       />
       <DetailRow
         label={t('p2pOrders.fee', { percent: order.fee_percent })}
-        value={
-          order.fee_amount_cop > 0 ? pesosLabel(t, order.fee_amount_cop) : t('tucopramp.noFee')
-        }
+        value={pesosLabel(t, order.fee_amount_cop)}
       />
       <DetailRow
         label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
