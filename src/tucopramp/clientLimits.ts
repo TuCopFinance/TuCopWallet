@@ -43,6 +43,11 @@ export interface ClientServiceLimits {
   day: ClientLimitPeriod | null
   month: ClientLimitPeriod | null
   open_operations: { limit: number; current: number } | null
+  // Contract v3. Unknown or missing means hard.
+  limit_kind?: 'hard' | 'soft'
+  // Only on direct deposit / withdraw: while set, no new deposit account or
+  // withdrawal opens and deposit account details must stay hidden.
+  paused_until?: string | null
 }
 
 export interface ClientNextLevel {
@@ -62,6 +67,10 @@ export interface ClientLimitsHalf {
   // Dropped one level after 180 days without a completed operation; one
   // completed operation brings it back. Absent from older backends.
   inactive?: boolean
+  // P2P only, present when the request identified a wallet. false: this
+  // wallet has no completed operation yet, so the services carry Nuevo
+  // amounts while level / level_name stay the client's.
+  wallet_proven?: boolean
   // Null at level 4+, on manual levels and for blocked clients.
   next_level: ClientNextLevel | null
   services: Partial<Record<ClientLimitService, ClientServiceLimits>>
@@ -243,7 +252,7 @@ export function nextLevelHint(t: TFunction, next: ClientNextLevel | null): strin
 }
 
 // Local time of a reset, as the activity feed shows dates.
-function resetsAtLabel(resetsAt: string | null): string | null {
+export function resetsAtLabel(resetsAt: string | null | undefined): string | null {
   if (!resetsAt) return null
   const ms = new Date(resetsAt).getTime()
   if (!Number.isFinite(ms)) return null
@@ -255,6 +264,9 @@ function resetsAtLabel(resetsAt: string | null): string | null {
 // about their level.
 export function clientLimitErrorMessage(t: TFunction, detail: ClientLimitError | null): string {
   if (!detail) return t('clientLimits.errors.generic')
+  // Soft limit hit: the service is paused for this client, not refused.
+  const pausedUntil = resetsAtLabel(detail.paused_until)
+  if (pausedUntil) return t('clientLimits.errors.paused', { time: pausedUntil })
   const limit = limitAmountLabel(t, detail.limit, detail.currency)
   const remaining = limitAmountLabel(t, detail.remaining, detail.currency)
   let message: string

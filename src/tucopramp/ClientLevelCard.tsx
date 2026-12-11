@@ -10,6 +10,7 @@ import {
   levelLabel,
   limitAmountLabel,
   nextLevelHint,
+  resetsAtLabel,
 } from 'src/tucopramp/clientLimits'
 
 interface Props {
@@ -40,6 +41,11 @@ export default function ClientLevelCard({ limits, services, testID = 'client-lev
           {t('clientLimits.inactive')}
         </Text>
       )}
+      {!limits.blocked && limits.wallet_proven === false && (
+        <Text style={styles.line} testID={`${testID}-unproven`}>
+          {t('clientLimits.walletUnproven')}
+        </Text>
+      )}
       {limits.blocked ? (
         <Text style={styles.line} testID={`${testID}-blocked`}>
           {t('clientLimits.blocked')}
@@ -47,6 +53,7 @@ export default function ClientLevelCard({ limits, services, testID = 'client-lev
       ) : (
         shown.map((service) => {
           const limit = limits.services[service]!
+          const pausedUntil = resetsAtLabel(limit.paused_until)
           return (
             <View key={service} style={styles.service} testID={`${testID}-${service}`}>
               {shown.length > 1 && (
@@ -56,6 +63,11 @@ export default function ClientLevelCard({ limits, services, testID = 'client-lev
                 <Text style={styles.line}>{t('clientLimits.notAvailable')}</Text>
               ) : (
                 <>
+                  {!!pausedUntil && (
+                    <Text style={styles.line} testID={`${testID}-${service}-paused`}>
+                      {t('clientLimits.pausedUntil', { time: pausedUntil })}
+                    </Text>
+                  )}
                   {!!limit.min_per_operation && !!limit.max_per_operation && (
                     <Text style={styles.line}>
                       {t('clientLimits.perOperation', {

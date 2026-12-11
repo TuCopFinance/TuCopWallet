@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
+import DepositPausedNotice, { useDepositPause } from 'src/bridgeramp/DepositPausedNotice'
 import { digitalPesosLabel, dollarsLabel, formatCop, pesosLabel } from 'src/bridgeramp/display'
 import { useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -86,6 +87,7 @@ function DepositSection() {
   const deposit = useSelector(bridgeRampDepositSelector)
   const swap = useSelector(bridgeRampSwapSelector)
   const walletAddress = useSelector(walletAddressSelector)
+  const pause = useDepositPause(deposit.account)
 
   if (deposit.status === 'idle' || deposit.status === 'creating') {
     return <ActivityIndicator style={styles.spinner} testID="bridgeramp-deposit-loading" />
@@ -119,6 +121,12 @@ function DepositSection() {
         usdcAmount={deposit.pending.convertAmount ?? deposit.pending.usdcAmount}
         converting={deposit.converting}
       />
+    )
+  }
+
+  if (pause.paused) {
+    return (
+      <DepositPausedNotice pause={pause} style={styles.notice} testID="bridgeramp-deposit-paused" />
     )
   }
 

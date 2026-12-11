@@ -259,6 +259,42 @@ describe('client limit errors', () => {
   })
 })
 
+describe('contract v3 fields on the 409', () => {
+  const body = {
+    code: 'client_limit_exceeded',
+    check: 'day',
+    service: 'withdraw',
+    currency: 'USDC',
+    level: 2,
+    limit: '500',
+    remaining: '0',
+    resets_at: '2026-12-12T05:00:00.000Z',
+  }
+
+  it('reads limit_kind and paused_until when present', () => {
+    expect(
+      parseClientLimitError({
+        ...body,
+        limit_kind: 'soft',
+        paused_until: '2026-12-12T05:00:00.000Z',
+      })
+    ).toMatchObject({ limit_kind: 'soft', paused_until: '2026-12-12T05:00:00.000Z' })
+  })
+
+  it('leaves them out when missing or unknown', () => {
+    const parsed = parseClientLimitError({ ...body, limit_kind: 'weird' })
+    expect(parsed).not.toHaveProperty('limit_kind')
+    expect(parsed).not.toHaveProperty('paused_until')
+  })
+
+  it('says the service is paused until the date, not refused', () => {
+    const detail = parseClientLimitError({ ...body, paused_until: '2026-12-12T05:00:00.000Z' })
+    expect(clientLimitErrorMessage(t, detail)).toBe(
+      'clientLimits.errors.paused{"time":"local:2026-12-12T05:00:00.000Z"}'
+    )
+  })
+})
+
 describe('clientLimitErrorMessage', () => {
   it.each([
     ['blocked', 'clientLimits.errors.blocked'],

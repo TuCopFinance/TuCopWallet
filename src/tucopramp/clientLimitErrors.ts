@@ -54,6 +54,10 @@ export interface ClientLimitError {
   remaining: string | null
   // ISO-8601, only for day / month / service_paused / capacity_reached.
   resets_at: string | null
+  // Withdraw and deposit are soft: hitting them pauses opening new deposit
+  // accounts / withdrawals until paused_until. Absent from older backends.
+  limit_kind?: 'hard' | 'soft'
+  paused_until?: string
 }
 
 function stringOrNull(value: unknown): string | null {
@@ -73,6 +77,9 @@ export function parseClientLimitError(body: unknown): ClientLimitError | null {
   const service = record.service
   if (typeof check !== 'string' || !CHECKS.has(check)) return null
   if (typeof service !== 'string' || !SERVICES.has(service)) return null
+  const pausedUntil = stringOrNull(record.paused_until)
+  const limitKind =
+    record.limit_kind === 'soft' || record.limit_kind === 'hard' ? record.limit_kind : null
   return {
     check: check as ClientLimitCheck,
     service: service as ClientLimitService,
@@ -81,6 +88,8 @@ export function parseClientLimitError(body: unknown): ClientLimitError | null {
     limit: stringOrNull(record.limit),
     remaining: stringOrNull(record.remaining),
     resets_at: stringOrNull(record.resets_at),
+    ...(limitKind ? { limit_kind: limitKind } : {}),
+    ...(pausedUntil ? { paused_until: pausedUntil } : {}),
   }
 }
 

@@ -3,6 +3,10 @@ import * as React from 'react'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { ClientLimitsHalf } from 'src/tucopramp/clientLimits'
 
+jest.mock('src/utils/time', () => ({
+  formatFeedTime: jest.fn((ms: number) => `local:${new Date(ms).toISOString()}`),
+}))
+
 const HALF: ClientLimitsHalf = {
   level: 1,
   level_name: 'nuevo',
@@ -148,5 +152,55 @@ describe('ClientLevelCard with five levels', () => {
     )
     expect(getByTestId('client-level-card-level')).toHaveTextContent(/clientLimits\.levels\.basico/)
     expect(getByTestId('client-level-card-next')).toHaveTextContent(/confiable/)
+  })
+
+  it('says the wallet starts at Nuevo amounts only when wallet_proven is false', () => {
+    const unproven = render(
+      <ClientLevelCard limits={{ ...HALF, wallet_proven: false }} services={['withdraw']} />
+    )
+    expect(unproven.getByTestId('client-level-card-unproven')).toHaveTextContent(
+      /clientLimits\.walletUnproven/
+    )
+    const proven = render(
+      <ClientLevelCard limits={{ ...HALF, wallet_proven: true }} services={['withdraw']} />
+    )
+    expect(proven.queryByTestId('client-level-card-unproven')).toBeNull()
+    const missing = render(<ClientLevelCard limits={HALF} services={['withdraw']} />)
+    expect(missing.queryByTestId('client-level-card-unproven')).toBeNull()
+  })
+
+  it('shows the level and amounts exactly as returned, also for an unproven wallet', () => {
+    const { getByTestId } = render(
+      <ClientLevelCard
+        limits={{ ...HALF, level: 3, level_name: 'confiable', wallet_proven: false }}
+        services={['withdraw']}
+      />
+    )
+    expect(getByTestId('client-level-card-level')).toHaveTextContent(
+      /clientLimits\.levels\.confiable/
+    )
+    expect(getByTestId('client-level-card-withdraw')).toHaveTextContent(/500\.00/)
+  })
+
+  it('shows when a soft service is paused', () => {
+    const withdraw = HALF.services.withdraw!
+    const { getByTestId, queryByTestId } = render(
+      <ClientLevelCard
+        limits={{
+          ...HALF,
+          services: {
+            ...HALF.services,
+            withdraw: { ...withdraw, limit_kind: 'soft', paused_until: '2026-12-12T05:00:00.000Z' },
+          },
+        }}
+        services={['withdraw']}
+      />
+    )
+    expect(getByTestId('client-level-card-withdraw-paused')).toHaveTextContent(
+      /clientLimits\.pausedUntil.*local:2026-12-12T05:00:00\.000Z/
+    )
+    const notPaused = render(<ClientLevelCard limits={HALF} services={['withdraw']} />)
+    expect(notPaused.queryByTestId('client-level-card-withdraw-paused')).toBeNull()
+    expect(queryByTestId('client-level-card-unproven')).toBeNull()
   })
 })

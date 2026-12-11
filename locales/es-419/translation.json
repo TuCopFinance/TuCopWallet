@@ -4077,6 +4077,8 @@
       "accountError": "No pudimos preparar tu llave de depósito. Intenta de nuevo.\nCódigo para soporte: {{code}}",
       "fee": "Comisión TuCOP",
       "wrongWallet": "Esta cuenta de depósito no es la tuya. No la uses y escribe a support@tucop.org.",
+      "pausedUntil": "Pausado hasta el {{time}}. No envíes dinero a esta cuenta.",
+      "paused": "Esta cuenta está en pausa por ahora. No envíes dinero a ella.",
       "estimateApprox": "aprox. {{amount}}",
       "marketClosedTitle": "Tus dólares ya llegaron",
       "accountErrors": {
@@ -4371,6 +4373,8 @@
     "notAvailable": "Todavía no está disponible en tu nivel.",
     "blocked": "Por ahora tu cuenta no puede hacer operaciones. Escríbenos a support@tucop.org.",
     "inactive": "Bajaste un nivel porque no hiciste operaciones en 6 meses. Completa una operación y recuperas tu nivel.",
+    "walletUnproven": "En esta billetera empiezas con montos de Nuevo hasta completar una operación.",
+    "pausedUntil": "En pausa hasta el {{time}}.",
     "nextLevel": {
       "missing": "Te faltan {{missing}} para subir a {{level}}.",
       "missingOrVerify": "Te faltan {{missing}} para subir a {{level}}, o verifica tu identidad.",
@@ -4398,6 +4402,7 @@
       "resetsAt": "Tu cupo se renueva el {{time}}.",
       "unavailableCheck": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
       "identity_mismatch": "No pudimos hacer esta operación con este documento desde esta billetera. Escríbenos a support@tucop.org.",
+      "paused": "Llegaste a tu límite y este servicio queda en pausa hasta el {{time}}.",
       "service_paused": "Por este mes no estamos recibiendo más operaciones de este tipo. Se reabre el {{time}}.",
       "service_pausedNoTime": "Por este mes no estamos recibiendo más operaciones de este tipo. Intenta el próximo mes.",
       "capacity_reached": "Por ahora no podemos recibir más operaciones de comercios. Se renueva el {{time}}.",

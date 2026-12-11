@@ -18,6 +18,7 @@ import {
   Row,
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
+import DepositPausedNotice, { useDepositPause } from 'src/bridgeramp/DepositPausedNotice'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -386,6 +387,7 @@ function UsdcDeposit() {
   const deposit = useSelector(bridgeRampDepositSelector)
   const walletAddress = useSelector(walletAddressSelector)
   const [copied, setCopied] = useState(false)
+  const pause = useDepositPause(deposit.account)
 
   // Opening the account only: no balance watch, so nothing is converted.
   useEffect(() => {
@@ -421,6 +423,12 @@ function UsdcDeposit() {
         color={Colors.primary}
         testID="usdcramp-deposit-loading"
       />
+    )
+  }
+
+  if (pause.paused) {
+    return (
+      <DepositPausedNotice pause={pause} style={styles.notice} testID="usdcramp-deposit-paused" />
     )
   }
 

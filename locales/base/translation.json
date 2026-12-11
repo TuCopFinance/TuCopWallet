@@ -4063,6 +4063,8 @@
       "accountError": "We could not prepare your deposit key. Try again.\nSupport code: {{code}}",
       "fee": "TuCOP fee",
       "wrongWallet": "This deposit account is not yours. Do not use it and write to support@tucop.org.",
+      "pausedUntil": "Paused until {{time}}. Do not send money to this account.",
+      "paused": "This account is paused for now. Do not send money to it.",
       "estimateApprox": "approx. {{amount}}",
       "marketClosedTitle": "Your dollars arrived",
       "accountErrors": {
@@ -4260,6 +4262,8 @@
     "notAvailable": "Not available at your level yet.",
     "blocked": "Your account cannot make operations right now. Write to support@tucop.org.",
     "inactive": "You moved down one level after 6 months without operations. Complete one operation to get your level back.",
+    "walletUnproven": "On this wallet you start with Nuevo amounts until you complete one operation.",
+    "pausedUntil": "Paused until {{time}}.",
     "nextLevel": {
       "missing": "You need {{missing}} more to reach {{level}}.",
       "missingOrVerify": "You need {{missing}} more to reach {{level}}, or verify your identity.",
@@ -4287,6 +4291,7 @@
       "resetsAt": "Your limit renews on {{time}}.",
       "unavailableCheck": "We could not check the limits of your level right now. Try again in a few minutes.",
       "identity_mismatch": "We could not process this operation with this document from this wallet. Write to support@tucop.org.",
+      "paused": "You reached your limit and this service is paused until {{time}}.",
       "service_paused": "We are not taking more operations of this kind this month. It reopens on {{time}}.",
       "service_pausedNoTime": "We are not taking more operations of this kind this month. Try again next month.",
       "capacity_reached": "We cannot take more business operations for now. It renews on {{time}}.",
