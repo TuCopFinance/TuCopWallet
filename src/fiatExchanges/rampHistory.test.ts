@@ -1,0 +1,98 @@
+import { DepositAccount, Withdrawal } from 'src/bridgeramp/api'
+import {
+  depositItems,
+  mergeHistory,
+  p2pItem,
+  payoutItem,
+  pendingPaymentItem,
+} from 'src/fiatExchanges/rampHistory'
+import { OrderSummary } from 'src/tucopramp/types'
+
+const withdrawal = { id: 'wd_1', created_at: '2026-12-01T10:00:00Z' } as Withdrawal
+
+const deposit = {
+  id: 'dep_1',
+  created_at: '2026-11-01T10:00:00Z',
+  events: [
+    {
+      id: 'ev_3',
+      type: 'payment_processed',
+      amount: { amount: '100.00', asset: 'USDC' },
+      created_at: '2026-12-04T11:10:00Z',
+    },
+    {
+      id: 'ev_2',
+      type: 'funds_received',
+      amount: { amount: '300000.00', asset: 'COP' },
+      created_at: '2026-12-04T11:02:00Z',
+    },
+    {
+      id: 'ev_1',
+      type: 'refund',
+      amount: { amount: '50000.00', asset: 'COP' },
+      created_at: '2026-12-02T09:00:00Z',
+    },
+  ],
+} as DepositAccount
+
+describe('rampHistory', () => {
+  it('turns a sale payout into a row with the pesos paid', () => {
+    const item = payoutItem(withdrawal, {
+      id: 'po_1',
+      status: 'payment_processed',
+      amount: { amount: '100.240000', asset: 'USDC' },
+      destination_amount: { amount: '392800.00', asset: 'COP' },
+      created_at: '2026-12-06T09:20:00Z',
+      updated_at: '2026-12-06T09:24:00Z',
+    })
+    expect(item).toMatchObject({
+      ramp: 'direct',
+      kind: 'sell',
+      amountCop: '392800.00',
+      amountUsd: '100.240000',
+      tone: 'success',
+      labelKey: 'rampOrders.status.paid',
+    })
+  })
+
+  it('keeps an unknown payout status as in progress', () => {
+    const item = payoutItem(withdrawal, {
+      id: 'po_2',
+      status: 'something_new',
+      amount: null,
+      destination_amount: null,
+      created_at: '2026-12-06T09:20:00Z',
+      updated_at: '2026-12-06T09:20:00Z',
+    })
+    expect(item).toMatchObject({ tone: 'pending', labelKey: 'rampOrders.status.inProgress' })
+  })
+
+  it('lists arrived and refunded deposits, not the intermediate events', () => {
+    const items = depositItems(deposit)
+    expect(items.map((i) => i.labelKey)).toEqual([
+      'rampOrders.status.received',
+      'rampOrders.status.returnedToAccount',
+    ])
+    expect(items[0]).toMatchObject({ kind: 'buy', amountCop: '300000.00' })
+  })
+
+  it('merges both ramps newest first', () => {
+    const order = {
+      id: 'ord-1',
+      order_type: 'onramp',
+      status: 'AWAITING_PROOF',
+      gross_amount_cop: 150000,
+      created_at: '2026-12-05T16:12:00Z',
+    } as unknown as OrderSummary
+    const merged = mergeHistory([p2pItem(order)], depositItems(deposit), [
+      pendingPaymentItem({ paymentId: 'pay_1', createdAt: Date.parse('2026-12-05T18:30:00Z') }),
+    ])
+    expect(merged.map((i) => i.id)).toEqual([
+      'direct-pay-pay_1',
+      'p2p-ord-1',
+      'direct-buy-dep_1-ev_2',
+      'direct-buy-dep_1-ev_1',
+    ])
+    expect(merged[1]).toMatchObject({ ramp: 'p2p', kind: 'buy', p2pOrderId: 'ord-1' })
+  })
+})
