@@ -14,3 +14,5 @@ export const bridgeRampDepositSelector = (state: RootState) => state.bridgeramp.
 
 export const bridgeRampPendingPaymentSelector = (state: RootState) =>
   state.bridgeramp.pendingPayment
+
+export const bridgeRampRecordedPaymentsSelector = (state: RootState) => state.bridgeramp.payments

@@ -3946,6 +3946,7 @@ export const v255Schema = {
   // tucopramp above: additive slice with an initialState, no migration.
   bridgeramp: {
     pendingPayment: null,
+    payments: [],
     session: null,
     party: {
       status: 'idle',

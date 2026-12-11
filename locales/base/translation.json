@@ -4331,6 +4331,7 @@
       "amount": "Amount",
       "youSent": "You sent",
       "youReceive": "You receive on your key",
+      "recipientGets": "The recipient gets",
       "date": "Date",
       "updated": "Last update",
       "operationId": "Operation code",

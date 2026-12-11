@@ -1,8 +1,10 @@
 import { DepositAccount, Withdrawal } from 'src/bridgeramp/api'
+import { Payment } from 'src/bridgeramp/pay/api'
 import {
   depositItems,
   mergeHistory,
   p2pItem,
+  paymentItem,
   payoutItem,
   pendingPaymentItem,
 } from 'src/fiatExchanges/rampHistory'
@@ -36,6 +38,30 @@ const deposit = {
 } as DepositAccount
 
 describe('rampHistory', () => {
+  it('turns a payment to a key into a row that opens its detail', () => {
+    const payment = {
+      id: 'pay_7',
+      status: 'completed',
+      destination_amount: { amount: '200000.00', asset: 'COP' },
+      source_amount: { amount: '50.00', asset: 'USDC' },
+      total_amount: { amount: '50.75', asset: 'USDC' },
+      created_at: '2026-12-07T10:00:00Z',
+    } as Payment
+    expect(paymentItem(payment)).toMatchObject({
+      id: 'direct-pay-pay_7',
+      kind: 'pay',
+      amountCop: '200000.00',
+      amountUsd: '50.75',
+      tone: 'success',
+      labelKey: 'rampOrders.status.paid',
+      directRef: { kind: 'pay', paymentId: 'pay_7' },
+    })
+    expect(paymentItem({ ...payment, status: 'processing' }, true)).not.toHaveProperty('directRef')
+    expect(paymentItem({ ...payment, status: 'refunded' }).labelKey).toBe(
+      'rampOrders.status.returnedToWallet'
+    )
+  })
+
   it('lets dollar rows open their detail', () => {
     const sale = payoutItem(withdrawal, {
       id: 'po_9',

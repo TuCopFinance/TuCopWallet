@@ -548,7 +548,8 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
 
   // From here USDC may leave the wallet: keep the payment across an app kill.
   const createdAt = Date.now()
-  yield* put(payPendingSaved({ paymentId: payment.id, createdAt }))
+  const fundingWallet = yield* select(walletAddressSelector)
+  yield* put(payPendingSaved({ paymentId: payment.id, createdAt, walletAddress: fundingWallet }))
 
   try {
     const result = yield* call(transferUsdc, payment, amount)

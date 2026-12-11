@@ -446,7 +446,12 @@ describe('sendSaga', () => {
       .mockResolvedValueOnce(payment({ status: 'completed' }))
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
       .provide(providers())
-      .put.like({ action: { type: payPendingSaved.type, payload: { paymentId: 'pay_1' } } })
+      .put.like({
+        action: {
+          type: payPendingSaved.type,
+          payload: { paymentId: 'pay_1', walletAddress: USER },
+        },
+      })
       .put(payPendingTxHash({ paymentId: 'pay_1', txHash: '0xabc' }))
       .put(payPendingCleared({ paymentId: 'pay_1' }))
       .call.like({

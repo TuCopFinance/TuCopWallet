@@ -7,6 +7,7 @@ import {
   getDeposit,
   getWithdrawal,
 } from 'src/bridgeramp/api'
+import { Payment, getPayment } from 'src/bridgeramp/pay/api'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import { bridgeRampPartySelector, bridgeRampSessionSelector } from 'src/bridgeramp/selectors'
 import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
@@ -23,6 +24,7 @@ export interface DirectOrderState {
   payout: WithdrawalPayout | null
   deposit: DepositAccount | null
   event: DepositEvent | null
+  payment: Payment | null
   refresh: () => void
 }
 
@@ -31,11 +33,15 @@ interface Loaded {
   payout: WithdrawalPayout | null
   deposit: DepositAccount | null
   event: DepositEvent | null
+  payment: Payment | null
 }
 
-const EMPTY: Loaded = { withdrawal: null, payout: null, deposit: null, event: null }
+const EMPTY: Loaded = { withdrawal: null, payout: null, deposit: null, event: null, payment: null }
 
 async function loadOrder(token: string, ref: DirectOrderRef): Promise<Loaded | null> {
+  if (ref.kind === 'pay') {
+    return { ...EMPTY, payment: await getPayment(token, ref.paymentId) }
+  }
   if (ref.kind === 'sell') {
     const withdrawal = await getWithdrawal(token, ref.withdrawalId)
     const payout = (withdrawal.payouts ?? []).find((p) => p.id === ref.payoutId) ?? null
@@ -58,7 +64,7 @@ export function useDirectOrder(ref: DirectOrderRef): DirectOrderState {
 
   const now = Math.floor(Date.now() / 1000)
   const token = session && session.expiresAt - now > SESSION_MARGIN_SECONDS ? session.token : null
-  const key = ref.kind === 'sell' ? ref.payoutId : ref.eventId
+  const key = ref.kind === 'pay' ? ref.paymentId : ref.kind === 'sell' ? ref.payoutId : ref.eventId
 
   useEffect(() => {
     if (!token) dispatch(fetchBridgeRampParty())

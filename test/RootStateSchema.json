@@ -942,6 +942,26 @@
             ],
             "type": "object"
         },
+        "BridgeRampRecordedPayment": {
+            "additionalProperties": false,
+            "properties": {
+                "createdAt": {
+                    "type": "number"
+                },
+                "paymentId": {
+                    "type": "string"
+                },
+                "walletAddress": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "createdAt",
+                "paymentId",
+                "walletAddress"
+            ],
+            "type": "object"
+        },
         "BridgeRampSession": {
             "additionalProperties": false,
             "properties": {
@@ -6155,6 +6175,7 @@
                 "DappShortcutsRewards",
                 "DappsScreen",
                 "DebugImages",
+                "DirectOrderDetailScreen",
                 "EarnConfirmationScreen",
                 "EarnEnterAmount",
                 "EarnHome",
@@ -8336,6 +8357,12 @@
                 "party": {
                     "$ref": "#/definitions/BridgeRampPartyState"
                 },
+                "payments": {
+                    "items": {
+                        "$ref": "#/definitions/BridgeRampRecordedPayment"
+                    },
+                    "type": "array"
+                },
                 "pendingPayment": {
                     "anyOf": [
                         {
@@ -8367,6 +8394,7 @@
                 "deposit",
                 "destinations",
                 "party",
+                "payments",
                 "pendingPayment",
                 "session",
                 "swap",
@@ -8799,6 +8827,7 @@
                         "DappShortcutsRewards",
                         "DappsScreen",
                         "DebugImages",
+                        "DirectOrderDetailScreen",
                         "EarnConfirmationScreen",
                         "EarnEnterAmount",
                         "EarnHome",

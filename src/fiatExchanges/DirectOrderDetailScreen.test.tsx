@@ -2,12 +2,17 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { DepositAccount, Withdrawal, getDeposit, getWithdrawal } from 'src/bridgeramp/api'
+import { Payment, getPayment } from 'src/bridgeramp/pay/api'
 import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
 import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
 import { Screens } from 'src/navigator/Screens'
 import { TucopRampError } from 'src/tucopramp/types'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
+jest.mock('src/bridgeramp/pay/api', () => ({
+  ...jest.requireActual('src/bridgeramp/pay/api'),
+  getPayment: jest.fn(),
+}))
 jest.mock('src/bridgeramp/api', () => ({
   ...jest.requireActual('src/bridgeramp/api'),
   getWithdrawal: jest.fn(),
@@ -91,6 +96,24 @@ describe('DirectOrderDetailScreen', () => {
     expect(getByTestId('direct-order-amount')).toHaveTextContent(/50,000/)
     expect(getByTestId('direct-order-amount')).not.toHaveTextContent(/300,000/)
     expect(getByText(/rampOrders\.status\.returnedToAccount/)).toBeTruthy()
+  })
+
+  it('shows a finished payment to a key from GET /payments/{id}', async () => {
+    jest.mocked(getPayment).mockResolvedValue({
+      id: 'pay_7',
+      status: 'completed',
+      destination_amount: { amount: '200000.00', asset: 'COP' },
+      source_amount: { amount: '50.00', asset: 'USDC' },
+      total_amount: { amount: '50.75', asset: 'USDC' },
+      created_at: '2026-12-07T10:00:00Z',
+      updated_at: '2026-12-07T10:20:00Z',
+    } as Payment)
+    const { getByTestId, getByText } = renderScreen({ kind: 'pay', paymentId: 'pay_7' })
+    await waitFor(() => expect(getByTestId('direct-order-sent')).toBeTruthy())
+    expect(jest.mocked(getPayment).mock.calls[0].slice(0, 2)).toEqual(['tok', 'pay_7'])
+    expect(getByTestId('direct-order-sent')).toHaveTextContent(/50\.75/)
+    expect(getByTestId('direct-order-received')).toHaveTextContent(/200,000/)
+    expect(getByText(/rampOrders\.status\.paid/)).toBeTruthy()
   })
 
   it('says when the order is not there anymore', async () => {

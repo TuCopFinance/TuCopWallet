@@ -4442,6 +4442,7 @@
       "amount": "Monto",
       "youSent": "Enviaste",
       "youReceive": "Recibes en tu llave",
+      "recipientGets": "Recibe el destinatario",
       "date": "Fecha",
       "updated": "Última actualización",
       "operationId": "Código de la operación",

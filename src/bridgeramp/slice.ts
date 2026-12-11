@@ -186,8 +186,21 @@ export interface BridgeRampPendingPayment {
   createdAt: number // ms
 }
 
+// Every payment to a key this app funded, newest first. TuCOPRamp has no
+// list of payments (only GET /payments/{id}), so "Mis ordenes" reads each of
+// these. Tagged with the wallet that funded it; the whole slice goes with the
+// account on delete / restore like pendingPayment.
+export interface BridgeRampRecordedPayment {
+  paymentId: string
+  walletAddress: string // lower case
+  createdAt: number // ms
+}
+
+export const MAX_RECORDED_PAYMENTS = 50
+
 interface State {
   pendingPayment: BridgeRampPendingPayment | null
+  payments: BridgeRampRecordedPayment[]
   session: BridgeRampSession | null
   party: BridgeRampPartyState
   destinations: BridgeRampDestinationsState
@@ -253,6 +266,7 @@ const initialDepositState: BridgeRampDepositState = {
 
 export const initialState: State = {
   pendingPayment: null,
+  payments: [],
   session: null,
   party: initialPartyState,
   destinations: initialDestinationsState,
@@ -274,8 +288,18 @@ const slice = createSlice({
   name: 'bridgeramp',
   initialState,
   reducers: {
-    payPendingSaved: (state, action: PayloadAction<{ paymentId: string; createdAt: number }>) => {
-      state.pendingPayment = { ...action.payload, txHash: null }
+    payPendingSaved: (
+      state,
+      action: PayloadAction<{ paymentId: string; createdAt: number; walletAddress?: string | null }>
+    ) => {
+      const { paymentId, createdAt, walletAddress } = action.payload
+      state.pendingPayment = { paymentId, createdAt, txHash: null }
+      if (walletAddress) {
+        state.payments = [
+          { paymentId, createdAt, walletAddress: walletAddress.toLowerCase() },
+          ...state.payments.filter((payment) => payment.paymentId !== paymentId),
+        ].slice(0, MAX_RECORDED_PAYMENTS)
+      }
     },
     payPendingTxHash: (state, action: PayloadAction<{ paymentId: string; txHash: string }>) => {
       if (state.pendingPayment?.paymentId === action.payload.paymentId) {
@@ -608,9 +632,26 @@ const slice = createSlice({
               createdAt: persistedPending.createdAt ?? Date.now(),
             }
           : null
+      const payments = Array.isArray(rehydrated?.payments)
+        ? rehydrated.payments
+            .filter(
+              (payment) =>
+                !!payment &&
+                typeof payment.paymentId === 'string' &&
+                typeof payment.walletAddress === 'string' &&
+                typeof payment.createdAt === 'number'
+            )
+            .map(({ paymentId, walletAddress, createdAt }) => ({
+              paymentId,
+              walletAddress: walletAddress.toLowerCase(),
+              createdAt,
+            }))
+            .slice(0, MAX_RECORDED_PAYMENTS)
+        : []
       return {
         ...state,
         pendingPayment,
+        payments,
         withdraw: keepWithdraw ? { ...initialWithdrawState, ...persistedWithdraw } : state.withdraw,
         deposit,
       }

@@ -1,4 +1,5 @@
 import { DepositAccount, DepositEvent, Withdrawal, WithdrawalPayout } from 'src/bridgeramp/api'
+import { Payment } from 'src/bridgeramp/pay/api'
 import { OrderTone, describeOrderStatus } from 'src/tucopramp/orderStatus'
 import { OrderSummary } from 'src/tucopramp/types'
 
@@ -10,6 +11,7 @@ export type RampHistoryKind = 'buy' | 'sell' | 'pay'
 export type DirectOrderRef =
   | { kind: 'sell'; withdrawalId: string; payoutId: string }
   | { kind: 'buy'; depositId: string; eventId: string }
+  | { kind: 'pay'; paymentId: string }
 
 // One row of "Mis ordenes": a P2P order, a payout of a TuCOP Ramp sale, a
 // payment received on the user's deposit key, or the payment to a key still
@@ -53,6 +55,20 @@ const PAYOUT_VIEW: Record<string, OrderView> = {
 const DEPOSIT_EVENT_VIEW: Record<string, OrderView> = {
   funds_received: { tone: 'success', label: 'received' },
   refund: { tone: 'warning', label: 'returnedToAccount' },
+}
+
+const PAYMENT_VIEW: Record<string, OrderView> = {
+  creating: { tone: 'pending', label: 'paying' },
+  awaiting_funds: { tone: 'pending', label: 'paying' },
+  processing: { tone: 'pending', label: 'paying' },
+  completed: { tone: 'success', label: 'paid' },
+  refunded: { tone: 'warning', label: 'returnedToWallet' },
+  failed: { tone: 'error', label: 'failed' },
+  canceled: { tone: 'neutral', label: 'canceled' },
+}
+
+export function paymentView(status: string): OrderView {
+  return PAYMENT_VIEW[status] ?? { tone: 'pending', label: 'inProgress' }
 }
 
 export function payoutView(status: string): OrderView {
@@ -104,6 +120,23 @@ function depositEventItem(account: DepositAccount, event: DepositEvent): RampHis
     tone: view.tone,
     labelKey: `rampOrders.status.${view.label}`,
     directRef: { kind: 'buy', depositId: account.id, eventId: event.id },
+  }
+}
+
+// A payment to a key read back with GET /payments/{id}. The one still being
+// tracked by the pay screen has no detail ref: its row resumes that screen.
+export function paymentItem(payment: Payment, resumable = false): RampHistoryItem {
+  const view = paymentView(payment.status)
+  return {
+    id: `direct-pay-${payment.id}`,
+    ramp: 'direct',
+    kind: 'pay',
+    createdAt: payment.created_at,
+    amountCop: amountOf(payment.destination_amount, 'COP'),
+    amountUsd: amountOf(payment.total_amount ?? payment.source_amount, 'USDC'),
+    tone: view.tone,
+    labelKey: `rampOrders.status.${view.label}`,
+    ...(resumable ? {} : { directRef: { kind: 'pay' as const, paymentId: payment.id } }),
   }
 }
 
