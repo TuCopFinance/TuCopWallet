@@ -1,0 +1,238 @@
+import { fireEvent, render } from '@testing-library/react-native'
+import * as React from 'react'
+import { Provider } from 'react-redux'
+import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
+import {
+  fetchBridgeRampDestinations,
+  fetchBridgeRampParty,
+  startBridgeRampDeposit,
+  startBridgeRampWithdraw,
+} from 'src/bridgeramp/saga'
+import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
+import { RootState } from 'src/redux/reducers'
+import { NetworkId } from 'src/transactions/types'
+import { sendUsdcToBridgeWithdrawal } from 'src/usdcramp/saga'
+import UsdcRampPanel from 'src/usdcramp/UsdcRampPanel'
+import networkConfig from 'src/web3/networkConfig'
+
+const USDC_TOKEN_ID_MAINNET = networkConfig.usdcTokenId
+import { RecursivePartial, createMockStore } from 'test/utils'
+
+jest.mock('uuid', () => ({ v4: () => 'uuid-1' }))
+
+const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
+const DEPOSIT = '0xe2d21f9bd38d4555c340395d31af39ee3b11a995'
+
+const verifiedParty = {
+  id: 'pty_1',
+  type: 'individual' as const,
+  status: { kyc: 'approved', tos: 'accepted', endorsements: [{ name: 'cop', status: 'approved' }] },
+  restricted: false,
+  created_at: '',
+  updated_at: '',
+}
+
+const destination = {
+  id: 'dst_1',
+  ownership: 'first_party' as const,
+  rail: 'bre_b' as const,
+  status: 'verified' as const,
+  key_masked: '****4567',
+  owner_name: null,
+  holder: null,
+  rejection_reason: null,
+  verified_at: '',
+  confirmed_at: null,
+  created_at: '',
+  updated_at: '',
+}
+
+const withdrawal = {
+  id: 'wdr_1',
+  product: 'withdraw' as const,
+  status: 'active' as const,
+  destination_id: 'dst_1',
+  deposit: {
+    address: DEPOSIT as `0x${string}`,
+    chain: 'eip155:42220',
+    asset: 'USDC' as const,
+    token_contract: USDC_ADDRESS_CELO,
+    minimum_destination_amount: { amount: '4000.00', asset: 'COP' },
+  },
+  fee_bps: 150,
+  return_address: null,
+  settlement_time: { min_minutes: 15, max_minutes: 30 },
+  created_at: '',
+}
+
+function readyState(overrides: RecursivePartial<RootState['bridgeramp']> = {}) {
+  return {
+    ...bridgerampInitialState,
+    party: {
+      status: 'loaded',
+      value: verifiedParty,
+      needsOnboarding: false,
+      errorCode: null,
+      onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
+    },
+    destinations: {
+      status: 'loaded',
+      items: [destination],
+      errorCode: null,
+      registering: { destinationId: null, status: 'idle' },
+    },
+    ...overrides,
+  } as RootState['bridgeramp']
+}
+
+function renderFlow(direction: 'offramp' | 'onramp', bridgeramp: RootState['bridgeramp']) {
+  const store = createMockStore({
+    web3: { account: USER },
+    bridgeramp,
+    tokens: {
+      tokenBalances: {
+        [USDC_TOKEN_ID_MAINNET]: {
+          tokenId: USDC_TOKEN_ID_MAINNET,
+          networkId: NetworkId['celo-mainnet'],
+          address: USDC_ADDRESS_CELO.toLowerCase(),
+          symbol: 'USDC',
+          name: 'USDC',
+          decimals: 6,
+          imageUrl: '',
+          balance: '2500',
+          priceUsd: '1',
+          priceFetchedAt: Date.now(),
+          isFeeCurrency: true,
+        },
+      },
+    },
+  })
+  const utils = render(
+    <Provider store={store}>
+      <UsdcRampPanel direction={direction} />
+    </Provider>
+  )
+  return { ...utils, store }
+}
+
+describe('UsdcRampPanel', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('asks for the party before anything else', () => {
+    const { store, getByTestId } = renderFlow('offramp', bridgerampInitialState)
+    expect(store.getActions()).toContainEqual(fetchBridgeRampParty())
+    expect(getByTestId('bridgeramp-party-loading')).toBeTruthy()
+  })
+
+  it('opens a withdrawal for the USDC typed, to the only verified key', () => {
+    const { store, getByTestId } = renderFlow('offramp', readyState())
+    expect(store.getActions()).toContainEqual(fetchBridgeRampDestinations())
+
+    fireEvent.changeText(getByTestId('usdcramp-amount-input'), '60.5')
+    fireEvent.press(getByTestId('usdcramp-continue'))
+
+    expect(store.getActions()).toContainEqual(
+      startBridgeRampWithdraw({
+        destinationId: 'dst_1',
+        copmAmountIn: '60500000',
+        usdcMinOut: '60.5',
+        idempotencyKey: 'uuid-1',
+      })
+    )
+  })
+
+  it('blocks an amount above the USDC balance', () => {
+    const { store, getByTestId } = renderFlow('offramp', readyState())
+
+    fireEvent.changeText(getByTestId('usdcramp-amount-input'), '2600')
+    expect(getByTestId('usdcramp-exceeds-balance')).toBeTruthy()
+    fireEvent.press(getByTestId('usdcramp-continue'))
+
+    expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
+      startBridgeRampWithdraw.type
+    )
+  })
+
+  it.each(['49.99', '2000.01'])(
+    'blocks %s dollars: each withdrawal is 50 to 2,000 dollars',
+    (amount) => {
+      const { store, getByTestId } = renderFlow('offramp', readyState())
+      fireEvent.changeText(getByTestId('usdcramp-amount-input'), amount)
+      expect(getByTestId('usdcramp-out-of-range')).toBeTruthy()
+      fireEvent.press(getByTestId('usdcramp-continue'))
+      expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
+        startBridgeRampWithdraw.type
+      )
+    }
+  )
+
+  it('fills the whole balance with Max', () => {
+    const { getByTestId } = renderFlow('offramp', readyState())
+    fireEvent.press(getByTestId('usdcramp-max'))
+    expect(getByTestId('usdcramp-amount-input').props.value).toBe('2500')
+  })
+
+  it('reviews and sends the USDC to the withdrawal address', () => {
+    const { store, getByTestId, getByText } = renderFlow(
+      'offramp',
+      readyState({
+        withdraw: {
+          ...bridgerampInitialState.withdraw,
+          status: 'review',
+          copmAmountIn: '10500000',
+          withdrawal,
+          estimatedCop: '33000',
+          attemptId: 'att-1',
+        },
+      })
+    )
+    expect(getByText('usdcRamp.offramp.window, {"min":15,"max":30}')).toBeTruthy()
+
+    fireEvent.press(getByTestId('usdcramp-confirm'))
+    expect(store.getActions()).toContainEqual(sendUsdcToBridgeWithdrawal({ amount: '10500000' }))
+
+    fireEvent.press(getByTestId('usdcramp-back'))
+    expect(store.getActions()).toContainEqual(withdrawReset())
+  })
+
+  it('shows the Bre-B key to pay for a USDC deposit and never starts a conversion', () => {
+    const { store, getByTestId } = renderFlow(
+      'onramp',
+      readyState({
+        deposit: {
+          ...bridgerampInitialState.deposit,
+          status: 'ready',
+          account: {
+            id: 'dep_1',
+            product: 'deposit',
+            status: 'active',
+            deposit_instructions: {
+              rail: 'bre_b',
+              currency: 'COP',
+              bre_b_key: '@tucop1234',
+              account_holder_name: 'TUCOP',
+              bank_name: null,
+            },
+            destination: {
+              address: USER as `0x${string}`,
+              chain: 'eip155:42220',
+              asset: 'USDC',
+              token_contract: USDC_ADDRESS_CELO,
+            },
+            fee_bps: 150,
+            created_at: '',
+          },
+        },
+      })
+    )
+    expect(getByTestId('usdcramp-deposit-key')).toHaveTextContent('@tucop1234')
+    const types = store.getActions().map((a: { type: string }) => a.type)
+    expect(types).not.toContain(startBridgeRampDeposit.type)
+    expect(types).not.toContain('bridgeramp/checkDeposit')
+  })
+
+  it('opens the deposit account once the party is ready', () => {
+    const { store } = renderFlow('onramp', readyState())
+    expect(store.getActions()).toContainEqual(startBridgeRampDeposit())
+  })
+})

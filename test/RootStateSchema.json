@@ -919,6 +919,49 @@
             ],
             "type": "object"
         },
+        "BridgeRampPendingPayment": {
+            "additionalProperties": false,
+            "properties": {
+                "createdAt": {
+                    "type": "number"
+                },
+                "paymentId": {
+                    "type": "string"
+                },
+                "txHash": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                }
+            },
+            "required": [
+                "createdAt",
+                "paymentId",
+                "txHash"
+            ],
+            "type": "object"
+        },
+        "BridgeRampRecordedPayment": {
+            "additionalProperties": false,
+            "properties": {
+                "createdAt": {
+                    "type": "number"
+                },
+                "paymentId": {
+                    "type": "string"
+                },
+                "walletAddress": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "createdAt",
+                "paymentId",
+                "walletAddress"
+            ],
+            "type": "object"
+        },
         "BridgeRampSession": {
             "additionalProperties": false,
             "properties": {
@@ -6123,6 +6166,7 @@
                 "BackupQuiz",
                 "BidaliScreen",
                 "BridgeRampFlow",
+                "BridgeRampPay",
                 "CashInSuccess",
                 "ChooseYourAdventure",
                 "CoinbasePayScreen",
@@ -6131,6 +6175,7 @@
                 "DappShortcutsRewards",
                 "DappsScreen",
                 "DebugImages",
+                "DirectOrderDetailScreen",
                 "EarnConfirmationScreen",
                 "EarnEnterAmount",
                 "EarnHome",
@@ -6227,6 +6272,8 @@
                 "TransactionSuccessScreen",
                 "TuCOPRampOfframpFlow",
                 "TuCOPRampOnrampFlow",
+                "TuCOPRampOrderDetailScreen",
+                "TuCOPRampOrdersScreen",
                 "TuCOPRampUpdateCedulaScreen",
                 "UpgradeScreen",
                 "ValidateRecipientAccount",
@@ -8310,6 +8357,22 @@
                 "party": {
                     "$ref": "#/definitions/BridgeRampPartyState"
                 },
+                "payments": {
+                    "items": {
+                        "$ref": "#/definitions/BridgeRampRecordedPayment"
+                    },
+                    "type": "array"
+                },
+                "pendingPayment": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/BridgeRampPendingPayment"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "session": {
                     "anyOf": [
                         {
@@ -8331,6 +8394,8 @@
                 "deposit",
                 "destinations",
                 "party",
+                "payments",
+                "pendingPayment",
                 "session",
                 "swap",
                 "withdraw"
@@ -8753,6 +8818,7 @@
                         "BackupQuiz",
                         "BidaliScreen",
                         "BridgeRampFlow",
+                        "BridgeRampPay",
                         "CashInSuccess",
                         "ChooseYourAdventure",
                         "CoinbasePayScreen",
@@ -8761,6 +8827,7 @@
                         "DappShortcutsRewards",
                         "DappsScreen",
                         "DebugImages",
+                        "DirectOrderDetailScreen",
                         "EarnConfirmationScreen",
                         "EarnEnterAmount",
                         "EarnHome",
@@ -8854,6 +8921,8 @@
                         "TransactionSuccessScreen",
                         "TuCOPRampOfframpFlow",
                         "TuCOPRampOnrampFlow",
+                        "TuCOPRampOrderDetailScreen",
+                        "TuCOPRampOrdersScreen",
                         "TuCOPRampUpdateCedulaScreen",
                         "UpgradeScreen",
                         "ValidateRecipientAccount",

@@ -54,6 +54,7 @@ import { transactionSaga } from 'src/transactions/saga'
 import { updateTransactions } from 'src/transactions/slice'
 import { tucoprampSaga } from 'src/tucopramp/saga'
 import { bridgeRampSaga } from 'src/bridgeramp/saga'
+import { bridgeRampPaySaga } from 'src/bridgeramp/pay/saga'
 import Logger from 'src/utils/Logger'
 import { checkAccountExistenceSaga } from 'src/utils/accountChecker'
 import { walletConnectSaga } from 'src/walletConnect/saga'
@@ -157,6 +158,7 @@ export function* rootSaga() {
     yield* spawn(neeruSaga)
     yield* spawn(tucoprampSaga)
     yield* spawn(bridgeRampSaga)
+    yield* spawn(bridgeRampPaySaga)
     yield* spawn(rampAnalyticsSaga)
     yield* spawn(goldSaga)
   } catch (error) {

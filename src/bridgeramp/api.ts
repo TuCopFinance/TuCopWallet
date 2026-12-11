@@ -303,6 +303,21 @@ export function getWithdrawal(
   })
 }
 
+// The party's withdrawal addresses, without payouts (those come with
+// getWithdrawal).
+export async function listWithdrawals(
+  partySession: string,
+  opts?: CallOpts
+): Promise<Withdrawal[]> {
+  const page = await platformFetch<{ data: Withdrawal[] }>({
+    ...opts,
+    method: 'GET',
+    path: WITHDRAWALS_PATH,
+    partySession,
+  })
+  return page.data ?? []
+}
+
 // The USDC to send so that at least amount_cop arrives, with Bridge's rate.
 export function createWithdrawQuote(
   partySession: string,
@@ -370,8 +385,37 @@ export function createDepositAccount(
     ...opts,
     method: 'POST',
     path: DEPOSITS_PATH,
-    body: request,
+    // The deposit account must name its chain (400 chain_required otherwise);
+    // the wallet only lives on Celo.
+    body: { ...request, chain: 'celo' },
     partySession,
     idempotencyKey,
+  })
+}
+
+// The party's deposit accounts, without events (those come with getDeposit).
+export async function listDeposits(
+  partySession: string,
+  opts?: CallOpts
+): Promise<DepositAccount[]> {
+  const page = await platformFetch<{ data: DepositAccount[] }>({
+    ...opts,
+    method: 'GET',
+    path: DEPOSITS_PATH,
+    partySession,
+  })
+  return page.data ?? []
+}
+
+export function getDeposit(
+  partySession: string,
+  depositId: string,
+  opts?: CallOpts
+): Promise<DepositAccount> {
+  return platformFetch<DepositAccount>({
+    ...opts,
+    method: 'GET',
+    path: `${DEPOSITS_PATH}/${encodeURIComponent(depositId)}`,
+    partySession,
   })
 }

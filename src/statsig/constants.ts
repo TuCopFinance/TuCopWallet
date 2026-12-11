@@ -125,6 +125,17 @@ export const DynamicConfigs = {
       fallback: 'https://tucop-backend-production.up.railway.app',
     },
   },
+  [StatsigDynamicConfigs.RAMP_USDC_LIMITS]: {
+    configName: StatsigDynamicConfigs.RAMP_USDC_LIMITS,
+    defaultValues: {
+      withdrawMin: 50,
+      withdrawMax: 2_000,
+      depositMin: 50,
+      depositMax: 2_000,
+      payMin: 15,
+      payMax: 500,
+    },
+  },
   [StatsigDynamicConfigs.APP_CONFIG]: {
     configName: StatsigDynamicConfigs.APP_CONFIG,
     defaultValues: {

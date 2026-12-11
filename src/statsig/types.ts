@@ -17,6 +17,9 @@ export enum StatsigDynamicConfigs {
   // config flip instead of an app release. Values are validated against a
   // compiled host allowlist in src/web3/backendHosts.ts before use.
   BACKEND_HOSTS = 'backend_hosts',
+  // Per-operation dollar range of our TuCOP Ramp integrator tier (withdraw,
+  // deposit, pay), so a tier change needs no store release.
+  RAMP_USDC_LIMITS = 'ramp_usdc_limits',
 }
 
 // Separating into different enum from StatsigDynamicConfigs to allow for more strict typing
@@ -108,6 +111,10 @@ export enum StatsigFeatureGates {
   // Surfaces the TuCOP Ramp (Bridge) card for deposits (COP via Bre-B -> USDC on
   // Celo -> COPm on Mento). Default OFF until TuCOPRamp ships /v1/deposit.
   SHOW_BRIDGERAMP_ONRAMP = 'show_bridgeramp_onramp',
+  // TuCOP Ramp in dollars: withdraw USDC to the user's Bre-B key, or receive
+  // USDC from a Bre-B deposit, with no Mento conversion. Default OFF.
+  SHOW_USDCRAMP_OFFRAMP = 'show_usdcramp_offramp',
+  SHOW_USDCRAMP_ONRAMP = 'show_usdcramp_onramp',
 }
 
 export enum StatsigExperiments {

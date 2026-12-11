@@ -3389,7 +3389,6 @@
     "onrampRefunded": "Devolución completada",
     "onrampRefundedBody": "Te devolvimos los pesos a tu cuenta bancaria.",
     "providerName": "TuCOP Ramp P2P",
-    "providerBy": "by TuCOP Solutions",
     "offrampTitle": "Retirar a tu banco",
     "onrampTitle": "Recibir pesos digitales",
     "onrampEntryTitle": "Recibir pesos digitales",
@@ -3495,7 +3494,7 @@
       "wallet_not_linked": "Necesitas registrar tu cédula la primera vez.",
       "invalid_body": "Revisa los datos ingresados.",
       "consent_required": "Debes aceptar los términos para continuar.",
-      "amount_limit_exceeded": "El monto supera tu límite disponible.",
+      "amount_limit_exceeded": "El monto está fuera del rango permitido por orden.",
       "order_not_found": "No encontramos esta orden.",
       "order_not_cancelable": "Esta orden ya no se puede cancelar.",
       "proof_missing_file": "No enviaste el comprobante.",
@@ -3531,7 +3530,14 @@
       "invalid_query": "No pudimos procesar la solicitud. Intenta de nuevo.",
       "invalid_json": "No pudimos procesar la solicitud. Intenta de nuevo.",
       "http_409": "La solicitud chocó con otra en curso. Intenta de nuevo en un momento.",
-      "http_5xx": "El servicio no está disponible en este momento. Intenta de nuevo en unos minutos."
+      "http_5xx": "El servicio no está disponible en este momento. Intenta de nuevo en unos minutos.",
+      "signature_replayed": "No pudimos verificar tu billetera. Intenta de nuevo.",
+      "proof_hash_mismatch": "El comprobante no se subió bien. Intenta de nuevo.",
+      "deposit_in_flight": "Tus pesos digitales ya van en camino, así que la orden ya no se puede cancelar.",
+      "integrator_limit_exceeded": "El servicio llegó a su tope por hoy. Intenta más tarde.",
+      "pay_limit_exceeded": "Este pago supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde.",
+      "client_limit_exceeded": "Esta operación supera los límites de tu nivel.",
+      "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos."
     },
     "settings": {
       "updateCedula": {
@@ -3569,7 +3575,7 @@
     "proofRejectedForRetryBody": "El operador no pudo verificar tu comprobante. Sube uno nuevo con la transferencia clara y completa.",
     "amountBelowMin": "El monto mínimo es {{min}} pesos.",
     "amountAboveMax": "El monto máximo es {{max}} pesos.",
-    "confirmSubtitle": "Revisa los detalles antes de confirmar el retiro.",
+    "confirmSubtitle": "Revisa los detalles antes de confirmar la venta.",
     "breakdown": {
       "amountToSend": "Monto a enviar",
       "offrampCommission": "Comisión de retiro ({{percent}}%)",
@@ -3609,9 +3615,6 @@
     },
     "amountPesos": "{{amount}} pesos",
     "amountDigitalPesos": "{{amount}} pesos digitales",
-    "noFee": "Sin comisión",
-    "remainingLimits": "Cupo disponible: {{daily}} pesos hoy y {{monthly}} pesos este mes.",
-    "limitsSummary": "Puedes mover hasta {{daily}} pesos al día y {{monthly}} pesos al mes.",
     "editCta": "Editar",
     "balanceErrors": {
       "insufficientBalance": "No tienes suficientes pesos digitales. Tu saldo es de {{balance}} pesos digitales.",
@@ -3642,7 +3645,153 @@
       "NUIP": "10 dígitos",
       "NIT": "9 dígitos, opcionalmente con guion y dígito de verificación",
       "PAS": "Entre 5 y 20 letras o números"
-    }
+    },
+    "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos."
+  },
+  "p2pOrders": {
+    "entry": "Ver mis órdenes P2P",
+    "title": "Mis órdenes P2P",
+    "subtitle": "Tus compras y ventas con TuCOP Ramp P2P.",
+    "empty": "Todavía no tienes órdenes P2P.",
+    "createdAt": "{{date}}, {{time}}",
+    "type": {
+      "offramp": "Venta",
+      "onramp": "Compra"
+    },
+    "status": {
+      "offramp": {
+        "AWAITING_DEPOSIT": "Esperando tus pesos digitales",
+        "DEPOSIT_CONFIRMED": "Pesos digitales recibidos",
+        "PROCESSING": "Pagando",
+        "COMPLETED": "Pagado",
+        "REFUND_OWED": "Devolución en camino",
+        "REFUNDED": "Devuelto",
+        "CANCELLED": "Cancelada",
+        "EXPIRED": "Vencida"
+      },
+      "onramp": {
+        "AWAITING_PROOF": "Esperando tu comprobante",
+        "AWAITING_REVIEW": "Comprobante en revisión",
+        "VERIFYING": "Verificando tu pago",
+        "COMPLETED": "Entregado",
+        "REJECTED": "Rechazada",
+        "REFUND_OWED": "Devolución en camino",
+        "REFUNDED": "Devuelto",
+        "CANCELLED": "Cancelada",
+        "EXPIRED": "Vencida"
+      },
+      "unknown": "En proceso"
+    },
+    "body": {
+      "offramp": {
+        "AWAITING_DEPOSIT": "Envía el monto exacto de pesos digitales antes de que la orden venza.",
+        "DEPOSIT_CONFIRMED": "Recibimos tus pesos digitales. Un operador enviará los pesos a tu cuenta.",
+        "PROCESSING": "Un operador está enviando los pesos a tu cuenta.",
+        "COMPLETED": "Los pesos se enviaron a tu cuenta.",
+        "REFUND_OWED": "No se pudo completar el pago. Te devolveremos tus pesos digitales.",
+        "REFUNDED": "Tus pesos digitales volvieron a tu billetera.",
+        "CANCELLED": "No se debe nada. Si enviaste pesos digitales después de cancelar, soporte los aplicará.",
+        "EXPIRED": "No llegó el depósito a tiempo. No se debe nada; inicia un nuevo retiro para intentarlo otra vez."
+      },
+      "onramp": {
+        "AWAITING_PROOF": "Paga el monto por Bre-B y sube el comprobante antes de que la orden venza.",
+        "PROOF_REJECTED": "Tu comprobante no fue aceptado. Súbelo de nuevo desde la pantalla de recarga.",
+        "AWAITING_REVIEW": "Recibimos tu comprobante. Un operador lo revisará.",
+        "VERIFYING": "Un operador está verificando tu pago.",
+        "COMPLETED": "Tus pesos digitales se enviaron a tu billetera.",
+        "REJECTED": "El pago no llegó, así que no se enviaron pesos digitales.",
+        "REFUND_OWED": "Tus pesos llegaron pero la orden no se puede completar. Te los devolveremos a tu cuenta.",
+        "REFUNDED": "Tus pesos volvieron a tu cuenta.",
+        "CANCELLED": "No se debe nada.",
+        "EXPIRED": "No llegó el comprobante a tiempo. Inicia una nueva recarga para intentarlo otra vez."
+      },
+      "unknown": "Tu orden sigue en proceso."
+    },
+    "depositAppliedByOperator": "Un operador aplicó tu transferencia a esta orden.",
+    "rejectedReason": "Motivo: {{reason}}",
+    "youSend": "Envías",
+    "youPay": "Pagas",
+    "fee": "Comisión ({{percent}}%)",
+    "youReceiveBank": "Recibes en tu cuenta",
+    "youReceiveWallet": "Recibes en tu billetera",
+    "bankAccountEnding": "Cuenta {{bank}} terminada en {{last4}}",
+    "created": "Creada",
+    "expires": "Vence",
+    "updated": "Última actualización",
+    "receipt": {
+      "operator_outgoing": "Ver comprobante del pago",
+      "operator_refund": "Ver comprobante de la devolución",
+      "user_incoming": "Ver el comprobante que subiste"
+    },
+    "openingReceipt": "Abriendo comprobante...",
+    "receiptFailed": "No pudimos abrir el comprobante. Intenta de nuevo.",
+    "reference": "Orden {{id}}"
+  },
+  "usdcRamp": {
+    "source": {
+      "label": "Moneda",
+      "copm": "Pesos digitales",
+      "usdc": "Dólares"
+    },
+    "offramp": {
+      "explainer": "Tus dólares salen de tu billetera y recibes pesos en tu propia llave Bre-B. No se convierten a pesos digitales, así que funciona a cualquier hora.",
+      "amountLabel": "Dólares a vender",
+      "reviewTitle": "Revisa tu venta",
+      "youSend": "Envías",
+      "youReceive": "Recibes (estimado)",
+      "toKey": "A tu llave Bre-B",
+      "fee": "Comisión de TuCOP Ramp",
+      "rate": "Tasa",
+      "window": "Los pesos suelen llegar entre {{min}} y {{max}} minutos después de que llegan tus dólares.",
+      "windowUnknown": "Los pesos suelen llegar pocos minutos después de que llegan tus dólares.",
+      "sending": "Enviando...",
+      "confirm": "Confirmar y enviar"
+    },
+    "onramp": {
+      "explainer": "Pagas pesos por Bre-B y recibes dólares en tu billetera. Se quedan en dólares: no se convierten.",
+      "instructionsTitle": "Paga a esta llave Bre-B",
+      "keyLabel": "Llave Bre-B",
+      "holder": "Titular",
+      "bank": "Banco",
+      "fee": "Comisión de TuCOP Ramp",
+      "arrives": "Tus dólares suelen llegar en minutos. Esta llave es tuya: puedes usarla de nuevo en próximas recargas."
+    },
+    "max": "Máximo",
+    "balance": "Disponible: {{amount}}",
+    "exceedsBalance": "No tienes esa cantidad de dólares.",
+    "startErrors": {
+      "generic": "No pudimos iniciar la venta. Intenta de nuevo.\nCódigo para soporte: {{code}}",
+      "amount_below_minimum": "El monto está por debajo del mínimo que paga TuCOP Ramp. Envía más dólares.",
+      "withdrawal_disabled": "Esta llave Bre-B no puede recibir retiros por ahora. Elige otra.",
+      "no_wallet": "No pudimos leer tu billetera. Cierra y vuelve a abrir la app.",
+      "amount_limit_exceeded": "Cada retiro debe estar entre {{minUsd}} y {{maxUsd}}.",
+      "withdraw_limit_exceeded": "Este retiro supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde.",
+      "withdraw_limit_reached": "El servicio llegó a su tope de retiros por hoy. Intenta más tarde."
+    },
+    "sendErrors": {
+      "generic": "No pudimos enviar tus dólares. Intenta de nuevo.",
+      "insufficient_gas": "No tienes saldo suficiente para pagar la comisión de red.",
+      "reverted": "La transferencia falló en la red. Tus dólares no salieron de tu billetera.",
+      "broadcast_failed": "La transferencia no se envió. Tus dólares no salieron de tu billetera.",
+      "receipt_unknown": "Todavía no pudimos confirmar la transferencia. Revisa tu actividad antes de intentar otra vez.",
+      "invalid_recipient": "TuCOP Ramp entregó una dirección a la que no podemos enviar dólares. Contacta a soporte."
+    },
+    "continue": "Continuar",
+    "back": "Volver",
+    "done": "Listo",
+    "copy": "Copiar llave",
+    "copied": "Copiada",
+    "percent": "{{value}}%",
+    "progress": {
+      "payingTitle": "Pagando tus pesos",
+      "payingBody": "Tus dólares llegaron. Estamos enviando cerca de {{amount}} a tu llave.",
+      "completedTitle": "Venta pagada",
+      "completedBody": "Se enviaron {{amount}} a tu llave Bre-B.",
+      "failedTitle": "No se pudo pagar la venta",
+      "tx": "Transferencia",
+      "operationId": "Operación"
+    },
+    "outOfRange": "Cada retiro debe estar entre {{min}} y {{max}}."
   },
   "rampProviders": {
     "offramp": {
@@ -3653,35 +3802,39 @@
       "title": "Recargar pesos digitales",
       "subtitle": "Elige cómo convertir los pesos de tu cuenta a pesos digitales."
     },
-    "noneAvailable": "Por ahora no hay opciones de retiro o depósito disponibles.",
+    "noneAvailable": "Por ahora no hay opciones de compra o venta disponibles.",
     "retry": "Reintentar",
     "comingSoon": "Próximamente",
     "resumeOfframp": {
-      "title": "Tienes un retiro en curso",
+      "title": "Tienes una venta en curso",
       "description": "Revisa cómo va o continúa donde lo dejaste.",
-      "cta": "Ver mi retiro"
+      "cta": "Ver mi venta"
     },
     "tucopramp": {
       "logo": "P2P",
       "name": "TuCOP Ramp P2P",
-      "by": "by TuCOP Solutions",
       "timing": "Hasta 24 horas",
-      "cost": "Sin comisión",
+      "cost": "Verás la comisión antes de confirmar",
       "offramp": {
         "tagline": "Envías tus pesos digitales y TuCOP te paga a tu cuenta bancaria o llave Bre-B."
       },
       "onramp": {
         "tagline": "Transfieres por Bre-B y TuCOP te envía tus pesos digitales."
+      },
+      "assets": "Pesos digitales",
+      "rows": {
+        "buy": "Transfieres a la llave Bre-B de TuCOP y subes el comprobante.",
+        "sell": "TuCOP te transfiere a tu llave Bre-B o cuenta bancaria.",
+        "firstTime": "Registras tu documento, sin verificación de identidad."
       }
     },
     "bridgeramp": {
       "logo": "TC",
       "name": "TuCOP Ramp",
-      "by": "Powered by Bridge",
       "timing": "Llega en minutos",
       "cost": "Comisión entre 1,5% y 2%",
       "offramp": {
-        "tagline": "Tus pesos digitales se convierten y Bridge paga a tu llave Bre-B en minutos."
+        "tagline": "Retira desde tus pesos digitales o tus dólares y recibe pesos en tu llave Bre-B en minutos."
       },
       "onramp": {
         "tagline": "Transfieres por Bre-B y recibes pesos digitales en minutos."
@@ -3689,27 +3842,53 @@
       "outsideHours": "Disponible en horario bancario. Por ahora puedes usar TuCOP Ramp P2P.",
       "outsideHoursNoAlternative": "Disponible en horario bancario. Vuelve a intentarlo más tarde.",
       "unreachable": "No pudimos verificar la disponibilidad. Reintenta o usa TuCOP Ramp P2P.",
-      "unreachableNoAlternative": "No pudimos verificar la disponibilidad."
+      "unreachableNoAlternative": "No pudimos verificar la disponibilidad.",
+      "assets": "Pesos digitales o dólares",
+      "rows": {
+        "buy": "Pagas por Bre-B a tu llave personal de depósito.",
+        "sell": "Recibes pesos en tu llave Bre-B a tu nombre.",
+        "firstTime": "Verificas tu identidad una sola vez."
+      }
+    },
+    "pay": {
+      "title": "Pagar a una llave",
+      "subtitle": "Paga a otra persona con tus dólares. Ella recibe pesos en su llave Bre-B."
+    },
+    "title": "Comprar, vender o pagar",
+    "actions": {
+      "buy": "Comprar",
+      "sell": "Vender",
+      "pay": "Pagar"
+    },
+    "badge": {
+      "buy": "Compra",
+      "sell": "Venta",
+      "pay": "Pago",
+      "step": "Paso {{step}} de {{total}}"
+    },
+    "rows": {
+      "buy": "Compra",
+      "sell": "Venta",
+      "firstTime": "Primera vez"
     }
   },
   "bridgeramp": {
     "offramp": {
       "title": "TuCOP Ramp",
-      "explainer": "Tus pesos digitales se convierten a dólares digitales y Bridge te paga en pesos a tu llave Bre-B. Pasa en un solo paso: si algo falla, tus pesos digitales no se mueven.",
+      "explainer": "Tus pesos digitales se convierten y recibes pesos en tu llave Bre-B. Es una sola transacción: si algo falla, tus pesos digitales no se mueven.",
       "quoteIn": "Envías",
       "quoteOut": "Dólares digitales a liquidar"
     },
     "onramp": {
       "title": "TuCOP Ramp",
-      "explainer": "Transfieres pesos por Bre-B, Bridge entrega dólares digitales en tu billetera y la app los convierte a pesos digitales.",
+      "explainer": "Transfieres pesos por Bre-B, recibes dólares digitales en tu billetera y la app los convierte a pesos digitales.",
       "quoteIn": "Pagas",
       "quoteOut": "Recibirás"
     },
     "amountLabel": "Monto (Pesos)",
     "amountPlaceholder": "Ingresa el monto",
-    "amountBelowMin": "El monto mínimo es {{min}} pesos",
     "rateLabel": "Tasa de conversión",
-    "quoteNote": "Tasa de conversión en este momento. No incluye la tasa de Bridge ni la comisión de TuCOP.",
+    "quoteNote": "Tasa de conversión en este momento. No incluye la tasa del pago ni la comisión de TuCOP.",
     "quoteError": "No pudimos obtener la cotización. Intenta de nuevo.",
     "continueCta": "Continuar",
     "insufficientBalance": "No tienes suficientes pesos digitales. Tu saldo es {{balance}}.",
@@ -3729,8 +3908,8 @@
           "body": "Tu verificación está en revisión. Suele tardar unos minutos y te avisamos por correo. Cuando quede aprobada podrás usar TuCOP Ramp."
         },
         "tos_pending": {
-          "title": "Acepta los términos de Bridge",
-          "body": "Tu identidad ya está verificada. Solo te falta aceptar los términos de servicio de Bridge para usar TuCOP Ramp."
+          "title": "Acepta los términos del servicio",
+          "body": "Tu identidad ya está verificada. Solo te falta aceptar los términos del servicio para usar TuCOP Ramp."
         },
         "endorsement_pending": {
           "title": "Estamos habilitando tu cuenta",
@@ -3780,15 +3959,15 @@
       }
     },
     "withdraw": {
-      "startFailed": "No pudimos iniciar el retiro ({{code}}). Intenta de nuevo.",
+      "startFailed": "No pudimos iniciar la venta. Intenta de nuevo.\nCódigo para soporte: {{code}}",
       "startError": {
         "create_failed": "No pudimos abrir tu retiro en este momento. Intenta de nuevo.",
         "destination_not_first_party": "Esa llave no está a tu nombre. Solo puedes retirar a una cuenta tuya.",
         "first_party_not_available": "Esta cuenta no puede retirar a una llave propia. Escríbenos a support@tucop.org.",
         "party_restricted": "Tu cuenta tiene una restricción y por ahora no puedes retirar. Escríbenos a support@tucop.org.",
-        "provider_rejected": "Bridge rechazó la solicitud. Intenta de nuevo y, si sigue pasando, escríbenos a support@tucop.org.",
+        "provider_rejected": "No pudimos procesar la solicitud. Intenta de nuevo y, si sigue pasando, escríbenos a support@tucop.org.",
         "quote_expired": "La cotización venció. Intenta de nuevo para pedir una nueva.",
-        "quote_failed": "No pudimos consultar la tasa de Bridge. Intenta de nuevo en unos minutos.",
+        "quote_failed": "No pudimos consultar la tasa. Intenta de nuevo en unos minutos.",
         "amount_below_minimum": "Con la tasa actual ese monto no alcanza el pago mínimo de {{min}} pesos. Prueba con un monto mayor.",
         "rate_limited_consumer": "Hay mucho tráfico en este momento. Espera un minuto e intenta de nuevo.",
         "rate_unavailable": "No pudimos consultar la tasa en este momento. Intenta de nuevo en unos minutos.",
@@ -3796,26 +3975,31 @@
         "no_wallet": "No pudimos leer tu billetera. Intenta cerrar y abrir la app.",
         "party_not_verified": "Tu verificación de identidad todavía no está lista para retirar.",
         "destination_not_verified": "Esa llave Bre-B todavía no está verificada. Elige otra o espera a que se verifique.",
-        "provider_unavailable": "Bridge no está disponible en este momento. Intenta de nuevo en unos minutos."
+        "provider_unavailable": "TuCOP Ramp no está disponible en este momento. Intenta de nuevo en unos minutos.",
+        "amount_limit_exceeded": "Cada retiro debe estar entre {{minUsd}} y {{maxUsd}}.",
+        "withdraw_limit_exceeded": "Este retiro supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde.",
+        "withdraw_limit_reached": "El servicio llegó a su tope de retiros por hoy. Intenta más tarde.",
+        "pay_limit_exceeded": "Este pago supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde."
       }
     },
     "review": {
-      "title": "Revisa tu retiro",
+      "title": "Revisa tu venta",
       "receive": "Recibirás aprox.",
       "tucopFee": "Comisión TuCOP",
-      "bridgeRate": "Tasa Bridge",
+      "bridgeRate": "Tasa del pago",
       "networkFee": "Comisión de red estimada",
-      "note": "Todo pasa en un solo paso: tus pesos digitales se convierten y los dólares digitales llegan directo a Bridge, que te paga con su propia tasa. Si la conversión falla, tus pesos digitales no se mueven.",
+      "note": "Firmas una sola transacción: tus pesos digitales se convierten a dólares digitales y con eso se paga a tu llave Bre-B. Si la conversión falla, tus pesos digitales no se mueven.",
       "badDeposit": "La cuenta que devolvió TuCOP no sirve para dólares digitales. Nos detuvimos antes de mover nada.",
       "rateMoved": "La tasa cambió y con este monto ya no alcanzas el pago mínimo de {{min}} pesos. Vuelve a empezar con un monto mayor.",
       "startOver": "Volver a empezar",
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
-      "confirmCta": "Confirmar y retirar",
+      "confirmCta": "Confirmar y vender",
       "cancelCta": "Cancelar",
       "marketClosed": "El mercado de conversión está cerrado en este momento. Intenta de nuevo en horario bancario.",
       "quoteFailed": "No pudimos actualizar la cotización.",
       "prepareFailed": "No pudimos preparar la transacción.",
-      "checkStatusCta": "Consultar estado"
+      "checkStatusCta": "Consultar estado",
+      "rateMovedUsd": "La tasa cambió y este retiro ya no está entre {{min}} y {{max}}. Vuelve a empezar con otro monto."
     },
     "swapError": {
       "reverted": "La conversión no se completó y tu saldo no se movió (solo se cobró la comisión de red). Intenta de nuevo.",
@@ -3828,22 +4012,22 @@
       "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tus dólares siguen en tu billetera."
     },
     "progress": {
-      "payingTitle": "Bridge está pagando a tu llave",
-      "payingBody": "Tus dólares digitales ya llegaron a Bridge. El pago a tu llave Bre-B toma unos minutos.",
-      "payingBodyWindow": "Tus dólares digitales ya llegaron a Bridge. El pago a tu llave Bre-B suele tomar entre {{min}} y {{max}} minutos.",
-      "completedTitle": "Retiro completado",
-      "completedBody": "Bridge pagó {{amount}} pesos a tu llave Bre-B.",
-      "failedTitle": "El retiro no se completó",
+      "payingTitle": "Pagando a tu llave",
+      "payingBody": "Tus dólares digitales ya llegaron. El pago a tu llave Bre-B toma unos minutos.",
+      "payingBodyWindow": "Tus dólares digitales ya llegaron. El pago a tu llave Bre-B suele tomar entre {{min}} y {{max}} minutos.",
+      "completedTitle": "Venta completada",
+      "completedBody": "Se pagaron {{amount}} pesos a tu llave Bre-B.",
+      "failedTitle": "La venta no se completó",
       "swapTx": "Transacción",
       "operationId": "Operación",
-      "pollTimeout": "Seguimos esperando la confirmación de Bridge. Puedes refrescar o volver más tarde.",
+      "pollTimeout": "Seguimos esperando la confirmación del pago. Puedes refrescar o volver más tarde.",
       "refresh": "Refrescar",
       "doneCta": "Listo"
     },
     "payoutError": {
-      "generic": "Bridge no pudo completar el pago ({{code}}). TuCOP revisará la operación.",
-      "payout_returned": "Bridge no pudo pagar a tu llave Bre-B y devolvió los dólares a tu billetera.",
-      "payout_refunded": "Bridge reembolsó el pago: los dólares volvieron a tu billetera."
+      "generic": "No se pudo completar el pago. TuCOP revisará la operación.\nCódigo para soporte: {{code}}",
+      "payout_returned": "No se pudo pagar a tu llave Bre-B y los dólares volvieron a tu billetera.",
+      "payout_refunded": "El pago se reembolsó: los dólares volvieron a tu billetera."
     },
     "onboarding": {
       "title": "Crea tu cuenta en TuCOP",
@@ -3874,38 +4058,43 @@
     },
     "deposit": {
       "payTitle": "Paga por Bre-B a esta llave",
-      "payBody": "Desde tu banco, envía pesos por Bre-B a la llave de abajo. Bridge convierte el pago a dólares digitales, los envía a tu billetera y la app los cambia a pesos digitales automáticamente.",
+      "payBody": "Desde tu banco, envía pesos por Bre-B a la llave de abajo. El pago llega como dólares digitales a tu billetera y la app los cambia a pesos digitales automáticamente.",
       "breBKey": "Llave Bre-B",
       "keyCopied": "Llave copiada",
       "holder": "Titular",
       "bank": "Banco",
       "onlyCop": "Envía solo pesos colombianos por Bre-B y desde una cuenta a tu nombre. Lo que envíes a esta llave llega a esta billetera como pesos digitales.",
       "estimateLabel": "¿Cuánto vas a depositar? (opcional, para ver un estimado)",
-      "estimateNote": "Estimado: el monto menos la comisión de TuCOP. Lo que recibes al final depende de la tasa de Bridge y de la tasa de conversión cuando llegue tu pago.",
+      "estimateNote": "Estimado: el monto menos la comisión de TuCOP. Lo que recibes al final depende de las tasas de cambio cuando llegue tu pago.",
       "waiting": "Esperando tu pago por Bre-B. Esta pantalla se actualiza sola.",
       "lastConverted": "Tu último depósito ya está en tu billetera: {{amount}} pesos digitales.",
       "convertingTitle": "Llegaron tus dólares digitales",
-      "convertingBody": "Recibimos {{usdc}} de Bridge. Confirma con tu PIN para cambiarlos a pesos digitales.",
+      "convertingBody": "Recibimos {{usdc}}. Confirma con tu PIN para cambiarlos a pesos digitales.",
       "convertFailedTitle": "No pudimos convertir a pesos digitales",
       "retryConvert": "Intentar de nuevo",
       "keepUsdcHint": "Tus {{usdc}} siguen en tu billetera. Si prefieres, déjalos como dólares digitales.",
       "keepUsdc": "Dejar como dólares digitales",
-      "accountError": "No pudimos preparar tu cuenta de depósito en TuCOP ({{code}}). Intenta de nuevo.",
+      "accountError": "No pudimos preparar tu llave de depósito. Intenta de nuevo.\nCódigo para soporte: {{code}}",
       "fee": "Comisión TuCOP",
       "wrongWallet": "Esta cuenta de depósito no es la tuya. No la uses y escribe a support@tucop.org.",
+      "pausedUntil": "Pausado hasta el {{time}}. No envíes dinero a esta cuenta.",
+      "paused": "Esta cuenta está en pausa por ahora. No envíes dinero a ella.",
       "estimateApprox": "aprox. {{amount}}",
       "marketClosedTitle": "Tus dólares ya llegaron",
       "accountErrors": {
         "party_not_verified": "Tu verificación de identidad todavía no está lista para depositar.",
         "party_restricted": "Tu cuenta tiene una restricción y por ahora no puedes depositar. Escríbenos a support@tucop.org.",
-        "provider_rejected": "Bridge no pudo crear tu cuenta de depósito. Intenta de nuevo más tarde.",
-        "provider_unavailable": "Bridge no está disponible en este momento. Intenta de nuevo en unos minutos.",
+        "provider_rejected": "No pudimos crear tu cuenta de depósito. Intenta de nuevo más tarde.",
+        "provider_unavailable": "TuCOP Ramp no está disponible en este momento. Intenta de nuevo en unos minutos.",
         "rate_limited_consumer": "Hay mucho tráfico en este momento. Espera un minuto e intenta de nuevo.",
         "rate_limited_party_session": "Hiciste demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.",
         "no_wallet": "No pudimos leer tu billetera. Intenta cerrar y abrir la app.",
         "product_not_enabled": "Los depósitos con TuCOP Ramp todavía no están habilitados para tu cuenta.",
-        "wallet_address_required": "No pudimos leer tu billetera. Intenta cerrar y abrir la app."
-      }
+        "wallet_address_required": "No pudimos leer tu billetera. Intenta cerrar y abrir la app.",
+        "deposit_limit_reached": "El servicio llegó a su tope de recargas por hoy. Intenta más tarde.",
+        "chain_required": "No pudimos crear tu cuenta de depósito. Actualiza la app e intenta de nuevo."
+      },
+      "boundsNote": "Cada recarga debe estar entre {{min}} y {{max}}."
     },
     "units": {
       "digitalPesos": "{{amount}} pesos digitales",
@@ -3915,7 +4104,8 @@
       "dollarsWord": "dólares",
       "rate": "{{rate}} pesos por dólar"
     },
-    "supportCode": "Código para soporte: {{requestId}}"
+    "supportCode": "Código para soporte: {{requestId}}",
+    "amountOutOfRangeUsd": "Cada retiro debe estar entre {{min}} y {{max}} (cerca de {{minCop}} a {{maxCop}} pesos)."
   },
   "transactionSuccess": {
     "swap": {
@@ -4013,5 +4203,255 @@
   "recovery": {
     "banner": "Tu transferencia se quedó a medias, ver detalles.",
     "staleBanner": "Tienes una operación sin completar desde hace más de un día. Revísala."
+  },
+  "bridgeRampPay": {
+    "title": "Pagar a una llave Bre-B",
+    "explainer": "Paga a otra persona con tus dólares. Ella recibe pesos en su cuenta a través de su llave Bre-B.",
+    "continue": "Continuar",
+    "done": "Listo",
+    "unavailable": {
+      "title": "No disponible por ahora",
+      "body": "Pagar a una llave Bre-B con dólares no está disponible por ahora. Vuelve a intentarlo más tarde."
+    },
+    "recipient": {
+      "title": "¿A quién le vas a pagar?",
+      "keyLabel": "Llave Bre-B",
+      "keyPlaceholder": "Celular, correo, documento o llave",
+      "nameLabel": "Nombre de quien recibe",
+      "namePlaceholder": "Nombre y apellido",
+      "nameHelper": "Escribe el nombre como aparece en su cuenta: al menos nombre y apellido.",
+      "verifying": "Estamos verificando la llave. Puede tardar hasta unos minutos."
+    },
+    "confirm": {
+      "title": "¿Es esta la persona correcta?",
+      "body": "Revisa los datos de la cuenta que recibe el pago. Si no la reconoces, no continúes.",
+      "name": "Titular",
+      "bank": "Banco",
+      "document": "Documento",
+      "documentValue": "Termina en {{last4}}",
+      "key": "Llave",
+      "yes": "Sí, es la persona correcta",
+      "no": "No, cambiar llave"
+    },
+    "amount": {
+      "title": "¿Cuánto le quieres pagar a {{name}}?",
+      "label": "Monto en dólares",
+      "balance": "Tienes {{amount}}",
+      "limits": "Puedes pagar entre {{min}} y {{max}} dólares por pago.",
+      "exceedsBalance": "No tienes suficientes dólares.",
+      "estimate": "Recibe aproximadamente",
+      "estimateNote": "Es un estimado. Verás el valor exacto antes de confirmar.",
+      "cta": "Ver resumen"
+    },
+    "review": {
+      "title": "Revisa tu pago",
+      "recipient": "Para",
+      "key": "Llave",
+      "youSend": "Envías",
+      "fee": "Comisión incluida",
+      "theyReceive": "Recibe",
+      "rate": "Tasa",
+      "rateValue": "1 dólar = {{rate}} pesos",
+      "window": "El dinero suele llegar entre {{min}} y {{max}} minutos después de enviarlo.",
+      "windowDefault": "El dinero suele llegar entre 15 y 30 minutos después de enviarlo.",
+      "expiresIn": "Este valor es válido por {{time}}",
+      "expired": "Este valor venció. Actualízalo para continuar.",
+      "requote": "Actualizar valor",
+      "cta": "Confirmar y pagar"
+    },
+    "status": {
+      "sending": {
+        "title": "Enviando tus dólares",
+        "body": "No cierres la app mientras enviamos tu pago."
+      },
+      "processing": {
+        "title": "Tu pago va en camino",
+        "body": "{{name}} recibirá {{amount}}. Puede tardar entre 15 y 30 minutos. Puedes salir de esta pantalla."
+      },
+      "completed": {
+        "title": "Pago completado",
+        "body": "{{name}} recibió {{amount}} en su cuenta."
+      },
+      "refunded": {
+        "title": "Pago devuelto",
+        "body": "El pago no se pudo entregar y tus dólares volvieron a tu billetera."
+      },
+      "canceled": {
+        "title": "Pago cancelado",
+        "body": "Este pago se canceló. No se movieron tus dólares."
+      },
+      "failed": {
+        "title": "El pago no se completó",
+        "body": "Hubo un problema con este pago. Si se descontaron tus dólares, contacta a soporte con el número de operación."
+      },
+      "pollTimeout": "Tu pago sigue en proceso. Consulta de nuevo en unos minutos.",
+      "refresh": "Consultar estado",
+      "tx": "Transacción",
+      "operationId": "Número de operación"
+    },
+    "cancelReasons": {
+      "expired_unfunded": "Pasaron 30 minutos sin recibir tus dólares, así que se canceló.",
+      "canceled_by_integrator": "Cancelaste este pago antes de enviar tus dólares.",
+      "provider_canceled": "El pago se canceló del lado del procesador. Contacta a soporte.",
+      "generic": "Si tienes dudas, contacta a soporte con el número de operación."
+    },
+    "limitChecks": {
+      "per_operation": "Supera el máximo por pago.",
+      "integrator_day": "Se alcanzó el cupo diario de pagos. Intenta mañana.",
+      "integrator_month": "Se alcanzó el cupo mensual de pagos. Intenta el próximo mes."
+    },
+    "errors": {
+      "generic": "Algo salió mal. Inténtalo de nuevo.\nCódigo para soporte: {{code}}",
+      "invalid_input": "Revisa la llave y el nombre de quien recibe.",
+      "invalid_bre_b_key": "Esa llave no tiene un formato válido. Revísala.",
+      "invalid_body": "Revisa la llave y el nombre de quien recibe.",
+      "own_key": "Esta llave es tuya. Para enviarte pesos a ti mismo usa Vender dólares.",
+      "destination_not_third_party": "Esta llave es tuya. Para enviarte pesos a ti mismo usa Vender dólares.",
+      "directory_no_match": "No encontramos una cuenta con esa llave y ese nombre. Revisa los datos.",
+      "verification_timeout": "La verificación de la llave tardó demasiado. Inténtalo más tarde.",
+      "directory_unavailable": "No pudimos verificar la llave en este momento. Inténtalo en unos minutos.",
+      "destination_conflict": "Esta llave no se puede usar para pagos. Prueba con otra.",
+      "destination_in_use": "Esta llave no se puede usar para pagos. Prueba con otra.",
+      "destination_create_failed": "No pudimos registrar la llave. Inténtalo de nuevo.",
+      "destination_confirm_failed": "No pudimos confirmar a quien recibe. Inténtalo de nuevo.",
+      "destination_not_verified": "La llave aún no está verificada. Inténtalo de nuevo en un momento.",
+      "destination_not_confirmed": "Confirma a quien recibe antes de pagar.",
+      "party_not_verified": "Tu cuenta aún no está verificada para hacer pagos.",
+      "party_restricted": "Tu cuenta no puede hacer pagos en este momento. Contacta a soporte.",
+      "party_required": "Primero completa tu registro.",
+      "party_not_linked": "Primero completa tu registro.",
+      "product_not_enabled": "Pagar a una llave Bre-B no está disponible por ahora.",
+      "rate_unavailable": "No pudimos obtener la tasa en este momento. Inténtalo de nuevo.",
+      "provider_error": "El servicio de pagos no respondió. Inténtalo de nuevo.",
+      "provider_unavailable": "El servicio de pagos no está disponible. Inténtalo más tarde.",
+      "quote_failed": "No pudimos calcular el valor. Inténtalo de nuevo.",
+      "quote_expired": "El valor venció. Calcúlalo de nuevo para continuar.",
+      "out_of_range": "Puedes pagar entre {{min}} y {{max}} dólares por pago.",
+      "pay_limit_exceeded": "Este monto supera el límite de pagos.",
+      "amount_below_minimum": "El monto es menor al mínimo permitido.",
+      "open_payment": "Ya tienes un pago en curso. Espera a que termine (o a que se cancele) antes de hacer otro.",
+      "payment_rejected": "El pago fue rechazado. Revisa los datos o prueba con otra llave.",
+      "payment_create_failed": "No pudimos crear el pago. Inténtalo de nuevo.",
+      "idempotency_in_progress": "Estamos procesando tu solicitud. Espera un momento.",
+      "deposit_in_flight": "Tus dólares ya van en camino para este pago.",
+      "invalid_deposit": "No pudimos validar los datos del pago, así que no enviamos nada. Inténtalo de nuevo.",
+      "insufficient_balance": "No tienes suficientes dólares para este pago.",
+      "insufficient_gas": "No tienes saldo suficiente para pagar la comisión de red.",
+      "broadcast_failed": "No pudimos enviar tus dólares. No se movió nada. Inténtalo de nuevo.",
+      "reverted": "La transacción no se completó y tus dólares siguen en tu billetera.",
+      "receipt_unknown": "Enviamos tus dólares pero aún no tenemos confirmación. Seguimos revisando el estado del pago.",
+      "rate_limited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+      "client_limit_exceeded": "Este pago supera los límites de tu nivel.",
+      "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
+      "pending_expired": "No pudimos confirmar cómo terminó tu pago anterior. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
+      "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código."
+    },
+    "shareReceipt": "Compartir comprobante",
+    "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}."
+  },
+  "clientLimits": {
+    "title": "Tu nivel: {{level}}",
+    "levels": {
+      "nuevo": "Nuevo",
+      "basico": "Básico",
+      "confiable": "Confiable",
+      "frecuente": "Frecuente",
+      "comercio": "Comercio",
+      "unknown": "Nivel {{level}}"
+    },
+    "services": {
+      "p2p_onramp": "Compras P2P",
+      "p2p_offramp": "Ventas P2P",
+      "pay": "Pagos",
+      "withdraw": "Ventas",
+      "deposit": "Compras"
+    },
+    "perOperation": "Por operación: de {{min}} a {{max}}",
+    "remaining": "Te quedan {{day}} hoy y {{month}} este mes",
+    "remainingDay": "Te quedan {{day}} hoy",
+    "remainingMonth": "Te quedan {{month}} este mes",
+    "notAvailable": "Todavía no está disponible en tu nivel.",
+    "blocked": "Por ahora tu cuenta no puede hacer operaciones. Escríbenos a support@tucop.org.",
+    "inactive": "Bajaste un nivel porque no hiciste operaciones en 6 meses. Completa una operación y recuperas tu nivel.",
+    "walletUnproven": "En esta billetera empiezas con montos de Nuevo hasta completar una operación.",
+    "pausedUntil": "En pausa hasta el {{time}}.",
+    "nextLevel": {
+      "missing": "Te faltan {{missing}} para subir a {{level}}.",
+      "missingOrVerify": "Te faltan {{missing}} para subir a {{level}}, o verifica tu identidad.",
+      "verifyOnly": "Verifica tu identidad para subir a {{level}}."
+    },
+    "missing": {
+      "operations_one": "{{count}} operación",
+      "operations_other": "{{count}} operaciones",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días",
+      "incidentFreeDays_one": "{{count}} día sin incidentes",
+      "incidentFreeDays_other": "{{count}} días sin incidentes",
+      "and": " y "
+    },
+    "errors": {
+      "generic": "Esta operación supera los límites de tu nivel.",
+      "blocked": "Tu nivel no permite hacer operaciones por ahora. Escríbenos a support@tucop.org.",
+      "unavailable": "Esto todavía no está disponible en tu nivel. Se habilita a medida que completes más operaciones.",
+      "below_minimum": "Con tu nivel el mínimo por operación es {{limit}}. Prueba con un monto mayor.",
+      "above_maximum": "Con tu nivel el máximo por operación es {{limit}}. Prueba con un monto menor.",
+      "day": "Llegaste a tu límite diario. Con tu nivel puedes mover {{limit}} al día y te quedan {{remaining}}.",
+      "month": "Llegaste a tu límite mensual. Con tu nivel puedes mover {{limit}} al mes y te quedan {{remaining}}.",
+      "open_operations_one": "Con tu nivel puedes tener {{count}} operación abierta a la vez. Termínala o cancélala antes de abrir otra.",
+      "open_operations_other": "Con tu nivel puedes tener {{count}} operaciones abiertas a la vez. Termina o cancela una antes de abrir otra.",
+      "resetsAt": "Tu cupo se renueva el {{time}}.",
+      "unavailableCheck": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
+      "identity_mismatch": "No pudimos hacer esta operación con este documento desde esta billetera. Escríbenos a support@tucop.org.",
+      "paused": "Llegaste a tu límite y este servicio queda en pausa hasta el {{time}}.",
+      "service_paused": "Por este mes no estamos recibiendo más operaciones de este tipo. Se reabre el {{time}}.",
+      "service_pausedNoTime": "Por este mes no estamos recibiendo más operaciones de este tipo. Intenta el próximo mes.",
+      "capacity_reached": "Por ahora no podemos recibir más operaciones de comercios. Se renueva el {{time}}.",
+      "capacity_reachedNoTime": "Por ahora no podemos recibir más operaciones de comercios. Intenta más tarde."
+    }
+  },
+  "rampOrders": {
+    "entry": "Ver mis órdenes",
+    "title": "Mis órdenes",
+    "empty": "Todavía no tienes compras, ventas ni pagos.",
+    "filters": {
+      "all": "Todas",
+      "buy": "Compras",
+      "sell": "Ventas"
+    },
+    "kind": {
+      "buy": "Compra",
+      "sell": "Venta",
+      "pay": "Pago"
+    },
+    "ramp": {
+      "direct": "TuCOP Ramp",
+      "p2p": "P2P"
+    },
+    "status": {
+      "paying": "Pagando a tu llave",
+      "inReview": "En revisión",
+      "paid": "Pagado",
+      "returnedToWallet": "Devuelto a tu billetera",
+      "failed": "No se pudo completar",
+      "canceled": "Cancelado",
+      "inProgress": "En proceso",
+      "received": "Recibido",
+      "returnedToAccount": "Devuelto a tu cuenta"
+    },
+    "detail": {
+      "amount": "Monto",
+      "youSent": "Enviaste",
+      "youReceive": "Recibes en tu llave",
+      "recipientGets": "Recibe el destinatario",
+      "date": "Fecha",
+      "updated": "Última actualización",
+      "operationId": "Código de la operación",
+      "notFound": "No encontramos esta orden.",
+      "error": "No pudimos cargar esta orden."
+    },
+    "partialError": {
+      "direct": "No pudimos cargar tus compras y ventas de TuCOP Ramp.",
+      "p2p": "No pudimos cargar tus órdenes P2P."
+    }
   }
 }

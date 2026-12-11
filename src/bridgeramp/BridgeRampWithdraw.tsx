@@ -18,7 +18,6 @@ import { v4 as uuidv4 } from 'uuid'
 import { Address } from 'viem'
 import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
-  BRIDGE_MIN_COP,
   PartyBlocker,
   digitalPesosLabel,
   dollarsLabel,
@@ -27,6 +26,7 @@ import {
   partyBlocker,
   pesosLabel,
 } from 'src/bridgeramp/display'
+import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import {
   COPM_DECIMALS,
   MentoQuote,
@@ -80,6 +80,7 @@ import {
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
+import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { userProfileSelector } from 'src/tucopramp/selectors'
 import { BRIDGE_RAMP_KYC_REDIRECT_URL, COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
@@ -187,6 +188,7 @@ function BridgeRampWithdraw({ oracleStale }: Props) {
 // ---------------------------------------------------------------------------
 
 function AmountStep({ oracleStale }: Props) {
+  const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const party = useSelector(bridgeRampPartySelector)
@@ -198,13 +200,22 @@ function AmountStep({ oracleStale }: Props) {
   const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(null)
 
   const amountNum = Number(amountCop.replace(/[^0-9]/g, ''))
-  const amountValid = Number.isFinite(amountNum) && amountNum >= BRIDGE_MIN_COP
+  const amountValid = Number.isFinite(amountNum) && amountNum > 0
   const amountIn = useMemo(
     () =>
       amountValid ? BigInt(new BigNumber(amountNum).shiftedBy(COPM_DECIMALS).toFixed(0)) : null,
     [amountNum, amountValid]
   )
   const quoteState = useMentoQuote('copmToUsdc', amountIn)
+  // The bounds are per operation in dollars; check the dollars the swap
+  // guarantees, the same number the withdrawal is started with.
+  const usdcMinOutWhole =
+    quoteState.state === 'ready'
+      ? new BigNumber(
+          minAmountOut(quoteState.quote, BRIDGE_RAMP_SLIPPAGE_BPS).toString()
+        ).shiftedBy(-USDC_DECIMALS)
+      : null
+  const outOfRange = usdcMinOutWhole !== null && !usdcInRange(usdcMinOutWhole, range)
   const exceedsBalance =
     amountValid && !!copmTokenInfo && copmTokenInfo.balance.isLessThan(amountNum)
 
@@ -220,6 +231,7 @@ function AmountStep({ oracleStale }: Props) {
     partyReady &&
     !!selectedDestination &&
     quoteState.state === 'ready' &&
+    !outOfRange &&
     !exceedsBalance &&
     !oracleStale &&
     withdraw.status !== 'creating'
@@ -258,9 +270,14 @@ function AmountStep({ oracleStale }: Props) {
         placeholderTextColor={Colors.gray4}
         testID="bridgeramp-amount"
       />
-      {amountCop.length > 0 && !amountValid && (
-        <Text style={styles.helperError}>
-          {t('bridgeramp.amountBelowMin', { min: formatCop(BRIDGE_MIN_COP) })}
+      {outOfRange && quoteState.state === 'ready' && (
+        <Text style={styles.helperError} testID="bridgeramp-out-of-range">
+          {t('bridgeramp.amountOutOfRangeUsd', {
+            min: dollarsLabel(t, range.min),
+            max: dollarsLabel(t, range.max),
+            minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
+            maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
+          })}
         </Text>
       )}
       {exceedsBalance && (
@@ -301,12 +318,15 @@ function AmountStep({ oracleStale }: Props) {
           variant={NotificationVariant.Error}
           description={withSupportCode(
             t,
-            t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
-              defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
-              min: formatCop(
-                withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? BRIDGE_MIN_COP
-              ),
-            }),
+            clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
+              t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
+                defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
+                min: formatCop(
+                  withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0
+                ),
+                minUsd: dollarsLabel(t, range.min),
+                maxUsd: dollarsLabel(t, range.max),
+              }),
             withdraw.errorRequestId
           )}
           style={styles.noticeTop}
@@ -604,7 +624,7 @@ function PartyOnboardingForm() {
   )
 }
 
-function DestinationSection({
+export function DestinationSection({
   destinations,
   selectedId,
   onSelect,
@@ -726,6 +746,7 @@ function destinationErrorMessage(t: TFunction, code: string | null): string {
 // ---------------------------------------------------------------------------
 
 function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracleStale: boolean }) {
+  const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
@@ -763,10 +784,13 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
           withdrawal.fee_bps ?? 0
         )
       : null
-  const minCop = new BigNumber(
-    withdrawal.deposit.minimum_destination_amount?.amount ?? BRIDGE_MIN_COP
-  )
-  const rateMoved = estimatedCop !== null && estimatedCop.isLessThan(minCop)
+  const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
+  const minCop = floorAmount ? new BigNumber(floorAmount) : null
+  const belowFloor = estimatedCop !== null && minCop !== null && estimatedCop.isLessThan(minCop)
+  const outOfUsdcRange =
+    minOut !== null &&
+    !usdcInRange(new BigNumber(minOut.toString()).shiftedBy(-USDC_DECIMALS), range)
+  const rateMoved = belowFloor || outOfUsdcRange
 
   const calls = useMemo(() => {
     if (quoteState.state !== 'ready' || !walletAddress || rateMoved || !depositOk) return null
@@ -925,7 +949,14 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
       {rateMoved && (
         <InLineNotification
           variant={NotificationVariant.Warning}
-          description={t('bridgeramp.review.rateMoved', { min: formatCop(minCop) })}
+          description={
+            belowFloor && minCop
+              ? t('bridgeramp.review.rateMoved', { min: formatCop(minCop) })
+              : t('bridgeramp.review.rateMovedUsd', {
+                  min: dollarsLabel(t, range.min),
+                  max: dollarsLabel(t, range.max),
+                })
+          }
           ctaLabel={receiptUnknown ? undefined : t('bridgeramp.review.startOver')}
           onPressCta={receiptUnknown ? undefined : () => dispatch(withdrawReset())}
           style={styles.noticeTop}

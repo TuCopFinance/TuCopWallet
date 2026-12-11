@@ -1267,6 +1267,8 @@ const TUCOPRAMP_EXPECTED_ERROR_CODES = new Set<string>([
   'proof_invalid_type',
   'proof_too_large',
   'proof_not_acceptable_in_state',
+  // The person's own level limit: shown to them, not a bug.
+  'client_limit_exceeded',
 ])
 function isExpectedErrorCode(code: string): boolean {
   return code.startsWith('rate_limited') || TUCOPRAMP_EXPECTED_ERROR_CODES.has(code)

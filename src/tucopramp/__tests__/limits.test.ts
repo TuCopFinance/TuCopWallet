@@ -5,9 +5,9 @@ describe('tucopramp/limits', () => {
     it('shape matches the server TucopRampLimits response (4 required integer fields)', () => {
       expect(TUCOPRAMP_HARDCODED_LIMITS).toEqual({
         min_order_cop: 100_000,
-        max_order_cop: 500_000,
-        max_daily_cop: 1_000_000,
-        max_monthly_cop: 3_000_000,
+        max_order_cop: 2_000_000,
+        max_daily_cop: 50_000_000,
+        max_monthly_cop: 100_000_000,
       })
     })
 

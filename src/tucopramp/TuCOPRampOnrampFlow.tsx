@@ -26,6 +26,8 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
+import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
+import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
@@ -64,8 +66,6 @@ import {
   onrampActiveCheckStatusSelector,
   onrampCurrentOrderSelector,
   onrampErrorCodeSelector,
-  onrampErrorRemainingDailySelector,
-  onrampErrorRemainingMonthlySelector,
   onrampErrorRequestIdSelector,
   onrampErrorRetryAfterSecondsSelector,
   onrampLastQuoteSelector,
@@ -84,6 +84,8 @@ import Logger from 'src/utils/Logger'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import { p2pBuyStep } from 'src/fiatExchanges/rampSteps'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOnrampFlow>
 
@@ -130,10 +132,9 @@ function TuCOPRampOnrampFlow(_props: Props) {
   const quote = useSelector(onrampLastQuoteSelector)
   const order = useSelector(onrampCurrentOrderSelector)
   const errorCode = useSelector(onrampErrorCodeSelector)
+  const clientLimits = useClientLimits('p2p')
   const errorRetryAfterSeconds = useSelector(onrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(onrampErrorRequestIdSelector)
-  const errorRemainingDaily = useSelector(onrampErrorRemainingDailySelector)
-  const errorRemainingMonthly = useSelector(onrampErrorRemainingMonthlySelector)
   const proofRejectedForRetry = useSelector(onrampProofRejectedForRetrySelector)
   const proofUploadErrorCode = useSelector(onrampProofUploadErrorCodeSelector)
   const activeCheckStatus = useSelector(onrampActiveCheckStatusSelector)
@@ -323,7 +324,8 @@ function TuCOPRampOnrampFlow(_props: Props) {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>{t('tucopramp.onrampTitle')}</Text>
+        <RampTitle action="buy" style={styles.title} />
+        <RampStepBadge action="buy" step={p2pBuyStep(status)} />
 
         {status === 'idle' && activeCheckStatus === 'checking' && (
           <View style={styles.centered}>
@@ -341,6 +343,7 @@ function TuCOPRampOnrampFlow(_props: Props) {
               </View>
             )}
 
+            <ClientLevelCard limits={clientLimits} services={['p2p_onramp']} />
             <Text style={styles.label}>{t('tucopramp.amountLabel')}</Text>
             <TextInput
               style={styles.input}
@@ -477,17 +480,11 @@ function TuCOPRampOnrampFlow(_props: Props) {
                   <Text style={styles.quoteFee}>
                     {t('tucopramp.quoteFee', { fee: formatCop(quote.fee_amount_cop) })}
                   </Text>
-                ) : (
+                ) : quote.display_text?.trim() ? (
                   <Text style={styles.noFeeNote} testID="tucopramp-onramp-no-fee">
-                    {t('tucopramp.noFee')}
+                    {quote.display_text.trim()}
                   </Text>
-                )}
-                <Text style={styles.quoteFee} testID="tucopramp-onramp-remaining-limits">
-                  {t('tucopramp.remainingLimits', {
-                    daily: formatCop(quote.remaining_daily_cop),
-                    monthly: formatCop(quote.remaining_monthly_cop),
-                  })}
-                </Text>
+                ) : null}
                 <TouchableOpacity
                   style={styles.consentRow}
                   onPress={() => setConsentAccepted((v) => !v)}
@@ -713,19 +710,15 @@ function TuCOPRampOnrampFlow(_props: Props) {
           <View style={styles.centered}>
             <Text style={styles.errorHeading}>{t('tucopramp.errorHeading')}</Text>
             <Text style={styles.body} testID="tucopramp-onramp-error-body">
-              {t(errorMessageKey(errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
+              {clientLimitCopyForCode(t, errorCode, 'p2p_onramp') ??
+                t(errorMessageKey(errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
             </Text>
             {errorCode === 'amount_limit_exceeded' && (
               <Text style={styles.terminalBody} testID="tucopramp-onramp-error-limits">
-                {errorRemainingDaily !== null || errorRemainingMonthly !== null
-                  ? t('tucopramp.remainingLimits', {
-                      daily: formatCop(errorRemainingDaily ?? limits.max_daily_cop),
-                      monthly: formatCop(errorRemainingMonthly ?? limits.max_monthly_cop),
-                    })
-                  : t('tucopramp.limitsSummary', {
-                      daily: formatCop(limits.max_daily_cop),
-                      monthly: formatCop(limits.max_monthly_cop),
-                    })}
+                {t('tucopramp.orderLimitsSummary', {
+                  min: formatCop(limits.min_order_cop),
+                  max: formatCop(limits.max_order_cop),
+                })}
               </Text>
             )}
             <ErrorFooter

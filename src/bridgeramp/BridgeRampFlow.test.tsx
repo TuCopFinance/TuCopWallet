@@ -31,6 +31,8 @@ import {
 } from 'src/bridgeramp/slice'
 import { refreshAllBalances } from 'src/home/actions'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { RootState } from 'src/redux/reducers'
 import { NetworkId } from 'src/transactions/types'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
@@ -38,6 +40,7 @@ import { RecursivePartial, createMockStore, getMockStackScreenProps } from 'test
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
 
 jest.mock('src/bridgeramp/mentoOracle')
+jest.mock('src/statsig')
 jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
   quoteMentoSwap: jest.fn(),
@@ -199,10 +202,51 @@ describe('BridgeRampFlow', () => {
     jest.clearAllMocks()
     jest.useFakeTimers()
     mockOracle.mockResolvedValue(freshOracle)
+    jest.mocked(getFeatureGate).mockReturnValue(false)
   })
 
   afterEach(() => {
     jest.useRealTimers()
+  })
+
+  describe('dollars or digital pesos', () => {
+    function enableUsdc(direction: 'offramp' | 'onramp') {
+      const gate =
+        direction === 'offramp'
+          ? StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP
+          : StatsigFeatureGates.SHOW_USDCRAMP_ONRAMP
+      jest.mocked(getFeatureGate).mockImplementation((g) => g === gate)
+    }
+
+    it('has no currency switch while the dollars gate is off', () => {
+      const { queryByTestId } = renderFlow('offramp', readyState())
+      expect(queryByTestId('bridgeramp-source-usdc')).toBeNull()
+    })
+
+    it('starts on digital pesos and switches to the dollars withdraw', () => {
+      enableUsdc('offramp')
+      const { getByTestId, getByText, queryByTestId } = renderFlow('offramp', readyState())
+
+      expect(getByText('rampProviders.actions.sell')).toBeTruthy()
+      expect(queryByTestId('usdcramp-amount')).toBeNull()
+
+      fireEvent.press(getByTestId('bridgeramp-source-usdc'))
+
+      expect(getByText('usdcRamp.offramp.explainer')).toBeTruthy()
+      expect(getByTestId('usdcramp-amount')).toBeTruthy()
+    })
+
+    it('locks the currency while a digital pesos withdrawal is under way', () => {
+      enableUsdc('offramp')
+      const { getByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          withdraw: { ...bridgerampInitialState.withdraw, status: 'awaiting_payout' },
+        })
+      )
+
+      expect(getByTestId('bridgeramp-source-usdc')).toBeDisabled()
+    })
   })
 
   describe('deposit', () => {
@@ -284,6 +328,10 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-quote')).toHaveTextContent(/315,200/)
       expect(getByTestId('bridgeramp-quote')).toHaveTextContent('bridgeramp.deposit.estimateNote')
       expect(mockQuote).not.toHaveBeenCalled()
+      // Per-operation bounds are stated in dollars, never a made-up peso floor.
+      expect(getByTestId('bridgeramp-deposit-bounds')).toHaveTextContent(
+        /bridgeramp.deposit.boundsNote.*50\.00.*2,000\.00/
+      )
     })
 
     it('shows the conversion in progress once USDC arrived', () => {
@@ -798,12 +846,34 @@ describe('BridgeRampFlow', () => {
       expect(start.payload.idempotencyKey).toEqual(expect.any(String))
     })
 
-    it('does not quote amounts under the Bridge minimum', async () => {
-      const { getByTestId, getByText } = renderFlow('offramp', readyState())
-      await typeAmount(getByTestId, '3999')
-      expect(mockQuote).not.toHaveBeenCalled()
-      // Same BigNumber formatter as every other amount on the screen.
-      expect(getByText('bridgeramp.amountBelowMin, {"min":"4,000"}')).toBeTruthy()
+    it('blocks amounts whose dollars fall under the 50 dollar minimum', async () => {
+      mockQuote.mockResolvedValue({
+        ...withdrawQuote,
+        amountIn: BigInt('100000000000000000000000'),
+        amountOut: BigInt(30_917_000),
+        amountInWhole: new BigNumber('100000'),
+        amountOutWhole: new BigNumber('30.917'),
+      })
+      const { getByTestId } = renderFlow('offramp', readyState())
+      await typeAmount(getByTestId, '100000')
+      await waitFor(() => expect(getByTestId('bridgeramp-out-of-range')).toBeTruthy())
+      // Bounds in dollars, with the pesos at the quoted rate.
+      expect(getByTestId('bridgeramp-out-of-range')).toHaveTextContent(
+        /bridgeramp.amountOutOfRangeUsd.*50\.00.*2,000\.00.*161,722.*6,468,880/
+      )
+      expect(getByTestId('bridgeramp-continue')).toBeDisabled()
+    })
+
+    it('blocks amounts whose dollars go over the 2,000 dollar maximum', async () => {
+      mockQuote.mockResolvedValue({
+        ...withdrawQuote,
+        amountOut: BigInt(2_500_000_000),
+        amountOutWhole: new BigNumber('2500'),
+      })
+      const { getByTestId } = renderFlow('offramp', readyState())
+      await typeAmount(getByTestId, '800000')
+      await waitFor(() => expect(getByTestId('bridgeramp-out-of-range')).toBeTruthy())
+      expect(getByTestId('bridgeramp-continue')).toBeDisabled()
     })
 
     it('blocks amounts above the COPm balance', async () => {
@@ -1210,7 +1280,7 @@ describe('BridgeRampFlow', () => {
 
     it('titles the screen TuCOP Ramp', () => {
       const { getByText } = renderFlow('onramp')
-      expect(getByText('bridgeramp.onramp.title')).toBeTruthy()
+      expect(getByText('rampProviders.actions.buy')).toBeTruthy()
     })
   })
 })

@@ -177,7 +177,30 @@ export interface BridgeRampDepositState {
   converting: boolean
 }
 
+// A third-party payment whose USDC may already be on its way. Persisted so a
+// funded payment is not lost when the app is killed: the pay screen resumes
+// tracking it on the next visit and the ramp chooser points to it.
+export interface BridgeRampPendingPayment {
+  paymentId: string
+  txHash: string | null
+  createdAt: number // ms
+}
+
+// Every payment to a key this app funded, newest first. TuCOPRamp has no
+// list of payments (only GET /payments/{id}), so "Mis ordenes" reads each of
+// these. Tagged with the wallet that funded it; the whole slice goes with the
+// account on delete / restore like pendingPayment.
+export interface BridgeRampRecordedPayment {
+  paymentId: string
+  walletAddress: string // lower case
+  createdAt: number // ms
+}
+
+export const MAX_RECORDED_PAYMENTS = 50
+
 interface State {
+  pendingPayment: BridgeRampPendingPayment | null
+  payments: BridgeRampRecordedPayment[]
   session: BridgeRampSession | null
   party: BridgeRampPartyState
   destinations: BridgeRampDestinationsState
@@ -242,6 +265,8 @@ const initialDepositState: BridgeRampDepositState = {
 }
 
 export const initialState: State = {
+  pendingPayment: null,
+  payments: [],
   session: null,
   party: initialPartyState,
   destinations: initialDestinationsState,
@@ -263,6 +288,36 @@ const slice = createSlice({
   name: 'bridgeramp',
   initialState,
   reducers: {
+    payPendingSaved: (
+      state,
+      action: PayloadAction<{ paymentId: string; createdAt: number; walletAddress?: string | null }>
+    ) => {
+      const { paymentId, createdAt, walletAddress } = action.payload
+      state.pendingPayment = { paymentId, createdAt, txHash: null }
+      if (walletAddress) {
+        state.payments = [
+          { paymentId, createdAt, walletAddress: walletAddress.toLowerCase() },
+          ...state.payments.filter((payment) => payment.paymentId !== paymentId),
+        ].slice(0, MAX_RECORDED_PAYMENTS)
+      }
+    },
+    // The transfer failed before broadcast: no money moved, so the payment is
+    // not an order to list.
+    payRecordDropped: (state, action: PayloadAction<{ paymentId: string }>) => {
+      state.payments = state.payments.filter(
+        (payment) => payment.paymentId !== action.payload.paymentId
+      )
+    },
+    payPendingTxHash: (state, action: PayloadAction<{ paymentId: string; txHash: string }>) => {
+      if (state.pendingPayment?.paymentId === action.payload.paymentId) {
+        state.pendingPayment.txHash = action.payload.txHash
+      }
+    },
+    payPendingCleared: (state, action: PayloadAction<{ paymentId: string }>) => {
+      if (state.pendingPayment?.paymentId === action.payload.paymentId) {
+        state.pendingPayment = null
+      }
+    },
     sessionOpened: (state, action: PayloadAction<BridgeRampSession>) => {
       state.session = action.payload
     },
@@ -575,8 +630,35 @@ const slice = createSlice({
             pending: persistedDeposit.pending ?? null,
           }
         : state.deposit
+      const persistedPending = rehydrated?.pendingPayment
+      const pendingPayment =
+        persistedPending && typeof persistedPending.paymentId === 'string'
+          ? {
+              paymentId: persistedPending.paymentId,
+              txHash: persistedPending.txHash ?? null,
+              createdAt: persistedPending.createdAt ?? Date.now(),
+            }
+          : null
+      const payments = Array.isArray(rehydrated?.payments)
+        ? rehydrated.payments
+            .filter(
+              (payment) =>
+                !!payment &&
+                typeof payment.paymentId === 'string' &&
+                typeof payment.walletAddress === 'string' &&
+                typeof payment.createdAt === 'number'
+            )
+            .map(({ paymentId, walletAddress, createdAt }) => ({
+              paymentId,
+              walletAddress: walletAddress.toLowerCase(),
+              createdAt,
+            }))
+            .slice(0, MAX_RECORDED_PAYMENTS)
+        : []
       return {
         ...state,
+        pendingPayment,
+        payments,
         withdraw: keepWithdraw ? { ...initialWithdrawState, ...persistedWithdraw } : state.withdraw,
         deposit,
       }
@@ -585,6 +667,10 @@ const slice = createSlice({
 })
 
 export const {
+  payPendingSaved,
+  payRecordDropped,
+  payPendingTxHash,
+  payPendingCleared,
   sessionOpened,
   sessionCleared,
   partyLoading,

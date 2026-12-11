@@ -2,6 +2,7 @@ import { KycSchema } from '@fiatconnect/fiatconnect-types'
 import { SendOrigin, WalletConnectPairingOrigin } from 'src/analytics/types'
 import { EarnActiveMode, EarnTabType } from 'src/earn/types'
 import { ExternalExchangeProvider } from 'src/fiatExchanges/ExternalExchanges'
+import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
 import { RampDirection } from 'src/fiatExchanges/rampProviders'
 import FiatConnectQuote from 'src/fiatExchanges/quotes/FiatConnectQuote'
 import { CICOFlow, FiatExchangeFlow, SimplexQuote } from 'src/fiatExchanges/utils'
@@ -354,9 +355,13 @@ export type StackParamList = {
   [Screens.MarranitosMyStakes]: undefined
   [Screens.SelectRampProvider]: { direction: RampDirection }
   [Screens.BridgeRampFlow]: { direction: RampDirection }
+  [Screens.BridgeRampPay]: undefined
   [Screens.TuCOPRampOfframpFlow]: undefined
   [Screens.TuCOPRampOnrampFlow]: undefined
   [Screens.TuCOPRampUpdateCedulaScreen]: undefined
+  [Screens.TuCOPRampOrdersScreen]: undefined
+  [Screens.TuCOPRampOrderDetailScreen]: { orderId: string }
+  [Screens.DirectOrderDetailScreen]: DirectOrderRef
   // Digital Gold (XAUt0)
   [Screens.GoldHome]: undefined
   [Screens.GoldInfoScreen]: undefined

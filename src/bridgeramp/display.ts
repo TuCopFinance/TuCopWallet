@@ -2,11 +2,6 @@ import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
 import { Party, partyCanTransact } from 'src/bridgeramp/api'
 
-// Bridge pays nothing below this (COP). Enforced in the app until TuCOPRamp
-// returns limits for the wallet consumer; the withdrawal address reports its
-// own floor and that wins when present.
-export const BRIDGE_MIN_COP = 4_000
-
 // Amounts on these screens go through BigNumber's toFormat, which App.tsx
 // configures with the device's separators, so every number reads the same.
 export function formatCop(amount: BigNumber.Value): string {

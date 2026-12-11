@@ -1,0 +1,101 @@
+import { useSyncExternalStore } from 'react'
+import { Destination } from 'src/bridgeramp/api'
+import { Payment, PayQuote } from 'src/bridgeramp/pay/api'
+import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
+
+// The pay flow keeps its state outside the persisted Redux tree on purpose: a
+// new persisted slice needs a schema migration, and nothing here has to
+// survive a restart except the USDC transfer, which sentTransactionLog (keyed
+// by the flowId) already dedupes. A payment left open after a restart either
+// gets funded on a retry of the same flow or is canceled unfunded by the
+// server after 30 minutes.
+
+export type PayStep =
+  // Enter the Bre-B key and the recipient's name.
+  | 'recipient'
+  // Bre-B directory lookup in progress.
+  | 'verifying'
+  // Show holder name, bank, last four of the document; the payer confirms.
+  | 'confirm_recipient'
+  // Type the dollars; the COP estimate shows under it.
+  | 'amount'
+  // Quote, fee, recipient, 2-minute countdown.
+  | 'review'
+  // Payment created, USDC transfer being signed / mined.
+  | 'sending'
+  // USDC sent, waiting for the COP to arrive (15-30 minutes).
+  | 'tracking'
+  // Terminal: completed / refunded / canceled / failed.
+  | 'done'
+
+export type PayErrorScope = 'recipient' | 'estimate' | 'quote' | 'payment' | 'send' | 'tracking'
+
+export interface PayError {
+  scope: PayErrorScope
+  code: string
+  requestId?: string
+  // pay_limit_exceeded: which limit (per_operation, integrator_day,
+  // integrator_month) and its value; amount_below_minimum: the minimum.
+  check?: string
+  limit?: string
+  // client_limit_exceeded: the person's own level limit that was hit.
+  clientLimit?: ClientLimitError | null
+}
+
+interface PayState {
+  step: PayStep
+  busy: boolean
+  // The service is not enabled for us (product_not_enabled).
+  unavailable: boolean
+  destination: Destination | null
+  // COP the recipient gets per USDC sent, fees included, from a reference
+  // quote. Only for the estimate under the amount field.
+  effectiveRate: string | null
+  // Whole dollars the user asked to send; kept to requote on expiry.
+  usdc: string | null
+  quote: PayQuote | null
+  payment: Payment | null
+  txHash: string | null
+  error: PayError | null
+}
+
+export const initialPayState: PayState = {
+  step: 'recipient',
+  busy: false,
+  unavailable: false,
+  destination: null,
+  effectiveRate: null,
+  usdc: null,
+  quote: null,
+  payment: null,
+  txHash: null,
+  error: null,
+}
+
+let state: PayState = initialPayState
+const listeners = new Set<() => void>()
+
+export function getPayState(): PayState {
+  return state
+}
+
+export function updatePayState(patch: Partial<PayState>): void {
+  state = { ...state, ...patch }
+  listeners.forEach((l) => l())
+}
+
+export function resetPayState(): void {
+  state = initialPayState
+  listeners.forEach((l) => l())
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function usePayState(): PayState {
+  return useSyncExternalStore(subscribe, getPayState, getPayState)
+}
