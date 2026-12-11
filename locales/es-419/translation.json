@@ -4438,6 +4438,16 @@
       "received": "Recibido",
       "returnedToAccount": "Devuelto a tu cuenta"
     },
+    "detail": {
+      "amount": "Monto",
+      "youSent": "Enviaste",
+      "youReceive": "Recibes en tu llave",
+      "date": "Fecha",
+      "updated": "Última actualización",
+      "operationId": "Código de la operación",
+      "notFound": "No encontramos esta orden.",
+      "error": "No pudimos cargar esta orden."
+    },
     "partialError": {
       "direct": "No pudimos cargar tus compras y ventas de TuCOP Ramp.",
       "p2p": "No pudimos cargar tus órdenes P2P."

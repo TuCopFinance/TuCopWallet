@@ -165,9 +165,11 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
   const created = new Date(item.createdAt)
   const onPress = item.p2pOrderId
     ? () => navigate(Screens.TuCOPRampOrderDetailScreen, { orderId: item.p2pOrderId! })
-    : item.kind === 'pay'
-      ? () => navigate(Screens.BridgeRampPay)
-      : undefined
+    : item.directRef
+      ? () => navigate(Screens.DirectOrderDetailScreen, item.directRef!)
+      : item.kind === 'pay'
+        ? () => navigate(Screens.BridgeRampPay)
+        : undefined
   const amount = item.amountCop
     ? pesosLabel(t, item.amountCop)
     : item.amountUsd

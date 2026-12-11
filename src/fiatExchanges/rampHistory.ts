@@ -5,6 +5,12 @@ import { OrderSummary } from 'src/tucopramp/types'
 export type RampHistoryRamp = 'direct' | 'p2p'
 export type RampHistoryKind = 'buy' | 'sell' | 'pay'
 
+// What a dollar order row opens: a payout of a withdrawal address (sale) or
+// one activity line of the deposit account (purchase).
+export type DirectOrderRef =
+  | { kind: 'sell'; withdrawalId: string; payoutId: string }
+  | { kind: 'buy'; depositId: string; eventId: string }
+
 // One row of "Mis ordenes": a P2P order, a payout of a TuCOP Ramp sale, a
 // payment received on the user's deposit key, or the payment to a key still
 // on its way.
@@ -20,9 +26,15 @@ export interface RampHistoryItem {
   labelKey: string
   labelParams?: Record<string, string>
   p2pOrderId?: string
+  directRef?: DirectOrderRef
 }
 
-const PAYOUT_VIEW: Record<string, { tone: OrderTone; label: string }> = {
+export interface OrderView {
+  tone: OrderTone
+  label: string
+}
+
+const PAYOUT_VIEW: Record<string, OrderView> = {
   awaiting_funds: { tone: 'pending', label: 'paying' },
   funds_received: { tone: 'pending', label: 'paying' },
   payment_submitted: { tone: 'pending', label: 'paying' },
@@ -38,17 +50,29 @@ const PAYOUT_VIEW: Record<string, { tone: OrderTone; label: string }> = {
 // Deposit activity has no payment id to tie its events together, so a row is
 // a payment that arrived (funds_received) or one sent back (refund); the
 // intermediate events of the same payment are not rows.
-const DEPOSIT_EVENT_VIEW: Record<string, { tone: OrderTone; label: string }> = {
+const DEPOSIT_EVENT_VIEW: Record<string, OrderView> = {
   funds_received: { tone: 'success', label: 'received' },
   refund: { tone: 'warning', label: 'returnedToAccount' },
 }
 
-function amountOf(money: { amount: string; asset: string } | null | undefined, asset: string) {
+export function payoutView(status: string): OrderView {
+  return PAYOUT_VIEW[status] ?? { tone: 'pending', label: 'inProgress' }
+}
+
+// Only the lines that are rows (see DEPOSIT_EVENT_VIEW) have a view.
+export function depositEventView(type: string): OrderView | null {
+  return DEPOSIT_EVENT_VIEW[type] ?? null
+}
+
+export function amountOf(
+  money: { amount: string; asset: string } | null | undefined,
+  asset: string
+): string | null {
   return money && money.asset === asset ? money.amount : null
 }
 
 export function payoutItem(withdrawal: Withdrawal, payout: WithdrawalPayout): RampHistoryItem {
-  const view = PAYOUT_VIEW[payout.status] ?? { tone: 'pending', label: 'inProgress' }
+  const view = payoutView(payout.status)
   return {
     id: `direct-sell-${payout.id}`,
     ramp: 'direct',
@@ -58,6 +82,7 @@ export function payoutItem(withdrawal: Withdrawal, payout: WithdrawalPayout): Ra
     amountUsd: amountOf(payout.amount, 'USDC'),
     tone: view.tone,
     labelKey: `rampOrders.status.${view.label}`,
+    directRef: { kind: 'sell', withdrawalId: withdrawal.id, payoutId: payout.id },
   }
 }
 
@@ -78,6 +103,7 @@ function depositEventItem(account: DepositAccount, event: DepositEvent): RampHis
     amountUsd: amountOf(event.amount, 'USDC'),
     tone: view.tone,
     labelKey: `rampOrders.status.${view.label}`,
+    directRef: { kind: 'buy', depositId: account.id, eventId: event.id },
   }
 }
 

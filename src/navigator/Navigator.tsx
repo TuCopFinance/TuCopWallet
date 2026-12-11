@@ -50,6 +50,7 @@ import NeeruVaultDetailScreen from 'src/earn/neeru/NeeruVaultDetailScreen'
 import BidaliScreen from 'src/fiatExchanges/BidaliScreen'
 import CashInSuccess from 'src/fiatExchanges/CashInSuccess'
 import CoinbasePayScreen from 'src/fiatExchanges/CoinbasePayScreen'
+import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
 import ExchangeQR from 'src/fiatExchanges/ExchangeQR'
 import ExternalExchanges, {
   externalExchangesScreenOptions,
@@ -667,6 +668,11 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.TuCOPRampOrderDetailScreen}
       component={TuCOPRampOrderDetailScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.DirectOrderDetailScreen}
+      component={DirectOrderDetailScreen}
       options={headerWithBackButton}
     />
   </>

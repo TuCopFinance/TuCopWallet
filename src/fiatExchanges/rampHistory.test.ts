@@ -36,6 +36,26 @@ const deposit = {
 } as DepositAccount
 
 describe('rampHistory', () => {
+  it('lets dollar rows open their detail', () => {
+    const sale = payoutItem(withdrawal, {
+      id: 'po_9',
+      status: 'payment_submitted',
+      amount: null,
+      destination_amount: null,
+      created_at: '2026-12-06T09:20:00Z',
+      updated_at: '2026-12-06T09:24:00Z',
+    })
+    expect(sale.directRef).toEqual({ kind: 'sell', withdrawalId: 'wd_1', payoutId: 'po_9' })
+    expect(depositItems(deposit).map((item) => item.directRef)).toEqual([
+      { kind: 'buy', depositId: 'dep_1', eventId: 'ev_2' },
+      { kind: 'buy', depositId: 'dep_1', eventId: 'ev_1' },
+    ])
+  })
+
+  it('gives each deposit row the amount of its own line', () => {
+    expect(depositItems(deposit).map((item) => item.amountCop)).toEqual(['300000.00', '50000.00'])
+  })
+
   it('turns a sale payout into a row with the pesos paid', () => {
     const item = payoutItem(withdrawal, {
       id: 'po_1',

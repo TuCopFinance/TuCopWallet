@@ -119,6 +119,7 @@ export enum Screens {
   TuCOPRampUpdateCedulaScreen = 'TuCOPRampUpdateCedulaScreen',
   TuCOPRampOrdersScreen = 'TuCOPRampOrdersScreen',
   TuCOPRampOrderDetailScreen = 'TuCOPRampOrderDetailScreen',
+  DirectOrderDetailScreen = 'DirectOrderDetailScreen',
   // Digital Gold (XAUt0)
   GoldHome = 'GoldHome',
   GoldInfoScreen = 'GoldInfoScreen',

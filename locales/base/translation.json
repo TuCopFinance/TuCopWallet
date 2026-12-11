@@ -4327,6 +4327,16 @@
       "received": "Received",
       "returnedToAccount": "Returned to your account"
     },
+    "detail": {
+      "amount": "Amount",
+      "youSent": "You sent",
+      "youReceive": "You receive on your key",
+      "date": "Date",
+      "updated": "Last update",
+      "operationId": "Operation code",
+      "notFound": "We could not find this order.",
+      "error": "We could not load this order."
+    },
     "partialError": {
       "direct": "We could not load your TuCOP Ramp purchases and sales.",
       "p2p": "We could not load your P2P orders."

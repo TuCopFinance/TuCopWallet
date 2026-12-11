@@ -1,0 +1,130 @@
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import * as React from 'react'
+import { Provider } from 'react-redux'
+import { DepositAccount, Withdrawal, getDeposit, getWithdrawal } from 'src/bridgeramp/api'
+import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
+import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
+import { Screens } from 'src/navigator/Screens'
+import { TucopRampError } from 'src/tucopramp/types'
+import { createMockStore, getMockStackScreenProps } from 'test/utils'
+
+jest.mock('src/bridgeramp/api', () => ({
+  ...jest.requireActual('src/bridgeramp/api'),
+  getWithdrawal: jest.fn(),
+  getDeposit: jest.fn(),
+}))
+
+const withdrawal = {
+  id: 'wd_1',
+  created_at: '2026-12-01T10:00:00Z',
+  payouts: [
+    {
+      id: 'po_1',
+      status: 'payment_processed',
+      amount: { amount: '100.240000', asset: 'USDC' },
+      destination_amount: { amount: '392800.00', asset: 'COP' },
+      created_at: '2026-12-06T09:20:00Z',
+      updated_at: '2026-12-06T09:24:00Z',
+    },
+  ],
+} as Withdrawal
+
+const deposit = {
+  id: 'dep_1',
+  status: 'active',
+  created_at: '2026-11-01T10:00:00Z',
+  events: [
+    {
+      id: 'ev_2',
+      type: 'funds_received',
+      amount: { amount: '300000.00', asset: 'COP' },
+      created_at: '2026-12-04T11:02:00Z',
+    },
+    {
+      id: 'ev_1',
+      type: 'refund',
+      amount: { amount: '50000.00', asset: 'COP' },
+      created_at: '2026-12-02T09:00:00Z',
+    },
+  ],
+} as DepositAccount
+
+function renderScreen(ref: DirectOrderRef) {
+  const store = createMockStore({
+    bridgeramp: {
+      session: { token: 'tok', expiresAt: Math.floor(Date.now() / 1000) + 3600, partyId: null },
+    },
+  })
+  return render(
+    <Provider store={store}>
+      <DirectOrderDetailScreen {...getMockStackScreenProps(Screens.DirectOrderDetailScreen, ref)} />
+    </Provider>
+  )
+}
+
+describe('DirectOrderDetailScreen', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('shows a sale from its payout: dollars sent, pesos paid, status and code', async () => {
+    jest.mocked(getWithdrawal).mockResolvedValue(withdrawal)
+    const { getByTestId, getByText } = renderScreen({
+      kind: 'sell',
+      withdrawalId: 'wd_1',
+      payoutId: 'po_1',
+    })
+    await waitFor(() => expect(getByTestId('direct-order-sent')).toBeTruthy())
+    expect(jest.mocked(getWithdrawal).mock.calls[0].slice(0, 2)).toEqual(['tok', 'wd_1'])
+    expect(getByTestId('direct-order-sent')).toHaveTextContent(/100\.24/)
+    expect(getByTestId('direct-order-received')).toHaveTextContent(/392,800/)
+    expect(getByTestId('direct-order-id')).toHaveTextContent(/po_1/)
+    expect(getByText(/rampOrders\.status\.paid/)).toBeTruthy()
+  })
+
+  it('shows a purchase with the amount of its own line', async () => {
+    jest.mocked(getDeposit).mockResolvedValue(deposit)
+    const { getByTestId, getByText } = renderScreen({
+      kind: 'buy',
+      depositId: 'dep_1',
+      eventId: 'ev_1',
+    })
+    await waitFor(() => expect(getByTestId('direct-order-amount')).toBeTruthy())
+    expect(getByTestId('direct-order-amount')).toHaveTextContent(/50,000/)
+    expect(getByTestId('direct-order-amount')).not.toHaveTextContent(/300,000/)
+    expect(getByText(/rampOrders\.status\.returnedToAccount/)).toBeTruthy()
+  })
+
+  it('says when the order is not there anymore', async () => {
+    jest.mocked(getDeposit).mockResolvedValue({ ...deposit, events: [] })
+    const { getByTestId } = renderScreen({ kind: 'buy', depositId: 'dep_1', eventId: 'ev_9' })
+    await waitFor(() =>
+      expect(getByTestId('direct-order-error')).toHaveTextContent(/rampOrders\.detail\.notFound/)
+    )
+  })
+
+  it('treats a 404 as not found and other failures as retryable errors', async () => {
+    jest
+      .mocked(getWithdrawal)
+      .mockRejectedValueOnce(
+        new TucopRampError({ httpStatus: 404, code: 'not_found' } as ConstructorParameters<
+          typeof TucopRampError
+        >[0])
+      )
+    const notFound = renderScreen({ kind: 'sell', withdrawalId: 'wd_1', payoutId: 'po_1' })
+    await waitFor(() =>
+      expect(notFound.getByTestId('direct-order-error')).toHaveTextContent(
+        /rampOrders\.detail\.notFound/
+      )
+    )
+
+    jest.mocked(getWithdrawal).mockRejectedValueOnce(new Error('network'))
+    jest.mocked(getWithdrawal).mockResolvedValueOnce(withdrawal)
+    const failed = renderScreen({ kind: 'sell', withdrawalId: 'wd_1', payoutId: 'po_1' })
+    await waitFor(() =>
+      expect(failed.getByTestId('direct-order-error')).toHaveTextContent(
+        /rampOrders\.detail\.error/
+      )
+    )
+    fireEvent.press(failed.getByTestId('direct-order-retry'))
+    await waitFor(() => expect(failed.getByTestId('direct-order-sent')).toBeTruthy())
+  })
+})
