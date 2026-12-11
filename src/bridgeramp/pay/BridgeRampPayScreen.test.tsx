@@ -1,9 +1,10 @@
 import { fireEvent, render } from '@testing-library/react-native'
+import type { TFunction } from 'i18next'
 import * as React from 'react'
 import { Share } from 'react-native'
 import { Provider } from 'react-redux'
 import { Payment } from 'src/bridgeramp/pay/api'
-import BridgeRampPayScreen from 'src/bridgeramp/pay/BridgeRampPayScreen'
+import BridgeRampPayScreen, { payErrorMessage } from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import { resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
 import { RootState } from 'src/redux/reducers'
@@ -167,5 +168,19 @@ describe('BridgeRampPayScreen completed payment', () => {
     updatePayState({ step: 'tracking', payment: { ...payment, status: 'processing' } })
     const { queryByTestId } = renderPay()
     expect(queryByTestId('bridgeramppay-share')).toBeNull()
+  })
+})
+
+describe('payErrorMessage', () => {
+  it('quotes the range narrowed to the client level', () => {
+    const t = ((key: string, opts?: object) =>
+      `${key} ${JSON.stringify(opts ?? {})}`) as unknown as TFunction
+    const message = payErrorMessage(
+      t,
+      { scope: 'quote', code: 'out_of_range' },
+      { min: 20, max: 100 }
+    )
+    expect(message).toContain('"min":20')
+    expect(message).toContain('"max":100')
   })
 })

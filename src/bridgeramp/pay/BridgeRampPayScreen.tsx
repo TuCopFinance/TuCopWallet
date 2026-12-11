@@ -7,12 +7,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
-import {
-  ClientLimitsContext,
-  usdcInRange,
-  usdcTierRange,
-  useUsdcRange,
-} from 'src/bridgeramp/limits'
+import { ClientLimitsContext, UsdcRange, usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { PayQuote, paymentOutcome, quoteUsdcToSend } from 'src/bridgeramp/pay/api'
 import {
   isValidOwnerName,
@@ -130,7 +125,7 @@ function BridgeRampPayScreen() {
 
 // Every message is keyed by the server's `code`; unknown codes fall back to a
 // generic line with the code for support.
-function payErrorMessage(t: TFunction, error: PayError): string {
+export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange): string {
   if (error.code === CLIENT_LIMIT_EXCEEDED) {
     const message = error.clientLimit
       ? clientLimitErrorMessage(t, error.clientLimit)
@@ -139,8 +134,8 @@ function payErrorMessage(t: TFunction, error: PayError): string {
   }
   const message = t(`bridgeRampPay.errors.${error.code}`, {
     defaultValue: t('bridgeRampPay.errors.generic', { code: error.code }),
-    min: usdcTierRange('pay').min,
-    max: usdcTierRange('pay').max,
+    min: range.min,
+    max: range.max,
     limit: error.limit ?? '',
   })
   const limitDetail =
@@ -153,11 +148,12 @@ function payErrorMessage(t: TFunction, error: PayError): string {
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
   const { t } = useTranslation()
   const { error } = usePayState()
+  const range = useUsdcRange('pay')
   if (!error || !scopes.includes(error.scope)) return null
   return (
     <InLineNotification
       variant={NotificationVariant.Error}
-      description={payErrorMessage(t, error)}
+      description={payErrorMessage(t, error, range)}
       style={styles.notice}
       testID={`bridgeramppay-error-${error.code}`}
     />
