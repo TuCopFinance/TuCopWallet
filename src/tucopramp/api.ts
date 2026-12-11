@@ -344,11 +344,24 @@ export async function sha256OfFile(uri: string): Promise<string> {
   return crypto.createHash('sha256').update(Buffer.from(base64, 'base64')).digest('hex')
 }
 
-export async function uploadProof(
+export function uploadProof(
   auth: TucopRampAuth,
   orderId: string,
   file: ProofFile,
   opts?: UploadProofOpts
+): Promise<UploadProofResponse> {
+  return uploadProofAttempt(auth, orderId, file, opts, false)
+}
+
+// The transport sends a signed upload once. An expired or replayed signature
+// (slow upload, backgrounded app) is signed again with a fresh nonce and sent
+// one more time, like every other signed call.
+async function uploadProofAttempt(
+  auth: TucopRampAuth,
+  orderId: string,
+  file: ProofFile,
+  opts: UploadProofOpts | undefined,
+  isSignatureRetry: boolean
 ): Promise<UploadProofResponse> {
   const baseUrl = opts?.baseUrl ?? TUCOPRAMP_API_BASE_URL
   const doFetch: FetchImpl =
@@ -402,6 +415,12 @@ export async function uploadProof(
     envelope = { code: `http_${response.status}`, detail: text.slice(0, 500) }
   }
   Logger.warn(TAG, `uploadProof ${orderId} failed`, response.status, envelope.code)
+  if (
+    (envelope.code === 'signature_expired' || envelope.code === 'signature_replayed') &&
+    !isSignatureRetry
+  ) {
+    return uploadProofAttempt(auth, orderId, file, opts, true)
+  }
   throw new TucopRampError({
     httpStatus: response.status,
     code: envelope.code,

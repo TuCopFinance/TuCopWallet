@@ -159,12 +159,34 @@ export interface ResponseMeta {
 export async function tucopRampFetchWithMeta<T>(
   args: TucopRampFetchArgs
 ): Promise<{ data: T; meta: ResponseMeta }> {
-  return tucopRampFetchAttempt(args, false)
+  return tucopRampFetchAttempt(args, false, SIGNED_READ_RETRIES)
+}
+
+// fetchWithTimeout sends a signed request once (its nonce is single use), so
+// a signed read gets its transient retries here, each signed again with a
+// fresh nonce. Signed mutations are never retried: the caller decides, with
+// its idempotency key.
+const SIGNED_READ_RETRIES = 2
+const SIGNED_READ_BACKOFF_MS = 400
+
+function canRetrySignedRead(args: TucopRampFetchArgs, readRetriesLeft: number): boolean {
+  return args.method === 'GET' && !args.skipWalletAuth && readRetriesLeft > 0
+}
+
+async function retrySignedRead<T>(
+  args: TucopRampFetchArgs,
+  isSignatureRetry: boolean,
+  readRetriesLeft: number
+): Promise<{ data: T; meta: ResponseMeta }> {
+  const attempt = SIGNED_READ_RETRIES - readRetriesLeft + 1
+  await new Promise((resolve) => setTimeout(resolve, SIGNED_READ_BACKOFF_MS * attempt))
+  return tucopRampFetchAttempt(args, isSignatureRetry, readRetriesLeft - 1)
 }
 
 async function tucopRampFetchAttempt<T>(
   args: TucopRampFetchArgs,
-  isSignatureRetry: boolean
+  isSignatureRetry: boolean,
+  readRetriesLeft: number
 ): Promise<{ data: T; meta: ResponseMeta }> {
   assertUpstreamPath(args.upstreamPath)
   const baseUrl = args.baseUrl ?? TUCOPRAMP_API_BASE_URL
@@ -202,11 +224,19 @@ async function tucopRampFetchAttempt<T>(
     headers['X-Wallet-Signature'] = signed.signature
   }
 
-  const response = await doFetch(url, {
-    method: args.method,
-    headers,
-    body: bodyStr,
-  })
+  let response: Response
+  try {
+    response = await doFetch(url, {
+      method: args.method,
+      headers,
+      body: bodyStr,
+    })
+  } catch (err) {
+    if (canRetrySignedRead(args, readRetriesLeft)) {
+      return retrySignedRead<T>(args, isSignatureRetry, readRetriesLeft)
+    }
+    throw err
+  }
 
   if (response.ok) {
     const text = await response.text()
@@ -227,12 +257,20 @@ async function tucopRampFetchAttempt<T>(
   )
 
   if (
+    response.status >= 500 &&
+    envelope.code !== 'proxy_disabled' &&
+    canRetrySignedRead(args, readRetriesLeft)
+  ) {
+    return retrySignedRead<T>(args, isSignatureRetry, readRetriesLeft)
+  }
+
+  if (
     (envelope.code === 'signature_expired' || envelope.code === 'signature_replayed') &&
     !args.skipWalletAuth &&
     !isSignatureRetry
   ) {
     Logger.info(TAG, `${envelope.code}; re-signing once with a fresh timestamp and nonce`)
-    return tucopRampFetchAttempt(args, true)
+    return tucopRampFetchAttempt(args, true, readRetriesLeft)
   }
 
   rememberClientLimitError(envelope)

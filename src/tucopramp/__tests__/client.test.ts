@@ -205,6 +205,93 @@ describe('signTucopRampRequest', () => {
     expect(nonceOf(1)).not.toBe(nonceOf(0))
   })
 
+  describe('signed read retries', () => {
+    beforeAll(() => {
+      jest.useRealTimers()
+    })
+    afterAll(() => {
+      jest.useFakeTimers()
+    })
+
+    it('retries a signed read after a 5xx with a fresh nonce', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const nonces = ['nonce000000000000001', 'nonce000000000000002']
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValueOnce(new Response('boom', { status: 503 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      const result = await tucopRampFetch<{ ok: boolean }>({
+        method: 'GET',
+        upstreamPath: '/p2p/users/me',
+        walletAddress: TEST_WALLET,
+        keychainAccounts: kc,
+        baseUrl: TEST_BASE_URL,
+        fetchImpl,
+        nonce: () => nonces.shift()!,
+      })
+      expect(result).toEqual({ ok: true })
+      expect(fetchImpl).toHaveBeenCalledTimes(2)
+      const sent = fetchImpl.mock.calls.map(
+        ([, init]) => (init.headers as Record<string, string>)['X-Wallet-Nonce']
+      )
+      expect(sent).toEqual(['nonce000000000000001', 'nonce000000000000002'])
+    })
+
+    it('retries a signed read after a network error, at most twice', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const fetchImpl = jest.fn().mockRejectedValue(new Error('network down'))
+      await expect(
+        tucopRampFetch({
+          method: 'GET',
+          upstreamPath: '/p2p/users/me',
+          walletAddress: TEST_WALLET,
+          keychainAccounts: kc,
+          baseUrl: TEST_BASE_URL,
+          fetchImpl,
+        })
+      ).rejects.toThrow('network down')
+      expect(fetchImpl).toHaveBeenCalledTimes(3)
+    })
+
+    it('never retries a signed mutation', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const fetchImpl = jest.fn().mockResolvedValue(new Response('boom', { status: 503 }))
+      await expect(
+        tucopRampFetch({
+          method: 'POST',
+          upstreamPath: '/p2p/orders',
+          body: { a: 1 },
+          walletAddress: TEST_WALLET,
+          keychainAccounts: kc,
+          baseUrl: TEST_BASE_URL,
+          fetchImpl,
+          idempotencyKey: 'k1',
+        })
+      ).rejects.toMatchObject({ httpStatus: 503 })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not retry the operator kill switch', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const fetchImpl = jest
+        .fn()
+        .mockImplementation(
+          async () => new Response(JSON.stringify({ code: 'proxy_disabled' }), { status: 503 })
+        )
+      await expect(
+        tucopRampFetch({
+          method: 'GET',
+          upstreamPath: '/p2p/users/me',
+          walletAddress: TEST_WALLET,
+          keychainAccounts: kc,
+          baseUrl: TEST_BASE_URL,
+          fetchImpl,
+        })
+      ).rejects.toMatchObject({ code: 'proxy_disabled' })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('does not retry signature_expired more than once', async () => {
     const kc = makeFakeKeychainAccounts('0xsig')
     // Fresh Response per call: a shared instance's body can only be read once.

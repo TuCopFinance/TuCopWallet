@@ -730,6 +730,34 @@ describe('tucopramp/api', () => {
       )
     })
 
+    it('signs the upload again once when the signature expired', async () => {
+      const nonces = ['nonce000000000000003', 'nonce000000000000004']
+      mockFetch
+        .mockResponseOnce(JSON.stringify({ code: 'signature_expired', status: 401 }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        })
+        .mockResponseOnce(JSON.stringify({ proof_id: 'p3', status: 'AWAITING_REVIEW' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      const res = await uploadProof(
+        makeAuth(),
+        'ord-3',
+        { uri: 'file:///p.png', name: 'p.png', type: 'image/png' },
+        {
+          hashFile: async () => '7ee14e915e73fa50f5249cee729f908661e0b91eebd627b73153f2840e39de74',
+          nonce: () => nonces.shift()!,
+        }
+      )
+      expect(res.proof_id).toBe('p3')
+      expect(mockFetch).toHaveBeenCalledTimes(2)
+      const sent = mockFetch.mock.calls.map(([, init]) =>
+        new Headers((init as RequestInit)?.headers).get('X-Wallet-Nonce')
+      )
+      expect(sent).toEqual(['nonce000000000000003', 'nonce000000000000004'])
+    })
+
     it('surfaces proof_too_large (400)', async () => {
       mockFetch.mockResponseOnce(JSON.stringify({ code: 'proof_too_large', status: 400 }), {
         status: 400,
