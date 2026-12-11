@@ -40,6 +40,8 @@ import { clientLimitErrorMessage, useClientLimits } from 'src/tucopramp/clientLi
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import networkConfig from 'src/web3/networkConfig'
+import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import { payStep } from 'src/fiatExchanges/rampSteps'
 
 // Pay someone else's Bre-B key with the user's dollars (USDC on Celo):
 //   recipient (key + name) -> directory check -> the payer confirms the holder
@@ -114,7 +116,11 @@ function BridgeRampPayScreen() {
       scroll
       contentContainerStyle={styles.content}
     >
-      <Text style={styles.title}>{t('bridgeRampPay.title')}</Text>
+      <RampTitle action="pay" style={styles.title} />
+      <RampStepBadge
+        action="pay"
+        step={enabled && !pay.unavailable && partyReady ? payStep(pay.step) : null}
+      />
       <Text style={styles.body}>{t('bridgeRampPay.explainer')}</Text>
       <ClientLimitsContext.Provider value={clientLimits}>{content}</ClientLimitsContext.Provider>
     </Screen>

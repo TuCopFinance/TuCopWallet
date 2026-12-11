@@ -227,7 +227,7 @@ describe('BridgeRampFlow', () => {
       enableUsdc('offramp')
       const { getByTestId, getByText, queryByTestId } = renderFlow('offramp', readyState())
 
-      expect(getByText('bridgeramp.offramp.title')).toBeTruthy()
+      expect(getByText('rampProviders.actions.sell')).toBeTruthy()
       expect(queryByTestId('usdcramp-amount')).toBeNull()
 
       fireEvent.press(getByTestId('bridgeramp-source-usdc'))
@@ -1280,7 +1280,7 @@ describe('BridgeRampFlow', () => {
 
     it('titles the screen TuCOP Ramp', () => {
       const { getByText } = renderFlow('onramp')
-      expect(getByText('bridgeramp.onramp.title')).toBeTruthy()
+      expect(getByText('rampProviders.actions.buy')).toBeTruthy()
     })
   })
 })

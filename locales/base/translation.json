@@ -3561,7 +3561,7 @@
     "proofRejectedForRetryBody": "The operator could not verify your receipt. Upload a new one with the transfer clearly visible.",
     "amountBelowMin": "The minimum amount is {{min}} pesos.",
     "amountAboveMax": "The maximum amount is {{max}} pesos.",
-    "confirmSubtitle": "Review the details before confirming the withdrawal.",
+    "confirmSubtitle": "Check the details before confirming the sale.",
     "breakdown": {
       "amountToSend": "Amount to send",
       "offrampCommission": "Withdrawal commission ({{percent}}%)",
@@ -3601,7 +3601,7 @@
     },
     "amountPesos": "{{amount}} pesos",
     "amountDigitalPesos": "{{amount}} digital pesos",
-    "noFee": "No fee",
+    "noFee": "Fee covered by TuCOP",
     "editCta": "Edit",
     "balanceErrors": {
       "insufficientBalance": "You don't have enough digital pesos. Your balance is {{balance}} digital pesos.",
@@ -3638,12 +3638,12 @@
   "p2pOrders": {
     "entry": "View my P2P orders",
     "title": "My P2P orders",
-    "subtitle": "Your TuCOP Ramp P2P withdrawals and deposits.",
+    "subtitle": "Your TuCOP Ramp P2P purchases and sales.",
     "empty": "You have no P2P orders yet.",
     "createdAt": "{{date}}, {{time}}",
     "type": {
-      "offramp": "Withdrawal to your bank",
-      "onramp": "Deposit of digital pesos"
+      "offramp": "Sale",
+      "onramp": "Purchase"
     },
     "status": {
       "offramp": {
@@ -3692,7 +3692,7 @@
         "CANCELLED": "Nothing is owed.",
         "EXPIRED": "No receipt arrived in time. Start a new deposit to try again."
       },
-      "unknown": "TuCOP Ramp is still working on this order."
+      "unknown": "Your order is still in progress."
     },
     "depositAppliedByOperator": "An operator applied your transfer to this order.",
     "rejectedReason": "Reason: {{reason}}",
@@ -3722,8 +3722,8 @@
     },
     "offramp": {
       "explainer": "Your dollars leave your wallet and you get pesos on your own Bre-B key. No conversion to digital pesos, so it works at any hour.",
-      "amountLabel": "Dollars to withdraw",
-      "reviewTitle": "Review your withdrawal",
+      "amountLabel": "Dollars to sell",
+      "reviewTitle": "Review your sale",
       "youSend": "You send",
       "youReceive": "You receive (estimate)",
       "toKey": "To your Bre-B key",
@@ -3747,7 +3747,7 @@
     "balance": "Available: {{amount}}",
     "exceedsBalance": "You do not have that many dollars.",
     "startErrors": {
-      "generic": "We could not start the withdrawal ({{code}}). Try again.",
+      "generic": "We could not start the sale. Try again.\nSupport code: {{code}}",
       "amount_below_minimum": "The amount is below the minimum TuCOP Ramp pays out. Send more dollars.",
       "withdrawal_disabled": "This Bre-B key cannot receive withdrawals right now. Choose another one.",
       "no_wallet": "We could not read your wallet. Close and reopen the app.",
@@ -3772,9 +3772,9 @@
     "progress": {
       "payingTitle": "Paying your pesos",
       "payingBody": "Your dollars arrived. We are sending about {{amount}} to your key.",
-      "completedTitle": "Withdrawal paid",
+      "completedTitle": "Sale paid",
       "completedBody": "{{amount}} were sent to your Bre-B key.",
-      "failedTitle": "The withdrawal could not be paid",
+      "failedTitle": "The sale could not be paid",
       "tx": "Transfer",
       "operationId": "Operation"
     },
@@ -3789,24 +3789,30 @@
       "title": "Add digital pesos",
       "subtitle": "Choose how to turn the pesos in your account into digital pesos."
     },
-    "noneAvailable": "No withdrawal or deposit options are available right now.",
+    "noneAvailable": "There are no buy or sell options available right now.",
     "retry": "Retry",
     "comingSoon": "Coming soon",
     "resumeOfframp": {
-      "title": "You have a withdrawal in progress",
+      "title": "You have a sale in progress",
       "description": "Check how it is going or pick up where you left off.",
-      "cta": "View my withdrawal"
+      "cta": "See my sale"
     },
     "tucopramp": {
       "logo": "P2P",
       "name": "TuCOP Ramp P2P",
       "timing": "Up to 24 hours",
-      "cost": "Zero fees",
+      "cost": "Fee covered by TuCOP",
       "offramp": {
         "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key."
       },
       "onramp": {
         "tagline": "You transfer via Bre-B and TuCOP sends your digital pesos."
+      },
+      "assets": "Digital pesos",
+      "rows": {
+        "buy": "You transfer to TuCOP's Bre-B key and upload the receipt.",
+        "sell": "TuCOP transfers to your Bre-B key or bank account.",
+        "firstTime": "You register your ID document, no identity check."
       }
     },
     "bridgeramp": {
@@ -3823,11 +3829,34 @@
       "outsideHours": "Available during banking hours. You can use TuCOP Ramp P2P for now.",
       "outsideHoursNoAlternative": "Available during banking hours. Please try again later.",
       "unreachable": "We could not check availability. Retry or use TuCOP Ramp P2P.",
-      "unreachableNoAlternative": "We could not check availability."
+      "unreachableNoAlternative": "We could not check availability.",
+      "assets": "Digital pesos or dollars",
+      "rows": {
+        "buy": "You pay over Bre-B to your personal deposit key.",
+        "sell": "You get pesos on a Bre-B key in your name.",
+        "firstTime": "You verify your identity once."
+      }
     },
     "pay": {
       "title": "Pay to a key",
       "subtitle": "Pay someone with your dollars. They get pesos at their Bre-B key."
+    },
+    "title": "Buy, sell or pay",
+    "actions": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "pay": "Pay"
+    },
+    "badge": {
+      "buy": "Purchase",
+      "sell": "Sale",
+      "pay": "Payment",
+      "step": "Step {{step}} of {{total}}"
+    },
+    "rows": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "firstTime": "First time"
     }
   },
   "bridgeramp": {
@@ -3917,7 +3946,7 @@
       }
     },
     "withdraw": {
-      "startFailed": "We could not start the withdrawal ({{code}}). Try again.",
+      "startFailed": "We could not start the sale. Try again.\nSupport code: {{code}}",
       "startError": {
         "create_failed": "We could not open your withdrawal right now. Try again.",
         "destination_not_first_party": "That key is not in your name. You can only withdraw to an account of your own.",
@@ -3941,7 +3970,7 @@
       }
     },
     "review": {
-      "title": "Review your withdrawal",
+      "title": "Review your sale",
       "receive": "You receive approx.",
       "tucopFee": "TuCOP fee",
       "bridgeRate": "Payout rate",
@@ -3951,7 +3980,7 @@
       "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}} pesos. Start over with a larger amount.",
       "startOver": "Start over",
       "notEnoughForGas": "You do not have enough balance to pay the network fee.",
-      "confirmCta": "Confirm and withdraw",
+      "confirmCta": "Confirm and sell",
       "cancelCta": "Cancel",
       "marketClosed": "The conversion market is closed right now. Try again during banking hours.",
       "quoteFailed": "We could not refresh the quote.",
@@ -3973,9 +4002,9 @@
       "payingTitle": "Paying your key",
       "payingBody": "Your digital dollars arrived. The payout to your Bre-B key takes a few minutes.",
       "payingBodyWindow": "Your digital dollars arrived. The payout to your Bre-B key usually takes {{min}} to {{max}} minutes.",
-      "completedTitle": "Withdrawal completed",
+      "completedTitle": "Sale completed",
       "completedBody": "{{amount}} pesos were paid to your Bre-B key.",
-      "failedTitle": "The withdrawal did not complete",
+      "failedTitle": "The sale did not complete",
       "swapTx": "Transaction",
       "operationId": "Operation",
       "pollTimeout": "Still waiting for the payout to confirm. Refresh or come back later.",
@@ -3983,7 +4012,7 @@
       "doneCta": "Done"
     },
     "payoutError": {
-      "generic": "The payout could not be completed ({{code}}). TuCOP will review the operation.",
+      "generic": "The payout could not be completed. TuCOP will review the operation.\nSupport code: {{code}}",
       "payout_returned": "Your Bre-B key could not be paid and the dollars went back to your wallet.",
       "payout_refunded": "The payout was refunded: the dollars are back in your wallet."
     },
@@ -4032,7 +4061,7 @@
       "retryConvert": "Try again",
       "keepUsdcHint": "Your {{usdc}} are still in your account. If you prefer, keep them as digital dollars.",
       "keepUsdc": "Keep as digital dollars",
-      "accountError": "We could not prepare your deposit account at TuCOP ({{code}}). Try again.",
+      "accountError": "We could not prepare your deposit key. Try again.\nSupport code: {{code}}",
       "fee": "TuCOP fee",
       "wrongWallet": "This deposit account is not yours. Do not use it and write to support@tucop.org.",
       "estimateApprox": "approx. {{amount}}",
@@ -4160,7 +4189,7 @@
       "integrator_month": "The monthly payment limit was reached. Try next month."
     },
     "errors": {
-      "generic": "Something went wrong ({{code}}). Please try again.",
+      "generic": "Something went wrong. Please try again.\nSupport code: {{code}}",
       "invalid_input": "Check the key and the recipient's name.",
       "invalid_bre_b_key": "That key is not in a valid format. Check it.",
       "invalid_body": "Check the key and the recipient's name.",
@@ -4202,7 +4231,9 @@
       "rate_limited": "Too many attempts. Wait a moment and try again.",
       "client_limit_exceeded": "This payment goes over the limits of your level.",
       "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes."
-    }
+    },
+    "shareReceipt": "Share receipt",
+    "receipt": "TuCOP payment: {{amount}} to {{name}} ({{key}}). Operation {{id}}."
   },
   "clientLimits": {
     "title": "Your level: {{level}}",
@@ -4215,11 +4246,11 @@
       "unknown": "Level {{level}}"
     },
     "services": {
-      "p2p_onramp": "Top-ups",
-      "p2p_offramp": "Withdrawals",
+      "p2p_onramp": "P2P purchases",
+      "p2p_offramp": "P2P sales",
       "pay": "Payments",
-      "withdraw": "Withdrawals",
-      "deposit": "Top-ups"
+      "withdraw": "Sales",
+      "deposit": "Purchases"
     },
     "perOperation": "Per operation: {{min}} to {{max}}",
     "remaining": "Left for you: {{day}} today, {{month}} this month",
@@ -4259,6 +4290,40 @@
       "service_pausedNoTime": "We are not taking more operations of this kind this month. Try again next month.",
       "capacity_reached": "We cannot take more business operations for now. It renews on {{time}}.",
       "capacity_reachedNoTime": "We cannot take more business operations for now. Try again later."
+    }
+  },
+  "rampOrders": {
+    "entry": "See my orders",
+    "title": "My orders",
+    "empty": "You have no purchases, sales or payments yet.",
+    "filters": {
+      "all": "All",
+      "buy": "Purchases",
+      "sell": "Sales"
+    },
+    "kind": {
+      "buy": "Purchase",
+      "sell": "Sale",
+      "pay": "Payment"
+    },
+    "ramp": {
+      "direct": "TuCOP Ramp",
+      "p2p": "P2P"
+    },
+    "status": {
+      "paying": "Paying your key",
+      "inReview": "In review",
+      "paid": "Paid",
+      "returnedToWallet": "Returned to your wallet",
+      "failed": "Could not complete",
+      "canceled": "Canceled",
+      "inProgress": "In progress",
+      "received": "Received",
+      "returnedToAccount": "Returned to your account"
+    },
+    "partialError": {
+      "direct": "We could not load your TuCOP Ramp purchases and sales.",
+      "p2p": "We could not load your P2P orders."
     }
   }
 }

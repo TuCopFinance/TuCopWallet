@@ -8,6 +8,8 @@ import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailabil
 import Screen from 'src/components/Screen'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import { bridgeRampDepositSelector, bridgeRampWithdrawSelector } from 'src/bridgeramp/selectors'
+import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import { bridgeBuyStep, bridgeSellStep } from 'src/fiatExchanges/rampSteps'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
@@ -45,6 +47,7 @@ function BridgeRampFlow({ route }: Props) {
   const withdrawStatus = useSelector((state) => bridgeRampWithdrawSelector(state).status)
   const canSwitch = direction === 'onramp' || SOURCE_SWITCHABLE.has(withdrawStatus)
   const depositConverting = useSelector((state) => !!bridgeRampDepositSelector(state).pending)
+  const depositStatus = useSelector((state) => bridgeRampDepositSelector(state).status)
   const clientLimits = useClientLimits('direct')
   const showLevel =
     direction === 'offramp' ? WITHDRAW_AMOUNT_STEP.has(withdrawStatus) : !depositConverting
@@ -65,7 +68,17 @@ function BridgeRampFlow({ route }: Props) {
       keyboardAware
       contentContainerStyle={styles.content}
     >
-      <Text style={styles.title}>{t(`bridgeramp.${direction}.title`)}</Text>
+      <RampTitle action={direction === 'offramp' ? 'sell' : 'buy'} style={styles.title} />
+      <RampStepBadge
+        action={direction === 'offramp' ? 'sell' : 'buy'}
+        step={
+          usdc
+            ? null
+            : direction === 'offramp'
+              ? bridgeSellStep(withdrawStatus)
+              : bridgeBuyStep(depositStatus)
+        }
+      />
 
       {usdcEnabled && (
         <View

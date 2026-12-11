@@ -111,6 +111,8 @@ import { getSerializablePreparedTransaction } from 'src/viem/preparedTransaction
 import Logger from 'src/utils/Logger'
 import { COPM_TOKEN_ID_MAINNET, networkIdToChainId } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import { p2pSellStep } from 'src/fiatExchanges/rampSteps'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOfframpFlow>
 
@@ -710,7 +712,12 @@ function TuCOPRampOfframpFlow(_props: Props) {
           !!activeOrderId &&
           activeOrderMissingMultisig &&
           status === 'awaiting-deposit'
-        ) && <Text style={styles.title}>{t('tucopramp.offrampTitle')}</Text>}
+        ) && (
+          <>
+            <RampTitle action="sell" style={styles.title} />
+            <RampStepBadge action="sell" step={p2pSellStep(status)} />
+          </>
+        )}
 
         {/* Hold the whole screen behind a spinner while we ask the server if
             there is already an active order. Prevents the user from typing

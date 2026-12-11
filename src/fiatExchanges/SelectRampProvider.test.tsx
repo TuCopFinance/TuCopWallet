@@ -26,6 +26,14 @@ const freshOracle = {
   copPerUsd: 3195,
 }
 
+const ALL_GATES = [
+  StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+  StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP,
+  StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+  StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP,
+  StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+]
+
 function enableGates(gates: StatsigFeatureGates[]) {
   jest.mocked(getFeatureGate).mockImplementation((gate) => gates.includes(gate))
 }
@@ -49,11 +57,26 @@ describe('SelectRampProvider', () => {
     mockOracle.mockResolvedValue(freshOracle)
   })
 
+  it('shows the same two ramps with one title on both entries', async () => {
+    enableGates(ALL_GATES)
+
+    for (const direction of ['offramp', 'onramp'] as const) {
+      const { getByText, getByTestId, queryByTestId, unmount } = renderScreen(direction)
+      await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull())
+
+      expect(getByText('rampProviders.title')).toBeTruthy()
+      expect(getByTestId('ramp-provider-bridgeramp-buy')).toBeTruthy()
+      expect(getByTestId('ramp-provider-bridgeramp-sell')).toBeTruthy()
+      expect(getByTestId('ramp-provider-bridgeramp-pay')).toBeTruthy()
+      expect(getByTestId('ramp-provider-tucopramp-buy')).toBeTruthy()
+      expect(getByTestId('ramp-provider-tucopramp-sell')).toBeTruthy()
+      expect(queryByTestId('ramp-provider-tucopramp-pay')).toBeNull()
+      unmount()
+    }
+  })
+
   it('never names the payment providers on the cards', () => {
-    enableGates([
-      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
-      StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
-    ])
+    enableGates(ALL_GATES)
 
     const { queryByTestId } = renderScreen('offramp')
 
@@ -61,7 +84,21 @@ describe('SelectRampProvider', () => {
     expect(queryByTestId('ramp-provider-bridgeramp-by')).toBeNull()
   })
 
-  it('lists TuCOP Ramp as coming soon when its gate is off and opens the P2P off-ramp flow', () => {
+  it('opens each P2P flow from its button', () => {
+    enableGates([
+      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP,
+    ])
+
+    const { getByTestId } = renderScreen('offramp')
+
+    fireEvent.press(getByTestId('ramp-provider-tucopramp-sell'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
+    fireEvent.press(getByTestId('ramp-provider-tucopramp-buy'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
+  })
+
+  it('lists TuCOP Ramp as coming soon when its gates are off and skips the oracle', () => {
     enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
 
     const { getByTestId, queryByTestId } = renderScreen('offramp')
@@ -69,41 +106,56 @@ describe('SelectRampProvider', () => {
     expect(getByTestId('ramp-provider-bridgeramp-coming-soon')).toHaveTextContent(
       'rampProviders.comingSoon'
     )
-    expect(queryByTestId('ramp-provider-bridgeramp-blocked')).toBeNull()
+    expect(queryByTestId('ramp-provider-bridgeramp-buy')).toBeNull()
+    expect(queryByTestId('ramp-provider-bridgeramp-sell')).toBeNull()
     expect(mockOracle).not.toHaveBeenCalled()
-
-    fireEvent.press(getByTestId('ramp-provider-bridgeramp'))
-    expect(navigate).not.toHaveBeenCalled()
-
-    fireEvent.press(getByTestId('ramp-provider-tucopramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
   })
 
-  it('opens the TuCOP Ramp on-ramp flow for deposits', () => {
+  it('only shows the actions whose gate is on', () => {
     enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP])
 
-    const { getByTestId } = renderScreen('onramp')
+    const { getByTestId, queryByTestId } = renderScreen('offramp')
 
-    fireEvent.press(getByTestId('ramp-provider-tucopramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
+    expect(getByTestId('ramp-provider-tucopramp-buy')).toBeTruthy()
+    expect(queryByTestId('ramp-provider-tucopramp-sell')).toBeNull()
   })
 
-  it('shows Bridge Ramp as available when the COPm oracle is fresh', async () => {
-    enableGates([
-      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
-      StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
-    ])
+  it('opens TuCOP Ramp in the chosen direction when the oracle is fresh', async () => {
+    enableGates(ALL_GATES)
 
-    const { getByTestId, queryByTestId } = renderScreen('offramp')
+    const { getByTestId, queryByTestId } = renderScreen('onramp')
 
     await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull())
     expect(queryByTestId('ramp-provider-bridgeramp-blocked')).toBeNull()
 
-    fireEvent.press(getByTestId('ramp-provider-bridgeramp'))
+    fireEvent.press(getByTestId('ramp-provider-bridgeramp-sell'))
     expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'offramp' })
+    fireEvent.press(getByTestId('ramp-provider-bridgeramp-buy'))
+    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'onramp' })
   })
 
-  it('blocks Bridge Ramp when the COPm oracle is stale and keeps TuCOP Ramp usable', async () => {
+  it('opens paying to a key from the TuCOP Ramp card', async () => {
+    enableGates(ALL_GATES)
+
+    const { getByTestId, queryByTestId } = renderScreen('onramp')
+
+    await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull())
+    expect(getByTestId('ramp-provider-bridgeramp-pay')).toHaveTextContent(
+      'rampProviders.actions.pay'
+    )
+    fireEvent.press(getByTestId('ramp-provider-bridgeramp-pay'))
+    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampPay)
+  })
+
+  it('hides pay while the dollar withdraw gate is off', () => {
+    enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+
+    const { queryByTestId } = renderScreen('offramp')
+
+    expect(queryByTestId('ramp-provider-bridgeramp-pay')).toBeNull()
+  })
+
+  it('blocks TuCOP Ramp when the COPm oracle is stale and keeps P2P usable', async () => {
     enableGates([
       StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
       StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
@@ -118,15 +170,15 @@ describe('SelectRampProvider', () => {
       )
     )
     await act(async () => {
-      fireEvent.press(getByTestId('ramp-provider-bridgeramp'))
+      fireEvent.press(getByTestId('ramp-provider-bridgeramp-sell'))
     })
     expect(navigate).not.toHaveBeenCalledWith(Screens.BridgeRampFlow, expect.anything())
 
-    fireEvent.press(getByTestId('ramp-provider-tucopramp'))
+    fireEvent.press(getByTestId('ramp-provider-tucopramp-sell'))
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
   })
 
-  it('blocks Bridge Ramp when the oracle cannot be read', async () => {
+  it('blocks TuCOP Ramp when the oracle cannot be read', async () => {
     enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
     mockOracle.mockRejectedValue(new Error('rpc down'))
 
@@ -134,19 +186,21 @@ describe('SelectRampProvider', () => {
 
     await waitFor(() =>
       expect(getByTestId('ramp-provider-bridgeramp-blocked')).toHaveTextContent(
-        'rampProviders.bridgeramp.unreachable'
+        'rampProviders.bridgeramp.unreachableNoAlternative'
       )
     )
   })
 
-  it('tells the user when no provider is enabled', () => {
+  it('tells the user when no ramp is enabled', () => {
     enableGates([])
 
-    const { getByTestId } = renderScreen('offramp')
+    const { getByTestId, queryByTestId } = renderScreen('offramp')
 
     expect(getByTestId('ramp-provider-none')).toBeTruthy()
+    expect(queryByTestId('ramp-orders')).toBeNull()
   })
-  it('uses the no-alternative copy when TuCOP Ramp P2P is hidden', async () => {
+
+  it('uses the no-alternative copy when P2P is hidden', async () => {
     enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
     mockOracle.mockResolvedValue({ ...freshOracle, fresh: false, ageSeconds: 22_816 })
 
@@ -179,15 +233,12 @@ describe('SelectRampProvider', () => {
     expect(mockOracle).toHaveBeenCalledTimes(2)
     expect(navigate).not.toHaveBeenCalled()
 
-    fireEvent.press(getByTestId('ramp-provider-bridgeramp'))
+    fireEvent.press(getByTestId('ramp-provider-bridgeramp-buy'))
     expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'onramp' })
   })
 
   it('tracks the chooser opening and the chosen ramp', async () => {
-    enableGates([
-      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
-      StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
-    ])
+    enableGates(ALL_GATES)
 
     const { getByTestId, queryByTestId } = renderScreen('offramp')
 
@@ -195,21 +246,21 @@ describe('SelectRampProvider', () => {
       direction: 'offramp',
     })
 
-    fireEvent.press(getByTestId('ramp-provider-tucopramp'))
+    fireEvent.press(getByTestId('ramp-provider-tucopramp-buy'))
     expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.ramp_chooser_select, {
       ramp: 'tucopramp_p2p',
-      direction: 'offramp',
+      direction: 'onramp',
     })
 
     await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull())
-    fireEvent.press(getByTestId('ramp-provider-bridgeramp'))
+    fireEvent.press(getByTestId('ramp-provider-bridgeramp-sell'))
     expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.ramp_chooser_select, {
       ramp: 'tucopramp_bridge',
       direction: 'offramp',
     })
   })
 
-  it('checks for an active TuCOP Ramp P2P withdrawal on mount', () => {
+  it('checks for an active P2P sale on mount', () => {
     enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
 
     const { store, queryByTestId } = renderScreen('offramp')
@@ -218,7 +269,7 @@ describe('SelectRampProvider', () => {
     expect(queryByTestId('ramp-resume-offramp')).toBeNull()
   })
 
-  it('offers to resume an active P2P withdrawal even when its gate is off', () => {
+  it('offers to resume an active P2P sale even when its gate is off', () => {
     enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
 
     const { getByTestId } = renderScreen('offramp', {
@@ -232,17 +283,7 @@ describe('SelectRampProvider', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
   })
 
-  it('lists TuCOP Ramp P2P as coming soon for deposits while its gate is off', () => {
-    enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
-
-    const { getByTestId } = renderScreen('onramp')
-
-    expect(getByTestId('ramp-provider-tucopramp-coming-soon')).toBeTruthy()
-    fireEvent.press(getByTestId('ramp-provider-tucopramp'))
-    expect(navigate).not.toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
-  })
-
-  it('shows the resume banner while a local P2P withdrawal is processing', () => {
+  it('shows the resume banner while a local P2P sale is processing', () => {
     enableGates([])
 
     const { getByTestId } = renderScreen('onramp', {
@@ -251,56 +292,14 @@ describe('SelectRampProvider', () => {
 
     expect(getByTestId('ramp-resume-offramp')).toBeTruthy()
   })
-  describe('P2P order history', () => {
-    it('links to the P2P orders when P2P is on in either direction', () => {
-      enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP])
 
-      const { getByTestId } = renderScreen('offramp')
+  it('links to one order list for both ramps', () => {
+    enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
 
-      fireEvent.press(getByTestId('ramp-p2p-orders'))
-      expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrdersScreen)
-    })
+    const { getByTestId } = renderScreen('offramp')
 
-    it('has no link when P2P is off', () => {
-      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
-
-      const { queryByTestId } = renderScreen('offramp')
-
-      expect(queryByTestId('ramp-p2p-orders')).toBeNull()
-    })
-  })
-
-  describe('pay to a key', () => {
-    it('offers paying with dollars next to the withdraw options', () => {
-      enableGates([
-        StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
-        StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
-      ])
-
-      const { getByTestId } = renderScreen('offramp')
-
-      expect(getByTestId('ramp-pay-to-key')).toHaveTextContent(/rampProviders\.pay\.title/)
-      fireEvent.press(getByTestId('ramp-pay-to-key'))
-      expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampPay)
-    })
-
-    it('is hidden while the dollar withdraw gate is off', () => {
-      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
-
-      const { queryByTestId } = renderScreen('offramp')
-
-      expect(queryByTestId('ramp-pay-to-key')).toBeNull()
-    })
-
-    it('is not offered on the deposit chooser', () => {
-      enableGates([
-        StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP,
-        StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
-      ])
-
-      const { queryByTestId } = renderScreen('onramp')
-
-      expect(queryByTestId('ramp-pay-to-key')).toBeNull()
-    })
+    expect(getByTestId('ramp-orders')).toHaveTextContent('rampOrders.entry')
+    fireEvent.press(getByTestId('ramp-orders'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrdersScreen)
   })
 })

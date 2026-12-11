@@ -10,7 +10,7 @@ import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 // gets funded on a retry of the same flow or is canceled unfunded by the
 // server after 30 minutes.
 
-type PayStep =
+export type PayStep =
   // Enter the Bre-B key and the recipient's name.
   | 'recipient'
   // Bre-B directory lookup in progress.

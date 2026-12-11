@@ -84,6 +84,8 @@ import Logger from 'src/utils/Logger'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import { p2pBuyStep } from 'src/fiatExchanges/rampSteps'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOnrampFlow>
 
@@ -322,7 +324,8 @@ function TuCOPRampOnrampFlow(_props: Props) {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>{t('tucopramp.onrampTitle')}</Text>
+        <RampTitle action="buy" style={styles.title} />
+        <RampStepBadge action="buy" step={p2pBuyStep(status)} />
 
         {status === 'idle' && activeCheckStatus === 'checking' && (
           <View style={styles.centered}>
