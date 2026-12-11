@@ -5,6 +5,7 @@ import { Provider } from 'react-redux'
 import { listDeposits, listWithdrawals } from 'src/bridgeramp/api'
 import { Payment, getPayment } from 'src/bridgeramp/pay/api'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
+import { clearPaymentCache } from 'src/fiatExchanges/paymentCache'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/bridgeramp/api', () => ({
@@ -63,7 +64,10 @@ function renderWith(pendingId: string | null) {
 }
 
 describe('useDirectHistory payments', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    clearPaymentCache()
+  })
 
   it('reads the payments this wallet funded and lists the finished ones', async () => {
     jest

@@ -24,6 +24,12 @@ type Props = NativeStackScreenProps<StackParamList, Screens.DirectOrderDetailScr
 
 // Payouts move with webhooks upstream; a slow poll is enough while one is open.
 const REFRESH_INTERVAL_MS = 15_000
+const MAX_REFRESH_INTERVAL_MS = 60_000
+
+// 15 s, then 30 s and 60 s after failed reads in a row.
+export function pollDelayMs(failures: number): number {
+  return Math.min(REFRESH_INTERVAL_MS * 2 ** Math.max(0, failures), MAX_REFRESH_INTERVAL_MS)
+}
 
 function dateLabel(iso: string | null | undefined): string | null {
   if (!iso) return null
@@ -44,11 +50,12 @@ function DirectOrderDetailScreen({ route }: Props) {
     (!!payout && payoutView(payout.status).tone === 'pending') ||
     (!!payment && paymentView(payment.status).tone === 'pending')
 
+  const delay = pollDelayMs(state.failures)
   useEffect(() => {
     if (!following) return
-    const timer = setInterval(state.refresh, REFRESH_INTERVAL_MS)
-    return () => clearInterval(timer)
-  }, [following, state.refresh])
+    const timer = setTimeout(state.refresh, delay)
+    return () => clearTimeout(timer)
+  }, [following, delay, state.loads, state.refresh])
 
   if (
     (ref.kind === 'sell' && !payout) ||
@@ -70,7 +77,7 @@ function DirectOrderDetailScreen({ route }: Props) {
             </Text>
             <Button
               text={t('tucopramp.retryCta')}
-              onPress={state.refresh}
+              onPress={state.retry}
               type={BtnTypes.SECONDARY}
               size={BtnSizes.MEDIUM}
               testID="direct-order-retry"

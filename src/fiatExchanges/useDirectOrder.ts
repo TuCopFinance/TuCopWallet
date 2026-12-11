@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   DepositAccount,
   DepositEvent,
@@ -7,9 +7,10 @@ import {
   getDeposit,
   getWithdrawal,
 } from 'src/bridgeramp/api'
-import { Payment, getPayment } from 'src/bridgeramp/pay/api'
+import { Payment } from 'src/bridgeramp/pay/api'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import { bridgeRampPartySelector, bridgeRampSessionSelector } from 'src/bridgeramp/selectors'
+import { getPaymentOnce } from 'src/fiatExchanges/paymentCache'
 import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { TucopRampError } from 'src/tucopramp/types'
@@ -25,7 +26,13 @@ export interface DirectOrderState {
   deposit: DepositAccount | null
   event: DepositEvent | null
   payment: Payment | null
+  // Failed reads in a row (the poll backs off on them) and finished reads.
+  failures: number
+  loads: number
+  // Reads the order again (poll).
   refresh: () => void
+  // The person asked to try again: may also reopen the party session.
+  retry: () => void
 }
 
 interface Loaded {
@@ -40,7 +47,7 @@ const EMPTY: Loaded = { withdrawal: null, payout: null, deposit: null, event: nu
 
 async function loadOrder(token: string, ref: DirectOrderRef): Promise<Loaded | null> {
   if (ref.kind === 'pay') {
-    return { ...EMPTY, payment: await getPayment(token, ref.paymentId) }
+    return { ...EMPTY, payment: await getPaymentOnce(token, ref.paymentId) }
   }
   if (ref.kind === 'sell') {
     const withdrawal = await getWithdrawal(token, ref.withdrawalId)
@@ -52,8 +59,8 @@ async function loadOrder(token: string, ref: DirectOrderRef): Promise<Loaded | n
   return event ? { ...EMPTY, deposit, event } : null
 }
 
-// One dollar order, read fresh from GET /direct/withdrawals/{id} or
-// /direct/deposits/{id} with the party session (opened here when missing).
+// One dollar order, read fresh from GET /direct/withdrawals/{id},
+// /direct/deposits/{id} or /direct/payments/{id} with the party session.
 export function useDirectOrder(ref: DirectOrderRef): DirectOrderState {
   const dispatch = useDispatch()
   const session = useSelector(bridgeRampSessionSelector)
@@ -61,36 +68,59 @@ export function useDirectOrder(ref: DirectOrderRef): DirectOrderState {
   const [loaded, setLoaded] = useState<Loaded>(EMPTY)
   const [status, setStatus] = useState<DirectOrderState['status']>('loading')
   const [attempt, setAttempt] = useState(0)
+  const [failures, setFailures] = useState(0)
+  const [loads, setLoads] = useState(0)
+  const partyRequested = useRef(false)
+  const hadToken = useRef(false)
 
   const now = Math.floor(Date.now() / 1000)
   const token = session && session.expiresAt - now > SESSION_MARGIN_SECONDS ? session.token : null
   const key = ref.kind === 'pay' ? ref.paymentId : ref.kind === 'sell' ? ref.payoutId : ref.eventId
 
+  // Opening the session signs with the wallet: once on entry, once more when
+  // a session that worked expires, and otherwise only on an explicit retry,
+  // never on the poll.
   useEffect(() => {
-    if (!token) dispatch(fetchBridgeRampParty())
-  }, [attempt])
+    if (token) {
+      hadToken.current = true
+      return
+    }
+    if (hadToken.current) {
+      hadToken.current = false
+      partyRequested.current = false
+    }
+    if (partyRequested.current || party.status === 'loading') return
+    partyRequested.current = true
+    dispatch(fetchBridgeRampParty())
+  }, [token, attempt, party.status])
 
   useEffect(() => {
     if (!token) return
     let cancelled = false
+    const done = () => setLoads((n) => n + 1)
     loadOrder(token, ref)
       .then((result) => {
         if (cancelled) return
+        setFailures(0)
         if (!result) {
           setStatus('notFound')
-          return
+        } else {
+          setLoaded(result)
+          setStatus('loaded')
         }
-        setLoaded(result)
-        setStatus('loaded')
+        done()
       })
       .catch((err) => {
         if (cancelled) return
         if (err instanceof TucopRampError && err.httpStatus === 404) {
+          setFailures(0)
           setStatus('notFound')
-          return
+        } else {
+          Logger.warn(TAG, 'Direct order failed', err)
+          setFailures((n) => n + 1)
+          setStatus('error')
         }
-        Logger.warn(TAG, 'Direct order failed', err)
-        setStatus('error')
+        done()
       })
     return () => {
       cancelled = true
@@ -98,6 +128,10 @@ export function useDirectOrder(ref: DirectOrderRef): DirectOrderState {
   }, [token, key, attempt])
 
   const refresh = useCallback(() => setAttempt((n) => n + 1), [])
+  const retry = useCallback(() => {
+    partyRequested.current = false
+    setAttempt((n) => n + 1)
+  }, [])
   const shownStatus = !token && party.status === 'error' ? 'error' : status
-  return { ...loaded, status: shownStatus, refresh }
+  return { ...loaded, status: shownStatus, failures, loads, refresh, retry }
 }

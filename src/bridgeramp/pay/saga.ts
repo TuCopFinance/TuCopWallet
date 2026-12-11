@@ -29,6 +29,7 @@ import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
 import {
   payPendingCleared,
   payPendingSaved,
+  payRecordDropped,
   payPendingTxHash,
   sessionCleared,
 } from 'src/bridgeramp/slice'
@@ -556,6 +557,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     if (result.error) {
       yield* call(tryCancel, payment.id)
       yield* put(payPendingCleared({ paymentId: payment.id }))
+      yield* put(payRecordDropped({ paymentId: payment.id }))
       if (result.error !== 'insufficient_balance' && result.error !== 'insufficient_gas') {
         report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
       }
@@ -573,6 +575,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     if (!broadcast) {
       yield* call(tryCancel, payment.id)
       yield* put(payPendingCleared({ paymentId: payment.id }))
+      yield* put(payRecordDropped({ paymentId: payment.id }))
       fail(
         { scope: 'send', code: 'broadcast_failed' },
         { step: 'amount', quote: null, payment: null }

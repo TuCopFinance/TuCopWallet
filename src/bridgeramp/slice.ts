@@ -301,6 +301,13 @@ const slice = createSlice({
         ].slice(0, MAX_RECORDED_PAYMENTS)
       }
     },
+    // The transfer failed before broadcast: no money moved, so the payment is
+    // not an order to list.
+    payRecordDropped: (state, action: PayloadAction<{ paymentId: string }>) => {
+      state.payments = state.payments.filter(
+        (payment) => payment.paymentId !== action.payload.paymentId
+      )
+    },
     payPendingTxHash: (state, action: PayloadAction<{ paymentId: string; txHash: string }>) => {
       if (state.pendingPayment?.paymentId === action.payload.paymentId) {
         state.pendingPayment.txHash = action.payload.txHash
@@ -661,6 +668,7 @@ const slice = createSlice({
 
 export const {
   payPendingSaved,
+  payRecordDropped,
   payPendingTxHash,
   payPendingCleared,
   sessionOpened,

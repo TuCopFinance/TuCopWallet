@@ -1,12 +1,13 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { DepositAccount, Withdrawal, getDeposit, getWithdrawal } from 'src/bridgeramp/api'
 import { Payment, getPayment } from 'src/bridgeramp/pay/api'
-import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
+import DirectOrderDetailScreen, { pollDelayMs } from 'src/fiatExchanges/DirectOrderDetailScreen'
 import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
 import { Screens } from 'src/navigator/Screens'
 import { TucopRampError } from 'src/tucopramp/types'
+import { clearPaymentCache } from 'src/fiatExchanges/paymentCache'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/bridgeramp/pay/api', () => ({
@@ -68,7 +69,10 @@ function renderScreen(ref: DirectOrderRef) {
 }
 
 describe('DirectOrderDetailScreen', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    clearPaymentCache()
+  })
 
   it('shows a sale from its payout: dollars sent, pesos paid, status and code', async () => {
     jest.mocked(getWithdrawal).mockResolvedValue(withdrawal)
@@ -114,6 +118,41 @@ describe('DirectOrderDetailScreen', () => {
     expect(getByTestId('direct-order-sent')).toHaveTextContent(/50\.75/)
     expect(getByTestId('direct-order-received')).toHaveTextContent(/200,000/)
     expect(getByText(/rampOrders\.status\.paid/)).toBeTruthy()
+  })
+
+  it('polls every 15 s and backs off to 30 and 60 s after failed reads', () => {
+    expect([0, 1, 2, 3, 10].map(pollDelayMs)).toEqual([15000, 30000, 60000, 60000, 60000])
+  })
+
+  it('backs off the poll of a pending payout when reads fail', async () => {
+    jest.useFakeTimers()
+    try {
+      const pending = {
+        ...withdrawal,
+        payouts: [{ ...withdrawal.payouts![0], status: 'payment_submitted' }],
+      }
+      jest.mocked(getWithdrawal).mockResolvedValueOnce(pending)
+      jest.mocked(getWithdrawal).mockRejectedValue(new Error('network'))
+      const { getByTestId } = renderScreen({ kind: 'sell', withdrawalId: 'wd_1', payoutId: 'po_1' })
+      await waitFor(() => expect(getByTestId('direct-order-sent')).toBeTruthy())
+      await act(async () => {
+        jest.advanceTimersByTime(15000)
+      })
+      expect(getWithdrawal).toHaveBeenCalledTimes(2)
+      // One failure: the next read waits 30 s, not 15 s.
+      await act(async () => {
+        jest.advanceTimersByTime(15000)
+      })
+      expect(getWithdrawal).toHaveBeenCalledTimes(2)
+      await act(async () => {
+        jest.advanceTimersByTime(15000)
+      })
+      expect(getWithdrawal).toHaveBeenCalledTimes(3)
+      // The data already read stays on screen.
+      expect(getByTestId('direct-order-sent')).toBeTruthy()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('says when the order is not there anymore', async () => {

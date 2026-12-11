@@ -11,6 +11,7 @@ import reducer, {
   onboardingFailed,
   payPendingCleared,
   payPendingSaved,
+  payRecordDropped,
   swapBroadcast,
   swapConfirmed,
   swapFailed,
@@ -433,5 +434,21 @@ describe('bridgeramp recorded payments', () => {
       payload: { bridgeramp: {} },
     } as any)
     expect(fresh.payments).toEqual([])
+  })
+})
+
+describe('bridgeramp dropped payments', () => {
+  it('forgets a payment whose transfer never left the wallet', () => {
+    const wallet = '0xabc0000000000000000000000000000000000001'
+    let state = reducer(
+      initialState,
+      payPendingSaved({ paymentId: 'pay_1', createdAt: 1, walletAddress: wallet })
+    )
+    state = reducer(
+      state,
+      payPendingSaved({ paymentId: 'pay_2', createdAt: 2, walletAddress: wallet })
+    )
+    state = reducer(state, payRecordDropped({ paymentId: 'pay_2' }))
+    expect(state.payments.map((p) => p.paymentId)).toEqual(['pay_1'])
   })
 })

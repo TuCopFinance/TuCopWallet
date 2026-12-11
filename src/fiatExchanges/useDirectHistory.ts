@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getDeposit, getWithdrawal, listDeposits, listWithdrawals } from 'src/bridgeramp/api'
-import { Payment, getPayment } from 'src/bridgeramp/pay/api'
+import { Payment } from 'src/bridgeramp/pay/api'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import {
   bridgeRampPartySelector,
@@ -16,6 +16,7 @@ import {
   payoutItem,
   pendingPaymentItem,
 } from 'src/fiatExchanges/rampHistory'
+import { getPaymentOnce } from 'src/fiatExchanges/paymentCache'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -43,7 +44,7 @@ export interface DirectHistoryState {
 // A payment that cannot be read (gone, another party, network) is left out
 // rather than failing the whole list.
 function readPayment(token: string, paymentId: string): Promise<Payment | null> {
-  return getPayment(token, paymentId).catch((err) => {
+  return getPaymentOnce(token, paymentId).catch((err) => {
     Logger.warn(TAG, `payment ${paymentId} not read`, err)
     return null
   })

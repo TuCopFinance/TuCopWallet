@@ -35,7 +35,12 @@ import {
 } from 'src/bridgeramp/pay/store'
 import { ensurePartySession } from 'src/bridgeramp/saga'
 import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
-import { payPendingCleared, payPendingSaved, payPendingTxHash } from 'src/bridgeramp/slice'
+import {
+  payPendingCleared,
+  payPendingSaved,
+  payPendingTxHash,
+  payRecordDropped,
+} from 'src/bridgeramp/slice'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TucopRampError } from 'src/tucopramp/types'
@@ -454,6 +459,7 @@ describe('sendSaga', () => {
       })
       .put(payPendingTxHash({ paymentId: 'pay_1', txHash: '0xabc' }))
       .put(payPendingCleared({ paymentId: 'pay_1' }))
+      .not.put(payRecordDropped({ paymentId: 'pay_1' }))
       .call.like({
         fn: prepareERC20TransferTransaction,
         args: [
@@ -523,6 +529,7 @@ describe('sendSaga', () => {
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
       .provide(providers('reverted'))
       .put(payPendingCleared({ paymentId: 'pay_1' }))
+      .put(payRecordDropped({ paymentId: 'pay_1' }))
       .run()
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState().error?.code).toBe('reverted')
