@@ -595,7 +595,15 @@ function isPendingExpired(createdAt: number | undefined, nowMs = Date.now()): bo
 function* dropPending(paymentId: string, code: string) {
   report(new Error(`pay pending ${code}`), 'pay_pending_dropped', code)
   yield* put(payPendingCleared({ paymentId }))
-  updatePayState({ busy: false, error: { scope: 'tracking', code, requestId: paymentId } })
+  // Back to the first step, where the notice with the support code shows and
+  // nothing is tracked or resumed again.
+  updatePayState({
+    step: 'recipient',
+    busy: false,
+    payment: null,
+    txHash: null,
+    error: { scope: 'tracking', code, requestId: paymentId },
+  })
 }
 
 // One poll loop per payment: the screen's mount, its refresh and a resume

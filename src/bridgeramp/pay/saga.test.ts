@@ -622,7 +622,7 @@ describe('pollPaymentSaga and abandonSaga', () => {
   })
 
   it('stops polling once the pending payment passes the max age', async () => {
-    updatePayState({ step: 'tracking' })
+    updatePayState({ step: 'tracking', payment: payment({ status: 'processing' }) })
     await expectSaga(
       pollPaymentSaga,
       payPoll({ paymentId: 'pay_1', createdAt: Date.now() - PENDING_PAYMENT_MAX_AGE_MS - 1000 })
@@ -632,10 +632,11 @@ describe('pollPaymentSaga and abandonSaga', () => {
       .run()
     expect(api.getPayment).not.toHaveBeenCalled()
     expect(getPayState().error).toMatchObject({ scope: 'tracking', code: 'pending_expired' })
+    expect(getPayState()).toMatchObject({ step: 'recipient', payment: null, txHash: null })
   })
 
   it.each([404, 403])('drops the pending payment when the API answers %i', async (status) => {
-    updatePayState({ step: 'tracking' })
+    updatePayState({ step: 'tracking', payment: payment({ status: 'processing' }) })
     api.getPayment.mockRejectedValue(apiError(status, 'payment_not_found'))
     await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1', createdAt: Date.now() }))
       .provide(providers())
@@ -647,6 +648,27 @@ describe('pollPaymentSaga and abandonSaga', () => {
       code: 'payment_not_found',
       requestId: 'pay_1',
     })
+    expect(getPayState()).toMatchObject({ step: 'recipient', payment: null, txHash: null })
+  })
+
+  it('does not poll again on re-entry after dropping the payment', async () => {
+    updatePayState({ step: 'tracking', payment: payment({ status: 'processing' }) })
+    api.getPayment.mockRejectedValue(apiError(404, 'payment_not_found'))
+    await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1', createdAt: Date.now() }))
+      .provide(providers())
+      .run()
+    const base = providers()
+    await expectSaga(resumePaymentSaga)
+      .provide({
+        ...base,
+        select(effect: any, next: () => any) {
+          if (effect.selector === bridgeRampPendingPaymentSelector) return null
+          return base.select(effect, next)
+        },
+      })
+      .run()
+    expect(api.getPayment).toHaveBeenCalledTimes(1)
+    expect(getPayState().step).toBe('recipient')
   })
 
   it('runs a single poll loop per payment', async () => {
