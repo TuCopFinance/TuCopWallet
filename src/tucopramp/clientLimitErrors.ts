@@ -18,6 +18,9 @@ export type ClientLimitCheck =
   | 'day'
   | 'month'
   | 'open_operations'
+  | 'identity_mismatch'
+  | 'service_paused'
+  | 'capacity_reached'
 
 const CHECKS: ReadonlySet<string> = new Set<ClientLimitCheck>([
   'blocked',
@@ -27,6 +30,9 @@ const CHECKS: ReadonlySet<string> = new Set<ClientLimitCheck>([
   'day',
   'month',
   'open_operations',
+  'identity_mismatch',
+  'service_paused',
+  'capacity_reached',
 ])
 
 const SERVICES: ReadonlySet<string> = new Set<ClientLimitService>([
@@ -43,10 +49,10 @@ export interface ClientLimitError {
   currency: ClientLimitCurrency
   level: number | null
   // Decimal strings in `currency`; for open_operations `limit` is a count.
-  // Null for blocked / unavailable.
+  // Null for blocked / unavailable / identity_mismatch.
   limit: string | null
   remaining: string | null
-  // ISO-8601, only for day / month.
+  // ISO-8601, only for day / month / service_paused / capacity_reached.
   resets_at: string | null
 }
 

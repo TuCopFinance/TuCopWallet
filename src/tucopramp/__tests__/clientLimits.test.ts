@@ -324,6 +324,30 @@ describe('clientLimitErrorMessage', () => {
     ).toBe('clientLimits.errors.open_operations{"count":1}')
   })
 
+  it('sends identity mismatches to support', () => {
+    expect(
+      clientLimitErrorMessage(t, {
+        ...DETAIL,
+        check: 'identity_mismatch',
+        limit: null,
+        remaining: null,
+        resets_at: null,
+      })
+    ).toBe('clientLimits.errors.identity_mismatch')
+  })
+
+  it.each(['service_paused', 'capacity_reached'] as const)(
+    '%s says when it reopens without blaming the person',
+    (check) => {
+      expect(clientLimitErrorMessage(t, { ...DETAIL, check })).toBe(
+        `clientLimits.errors.${check}{"time":"local:2026-12-11T05:00:00.000Z"}`
+      )
+      expect(clientLimitErrorMessage(t, { ...DETAIL, check, resets_at: null })).toBe(
+        `clientLimits.errors.${check}NoTime`
+      )
+    }
+  )
+
   it('falls back to the generic level copy without detail', () => {
     expect(clientLimitErrorMessage(t, null)).toBe('clientLimits.errors.generic')
     expect(
@@ -366,6 +390,7 @@ describe('clientLimitCopyForCode', () => {
 describe('level copy', () => {
   it('maps level ids to copy', () => {
     expect(levelLabel(t, 'nuevo', 1)).toBe('clientLimits.levels.nuevo')
+    expect(levelLabel(t, 'basico', 2)).toBe('clientLimits.levels.basico')
     expect(levelLabel(t, 'comercio', 4)).toBe('clientLimits.levels.comercio')
     expect(levelLabel(t, 'vip', 9)).toBe('clientLimits.levels.unknown{"level":9}')
   })

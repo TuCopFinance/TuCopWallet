@@ -35,6 +35,11 @@ export default function ClientLevelCard({ limits, services, testID = 'client-lev
       <Text style={styles.title} testID={`${testID}-level`}>
         {t('clientLimits.title', { level: levelLabel(t, limits.level_name, limits.level) })}
       </Text>
+      {!limits.blocked && !!limits.inactive && (
+        <Text style={styles.line} testID={`${testID}-inactive`}>
+          {t('clientLimits.inactive')}
+        </Text>
+      )}
       {limits.blocked ? (
         <Text style={styles.line} testID={`${testID}-blocked`}>
           {t('clientLimits.blocked')}

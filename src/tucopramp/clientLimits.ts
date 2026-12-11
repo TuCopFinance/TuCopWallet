@@ -55,11 +55,14 @@ export interface ClientNextLevel {
 
 export interface ClientLimitsHalf {
   level: number
-  // An id (nuevo, confiable, frecuente, comercio); copy comes from i18n.
+  // An id (nuevo, basico, confiable, frecuente, comercio); copy comes from i18n.
   level_name: string
   manual: boolean
   blocked: boolean
-  // Null at level 3+, on manual levels and for blocked clients.
+  // Dropped one level after 180 days without a completed operation; one
+  // completed operation brings it back. Absent from older backends.
+  inactive?: boolean
+  // Null at level 4+, on manual levels and for blocked clients.
   next_level: ClientNextLevel | null
   services: Partial<Record<ClientLimitService, ClientServiceLimits>>
 }
@@ -188,7 +191,13 @@ function reportClientLimitsFetchError(err: unknown) {
 
 // ---------- Copy ----------
 
-const LEVEL_NAMES: ReadonlySet<string> = new Set(['nuevo', 'confiable', 'frecuente', 'comercio'])
+const LEVEL_NAMES: ReadonlySet<string> = new Set([
+  'nuevo',
+  'basico',
+  'confiable',
+  'frecuente',
+  'comercio',
+])
 
 export function levelLabel(t: TFunction, levelName: string, level: number): string {
   return LEVEL_NAMES.has(levelName)
@@ -266,6 +275,18 @@ export function clientLimitErrorMessage(t: TFunction, detail: ClientLimitError |
         ? t(`clientLimits.errors.${detail.check}`, { limit, remaining })
         : t('clientLimits.errors.generic')
       break
+    case 'identity_mismatch':
+      message = t('clientLimits.errors.identity_mismatch')
+      break
+    // Capacity of the whole service, not the person's: no reset suffix, the
+    // copy carries the date itself.
+    case 'service_paused':
+    case 'capacity_reached': {
+      const reopens = resetsAtLabel(detail.resets_at)
+      return reopens
+        ? t(`clientLimits.errors.${detail.check}`, { time: reopens })
+        : t(`clientLimits.errors.${detail.check}NoTime`)
+    }
     case 'open_operations': {
       const count = Number(detail.limit)
       message = Number.isFinite(count)

@@ -4208,6 +4208,7 @@
     "title": "Your level: {{level}}",
     "levels": {
       "nuevo": "New",
+      "basico": "Basic",
       "confiable": "Trusted",
       "frecuente": "Frequent",
       "comercio": "Business",
@@ -4226,6 +4227,7 @@
     "remainingMonth": "Left for you this month: {{month}}",
     "notAvailable": "Not available at your level yet.",
     "blocked": "Your account cannot make operations right now. Write to support@tucop.org.",
+    "inactive": "You moved down one level after 6 months without operations. Complete one operation to get your level back.",
     "nextLevel": {
       "missing": "You need {{missing}} more to reach {{level}}.",
       "missingOrVerify": "You need {{missing}} more to reach {{level}}, or verify your identity.",
@@ -4251,7 +4253,12 @@
       "open_operations_one": "At your level you can have {{count}} open operation at a time. Finish or cancel it before starting another.",
       "open_operations_other": "At your level you can have {{count}} open operations at a time. Finish or cancel one before starting another.",
       "resetsAt": "Your limit renews on {{time}}.",
-      "unavailableCheck": "We could not check the limits of your level right now. Try again in a few minutes."
+      "unavailableCheck": "We could not check the limits of your level right now. Try again in a few minutes.",
+      "identity_mismatch": "We could not process this operation with this document from this wallet. Write to support@tucop.org.",
+      "service_paused": "We are not taking more operations of this kind this month. It reopens on {{time}}.",
+      "service_pausedNoTime": "We are not taking more operations of this kind this month. Try again next month.",
+      "capacity_reached": "We cannot take more business operations for now. It renews on {{time}}.",
+      "capacity_reachedNoTime": "We cannot take more business operations for now. Try again later."
     }
   }
 }

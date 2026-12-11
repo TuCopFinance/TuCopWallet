@@ -4319,6 +4319,7 @@
     "title": "Tu nivel: {{level}}",
     "levels": {
       "nuevo": "Nuevo",
+      "basico": "Básico",
       "confiable": "Confiable",
       "frecuente": "Frecuente",
       "comercio": "Comercio",
@@ -4337,6 +4338,7 @@
     "remainingMonth": "Te quedan {{month}} este mes",
     "notAvailable": "Todavía no está disponible en tu nivel.",
     "blocked": "Por ahora tu cuenta no puede hacer operaciones. Escríbenos a support@tucop.org.",
+    "inactive": "Bajaste un nivel porque no hiciste operaciones en 6 meses. Completa una operación y recuperas tu nivel.",
     "nextLevel": {
       "missing": "Te faltan {{missing}} para subir a {{level}}.",
       "missingOrVerify": "Te faltan {{missing}} para subir a {{level}}, o verifica tu identidad.",
@@ -4362,7 +4364,12 @@
       "open_operations_one": "Con tu nivel puedes tener {{count}} operación abierta a la vez. Termínala o cancélala antes de abrir otra.",
       "open_operations_other": "Con tu nivel puedes tener {{count}} operaciones abiertas a la vez. Termina o cancela una antes de abrir otra.",
       "resetsAt": "Tu cupo se renueva el {{time}}.",
-      "unavailableCheck": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos."
+      "unavailableCheck": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
+      "identity_mismatch": "No pudimos hacer esta operación con este documento desde esta billetera. Escríbenos a support@tucop.org.",
+      "service_paused": "Por este mes no estamos recibiendo más operaciones de este tipo. Se reabre el {{time}}.",
+      "service_pausedNoTime": "Por este mes no estamos recibiendo más operaciones de este tipo. Intenta el próximo mes.",
+      "capacity_reached": "Por ahora no podemos recibir más operaciones de comercios. Se renueva el {{time}}.",
+      "capacity_reachedNoTime": "Por ahora no podemos recibir más operaciones de comercios. Intenta más tarde."
     }
   }
 }
