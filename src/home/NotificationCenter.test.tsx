@@ -10,6 +10,7 @@ import { NotificationBannerCTATypes, NotificationType } from 'src/home/types'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { Spacing } from 'src/styles/styles'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 import {
   mockCleverTapInboxMessage,
@@ -29,6 +30,9 @@ jest.mock('src/web3/networkConfig', () => {
   }
 })
 jest.mock('src/analytics/AppAnalytics')
+jest.mock('src/verify/phoneVerificationEnabled', () => ({
+  isPhoneVerificationEnabled: jest.fn(),
+}))
 jest.mock('src/navigator/NavigationService', () => ({
   ensurePincode: jest.fn(async () => true),
   navigate: jest.fn(),
@@ -125,6 +129,7 @@ describe('NotificationCenter', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     jest.clearAllTimers()
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(true)
   })
 
   it('renders empty state when there is no notifications at all', () => {
@@ -287,6 +292,24 @@ describe('NotificationCenter', () => {
   })
 
   describe('verification reminder', () => {
+    it('does not render verification reminder when phone verification is off', () => {
+      jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+      const store = createMockStore({
+        ...storeDataNotificationsDisabled,
+        account: {
+          ...storeDataNotificationsDisabled.account,
+          dismissedGetVerified: false,
+          e164PhoneNumber: mockE164Number,
+        },
+      })
+      const { queryByText } = render(
+        <Provider store={store}>
+          <NotificationCenter {...getMockStackScreenProps(Screens.NotificationCenter)} />
+        </Provider>
+      )
+      expect(queryByText('notification.body')).toBeNull()
+    })
+
     it('renders verification reminder when not verified', () => {
       const store = createMockStore({
         ...storeDataNotificationsDisabled,

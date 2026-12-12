@@ -16,6 +16,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { showToast } from 'src/components/showToast'
 import { useRevokeCurrentPhoneNumber } from 'src/verify/hooks'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 interface Props {
   forwardedRef: React.RefObject<BottomSheetModalRefType>
@@ -95,8 +96,12 @@ export const RevokePhoneNumber = ({ forwardedRef }: Props) => {
         variant={NotificationVariant.Info}
         hideIcon
         description={t('revokePhoneNumber.revokeSuccess')}
-        ctaLabel={t('revokePhoneNumber.addNewNumberButton')}
-        onPressCta={handleNavigateToVerifiedNumber}
+        {...(isPhoneVerificationEnabled()
+          ? {
+              ctaLabel: t('revokePhoneNumber.addNewNumberButton'),
+              onPressCta: handleNavigateToVerifiedNumber,
+            }
+          : {})}
       />
     </>
   )
