@@ -91,18 +91,25 @@ export const RevokePhoneNumber = ({ forwardedRef }: Props) => {
           testID="RevokePhoneNumberBottomSheet/PrimaryAction"
         />
       </BottomSheet>
-      <Toast
-        showToast={showRevokeSuccess}
-        variant={NotificationVariant.Info}
-        hideIcon
-        description={t('revokePhoneNumber.revokeSuccess')}
-        {...(isPhoneVerificationEnabled()
-          ? {
-              ctaLabel: t('revokePhoneNumber.addNewNumberButton'),
-              onPressCta: handleNavigateToVerifiedNumber,
-            }
-          : {})}
-      />
+      {isPhoneVerificationEnabled() ? (
+        <Toast
+          showToast={showRevokeSuccess}
+          variant={NotificationVariant.Info}
+          hideIcon
+          description={t('revokePhoneNumber.revokeSuccess')}
+          ctaLabel={t('revokePhoneNumber.addNewNumberButton')}
+          onPressCta={handleNavigateToVerifiedNumber}
+        />
+      ) : (
+        <Toast
+          showToast={showRevokeSuccess}
+          variant={NotificationVariant.Info}
+          hideIcon
+          description={t('revokePhoneNumber.revokeSuccess')}
+          swipeable
+          onDismiss={() => setShowRevokeSuccess(false)}
+        />
+      )}
     </>
   )
 }
