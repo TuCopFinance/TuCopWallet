@@ -4,10 +4,13 @@ import { SwapEvents } from 'src/analytics/Events'
 import { vibrateSuccess } from 'src/styles/hapticFeedback'
 import * as TokenSelectors from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
+import { FetchMock } from 'jest-fetch-mock/types'
+import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import {
   QueryResponse,
   handlePollResponse,
   isTransactionEligible,
+  queryChainTransactionsFeed,
 } from 'src/transactions/feed/queryHelper'
 import { updateTransactions } from 'src/transactions/slice'
 import {
@@ -285,6 +288,70 @@ describe('handlePollResponse', () => {
       })
     }
   )
+})
+
+describe('queryChainTransactionsFeed', () => {
+  const mockFetch = fetch as FetchMock
+
+  beforeEach(() => {
+    mockFetch.resetMocks()
+  })
+
+  it('throws an http_5xx classified error on a 502 HTML page instead of a JSON parse error', async () => {
+    mockFetch.mockResponseOnce('<html><body>502 Bad Gateway</body></html>', {
+      status: 502,
+      statusText: 'Bad Gateway',
+      headers: { 'Content-Type': 'text/html' },
+    })
+
+    const error = await queryChainTransactionsFeed({
+      address: mockAddress,
+      localCurrencyCode: 'COP',
+      networkId: NetworkId['celo-mainnet'],
+    }).catch((e) => e)
+
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toBe('blockchain-api graphql 502 Bad Gateway')
+    expect(classifyHttpError(error)).toBe('http_5xx')
+  })
+
+  it('throws an http_4xx classified error on a 404', async () => {
+    mockFetch.mockResponseOnce('not found', { status: 404, statusText: 'Not Found' })
+
+    const error = await queryChainTransactionsFeed({
+      address: mockAddress,
+      localCurrencyCode: 'COP',
+      networkId: NetworkId['celo-mainnet'],
+    }).catch((e) => e)
+
+    expect(classifyHttpError(error)).toBe('http_4xx')
+  })
+
+  it('parses a successful response and tags transactions with the network', async () => {
+    mockFetch.mockResponseOnce(
+      JSON.stringify({
+        data: {
+          tokenTransactionsV3: {
+            pageInfo: {
+              startCursor: '1',
+              endCursor: '1',
+              hasNextPage: false,
+              hasPreviousPage: false,
+            },
+            transactions: [],
+          },
+        },
+      })
+    )
+
+    const result = await queryChainTransactionsFeed({
+      address: mockAddress,
+      localCurrencyCode: 'COP',
+      networkId: NetworkId['celo-mainnet'],
+    })
+
+    expect(result.data.tokenTransactionsV3.transactions).toEqual([])
+  })
 })
 
 describe('isTransactionEligible', () => {
