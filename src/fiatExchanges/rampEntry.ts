@@ -5,9 +5,9 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 
 // Entry points into the ramp chooser (SelectRampProvider). Every surface that
-// lets the user deposit or withdraw goes through these helpers so the chooser
-// only opens when it has at least one option to show; otherwise the user gets
-// the flow that existed before the ramps, never an empty screen.
+// lets the user add or take out money goes through these helpers. The legacy
+// cash-in/out screens are gone, so the chooser is the only path; when no ramp
+// is on for the direction it shows its "no options" text.
 
 // True when at least one ramp (TuCOP Ramp P2P or TuCOP Ramp) is enabled for
 // the given direction.
@@ -15,25 +15,12 @@ export function isRampDirectionEnabled(direction: RampDirection): boolean {
   return RAMP_PROVIDERS.some((provider) => getFeatureGate(provider.gate[direction]))
 }
 
-// "Retirar": the chooser when a withdraw ramp is on, otherwise the legacy
-// withdraw screen (cash out through the CICO providers).
 export function navigateToWithdraw() {
-  if (isRampDirectionEnabled('offramp')) {
-    navigate(Screens.SelectRampProvider, { direction: 'offramp' })
-  } else {
-    navigate(Screens.WithdrawSpend)
-  }
+  navigate(Screens.SelectRampProvider, { direction: 'offramp' })
 }
 
-// "Recarga" / "Agregar": the chooser when a deposit ramp is on (TuCOP Ramp,
-// with TuCOP Ramp P2P listed as disabled until its gate is on), otherwise the
-// caller's legacy cash-in flow.
-export function navigateToDeposit(legacyFlow: () => void) {
-  if (isRampDirectionEnabled('onramp')) {
-    navigate(Screens.SelectRampProvider, { direction: 'onramp' })
-  } else {
-    legacyFlow()
-  }
+export function navigateToDeposit() {
+  navigate(Screens.SelectRampProvider, { direction: 'onramp' })
 }
 
 type RampScreenGate =

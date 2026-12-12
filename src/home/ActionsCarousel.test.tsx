@@ -5,7 +5,6 @@ import { MockStoreEnhanced } from 'redux-mock-store'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { HomeEvents } from 'src/analytics/Events'
 import * as config from 'src/config'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import ActionsCarousel from 'src/home/ActionsCarousel'
 import { HomeActionName } from 'src/home/types'
 import { navigate } from 'src/navigator/NavigationService'
@@ -69,7 +68,7 @@ describe('ActionsCarousel', () => {
     [HomeActionName.Send, 'send', Screens.SendSelectRecipient, undefined],
     [HomeActionName.Receive, 'receive', Screens.QRNavigator, { screen: Screens.QRCode }],
     [HomeActionName.Swap, 'swap', Screens.SwapScreenWithBack, undefined],
-    [HomeActionName.Withdraw, 'withdraw', Screens.WithdrawSpend, undefined],
+    [HomeActionName.Withdraw, 'withdraw', Screens.SelectRampProvider, { direction: 'offramp' }],
   ])(
     'renders title and navigates to appropriate screen for %s',
     (name, title, screen, screenOptions) => {
@@ -108,11 +107,7 @@ describe('ActionsCarousel', () => {
     ).toBeTruthy()
 
     fireEvent.press(getByTestId(`HomeActionTouchable-${HomeActionName.Add}`))
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeAmount, {
-      tokenId: mockUSDTToken.tokenId,
-      flow: CICOFlow.CashIn,
-      tokenSymbol: mockUSDTToken.symbol,
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
 
     expect(AppAnalytics.track).toHaveBeenCalledTimes(1)
     expect(AppAnalytics.track).toHaveBeenCalledWith(HomeEvents.home_action_pressed, {

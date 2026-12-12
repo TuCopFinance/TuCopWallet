@@ -16,9 +16,9 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { firstOnboardingScreen } from 'src/onboarding/steps'
 import { RootState } from 'src/redux/reducers'
-import { getDynamicConfigParams, getExperimentParams, getFeatureGate } from 'src/statsig'
+import { getDynamicConfigParams, getExperimentParams } from 'src/statsig'
 import { DynamicConfigs, ExperimentConfigs } from 'src/statsig/constants'
-import { StatsigDynamicConfigs, StatsigExperiments, StatsigFeatureGates } from 'src/statsig/types'
+import { StatsigDynamicConfigs, StatsigExperiments } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -78,7 +78,6 @@ export class RegulatoryTerms extends React.Component<Props> {
 
   renderTerms() {
     const { t } = this.props
-    const pointsEnabled = getFeatureGate(StatsigFeatureGates.SHOW_POINTS)
 
     return (
       <ScrollView
@@ -100,9 +99,7 @@ export class RegulatoryTerms extends React.Component<Props> {
           </Trans>
         </Text>
         <Text style={styles.header}>{t('terms.heading2')}</Text>
-        <Text style={styles.disclaimer}>
-          {pointsEnabled ? t('terms.goldDisclaimerWithPoints') : t('terms.goldDisclaimer')}
-        </Text>
+        <Text style={styles.disclaimer}>{t('terms.goldDisclaimer')}</Text>
       </ScrollView>
     )
   }

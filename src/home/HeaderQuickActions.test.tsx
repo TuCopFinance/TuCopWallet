@@ -101,14 +101,10 @@ describe('HeaderQuickActions', () => {
     expect(navigate).toHaveBeenCalledWith('QRNavigator', { screen: 'QRCode' })
   })
 
-  it('Tapping add COPm (Recarga) keeps the cash-in flow with USDT when no deposit ramp is on', () => {
+  it('Tapping add COPm (Recarga) opens the deposit ramp chooser when no deposit ramp is on', () => {
     const { getByTestId } = renderComponent()
     fireEvent.press(getByTestId('Header/AddCOPm'))
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeAmount, {
-      tokenId: 'celo-mainnet:0xd077a400968890eacc75cdc901f0356c943e4fdb',
-      flow: 'CashIn',
-      tokenSymbol: 'USDT',
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
   })
 
   it.each([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP, StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])(
@@ -131,10 +127,9 @@ describe('HeaderQuickActions', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
   })
 
-  it('Tapping withdraw (Retira) opens the legacy withdraw screen when no withdraw ramp is on', () => {
+  it('Tapping withdraw (Retira) opens the withdraw ramp chooser when no withdraw ramp is on', () => {
     const { getByTestId } = renderComponent()
     fireEvent.press(getByTestId('Header/SpendMoney'))
-    expect(navigate).toHaveBeenCalledWith(Screens.WithdrawSpend)
-    expect(navigate).not.toHaveBeenCalledWith(Screens.SelectRampProvider, expect.anything())
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
   })
 })

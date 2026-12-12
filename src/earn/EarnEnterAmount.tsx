@@ -25,11 +25,11 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import EarnDepositBottomSheet from 'src/earn/EarnDepositBottomSheet'
 import { usePrepareEnterAmountTransactionsCallback } from 'src/earn/hooks'
 import { getSwapToAmountInDecimals } from 'src/earn/utils'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import ArrowRightThick from 'src/icons/navigation/ArrowRightThick'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { getLocalCurrencySymbol } from 'src/localCurrency/selectors'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -538,11 +538,7 @@ function EarnEnterAmount({ route }: Props) {
                 providerId: pool.appId,
                 poolId: pool.positionId,
               })
-              navigate(Screens.FiatExchangeAmount, {
-                tokenId: prepareTransactionsResult.feeCurrencies[0].tokenId,
-                flow: CICOFlow.CashIn,
-                tokenSymbol: prepareTransactionsResult.feeCurrencies[0].symbol,
-              })
+              navigateToDeposit()
             }}
             style={styles.warning}
             testID="EarnEnterAmount/NotEnoughForGasWarning"

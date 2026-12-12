@@ -9,8 +9,7 @@ import { HooksEnablePreviewOrigin } from 'src/analytics/types'
 import { ErrorMessages } from 'src/app/ErrorMessages'
 import { DEEP_LINK_URL_SCHEME } from 'src/config'
 import { currentLanguageSelector } from 'src/i18n/selectors'
-import { isBottomSheetVisible, navigateBack } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
+import { navigateBack } from 'src/navigator/NavigationService'
 import {
   _confirmEnableHooksPreview,
   executeShortcutSaga,
@@ -451,7 +450,6 @@ describe(executeShortcutSaga, () => {
         },
       },
     ],
-    [call(isBottomSheetVisible, Screens.DappShortcutTransactionRequest), true],
   ]
 
   it('should successfully trigger a shortcut and send the transaction', async () => {
@@ -463,7 +461,7 @@ describe(executeShortcutSaga, () => {
       .not.put(executeShortcutFailure(expect.anything()))
       .run()
 
-    expect(navigateBack).toHaveBeenCalled()
+    expect(navigateBack).not.toHaveBeenCalled()
   })
 
   it('should handle shortcut trigger failure', async () => {
@@ -479,6 +477,6 @@ describe(executeShortcutSaga, () => {
       .put(showError(ErrorMessages.SHORTCUT_CLAIM_REWARD_FAILED))
       .run()
 
-    expect(navigateBack).toHaveBeenCalled()
+    expect(navigateBack).not.toHaveBeenCalled()
   })
 })

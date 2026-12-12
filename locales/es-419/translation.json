@@ -330,7 +330,6 @@
   "cashIn": "Agregar {{currency}}",
   "connectNumber": "Conectar número",
   "connectToWallet": "Conectarse a {{dappName}}",
-  "confirmTransaction": "Confirmar transacción",
   "allow": "Permitir",
   "address": "Dirección de la billetera",
   "supportedNetwork": "Red soportada: {{network}}",
@@ -402,13 +401,11 @@
   "addFunds": "Agregar fondos",
   "addFundsHeaderWithCurrency": "Agregar {{token}}",
   "addFundsSubtitle": "Agrega fondos en tu cuenta {{appName}}",
-  "exchanges": "Exchanges activo digital",
   "noExchanges": "No hay exchanges disponibles para {{digitalAsset}} en tu región.",
   "buySellOnExchanges": "Comprar o vender en exchanges activo digital",
   "cashOut": "Retirar fondos",
   "cashOutSubtitle": "Adquiere tarjetas de regalo, haz compras o envía fondos a un exchange de activos digitales",
   "cashOutComingSoon": "Retirar fondos (próximamente)",
-  "spend": "Usar fondos",
   "spendSubtitle": "Usa tu saldo para pagar en comercios asociados",
   "amountCelo": "Monto (CELO)",
   "onlyCeloDollars": "Solo Dólares",
@@ -444,9 +441,7 @@
     "body": "Los proveedores integrados te permiten agregar o retirar fondos de tu cuenta. Los proveedores determinan sus propias tarifas y restricciones, en función de diversos factores. Visita la web del proveedor para obtener ayuda específica."
   },
   "invalidAmountDialog": {
-    "minAmount": "Nuestros proveedores no permiten montos totales inferiores a {{usdLimit}}{{localLimit}}. Por favor, ingresa un monto mayor.",
-    "maxAmount": "Nuestros proveedores no permiten montos totales superiores a {{usdLimit}}{{localLimit}}. Por favor, ingresa un monto más pequeño.",
-    "dismiss": "OK"
+    "minAmount": "Nuestros proveedores no permiten montos totales inferiores a {{usdLimit}}{{localLimit}}. Por favor, ingresa un monto mayor."
   },
   "providerFeesDialog": {
     "title": "Tarifas de proveedores",
@@ -458,10 +453,7 @@
     "body": "¡Como promoción, las tasas están temporalmente subvencionadas para celebrar el lanzamiento de {{appName}}!"
   },
   "pleaseSelectProvider": "Selecciona un proveedor de la lista a continuación. Estos enlaces te conectarán a servicios proporcionados por terceros.",
-  "otherFundingOptions": "Para conocer más formas de agregar y retirar fondos, consulta <0>¿Cómo puedo agregar fondos a mi billetera?</0>",
   "youCanTransferIn": "Puedes usar un exchange de terceros para enviar {{digitalAsset}} a tu cuenta de {{appName}}. Necesitarás tu Dirección de cuenta para esto.",
-  "youCanTransferOut": "Puedes retirar tus fondos enviándolos a un exchange de terceros que soporte {{digitalAsset}}.",
-  "useBalanceWithMerchants": "Usa tu saldo para pagar en comercios asociados",
   "findMerchants": "Encuentra comercios asociados cerca tuyo",
   "celoDeposit": "Compra de CELO",
   "cUsdDeposit": "Compra de Dólares",
@@ -469,12 +461,6 @@
   "providerUnavailable": "No disponible actualmente",
   "pricePer": "Precio por {{coin}}",
   "feeDiscount": "Descuento de tarifa",
-  "continueToProvider": "Continuar a {{provider}}",
-  "cicoSuccess": {
-    "title": "Orden enviada",
-    "bodyWithProvider": "{{provider}} está procesando tu orden. Recibirás tus fondos en un par de días.",
-    "bodyWithoutProvider": "El proveedor de servicios está procesando tu orden. Recibirás tus fondos dentro de un par de días."
-  },
   "restrictedRegion": "Soporte limitado en la región",
   "unsupportedLocation": "{{appName}} no está disponible en tu ubicación",
   "unsupportedPaymentMethod": "No es posible pagar con {{paymentMethod}} en tu región.",
@@ -733,8 +719,7 @@
     "heading2": "Activos digitales y {{appName}}",
     "info": "Para poder usar nuestros servicios, lee nuestro <0>Acuerdo de condiciones de uso</0> y toca el botón Aceptar para indicar que estás de acuerdo.",
     "privacy": "Al unirte a esta red, nos das permiso para recopilar información anónima sobre tu uso de la app. Además, si conectas tu número de teléfono, se guardará una copia cifrada. Si decides conectar tu lista de contactos, {{appName}} importará el nombre, número de teléfono y foto de perfil de tus contactos para permitirte conectar con ellos a través de la app {{appName}}. Para obtener más información sobre cómo recopilamos y usamos tus datos, consulta nuestra <0>Política de privacidad</0>.",
-    "goldDisclaimer": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. Ten en cuenta que los Activos digitales forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo.",
-    "goldDisclaimerWithPoints": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. {{appName}} concede recompensas de fidelidad tokenizadas (\"Puntos\") a los Usuarios por participar en determinadas actividades dentro de la app. Los Puntos son tokens coleccionables, intransferibles y no canjeables. No se garantiza la disponibilidad ni el valor de los Puntos. Ten en cuenta que los activos digitales forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo."
+    "goldDisclaimer": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. Ten en cuenta que los Activos digitales forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo."
   },
   "termsColloquial": {
     "title": "Empecemos por crear tu billetera",
@@ -1175,7 +1160,6 @@
     "signDappTransaction": "{{dappName}} desea firmar una transacción en la red {{networkName}}.",
     "signDappTransactionUnsupportedNetwork": "{{dappName}} desea firmar una transacción en una red no soportada.",
     "sendTransactionTitle": "Enviar transacción",
-    "sendTransaction": "{{dappName}} desea enviar una transacción.",
     "sendDappTransaction": "{{dappName}} desea enviar una transacción en la red {{networkName}}.",
     "sendDappTransactionUnsupportedNetwork": "{{dappName}} desea enviar una transacción en una red no soportada.",
     "decryptPayloadTitle": "Descifrar con billetera",
@@ -1255,11 +1239,9 @@
   "outgoingPaymentRequestsSummaryDetails_exactly2Items": "Estás esperando pagos de <0></0> y <1></1>",
   "outgoingPaymentRequestsSummaryDetails_exactly3Items": "Estás esperando pagos de <0></0>, <1></1> y alguien más",
   "outgoingPaymentRequestsSummaryDetails_moreThan3Items": "Estás esperando pagos de <0></0>, <1></1> y otros",
-  "notifications": "Notificaciones",
   "sent": "Enviados",
   "received": "Recibidos",
   "viewAll": "Ver todo",
-  "noNotificationsPlaceholder": "¡Ya estás al día!",
   "thanksForVerifying": "Gracias por completar la conexión",
   "goldIsWhereYouSave": "Convierte tus Dólares en CELO",
   "dinner": "Cena",
@@ -1470,17 +1452,11 @@
   "dappsScreen": {
     "title": "aplicaciones",
     "titleDiscover": "Descubre",
-    "exploreDapps": "aplicaciones",
     "exploreAll": "Ver todo",
     "message": "Explora las distintas formas de usar tus activos",
-    "errorMessage": "Hubo un error al cargar las aplicaciones",
     "featuredDapp": "Destacadas",
-    "allDapps": "Todas",
-    "favoriteDapps": "Mis favoritas",
     "mostPopularDapps": "Populares",
     "mostPopularDapps_UK": "Otras aplicaciones",
-    "favoriteDappsAndAll": "Mis favoritas y todas",
-    "searchPlaceHolder": "Buscar aplicaciones",
     "noFavorites": {
       "title": "No has añadido favoritas aún",
       "description": "No pierdas de vista tus aplicaciones más usadas. Toca la estrella para agregarlas a tus favoritas"
@@ -1494,26 +1470,15 @@
       "message": "Filtro <0>{{filter}}</0> aplicado",
       "removeFilter": "Quitar filtro",
       "searchMessage": "No se encontraron resultados para <0>\"{{searchTerm}}\"</0>."
-    },
-    "disclaimer_UK": "Esta es una lista de aplicaciones de terceros. La descripción de cada aplicación es puramente informativa y no una invitación a utilizarlas."
+    }
   },
   "dappRankings": {
     "title": "Ranking de aplicaciones",
     "description": "Descubre las aplicaciones favoritas de la comunidad {{appName}}"
   },
   "dappShortcuts": {
-    "rewards": {
-      "title": "Tus recompensas",
-      "description": "Reclama las recompensas disponibles en tus posiciones DeFi."
-    },
     "claimRewardsScreen": {
-      "title": "Tus recompensas",
-      "description": "¡Ahora puedes reclamar las recompensas de tus posiciones de aplicación abiertas directamente en {{appName}}!",
-      "claimButton": "Reclamar",
-      "claimedLabel": "Reclamada",
-      "rewardLabel": "Recompensa disponible",
-      "claimSuccess": "¡Éxito! Has reclamado una recompensa",
-      "confirmingReward": "CONFIRMANDO"
+      "claimSuccess": "¡Éxito! Has reclamado una recompensa"
     },
     "claimRewardFailure": "Se ha producido un error al reclamar tu recompensa, inténtalo de nuevo más tarde."
   },
@@ -1532,7 +1497,6 @@
     "description": "Una aplicación (o aplicación descentralizada) es una aplicación que se construye y ejecuta en una red. Esto significa que ninguna empresa u organización gestiona o almacena tus datos.\n\nLas aplicaciones varían según los servicios que ofrecen. Algunos ejemplos de estos servicios son los exchanges descentralizados, los préstamos, los servicios de intercambio y el almacenamiento de NFTs.",
     "buttonLabel": "Quiero saber más"
   },
-  "dappsDisclaimerAllDapps": "{{appName}} no tiene afiliaciones con estas aplicaciones y no ofrece garantías sobre su uso. Investiga el riesgo que conlleva utilizar una aplicación antesde hacerlo. Te recomendamos revisar los acuerdos de condiciones y las políticas de privacidad.",
   "dappsDisclaimerSingleDapp": "{{appName}} no tiene afiliaciones con esta aplicación y no ofrece garantías sobre su uso. Revisa siempre el acuerdo de condiciones o la política de privacidad.",
   "dappsDisclaimerUnlistedDapp": "Esta aplicación no se encuentra en nuestra lista. {{appName}} no tiene afiliaciones con esta aplicación y no ofrece garantías sobre su uso. Revisa siempre el acuerdo de condiciones o la política de privacidad.",
   "recentlyUsedDapps": "aplicaciones usadas recientemente",
@@ -1546,48 +1510,23 @@
   "noMoreTransactions": "No hay más transacciones",
   "selectProviderScreen": {
     "somePaymentsUnavailable": "Las compras se realizan a través de nuestros proveedores asociados. Las tarifas pueden variar. Algunos métodos de pago no están disponibles en tu región.",
-    "disclaimerWithSomePaymentsUnavailable": "Los pagos se realizan a través de socios de la red. Las tarifass pueden variar. Algunos métodos de pago no están disponibles en tu región. <0>Más información.</0>",
-    "disclaimer": "Los pagos se realizan a través de socios de la red. Las tarifass pueden variar. <0>Más información.</0>",
-    "disclaimerUK": "Esto no es una invitación a comprar activos digitales. Solo proporcionamos una lista de proveedores que venden activos digitales con información sobre precios y un enlace a su sitio web.",
     "learnMore": "Más información.",
-    "whyMissingPayments": "¿Por qué no veo más métodos de pago?",
-    "dismiss": "Ignorar",
-    "missingPaymentsExplained": "No todos los métodos de pago están disponibles en tu país.\n\nSolo verás los proveedores que tengan cobertura geográfica en tu región.",
-    "cryptoExchange": "Exchange de activos digitales",
-    "feesVary": "Las tarifas varían",
-    "viewExchanges": "Ver exchanges",
-    "depositFrom": "Depositar desde",
-    "cryptoExchangeOrWallet": "Exchange activo digital o billetera",
-    "card": "Tarjeta de crédito/débito",
-    "bank": "Cuenta bancaria",
-    "mobileMoney": "Dinero digital",
-    "airtime": "Datos móviles",
     "minFee": "Tarifa mínima",
-    "numProviders": "{{count}} proveedores",
     "fee": "Tarifas",
     "idRequired": "Requiere identificación",
-    "mobileCarrierRequirement": "Requiere {{carrier}}",
     "numDays": "1-3 días",
     "oneHour": "Menos de 1 hora",
     "xHours": "Menos de {{upperBound}} horas",
     "xToYHours": "{{lowerBound}}-{{upperBound}} horas",
     "xDays": "Menos de {{upperBound}} días",
     "xToYDays": "{{lowerBound}}-{{upperBound}} días",
-    "bestRate": "Mejor tarifa",
     "header": "Selecciona el método de pago",
-    "newLabel": "NUEVO",
-    "newDialog": {
-      "title": "Nuevas formas de transferir fondos",
-      "body": "Estamos lanzando nuevas formas de transferir fondos a y desde cuentas bancarias, directamente desde la app {{appName}}.\n\nSi ves este mensaje, puedes acceder a esta función en tu región.",
-      "dismiss": "Ignorar"
-    },
     "cashIn": {
       "amountSpentInfo": "Recibirás <0></0>"
     },
     "cashOut": {
       "amountSpentInfo": "Retirarás <0></0> con tasas incluidas"
-    },
-    "receiveAmount": "Recibir <0></0>"
+    }
   },
   "fiatConnectLinkAccountScreen": {
     "bankAccount": {
@@ -1599,108 +1538,23 @@
       "header": "Configurar cuenta digital",
       "bodyTitle": "Configurar cuenta digital",
       "description": "Ingresa los datos de tu cuenta digital para transferir fondos. Estos servicios te serán proporcionados por <0>{{providerName}}</0>.\n\nSi eliges continuar, aceptas sus <1>Términos y condiciones</1> y su <2>Política de privacidad</2>."
-    },
-    "continue": "Continuar"
-  },
-  "fiatConnectKycLandingScreen": {
-    "stepOne": "Paso 1",
-    "stepTwo": "Paso 2",
-    "title": "Verifica tu identidad",
-    "description": "Este paso te llevará unos 5 minutos.",
-    "disclaimer": "Reconoces y aceptas que tus Datos personales nos serán proporcionados y compartidos con terceros con fines de verificación como se indica en la <0>Política de Privacidad</0>.",
-    "button": "Establecer verificación de identidad"
-  },
-  "fiatConnectKycStatusScreen": {
-    "contactSupportPrefill": "Tengo problemas para verificar mi identidad con {{appName}}.",
-    "contactSupport": "Contactar a Soporte",
-    "pending": {
-      "title": "Tu verificación de identidad está en revisión.",
-      "description": "Una vez completada la revisión, puedes volver a la página Agregar y retirar para completar tu transacción.",
-      "close": "Cerrar"
-    },
-    "denied": {
-      "switch": "Cambiar método de retiro",
-      "retryable": {
-        "title": "Verificación de identidad denegada",
-        "description": "Haz una nueva verificación o intenta una forma alternativa de retirar fondos.",
-        "tryAgain": "Reintentar"
-      },
-      "final": {
-        "title": "Verificación de identidad denegada",
-        "description": "Intenta una forma alternativa de retirar fondos, o ponte en contacto con el equipo de soporte técnico."
-      }
-    },
-    "expired": {
-      "title": "Verificación de identidad caducada",
-      "description": "Haz una nueva verificación o intenta una forma alternativa de retirar fondos.",
-      "tryAgain": "Reintentar",
-      "switch": "Cambiar método de retiro"
-    },
-    "tryAgainFailed": "Hubo un error al borrar la información de KYC. Vuelve a intentarlo."
-  },
-  "fiatConnectReviewScreen": {
-    "transactionDetails": "Detalles de transacción",
-    "paymentMethodVia": "Conexión de {{providerName}}",
-    "receiveAmount": "Recibirás",
-    "bankFeeDisclaimer": "Tu banco puede cobrar una tarifa adicional por esta transacción.",
-    "mobileMoneyFeeDisclaimer": "Tu operador de dinero móvil puede cobrar una tarifa adicional por esta transacción.",
-    "cashIn": {
-      "header": "Revisión - Agregar fondos",
-      "button": "Agregar fondos",
-      "transactionDetailsAmount": "Depósito total",
-      "transactionDetailsAmountConverted": "Monto depositado",
-      "paymentMethodHeader": "Depositar desde"
-    },
-    "cashOut": {
-      "header": "Revisar",
-      "button": "Retirar fondos",
-      "transactionDetailsAmount": "Total a retirar",
-      "transactionDetailsAmountConverted": "Monto retirado",
-      "paymentMethodHeader": "Retirar a"
-    },
-    "failedRefetch": {
-      "title": "¡Error de conexión!",
-      "description": "No logramos establecer la conexión entre cuentas.\n\nEsto puede deberse a una mala conexión a internet o a un problema de servidores. Por favor, reinicia la conexión.",
-      "tryAgain": "Reintentar"
-    },
-    "quoteExpiredDialog": {
-      "title": "Revisar montos y tarifas",
-      "body": "Los montos y las tarifas pueden fluctuar con el mercado.\n\nProcura revisar el monto y las tarifas finales antes de completar la operación.",
-      "continue": "Continuar"
     }
   },
+  "fiatConnectKycLandingScreen": {
+    "disclaimer": "Reconoces y aceptas que tus Datos personales nos serán proporcionados y compartidos con terceros con fines de verificación como se indica en la <0>Política de Privacidad</0>."
+  },
+  "fiatConnectKycStatusScreen": {
+    "tryAgainFailed": "Hubo un error al borrar la información de KYC. Vuelve a intentarlo."
+  },
   "fiatConnectStatusScreen": {
-    "tryAgain": "Reintentar",
-    "stillProcessing": "Por favor, espera mientras procesamos tu transacción.",
-    "cashOut": {
-      "cancel": "Cancelar retiro",
-      "contactSupportPrefill": "Tengo problemas para retirar mis fondos."
-    },
-    "cashIn": {
-      "cancel": "Cancelar acción",
-      "contactSupportPrefill": "Tengo problemas para añadir fondos a mi walleto {{appName}}."
-    },
     "success": {
-      "header": "Operación exitosa",
-      "title": "¡Tus fondos están en camino!",
       "description": "Tu solicitud ha sido enviada y tus fondos llegarán en {{duration}}.",
       "descriptionWithin1Hour": "Tu solicitud de transacción ha sido enviada y tus fondos llegarán en el plazo de 1 hora.",
       "descriptionWithinXHours": "Tu solicitud de transacción ha sido enviada y tus fondos llegarán en el plazo de {{upperBound}} horas.",
       "descriptionInXtoYHours": "Tu solicitud de transacción ha sido enviada y tus fondos llegarán en el plazo de {{lowerBound}} a {{upperBound}} horas.",
       "descriptionWithinXDays": "Tu solicitud de transacción ha sido enviada y tus fondos llegarán en un plazo de {{upperBound}} días.",
       "descriptionXtoYDays": "Tu solicitud de transacción ha sido enviada y tus fondos llegarán en el plazo de {{lowerBound}} a {{upperBound}} días.",
-      "baseDescription": "Tu solicitud de transacción ha sido enviada.",
-      "txDetails": "Ver en CeloExplorer",
-      "viewOnCeloScan": "Ver en CeloScan",
-      "continue": "Continuar"
-    },
-    "requestNotCompleted": {
-      "title": "No se ha podido completar tu solicitud.",
-      "description": "No fue posible transferir tus fondos. Inténtalo de nuevo o comunícate con nuestro equipo de soporte técnico para obtener ayuda."
-    },
-    "txProcessing": {
-      "title": "Tu transacción está en proceso.",
-      "description": "Esto puede deberse a una mala conexión a Internet. Comprueba si hay actualizaciones en el explorador de bloques."
+      "txDetails": "Ver en CeloExplorer"
     }
   },
   "fiatExchangeFlow": {
@@ -1709,17 +1563,11 @@
       "fiatExchangeSubtitle": "Agrega fondos a tu cuenta de {{appName}} desde tu banco, tarjeta o exchange.",
       "selectCurrencyTitle": "Agregar fondos",
       "exchangeAmountTitle": "Agregar {{currency}}",
-      "selectProviderHeader": "Selecciona el método de pago",
-      "selectProviderHeader_UK": "Datos del proveedor",
-      "depositExchangeTitle": "Depositar"
+      "selectProviderHeader_UK": "Datos del proveedor"
     },
     "cashOut": {
-      "fiatExchangeTitle": "Retirar fondos",
-      "fiatExchangeSubtitle": "Retira fondos de {{appName}} a tu cuenta bancaria, tarjeta, exchange de activos digitales o cuenta de dinero digital.",
       "selectCurrencyTitle": "Retirar fondos",
-      "exchangeAmountTitle": "Retirar {{currency}}",
-      "selectProviderHeader": "Selecciona el método de retiro",
-      "withdrawExchangeTitle": "Retirar"
+      "exchangeAmountTitle": "Retirar {{currency}}"
     },
     "spend": {
       "fiatExchangeTitle": "Gastar fondos",
@@ -1735,16 +1583,9 @@
     }
   },
   "fiatDetailsScreen": {
-    "headerBankAccount": "Ingresa los datos bancarios",
-    "headerMobileMoney": "Ingresa los datos de tu cuenta digital",
-    "headerSubTitle": "Con tecnología de {{provider}}",
     "selectedPaymentOption": "Método de pago seleccionado",
-    "addFiatAccountSuccess": "Se conectó tu cuenta a {{provider}}.",
     "addFiatAccountResourceExist": "Ya has conectado esta cuenta a {{provider}}.",
-    "addFiatAccountFailed": "No fue posible conectar tu cuenta a {{provider}}, inténtalo de nuevo o comunícate con nuestro equipo de soporte técnico.",
-    "selectItem": "Selecciona una opción...",
-    "selectDone": "Listo",
-    "submitAndContinue": "Enviar y continuar"
+    "addFiatAccountFailed": "No fue posible conectar tu cuenta a {{provider}}, inténtalo de nuevo o comunícate con nuestro equipo de soporte técnico."
   },
   "fiatAccountSchema": {
     "institutionName": {
@@ -2096,8 +1937,7 @@
     "withdraw": "Transferir"
   },
   "nftGallery": {
-    "title": "Coleccionables",
-    "noNfts": "Tus NFT se mostrarán aquí una vez que tengas uno en tu billetera"
+    "title": "Coleccionables"
   },
   "nftInfoCarousel": {
     "viewOnCeloExplorer": "Ver en Celo Explorer",
@@ -2131,7 +1971,6 @@
       "dappPositions": "DeFi"
     },
     "importToken": "Importar",
-    "importTokens": "Importar tokens",
     "balanceInLocalAmount": "Saldo en moneda local",
     "mentoDollar": "Dólares",
     "pesos": "Pesos",
@@ -2169,23 +2008,6 @@
       "add": "Compra tokens a uno de nuestros proveedores de confianza",
       "withdraw": "Transfiere tokens a una cuenta bancaria, dinero móvil, tarjeta de regalo, etc."
     }
-  },
-  "tokenImport": {
-    "title": "Importar token",
-    "notification": "Cualquiera puede crear un token, incluso versiones falsas de tokens existentes. Comprueba que la dirección de tu token es correcta antes de importarlo.",
-    "input": {
-      "tokenAddress": "Dirección del token",
-      "tokenAddressPlaceholder": "0x…",
-      "tokenSymbol": "Símbolo del token",
-      "network": "Red"
-    },
-    "error": {
-      "invalidAddress": "Dirección de token no válida. Por favor, revísala",
-      "invalidToken": "Token inválido. Inténtalo de nuevo o contacta con el equipo de soporte técnico",
-      "tokenAlreadySupported": "Este token ya es compatible"
-    },
-    "importSuccess": "Token {{tokenSymbol}} importado con éxito",
-    "importButton": "Importar"
   },
   "sendSelectRecipient": {
     "searchText": "Busca por billetera",
@@ -2386,12 +2208,7 @@
     "fees": "Tarifas"
   },
   "multichainBeta": {
-    "beta": "BETA",
-    "title": "¡Nuevo! Ethereum está en {{appName}}",
-    "description1": "Estamos abriendo esta función a un grupo selecto primero. ¡Eres uno de los afortunados!",
-    "description2": "Esto todavía es nuevo, y nuestro equipo sigue trabajando duro para perfeccionar las cosas. Nos encantaría conocer tu opinión.",
-    "primaryCta": "Pruébalo ahora",
-    "secondaryCta": "No, gracias"
+    "beta": "BETA"
   },
   "getStartedHome": {
     "title": "Comprar activo digital o transferir tokens",
@@ -2441,8 +2258,7 @@
       "title": "¡Hola!"
     },
     "discover": {
-      "tabName": "Explorar",
-      "title": "Explora la aplicaciones"
+      "tabName": "Explorar"
     },
     "activity": {
       "tabName": "Actividad",
@@ -2479,8 +2295,6 @@
     "allNetworks": "Todas las redes"
   },
   "points": {
-    "title": "Puntos de {{appName}}",
-    "activity": "Actividad",
     "history": {
       "cards": {
         "createWallet": {
@@ -2520,31 +2334,9 @@
         "refresh": "Actualizar"
       }
     },
-    "fetchBalanceError": {
-      "title": "No fue posible cargar tus puntos",
-      "description": "Ups, algo salió mal al cargar tus puntos. La información de esta página puede no estar actualizada. Por favor, actualízala.",
-      "retryCta": "Actualizar"
-    },
-    "loading": {
-      "title": "Recolectando puntos",
-      "description": "Estamos contabilizando tus puntos, aguarda un momento"
-    },
-    "error": {
-      "title": "No fue posible cargar tus puntos",
-      "description": "Ups, algo salió mal al cargar tus puntos. Vuelve a intentarlo.",
-      "retryCta": "Reintentar"
-    },
-    "infoCard": {
-      "title": "Más formas de ganar puntos pronto",
-      "body": "Estamos trabajando para agregar más formas de ganar puntos. ¡No te pierdas lo que se viene!"
-    },
     "activitySection": {
       "title": "¿Cómo gano puntos?",
       "body": "¡Es fácil! Solo tienes que usar la app."
-    },
-    "noActivities": {
-      "title": "Actualiza para desbloquear más puntos 🔓",
-      "body": "¡Uy! Parece que estás utilizando una versión anterior de {{appName}}. Actualiza ahora para descubrir todas las nuevas y emocionantes formas de ganar puntos."
     },
     "activityCards": {
       "createWallet": {
@@ -2577,22 +2369,6 @@
           "cta": "Ir a pools de ganancias"
         }
       }
-    },
-    "discoverCard": {
-      "title": "Puntos {{appName}}",
-      "description": "Gana puntos fácilmente con {{appName}}. ¡Solo tienes que usar la app!",
-      "balance": "{{pointsBalance}} puntos"
-    },
-    "intro": {
-      "title": "Gana puntos sin esfuerzo",
-      "description": "¡Entra en una nueva forma de ganar! Tus acciones en {{appName}} ahora tienen puntos. Empieza a ganar hoy y desbloquea increíbles beneficios.",
-      "cta": "¡No pares de ganar puntos!"
-    },
-    "disclaimer": {
-      "learnMoreCta": "<0>Más información</0> sobre los puntos {{appName}}",
-      "title": "Más información sobre los puntos {{appName}}",
-      "body": "Los puntos son el programa de fidelidad de {{appName}}, se ganan solo por utilizar la app. Los puntos son exclusivos y no se pueden transferir ni vender.",
-      "dismiss": "Entendido"
     }
   },
   "feeAdapterBootstrap": {
@@ -2624,7 +2400,6 @@
       "description": "Mira cuánto puedes ganar en una pool de préstamo"
     },
     "earnInfo": {
-      "title": "Gana más\nactivo digital",
       "details": {
         "earn": {
           "titleGasSubsidy": "Maximiza tus ganancias sin tarifas*",
@@ -2632,26 +2407,12 @@
           "subtitle": "Compara el potencial de ganancias y los riesgos. Intercambia, compra o transfiere tokens para unirte a la mejor pool.",
           "footnoteSubsidy": "*Las tarifas las cubre temporalmente {{appName}}"
         },
-        "work": {
-          "title": "Pon tus activos a trabajar",
-          "subtitle": "Empieza a ganar con tu activo digital depositando en un pool de liquidez. "
-        },
         "manage": {
           "title": "Gestiona directamente desde {{appName}}",
           "titleV1_92": "Gestiona directamente desde {{appName}}",
-          "titleV1_94": "Gestiona tus posiciones",
           "subtitle": "Conectaremos tu billetera para que puedas gestionar las pools sin salir de {{appName}}.",
-          "subtitleV1_92": "Conectaremos tu billetera para que puedas gestionar las pools sin salir de {{appName}}.",
-          "subtitleV1_94": "Elige un pool que te guste, agrega tus tokens y controla tus ganancias."
-        },
-        "access": {
-          "title": "Accede fácilmente a tus fondos",
-          "subtitle": "Recibe fondos con un toque cuando estés listo."
+          "subtitleV1_92": "Conectaremos tu billetera para que puedas gestionar las pools sin salir de {{appName}}."
         }
-      },
-      "action": {
-        "learn": "Más información",
-        "earn": "Comienza a ganar"
       }
     },
     "ctaV1_86": {
@@ -2660,10 +2421,7 @@
       "description": "Gana aproximadamente {{apy}}% al año en la pool de {{symbol}}"
     },
     "entrypoint": {
-      "title": "Gana más activo digital",
-      "subtitle": "Deposita y gana",
-      "description": "Gana prestando tus activos activo digital en pools de liquidez.",
-      "totalDepositAndEarnings": "Depósito y ganancias totales"
+      "subtitle": "Deposita y gana"
     },
     "enterAmount": {
       "title": "¿Cuánto quieres depositar?",
@@ -3391,8 +3149,6 @@
     "providerName": "TuCOP Ramp P2P",
     "offrampTitle": "Retirar a tu banco",
     "onrampTitle": "Recargar Pesos",
-    "onrampEntryTitle": "Recargar Pesos",
-    "onrampEntrySubtitle": "Transfiere desde tu banco y recibe tus Pesos en {{appName}}",
     "amountLabel": "Monto (Pesos)",
     "amountPlaceholder": "Ingresa el monto",
     "amountRange": "Monto entre {{min}} y {{max}} pesos.",

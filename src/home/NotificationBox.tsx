@@ -229,7 +229,7 @@ export function useSimpleActions() {
               notificationId: NotificationType.celo_asset_education,
               notificationPositionInList: params?.index,
             })
-            navigate(Screens.GoldEducation)
+            navigate(Screens.GoldInfoScreen)
           },
         },
         {

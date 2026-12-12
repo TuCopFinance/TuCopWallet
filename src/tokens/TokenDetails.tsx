@@ -20,7 +20,6 @@ import {
   navigateToDeposit,
   navigateToWithdraw,
 } from 'src/fiatExchanges/rampEntry'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import ArrowRightThick from 'src/icons/navigation/ArrowRightThick'
 import DataDown from 'src/icons/data/DataDown'
 import DataUp from 'src/icons/data/DataUp'
@@ -244,17 +243,7 @@ export const useActions = (token: TokenBalance) => {
       details: t('tokenDetails.actionDescriptions.add'),
       iconComponent: QuickActionsAdd,
       onPress: () => {
-        const legacyCashIn = () =>
-          navigate(Screens.FiatExchangeAmount, {
-            tokenId: token.tokenId,
-            flow: CICOFlow.CashIn,
-            tokenSymbol: token.symbol,
-          })
-        if (isCopm) {
-          navigateToDeposit(legacyCashIn)
-        } else {
-          legacyCashIn()
-        }
+        navigateToDeposit()
       },
       visible:
         depositThroughRamp ||

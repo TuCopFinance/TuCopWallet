@@ -1,13 +1,7 @@
-import { KycSchema } from '@fiatconnect/fiatconnect-types'
 import { SendOrigin, WalletConnectPairingOrigin } from 'src/analytics/types'
 import { EarnActiveMode, EarnTabType } from 'src/earn/types'
-import { ExternalExchangeProvider } from 'src/fiatExchanges/ExternalExchanges'
 import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
 import { RampDirection } from 'src/fiatExchanges/rampProviders'
-import FiatConnectQuote from 'src/fiatExchanges/quotes/FiatConnectQuote'
-import { CICOFlow, FiatExchangeFlow, SimplexQuote } from 'src/fiatExchanges/utils'
-import { Props as KycLandingProps } from 'src/fiatconnect/KycLanding'
-import { FiatAccount } from 'src/fiatconnect/slice'
 import { KeylessBackupFlow, KeylessBackupOrigin } from 'src/keylessBackup/types'
 import { Screens } from 'src/navigator/Screens'
 import { Nft } from 'src/nfts/types'
@@ -18,7 +12,6 @@ import { QrCode, TransactionDataInput } from 'src/send/types'
 import { AssetTabType } from 'src/tokens/types'
 import { NetworkId, TokenTransaction } from 'src/transactions/types'
 import { Countries } from 'src/utils/Countries'
-import { Currency } from 'src/utils/currencies'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import { ActionRequestProps } from 'src/walletConnect/screens/ActionRequest'
 import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
@@ -65,22 +58,7 @@ export type StackParamList = {
   [Screens.AccountSetupFailureScreen]: undefined
   [Screens.BackupPhrase]: { isAccountRemoval?: boolean } | undefined
   [Screens.BackupQuiz]: { isAccountRemoval?: boolean } | undefined
-  [Screens.FiatDetailsScreen]: {
-    quote: FiatConnectQuote
-    flow: CICOFlow
-  }
-  [Screens.BidaliScreen]: { currency?: Currency }
-  [Screens.CoinbasePayScreen]: { uri: string }
-  [Screens.CashInSuccess]: { provider?: string }
   [Screens.ChooseYourAdventure]: undefined
-  [Screens.ConsumerIncentivesHomeScreen]: undefined
-  [Screens.DappShortcutsRewards]: undefined
-  [Screens.DappShortcutTransactionRequest]: {
-    rewardId: string
-  }
-  [Screens.DappsScreen]: undefined
-  [Screens.DebugImages]: undefined
-  [Screens.EarnInfoScreen]: undefined
   [Screens.EarnEnterAmount]: {
     pool: EarnPosition
     mode?: Extract<EarnActiveMode, 'deposit' | 'swap-deposit' | 'withdraw'>
@@ -97,45 +75,6 @@ export type StackParamList = {
   [Screens.NeeruManagePosition]: { position: NeeruIndividualPosition; pool: EarnPosition }
   [Screens.ErrorScreen]: {
     errorMessage?: string
-  }
-  [Screens.ExternalExchanges]: {
-    tokenId: string
-    exchanges: ExternalExchangeProvider[]
-  }
-  [Screens.ExchangeQR]: {
-    flow: CICOFlow
-    exchanges?: ExternalExchangeProvider[]
-  }
-  [Screens.FiatExchangeAmount]: {
-    tokenId: string
-    flow: CICOFlow
-    tokenSymbol: string
-  }
-  [Screens.FiatExchangeCurrency]: {
-    flow: FiatExchangeFlow
-  }
-  [Screens.FiatExchangeCurrencyBottomSheet]: {
-    flow: FiatExchangeFlow
-    networkId?: NetworkId
-  }
-  [Screens.FiatConnectLinkAccount]: {
-    quote: FiatConnectQuote
-    flow: CICOFlow
-  }
-  [Screens.FiatConnectReview]: {
-    flow: CICOFlow
-    normalizedQuote: FiatConnectQuote
-    fiatAccount: FiatAccount
-    shouldRefetchQuote?: boolean
-  }
-  [Screens.FiatConnectRefetchQuote]: {
-    providerId: string
-    kycSchema: KycSchema
-  }
-  [Screens.FiatConnectTransferStatus]: {
-    flow: CICOFlow
-    normalizedQuote: FiatConnectQuote
-    fiatAccount: FiatAccount
   }
   [Screens.KeylessBackupPhoneCodeInput]: {
     keylessBackupFlow: KeylessBackupFlow
@@ -154,24 +93,6 @@ export type StackParamList = {
   [Screens.KeylessBackupIntro]: {
     keylessBackupFlow: KeylessBackupFlow
   }
-  [Screens.KycDenied]: {
-    flow: CICOFlow
-    quote: FiatConnectQuote
-    retryable: boolean
-  }
-  [Screens.KycExpired]: {
-    flow: CICOFlow
-    quote: FiatConnectQuote
-  }
-  [Screens.KycPending]: {
-    flow: CICOFlow
-    quote: FiatConnectQuote
-  }
-  [Screens.Simplex]: {
-    simplexQuote: SimplexQuote
-    tokenId: string
-  }
-  [Screens.GoldEducation]: undefined
   [Screens.ImportSelect]: undefined
   [Screens.ImportWallet]:
     | {
@@ -194,10 +115,7 @@ export type StackParamList = {
   [Screens.LinkPhoneNumber]: undefined
   [Screens.Main]: undefined
   [Screens.MainModal]: undefined
-  [Screens.MultichainBeta]: undefined
-  [Screens.NotificationCenter]: undefined
   [Screens.NftsInfoCarousel]: { nfts: Nft[]; networkId: NetworkId }
-  [Screens.KycLanding]: KycLandingProps
   [Screens.PincodeEnter]: {
     withVerification?: boolean
     onSuccess: (pin: string) => void
@@ -212,8 +130,6 @@ export type StackParamList = {
         showGuidedOnboarding?: boolean
       }
     | undefined
-  [Screens.PointsHome]: undefined
-  [Screens.PointsIntro]: undefined
   [Screens.ProtectWallet]: undefined
   [Screens.OnboardingRecoveryPhrase]:
     | {
@@ -236,14 +152,6 @@ export type StackParamList = {
     onSelectCountry(countryCode: string): void
   }
   [Screens.SelectLocalCurrency]: undefined
-  [Screens.SelectProvider]: {
-    flow: CICOFlow
-    tokenId: string
-    amount: {
-      crypto: number
-      fiat: number
-    }
-  }
   [Screens.SendSelectRecipient]:
     | {
         forceTokenId?: boolean
@@ -257,7 +165,6 @@ export type StackParamList = {
     keylessBackupFlow: KeylessBackupFlow
     origin: KeylessBackupOrigin
   }
-  [Screens.Spend]: undefined
   [Screens.StoreWipeRecoveryScreen]: undefined
   [Screens.Support]: undefined
   [Screens.SupportContact]:
@@ -272,16 +179,13 @@ export type StackParamList = {
         toTokenNetworkId?: NetworkId
       }
     | undefined
-  [Screens.TabDiscover]: {} | undefined
   [Screens.TabHome]: {} | undefined
   [Screens.TabActivity]: {} | undefined
   [Screens.TabWallet]: { activeAssetTab?: AssetTabType } | undefined
   [Screens.TabNavigator]: {
-    initialScreen?: Screens.TabHome | Screens.TabWallet | Screens.TabDiscover
+    initialScreen?: Screens.TabHome | Screens.TabWallet
   }
-  [Screens.TabEarn]: { activeEarnTab?: EarnTabType } | undefined
   [Screens.TokenDetails]: { tokenId: string }
-  [Screens.TokenImport]: undefined
   [Screens.TransactionDetailsScreen]: {
     transaction: TokenTransaction
   }
@@ -346,13 +250,11 @@ export type StackParamList = {
   [Screens.WalletSecurityPrimer]: undefined
   [Screens.WebViewScreen]: { uri: string }
   [Screens.Welcome]: undefined
-  [Screens.WithdrawSpend]: undefined
   [Screens.MarranitoStaking]: {
     pool: any
     tokenBalance: string
     walletAddress: string
   }
-  [Screens.MarranitosMyStakes]: undefined
   [Screens.SelectRampProvider]: { direction: RampDirection }
   [Screens.BridgeRampFlow]: { direction: RampDirection }
   [Screens.BridgeRampPay]: undefined

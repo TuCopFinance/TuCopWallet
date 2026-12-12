@@ -8,18 +8,14 @@ import { TabHomeEvents } from 'src/analytics/Events'
 import { AppState } from 'src/app/actions'
 import { appStateSelector, phoneNumberVerifiedSelector } from 'src/app/selectors'
 import { PostHogMaskView } from 'posthog-react-native'
-import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
+import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import RadialGradientBackground from 'src/components/RadialGradientBackground'
 import BalanceCard from 'src/components/BalanceCard'
 import Touchable from 'src/components/Touchable'
 import EarthquakeDonationSheet from 'src/donation/earthquake/EarthquakeDonationSheet'
 import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
-import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import { refreshAllBalances, visitHome } from 'src/home/actions'
-import Add from 'src/icons/quick-actions/Add'
-import SwapArrows from 'src/icons/actions/SwapArrows'
 import Swap from 'src/icons/tab-home/Swap'
 import Grow from 'src/icons/tab-home/Grow'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
@@ -54,7 +50,6 @@ function TabHome(_props: Props) {
   const isNumberVerified = useSelector(phoneNumberVerifiedSelector)
 
   const dispatch = useDispatch()
-  const addCOPmBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const earthquakeDonationPopupRef = useRef<BottomSheetModalRefType>(null)
   const earthquakeDonationCardRef = useRef<BottomSheetModalRefType>(null)
   // Statsig gate is reactive so the popup + card become visible as soon as
@@ -252,7 +247,6 @@ function TabHome(_props: Props) {
         </View>
       </ScrollView>
 
-      <AddCOPmBottomSheet forwardedRef={addCOPmBottomSheetRef} />
       {earthquakeDonationEnabled && (
         <>
           <EarthquakeDonationSheet forwardedRef={earthquakeDonationPopupRef} source="popup" />
@@ -294,79 +288,6 @@ export function FlatCard({
     <Touchable borderRadius={Spacing.Small12} style={flatStyle} testID={testID} onPress={onPress}>
       <>{children}</>
     </Touchable>
-  )
-}
-
-function AddCOPmBottomSheet({
-  forwardedRef,
-}: {
-  forwardedRef: React.RefObject<BottomSheetModalRefType>
-}) {
-  const { t } = useTranslation()
-  const COPmToken = useCOPm()
-
-  function onPressSwapFromCusd() {
-    // AppAnalytics.track(TabHomeEvents.add_ckes_from_swap)
-    // Pre-select the aggregated "Dolares" virtual on the FROM side so the
-    // user can spend their full dollar balance via the multi-step planner
-    // (USAT -> USDm -> USDC -> USDT spend order) instead of being locked to
-    // a single concrete token. TO stays COPm.
-    !!COPmToken &&
-      navigate(Screens.SwapScreenWithBack, {
-        fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
-        toTokenId: COPmToken.tokenId,
-      })
-    forwardedRef.current?.dismiss()
-  }
-
-  function onPressPurchaseCOPm() {
-    // AppAnalytics.track(TabHomeEvents.add_ckes_from_cash_in)
-    navigateToDeposit(() => {
-      if (!COPmToken) return
-      navigate(Screens.FiatExchangeAmount, {
-        tokenId: COPmToken.tokenId,
-        flow: CICOFlow.CashIn,
-        tokenSymbol: COPmToken.symbol,
-      })
-    })
-    forwardedRef.current?.dismiss()
-  }
-
-  return (
-    <BottomSheet
-      title={t('tabHome.addCOPm')}
-      forwardedRef={forwardedRef}
-      testId="AddCOPmBottomSheet"
-    >
-      <View style={styles.bottomSheetContainer}>
-        <FlatCard testID="FlatCard/AddFromCUSD" onPress={onPressSwapFromCusd}>
-          <View style={styles.row}>
-            <SwapArrows />
-            <View style={styles.flex}>
-              <Text style={styles.bottomSheetCtaText}>
-                {t('tabHome.addCKESBottomSheet.addCKESFromCUSD')}
-              </Text>
-              <Text style={styles.bottomSheetCtaSubText}>
-                {t('tabHome.addCKESBottomSheet.bySwapping')}
-              </Text>
-            </View>
-          </View>
-        </FlatCard>
-        <FlatCard testID="FlatCard/PurchaseCOPm" onPress={onPressPurchaseCOPm}>
-          <View style={styles.row}>
-            <Add color={Colors.black} />
-            <View style={styles.flex}>
-              <Text style={styles.bottomSheetCtaText}>
-                {t('tabHome.addCKESBottomSheet.purchase')}
-              </Text>
-              <Text style={styles.bottomSheetCtaSubText}>
-                {t('tabHome.addCKESBottomSheet.purchaseDescription')}
-              </Text>
-            </View>
-          </View>
-        </FlatCard>
-      </View>
-    </BottomSheet>
   )
 }
 
@@ -432,26 +353,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 124,
     width: 124,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  flex: {
-    flex: 1,
-  },
-  bottomSheetContainer: {
-    gap: Spacing.Regular16,
-    paddingVertical: Spacing.Thick24,
-  },
-  bottomSheetCtaText: {
-    ...typeScale.labelMedium,
-    color: Colors.black,
-  },
-  bottomSheetCtaSubText: {
-    ...typeScale.bodySmall,
-    color: Colors.black,
   },
   shadow: {
     width: '100%',

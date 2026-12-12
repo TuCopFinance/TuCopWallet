@@ -7,12 +7,12 @@ import { EarnCommonProperties, TokenProperties } from 'src/analytics/Properties'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import { ActionCard } from 'src/earn/ActionCard'
 import { BeforeDepositAction } from 'src/earn/types'
-import { ExternalExchangeProvider } from 'src/fiatExchanges/ExternalExchanges'
-import { CICOFlow } from 'src/fiatExchanges/utils'
+import { ExternalExchangeProvider } from 'src/fiatExchanges/types'
 import QuickActionsAdd from 'src/icons/quick-actions/Add'
 import QuickActionsSend from 'src/icons/quick-actions/Send'
 import SwapAndDeposit from 'src/icons/actions/SwapAndDeposit'
 import SwapArrows from 'src/icons/actions/SwapArrows'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { EarnPosition } from 'src/positions/types'
@@ -50,11 +50,7 @@ function AddAction({
         ...analyticsProps,
       })
 
-      navigate(Screens.FiatExchangeAmount, {
-        tokenId: token.tokenId,
-        flow: CICOFlow.CashIn,
-        tokenSymbol: token.symbol,
-      })
+      navigateToDeposit()
       forwardedRef.current?.close()
     },
   }
@@ -88,7 +84,7 @@ function TransferAction({
         ...analyticsProps,
       })
 
-      navigate(Screens.ExchangeQR, { flow: CICOFlow.CashIn, exchanges })
+      navigate(Screens.QRNavigator, { screen: Screens.QRCode })
       forwardedRef.current?.close()
     },
   }

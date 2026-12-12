@@ -9,7 +9,6 @@ import { Platform } from 'react-native'
 import SplashScreen from 'react-native-splash-screen'
 import AccountKeyEducation from 'src/account/AccountKeyEducation'
 import AccountSetupFailureScreen from 'src/account/AccountSetupFailureScreen'
-import GoldEducation from 'src/account/GoldEducation'
 import LegalSubmenu from 'src/account/LegalSubmenu'
 import Licenses from 'src/account/Licenses'
 import PreferencesSubmenu from 'src/account/PreferencesSubmenu'
@@ -20,22 +19,16 @@ import StoreWipeRecoveryScreen from 'src/account/StoreWipeRecoveryScreen'
 import Support from 'src/account/Support'
 import SupportContact from 'src/account/SupportContact'
 import AppLoading from 'src/app/AppLoading'
-import DebugImages from 'src/app/DebugImages'
 import ErrorScreen from 'src/app/ErrorScreen'
-import MultichainBeta from 'src/app/MultichainBeta'
 import SanctionedCountryErrorScreen from 'src/app/SanctionedCountryErrorScreen'
 import UpgradeScreen from 'src/app/UpgradeScreen'
 import BackupComplete from 'src/backup/BackupComplete'
 import BackupIntroduction from 'src/backup/BackupIntroduction'
 import BackupPhrase, { navOptionsForBackupPhrase } from 'src/backup/BackupPhrase'
 import BackupQuiz, { navOptionsForQuiz } from 'src/backup/BackupQuiz'
-import DappShortcutTransactionRequest from 'src/dapps/DappShortcutTransactionRequest'
-import DappShortcutsRewards from 'src/dapps/DappShortcutsRewards'
-import DappsScreen from 'src/dapps/DappsScreen'
 import EarnConfirmationScreen from 'src/earn/EarnConfirmationScreen'
 import EarnEnterAmount from 'src/earn/EarnEnterAmount'
 import EarnHome from 'src/earn/EarnHome'
-import EarnInfoScreen from 'src/earn/EarnInfoScreen'
 import GoldBuyConfirmation from 'src/gold/GoldBuyConfirmation'
 import GoldBuyEnterAmount from 'src/gold/GoldBuyEnterAmount'
 import GoldHome from 'src/gold/GoldHome'
@@ -47,30 +40,7 @@ import MarranitoStaking from 'src/earn/marranitos/MarranitoStaking'
 import EarnPoolInfoScreen from 'src/earn/poolInfoScreen/EarnPoolInfoScreen'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
 import NeeruVaultDetailScreen from 'src/earn/neeru/NeeruVaultDetailScreen'
-import BidaliScreen from 'src/fiatExchanges/BidaliScreen'
-import CashInSuccess from 'src/fiatExchanges/CashInSuccess'
-import CoinbasePayScreen from 'src/fiatExchanges/CoinbasePayScreen'
 import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
-import ExchangeQR from 'src/fiatExchanges/ExchangeQR'
-import ExternalExchanges, {
-  externalExchangesScreenOptions,
-} from 'src/fiatExchanges/ExternalExchanges'
-import FiatExchangeAmount from 'src/fiatExchanges/FiatExchangeAmount'
-import FiatExchangeCurrencyBottomSheet from 'src/fiatExchanges/FiatExchangeCurrencyBottomSheet'
-import SelectProviderScreen from 'src/fiatExchanges/SelectProvider'
-import SimplexScreen from 'src/fiatExchanges/SimplexScreen'
-import Spend, { spendScreenOptions } from 'src/fiatExchanges/Spend'
-import WithdrawSpend from 'src/fiatExchanges/WithdrawSpend'
-import FiatDetailsScreen from 'src/fiatconnect/FiatDetailsScreen'
-import KycLanding from 'src/fiatconnect/KycLanding'
-import FiatConnectLinkAccountScreen from 'src/fiatconnect/LinkAccountScreen'
-import FiatConnectRefetchQuoteScreen from 'src/fiatconnect/RefetchQuoteScreen'
-import FiatConnectReviewScreen from 'src/fiatconnect/ReviewScreen'
-import FiatConnectTransferStatusScreen from 'src/fiatconnect/TransferStatusScreen'
-import KycDenied from 'src/fiatconnect/kyc/KycDenied'
-import KycExpired from 'src/fiatconnect/kyc/KycExpired'
-import KycPending from 'src/fiatconnect/kyc/KycPending'
-import NotificationCenter from 'src/home/NotificationCenter'
 import { currentLanguageSelector } from 'src/i18n/selectors'
 import ImportWallet from 'src/import/ImportWallet'
 import KeylessBackupIntro from 'src/keylessBackup/KeylessBackupIntro'
@@ -107,8 +77,6 @@ import OnboardingSuccessScreen from 'src/onboarding/success/OnboardingSuccessScr
 import Welcome from 'src/onboarding/welcome/Welcome'
 import PincodeEnter from 'src/pincode/PincodeEnter'
 import PincodeSet from 'src/pincode/PincodeSet'
-import PointsHome from 'src/points/PointsHome'
-import PointsIntro from 'src/points/PointsIntro'
 import { RootState } from 'src/redux/reducers'
 import { store } from 'src/redux/store'
 import ReFiColombiaSubsidiesScreen from 'src/subsidies/ReFiColombiaSubsidiesScreen'
@@ -124,7 +92,6 @@ import ValidateRecipientIntro, {
 import variables from 'src/styles/variables'
 import SwapScreen from 'src/swap/SwapScreen'
 import TokenDetailsScreen from 'src/tokens/TokenDetails'
-import TokenImportScreen from 'src/tokens/TokenImport'
 import TransactionDetailsScreen from 'src/transactions/feed/TransactionDetailsScreen'
 import TransactionSuccessScreen from 'src/transactions/TransactionSuccessScreen'
 import EarthquakeDonationSuccessScreen from 'src/donation/earthquake/EarthquakeDonationSuccessScreen'
@@ -158,11 +125,6 @@ const commonScreens = (Navigator: typeof Stack) => {
         name={Screens.UpgradeScreen}
         component={UpgradeScreen}
         options={UpgradeScreen.navigationOptions}
-      />
-      <Navigator.Screen
-        name={Screens.DebugImages}
-        component={DebugImages}
-        options={headerWithBackButton}
       />
       <Navigator.Screen
         name={Screens.WebViewScreen}
@@ -275,20 +237,7 @@ const sendScreens = (Navigator: typeof Stack) => (
   </>
 )
 
-const consumerIncentivesScreens = (Navigator: typeof Stack) => (
-  <>
-    <Navigator.Screen
-      name={Screens.DappShortcutsRewards}
-      component={DappShortcutsRewards}
-      options={headerWithBackButton}
-    />
-    <Navigator.Screen
-      name={Screens.DappsScreen}
-      component={DappsScreen}
-      options={headerWithBackButton}
-    />
-  </>
-)
+const consumerIncentivesScreens = (Navigator: typeof Stack) => <></>
 
 const backupScreens = (Navigator: typeof Stack) => (
   <>
@@ -371,98 +320,6 @@ const settingsScreens = (Navigator: typeof Stack) => (
       component={SupportContact}
     />
     <Navigator.Screen
-      options={externalExchangesScreenOptions}
-      name={Screens.ExternalExchanges}
-      component={ExternalExchanges}
-    />
-    <Navigator.Screen options={spendScreenOptions} name={Screens.Spend} component={Spend} />
-    <Navigator.Screen
-      options={headerWithBackButton}
-      name={Screens.WithdrawSpend}
-      component={WithdrawSpend}
-    />
-    <Navigator.Screen
-      options={FiatExchangeAmount.navOptions}
-      name={Screens.FiatExchangeAmount}
-      component={FiatExchangeAmount}
-    />
-    <Navigator.Screen
-      options={headerWithBackButton}
-      name={Screens.FiatDetailsScreen}
-      component={FiatDetailsScreen}
-    />
-    <Navigator.Screen
-      options={CashInSuccess.navigationOptions}
-      name={Screens.CashInSuccess}
-      component={CashInSuccess}
-    />
-    <Navigator.Screen
-      options={SimplexScreen.navigationOptions}
-      name={Screens.Simplex}
-      component={SimplexScreen}
-    />
-    <Navigator.Screen
-      options={SelectProviderScreen.navigationOptions}
-      name={Screens.SelectProvider}
-      component={SelectProviderScreen}
-    />
-    <Navigator.Screen
-      options={FiatConnectReviewScreen.navigationOptions}
-      name={Screens.FiatConnectReview}
-      component={FiatConnectReviewScreen}
-    />
-    <Navigator.Screen
-      options={noHeader}
-      name={Screens.FiatConnectRefetchQuote}
-      component={FiatConnectRefetchQuoteScreen}
-    />
-    <Navigator.Screen
-      options={noHeader}
-      name={Screens.FiatConnectTransferStatus}
-      component={FiatConnectTransferStatusScreen}
-    />
-    <Navigator.Screen
-      options={BidaliScreen.navigationOptions}
-      name={Screens.BidaliScreen}
-      component={BidaliScreen}
-    />
-    <Navigator.Screen
-      // @ts-expect-error component type in native-stack v6
-      name={Screens.CoinbasePayScreen}
-      component={CoinbasePayScreen}
-      options={emptyHeader}
-    />
-    <Navigator.Screen
-      options={FiatConnectLinkAccountScreen.navigationOptions}
-      name={Screens.FiatConnectLinkAccount}
-      component={FiatConnectLinkAccountScreen}
-    />
-    <Navigator.Screen
-      options={KycLanding.navigationOptions}
-      name={Screens.KycLanding}
-      component={KycLanding}
-    />
-    <Navigator.Screen
-      options={headerWithBackButton}
-      name={Screens.KycDenied}
-      component={KycDenied}
-    />
-    <Navigator.Screen
-      options={headerWithBackButton}
-      name={Screens.KycExpired}
-      component={KycExpired}
-    />
-    <Navigator.Screen
-      options={headerWithBackButton}
-      name={Screens.KycPending}
-      component={KycPending}
-    />
-    <Navigator.Screen
-      options={ExchangeQR.navigationOptions}
-      name={Screens.ExchangeQR}
-      component={ExchangeQR}
-    />
-    <Navigator.Screen
       name={Screens.WalletSecurityPrimer}
       options={headerWithBackButton}
       component={WalletSecurityPrimer}
@@ -527,21 +384,6 @@ const generalScreens = (Navigator: typeof Stack) => (
       options={EarthquakeDonationSuccessScreen.navigationOptions}
     />
     <Navigator.Screen
-      name={Screens.GoldEducation}
-      component={GoldEducation}
-      options={GoldEducation.navigationOptions as NativeStackNavigationOptions}
-    />
-    <Navigator.Screen
-      name={Screens.NotificationCenter}
-      component={NotificationCenter}
-      options={headerWithBackButton}
-    />
-    <Navigator.Screen
-      name={Screens.MultichainBeta}
-      component={MultichainBeta}
-      options={MultichainBeta.navigationOptions}
-    />
-    <Navigator.Screen
       name={Screens.SettingsMenu}
       component={SettingsMenu}
       options={SettingsMenu.navigationOptions as NativeStackNavigationOptions}
@@ -567,11 +409,6 @@ const earnScreens = (Navigator: typeof Stack) => (
       name={Screens.EarnEnterAmount}
       component={EarnEnterAmount}
       options={noHeader}
-    />
-    <Navigator.Screen
-      name={Screens.EarnInfoScreen}
-      component={EarnInfoScreen}
-      options={EarnInfoScreen.navigationOptions}
     />
     <Navigator.Screen
       name={Screens.EarnPoolInfoScreen}
@@ -614,20 +451,10 @@ const assetScreens = (Navigator: typeof Stack) => (
       component={TokenDetailsScreen}
       options={TokenDetailsScreen.navigationOptions}
     />
-    <Navigator.Screen
-      name={Screens.TokenImport}
-      component={TokenImportScreen}
-      options={TokenImportScreen.navigationOptions}
-    />
   </>
 )
 
-const pointsScreens = (Navigator: typeof Stack) => (
-  <>
-    <Navigator.Screen name={Screens.PointsHome} component={PointsHome} options={noHeader} />
-    <Navigator.Screen name={Screens.PointsIntro} component={PointsIntro} options={noHeader} />
-  </>
-)
+const pointsScreens = (Navigator: typeof Stack) => <></>
 const rampScreens = (Navigator: typeof Stack) => (
   <>
     <Navigator.Screen
@@ -826,14 +653,6 @@ function nativeBottomSheets(BottomSheet: typeof RootStack) {
   return (
     <>
       <BottomSheet.Screen name={Screens.WalletConnectRequest} component={WalletConnectRequest} />
-      <BottomSheet.Screen
-        name={Screens.DappShortcutTransactionRequest}
-        component={DappShortcutTransactionRequest}
-      />
-      <BottomSheet.Screen
-        name={Screens.FiatExchangeCurrencyBottomSheet}
-        component={FiatExchangeCurrencyBottomSheet}
-      />
     </>
   )
 }

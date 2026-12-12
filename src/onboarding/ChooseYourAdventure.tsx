@@ -8,16 +8,12 @@ import Card from 'src/components/Card'
 import DevSkipButton from 'src/components/DevSkipButton'
 import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
-import { FiatExchangeFlow } from 'src/fiatExchanges/utils'
 import EarnCoins from 'src/icons/features/EarnCoins'
 import PlusIcon from 'src/icons/actions/PlusIcon'
 import ProfilePlus from 'src/icons/user/ProfilePlus'
 import { nuxNavigationOptionsNoBackButton } from 'src/navigator/Headers'
-import {
-  navigate,
-  navigateHome,
-  navigateHomeAndThenToScreen,
-} from 'src/navigator/NavigationService'
+import { navigateHome, navigateHomeAndThenToScreen } from 'src/navigator/NavigationService'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { Screens } from 'src/navigator/Screens'
 import { AdventureCardName } from 'src/onboarding/types'
 import { useSelector } from 'src/redux/hooks'
@@ -64,12 +60,8 @@ function ChooseYourAdventure() {
     {
       text: t('chooseYourAdventure.options.add'),
       goToNextScreen: () => {
-        // navigate home so that closing the fiat exchange currency bottom sheet
-        // takes the user back to Home screen. Can't use
-        // navigateHomeAndThenToScreen here because it doesn't work for bottom
-        // sheets.
         navigateHome()
-        navigate(Screens.FiatExchangeCurrencyBottomSheet, { flow: FiatExchangeFlow.CashIn })
+        navigateToDeposit()
       },
       icon: <PlusIcon />,
       name: AdventureCardName.Add,
@@ -77,7 +69,7 @@ function ChooseYourAdventure() {
     {
       text: t('chooseYourAdventure.options.earn'),
       goToNextScreen: () => {
-        navigateHomeAndThenToScreen(Screens.EarnInfoScreen)
+        navigateHomeAndThenToScreen(Screens.EarnHome)
       },
       icon: <EarnCoins color={colors.black} />,
       name: AdventureCardName.Earn,
@@ -90,14 +82,6 @@ function ChooseYourAdventure() {
       icon: <ProfilePlus />,
       name: AdventureCardName.Profile,
     },
-    // {
-    //   text: t('chooseYourAdventure.options.learnPoints'),
-    //   goToNextScreen: () => {
-    //     navigateHomeAndThenToScreen(Screens.PointsIntro)
-    //   },
-    //   icon: <LogoHeart size={Spacing.Thick24} color={colors.black} />,
-    //   name: AdventureCardName.LearnPoints,
-    // },
   ]
 
   const shuffledCardDetails = useMemo(() => {

@@ -3,7 +3,6 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import ExternalQuote from 'src/fiatExchanges/quotes/ExternalQuote'
 import { SettlementTime } from 'src/fiatExchanges/quotes/constants'
 import { CICOFlow, PaymentMethod, RawProviderQuote, SimplexQuote } from 'src/fiatExchanges/utils'
-import { navigate } from 'src/navigator/NavigationService'
 import { NetworkId } from 'src/transactions/types'
 import { navigateToURI } from 'src/utils/linking'
 import { createMockStore } from 'test/utils'
@@ -215,7 +214,7 @@ describe('ExternalQuote', () => {
   })
 
   describe('.navigate', () => {
-    it('calls navigate for simplex', () => {
+    it('opens the provider site for simplex', () => {
       const quote = new ExternalQuote({
         quote: mockProviders[0].quote as SimplexQuote,
         provider: mockProviders[0],
@@ -223,7 +222,7 @@ describe('ExternalQuote', () => {
         tokenId: mockCusdTokenId,
       })
       quote.navigate()
-      expect(navigate).toHaveBeenCalled()
+      expect(navigateToURI).toHaveBeenCalledWith(mockProviders[0].url)
     })
     it('calls navigateToURI for other', () => {
       const quote = new ExternalQuote({

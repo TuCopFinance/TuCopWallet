@@ -43,9 +43,7 @@ describe('WithdrawBottomSheet', () => {
     jest.clearAllMocks()
   })
   it('tapping withdraw on WithdrawBottomSheet navigates to enter amount screen', () => {
-    jest
-      .mocked(getFeatureGate)
-      .mockImplementation((gate) => gate === StatsigFeatureGates.ALLOW_EARN_PARTIAL_WITHDRAWAL)
+    jest.mocked(getFeatureGate).mockImplementation(() => false)
     const { getByTestId } = render(
       <Provider store={store}>
         <WithdrawBottomSheet
@@ -75,11 +73,7 @@ describe('WithdrawBottomSheet', () => {
   it('tapping claim on WithdrawBottomSheet navigates to confirmation screen', () => {
     jest
       .mocked(getFeatureGate)
-      .mockImplementation(
-        (gate) =>
-          gate === StatsigFeatureGates.ALLOW_EARN_PARTIAL_WITHDRAWAL ||
-          gate === StatsigFeatureGates.SHOW_POSITIONS
-      )
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_POSITIONS)
     const { getByTestId } = render(
       <Provider store={store}>
         <WithdrawBottomSheet
@@ -108,9 +102,7 @@ describe('WithdrawBottomSheet', () => {
     })
   })
   it('tapping exit on WithdrawBottomSheet navigates to enter amount screen', () => {
-    jest
-      .mocked(getFeatureGate)
-      .mockImplementation((gate) => gate === StatsigFeatureGates.ALLOW_EARN_PARTIAL_WITHDRAWAL)
+    jest.mocked(getFeatureGate).mockImplementation(() => false)
     const { getByTestId } = render(
       <Provider store={store}>
         <WithdrawBottomSheet
@@ -141,11 +133,7 @@ describe('WithdrawBottomSheet', () => {
   it('shows correct copy when ClaimType is Earnings', () => {
     jest
       .mocked(getFeatureGate)
-      .mockImplementation(
-        (gate) =>
-          gate === StatsigFeatureGates.ALLOW_EARN_PARTIAL_WITHDRAWAL ||
-          gate === StatsigFeatureGates.SHOW_POSITIONS
-      )
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_POSITIONS)
     const { getByText } = render(
       <Provider store={store}>
         <WithdrawBottomSheet
@@ -176,11 +164,7 @@ describe('WithdrawBottomSheet', () => {
   it('shows correct copy when ClaimType is Rewards', () => {
     jest
       .mocked(getFeatureGate)
-      .mockImplementation(
-        (gate) =>
-          gate === StatsigFeatureGates.ALLOW_EARN_PARTIAL_WITHDRAWAL ||
-          gate === StatsigFeatureGates.SHOW_POSITIONS
-      )
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_POSITIONS)
     const { getByText } = render(
       <Provider store={store}>
         <WithdrawBottomSheet
@@ -208,11 +192,7 @@ describe('WithdrawBottomSheet', () => {
   it('shows correct copy when withdrawalIncludesClaim is true', () => {
     jest
       .mocked(getFeatureGate)
-      .mockImplementation(
-        (gate) =>
-          gate === StatsigFeatureGates.ALLOW_EARN_PARTIAL_WITHDRAWAL ||
-          gate === StatsigFeatureGates.SHOW_POSITIONS
-      )
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_POSITIONS)
     const { getByText } = render(
       <Provider store={store}>
         <WithdrawBottomSheet

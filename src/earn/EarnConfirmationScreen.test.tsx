@@ -463,11 +463,7 @@ describe('EarnConfirmationScreen', () => {
       getByText('earnFlow.collect.noGasCta, {"symbol":"ETH","network":"Arbitrum One"}')
     )
 
-    expect(navigate).toBeCalledWith(Screens.FiatExchangeAmount, {
-      flow: 'CashIn',
-      tokenId: mockArbEthTokenId,
-      tokenSymbol: 'ETH',
-    })
+    expect(navigate).toBeCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
     expect(AppAnalytics.track).toBeCalledWith(EarnEvents.earn_withdraw_add_gas_press, {
       gasTokenId: mockArbEthTokenId,
       networkId: NetworkId['arbitrum-one'],

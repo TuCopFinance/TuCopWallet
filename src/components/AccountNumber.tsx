@@ -3,7 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TouchableOpacity } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { FiatExchangeEvents, HomeEvents } from 'src/analytics/Events'
+import { HomeEvents } from 'src/analytics/Events'
 import { Screens } from 'src/navigator/Screens'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -29,10 +29,6 @@ export default function AccountNumber({ address, touchDisabled, location }: Prop
 
     if (location === Screens.TransactionDetailsScreen) {
       AppAnalytics.track(HomeEvents.transaction_feed_address_copy)
-    }
-
-    if (location === Screens.ExternalExchanges) {
-      AppAnalytics.track(FiatExchangeEvents.cico_cash_out_copy_address)
     }
 
     if (location === Screens.SettingsMenu) {

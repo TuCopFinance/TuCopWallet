@@ -323,7 +323,6 @@
   "cashIn": "Add {{currency}}",
   "connectNumber": "Connect number",
   "connectToWallet": "Connect to {{dappName}}",
-  "confirmTransaction": "Confirm transaction",
   "allow": "Allow",
   "address": "Wallet Address",
   "supportedNetwork": "Supported Network: {{network}}",
@@ -395,13 +394,11 @@
   "addFunds": "Add Funds",
   "addFundsHeaderWithCurrency": "Add {{token}}",
   "addFundsSubtitle": "Fund your {{appName}} account",
-  "exchanges": "Exchanges",
   "noExchanges": "There are no exchanges available for {{digitalAsset}} in your region.",
   "buySellOnExchanges": "Buy/Sell on Exchanges",
   "cashOut": "Withdraw Funds",
   "cashOutSubtitle": "Spend on gift cards and other purchases or send funds to a digital exchange",
   "cashOutComingSoon": "Cash Out (Coming Soon)",
-  "spend": "Spend",
   "spendSubtitle": "Use your balance with supporting merchants",
   "amountCelo": "Amount (CELO)",
   "onlyCeloDollars": "Dollars only",
@@ -437,9 +434,7 @@
     "body": "Providers allow you to add or withdraw funds from your account. They determine their own rates and restrictions depending on various factors. Please visit the provider's website for specific help."
   },
   "invalidAmountDialog": {
-    "minAmount": "Our providers do not support totals smaller than {{usdLimit}}{{localLimit}}. Please enter a larger amount.",
-    "maxAmount": "Our providers do not support totals larger than {{usdLimit}}{{localLimit}}. Please enter a smaller amount.",
-    "dismiss": "OK"
+    "minAmount": "Our providers do not support totals smaller than {{usdLimit}}{{localLimit}}. Please enter a larger amount."
   },
   "providerFeesDialog": {
     "title": "Provider Fees",
@@ -451,10 +446,7 @@
     "body": "As a promotion, fees are temporarily subsidized to celebrate the launch of {{appName}}!"
   },
   "pleaseSelectProvider": "Please select a provider below. These links connect to a third party service.",
-  "otherFundingOptions": "For more ways to add and withdraw funds, visit <0>How to fund your account</0>",
   "youCanTransferIn": "You can use a third party exchange to send {{digitalAsset}} to your {{appName}} account. You'll need your Account Address for this.",
-  "youCanTransferOut": "You can withdraw your funds by sending them to a third party exchange that supports {{digitalAsset}}.",
-  "useBalanceWithMerchants": "Use your balance with supporting merchants",
   "findMerchants": "Find local merchants near you",
   "celoDeposit": "CELO Purchase",
   "cUsdDeposit": "Dollars Purchase",
@@ -462,12 +454,6 @@
   "providerUnavailable": "Not currently available",
   "pricePer": "Price per {{coin}}",
   "feeDiscount": "Fee Discount",
-  "continueToProvider": "Continue to {{provider}}",
-  "cicoSuccess": {
-    "title": "Order submitted!",
-    "bodyWithProvider": "{{provider}} is processing your order. You should receive your funds within a couple of days.",
-    "bodyWithoutProvider": "The service provider is processing your order. You should receive your funds within a couple of days."
-  },
   "restrictedRegion": "Limited support in region",
   "unsupportedLocation": "{{appName}} is not supported in your location",
   "unsupportedPaymentMethod": "Paying with a {{paymentMethod}} is not supported in your region",
@@ -726,8 +712,7 @@
     "heading2": "Digital Assets and {{appName}}",
     "info": "In order to use our services, please read and accept our <0>User Agreement and Terms</0> by clicking the accept button below.",
     "privacy": "By joining this network, you give us permission to collect anonymous information about your use of the app. Additionally, if you connect your phone number, a hashed copy of it will be stored. If you grant {{appName}} access to your contact list, {{appName}} will import each contact's name, phone number and profile picture to allow users to connect through the {{appName}} app. To learn how we collect and use this information please review our <0>Privacy Policy</0>.",
-    "goldDisclaimer": "When you create an \"account\" with {{appName}} you are creating a digital wallet to which only you hold the keys. No other person or entity, including {{appName}}, can recover your key, change or undo transactions, or recover lost funds. Be aware that digital assets are part of a new asset class and present a risk of financial loss. Carefully consider your financial circumstances and tolerance for financial risk before purchasing any digital asset.",
-    "goldDisclaimerWithPoints": "When you create an \"account\" with {{appName}} you are creating a digital wallet to which only you hold the keys. No other person or entity, including {{appName}}, can recover your key, change or undo transactions, or recover lost funds. {{appName}} grants tokenized loyalty rewards (\"Points\") to Users for engaging in certain in-app activities. Points are , non-transferable, and non-redeemable collectibles. No guarantees are made about Points availability or value. Be aware that digital assets are part of a new asset class and present a risk of financial loss. Carefully consider your financial circumstances and tolerance for financial risk before purchasing any digital asset."
+    "goldDisclaimer": "When you create an \"account\" with {{appName}} you are creating a digital wallet to which only you hold the keys. No other person or entity, including {{appName}}, can recover your key, change or undo transactions, or recover lost funds. Be aware that digital assets are part of a new asset class and present a risk of financial loss. Carefully consider your financial circumstances and tolerance for financial risk before purchasing any digital asset."
   },
   "termsColloquial": {
     "title": "Let's start by creating your wallet",
@@ -1170,7 +1155,6 @@
     "signDappTransaction": "{{dappName}} would like to sign a transaction on the {{networkName}} network.",
     "signDappTransactionUnsupportedNetwork": "{{dappName}} would like to sign a transaction on an unsupported network.",
     "sendTransactionTitle": "Send transaction",
-    "sendTransaction": "{{dappName}} would like to send a transaction.",
     "sendDappTransaction": "{{dappName}} would like to send a transaction on the {{networkName}} network.",
     "sendDappTransactionUnsupportedNetwork": "{{dappName}} would like to send a transaction on an unsupported network.",
     "decryptPayloadTitle": "Decrypt with wallet",
@@ -1250,11 +1234,9 @@
   "outgoingPaymentRequestsSummaryDetails_exactly2Items": "You're waiting for payments from <0></0> and <1></1>",
   "outgoingPaymentRequestsSummaryDetails_exactly3Items": "You're waiting for payments from <0></0>, <1></1> and one other",
   "outgoingPaymentRequestsSummaryDetails_moreThan3Items": "You're waiting for payments from <0></0>, <1></1> and others",
-  "notifications": "Notifications",
   "sent": "Sent",
   "received": "Received",
   "viewAll": "View All",
-  "noNotificationsPlaceholder": "You're all caught up!",
   "thanksForVerifying": "Thanks for connecting",
   "goldIsWhereYouSave": "CELO is where you can save Dollars you have",
   "dinner": "Dinner",
@@ -1465,17 +1447,11 @@
   "dappsScreen": {
     "title": "apps",
     "titleDiscover": "Discover",
-    "exploreDapps": "apps",
     "exploreAll": "View All",
     "message": "Explore ways to use your assets",
-    "errorMessage": "There was an error loading apps",
     "featuredDapp": "Featured",
-    "allDapps": "All",
-    "favoriteDapps": "My Favorites",
     "mostPopularDapps": "Most Popular",
     "mostPopularDapps_UK": "Other apps",
-    "favoriteDappsAndAll": "My Favorites & All",
-    "searchPlaceHolder": "Search apps",
     "noFavorites": {
       "title": "No favorites added",
       "description": "Keep track of your most-used apps by tapping the star icon to add it as a favorite"
@@ -1489,26 +1465,15 @@
       "message": "<0>{{filter}}</0> filter applied",
       "removeFilter": "Remove filter",
       "searchMessage": "No matching results found for <0>\"{{searchTerm}}\"</0>"
-    },
-    "disclaimer_UK": "This is a list of third-party apps. The description for each app is purely informational, and not an invitation to use them."
+    }
   },
   "dappRankings": {
     "title": "app rankings",
     "description": "Discover the most favorited apps by others in the {{appName}} community"
   },
   "dappShortcuts": {
-    "rewards": {
-      "title": "Your rewards",
-      "description": "Claim available rewards from open app positions"
-    },
     "claimRewardsScreen": {
-      "title": "Your rewards",
-      "description": "Now you can claim rewards from open app positions directly in {{appName}}!",
-      "claimButton": "Claim",
-      "claimedLabel": "Claimed",
-      "rewardLabel": "Available reward",
-      "claimSuccess": "Success! You claimed a reward",
-      "confirmingReward": "CONFIRMING"
+      "claimSuccess": "Success! You claimed a reward"
     },
     "claimRewardFailure": "There was an error claiming your reward, please try again later"
   },
@@ -1527,7 +1492,6 @@
     "description": "An app is an application that runs on top of a network. This means that no single company or organization manages or stores your data.\n\nApps vary by the services they offer. Examples include exchanges, lending, borrowing, swapping, storing NFTs.",
     "buttonLabel": "Tell me more"
   },
-  "dappsDisclaimerAllDapps": "{{appName}} is not affiliated with these apps and makes no representations or claims in using them. Please acknowledge the risk before using a app by reviewing the user agreement or privacy policy.",
   "dappsDisclaimerSingleDapp": "{{appName}} is not affiliated with this app and makes no representations in using it. Always review a app's user agreement or privacy policy.",
   "dappsDisclaimerUnlistedDapp": "This app is not listed in {{appName}}. {{appName}} is not affiliated with this app and makes no representations in using it. Always review a app's user agreement or privacy policy.",
   "recentlyUsedDapps": "Recently Used apps",
@@ -1541,48 +1505,23 @@
   "noMoreTransactions": "There are no more transactions",
   "selectProviderScreen": {
     "somePaymentsUnavailable": "Purchases are powered by our partner providers. Some payment methods are unavailable in your region.",
-    "disclaimerWithSomePaymentsUnavailable": "Payments are powered by network partners. Fees may vary. Some payment methods are unavailable in your region. <0>Learn more.</0>",
-    "disclaimer": "Payments are powered by network partners. Fees may vary. <0>Learn more.</0>",
-    "disclaimerUK": "This is not an invitation to buy cryptoassets. We only provide a list of providers who are selling cryptoassets with price information and a link to their website.",
     "learnMore": "Learn more.",
-    "whyMissingPayments": "Why don't I see more payment methods?",
-    "dismiss": "Dismiss",
-    "missingPaymentsExplained": "Not all payment methods are available in every country.\n\nAvailability depends on each provider's geographical coverage.",
-    "cryptoExchange": "Digital Exchange",
-    "feesVary": "Fees Vary",
-    "viewExchanges": "View Exchanges",
-    "depositFrom": "Deposit from",
-    "cryptoExchangeOrWallet": "Digital Exchange or Wallet",
-    "card": "Credit / Debit Card",
-    "bank": "Bank Account",
-    "mobileMoney": "Mobile Money",
-    "airtime": "Airtime",
     "minFee": "Min Fee",
-    "numProviders": "{{count}} Providers",
     "fee": "Fee",
     "idRequired": "ID Required",
-    "mobileCarrierRequirement": "{{carrier}} Required",
     "numDays": "1-3 Days",
     "oneHour": "Less Than 1 Hour",
     "xHours": "Less Than {{upperBound}} Hours",
     "xToYHours": "{{lowerBound}}-{{upperBound}} Hours",
     "xDays": "Less Than {{upperBound}} Days",
     "xToYDays": "{{lowerBound}}-{{upperBound}} Days",
-    "bestRate": "Best Rate",
     "header": "Select Payment Method",
-    "newLabel": "NEW",
-    "newDialog": {
-      "title": "New ways to transfer funds",
-      "body": "We are releasing new ways to transfer funds to and from bank accounts, directly from the {{appName}} app.\n\nIf you are seeing this, it means you are able to access this feature in your region.",
-      "dismiss": "Dismiss"
-    },
     "cashIn": {
       "amountSpentInfo": "You'll pay <0></0> including fees"
     },
     "cashOut": {
       "amountSpentInfo": "You'll withdraw <0></0> including fees"
-    },
-    "receiveAmount": "Receive <0></0>"
+    }
   },
   "fiatConnectLinkAccountScreen": {
     "bankAccount": {
@@ -1594,108 +1533,23 @@
       "header": "Set up Mobile Money",
       "bodyTitle": "Set Up Mobile Money",
       "description": "Enter mobile money details to transfer funds. These services will be provided to you by <0>{{providerName}}</0>.\n\nBy clicking continue, you agree to their <1>Terms and Conditions</1> and <2>Privacy Policy</2>"
-    },
-    "continue": "Continue"
-  },
-  "fiatConnectKycLandingScreen": {
-    "stepOne": "Step 1",
-    "stepTwo": "Step 2",
-    "title": "Verify your Identity",
-    "description": "This step will take about 5 minutes.",
-    "disclaimer": "You acknowledge and agree that your Personal Data will be provided to us and shared with third-parties for verification purposes as stated in the <0>Privacy Policy</0>",
-    "button": "Set up ID Verification"
-  },
-  "fiatConnectKycStatusScreen": {
-    "contactSupportPrefill": "I'm having trouble verifying my identity with {{appName}}.",
-    "contactSupport": "Contact Support",
-    "pending": {
-      "title": "Your ID verification is in review.",
-      "description": "After the review is complete, you can return to the Add & Withdraw page to complete your transaction.",
-      "close": "Close"
-    },
-    "denied": {
-      "switch": "Switch withdraw method",
-      "retryable": {
-        "title": "ID verification was not accepted.",
-        "description": "Please verify again or try a different way to withdraw funds.",
-        "tryAgain": "Verify again"
-      },
-      "final": {
-        "title": "Verification denied.",
-        "description": "Please try a different way to withdraw funds, or contact support."
-      }
-    },
-    "expired": {
-      "title": "ID verification expired.",
-      "description": "Please verify again or try a different way to withdraw funds.",
-      "tryAgain": "Verify again",
-      "switch": "Switch withdraw method"
-    },
-    "tryAgainFailed": "There was an error clearing KYC information. Please try again"
-  },
-  "fiatConnectReviewScreen": {
-    "transactionDetails": "Transaction Details",
-    "paymentMethodVia": "Connected via {{providerName}}",
-    "receiveAmount": "You will receive",
-    "bankFeeDisclaimer": "Your bank may charge additional fees for your transfer.",
-    "mobileMoneyFeeDisclaimer": "Your mobile money operator may charge additional fees for your transfer.",
-    "cashIn": {
-      "header": "Review Add Funds",
-      "button": "Add Funds",
-      "transactionDetailsAmount": "Total Deposit",
-      "transactionDetailsAmountConverted": "Amount Deposited",
-      "paymentMethodHeader": "Deposit From"
-    },
-    "cashOut": {
-      "header": "Review",
-      "button": "Withdraw Funds",
-      "transactionDetailsAmount": "Total Withdraw",
-      "transactionDetailsAmountConverted": "Amount Withdrawn",
-      "paymentMethodHeader": "Withdraw To"
-    },
-    "failedRefetch": {
-      "title": "Connection lost!",
-      "description": "We were not able to establish a connection between your accounts.\n\nThis may be due to a poor internet connection or server issue. Please try to reconnect.",
-      "tryAgain": "Try Again"
-    },
-    "quoteExpiredDialog": {
-      "title": "Review amounts & fees",
-      "body": "Digital amounts & fees can change due to fluctuations in the digital market.\n\nPlease review your final amount & fees before submitting",
-      "continue": "Continue"
     }
   },
+  "fiatConnectKycLandingScreen": {
+    "disclaimer": "You acknowledge and agree that your Personal Data will be provided to us and shared with third-parties for verification purposes as stated in the <0>Privacy Policy</0>"
+  },
+  "fiatConnectKycStatusScreen": {
+    "tryAgainFailed": "There was an error clearing KYC information. Please try again"
+  },
   "fiatConnectStatusScreen": {
-    "tryAgain": "Try Again",
-    "stillProcessing": "We're still processing your transaction. Please wait.",
-    "cashOut": {
-      "cancel": "Cancel Withdrawal",
-      "contactSupportPrefill": "I'm having trouble withdrawing my funds."
-    },
-    "cashIn": {
-      "cancel": "Cancel Add Funds",
-      "contactSupportPrefill": "I'm having trouble adding funds to my {{appName}} wallet."
-    },
     "success": {
-      "header": "Success",
-      "title": "Your funds are on their way!",
       "description": "Your transaction request has been sent & your funds will arrive in {{duration}}.",
       "descriptionWithin1Hour": "Your transaction request has been sent & your funds will arrive within 1 hour.",
       "descriptionWithinXHours": "Your transaction request has been sent & your funds will arrive within {{upperBound}} hours.",
       "descriptionInXtoYHours": "Your transaction request has been sent & your funds will arrive in {{lowerBound}}-{{upperBound}} hours.",
       "descriptionWithinXDays": "Your transaction request has been sent & your funds will arrive within {{upperBound}} days.",
       "descriptionXtoYDays": "Your transaction request has been sent & your funds will arrive in {{lowerBound}}-{{upperBound}} days.",
-      "baseDescription": "Your transaction request has been sent.",
-      "txDetails": "View on CeloExplorer",
-      "viewOnCeloScan": "View on CeloScan",
-      "continue": "Continue"
-    },
-    "requestNotCompleted": {
-      "title": "Your request could not be completed.",
-      "description": "Your funds were not able to be transferred. Please try again or contact our support team for help."
-    },
-    "txProcessing": {
-      "title": "Your transaction is still processing.",
-      "description": "This might be due to poor internet connection. Check the block explorer for updates."
+      "txDetails": "View on CeloExplorer"
     }
   },
   "fiatExchangeFlow": {
@@ -1704,17 +1558,11 @@
       "fiatExchangeSubtitle": "Fund your {{appName}} account from a bank, card or exchange.",
       "selectCurrencyTitle": "Add Funds",
       "exchangeAmountTitle": "Add {{currency}}",
-      "selectProviderHeader": "Select Payment Method",
-      "selectProviderHeader_UK": "Provider Details",
-      "depositExchangeTitle": "Deposit"
+      "selectProviderHeader_UK": "Provider Details"
     },
     "cashOut": {
-      "fiatExchangeTitle": "Withdraw Funds",
-      "fiatExchangeSubtitle": "Get funds out of {{appName}} and into a bank account, card, digital exchange or to mobile money.",
       "selectCurrencyTitle": "Withdraw Funds",
-      "exchangeAmountTitle": "Withdraw {{currency}}",
-      "selectProviderHeader": "Select Withdraw Method",
-      "withdrawExchangeTitle": "Withdraw"
+      "exchangeAmountTitle": "Withdraw {{currency}}"
     },
     "spend": {
       "fiatExchangeTitle": "Spend Funds",
@@ -1730,16 +1578,9 @@
     }
   },
   "fiatDetailsScreen": {
-    "headerBankAccount": "Enter Bank Information",
-    "headerMobileMoney": "Enter Mobile Details",
-    "headerSubTitle": "Powered by {{provider}}",
     "selectedPaymentOption": "Selected payment option",
-    "addFiatAccountSuccess": "Your account has been connected to {{provider}}.",
     "addFiatAccountResourceExist": "You have already connected this account to {{provider}}.",
-    "addFiatAccountFailed": "Your account was not connected to {{provider}}, please try again or contact support.",
-    "selectItem": "Select an option...",
-    "selectDone": "Done",
-    "submitAndContinue": "Submit & Continue"
+    "addFiatAccountFailed": "Your account was not connected to {{provider}}, please try again or contact support."
   },
   "fiatAccountSchema": {
     "institutionName": {
@@ -2081,8 +1922,7 @@
     "withdraw": "Withdraw"
   },
   "nftGallery": {
-    "title": "Collectibles",
-    "noNfts": "Your NFTs will display here once you have one in your wallet"
+    "title": "Collectibles"
   },
   "nftInfoCarousel": {
     "viewOnCeloExplorer": "View on Celo Explorer",
@@ -2116,7 +1956,6 @@
       "dappPositions": "app Positions"
     },
     "importToken": "Import",
-    "importTokens": "Import Tokens",
     "balanceInLocalAmount": "Balance in local amount",
     "mentoDollar": "Mento Dollar",
     "pesos": "Colombian Pesos",
@@ -2153,23 +1992,6 @@
       "add": "Buy tokens using one of our trusted providers",
       "withdraw": "Transfer tokens to a bank account, mobile money, gift card etc."
     }
-  },
-  "tokenImport": {
-    "title": "Import Token",
-    "notification": "Anyone can create a token, including fake versions of existing tokens. Verify your token address is correct before you import.",
-    "input": {
-      "tokenAddress": "Token Address",
-      "tokenAddressPlaceholder": "0x…",
-      "tokenSymbol": "Token Symbol",
-      "network": "Network"
-    },
-    "error": {
-      "invalidAddress": "Invalid token address. Please review it",
-      "invalidToken": "Invalid token. Try again or contact support",
-      "tokenAlreadySupported": "This token is already supported"
-    },
-    "importSuccess": "Successfully imported {{tokenSymbol}} token",
-    "importButton": "Import"
   },
   "sendSelectRecipient": {
     "searchText": "Search by wallet address",
@@ -2370,12 +2192,7 @@
     "fees": "Fees"
   },
   "multichainBeta": {
-    "beta": "BETA",
-    "title": "New! Ethereum is on {{appName}}",
-    "description1": "We're opening up this feature to a select group of people first. You're one of the lucky ones!",
-    "description2": "This is still new, and our team is still working hard to make things perfect. We'd love to hear your feedback.",
-    "primaryCta": "Try it now",
-    "secondaryCta": "No thanks"
+    "beta": "BETA"
   },
   "getStartedHome": {
     "title": "Buy digital or transfer tokens",
@@ -2429,8 +2246,7 @@
       "title": "Welcome"
     },
     "discover": {
-      "tabName": "Discover",
-      "title": "Discover"
+      "tabName": "Discover"
     },
     "activity": {
       "tabName": "Activity",
@@ -2467,8 +2283,6 @@
     "allNetworks": "All Networks"
   },
   "points": {
-    "title": "{{appName}} Points",
-    "activity": "Activity",
     "history": {
       "cards": {
         "createWallet": {
@@ -2508,31 +2322,9 @@
         "refresh": "Refresh"
       }
     },
-    "fetchBalanceError": {
-      "title": "Unable to load your points",
-      "description": "Oops, something went wrong when trying to load your points. The information on this page may be out of date. Please refresh.",
-      "retryCta": "Refresh"
-    },
-    "loading": {
-      "title": "Gathering your points",
-      "description": "We're in the process of tallying up your points, hang tight"
-    },
-    "error": {
-      "title": "Unable to load points",
-      "description": "Oops, something went wrong when trying to load your points. Please try again.",
-      "retryCta": "Try again"
-    },
-    "infoCard": {
-      "title": "More ways to earn points coming soon",
-      "body": "We are working on adding more ways to earn points through using the app. Keep checking in for updates."
-    },
     "activitySection": {
       "title": "How do I earn points?",
       "body": "It's easy! Earn points by simply using the app."
-    },
-    "noActivities": {
-      "title": "Update to Unlock More Points 🔓",
-      "body": "Oops! It seems you're using an older version of {{appName}}. Update now to discover all the exciting new ways you can earn points."
     },
     "activityCards": {
       "createWallet": {
@@ -2565,22 +2357,6 @@
           "cta": "Go to earn pools"
         }
       }
-    },
-    "discoverCard": {
-      "title": "{{appName}} Points",
-      "description": "Earn points easily with {{appName}}. Using the app, including swapping, leads to points!",
-      "balance": "{{pointsBalance}} points"
-    },
-    "intro": {
-      "title": "Earn points effortlessly",
-      "description": "Jump into a new way to earn! Your {{appName}} actions now earn points. Start earning today and unlock awesome benefits.",
-      "cta": "Start your points journey"
-    },
-    "disclaimer": {
-      "learnMoreCta": "<0>Learn more</0> about {{appName}} Points",
-      "title": "More About {{appName}} Points",
-      "body": "Points are {{appName}}'s loyalty program. They're awarded for using the app. Points can't be spent, traded, or transferred.",
-      "dismiss": "Got it"
     }
   },
   "feeAdapterBootstrap": {
@@ -2612,7 +2388,6 @@
       "description": "See how much you can earn when supplying a lending pool"
     },
     "earnInfo": {
-      "title": "Earn on your\ndigital",
       "details": {
         "earn": {
           "titleGasSubsidy": "Maximize Earnings without Gas Fees*",
@@ -2620,26 +2395,12 @@
           "subtitle": "Compare earning potential and risks. Swap, buy, or transfer tokens to join the best pool for you.",
           "footnoteSubsidy": "*Gas fees are temporarily covered by {{appName}}"
         },
-        "work": {
-          "title": "Put Your Assets To Work",
-          "subtitle": "Start earning on your digital assets by depositing into a liquidity pool. "
-        },
         "manage": {
           "title": "Manage Directly from {{appName}}",
           "titleV1_92": "Manage Directly from {{appName}}",
-          "titleV1_94": "Manage Your Positions",
           "subtitle": "We'll auto-connect your wallet so you can manage pools without leaving {{appName}}.",
-          "subtitleV1_92": "We'll auto-connect your wallet so you can manage pools without leaving {{appName}}.",
-          "subtitleV1_94": "Choose a pool you like, add your tokens and monitor your gains."
-        },
-        "access": {
-          "title": "Easily Access your Funds",
-          "subtitle": "Collect funds with a tap when you're ready."
+          "subtitleV1_92": "We'll auto-connect your wallet so you can manage pools without leaving {{appName}}."
         }
-      },
-      "action": {
-        "learn": "Learn More",
-        "earn": "Start Earning"
       }
     },
     "ctaV1_86": {
@@ -2648,10 +2409,7 @@
       "description": "Earn approximately {{apy}}% per year when you add {{symbol}} to a pool"
     },
     "entrypoint": {
-      "title": "Earn on your digital",
-      "subtitle": "Deposit and earn",
-      "description": "Earn by lending your digital assets assets in liquidity pools.",
-      "totalDepositAndEarnings": "Total Deposit & Earnings"
+      "subtitle": "Deposit and earn"
     },
     "enterAmount": {
       "title": "How much would you like to deposit?",
@@ -3377,8 +3135,6 @@
     "providerName": "TuCOP Ramp P2P",
     "offrampTitle": "Withdraw to your bank",
     "onrampTitle": "Get digital pesos",
-    "onrampEntryTitle": "Get digital pesos",
-    "onrampEntrySubtitle": "Convert pesos in your bank account to digital pesos with TuCOP Ramp P2P",
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
     "amountRange": "Amount between {{min}} and {{max}} pesos.",

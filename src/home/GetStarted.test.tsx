@@ -70,10 +70,6 @@ describe('GetStarted', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(
       FiatExchangeEvents.cico_add_get_started_selected
     )
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeAmount, {
-      flow: 'CashIn',
-      tokenId: copmTokenId,
-      tokenSymbol: 'COPm',
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
   })
 })

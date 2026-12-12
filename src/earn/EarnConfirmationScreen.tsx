@@ -17,8 +17,7 @@ import { withdrawStatusSelector } from 'src/earn/selectors'
 import { withdrawStart } from 'src/earn/slice'
 import { EarnActiveMode } from 'src/earn/types'
 import { getEarnPositionBalanceValues, isGasSubsidizedForNetwork } from 'src/earn/utils'
-import { CICOFlow } from 'src/fiatExchanges/utils'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { hooksApiUrlSelector, positionsWithBalanceSelector } from 'src/positions/selectors'
@@ -221,11 +220,7 @@ export default function EarnConfirmationScreen({ route }: Props) {
                 providerId: pool.appId,
                 poolId: pool.positionId,
               })
-              navigate(Screens.FiatExchangeAmount, {
-                tokenId: feeCurrencies[0].tokenId,
-                flow: CICOFlow.CashIn,
-                tokenSymbol: feeCurrencies[0].symbol,
-              })
+              navigateToDeposit()
             }}
             style={styles.error}
           />

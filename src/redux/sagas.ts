@@ -20,7 +20,6 @@ import { neeruSaga } from 'src/earn/neeru/saga'
 import { goldSaga } from 'src/gold/saga'
 import { rampAnalyticsSaga } from 'src/fiatExchanges/rampAnalyticsSaga'
 import { fiatExchangesSaga } from 'src/fiatExchanges/saga'
-import { fiatConnectSaga } from 'src/fiatconnect/saga'
 import { homeSaga } from 'src/home/saga'
 import { i18nSaga } from 'src/i18n/saga'
 import { identitySaga } from 'src/identity/saga'
@@ -145,7 +144,6 @@ export function* rootSaga() {
     yield* spawn(walletConnectSaga)
     yield* spawn(checkAndroidMobileServicesSaga)
     yield* spawn(dappsSaga)
-    yield* spawn(fiatConnectSaga)
     yield* spawn(swapSaga)
     yield* spawn(uniswapV4SwapSaga)
     yield* spawn(donationSaga)

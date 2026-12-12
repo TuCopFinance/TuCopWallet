@@ -20,7 +20,7 @@ const TestScreen = ({ route }: NativeStackScreenProps<ParamListBase>) => (
   <View>
     <Text>Screen {route.name}</Text>
     <Button onPress={() => navigateBack()} text="Back" />
-    <Button onPress={() => navigate(Screens.WithdrawSpend)} text="Go to Withdraw Spend" />
+    <Button onPress={() => navigate(Screens.SelectRampProvider, { direction: 'onramp' })} text="Go to Ramp Chooser" />
     <Button onPress={() => navigateHomeAndThenToScreen(Screens.Profile)} text="Go to Profile" />
     <Button onPress={() => navigateHome()} text="Go To Home" />
   </View>
@@ -37,7 +37,7 @@ const MockedNavigator = () => {
       <Stack.Navigator initialRouteName={Screens.TabNavigator}>
         <Stack.Screen name={Screens.TabNavigator} component={TestScreen} />
         <Stack.Screen name={Screens.Profile} component={TestScreen} />
-        <Stack.Screen name={Screens.WithdrawSpend} component={TestScreen} />
+        <Stack.Screen name={Screens.SelectRampProvider} component={TestScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   )
@@ -50,8 +50,8 @@ jest.mock('src/statsig')
 describe('NavigationService', () => {
   it('navigate and navigateHome works correctly', async () => {
     const { getByText } = render(<MockedNavigator />)
-    fireEvent.press(getByText('Go to Withdraw Spend'))
-    await waitFor(() => expect(getByText('Screen WithdrawSpend')).toBeTruthy())
+    fireEvent.press(getByText('Go to Ramp Chooser'))
+    await waitFor(() => expect(getByText('Screen SelectRampProvider')).toBeTruthy())
     fireEvent.press(getByText('Go To Home'))
     await waitFor(() => expect(getByText('Screen TabNavigator')).toBeTruthy())
   })
@@ -59,16 +59,16 @@ describe('NavigationService', () => {
   it('navigateBack works correctly', async () => {
     const { getByText } = render(<MockedNavigator />)
     // 2 screens on stack
-    fireEvent.press(getByText('Go to Withdraw Spend'))
-    await waitFor(() => expect(getByText('Screen WithdrawSpend')).toBeTruthy())
+    fireEvent.press(getByText('Go to Ramp Chooser'))
+    await waitFor(() => expect(getByText('Screen SelectRampProvider')).toBeTruthy())
     fireEvent.press(getByText('Back'))
     await waitFor(() => expect(getByText('Screen TabNavigator')).toBeTruthy())
 
     // 3 screens on stack
     fireEvent.press(getByText('Go to Profile'))
     await waitFor(() => expect(getByText('Screen Profile')).toBeTruthy())
-    fireEvent.press(getByText('Go to Withdraw Spend'))
-    await waitFor(() => expect(getByText('Screen WithdrawSpend')).toBeTruthy())
+    fireEvent.press(getByText('Go to Ramp Chooser'))
+    await waitFor(() => expect(getByText('Screen SelectRampProvider')).toBeTruthy())
     fireEvent.press(getByText('Back'))
     await waitFor(() => expect(getByText('Screen Profile')).toBeTruthy())
   })
@@ -76,8 +76,8 @@ describe('NavigationService', () => {
   it('navigateHomeAndThenToScreen works correctly', async () => {
     const { getByText } = render(<MockedNavigator />)
 
-    fireEvent.press(getByText('Go to Withdraw Spend'))
-    await waitFor(() => expect(getByText('Screen WithdrawSpend')).toBeTruthy())
+    fireEvent.press(getByText('Go to Ramp Chooser'))
+    await waitFor(() => expect(getByText('Screen SelectRampProvider')).toBeTruthy())
     fireEvent.press(getByText('Go to Profile'))
     await waitFor(() => expect(getByText('Screen Profile')).toBeTruthy())
     fireEvent.press(getByText('Back'))

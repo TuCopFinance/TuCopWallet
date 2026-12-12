@@ -1,10 +1,8 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
-import 'react-native'
 import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { OnboardingEvents } from 'src/analytics/Events'
-import { FiatExchangeFlow } from 'src/fiatExchanges/utils'
 import {
   navigate,
   navigateHome,
@@ -80,9 +78,7 @@ describe('ChooseYourAdventure', () => {
     )
     fireEvent.press(getByTestId('AdventureCard/0/chooseYourAdventure.options.add'))
     expect(navigateHome).toHaveBeenLastCalledWith()
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeCurrencyBottomSheet, {
-      flow: FiatExchangeFlow.CashIn,
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
     expect(AppAnalytics.track).toHaveBeenLastCalledWith(OnboardingEvents.cya_button_press, {
       position: 1,
       cardName: AdventureCardName.Add,
@@ -113,7 +109,7 @@ describe('ChooseYourAdventure', () => {
     )
 
     fireEvent.press(getByTestId('AdventureCard/2/chooseYourAdventure.options.earn'))
-    expect(navigateHomeAndThenToScreen).toHaveBeenLastCalledWith(Screens.EarnInfoScreen)
+    expect(navigateHomeAndThenToScreen).toHaveBeenLastCalledWith(Screens.EarnHome)
     expect(AppAnalytics.track).toHaveBeenLastCalledWith(OnboardingEvents.cya_button_press, {
       position: 3,
       cardName: AdventureCardName.Earn,

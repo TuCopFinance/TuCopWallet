@@ -8,7 +8,6 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import EarnEnterAmount from 'src/earn/EarnEnterAmount'
 import { usePrepareEnterAmountTransactionsCallback } from 'src/earn/hooks'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
@@ -741,11 +740,7 @@ describe('EarnEnterAmount', () => {
       providerId: mockEarnPositions[0].appId,
       depositTokenId: mockArbUsdcTokenId,
     })
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeAmount, {
-      tokenId: mockArbEthTokenId,
-      flow: CICOFlow.CashIn,
-      tokenSymbol: 'ETH',
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
   })
 
   it('should show the FeeDetailsBottomSheet when the user taps the fee details icon', async () => {

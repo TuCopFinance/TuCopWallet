@@ -15,8 +15,6 @@ import {
   SimplexQuote,
 } from 'src/fiatExchanges/utils'
 import i18n from 'src/i18n'
-import { navigate } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
 import { TokenBalance } from 'src/tokens/slice'
 import { convertLocalToTokenAmount } from 'src/tokens/utils'
 import { navigateToURI } from 'src/utils/linking'
@@ -121,15 +119,8 @@ export default class ExternalQuote extends NormalizedQuote {
   }
 
   navigate(): void {
-    if (isSimplexQuote(this.quote)) {
-      navigate(Screens.Simplex, {
-        simplexQuote: this.quote,
-        tokenId: this.tokenId,
-      })
-    } else {
-      const url = this.quote.url ?? this.provider.url
-      navigateToURI(url!)
-    }
+    const url = (isSimplexQuote(this.quote) ? undefined : this.quote.url) ?? this.provider.url
+    navigateToURI(url!)
   }
 
   getProviderName(): string {

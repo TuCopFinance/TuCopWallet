@@ -8,8 +8,6 @@ import { HooksEnablePreviewOrigin } from 'src/analytics/types'
 import { ErrorMessages } from 'src/app/ErrorMessages'
 import i18n from 'src/i18n'
 import { currentLanguageSelector } from 'src/i18n/selectors'
-import { isBottomSheetVisible, navigateBack } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
 import { Actions } from 'src/positions/actions'
 import {
   hooksApiUrlSelector,
@@ -452,10 +450,6 @@ export function* executeShortcutSaga({
       DappShortcutsEvents.dapp_shortcuts_reward_claim_error,
       trackedShortcutProperties
     )
-  }
-
-  if (yield* call(isBottomSheetVisible, Screens.DappShortcutTransactionRequest)) {
-    navigateBack()
   }
 }
 

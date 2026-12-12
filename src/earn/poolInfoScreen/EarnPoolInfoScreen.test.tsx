@@ -4,7 +4,6 @@ import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import EarnPoolInfoScreen from 'src/earn/poolInfoScreen/EarnPoolInfoScreen'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { EarnPosition } from 'src/positions/types'
@@ -518,11 +517,7 @@ describe('EarnPoolInfoScreen', () => {
     fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
     expect(getByTestId('Earn/ActionCard/Add')).toBeTruthy()
     fireEvent.press(getByTestId('Earn/ActionCard/Add'))
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeAmount, {
-      tokenId: mockEarnPositions[0].dataProps.depositTokenId,
-      flow: CICOFlow.CashIn,
-      tokenSymbol: 'USDC',
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
     expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
   })
 
@@ -605,10 +600,7 @@ describe('EarnPoolInfoScreen', () => {
     fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
     expect(getByTestId('Earn/ActionCard/Transfer')).toBeTruthy()
     fireEvent.press(getByTestId('Earn/ActionCard/Transfer'))
-    expect(navigate).toHaveBeenCalledWith(Screens.ExchangeQR, {
-      flow: CICOFlow.CashIn,
-      exchanges: [],
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
     expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
   })
 
@@ -646,11 +638,7 @@ describe('EarnPoolInfoScreen', () => {
   it('open WithdrawBottomSheet when Withdraw button pressed, check that expected options exist', () => {
     jest
       .mocked(getFeatureGate)
-      .mockImplementation(
-        (gate) =>
-          gate === StatsigFeatureGates.ALLOW_EARN_PARTIAL_WITHDRAWAL ||
-          gate === StatsigFeatureGates.SHOW_POSITIONS
-      )
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_POSITIONS)
     const { getByTestId } = render(
       <Provider store={getStore()}>
         <MockedNavigator

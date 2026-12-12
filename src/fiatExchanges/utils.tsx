@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { default as DeviceInfo } from 'react-native-device-info'
-import { ExternalExchangeProvider } from 'src/fiatExchanges/ExternalExchanges'
+import { ExternalExchangeProvider } from 'src/fiatExchanges/types'
 import NormalizedQuote from 'src/fiatExchanges/quotes/NormalizedQuote'
 import { ProviderSelectionAnalyticsData } from 'src/fiatExchanges/types'
 import { LocalCurrencyCode } from 'src/localCurrency/consts'

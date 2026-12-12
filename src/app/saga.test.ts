@@ -111,9 +111,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeCurrencyBottomSheet, {
-      flow: FiatExchangeFlow.CashIn,
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cashIn',
       fullPath: '/cashIn',
@@ -126,7 +124,8 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.BidaliScreen, { currency: undefined })
+    expect(navigate).not.toHaveBeenCalled()
+    expect(navigateHome).toHaveBeenCalled()
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'bidali',
       fullPath: '/bidali',
@@ -139,7 +138,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.CashInSuccess, { provider: 'simplex' })
+    expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cash-in-success',
       fullPath: '/cash-in-success/simplex',
@@ -152,7 +151,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.CashInSuccess, { provider: 'simplex' })
+    expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cash-in-success',
       fullPath: '/cash-in-success/simplex',
@@ -161,19 +160,28 @@ describe('handleDeepLink', () => {
   })
 
   it('Handles openScreen deep link with safe origin', async () => {
-    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.FiatExchangeCurrency}&flow=CashIn`
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.Profile}&flow=CashIn`
     await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
     expect(navigate).toHaveBeenCalledWith(
-      Screens.FiatExchangeCurrency,
+      Screens.Profile,
       expect.objectContaining({ flow: FiatExchangeFlow.CashIn })
     )
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'openScreen',
       fullPath: '/openScreen',
-      query: 'screen=FiatExchangeCurrency&flow=CashIn',
+      query: 'screen=Profile&flow=CashIn',
     })
+  })
+
+  it('Sends openScreen deep links to a removed screen home', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=FiatExchangeCurrency&flow=CashIn`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(navigateHome).toHaveBeenCalled()
   })
 
   describe('openScreen deep links to ramp screens', () => {
@@ -217,7 +225,7 @@ describe('handleDeepLink', () => {
   })
 
   it('Handles openScreen deep link without safe origin', async () => {
-    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.FiatExchangeCurrency}&flow=CashIn`
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.Profile}&flow=CashIn`
     await expectSaga(handleDeepLink, openDeepLink(deepLink, false))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
@@ -225,7 +233,7 @@ describe('handleDeepLink', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'openScreen',
       fullPath: '/openScreen',
-      query: 'screen=FiatExchangeCurrency&flow=CashIn',
+      query: 'screen=Profile&flow=CashIn',
     })
   })
 

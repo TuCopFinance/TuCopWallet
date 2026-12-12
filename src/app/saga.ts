@@ -33,8 +33,7 @@ import {
 } from 'src/app/selectors'
 import { CeloNewsConfig } from 'src/celoNews/types'
 import { DEFAULT_APP_LANGUAGE, isE2EEnv } from 'src/config'
-import { redirectGatedRampDeepLink } from 'src/fiatExchanges/rampEntry'
-import { FiatExchangeFlow } from 'src/fiatExchanges/utils'
+import { navigateToDeposit, redirectGatedRampDeepLink } from 'src/fiatExchanges/rampEntry'
 import { FiatAccountSchemaCountryOverrides } from 'src/fiatconnect/types'
 import { initI18n } from 'src/i18n'
 import {
@@ -277,14 +276,12 @@ export function* handleDeepLink(action: OpenDeepLink) {
       if (rawParams.path.startsWith('/pay')) {
         yield* call(handlePaymentDeeplink, deepLink)
       } else if (rawParams.path === '/cashIn') {
-        navigate(Screens.FiatExchangeCurrencyBottomSheet, { flow: FiatExchangeFlow.CashIn })
+        navigateToDeposit()
       } else if (rawParams.pathname === '/bidali') {
-        navigate(Screens.BidaliScreen, { currency: undefined })
+        navigateHome()
       } else if (rawParams.path.startsWith('/cash-in-success')) {
         // Some providers append transaction information to the redirect links so can't check for strict equality
-        const cicoSuccessParam = (rawParams.pathname?.match(/cash-in-success\/(.+)/) || [])[1]
-        navigate(Screens.CashInSuccess, { provider: cicoSuccessParam.split('/')[0] })
-        // Some providers append transaction information to the redirect links so can't check for strict equality
+        navigate(Screens.TabActivity)
       } else if (rawParams.path.startsWith('/cash-in-failure')) {
         navigateHome()
       } else if (isSecureOrigin && rawParams.pathname === '/openScreen' && rawParams.query) {
@@ -293,7 +290,10 @@ export function* handleDeepLink(action: OpenDeepLink) {
         const params = convertQueryToScreenParams(rawParams.query)
         // Ramp screens honour their Statsig gates: a notification for a ramp
         // that is now off lands on the chooser (or home) instead.
-        if (!redirectGatedRampDeepLink(params.screen, params)) {
+        if (!Object.values(Screens).includes(params.screen as Screens)) {
+          // A route that no longer exists (e.g. an old notification)
+          navigateHome()
+        } else if (!redirectGatedRampDeepLink(params.screen, params)) {
           navigate(params.screen as keyof StackParamList, params)
         }
       } else if (

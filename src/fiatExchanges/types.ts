@@ -1,3 +1,4 @@
+import { Currency } from 'src/utils/currencies'
 import { PaymentMethod } from 'src/fiatExchanges/utils'
 
 export enum SelectProviderExchangesText {
@@ -22,4 +23,11 @@ export interface ProviderSelectionAnalyticsData {
   lowestFeeProvider: string | undefined
   lowestFeePaymentMethod: PaymentMethod | undefined
   networkId: string | undefined
+}
+
+export interface ExternalExchangeProvider {
+  name: string
+  link: string
+  currencies: Currency[]
+  supportedRegions?: string[]
 }
