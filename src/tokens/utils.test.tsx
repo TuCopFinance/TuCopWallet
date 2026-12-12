@@ -9,6 +9,7 @@ import {
   isHistoricalPriceUpdated,
   isLocalCurrencyStable,
   sortFirstStableThenCeloThenOthersByUsdBalance,
+  getFeeCurrenciesDisplayNames,
 } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
 import { Currency } from 'src/utils/currencies'
@@ -330,5 +331,17 @@ describe(isLocalCurrencyStable, () => {
   it('returns false for undefined / null', () => {
     expect(isLocalCurrencyStable(undefined)).toBe(false)
     expect(isLocalCurrencyStable(null)).toBe(false)
+  })
+})
+
+describe('getFeeCurrenciesDisplayNames', () => {
+  it('shows display names instead of tickers, without repeats', () => {
+    expect(getFeeCurrenciesDisplayNames(['CELO', 'USDm', 'USDC', 'COPm', 'XAUt0'])).toBe(
+      'CELO, Dólares, Pesos, Oro'
+    )
+  })
+
+  it('returns an empty string for no fee currencies', () => {
+    expect(getFeeCurrenciesDisplayNames([])).toBe('')
   })
 })

@@ -309,6 +309,10 @@ export function getTokenDisplayName(symbol: string): string {
   return symbol
 }
 
+export function getFeeCurrenciesDisplayNames(symbols: string[]): string {
+  return [...new Set(symbols.map(getTokenDisplayName))].join(', ')
+}
+
 // Mento local-currency stablecoins pegged 1:1 to a national fiat currency.
 // When a pool's `dataProps.tvl` or `balance * priceUsd` produces a value in
 // one of these tokens' units, that value is ALREADY in the user's local

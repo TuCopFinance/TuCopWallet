@@ -2461,7 +2461,7 @@
         "swapFrom": "Cambiar de",
         "swapTo": "Cambiar a",
         "whySwap": "¿Por qué estoy intercambiando?",
-        "swapDescription": "Para depositar fondos en el pool, tu token se está cambiando por un token del pool."
+        "swapDescription": "Para poner a rendir tus fondos, cambiamos tu moneda por la que usa la pool."
       },
       "withdrawingAndClaimingCard": {
         "title": "Retirar y reclamar",
@@ -2587,7 +2587,7 @@
       "depositAndEarnings": "Depósitos y ganancias",
       "lockPeriod": "Período de bloqueo",
       "days": "{{days}} días",
-      "stake": "Staking",
+      "stake": "Ahorro",
       "connectWallet": "Conectar billetera"
     },
     "poolFilters": {
@@ -2651,7 +2651,7 @@
       "youNeedTitle": "Necesitas {{tokenSymbol}} en {{tokenNetwork}} para depositar",
       "crossChainAlternativeDescription": "Si no quieres usar tus tokens en {{tokenNetwork}}, elige una opción a continuación. Tendrás que volver para completar tu depósito en el pool más tarde.",
       "beforeYouCanDepositTitle": "Antes de que puedas depositar...",
-      "beforeYouCanDepositDescription": "Tendrás que agregar uno de los tokens del pool. Una vez agregado, tendrás que volver para completar el depósito en el pool.",
+      "beforeYouCanDepositDescription": "Primero agrega una de las monedas que acepta la pool. Luego vuelve aquí para completar el depósito.",
       "action": {
         "swapAndDeposit": "Intercambiar y depositar",
         "swapAndDepositDescription": "Elige cualquier token en {{tokenNetwork}}. Lo cambiaremos y lo depositaremos simultáneamente por ti.",
@@ -2668,24 +2668,24 @@
     "staking": {
       "title": "Ahorra Pesos",
       "subtitle": "Gana recompensas ahorrando tus Pesos",
-      "poolTitle": "Pools de Staking",
-      "myStakes": "Mis Stakes",
+      "poolTitle": "Opciones de ahorro",
+      "myStakes": "Mis ahorros",
       "enterAmount": "Ingresa Cantidad",
       "balance": "Saldo invertido",
       "network": "Red",
       "enterAmountWithdraw": "Ingresa Cantidad a Retirar",
-      "connectToViewStakes": "Necesitas conectar tu billetera para ver tus stakes",
+      "connectToViewStakes": "Necesitas conectar tu billetera para ver tus ahorros",
       "amount": "Cantidad",
       "duration": "Duración",
       "days": "{{days}} días",
       "apy": "Tasa de interés m.v.",
       "password": "Contraseña",
       "stakeButton": "Invertir ahora",
-      "stakeSuccess": "Tokens stakeados exitosamente",
-      "stakeFailed": "Error al hacer stake de tokens",
+      "stakeSuccess": "Tu ahorro quedó activo",
+      "stakeFailed": "No pudimos activar tu ahorro",
       "enterPassword": "Por favor ingresa tu contraseña",
       "error": "Error",
-      "stakeDetails": "Detalles del Stake",
+      "stakeDetails": "Detalles del ahorro",
       "startDate": "Fecha de Inicio",
       "endDate": "Fecha de Finalización",
       "remainingDays": "Días Restantes",
@@ -2699,29 +2699,29 @@
       "finalAmount": "Cantidad Final",
       "confirmWithdraw": "Confirmar Retiro",
       "confirmEarlyWithdraw": "Confirmar Retiro Anticipado",
-      "withdrawConfirmation": "¿Estás seguro que deseas retirar este stake?",
+      "withdrawConfirmation": "¿Estás seguro que deseas retirar este ahorro?",
       "success": "Éxito",
-      "successMessage": "Tu stake ha sido retirado exitosamente",
+      "successMessage": "Tu ahorro fue retirado",
       "earlyWithdrawTitle": "Confirmación de Retiro Anticipado",
       "earlyWithdrawConfirmation": "Estás retirando {{amount}} Pesos antes del final del período de ahorro ({{days}} días restantes). Se aplicará una penalización del 20% de {{penalty}} Pesos. Recibirás {{finalAmount}} Pesos. ¿Deseas continuar?",
       "connectRequired": "Se Requiere Conexión de Billetera",
-      "connectToStake": "Necesitas conectar una billetera para hacer stake de tokens.",
+      "connectToStake": "Necesitas conectar una billetera para ahorrar.",
       "withdrawSuccess": "Retiro Exitoso",
       "withdrawFailed": "Error en el Retiro",
       "invalidAmount": "Por favor ingresa una cantidad válida",
       "insufficientBalance": "Saldo insuficiente",
-      "invalidDuration": "Duración de staking inválida",
-      "invalidStakeIndex": "Índice de stake inválido",
-      "stakeNotFound": "Stake no encontrado",
-      "alreadyClaimed": "Este stake ya ha sido reclamado",
+      "invalidDuration": "Duración de ahorro inválida",
+      "invalidStakeIndex": "Ahorro inválido",
+      "stakeNotFound": "Ahorro no encontrado",
+      "alreadyClaimed": "Este ahorro ya fue retirado",
       "withdrawSuccessMessage": "Tu retiro se completó.",
-      "errorLoadingStakes": "No pudimos cargar tus stakes. Intenta de nuevo."
+      "errorLoadingStakes": "No pudimos cargar tus ahorros. Intenta de nuevo."
     },
     "wallet": {
       "balance": "Saldo"
     },
     "myStakes": {
-      "stakeTitle": "Stake #{{index}}",
+      "stakeTitle": "Ahorro #{{index}}",
       "amount": "Cantidad",
       "startDate": "Fecha de Inicio",
       "endDate": "Fecha de Finalización",
@@ -2730,8 +2730,8 @@
       "claimed": "Reclamado",
       "earlyWithdraw": "Retiro Anticipado",
       "withdraw": "Retirar",
-      "loading": "Cargando tus stakes...",
-      "noStakes": "No tienes ningún stake activo"
+      "loading": "Cargando tus ahorros...",
+      "noStakes": "No tienes ningún ahorro activo"
     }
   },
   "neeruVaults": {
@@ -3030,7 +3030,7 @@
       "bodyRateLimited": "El servicio está saturado en este momento. Intenta de nuevo en unos segundos.",
       "bodyRateLimitedWithCountdown": "El servicio está saturado. Intenta de nuevo en {{seconds}} segundos.",
       "bodyFallbackUsdt": "Esta ruta no está disponible en este momento. Vuelve a intentarlo usando USDT.",
-      "bodyPriceMoved": "Los precios cambiaron mientras preparábamos el intercambio. Intenta de nuevo, o usa un monto menor.",
+      "bodyPriceMoved": "Los precios cambiaron mientras preparábamos el cambio. Intenta de nuevo, o usa un monto menor.",
       "retry": "Reintentar",
       "cancel": "Cancelar"
     },
