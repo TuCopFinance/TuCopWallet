@@ -21,6 +21,7 @@ import Colors from 'src/styles/colors'
 import Logger from 'src/utils/Logger'
 import { CONTACTS_PERMISSION } from 'src/utils/contacts'
 import { navigateToPhoneSettings } from 'src/utils/linking'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 type Props = {
   onContactsPermissionGranted: () => void
@@ -64,7 +65,9 @@ export default function SelectRecipientButtons({
     })
 
     if (!phoneNumberVerified) {
-      setShowConnectPhoneNumberModal(true)
+      if (isPhoneVerificationEnabled()) {
+        setShowConnectPhoneNumberModal(true)
+      }
       return
     }
 

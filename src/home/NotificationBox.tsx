@@ -28,6 +28,7 @@ import Logger from 'src/utils/Logger'
 import { getContentForCurrentLang } from 'src/utils/contentTranslations'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
 import { ToggleableOnboardingFeatures } from 'src/onboarding/types'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 const TAG = 'NotificationBox'
 // Priority of static notifications
@@ -129,7 +130,7 @@ export function useSimpleActions() {
     }
   }
 
-  if (!dismissedGetVerified && !phoneNumberVerified) {
+  if (isPhoneVerificationEnabled() && !dismissedGetVerified && !phoneNumberVerified) {
     actions.push({
       id: NotificationType.verification_prompt,
       type: NotificationType.verification_prompt,

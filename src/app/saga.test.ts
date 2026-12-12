@@ -38,6 +38,7 @@ import {
   otaTranslationsAppVersionSelector,
 } from 'src/i18n/selectors'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 import { Screens } from 'src/navigator/Screens'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
 import { allowHooksPreviewSelector } from 'src/positions/selectors'
@@ -74,6 +75,10 @@ jest.mock('src/i18n', () => ({
 }))
 
 jest.mock('src/utils/Logger')
+jest.mock('src/verify/phoneVerificationEnabled', () => ({
+  ...jest.requireActual('src/verify/phoneVerificationEnabled'),
+  isPhoneVerificationEnabled: jest.fn(() => true),
+}))
 
 describe('handleDeepLink', () => {
   beforeEach(() => {
@@ -182,6 +187,22 @@ describe('handleDeepLink', () => {
       .run()
     expect(navigate).not.toHaveBeenCalled()
     expect(navigateHome).toHaveBeenCalled()
+  })
+
+  it('sends openScreen deep links to phone verification home when verification is off', async () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    await expectSaga(
+      handleDeepLink,
+      openDeepLink(
+        `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.VerificationStartScreen}&hasOnboarded=true`,
+        true
+      )
+    )
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigateHome).toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalledWith(Screens.VerificationStartScreen, expect.anything())
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(true)
   })
 
   describe('openScreen deep links to ramp screens', () => {

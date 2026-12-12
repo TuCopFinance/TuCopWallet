@@ -9,6 +9,7 @@ import { createMockStore } from 'test/utils'
 import { mockE164Number, mockTokenBalances } from 'test/values'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
 import { ToggleableOnboardingFeatures } from 'src/onboarding/types'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 1000
 const BACKUP_TIME = new Date().getTime() - TWO_DAYS_MS
@@ -16,6 +17,10 @@ const BACKUP_TIME = new Date().getTime() - TWO_DAYS_MS
 jest.mock('src/config', () => ({
   ...jest.requireActual('src/config'),
   ONBOARDING_FEATURES_ENABLED: { CloudBackup: false },
+}))
+jest.mock('src/verify/phoneVerificationEnabled', () => ({
+  ...jest.requireActual('src/verify/phoneVerificationEnabled'),
+  isPhoneVerificationEnabled: jest.fn(() => true),
 }))
 const mockedEnsurePincode = jest.mocked(ensurePincode)
 
@@ -140,6 +145,25 @@ describe('NotificationBox', () => {
       </Provider>
     )
     expect(getByText('notification.body')).toBeTruthy()
+  })
+
+  it('does not render verification reminder when phone verification is off', () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    const store = createMockStore({
+      ...storeDataNotificationsDisabled,
+      account: {
+        ...storeDataNotificationsDisabled.account,
+        dismissedGetVerified: false,
+        e164PhoneNumber: mockE164Number,
+      },
+    })
+    const { queryByText } = render(
+      <Provider store={store}>
+        <NotificationBox showOnlyHomeScreenNotifications={false} />
+      </Provider>
+    )
+    expect(queryByText('notification.body')).toBeNull()
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(true)
   })
 
   it('does not render verification reminder when insufficient balance', () => {
