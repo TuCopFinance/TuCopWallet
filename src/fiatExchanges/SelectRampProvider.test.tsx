@@ -11,10 +11,12 @@ import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { checkActiveOfframpOrder } from 'src/tucopramp/saga'
+import { unlockWallet } from 'src/tucopramp/unlock'
 import { RecursivePartial, createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/statsig')
 jest.mock('src/bridgeramp/mentoOracle')
+jest.mock('src/tucopramp/unlock')
 
 const mockOracle = jest.mocked(getCopmOracleStatus)
 
@@ -56,6 +58,7 @@ describe('SelectRampProvider', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockOracle.mockResolvedValue(freshOracle)
+    jest.mocked(unlockWallet).mockResolvedValue(true)
   })
 
   it.each(['onramp', 'offramp'] as const)(
@@ -98,9 +101,11 @@ describe('SelectRampProvider', () => {
       expect(offramp.queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull()
     )
     fireEvent.press(offramp.getByTestId('ramp-provider-bridgeramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'offramp' })
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'offramp' })
+    )
     fireEvent.press(offramp.getByTestId('ramp-provider-tucopramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow))
     offramp.unmount()
 
     const onramp = renderScreen('onramp')
@@ -108,9 +113,11 @@ describe('SelectRampProvider', () => {
       expect(onramp.queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull()
     )
     fireEvent.press(onramp.getByTestId('ramp-provider-bridgeramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'onramp' })
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'onramp' })
+    )
     fireEvent.press(onramp.getByTestId('ramp-provider-tucopramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow))
   })
 
   it('opens paying to a key from its row', async () => {
@@ -120,7 +127,28 @@ describe('SelectRampProvider', () => {
 
     await waitFor(() => expect(queryByTestId('ramp-provider-pay-checking')).toBeNull())
     fireEvent.press(getByTestId('ramp-provider-pay'))
-    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampPay)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampPay))
+  })
+
+  it.each([
+    ['ramp-provider-bridgeramp', 'offramp'],
+    ['ramp-provider-tucopramp', 'offramp'],
+    ['ramp-provider-bridgeramp', 'onramp'],
+    ['ramp-provider-tucopramp', 'onramp'],
+    ['ramp-provider-pay', 'offramp'],
+  ] as const)('stays on the chooser when the PIN is cancelled (%s, %s)', async (row, direction) => {
+    enableGates(ALL_GATES)
+    jest.mocked(unlockWallet).mockResolvedValue(false)
+
+    const { getByTestId, queryByTestId } = renderScreen(direction)
+    await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull())
+    fireEvent.press(getByTestId(row))
+
+    await waitFor(() => expect(unlockWallet).toHaveBeenCalled())
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('hides a ramp whose gate is off for this direction, and pay while its gate is off', () => {
@@ -160,7 +188,7 @@ describe('SelectRampProvider', () => {
     expect(navigate).not.toHaveBeenCalled()
 
     fireEvent.press(getByTestId('ramp-provider-tucopramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow))
   })
 
   it('retries the availability check right away after an error', async () => {
@@ -184,7 +212,9 @@ describe('SelectRampProvider', () => {
     expect(mockOracle).toHaveBeenCalledTimes(2)
     await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-checking')).toBeNull())
     fireEvent.press(getByTestId('ramp-provider-bridgeramp'))
-    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'onramp' })
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'onramp' })
+    )
   })
 
   it('tracks the chooser opening and the chosen ramp', async () => {
@@ -219,7 +249,7 @@ describe('SelectRampProvider', () => {
     expect(queryByTestId('ramp-resume-offramp')).toBeNull()
   })
 
-  it('offers to resume an active P2P sale even when its gate is off', () => {
+  it('offers to resume an active P2P sale even when its gate is off', async () => {
     enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
 
     const { getByTestId, queryByTestId } = renderScreen('offramp', {
@@ -230,7 +260,7 @@ describe('SelectRampProvider', () => {
     expect(getByTestId('ramp-resume-offramp')).toBeTruthy()
 
     fireEvent.press(getByTestId('ramp-resume-offramp/rampProviders.resumeOfframp.cta'))
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow))
   })
 
   it('shows the resume banner while a local P2P sale is processing', () => {

@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
@@ -22,6 +22,7 @@ import {
 } from 'src/fiatExchanges/rampHistory'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { navigate } from 'src/navigator/NavigationService'
+import { useSelector } from 'src/redux/hooks'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { getFeatureGate } from 'src/statsig'
@@ -31,7 +32,9 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { OrderStatusChip } from 'src/tucopramp/OrderStatusChip'
+import { unlockWallet } from 'src/tucopramp/unlock'
 import { useP2POrderList } from 'src/tucopramp/useP2POrders'
+import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrdersScreen>
 
@@ -56,14 +59,29 @@ function directEnabled() {
 function TuCOPRampOrdersScreen(_props: Props) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<Filter>('all')
-  const p2p = useP2POrderList()
-  const direct = useDirectHistory(directEnabled())
+  const walletAddress = useSelector(walletAddressSelector)
+  // null while the PIN is asked; false when it was cancelled. What needs no
+  // signature (an open session, payments already read) still shows.
+  const [canSign, setCanSign] = useState<boolean | null>(null)
+  const askPin = useCallback(() => {
+    setCanSign(null)
+    void unlockWallet(walletAddress).then(setCanSign)
+  }, [walletAddress])
+  useEffect(askPin, [askPin])
+
+  const p2p = useP2POrderList(canSign)
+  const direct = useDirectHistory(directEnabled(), canSign)
+  const locked = p2p.status === 'locked' || direct.status === 'locked'
 
   const items = mergeHistory(p2p.orders.map(p2pItem), direct.items).filter((item) =>
     matches(filter, item.kind)
   )
   const loading = p2p.status === 'loading' || direct.status === 'loading'
   const refresh = () => {
+    if (canSign === false) {
+      askPin()
+      return
+    }
     p2p.refresh()
     direct.refresh()
   }
@@ -121,6 +139,16 @@ function TuCOPRampOrdersScreen(_props: Props) {
                 )
               })}
             </View>
+            {locked && (
+              <InLineNotification
+                variant={NotificationVariant.Info}
+                description={t('rampOrders.pinRequired.description')}
+                ctaLabel={t('rampOrders.pinRequired.cta')}
+                onPressCta={askPin}
+                style={styles.partialError}
+                testID="ramp-orders-pin-required"
+              />
+            )}
             {(direct.status === 'error' || (p2p.status === 'error' && items.length > 0)) && (
               <InLineNotification
                 variant={NotificationVariant.Warning}
@@ -138,9 +166,11 @@ function TuCOPRampOrdersScreen(_props: Props) {
           </View>
         }
         ListEmptyComponent={
-          <Text style={styles.empty} testID="p2p-orders-empty">
-            {t('rampOrders.empty')}
-          </Text>
+          locked ? null : (
+            <Text style={styles.empty} testID="p2p-orders-empty">
+              {t('rampOrders.empty')}
+            </Text>
+          )
         }
         renderItem={({ item }) => <HistoryRow item={item} />}
         ItemSeparatorComponent={() => <View style={styles.separator} />}

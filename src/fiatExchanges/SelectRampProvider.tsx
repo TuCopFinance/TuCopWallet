@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -27,6 +27,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { checkActiveOfframpOrder } from 'src/tucopramp/saga'
+import { unlockWallet } from 'src/tucopramp/unlock'
+import { walletAddressSelector } from 'src/web3/selectors'
 import {
   offrampActiveCheckStatusSelector,
   offrampActiveOrderIdSelector,
@@ -90,6 +92,8 @@ function SelectRampProvider({ route, navigation }: Props) {
   const direction: RampDirection = route.params?.direction ?? 'offramp'
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const hasActiveP2POfframp = useHasActiveP2POfframp()
+  const walletAddress = useSelector(walletAddressSelector)
+  const unlocking = useRef(false)
 
   const shownProviders = ORDERED_PROVIDERS.filter((provider) =>
     getFeatureGate(provider.gate[direction])
@@ -106,18 +110,34 @@ function SelectRampProvider({ route, navigation }: Props) {
     AppAnalytics.track(FiatExchangeEvents.ramp_chooser_open, { direction })
   }, [direction])
 
+  // Every flow opened from here signs on mount, so the PIN is asked first: a
+  // cancelled PIN keeps the user on this screen with nothing signed.
+  const openAfterPin = (open: () => void) => {
+    if (unlocking.current) return
+    unlocking.current = true
+    unlockWallet(walletAddress)
+      .then((unlocked) => {
+        if (unlocked) open()
+      })
+      .finally(() => {
+        unlocking.current = false
+      })
+  }
+
   const openRamp = (provider: RampProviderDefinition) => {
     AppAnalytics.track(FiatExchangeEvents.ramp_chooser_select, {
       ramp: provider.analyticsId,
       direction,
     })
-    if (provider.id === 'bridgeramp') {
-      navigate(Screens.BridgeRampFlow, { direction })
-    } else if (direction === 'offramp') {
-      navigate(Screens.TuCOPRampOfframpFlow)
-    } else {
-      navigate(Screens.TuCOPRampOnrampFlow)
-    }
+    openAfterPin(() => {
+      if (provider.id === 'bridgeramp') {
+        navigate(Screens.BridgeRampFlow, { direction })
+      } else if (direction === 'offramp') {
+        navigate(Screens.TuCOPRampOfframpFlow)
+      } else {
+        navigate(Screens.TuCOPRampOnrampFlow)
+      }
+    })
   }
 
   return (
@@ -131,7 +151,7 @@ function SelectRampProvider({ route, navigation }: Props) {
             title={t('rampProviders.resumeOfframp.title')}
             description={t('rampProviders.resumeOfframp.description')}
             ctaLabel={t('rampProviders.resumeOfframp.cta')}
-            onPressCta={() => navigate(Screens.TuCOPRampOfframpFlow)}
+            onPressCta={() => openAfterPin(() => navigate(Screens.TuCOPRampOfframpFlow))}
             style={styles.resumeBanner}
             testID="ramp-resume-offramp"
           />
@@ -183,7 +203,7 @@ function SelectRampProvider({ route, navigation }: Props) {
                     note={bridgeNote}
                     checking={checking}
                     disabled={bridgeBlocked}
-                    onPress={() => navigate(Screens.BridgeRampPay)}
+                    onPress={() => openAfterPin(() => navigate(Screens.BridgeRampPay))}
                     footer={bridgeShown ? null : retry}
                   />
                 )}

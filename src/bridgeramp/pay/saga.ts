@@ -48,6 +48,7 @@ import { sendPreparedTransactions } from 'src/viem/saga'
 import { clearFlow, findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { withPin } from 'src/tucopramp/pinSaga'
 import { call, delay, put, select, takeLeading } from 'typed-redux-saga'
 
 const TAG = 'bridgeramp/pay/saga'
@@ -704,10 +705,10 @@ export function* abandonSaga() {
 }
 
 export function* bridgeRampPaySaga() {
-  yield* takeLeading(payRegisterRecipient.type, registerRecipientSaga)
-  yield* takeLeading(payConfirmRecipient.type, confirmRecipientSaga)
-  yield* takeLeading(payRequestQuote.type, requestQuoteSaga)
-  yield* takeLeading(paySend.type, sendSaga)
+  yield* takeLeading(payRegisterRecipient.type, withPin(registerRecipientSaga))
+  yield* takeLeading(payConfirmRecipient.type, withPin(confirmRecipientSaga))
+  yield* takeLeading(payRequestQuote.type, withPin(requestQuoteSaga))
+  yield* takeLeading(paySend.type, withPin(sendSaga))
   yield* takeLeading(payPoll.type, pollPaymentSaga)
   yield* takeLeading(payAbandon.type, abandonSaga)
   yield* takeLeading(payResume.type, resumePaymentSaga)

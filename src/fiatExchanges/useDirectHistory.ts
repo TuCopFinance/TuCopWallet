@@ -17,7 +17,7 @@ import {
   payoutItem,
   pendingPaymentItem,
 } from 'src/fiatExchanges/rampHistory'
-import { getPaymentOnce } from 'src/fiatExchanges/paymentCache'
+import { getCachedPayment, getPaymentOnce } from 'src/fiatExchanges/paymentCache'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -34,7 +34,8 @@ const SESSION_MARGIN_SECONDS = 30
 
 export interface DirectHistoryState {
   items: RampHistoryItem[]
-  status: 'off' | 'loading' | 'loaded' | 'error'
+  // 'locked': there is no session and opening one needs the PIN.
+  status: 'off' | 'loading' | 'loaded' | 'error' | 'locked'
   refresh: () => void
 }
 
@@ -82,7 +83,12 @@ async function paymentRows(
   ]
 }
 
-export function useDirectHistory(enabled: boolean): DirectHistoryState {
+// Opening the party session is signed, so it waits for canSign (null: the
+// PIN is still being asked). A session still open is used without the PIN.
+export function useDirectHistory(
+  enabled: boolean,
+  canSign: boolean | null = true
+): DirectHistoryState {
   const dispatch = useDispatch()
   const session = useSelector(bridgeRampSessionSelector)
   const pendingPayment = useSelector(bridgeRampPendingPaymentSelector)
@@ -105,8 +111,8 @@ export function useDirectHistory(enabled: boolean): DirectHistoryState {
 
   // Opens the party session when there is none; the lists wait for it.
   useEffect(() => {
-    if (enabled && !token) dispatch(fetchBridgeRampParty())
-  }, [enabled, attempt])
+    if (enabled && !token && canSign === true) dispatch(fetchBridgeRampParty())
+  }, [enabled, attempt, canSign])
 
   useEffect(() => {
     if (!enabled || !token) return
@@ -152,17 +158,32 @@ export function useDirectHistory(enabled: boolean): DirectHistoryState {
   let shownStatus: DirectHistoryState['status'] = enabled ? status : 'off'
   if (enabled && !token && party.status === 'error') shownStatus = 'error'
   if (enabled && !token && party.status === 'loaded' && !party.value) shownStatus = 'loaded'
+  if (enabled && !token && canSign !== true) shownStatus = canSign === false ? 'locked' : 'loading'
+
+  // Without a session, the payments already read in this session still show.
+  const cached =
+    enabled && !token
+      ? paymentIds
+          .map(getCachedPayment)
+          .filter((payment): payment is Payment => !!payment)
+          .map((payment) => paymentItem(payment, payment.id === resumableId))
+      : []
 
   // The pending payment shows right away; once its GET is back, that row wins.
   const pending =
     enabled &&
     pendingPayment &&
-    !items.some((item) => item.id === `direct-pay-${pendingPayment.paymentId}`)
+    !items.some((item) => item.id === `direct-pay-${pendingPayment.paymentId}`) &&
+    !cached.some((item) => item.id === `direct-pay-${pendingPayment.paymentId}`)
       ? [pendingPaymentItem(pendingPayment)]
       : []
 
   return {
-    items: mergeHistory(pending, items),
+    items: mergeHistory(
+      pending,
+      items,
+      cached.filter((row) => !items.some((item) => item.id === row.id))
+    ),
     status: shownStatus,
     refresh: () => setAttempt((n) => n + 1),
   }

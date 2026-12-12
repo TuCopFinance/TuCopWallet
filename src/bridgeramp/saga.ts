@@ -100,6 +100,7 @@ import { getKeychainAccounts } from 'src/web3/contracts'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { withPin } from 'src/tucopramp/pinSaga'
 import { call, delay, put, select, takeEvery, takeLatest, takeLeading } from 'typed-redux-saga'
 
 const TAG = 'bridgeramp/saga'
@@ -1137,19 +1138,19 @@ export function* depositWorkerSaga(action: { type: string }) {
 }
 
 export function* bridgeRampSaga() {
-  yield* takeLeading(startBridgeRampDeposit.type, startDepositSaga)
+  yield* takeLeading(startBridgeRampDeposit.type, withPin(startDepositSaga))
   yield* takeLeading(
     [checkBridgeRampDeposit.type, retryBridgeRampDepositConversion.type],
     depositWorkerSaga
   )
-  yield* takeLeading(executeBridgeRampSwap.type, executeBridgeRampSwapSaga)
+  yield* takeLeading(executeBridgeRampSwap.type, withPin(executeBridgeRampSwapSaga))
   yield* takeLeading(checkBridgeRampWithdrawSwap.type, checkWithdrawSwapSaga)
   yield* takeLatest(fetchBridgeRampParty.type, fetchPartySaga)
   yield* takeLatest(fetchBridgeRampDestinations.type, fetchDestinationsSaga)
-  yield* takeLeading(createBridgeRampParty.type, createPartySaga)
-  yield* takeLeading(registerBridgeRampDestination.type, registerDestinationSaga)
-  yield* takeLeading(startBridgeRampWithdraw.type, startWithdrawSaga)
-  yield* takeLeading(sendUsdcToBridgeWithdrawal.type, sendUsdcToBridgeWithdrawalSaga)
+  yield* takeLeading(createBridgeRampParty.type, withPin(createPartySaga))
+  yield* takeLeading(registerBridgeRampDestination.type, withPin(registerDestinationSaga))
+  yield* takeLeading(startBridgeRampWithdraw.type, withPin(startWithdrawSaga))
+  yield* takeLeading(sendUsdcToBridgeWithdrawal.type, withPin(sendUsdcToBridgeWithdrawalSaga))
   yield* takeLatest(pollBridgeRampWithdrawal.type, pollWithdrawalSaga)
   yield* takeEvery(swapConfirmed.type, onSwapConfirmedSaga)
   yield* takeLeading(AccountActions.CLEAR_STORED_ACCOUNT, revokeBridgeRampSessionSaga)

@@ -23,6 +23,7 @@ import {
   UpdateCedulaRequest,
   uploadProof as apiUploadProof,
 } from 'src/tucopramp/api'
+import { withPin } from 'src/tucopramp/pinSaga'
 import { RootState } from 'src/redux/reducers'
 import {
   limitsFetchedAtSelector,
@@ -1380,6 +1381,8 @@ function mapOnrampDetailStatus(status: OnrampOrderStatus): OnrampFlowStatus | nu
 
 // ---------- Root ----------
 
+// Sagas the user starts go through withPin: a cancelled PIN leaves the screen
+// as it was. Fetches and polls run as before.
 export function* tucoprampSaga() {
   // One-shot limits fetch at saga boot (which fires post-REHYDRATE per
   // rootSaga). The saga itself is TTL-guarded so it becomes a no-op on
@@ -1391,22 +1394,22 @@ export function* tucoprampSaga() {
   yield* takeLatest(fetchBanks.type, fetchBanksSaga)
   yield* takeLatest(fetchReceivingAccount.type, fetchReceivingAccountSaga)
   yield* takeLatest(fetchUserProfile.type, fetchUserProfileSaga)
-  yield* takeLatest(submitCedulaUpdate.type, submitCedulaUpdateSaga)
-  yield* takeLatest(requestOfframpQuote.type, requestOfframpQuoteSaga)
-  yield* takeLatest(submitOfframpOrder.type, submitOfframpOrderSaga)
+  yield* takeLatest(submitCedulaUpdate.type, withPin(submitCedulaUpdateSaga))
+  yield* takeLatest(requestOfframpQuote.type, withPin(requestOfframpQuoteSaga))
+  yield* takeLatest(submitOfframpOrder.type, withPin(submitOfframpOrderSaga))
   yield* takeLatest(pollOfframpOrder.type, pollOfframpOrderUntilStopped)
-  yield* takeLatest(cancelOfframpOrder.type, cancelOfframpOrderSaga)
-  yield* takeLatest(fetchOfframpProofUrl.type, fetchOfframpProofUrlSaga)
+  yield* takeLatest(cancelOfframpOrder.type, withPin(cancelOfframpOrderSaga))
+  yield* takeLatest(fetchOfframpProofUrl.type, withPin(fetchOfframpProofUrlSaga))
   // takeLeading: ignore concurrent dispatches so a rapid re-render or a
   // double-tap can't broadcast the same deposit twice. The dispatchedSendOrderIdRef
   // guard in the component is defense in depth; the saga registration is the
   // authoritative single-flight lock.
-  yield* takeLeading(sendOfframpDeposit.type, sendOfframpDepositSaga)
+  yield* takeLeading(sendOfframpDeposit.type, withPin(sendOfframpDepositSaga))
   yield* takeLatest(checkActiveOfframpOrder.type, checkActiveOfframpOrderSaga)
-  yield* takeLatest(requestOnrampQuote.type, requestOnrampQuoteSaga)
-  yield* takeLatest(submitOnrampOrder.type, submitOnrampOrderSaga)
-  yield* takeLatest(uploadOnrampProof.type, uploadOnrampProofSaga)
+  yield* takeLatest(requestOnrampQuote.type, withPin(requestOnrampQuoteSaga))
+  yield* takeLatest(submitOnrampOrder.type, withPin(submitOnrampOrderSaga))
+  yield* takeLatest(uploadOnrampProof.type, withPin(uploadOnrampProofSaga))
   yield* takeLatest(pollOnrampOrder.type, pollOnrampOrderUntilStopped)
-  yield* takeLatest(cancelOnrampOrder.type, cancelOnrampOrderSaga)
+  yield* takeLatest(cancelOnrampOrder.type, withPin(cancelOnrampOrderSaga))
   yield* takeLatest(checkActiveOnrampOrder.type, checkActiveOnrampOrderSaga)
 }
