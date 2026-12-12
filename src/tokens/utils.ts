@@ -312,11 +312,27 @@ export function getTokenDisplayName(symbol: string): string {
   return symbol
 }
 
+const SPANISH_ACCENT_FALLBACK: Record<string, string> = {
+  á: 'a',
+  é: 'e',
+  í: 'i',
+  ó: 'o',
+  ú: 'u',
+  ü: 'u',
+  ñ: 'n',
+}
+
+// normalize() relies on the engine's Intl support; never let search crash the picker.
 export function foldForSearch(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+  const lower = text.toLowerCase()
+  try {
+    if (typeof lower.normalize === 'function') {
+      return lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    }
+  } catch {
+    // fall through to the explicit map
+  }
+  return lower.replace(/[áéíóúüñ]/g, (c) => SPANISH_ACCENT_FALLBACK[c] ?? c)
 }
 
 export function tokenMatchesSearch(

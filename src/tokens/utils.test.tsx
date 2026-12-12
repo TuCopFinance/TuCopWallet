@@ -10,6 +10,7 @@ import {
   isLocalCurrencyStable,
   sortFirstStableThenCeloThenOthersByUsdBalance,
   getFeeCurrenciesDisplayNames,
+  foldForSearch,
   tokenMatchesSearch,
 } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
@@ -370,5 +371,21 @@ describe('tokenMatchesSearch', () => {
     expect(tokenMatchesSearch(usdc, 'usd coin')).toBe(true)
     expect(tokenMatchesSearch(gold, 'xaut')).toBe(true)
     expect(tokenMatchesSearch(usdc, 'pesos')).toBe(false)
+  })
+})
+
+describe('foldForSearch when normalize is unavailable', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('falls back to the explicit accent map when normalize throws', () => {
+    jest.spyOn(String.prototype, 'normalize').mockImplementation(() => {
+      throw new Error('no Intl')
+    })
+    expect(foldForSearch('DÓLARES AÑO ÜBER ÁÉÍ')).toBe('dolares ano uber aei')
+    expect(tokenMatchesSearch({ symbol: 'Dolares', name: 'Dólares' }, 'dolares')).toBe(true)
+    expect(tokenMatchesSearch({ symbol: 'USDC', name: 'USD Coin' }, 'dólares')).toBe(true)
+    expect(String.prototype.normalize).toHaveBeenCalled()
   })
 })
