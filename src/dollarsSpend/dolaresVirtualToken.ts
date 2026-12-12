@@ -32,7 +32,7 @@ export function buildDolaresVirtualToken({
     address: null,
     networkId,
     symbol: 'Dolares',
-    name: 'Dolares',
+    name: 'Dólares',
     decimals: 2,
     balance: totalUsd,
     priceUsd: new BigNumber(1),

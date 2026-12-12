@@ -332,7 +332,7 @@ export function SwapScreen({ route }: Props) {
         address: null,
         networkId: networkConfig.defaultNetworkId,
         symbol: 'Dolares',
-        name: 'Dolares',
+        name: getTokenDisplayName('Dolares'),
         decimals: 2,
         balance: new BigNumber(0),
         priceUsd: new BigNumber(1),
@@ -1478,7 +1478,7 @@ export function SwapScreen({ route }: Props) {
               title={t('swapScreen.noUsdPriceWarning.title', { localCurrency })}
               description={t('swapScreen.noUsdPriceWarning.description', {
                 localCurrency,
-                tokenSymbol: toToken?.symbol,
+                tokenSymbol: getTokenDisplayName(toToken?.symbol ?? ''),
               })}
               style={styles.warning}
             />
@@ -1671,7 +1671,7 @@ export function SwapScreen({ route }: Props) {
         title={t('swapScreen.noUsdPriceWarning.title', { localCurrency })}
         description={t('swapScreen.noUsdPriceWarning.description', {
           localCurrency,
-          tokenSymbol: selectingNoUsdPriceToken?.symbol,
+          tokenSymbol: getTokenDisplayName(selectingNoUsdPriceToken?.symbol ?? ''),
         })}
         ctaLabel2={t('swapScreen.noUsdPriceWarning.ctaConfirm')}
         onPressCta2={handleConfirmSelectTokenNoUsdPrice}

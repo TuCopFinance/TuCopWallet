@@ -37,6 +37,7 @@ describe('buildDolaresVirtualToken', () => {
     expect(result).not.toBeNull()
     expect(result!.tokenId).toBe(DOLARES_VIRTUAL_TOKEN_ID)
     expect(result!.symbol).toBe('Dolares')
+    expect(result!.name).toBe('Dólares')
     expect(result!.balance.toString()).toBe('80')
     expect(result!.priceUsd?.toString()).toBe('1')
     expect(result!.networkId).toBe('celo-mainnet')

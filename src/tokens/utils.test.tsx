@@ -341,6 +341,10 @@ describe('getFeeCurrenciesDisplayNames', () => {
     )
   })
 
+  it('maps the virtual Dolares token to the accented display name', () => {
+    expect(getFeeCurrenciesDisplayNames(['Dolares'])).toBe('Dólares')
+  })
+
   it('returns an empty string for no fee currencies', () => {
     expect(getFeeCurrenciesDisplayNames([])).toBe('')
   })

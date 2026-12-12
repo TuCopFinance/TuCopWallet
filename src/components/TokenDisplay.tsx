@@ -54,6 +54,7 @@ export const getTokenSymbol = (t: any, symbol: string | undefined, tokenId?: str
     USDC: t('assets.dollars'),
     USDm: t('assets.dollars'),
     USAT: t('assets.dollars'),
+    Dolares: t('assets.dollars'),
     XAUt0: t('assets.gold'),
   }
 

@@ -276,7 +276,7 @@ export function isFeeCurrency(token: TokenBalance | undefined): token is TokenBa
  * Returns user-friendly display name for tokens.
  * UI Rules:
  * - COPm, cCOP → "Pesos"
- * - USDT, USDC, USDm, cUSD, USD₮ → "Dólares"
+ * - USDT, USDC, USDm, cUSD, USD₮, virtual Dolares → "Dólares"
  * - cEUR → "Euros"
  * - XAUt0 → "Oro"
  * - Others → symbol as-is
@@ -291,7 +291,10 @@ export function getTokenDisplayName(symbol: string): string {
 
   // US Dollar stablecoins (cUSD = legacy Mento name for USDm, kept here so
   // older balances + tests resolve to the same Spanish label).
-  if (['USDT', 'USDC', 'USDM', 'CUSD', 'USD₮'].includes(normalizedSymbol) || symbol === 'USD₮') {
+  if (
+    ['USDT', 'USDC', 'USDM', 'CUSD', 'USD₮', 'DOLARES'].includes(normalizedSymbol) ||
+    symbol === 'USD₮'
+  ) {
     return 'Dólares'
   }
 
