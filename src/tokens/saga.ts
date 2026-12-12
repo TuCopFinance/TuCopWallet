@@ -65,6 +65,18 @@ export async function fetchTokenBalancesForAddressByTokenId(address: string) {
   return fetchedBalancesByTokenId
 }
 
+// The balances endpoint does not index XAUt0, so without this the stored
+// gold balance stays 0 and Send cannot pick it (Home reads it on-chain).
+export async function fetchErc20BalanceOnCelo(tokenAddress: Address, owner: Address) {
+  const raw = await publicClient[Network.Celo].readContract({
+    address: tokenAddress,
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: [owner],
+  })
+  return raw.toString()
+}
+
 export interface TokensInfoResult {
   filtered: StoredTokenBalances
   // CELO is intentionally excluded from ALLOWED_TOKEN_IDS so it stays out of
@@ -184,6 +196,22 @@ export function* fetchTokenBalancesSaga() {
         token.balance = new BigNumber(tokenBalance.balance)
           .dividedBy(new BigNumber(10).pow(token.decimals))
           .toFixed()
+      }
+    }
+
+    const xaut0Token = supportedTokens[networkConfig.xaut0TokenId] as StoredTokenBalance | undefined
+    if (xaut0Token?.address && !fetchedBalancesByTokenId[networkConfig.xaut0TokenId]) {
+      try {
+        const rawGold = yield* call(
+          fetchErc20BalanceOnCelo,
+          xaut0Token.address as Address,
+          address as Address
+        )
+        xaut0Token.balance = new BigNumber(rawGold)
+          .dividedBy(new BigNumber(10).pow(xaut0Token.decimals))
+          .toFixed()
+      } catch (goldErr) {
+        Logger.warn(TAG, 'failed to fetch XAUt0 balance on-chain', ensureError(goldErr).message)
       }
     }
 

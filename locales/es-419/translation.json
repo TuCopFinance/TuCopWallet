@@ -2015,6 +2015,7 @@
     "searchText": "Busca por billetera",
     "searchInputLabel": "Para",
     "searchInputPlaceholder": "Dirección o número de teléfono de la billetera",
+    "searchInputPlaceholderAddressOnly": "Dirección de la billetera",
     "paste": "Pegar desde el portapapeles",
     "title": "Selecciona un destinatario",
     "contactsTitle": "Selecciona un contacto",

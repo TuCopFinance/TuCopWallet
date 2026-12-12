@@ -150,18 +150,19 @@ function SendOrInviteButton({
     recipient?.recipientType === RecipientType.PhoneNumber &&
     recipientVerificationStatus === RecipientVerificationStatus.UNVERIFIED
   return (
-    <Button
-      testID="SendOrInviteButton"
-      style={styles.sendOrInviteButton}
-      onPress={() => onPress(shouldInviteRecipient)}
-      disabled={sendOrInviteButtonDisabled}
-      text={
-        shouldInviteRecipient
-          ? t('sendSelectRecipient.buttons.invite')
-          : t('sendSelectRecipient.buttons.send')
-      }
-      size={BtnSizes.FULL}
-    />
+    <View style={styles.sendOrInviteButtonContainer} testID="SendOrInviteButtonContainer">
+      <Button
+        testID="SendOrInviteButton"
+        onPress={() => onPress(shouldInviteRecipient)}
+        disabled={sendOrInviteButtonDisabled}
+        text={
+          shouldInviteRecipient
+            ? t('sendSelectRecipient.buttons.invite')
+            : t('sendSelectRecipient.buttons.send')
+        }
+        size={BtnSizes.FULL}
+      />
+    </View>
   )
 }
 enum SelectRecipientView {
@@ -435,9 +436,10 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     color: colors.accent,
   },
-  sendOrInviteButton: {
-    margin: Spacing.Regular16,
-    marginTop: variables.contentPadding,
+  sendOrInviteButtonContainer: {
+    paddingHorizontal: Spacing.Regular16,
+    paddingBottom: Spacing.Regular16,
+    paddingTop: variables.contentPadding,
   },
 })
 
