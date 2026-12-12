@@ -2,10 +2,11 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FlatList, Keyboard, StyleSheet, Switch, Text, View } from 'react-native'
+import { FlatList, Keyboard, StyleSheet, Text, View } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Screen from 'src/components/Screen'
+import Switch from 'src/components/Switch'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -131,8 +132,6 @@ export default function GoldPriceAlerts({ navigation }: Props) {
           <Switch
             value={item.enabled}
             onValueChange={(enabled) => onToggleAlert(item.id, enabled)}
-            trackColor={{ false: Colors.gray2, true: Colors.accent }}
-            thumbColor={Colors.white}
           />
           <Touchable
             onPress={() => onDeleteAlert(item.id)}
