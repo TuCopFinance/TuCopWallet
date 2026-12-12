@@ -152,7 +152,7 @@
       },
       "completed": {
         "title": "¡Tu billetera ha sido restaurada!",
-        "bodyZeroBalance": "Puedes agregar fondos a tu billetera una vez que hayas terminado de configurarla.",
+        "bodyZeroBalance": "Puedes recargar tu cuenta cuando termines de configurarla.",
         "bodyBalance": "Tienes un saldo de <0></0>"
       },
       "failed": {
@@ -372,7 +372,7 @@
   "newBalance": "Saldo nuevo",
   "reviewExchange": "Revisar cambio",
   "fee": "Tarifas",
-  "securityFee": "Tarifa de red",
+  "securityFee": "Comisión de red",
   "exchangeFee": "Tarifa de cambio",
   "edit": "Editar",
   "notEnoughDollars": "No tienes suficientes Dólares para hacer el cambio",
@@ -420,7 +420,7 @@
   "ether": "Ether",
   "tapToCopyCeloDollarsAddress": "Toca para copiar tu dirección de Dólares de {{appName}}",
   "disclaimerFiat": "Los valores en {{currency}} son estimativos.",
-  "dollarsNotYetEnabledNote": "Los dólares digitales aún no están disponibles en ningún proveedor. Prueba convertir otros activos dentro de tu billetera.",
+  "dollarsNotYetEnabledNote": "Los Dólares todavía no están disponibles aquí. Prueba cambiar desde tus Pesos.",
   "selectDigitalCurrency": "Selecciona un activo",
   "selectPaymentMethod": "Seleccionar método:",
   "payWithBank": "Cuenta bancaria",
@@ -734,7 +734,7 @@
     "info": "Para poder usar nuestros servicios, lee nuestro <0>Acuerdo de condiciones de uso</0> y toca el botón Aceptar para indicar que estás de acuerdo.",
     "privacy": "Al unirte a esta red, nos das permiso para recopilar información anónima sobre tu uso de la app. Además, si conectas tu número de teléfono, se guardará una copia cifrada. Si decides conectar tu lista de contactos, {{appName}} importará el nombre, número de teléfono y foto de perfil de tus contactos para permitirte conectar con ellos a través de la app {{appName}}. Para obtener más información sobre cómo recopilamos y usamos tus datos, consulta nuestra <0>Política de privacidad</0>.",
     "goldDisclaimer": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. Ten en cuenta que los Activos digitales forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo.",
-    "goldDisclaimerWithPoints": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. {{appName}} concede recompensas de fidelidad tokenizadas (\"Puntos\") a los Usuarios por participar en determinadas actividades dentro de la app. Los Puntos son tokens coleccionables, intransferibles y no canjeables. No se garantiza la disponibilidad ni el valor de los Puntos. Ten en cuenta que las activo digital forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo."
+    "goldDisclaimerWithPoints": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. {{appName}} concede recompensas de fidelidad tokenizadas (\"Puntos\") a los Usuarios por participar en determinadas actividades dentro de la app. Los Puntos son tokens coleccionables, intransferibles y no canjeables. No se garantiza la disponibilidad ni el valor de los Puntos. Ten en cuenta que los activos digitales forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo."
   },
   "termsColloquial": {
     "title": "Empecemos por crear tu billetera",
@@ -831,7 +831,7 @@
   },
   "enableBiometry": {
     "title": "Asegura tu billetera",
-    "description": "{{biometryType}} matiene tu cuenta segura y facilita el uso de {{appName}}",
+    "description": "{{biometryType}} mantiene tu cuenta segura y hace más fácil usar {{appName}}.",
     "cta": "Habilitar {{biometryType}}",
     "guideTitle": "¿Te gustaría habilitar {{biometryType}}?",
     "guideDescription": "{{biometryType}} hace que conectar tu billetera a las aplicaciones y aprobar transacciones sea más fácil, rápido y seguro."
@@ -846,7 +846,7 @@
   "useBiometryType": "Usar {{biometryType}}",
   "unlockWithBiometryPrompt": "Autenticar para desbloquear {{appName}}",
   "welcome": {
-    "title": "Entra de lleno al futuro de las activos digitales con {{appName}}.",
+    "title": "Tu plata en pesos y dólares, en tu celular.",
     "titleGuided": "¡Te damos la bienvenida a {{appName}}!\nDemos el primer paso juntos, creemos tu billetera.",
     "createAccount": "Crear una cuenta",
     "restoreAccount": "Restaurar cuenta existente",
@@ -917,12 +917,12 @@
   "phoneVerificationScreen": {
     "screenTitle": "Número de teléfono",
     "title": "Conecta tu número de teléfono a {{appName}}",
-    "description": "Esto vincula tu dirección de la billetera a tu número de teléfono para que enviar activo digital sea fácil.",
+    "description": "Esto vincula tu número de teléfono a tu cuenta de {{appName}}.",
     "startButtonLabel": "Conectar",
     "learnMore": {
       "buttonLabel": "¿Necesito conectar mi número?",
       "title": "¿Necesito conectar mi número?",
-      "body": "Conectar tu número de teléfono te permitirá enviar fondos a tus contactos y a otros números de teléfono.\n\nSi decides omitir este paso, no podrás acceder a tus contactos y solo podrás enviar activo digital con el código QR o la dirección de la billetera."
+      "body": "Conectar tu número de teléfono te ayuda a recuperar y proteger tu cuenta.\n\nSi omites este paso, igual puedes enviar y recibir plata con tu QR o tu dirección."
     },
     "skip": {
       "title": "¿Quieres omitir este paso?",
@@ -1090,8 +1090,8 @@
   "stableBalance": "Saldo en {{token}}",
   "selectToken": "Seleccionar activo",
   "verificationCta": {
-    "header": "¡Envía activo digital en un mensaje!",
-    "body": "Conecta tu número de teléfono a tu dirección de la billetera para enviar y recibir activo digital entre tus contactos.",
+    "header": "Conecta tu número de teléfono",
+    "body": "Conecta tu número de teléfono a tu cuenta para protegerla.",
     "cta": "Conecta tu número"
   },
   "importContactsCta": {
@@ -1106,7 +1106,7 @@
   },
   "confirmAccount": {
     "header": "{{displayName}} tiene múltiples billetera.",
-    "headerNoDisplayName": "Este número de teléfono tiene varias billetera.",
+    "headerNoDisplayName": "Este número de teléfono tiene varias cuentas.",
     "button": "Confirma la dirección de la billetera"
   },
   "secureSendExplanation": {
@@ -1127,7 +1127,7 @@
   "accountInputHeaderFull": "Dirección de cuenta",
   "helpModal": {
     "header": "Localizar una dirección de la billetera",
-    "body1": "Tu dirección de la billetera se encuentra en el menú. Abre el menú tocando el icono del menú en la esquina superior izquierda.",
+    "body1": "Tu dirección está en Recibir: toca Recibir en Inicio y cópiala.",
     "body2": "Tu dirección de la billetera está cerca de la parte inferior del menú.",
     "body3": "Las direcciones de billetera empiezan con \"0x\" y tienen 42 caracteres"
   },
@@ -1269,9 +1269,9 @@
   "pleaseHoldOn": "Esperá unos momentos",
   "welcomeToCeloPayments": "Te damos la bienvenida a {{appName}}",
   "letsGetStartedByFirstTransaction": "Empezemos enviando tu primera transacción",
-  "sendMoney": "Enviar activo digital",
+  "sendMoney": "Enviar plata",
   "verificationFee": "Tarifa de confirmación",
-  "networkFee": "Tarifa de red",
+  "networkFee": "Comisión de red",
   "networkFeeExplanation": {
     "0": "Cada semana, se utiliza una tarifa muy pequeña (menos del 0,01%) del saldo en Dólares de cada usuario para mantener el valor del Dólar estable. Para obtener más información sobre las tarifas de Celo, consulta ",
     "1": "Preguntas frecuentes"
@@ -1316,7 +1316,7 @@
   "feedItemVerificationFeeTitle": "Celo",
   "feedItemVerificationFeeInfo": "$t(verificationFee)",
   "feedItemNetworkFeeTitle": "Celo",
-  "feedItemNetworkFeeInfo": "Tarifa de red",
+  "feedItemNetworkFeeInfo": "Comisión de red",
   "feedItemVerificationRewardTitle": "Celo",
   "feedItemVerificationRewardInfo": "Recompensa de confirmador",
   "feedItemFailedTransaction": "Transacción fallida",
@@ -1901,10 +1901,10 @@
       "dismissButton": "Ignorar"
     },
     "transactionDetails": {
-      "estimatedNetworkFee": "Tarifa de red estimada",
+      "estimatedNetworkFee": "Comisión de red estimada",
       "maxNetworkFee": "Tarifa máxima de red",
-      "networkFee": "Tarifa de red de {{networkName}}",
-      "networkFeeNoNetwork": "Tarifa de red",
+      "networkFee": "Comisión de red",
+      "networkFeeNoNetwork": "Comisión de red",
       "receivingIn": "Recibirás en",
       "perTokenDetail": "Detalle por token",
       "perTokenDetailExpand_one": "{{count}} token",
@@ -1926,16 +1926,16 @@
       "appFeeInfo_free": "Tarifa del proveedor\n\nEste intercambio es gratuito.",
       "appFeeInfo_placeholder": "Tarifa del proveedor\n\nLa tarifa se calcula en función de la cotización que recibas.",
       "appFeeInfoDismissButton": "Entendido",
-      "slippagePercentage": "Tolerancia al slippage",
-      "networkFeeInfo": "Estás intercambiando en la red {{networkName}}.\n\nSe requiere esta tarifa de red estimada para realizar una transacción en la red {{networkName}}. Esta tarifa asegura tu transacción y se destina a mantener la red.",
-      "networkFeeInfoV1_76": "Estás intercambiando en la Red {{networkName}}.\n\nSe requiere una tarifa de red para realizar una transacción en la Red {{networkName}}. Esta tarifa asegura tu transacción y se paga a los validadores de la red.\n\nDado que las condiciones de la red determinan el monto exacto, la estimación indicada es lo que esperamos que sea la tarifa real. La tarifa no superará el monto máximo.",
+      "slippagePercentage": "Margen de precio",
+      "networkFeeInfo": "Esta comisión la cobra la red para procesar tu cambio.",
+      "networkFeeInfoV1_76": "Esta comisión la cobra la red para procesar tu cambio. El monto final puede variar un poco, pero nunca pasa del máximo que ves.",
       "slippageToleranceInfo": "Tolerancia de deslizamiento\n\nTu swap se ejecutará dentro del porcentaje de tolerancia de deslizamiento. Si el precio varía más que la tolerancia de deslizamiento, {{appName}} te protege impidiendo que se ejecute la operación.",
-      "slippageToleranceInfoV1_90": "Tu intercambio se ejecutará dentro del porcentaje de tolerancia de slippage (pérdida). Si el precio varía más que la tolerancia, {{appName}} te protege impidiendo que se ejecute la operación.",
+      "slippageToleranceInfoV1_90": "Si el precio cambia más que este margen antes de confirmar, {{appName}} cancela el cambio para protegerte.",
       "networkFeeInfoDismissButton": "Entendido",
       "exchangeRate": "Tasa de cambio",
-      "exchangeRateInfo": "Tasa de cambio\n\nHemos encontrado la mejor tasa de cambio para ti. Tu intercambio se completará a un precio dentro del {{slippagePercentage}}% de la estimación o la transacción se cancelará y se te devolverán los fondos.",
-      "exchangeRateInfoV1_90": "Encontramos la mejor tasa de cambio para ti. Tu intercambio se completará a un precio dentro del {{slippagePercentage}}% de la estimación o la transacción se cancelará y los fondos se devolverán a tu billetera.",
-      "exchangeRateInfo_withAppFee": "Tasa de cambio\n\nHemos encontrado la mejor tasa de cambio para ti. Tu intercambio se completará a un precio dentro del {{slippagePercentage}}% del estimado o la transacción se cancelará y los fondos se devolverán a tu billetera.\n\nLa tasa estimada incluye una tarifa de {{appName}} del {{appFeePercentage}}%.",
+      "exchangeRateInfo": "Tasa de cambio\n\nTu cambio se hace a un precio dentro del {{slippagePercentage}}% de lo estimado, o se cancela y te devolvemos la plata.",
+      "exchangeRateInfoV1_90": "Tu cambio se hace a un precio dentro del {{slippagePercentage}}% de lo estimado, o se cancela y te devolvemos la plata.",
+      "exchangeRateInfo_withAppFee": "Tasa de cambio\n\nTu cambio se hace a un precio dentro del {{slippagePercentage}}% de lo estimado, o se cancela y te devolvemos la plata.\n\nLa tasa incluye una comisión de {{appName}} del {{appFeePercentage}}%.",
       "exchangeRateInfoDismissButton": "Entendido",
       "estimatedValue": "Valor estimado",
       "estimatedTransactionTime": "Tiempo de transacción estimado",
@@ -1950,19 +1950,19 @@
       "maxCrossChainFee": "Tarifas máximas entre cadenas",
       "feesBreakdown": "Desglose",
       "legsBreakdown": "Desglose por cambio",
-      "sharedGasNote": "La tarifa de red se comparte entre todos los cambios en una sola transacción.",
+      "sharedGasNote": "La comisión de red se paga una sola vez para todo el cambio.",
       "feeAmount": "≈ {{localCurrencySymbol}}{{feeAmountInLocalCurrency}} ({{tokenAmount}} {{tokenSymbol}})",
       "feeAmount_noFiatPrice": "{{tokenAmount}} {{tokenSymbol}}",
       "feesMoreInfoLabel": "Más información",
-      "feesInfo_sameChain": "La tarifa de red es requerida por la red para procesar la transacción.",
-      "feesInfo_crossChain": "La tarifa de red es requerida por la red para procesar la transacción. La tarifa entre cadenas es cargada por el proveedor entre cadenas.",
-      "feesInfo_sameChainWithAppFee": "La tarifa de red es requerida por la red para procesar la transacción. La tarifa del proveedor de {{appFeePercentage}}% es cobrada por el proveedor del intercambio.",
-      "feesInfo_crossChainWithAppFee": "La tarifa de red es requerida por la red para procesar la transacción. La tarifa entre cadenas es cargada por el proveedor entre cadenas. La tarifa del proveedor de {{appFeePercentage}}% es cobrada por el proveedor del intercambio.",
+      "feesInfo_sameChain": "La comisión de red la cobra la red para procesar la operación.",
+      "feesInfo_crossChain": "La comisión de red la cobra la red. La comisión entre redes la cobra quien mueve la plata entre redes.",
+      "feesInfo_sameChainWithAppFee": "La comisión de red la cobra la red. Además hay una comisión de {{appFeePercentage}}% por el cambio.",
+      "feesInfo_crossChainWithAppFee": "La comisión de red la cobra la red. La comisión entre redes la cobra quien mueve la plata entre redes. Además hay una comisión de {{appFeePercentage}}% por el cambio.",
       "provider": "Proveedor"
     },
     "fundYourWalletBottomSheet": {
-      "title": "Agregar fondos a tu billetera",
-      "description": "Antes de poder intercambiar tokens, tendrás que agregar fondos a tu billetera comprando activo digital o transfiriendo tokens.",
+      "title": "Recarga tu cuenta",
+      "description": "Para cambiar necesitas saldo. Recarga Pesos o Dólares y vuelve.",
       "addFundsButton": "Agregar fondos"
     }
   },
@@ -1972,8 +1972,8 @@
     "rate": "Tasas",
     "network": "Red",
     "networkValue": "{{fromNetwork}} → {{toNetwork}}",
-    "estimatedFee": "Tarifa de red estimada",
-    "networkFee": "Tarifa de red",
+    "estimatedFee": "Comisión de red estimada",
+    "networkFee": "Comisión de red",
     "viewOnExplorer": "Ver en CeloExplorer"
   },
   "swapReviewScreen": {
@@ -1989,7 +1989,7 @@
     "swapFeeBody": "La tarifa de {{appName}} es el costo que pagas por intercambiar tokens en {{appName}}. \n\nLa tarifa es del {{swapFee}}% del monto a intercambiar. \n\nLas tarifas de {{appName}} serán gratuitas los próximos meses.",
     "swapFeeBodyFree": "La tarifa de {{appName}} es la tarifa que pagas para intercambiar tokens en {{appName}}. Las tarifas de {{appName}} son gratuitas durante los próximos meses.",
     "estimatedAmountTitle": "Monto estimado",
-    "estimatedAmountBody": "Las conversiones tienen lugar en un exchange descentralizado de terceros que encontrará la mejor tarifa para tu cambio. \n\nEl cambio se completará a un precio dentro del {{slippagePercent}}% del monto estimado o la transacción se cancelará y se devolverán los fondos a tu billetera.",
+    "estimatedAmountBody": "Buscamos el mejor precio para tu cambio.\n\nSe hace a un precio dentro del {{slippagePercent}}% del monto estimado, o se cancela y te devolvemos la plata.",
     "free": "Gratis"
   },
   "SwapExecuteScreen": {
@@ -2003,7 +2003,7 @@
     "swapPriceModal": {
       "title": "Los precios han cambiado",
       "action": "Continuar",
-      "body": "Los montos y las tarifas de activo digital pueden fluctuar con el mercado de activo digital.\n\nRevisa el monto y las tarifas finales y vuelve a enviar."
+      "body": "Los precios y las comisiones cambian con el mercado.\n\nRevisa el monto y las comisiones finales y vuelve a intentarlo."
     },
     "swapCompleteSection": {
       "title": "Cambio exitoso",
@@ -2053,8 +2053,8 @@
     "subtitle": "¿Qué te gustaría hacer primero?",
     "later": "Exploraré más tarde",
     "options": {
-      "add": "Agregar fondos a tu billetera",
-      "dapp": "Aprender más sobre activo digital",
+      "add": "Recarga tu cuenta",
+      "dapp": "Aprende cómo funciona TuCOP",
       "earn": "Explorar oportunidades de rendimiento",
       "profile": "Crear mi perfil",
       "learn": "Aprender sobre Celo",
@@ -2062,7 +2062,7 @@
     }
   },
   "reverifyUsingCPVHomecard": {
-    "description": "Reconecta tu número para enviar, recibir y obtener recompensas activo digital",
+    "description": "Vuelve a conectar tu número de teléfono a tu cuenta.",
     "buttonLabel": "Reconectar"
   },
   "profileScreen": {
@@ -2257,7 +2257,7 @@
     "retryFailedTransaction": "Reintentar"
   },
   "viewOnCeloBlockExplorer": "Ver en CeloExplorer",
-  "viewOnCeloScan": "Ver en CeloScan",
+  "viewOnCeloScan": "Ver detalle en la red",
   "viewOnEthereumBlockExplorer": "Ver en Etherscan",
   "viewOnArbiscan": "Ver en Arbiscan",
   "viewOnOPMainnetExplorer": "Ver en OP Mainnet Explorer",
@@ -2267,8 +2267,8 @@
   "sendEnterAmountScreen": {
     "title": "Ingresa el monto",
     "selectToken": "Selecciona un token",
-    "networkFee": "Tarifa de red de {{networkName}}",
-    "networkFeeV1_97": "Tarifa de red",
+    "networkFee": "Comisión de red",
+    "networkFeeV1_97": "Comisión de red",
     "lowerAmount": "Ingresa un monto menor",
     "maxAmountWarning": {
       "title": "Envío de monto máximo",
@@ -2341,16 +2341,16 @@
   },
   "transactionFeed": {
     "approvalTransactionTitle": "Aprobación",
-    "estimatedNetworkFee": "Estimación de la tarifa de red",
-    "networkFee": "Tarifa de red",
+    "estimatedNetworkFee": "Comisión de red estimada",
+    "networkFee": "Comisión de red",
     "appFee": "Tarifa del proveedor",
-    "estimatedCrossChainFee": "Tarifa cross-chain estimada",
-    "crossChainFee": "Tarifa cross-chain",
+    "estimatedCrossChainFee": "Comisión entre redes estimada",
+    "crossChainFee": "Comisión entre redes",
     "finiteApprovalDescription": "{{approvedAmount}} {{tokenSymbol}} aprobados para operar",
     "infiniteApprovalDescription": "{{tokenSymbol}} infinitos aprobados para operar",
     "revokeApprovalDescription": "{{tokenSymbol}} revocado para operar",
     "descriptionLabel": "Detalles",
-    "crossChainSwapTransactionLabel": "Cross-chain",
+    "crossChainSwapTransactionLabel": "Entre redes",
     "depositTitle": "Fondos depositados",
     "depositSubtitle": "en una pool de {{txAppName}}",
     "depositSubtitle_noTxAppName": "a app desconocida",
@@ -2365,7 +2365,7 @@
     "error": {
       "fetchError": "Vaya, hubo un problema al actualizar tu feed. Tu historial de transacciones puede estar incompleto por ahora."
     },
-    "noTransactions": "¡Felicidades, has creado con éxito un billetera {{appName}}!"
+    "noTransactions": "Aquí verás la plata que entra y sale de tu cuenta."
   },
   "transactionDetails": {
     "descriptionLabel": "Detalles",
@@ -2689,11 +2689,11 @@
       "feeBottomSheet": {
         "feeDetails": "Detalles de la tarifa",
         "moreInformation": "Más información",
-        "estNetworkFee": "Tarifa de red est.",
+        "estNetworkFee": "Comisión de red est.",
         "maxNetworkFee": "Tarifa máxima de red",
-        "networkFeeDescription": "La tarifa de red es requerida por la red para procesar la transacción de depósito.",
-        "networkFeeDescriptionWithdrawal": "La tarifa de red es requerida por la red para procesar la transacción de retiro.",
-        "networkSwapFeeDescription": "La tarifa de red es requerida por la red para procesar las transacciones de depósito. La tarifa de {{appName}} de {{appFeePercentage}}% se cobra por el uso de nuestro producto.",
+        "networkFeeDescription": "La comisión de red la cobra la red para procesar tu inversión.",
+        "networkFeeDescriptionWithdrawal": "La comisión de red la cobra la red para procesar tu retiro.",
+        "networkSwapFeeDescription": "La comisión de red la cobra la red. Además hay una comisión de {{appName}} de {{appFeePercentage}}%.",
         "appSwapFee": "Tarifa de {{appName}}"
       },
       "swapBottomSheet": {
@@ -2729,8 +2729,8 @@
       "fee": "Tarifas estimadas",
       "provider": "Proveedor de ganancias",
       "network": "Red",
-      "footer": "Al depositar activo digital en una pool de Aave, aceptas los riesgos asociados a su uso. <0>Términos y condiciones</0>",
-      "footerV1_93": "Al depositar activo digital en un pool de {{providerName}}, aceptas los riesgos asociados al uso de {{providerName}}. <0>Términos y condiciones</0>",
+      "footer": "Al invertir aceptas los riesgos de esta inversión. <0>Términos y condiciones</0>",
+      "footerV1_93": "Al invertir aceptas los riesgos de esta inversión. <0>Términos y condiciones</0>",
       "noTermsUrlFooter": "Eres responsable de tus acciones en {{appName}}. {{appName}} no asume ninguna responsabilidad por tus activos o interacciones con {{providerName}}. Puedes consultar los documentos de {{providerName}} <0>aquí</0> y nuestros Términos y Condiciones <1>aquí</1>.",
       "primaryCta": "Finalizar",
       "secondaryCta": "Cancelar",
@@ -2794,18 +2794,18 @@
       "title": "Tu dinero crece",
       "learnMore": "<0>Más información</0> sobre las pools de rendimiento.",
       "learnMoreBottomSheet": {
-        "bottomSheetTitle": "Más información sobre la pools de rendimiento",
+        "bottomSheetTitle": "Cómo funcionan las inversiones",
         "apySubtitle": "¿Qué es el APY?",
-        "apyDescription": "El rendimiento porcentual anual (APY) es una métrica utilizada para calcular el rendimiento anualizado de las inversiones activo digital. Es un indicador clave del rendimiento y la rentabilidad potenciales de una activos digitales.",
+        "apyDescription": "La tasa al año muestra cuánto podría crecer tu plata en 12 meses si la dejas invertida. No es una ganancia garantizada.",
         "tvlSubtitle": "¿Qué es el TVL?",
-        "tvlDescription": "El valor total bloqueado (TVL) es una métrica utilizada en la industria activo digital para medir el valor de los activos digitales bloqueados en una red. El TVL se calcula sumando el valor de todos los activos digitales bloqueados en un protocolo DeFi o protocolo. Estos activos pueden incluir activos digitales, stablecoins y otros tokens.",
+        "tvlDescription": "El total invertido muestra cuánta plata tienen todas las personas en esta inversión.",
         "yieldPoolSubtitle": "¿Qué es un pool de rendimiento?",
         "yieldPoolDescription": "Los pools de rendimiento, o pools de liquidez, son fondos comunes aportados por los poseedores de tokens, que permiten negociar en exchanges descentralizados. Cuando contribuyes al pool, puedes ganar intereses de otras personas que tomen prestados esos fondos.",
         "chooseSubtitle": "¿Cómo deberías elegir un pool? ",
         "chooseDescription": "Cualquier decisión financiera es una elección personal. Hemos agrupado algunos pools en distintos protocolos, pero cada pool tiene sus ventajas y sus riesgos. Hacemos todo lo posible por ofrecer información útil sobre cada pool, pero siempre es mejor que investigues más si no estás seguro."
       },
       "noPoolsTitle": "Aún no tienes inversiones",
-      "noPoolsDescription": "Descubre las inversiones disponibles, elige una que se ajuste a tus objetivos y saca el máximo de tus activos digitales.",
+      "noPoolsDescription": "Descubre las inversiones disponibles y elige la que va con tus metas.",
       "errorTitle": "No se pueden cargar pools",
       "errorDescription": "Ups, algo salió mal al intentar cargar la información del pool. Vuelve a intentarlo.",
       "errorButton": "Inténtalo de nuevo"
@@ -2910,7 +2910,7 @@
       "poolTitle": "Pools de Staking",
       "myStakes": "Mis Stakes",
       "enterAmount": "Ingresa Cantidad",
-      "balance": "Balance del pool",
+      "balance": "Saldo invertido",
       "network": "Red",
       "enterAmountWithdraw": "Ingresa Cantidad a Retirar",
       "connectToViewStakes": "Necesitas conectar tu billetera para ver tus stakes",
@@ -2919,7 +2919,7 @@
       "days": "{{days}} días",
       "apy": "Tasa de interés m.v.",
       "password": "Contraseña",
-      "stakeButton": "Hacer staking ahora",
+      "stakeButton": "Invertir ahora",
       "stakeSuccess": "Tokens stakeados exitosamente",
       "stakeFailed": "Error al hacer stake de tokens",
       "enterPassword": "Por favor ingresa tu contraseña",
@@ -2948,14 +2948,14 @@
       "withdrawSuccess": "Retiro Exitoso",
       "withdrawFailed": "Error en el Retiro",
       "invalidAmount": "Por favor ingresa una cantidad válida",
-      "insufficientBalance": "Balance insuficiente",
+      "insufficientBalance": "Saldo insuficiente",
       "invalidDuration": "Duración de staking inválida",
       "invalidStakeIndex": "Índice de stake inválido",
       "stakeNotFound": "Stake no encontrado",
       "alreadyClaimed": "Este stake ya ha sido reclamado"
     },
     "wallet": {
-      "balance": "Balance"
+      "balance": "Saldo"
     },
     "myStakes": {
       "stakeTitle": "Stake #{{index}}",
@@ -3050,7 +3050,7 @@
       "processingBadge": "Procesando",
       "optimisticTakingLong": "Esto puede tardar un par de minutos. Vuelve a intentar.",
       "refreshCta": "Refrescar",
-      "viewOnCeloscanCta": "Ver en Celoscan"
+      "viewOnCeloscanCta": "Ver detalle en la red"
     },
     "positionCard": {
       "capital": "Capital",
@@ -3150,12 +3150,12 @@
     "goldPricePerOunce": "Precio por onza",
     "investmentDeposit": "Depósitos {{appName}}",
     "investmentRewards": "Recompensas {{appName}}",
-    "addCOPm": "Recarga",
-    "sendMoney": "Envía",
-    "receiveMoney": "Recibe",
-    "spendMoney": "Retira",
+    "addCOPm": "Recargar",
+    "sendMoney": "Enviar",
+    "receiveMoney": "Recibir",
+    "spendMoney": "Retirar",
     "holdUSD": "Mantener dólares estadounidenses",
-    "swap": "Intercambia tus divisas",
+    "swap": "Cambia entre Pesos y Dólares",
     "swapSubtitle": "Cambia entre tus activos",
     "earn": "Haz crecer <0>tu dinero</0>",
     "earnSimple": "Haz crecer tu dinero",
@@ -3172,9 +3172,9 @@
     },
     "addCKESBottomSheet": {
       "addCKESFromCUSD": "Desde mi saldo USDT",
-      "bySwapping": "Recargar tu billetara intercambiando desde tu USDT",
+      "bySwapping": "Recarga cambiando desde tus Dólares",
       "purchase": "Comprar Pesos",
-      "purchaseDescription": "Recargar tu billetara comprando a través de uno de nuestros proveedores de confianza"
+      "purchaseDescription": "Recarga por transferencia desde tu banco"
     }
   },
   "earthquakeDonation": {
@@ -3228,7 +3228,7 @@
       "claimButton": "Reclamar Mi Subsidio",
       "claimingButton": "Reclamando...",
       "processingText": "Procesando transacción...",
-      "networkFeeLabel": "Tarifa de red"
+      "networkFeeLabel": "Comisión de red"
     },
     "alreadyClaimed": {
       "title": "¡Ya reclamaste tu subsidio!",
@@ -3246,7 +3246,7 @@
   "ubiNotBeneficiary": "No eres elegible para recibir el subsidio de ReFi Colombia",
   "ubiAlreadyClaimed": "Ya has reclamado tu subsidio esta semana",
   "ubiClaimError": "Error procesando el reclamo del subsidio. Por favor intenta de nuevo",
-  "insufficientFundsForGas": "Fondos insuficientes para pagar la tarifa de red",
+  "insufficientFundsForGas": "No tienes saldo suficiente para la comisión de red",
   "dollarsSpend": {
     "tokenLabel": "Dolares",
     "confirmAggregate": "Vas a cambiar {{usdAmount}} en Dolares a {{toLabel}}",
@@ -3286,22 +3286,22 @@
     "entrypoint": {
       "title": "Oro Digital",
       "investTitle": "Invierte en Oro Digital",
-      "subtitle": "Oro Digital por Tether"
+      "subtitle": "Ahorra en oro"
     },
     "info": {
       "title": "Oro Digital",
       "description": "Invierte en Oro Digital directamente desde tu billetera. Cada unidad representa 1 onza troy de oro físico almacenado en bóvedas seguras.",
       "details": {
         "backed": {
-          "title": "Respaldo Real de Oro",
+          "title": "Respaldado por oro real",
           "subtitle": "Cada unidad de Oro Digital está respaldada 1:1 por oro físico almacenado en bóvedas seguras"
         },
         "secure": {
-          "title": "Trading Fácil",
-          "subtitle": "Compra y vende oro al instante usando tus activos digitales"
+          "title": "Compra y vende fácil",
+          "subtitle": "Compra y vende oro al instante con tus Pesos o Dólares."
         },
         "custody": {
-          "title": "Alertas de Precio",
+          "title": "Alertas de precio",
           "subtitle": "Configura alertas para ser notificado cuando el oro alcance tu precio objetivo"
         }
       },
@@ -3312,12 +3312,12 @@
     },
     "home": {
       "title": "Oro Digital",
-      "currentPrice": "Precio Actual del Oro",
-      "yourHoldings": "Tu Balance",
+      "currentPrice": "Precio del oro hoy",
+      "yourHoldings": "Tu saldo",
       "last24h": "24h",
       "buy": "Comprar Oro",
       "sell": "Vender Oro",
-      "priceAlerts": "Alertas de Precio"
+      "priceAlerts": "Alertas de precio"
     },
     "buy": {
       "title": "Comprar Oro",
@@ -3335,7 +3335,7 @@
       "youReceive": "Recibes",
       "goldPrice": "Precio del Oro",
       "fees": "Tarifas",
-      "networkFee": "Tarifa de Red",
+      "networkFee": "Comisión de red",
       "serviceFee": "Tarifa de operación ({{percentage}}%)",
       "swapProvider": "Proveedor",
       "estimatingFee": "Estimando...",
@@ -3358,26 +3358,26 @@
       "youReceive": "Recibes",
       "goldPrice": "Precio del Oro",
       "fees": "Tarifas",
-      "networkFee": "Tarifa de Red",
+      "networkFee": "Comisión de red",
       "serviceFee": "Tarifa de operación ({{percentage}}%)",
       "swapProvider": "Proveedor",
       "estimatingFee": "Estimando...",
       "confirm": "Confirmar Venta",
       "infoTitle": "Vendiendo Oro",
-      "infoDescription": "Tu oro se intercambiará por el token seleccionado al precio actual del mercado.",
+      "infoDescription": "Tu oro se cambia a Pesos o Dólares al precio de hoy.",
       "errorTitle": "Transacción Fallida",
       "error": "No se pudo completar la venta. Por favor intenta de nuevo.",
       "successMessage": "¡Venta de oro exitosa!"
     },
     "priceAlerts": {
-      "title": "Alertas de Precio",
-      "currentPrice": "Precio Actual del Oro",
+      "title": "Alertas de precio",
+      "currentPrice": "Precio del oro hoy",
       "createAlert": "Crear Nueva Alerta",
       "above": "Por Encima",
       "below": "Por Debajo",
       "createButton": "Crear Alerta",
       "yourAlerts": "Tus Alertas",
-      "noAlerts": "No hay alertas de precio aún. ¡Crea una arriba!",
+      "noAlerts": "Todavía no tienes alertas de precio. Crea una arriba.",
       "priceAbove": "Notificar cuando el precio esté por encima de",
       "priceBelow": "Notificar cuando el precio esté por debajo de",
       "delete": "Eliminar"
@@ -3390,9 +3390,9 @@
     "onrampRefundedBody": "Te devolvimos los pesos a tu cuenta bancaria.",
     "providerName": "TuCOP Ramp P2P",
     "offrampTitle": "Retirar a tu banco",
-    "onrampTitle": "Recibir pesos digitales",
-    "onrampEntryTitle": "Recibir pesos digitales",
-    "onrampEntrySubtitle": "Convierte tus pesos en cuenta a pesos digitales con TuCOP Ramp P2P",
+    "onrampTitle": "Recargar Pesos",
+    "onrampEntryTitle": "Recargar Pesos",
+    "onrampEntrySubtitle": "Transfiere desde tu banco y recibe tus Pesos en {{appName}}",
     "amountLabel": "Monto (Pesos)",
     "amountPlaceholder": "Ingresa el monto",
     "amountRange": "Monto entre {{min}} y {{max}} pesos.",
@@ -3451,13 +3451,13 @@
     "confirmCreateOrderCta": "Confirmar",
     "creatingOrder": "Preparando tu orden...",
     "processingHeading": "Procesando",
-    "processingBody": "Recibimos tus pesos digitales. El dinero llega a tu cuenta en un plazo de hasta 24 horas.",
+    "processingBody": "Recibimos tus Pesos. La plata llega a tu banco en hasta 24 horas.",
     "awaitingProofHeading": "Transfiere tus pesos por Bre-B",
     "transferToLabel": "Transfiere a",
     "transferAmountLabel": "Monto a transferir",
     "uploadProofCta": "Subir comprobante",
     "awaitingReviewHeading": "Revisando tu transferencia",
-    "awaitingReviewBody": "Un operador confirmará tu transferencia y te enviaremos los pesos digitales a tu billetera. Puede tardar hasta 24 horas.",
+    "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos. Puede tardar hasta 24 horas.",
     "cancelOrderButton": "Cancelar orden",
     "cancelConfirmTitle": "¿Cancelar esta orden?",
     "cancelConfirmBody": "Vamos a cancelar esta orden. Después podrás crear una nueva si quieres, pero esta ya no se puede recuperar.",
@@ -3472,9 +3472,9 @@
     "expired": "Orden vencida",
     "expiredBody": "Esta orden se venció antes de completarse. Puedes crear una nueva cuando quieras.",
     "refunded": "Devolución completada",
-    "refundedBody": "Te devolvimos los pesos digitales a tu billetera.",
+    "refundedBody": "Te devolvimos tus Pesos.",
     "refundOwed": "Devolución en proceso",
-    "refundOwedBody": "Vas a recibir los pesos digitales de vuelta en tu billetera. Puede tomar unas horas.",
+    "refundOwedBody": "Te vamos a devolver tus Pesos. Puede tardar unas horas.",
     "errorHeading": "Algo salió mal",
     "errors": {
       "idempotency_in_progress": "Tu solicitud anterior todavía se está procesando. Espera un momento e intenta de nuevo.",
@@ -3533,7 +3533,7 @@
       "http_5xx": "El servicio no está disponible en este momento. Intenta de nuevo en unos minutos.",
       "signature_replayed": "No pudimos verificar tu billetera. Intenta de nuevo.",
       "proof_hash_mismatch": "El comprobante no se subió bien. Intenta de nuevo.",
-      "deposit_in_flight": "Tus pesos digitales ya van en camino, así que la orden ya no se puede cancelar.",
+      "deposit_in_flight": "Tus Pesos ya van en camino, así que esta orden ya no se puede cancelar.",
       "integrator_limit_exceeded": "El servicio llegó a su tope por hoy. Intenta más tarde.",
       "pay_limit_exceeded": "Este pago supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde.",
       "client_limit_exceeded": "Esta operación supera los límites de tu nivel.",
@@ -3601,12 +3601,12 @@
       "referenceCopied": "Copiado"
     },
     "preparingDepositHeading": "Preparando la transferencia",
-    "sendingDepositHeading": "Enviando tus pesos digitales",
+    "sendingDepositHeading": "Enviando tus Pesos",
     "depositSubmittedHeading": "Depósito en camino",
-    "sendingDepositBody": "Enviando {{amount}} pesos digitales desde tu billetera. Toma unos segundos.",
+    "sendingDepositBody": "Enviando {{amount}} Pesos desde tu cuenta. Toma unos segundos.",
     "autoSendError": "No pudimos preparar la transferencia. Intenta de nuevo o cancela la orden.",
     "depositTxLabel": "Transacción en cadena",
-    "viewOnCeloscan": "Ver en Celoscan",
+    "viewOnCeloscan": "Ver detalle en la red",
     "depositTxErrors": {
       "broadcast_failed": "La transacción no pudo ser enviada. Intenta de nuevo o cancela la orden.",
       "reverted": "La transacción fue rechazada en cadena. Intenta de nuevo o cancela la orden.",
@@ -3614,17 +3614,17 @@
       "order_not_open": "Esta orden ya no recibe depósitos, así que no enviamos nada."
     },
     "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} pesos digitales",
+    "amountDigitalPesos": "{{amount}} Pesos",
     "editCta": "Editar",
     "balanceErrors": {
-      "insufficientBalance": "No tienes suficientes pesos digitales. Tu saldo es de {{balance}} pesos digitales.",
+      "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
       "needDecreaseForGas": "Tu saldo no alcanza para el monto más la comisión de red. Reduce el monto e intenta de nuevo.",
       "notEnoughForGas": "No tienes saldo suficiente para pagar la comisión de red."
     },
-    "preparingDepositBody": "Vamos a enviar {{amount}} pesos digitales desde tu billetera.",
-    "depositSubmittedBody": "Tus pesos digitales van en camino. Cuando lleguen, un operador te envía el dinero; puede tardar hasta 24 horas.",
-    "depositFailedHeading": "No pudimos enviar tus pesos digitales",
-    "depositFailedBody": "Tus pesos digitales siguen en tu billetera. Puedes intentar de nuevo o cancelar la orden.",
+    "preparingDepositBody": "Vamos a enviar {{amount}} Pesos desde tu cuenta.",
+    "depositSubmittedBody": "Tus Pesos van en camino. Cuando lleguen, te enviamos la plata a tu banco; puede tardar hasta 24 horas.",
+    "depositFailedHeading": "No pudimos enviar tus Pesos",
+    "depositFailedBody": "Tus Pesos siguen en tu cuenta. Puedes intentar de nuevo o cancelar la orden.",
     "retryDepositCta": "Intentar de nuevo",
     "pollTimeout": {
       "heading": "Tu orden sigue en proceso",
@@ -3637,7 +3637,7 @@
     "uploadingProof": "Subiendo tu comprobante...",
     "retryUploadCta": "Subir de nuevo",
     "verifyingHeading": "Verificando tu transferencia",
-    "verifyingBody": "Un operador está verificando tu pago. Cuando lo confirme, te enviamos los pesos digitales a tu billetera.",
+    "verifyingBody": "Estamos verificando tu pago. Cuando lo confirmemos, te enviamos tus Pesos.",
     "documentHint": {
       "CC": "Entre 1 y 10 dígitos",
       "CE": "Entre 1 y 10 dígitos",
@@ -3660,8 +3660,8 @@
     },
     "status": {
       "offramp": {
-        "AWAITING_DEPOSIT": "Esperando tus pesos digitales",
-        "DEPOSIT_CONFIRMED": "Pesos digitales recibidos",
+        "AWAITING_DEPOSIT": "Esperando tus Pesos",
+        "DEPOSIT_CONFIRMED": "Recibimos tus Pesos",
         "PROCESSING": "Pagando",
         "COMPLETED": "Pagado",
         "REFUND_OWED": "Devolución en camino",
@@ -3684,13 +3684,13 @@
     },
     "body": {
       "offramp": {
-        "AWAITING_DEPOSIT": "Envía el monto exacto de pesos digitales antes de que la orden venza.",
-        "DEPOSIT_CONFIRMED": "Recibimos tus pesos digitales. Un operador enviará los pesos a tu cuenta.",
+        "AWAITING_DEPOSIT": "Envía el monto exacto de Pesos antes de que venza la orden.",
+        "DEPOSIT_CONFIRMED": "Recibimos tus Pesos. Ahora te enviamos la plata a tu banco.",
         "PROCESSING": "Un operador está enviando los pesos a tu cuenta.",
         "COMPLETED": "Los pesos se enviaron a tu cuenta.",
-        "REFUND_OWED": "No se pudo completar el pago. Te devolveremos tus pesos digitales.",
-        "REFUNDED": "Tus pesos digitales volvieron a tu billetera.",
-        "CANCELLED": "No se debe nada. Si enviaste pesos digitales después de cancelar, soporte los aplicará.",
+        "REFUND_OWED": "No se pudo completar el retiro. Te vamos a devolver tus Pesos.",
+        "REFUNDED": "Tus Pesos volvieron a tu cuenta.",
+        "CANCELLED": "Orden cancelada. Si enviaste Pesos después de cancelar, soporte te los devuelve.",
         "EXPIRED": "No llegó el depósito a tiempo. No se debe nada; inicia un nuevo retiro para intentarlo otra vez."
       },
       "onramp": {
@@ -3698,8 +3698,8 @@
         "PROOF_REJECTED": "Tu comprobante no fue aceptado. Súbelo de nuevo desde la pantalla de recarga.",
         "AWAITING_REVIEW": "Recibimos tu comprobante. Un operador lo revisará.",
         "VERIFYING": "Un operador está verificando tu pago.",
-        "COMPLETED": "Tus pesos digitales se enviaron a tu billetera.",
-        "REJECTED": "El pago no llegó, así que no se enviaron pesos digitales.",
+        "COMPLETED": "Tus Pesos ya están en tu cuenta.",
+        "REJECTED": "No recibimos tu transferencia, así que no se enviaron Pesos.",
         "REFUND_OWED": "Tus pesos llegaron pero la orden no se puede completar. Te los devolveremos a tu cuenta.",
         "REFUNDED": "Tus pesos volvieron a tu cuenta.",
         "CANCELLED": "No se debe nada.",
@@ -3730,11 +3730,11 @@
   "usdcRamp": {
     "source": {
       "label": "Moneda",
-      "copm": "Pesos digitales",
+      "copm": "Pesos",
       "usdc": "Dólares"
     },
     "offramp": {
-      "explainer": "Tus dólares salen de tu billetera y recibes pesos en tu propia llave Bre-B. No se convierten a pesos digitales, así que funciona a cualquier hora.",
+      "explainer": "Tus Dólares salen de tu cuenta y recibes pesos en tu llave Bre-B. Funciona a cualquier hora.",
       "amountLabel": "Dólares a vender",
       "reviewTitle": "Revisa tu venta",
       "youSend": "Envías",
@@ -3796,11 +3796,11 @@
   "rampProviders": {
     "offramp": {
       "title": "Retirar fondos",
-      "subtitle": "Elige cómo convertir tus pesos digitales a pesos en tu cuenta."
+      "subtitle": "Elige cómo recibir la plata en tu banco."
     },
     "onramp": {
-      "title": "Recargar pesos digitales",
-      "subtitle": "Elige cómo convertir los pesos de tu cuenta a pesos digitales."
+      "title": "Recargar",
+      "subtitle": "Elige cómo pasar plata desde tu banco."
     },
     "noneAvailable": "Por ahora no hay opciones de compra o venta disponibles.",
     "retry": "Reintentar",
@@ -3816,12 +3816,12 @@
       "timing": "Hasta 24 horas",
       "cost": "Verás la comisión antes de confirmar",
       "offramp": {
-        "tagline": "Envías tus pesos digitales y TuCOP te paga a tu cuenta bancaria o llave Bre-B."
+        "tagline": "Envías tus Pesos y te pagamos en tu cuenta bancaria o llave Bre-B."
       },
       "onramp": {
-        "tagline": "Transfieres por Bre-B y TuCOP te envía tus pesos digitales."
+        "tagline": "Transfieres por Bre-B y te enviamos tus Pesos."
       },
-      "assets": "Pesos digitales",
+      "assets": "Pesos",
       "rows": {
         "buy": "Transfieres a la llave Bre-B de TuCOP y subes el comprobante.",
         "sell": "TuCOP te transfiere a tu llave Bre-B o cuenta bancaria.",
@@ -3835,16 +3835,16 @@
       "timing": "Llega en minutos",
       "cost": "Comisión entre 1,5% y 2%",
       "offramp": {
-        "tagline": "Retira desde tus pesos digitales o tus dólares y recibe pesos en tu llave Bre-B en minutos."
+        "tagline": "Retira desde tus Pesos o tus Dólares y recibe en tu llave Bre-B en minutos."
       },
       "onramp": {
-        "tagline": "Transfieres por Bre-B y recibes pesos digitales en minutos."
+        "tagline": "Transfieres por Bre-B y recibes tus Pesos en minutos."
       },
       "outsideHours": "Disponible en horario bancario. Por ahora puedes usar TuCOP Ramp P2P.",
       "outsideHoursNoAlternative": "Disponible en horario bancario. Vuelve a intentarlo más tarde.",
       "unreachable": "No pudimos verificar la disponibilidad. Reintenta o usa TuCOP Ramp P2P.",
       "unreachableNoAlternative": "No pudimos verificar la disponibilidad.",
-      "assets": "Pesos digitales o dólares",
+      "assets": "Pesos o Dólares",
       "rows": {
         "buy": "Pagas por Bre-B a tu llave personal de depósito.",
         "sell": "Recibes pesos en tu llave Bre-B a tu nombre.",
@@ -3890,13 +3890,13 @@
   "bridgeramp": {
     "offramp": {
       "title": "TuCOP Ramp",
-      "explainer": "Tus pesos digitales se convierten y recibes pesos en tu llave Bre-B. Es una sola transacción: si algo falla, tus pesos digitales no se mueven.",
+      "explainer": "Recibes pesos en tu llave Bre-B. Si algo falla, tus Pesos no se mueven.",
       "quoteIn": "Envías",
-      "quoteOut": "Dólares digitales a liquidar"
+      "quoteOut": "Dólares a retirar"
     },
     "onramp": {
       "title": "TuCOP Ramp",
-      "explainer": "Transfieres pesos por Bre-B, recibes dólares digitales en tu billetera y la app los convierte a pesos digitales.",
+      "explainer": "Transfieres pesos por Bre-B y te llegan como Pesos a tu cuenta.",
       "quoteIn": "Pagas",
       "quoteOut": "Recibirás"
     },
@@ -3906,7 +3906,7 @@
     "quoteNote": "Tasa de conversión en este momento. No incluye la tasa del pago ni la comisión de TuCOP.",
     "quoteError": "No pudimos obtener la cotización. Intenta de nuevo.",
     "continueCta": "Continuar",
-    "insufficientBalance": "No tienes suficientes pesos digitales. Tu saldo es {{balance}}.",
+    "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
     "retry": "Reintentar",
     "party": {
       "loadError": "No pudimos consultar tu cuenta en TuCOP. Intenta de nuevo.",
@@ -4003,8 +4003,8 @@
       "tucopFee": "Comisión TuCOP",
       "bridgeRate": "Tasa del pago",
       "networkFee": "Comisión de red estimada",
-      "note": "Firmas una sola transacción: tus pesos digitales se convierten a dólares digitales y con eso se paga a tu llave Bre-B. Si la conversión falla, tus pesos digitales no se mueven.",
-      "badDeposit": "La cuenta que devolvió TuCOP no sirve para dólares digitales. Nos detuvimos antes de mover nada.",
+      "note": "Si algo falla en el camino, tus Pesos no se mueven.",
+      "badDeposit": "No pudimos preparar este retiro y no se movió nada. Intenta de nuevo o escribe a soporte.",
       "rateMoved": "La tasa cambió y con este monto ya no alcanzas el pago mínimo de {{min}} pesos. Vuelve a empezar con un monto mayor.",
       "startOver": "Volver a empezar",
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
@@ -4028,8 +4028,8 @@
     },
     "progress": {
       "payingTitle": "Pagando a tu llave",
-      "payingBody": "Tus dólares digitales ya llegaron. El pago a tu llave Bre-B toma unos minutos.",
-      "payingBodyWindow": "Tus dólares digitales ya llegaron. El pago a tu llave Bre-B suele tomar entre {{min}} y {{max}} minutos.",
+      "payingBody": "Ya estamos pagando a tu llave Bre-B. Toma unos minutos.",
+      "payingBodyWindow": "Ya estamos pagando a tu llave Bre-B. Suele tomar entre {{min}} y {{max}} minutos.",
       "completedTitle": "Venta completada",
       "completedBody": "Se pagaron {{amount}} pesos a tu llave Bre-B.",
       "failedTitle": "La venta no se completó",
@@ -4073,22 +4073,22 @@
     },
     "deposit": {
       "payTitle": "Paga por Bre-B a esta llave",
-      "payBody": "Desde tu banco, envía pesos por Bre-B a la llave de abajo. El pago llega como dólares digitales a tu billetera y la app los cambia a pesos digitales automáticamente.",
+      "payBody": "Desde tu banco, envía pesos por Bre-B a la llave de abajo. Te llegan como Pesos a tu cuenta.",
       "breBKey": "Llave Bre-B",
       "keyCopied": "Llave copiada",
       "holder": "Titular",
       "bank": "Banco",
-      "onlyCop": "Envía solo pesos colombianos por Bre-B y desde una cuenta a tu nombre. Lo que envíes a esta llave llega a esta billetera como pesos digitales.",
+      "onlyCop": "Envía solo pesos colombianos por Bre-B y desde una cuenta a tu nombre.",
       "estimateLabel": "¿Cuánto vas a depositar? (opcional, para ver un estimado)",
       "estimateNote": "Estimado: el monto menos la comisión de TuCOP. Lo que recibes al final depende de las tasas de cambio cuando llegue tu pago.",
       "waiting": "Esperando tu pago por Bre-B. Esta pantalla se actualiza sola.",
-      "lastConverted": "Tu último depósito ya está en tu billetera: {{amount}} pesos digitales.",
-      "convertingTitle": "Llegaron tus dólares digitales",
-      "convertingBody": "Recibimos {{usdc}}. Confirma con tu PIN para cambiarlos a pesos digitales.",
-      "convertFailedTitle": "No pudimos convertir a pesos digitales",
+      "lastConverted": "Tu última recarga ya está en tu cuenta: {{amount}} Pesos.",
+      "convertingTitle": "Llegó tu recarga",
+      "convertingBody": "Recibimos {{usdc}}. Confirma con tu PIN para pasarlos a Pesos.",
+      "convertFailedTitle": "No pudimos pasar tu recarga a Pesos",
       "retryConvert": "Intentar de nuevo",
-      "keepUsdcHint": "Tus {{usdc}} siguen en tu billetera. Si prefieres, déjalos como dólares digitales.",
-      "keepUsdc": "Dejar como dólares digitales",
+      "keepUsdcHint": "Tus {{usdc}} siguen en tu cuenta. Si prefieres, déjalos en Dólares.",
+      "keepUsdc": "Dejar en Dólares",
       "accountError": "No pudimos preparar tu llave de depósito. Intenta de nuevo.\nCódigo para soporte: {{code}}",
       "fee": "Comisión TuCOP",
       "wrongWallet": "Esta cuenta de depósito no es la tuya. No la uses y escribe a support@tucop.org.",
@@ -4112,7 +4112,7 @@
       "boundsNote": "Cada recarga debe estar entre {{min}} y {{max}}."
     },
     "units": {
-      "digitalPesos": "{{amount}} pesos digitales",
+      "digitalPesos": "{{amount}} Pesos",
       "pesos": "{{amount}} pesos",
       "dollars": "{{amount}} dólares",
       "pesosWord": "pesos",
@@ -4162,8 +4162,8 @@
     "pool": "Pool",
     "viewOnExplorer": "Ver en el explorador",
     "breakdownHeader": "Detalle por moneda",
-    "feeExplainerWithProvider": "La tarifa de red es lo que pagas a la red Celo por procesar la transaccion. La tarifa del proveedor la cobra {{provider}} por encontrar la mejor tasa. Ambas se muestran en total como Tarifas.",
-    "feeExplainerNetworkOnly": "La tarifa de red es lo que pagas a la red Celo por procesar la transaccion. No hay tarifa del proveedor en esta operacion.",
+    "feeExplainerWithProvider": "La comisión de red es lo que cobra la red por procesar la operación. La comisión del servicio es por encontrar el mejor precio. Las dos se suman en Comisiones.",
+    "feeExplainerNetworkOnly": "La comisión de red es lo que cobra la red por procesar la operación. Esta operación no tiene otra comisión.",
     "gotIt": "Entendido"
   },
   "errors": {
