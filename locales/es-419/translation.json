@@ -3826,7 +3826,8 @@
         "buy": "Transfieres a la llave Bre-B de TuCOP y subes el comprobante.",
         "sell": "TuCOP te transfiere a tu llave Bre-B o cuenta bancaria.",
         "firstTime": "Registras tu documento, sin verificación de identidad."
-      }
+      },
+      "line": "Por transferencia, hasta 24 horas"
     },
     "bridgeramp": {
       "logo": "TC",
@@ -3848,11 +3849,13 @@
         "buy": "Pagas por Bre-B a tu llave personal de depósito.",
         "sell": "Recibes pesos en tu llave Bre-B a tu nombre.",
         "firstTime": "Verificas tu identidad una sola vez."
-      }
+      },
+      "line": "En minutos"
     },
     "pay": {
       "title": "Pagar a una llave",
-      "subtitle": "Paga a otra persona con tus dólares. Ella recibe pesos en su llave Bre-B."
+      "subtitle": "Paga a otra persona con tus dólares. Ella recibe pesos en su llave Bre-B.",
+      "line": "Con tus dólares, llega en minutos"
     },
     "title": "Comprar, vender o pagar",
     "actions": {
@@ -3870,7 +3873,19 @@
       "buy": "Compra",
       "sell": "Venta",
       "firstTime": "Primera vez"
-    }
+    },
+    "chooser": {
+      "onramp": {
+        "header": "Comprar",
+        "title": "¿Cómo quieres comprar?"
+      },
+      "offramp": {
+        "header": "Vender",
+        "title": "¿Cómo quieres vender?"
+      }
+    },
+    "unavailableHours": "Disponible en horario bancario",
+    "unreachableShort": "No pudimos verificar la disponibilidad"
   },
   "bridgeramp": {
     "offramp": {

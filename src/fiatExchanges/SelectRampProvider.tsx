@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import {
@@ -10,11 +10,13 @@ import {
 } from 'src/bridgeramp/useBridgeRampAvailability'
 import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
+import Touchable from 'src/components/Touchable'
 import {
   RAMP_PROVIDERS,
   RampDirection,
   RampProviderDefinition,
 } from 'src/fiatExchanges/rampProviders'
+import ForwardChevron from 'src/icons/navigation/ForwardChevron'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -33,13 +35,6 @@ import {
 import { OfframpFlowStatus } from 'src/tucopramp/slice'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.SelectRampProvider>
-
-type RampAction = 'buy' | 'sell' | 'pay'
-
-const ACTION_DIRECTION: Record<Exclude<RampAction, 'pay'>, RampDirection> = {
-  buy: 'onramp',
-  sell: 'offramp',
-}
 
 // Local off-ramp statuses that mean a TuCOP Ramp P2P withdrawal is still
 // moving (same buckets checkActiveOfframpOrder treats as active).
@@ -81,128 +76,37 @@ function BridgeAvailability({
   return children(availability)
 }
 
-function actionsFor(provider: RampProviderDefinition): Record<RampAction, boolean> {
-  return {
-    buy: getFeatureGate(provider.gate.onramp),
-    sell: getFeatureGate(provider.gate.offramp),
-    // Paying a third party's Bre-B key only exists on TuCOP Ramp, behind the
-    // same gate as the pay screen.
-    pay: provider.requiresCopmOracle && getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP),
-  }
-}
+// TuCOP Ramp first, then P2P.
+const ORDERED_PROVIDERS = [...RAMP_PROVIDERS].sort(
+  (a, b) => Number(b.requiresCopmOracle) - Number(a.requiresCopmOracle)
+)
 
-// One screen for both home entries (withdraw and deposit): the two ramps,
-// each with its own Comprar / Vender (and Pagar on TuCOP Ramp) buttons. The
-// route direction is only kept for analytics.
-function SelectRampProvider({ route }: Props) {
+// One screen per home entry: Comprar (onramp) or Vender (offramp). Each ramp
+// whose gate is on for that direction is one row that opens its flow. Paying
+// a third party's Bre-B key stays here as a third row until its final place
+// is decided; it lives on TuCOP Ramp, so it shares that ramp's availability.
+function SelectRampProvider({ route, navigation }: Props) {
   const { t } = useTranslation()
   const direction: RampDirection = route.params?.direction ?? 'offramp'
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
-
-  const providers = [...RAMP_PROVIDERS]
-    .sort((a, b) => Number(b.requiresCopmOracle) - Number(a.requiresCopmOracle))
-    .map((provider) => ({
-      provider,
-      actions: actionsFor(provider),
-    }))
-  const isEnabled = (actions: Record<RampAction, boolean>) =>
-    actions.buy || actions.sell || actions.pay
-  const bridgeEnabled = providers.some(
-    ({ provider, actions }) => provider.requiresCopmOracle && isEnabled(actions)
-  )
-  const p2pShown = providers.some(
-    ({ provider, actions }) => !provider.requiresCopmOracle && isEnabled(actions)
-  )
-  const anyEnabled = providers.some(({ actions }) => isEnabled(actions))
   const hasActiveP2POfframp = useHasActiveP2POfframp()
+
+  const shownProviders = ORDERED_PROVIDERS.filter((provider) =>
+    getFeatureGate(provider.gate[direction])
+  )
+  const bridgeShown = shownProviders.some((provider) => provider.requiresCopmOracle)
+  const payShown = getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
+  const anyShown = shownProviders.length > 0 || payShown
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerTitle: t(`rampProviders.chooser.${direction}.header`) ?? '' })
+  }, [navigation, direction])
 
   useEffect(() => {
     AppAnalytics.track(FiatExchangeEvents.ramp_chooser_open, { direction })
   }, [direction])
 
-  return (
-    <Screen edges={['bottom']} padding={0}>
-      <View style={styles.content}>
-        <Text style={styles.title}>{t('rampProviders.title')}</Text>
-
-        {hasActiveP2POfframp && (
-          <InLineNotification
-            variant={NotificationVariant.Info}
-            title={t('rampProviders.resumeOfframp.title')}
-            description={t('rampProviders.resumeOfframp.description')}
-            ctaLabel={t('rampProviders.resumeOfframp.cta')}
-            onPressCta={() => navigate(Screens.TuCOPRampOfframpFlow)}
-            style={styles.resumeBanner}
-            testID="ramp-resume-offramp"
-          />
-        )}
-
-        <BridgeAvailability key={availabilityAttempt} enabled={bridgeEnabled}>
-          {(availability) => (
-            <>
-              {providers.map(({ provider, actions }) => (
-                <RampCard
-                  key={provider.id}
-                  provider={provider}
-                  actions={actions}
-                  availability={
-                    provider.requiresCopmOracle && isEnabled(actions) ? availability : null
-                  }
-                  p2pShown={p2pShown}
-                  onRetryAvailability={() => setAvailabilityAttempt((attempt) => attempt + 1)}
-                />
-              ))}
-            </>
-          )}
-        </BridgeAvailability>
-
-        {!anyEnabled && (
-          <Text style={styles.empty} testID="ramp-provider-none">
-            {t('rampProviders.noneAvailable')}
-          </Text>
-        )}
-
-        {anyEnabled && (
-          <Text
-            style={styles.ordersLink}
-            onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
-            accessibilityRole="button"
-            testID="ramp-orders"
-          >
-            {t('rampOrders.entry')}
-          </Text>
-        )}
-      </View>
-    </Screen>
-  )
-}
-
-function RampCard({
-  provider,
-  actions,
-  availability,
-  p2pShown,
-  onRetryAvailability,
-}: {
-  provider: RampProviderDefinition
-  actions: Record<RampAction, boolean>
-  availability: BridgeRampAvailability | null
-  p2pShown: boolean
-  onRetryAvailability: () => void
-}) {
-  const { t } = useTranslation()
-  const enabled = actions.buy || actions.sell || actions.pay
-  const checking = availability?.state === 'checking'
-  const failed = availability?.state === 'error'
-  const blocked = !enabled || availability?.state === 'unavailable' || failed
-
-  const onAction = (action: RampAction) => {
-    if (checking || blocked) return
-    if (action === 'pay') {
-      navigate(Screens.BridgeRampPay)
-      return
-    }
-    const direction = ACTION_DIRECTION[action]
+  const openRamp = (provider: RampProviderDefinition) => {
     AppAnalytics.track(FiatExchangeEvents.ramp_chooser_select, {
       ramp: provider.analyticsId,
       direction,
@@ -216,85 +120,147 @@ function RampCard({
     }
   }
 
-  const shownActions = (['buy', 'sell', 'pay'] as RampAction[]).filter((action) => actions[action])
-
   return (
-    <View
-      style={[styles.providerCard, blocked && styles.providerCardBlocked]}
-      testID={`ramp-provider-${provider.id}`}
-    >
-      <View style={styles.providerRow}>
-        <View style={[styles.providerLogo, styles.providerLogoTucop]}>
-          <Text style={styles.providerLogoText} numberOfLines={1}>
-            {t(`${provider.i18nKey}.logo`)}
+    <Screen edges={['bottom']} padding={0}>
+      <View style={styles.content}>
+        <Text style={styles.title}>{t(`rampProviders.chooser.${direction}.title`)}</Text>
+
+        {hasActiveP2POfframp && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            title={t('rampProviders.resumeOfframp.title')}
+            description={t('rampProviders.resumeOfframp.description')}
+            ctaLabel={t('rampProviders.resumeOfframp.cta')}
+            onPressCta={() => navigate(Screens.TuCOPRampOfframpFlow)}
+            style={styles.resumeBanner}
+            testID="ramp-resume-offramp"
+          />
+        )}
+
+        <BridgeAvailability key={availabilityAttempt} enabled={bridgeShown || payShown}>
+          {(availability) => {
+            const checking = availability.state === 'checking'
+            const failed = availability.state === 'error'
+            const bridgeBlocked = availability.state === 'unavailable' || failed
+            const bridgeNote = failed
+              ? t('rampProviders.unreachableShort')
+              : bridgeBlocked
+                ? t('rampProviders.unavailableHours')
+                : null
+            const retry = failed ? (
+              <Text
+                style={styles.retryLink}
+                onPress={() => setAvailabilityAttempt((attempt) => attempt + 1)}
+                accessibilityRole="button"
+                testID="ramp-provider-bridgeramp-retry"
+              >
+                {t('rampProviders.retry')}
+              </Text>
+            ) : null
+            return (
+              <>
+                {shownProviders.map((provider) => {
+                  const isBridge = provider.requiresCopmOracle
+                  return (
+                    <ChooserRow
+                      key={provider.id}
+                      testID={`ramp-provider-${provider.id}`}
+                      title={t(`${provider.i18nKey}.name`)}
+                      line={t(`${provider.i18nKey}.line`)}
+                      note={isBridge ? bridgeNote : null}
+                      checking={isBridge && checking}
+                      disabled={isBridge && bridgeBlocked}
+                      onPress={() => openRamp(provider)}
+                      footer={isBridge ? retry : null}
+                    />
+                  )
+                })}
+                {payShown && (
+                  <ChooserRow
+                    testID="ramp-provider-pay"
+                    title={t('rampProviders.pay.title')}
+                    line={t('rampProviders.pay.line')}
+                    note={bridgeNote}
+                    checking={checking}
+                    disabled={bridgeBlocked}
+                    onPress={() => navigate(Screens.BridgeRampPay)}
+                    footer={bridgeShown ? null : retry}
+                  />
+                )}
+              </>
+            )
+          }}
+        </BridgeAvailability>
+
+        {!anyShown && (
+          <Text style={styles.empty} testID="ramp-provider-none">
+            {t('rampProviders.noneAvailable')}
           </Text>
-        </View>
-        <View style={styles.providerInfo}>
-          <Text style={styles.providerName}>{t(`${provider.i18nKey}.name`)}</Text>
-          <Text style={styles.providerSubtitle}>{t(`${provider.i18nKey}.assets`)}</Text>
-        </View>
-        {checking && (
-          <ActivityIndicator size="small" testID={`ramp-provider-${provider.id}-checking`} />
+        )}
+
+        {anyShown && (
+          <Touchable
+            onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
+            accessibilityRole="button"
+            testID="ramp-orders"
+            style={styles.ordersLinkTouchable}
+          >
+            <Text style={styles.ordersLink}>{t('rampOrders.entry')}</Text>
+          </Touchable>
         )}
       </View>
-      <View style={styles.badgeRow}>
-        <Text style={styles.badge}>{t(`${provider.i18nKey}.timing`)}</Text>
-        <Text style={styles.badge}>{t(`${provider.i18nKey}.cost`)}</Text>
-      </View>
-      {(['buy', 'sell', 'firstTime'] as const).map((row) => (
-        <View key={row} style={styles.detailRow}>
-          <Text style={styles.detailLabel}>{t(`rampProviders.rows.${row}`)}</Text>
-          <Text style={styles.detailText}>{t(`${provider.i18nKey}.rows.${row}`)}</Text>
+    </Screen>
+  )
+}
+
+function ChooserRow({
+  testID,
+  title,
+  line,
+  note,
+  checking,
+  disabled,
+  onPress,
+  footer,
+}: {
+  testID: string
+  title: string
+  line: string
+  note: string | null
+  checking: boolean
+  disabled: boolean
+  onPress: () => void
+  footer: React.ReactNode
+}) {
+  const inactive = checking || disabled
+  return (
+    <View style={styles.rowContainer}>
+      <Touchable
+        onPress={onPress}
+        disabled={inactive}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: inactive, busy: checking }}
+        testID={testID}
+        borderRadius={Spacing.Small12}
+      >
+        <View style={[styles.row, disabled && styles.rowDisabled]}>
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>{title}</Text>
+            <Text style={styles.rowLine}>{line}</Text>
+            {!!note && (
+              <Text style={styles.rowLine} testID={`${testID}-note`}>
+                {note}
+              </Text>
+            )}
+          </View>
+          {checking ? (
+            <ActivityIndicator size="small" testID={`${testID}-checking`} />
+          ) : disabled ? null : (
+            <ForwardChevron height={12} color={Colors.gray3} />
+          )}
         </View>
-      ))}
-      {!enabled && (
-        <Text style={styles.blockedNote} testID={`ramp-provider-${provider.id}-coming-soon`}>
-          {t('rampProviders.comingSoon')}
-        </Text>
-      )}
-      {enabled && blocked && (
-        <Text style={styles.blockedNote} testID={`ramp-provider-${provider.id}-blocked`}>
-          {failed
-            ? t(
-                p2pShown
-                  ? 'rampProviders.bridgeramp.unreachable'
-                  : 'rampProviders.bridgeramp.unreachableNoAlternative'
-              )
-            : t(
-                p2pShown
-                  ? 'rampProviders.bridgeramp.outsideHours'
-                  : 'rampProviders.bridgeramp.outsideHoursNoAlternative'
-              )}
-        </Text>
-      )}
-      {failed && (
-        <Text
-          style={styles.retryLink}
-          onPress={onRetryAvailability}
-          accessibilityRole="button"
-          testID={`ramp-provider-${provider.id}-retry`}
-        >
-          {t('rampProviders.retry')}
-        </Text>
-      )}
-      <View style={styles.actionRow}>
-        {shownActions.map((action) => {
-          const disabled = checking || blocked
-          return (
-            <TouchableOpacity
-              key={action}
-              style={[styles.actionButton, disabled && styles.actionButtonDisabled]}
-              onPress={() => onAction(action)}
-              disabled={disabled}
-              accessibilityRole="button"
-              accessibilityState={{ disabled }}
-              testID={`ramp-provider-${provider.id}-${action}`}
-            >
-              <Text style={styles.actionLabel}>{t(`rampProviders.actions.${action}`)}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      </Touchable>
+      {footer}
     </View>
   )
 }
@@ -305,7 +271,7 @@ const styles = StyleSheet.create({
     padding: Spacing.Thick24,
   },
   title: {
-    ...typeScale.titleMedium,
+    ...typeScale.titleSmall,
     color: Colors.black,
     marginBottom: Spacing.Thick24,
   },
@@ -316,77 +282,33 @@ const styles = StyleSheet.create({
     ...typeScale.bodyMedium,
     color: Colors.gray4,
   },
-  providerCard: {
+  rowContainer: {
+    marginBottom: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
     padding: Spacing.Regular16,
     borderRadius: Spacing.Small12,
     borderWidth: 1,
     borderColor: Colors.gray2,
     backgroundColor: Colors.white,
-    marginBottom: Spacing.Regular16,
     gap: Spacing.Small12,
   },
-  providerCardBlocked: {
-    opacity: 0.6,
+  rowDisabled: {
+    opacity: 0.5,
   },
-  providerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  providerLogo: {
-    width: 40,
-    height: 40,
-    borderRadius: Spacing.Smallest8,
-  },
-  providerLogoTucop: {
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  providerLogoText: {
-    ...typeScale.labelSemiBoldMedium,
-    color: Colors.white,
-  },
-  providerInfo: {
+  rowText: {
     flex: 1,
-    marginLeft: Spacing.Small12,
+    gap: Spacing.Tiny4,
   },
-  providerName: {
+  rowTitle: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
   },
-  providerSubtitle: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    marginTop: 2,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.Smallest8,
-  },
-  badge: {
-    ...typeScale.labelSmall,
-    color: Colors.black,
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Smallest8,
-    paddingHorizontal: Spacing.Smallest8,
-    paddingVertical: 2,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    gap: Spacing.Smallest8,
-  },
-  detailLabel: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.black,
-    width: 84,
-  },
-  detailText: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    flex: 1,
-  },
-  blockedNote: {
+  rowLine: {
     ...typeScale.bodySmall,
     color: Colors.gray4,
   },
@@ -394,32 +316,17 @@ const styles = StyleSheet.create({
     ...typeScale.labelSemiBoldSmall,
     color: Colors.primary,
     alignSelf: 'flex-start',
+    paddingVertical: Spacing.Smallest8,
   },
-  actionRow: {
-    flexDirection: 'row',
-    gap: Spacing.Smallest8,
-  },
-  actionButton: {
-    flex: 1,
-    height: 40,
-    borderRadius: 100,
-    borderWidth: 1,
-    borderColor: Colors.gray2,
-    alignItems: 'center',
+  ordersLinkTouchable: {
+    alignSelf: 'center',
+    minHeight: 44,
     justifyContent: 'center',
-  },
-  actionButtonDisabled: {
-    opacity: 0.5,
-  },
-  actionLabel: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.primary,
+    paddingHorizontal: Spacing.Regular16,
   },
   ordersLink: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.primary,
-    marginTop: Spacing.Smallest8,
-    alignSelf: 'center',
   },
 })
 

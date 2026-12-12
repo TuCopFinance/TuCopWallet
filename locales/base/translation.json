@@ -3812,7 +3812,8 @@
         "buy": "You transfer to TuCOP's Bre-B key and upload the receipt.",
         "sell": "TuCOP transfers to your Bre-B key or bank account.",
         "firstTime": "You register your ID document, no identity check."
-      }
+      },
+      "line": "By bank transfer, up to 24 hours"
     },
     "bridgeramp": {
       "logo": "TC",
@@ -3834,11 +3835,13 @@
         "buy": "You pay over Bre-B to your personal deposit key.",
         "sell": "You get pesos on a Bre-B key in your name.",
         "firstTime": "You verify your identity once."
-      }
+      },
+      "line": "In minutes"
     },
     "pay": {
       "title": "Pay to a key",
-      "subtitle": "Pay someone with your dollars. They get pesos at their Bre-B key."
+      "subtitle": "Pay someone with your dollars. They get pesos at their Bre-B key.",
+      "line": "With your dollars, arrives in minutes"
     },
     "title": "Buy, sell or pay",
     "actions": {
@@ -3856,7 +3859,19 @@
       "buy": "Buy",
       "sell": "Sell",
       "firstTime": "First time"
-    }
+    },
+    "chooser": {
+      "onramp": {
+        "header": "Buy",
+        "title": "How do you want to buy?"
+      },
+      "offramp": {
+        "header": "Sell",
+        "title": "How do you want to sell?"
+      }
+    },
+    "unavailableHours": "Available during banking hours",
+    "unreachableShort": "We couldn't check availability"
   },
   "bridgeramp": {
     "offramp": {
