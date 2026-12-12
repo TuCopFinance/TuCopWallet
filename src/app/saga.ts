@@ -78,6 +78,10 @@ import {
   takeLatest,
 } from 'typed-redux-saga'
 import { parse } from 'url'
+import {
+  isPhoneVerificationEnabled,
+  PHONE_VERIFICATION_SCREENS,
+} from 'src/verify/phoneVerificationEnabled'
 
 const TAG = 'app/saga'
 
@@ -293,7 +297,9 @@ export function* handleDeepLink(action: OpenDeepLink) {
         const params = convertQueryToScreenParams(rawParams.query)
         // Ramp screens honour their Statsig gates: a notification for a ramp
         // that is now off lands on the chooser (or home) instead.
-        if (!redirectGatedRampDeepLink(params.screen, params)) {
+        if (PHONE_VERIFICATION_SCREENS.includes(params.screen) && !isPhoneVerificationEnabled()) {
+          navigateHome()
+        } else if (!redirectGatedRampDeepLink(params.screen, params)) {
           navigate(params.screen as keyof StackParamList, params)
         }
       } else if (

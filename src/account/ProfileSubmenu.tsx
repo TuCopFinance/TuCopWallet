@@ -18,6 +18,7 @@ import RevokePhoneNumber from 'src/RevokePhoneNumber'
 import CustomHeader from 'src/components/header/CustomHeader'
 import variables from 'src/styles/variables'
 import BackButton from 'src/components/BackButton'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.ProfileSubmenu>
 
@@ -53,16 +54,7 @@ export default function ProfileSubmenu(props: Props) {
             onPress={goToProfile}
             showChevron
           />
-          {!numberVerified ? (
-            <SettingsItemTextValue
-              testID="ProfileSubmenu/Verify"
-              icon={<Phone />}
-              title={t('confirmNumber')}
-              onPress={goToConfirmNumber}
-              borderless
-              showChevron
-            />
-          ) : (
+          {numberVerified ? (
             <SettingsExpandedItem
               testID="ProfileSubmenu/Revoke"
               icon={<Phone />}
@@ -71,7 +63,16 @@ export default function ProfileSubmenu(props: Props) {
               onPress={handleShowConfirmRevoke}
               borderless
             />
-          )}
+          ) : isPhoneVerificationEnabled() ? (
+            <SettingsItemTextValue
+              testID="ProfileSubmenu/Verify"
+              icon={<Phone />}
+              title={t('confirmNumber')}
+              onPress={goToConfirmNumber}
+              borderless
+              showChevron
+            />
+          ) : null}
         </View>
       </ScrollView>
       <RevokePhoneNumber forwardedRef={revokeBottomSheetRef} />
