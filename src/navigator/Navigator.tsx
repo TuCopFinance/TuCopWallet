@@ -237,8 +237,6 @@ const sendScreens = (Navigator: typeof Stack) => (
   </>
 )
 
-const consumerIncentivesScreens = (Navigator: typeof Stack) => <></>
-
 const backupScreens = (Navigator: typeof Stack) => (
   <>
     <Navigator.Screen
@@ -454,7 +452,6 @@ const assetScreens = (Navigator: typeof Stack) => (
   </>
 )
 
-const pointsScreens = (Navigator: typeof Stack) => <></>
 const rampScreens = (Navigator: typeof Stack) => (
   <>
     <Navigator.Screen
@@ -591,14 +588,12 @@ function MainStackScreen() {
       {nuxScreens(Stack)}
       {verificationScreens(Stack)}
       {backupScreens(Stack)}
-      {consumerIncentivesScreens(Stack)}
       {settingsScreens(Stack)}
       {generalScreens(Stack)}
       {swapScreens(Stack)}
       {earnScreens(Stack)}
       {nftScreens(Stack)}
       {assetScreens(Stack)}
-      {pointsScreens(Stack)}
       {rampScreens(Stack)}
       {goldScreens(Stack)}
       <Stack.Screen
