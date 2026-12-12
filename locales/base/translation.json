@@ -4361,5 +4361,8 @@
       "direct": "We could not load your TuCOP Ramp purchases and sales.",
       "p2p": "We could not load your P2P orders."
     }
+  },
+  "rampPin": {
+    "needed": "We need your PIN to continue."
   }
 }
