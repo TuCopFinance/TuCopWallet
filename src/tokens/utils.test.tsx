@@ -10,6 +10,7 @@ import {
   isLocalCurrencyStable,
   sortFirstStableThenCeloThenOthersByUsdBalance,
   getFeeCurrenciesDisplayNames,
+  tokenMatchesSearch,
 } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
 import { Currency } from 'src/utils/currencies'
@@ -347,5 +348,27 @@ describe('getFeeCurrenciesDisplayNames', () => {
 
   it('returns an empty string for no fee currencies', () => {
     expect(getFeeCurrenciesDisplayNames([])).toBe('')
+  })
+})
+
+describe('tokenMatchesSearch', () => {
+  const usdc = { symbol: 'USDC', name: 'USD Coin' }
+  const virtualDolares = { symbol: 'Dolares', name: 'Dólares' }
+  const gold = { symbol: 'XAUt0', name: 'Tether Gold' }
+
+  it('ignores accents and case on both sides', () => {
+    expect(tokenMatchesSearch(virtualDolares, 'dolares')).toBe(true)
+    expect(tokenMatchesSearch(virtualDolares, 'DÓLARES')).toBe(true)
+  })
+
+  it('matches the display name shown to the user', () => {
+    expect(tokenMatchesSearch(usdc, 'dólares')).toBe(true)
+    expect(tokenMatchesSearch(gold, 'oro')).toBe(true)
+  })
+
+  it('still matches symbol and name, and rejects unrelated terms', () => {
+    expect(tokenMatchesSearch(usdc, 'usd coin')).toBe(true)
+    expect(tokenMatchesSearch(gold, 'xaut')).toBe(true)
+    expect(tokenMatchesSearch(usdc, 'pesos')).toBe(false)
   })
 })

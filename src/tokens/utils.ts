@@ -312,6 +312,23 @@ export function getTokenDisplayName(symbol: string): string {
   return symbol
 }
 
+export function foldForSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+export function tokenMatchesSearch(
+  token: { symbol: string; name: string },
+  searchTerm: string
+): boolean {
+  const term = foldForSearch(searchTerm)
+  return [token.symbol, token.name, getTokenDisplayName(token.symbol)].some((value) =>
+    foldForSearch(value).includes(term)
+  )
+}
+
 export function getFeeCurrenciesDisplayNames(symbols: string[]): string {
   return [...new Set(symbols.map(getTokenDisplayName))].join(', ')
 }

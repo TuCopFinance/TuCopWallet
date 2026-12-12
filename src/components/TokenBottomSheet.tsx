@@ -29,6 +29,7 @@ import { Spacing } from 'src/styles/styles'
 import { TokenBalanceItem } from 'src/tokens/TokenBalanceItem'
 import { sortDollarTokensForPicker } from 'src/tokens/dollarGroup'
 import { TokenBalance } from 'src/tokens/slice'
+import { tokenMatchesSearch } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
 
 export enum TokenPickerOrigin {
@@ -211,8 +212,6 @@ function TokenBottomSheet({
   )
 
   const tokenList = useMemo(() => {
-    const lowercasedSearchTerm = searchTerm.toLowerCase()
-
     const filtered = tokens.filter((token) => {
       // Exclude the token if it does not match the active filters
       if (
@@ -227,13 +226,7 @@ function TokenBottomSheet({
       }
 
       // Exclude the token if it does not match the search term
-      if (
-        searchTerm &&
-        !(
-          token.symbol.toLowerCase().includes(lowercasedSearchTerm) ||
-          token.name.toLowerCase().includes(lowercasedSearchTerm)
-        )
-      ) {
+      if (searchTerm && !tokenMatchesSearch(token, searchTerm)) {
         return false
       }
 
