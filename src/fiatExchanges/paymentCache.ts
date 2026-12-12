@@ -19,6 +19,12 @@ export async function getPaymentOnce(token: string, paymentId: string): Promise<
   return payment
 }
 
+// A finished payment already read in this session, without any request.
+export function getCachedPayment(paymentId: string): Payment | null {
+  const cached = finalPayments.get(paymentId)
+  return cached && Date.now() - cached.cachedAt < PAYMENT_CACHE_TTL_MS ? cached.payment : null
+}
+
 export function clearPaymentCache() {
   finalPayments.clear()
 }

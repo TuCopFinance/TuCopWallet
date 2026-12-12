@@ -9,6 +9,7 @@ import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen
 import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
 import { P2POrderDetail } from 'src/tucopramp/orderStatus'
 import { TucopRampError } from 'src/tucopramp/types'
+import { unlockWallet } from 'src/tucopramp/unlock'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/tucopramp/api', () => ({
@@ -20,6 +21,7 @@ jest.mock('src/tucopramp/api', () => ({
 }))
 jest.mock('src/web3/contracts', () => ({ getKeychainAccounts: jest.fn(async () => ({})) }))
 jest.mock('uuid', () => ({ v4: () => 'uuid-1' }))
+jest.mock('src/tucopramp/unlock', () => ({ unlockWallet: jest.fn(async () => true) }))
 
 const USER = '0x8f51dc0791cdddce08052fff939eb7cf0c17856'
 
@@ -83,6 +85,28 @@ describe('TuCOPRampOrdersScreen', () => {
       )
     )
     expect(await findByTestId('p2p-orders-empty')).toBeTruthy()
+  })
+
+  it('asks for the PIN instead of failing when it is cancelled, then loads', async () => {
+    jest.mocked(unlockWallet).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    jest.mocked(listOrders).mockResolvedValue({ orders: [summary], next_cursor: null })
+    const { findByTestId, getByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+
+    expect(await findByTestId('ramp-orders-pin-required')).toHaveTextContent(
+      'rampOrders.pinRequired.description'
+    )
+    expect(queryByTestId('p2p-orders-error')).toBeNull()
+    expect(queryByTestId('p2p-orders-empty')).toBeNull()
+    expect(listOrders).not.toHaveBeenCalled()
+
+    fireEvent.press(getByTestId('ramp-orders-pin-required/rampOrders.pinRequired.cta'))
+    expect(await findByTestId('p2p-order-ord-1')).toBeTruthy()
+    expect(unlockWallet).toHaveBeenCalledTimes(2)
+    expect(queryByTestId('ramp-orders-pin-required')).toBeNull()
   })
 
   it('shows the error and retries', async () => {

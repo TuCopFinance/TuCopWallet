@@ -4317,6 +4317,10 @@
     "entry": "See my orders",
     "title": "My orders",
     "empty": "You have no purchases, sales or payments yet.",
+    "pinRequired": {
+      "description": "Enter your PIN to see your orders.",
+      "cta": "Enter PIN"
+    },
     "filters": {
       "all": "All",
       "buy": "Purchases",

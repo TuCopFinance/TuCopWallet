@@ -4428,6 +4428,10 @@
     "entry": "Ver mis órdenes",
     "title": "Mis órdenes",
     "empty": "Todavía no tienes compras, ventas ni pagos.",
+    "pinRequired": {
+      "description": "Ingresa tu PIN para ver tus órdenes.",
+      "cta": "Ingresar PIN"
+    },
     "filters": {
       "all": "Todas",
       "buy": "Compras",

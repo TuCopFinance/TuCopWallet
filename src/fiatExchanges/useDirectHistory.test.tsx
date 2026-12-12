@@ -5,7 +5,7 @@ import { Provider } from 'react-redux'
 import { listDeposits, listWithdrawals } from 'src/bridgeramp/api'
 import { Payment, getPayment, listClientPayments } from 'src/bridgeramp/pay/api'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
-import { clearPaymentCache } from 'src/fiatExchanges/paymentCache'
+import { clearPaymentCache, getPaymentOnce } from 'src/fiatExchanges/paymentCache'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/bridgeramp/api', () => ({
@@ -147,5 +147,53 @@ describe('useDirectHistory payments', () => {
     const rows = getByTestId('rows').props.children.join('')
     expect(rows).toContain('direct-pay-pay_1:rampOrders.status.returnedToWallet:d')
     expect(rows).not.toContain('pay_3')
+  })
+})
+
+function LockedProbe() {
+  const history = useDirectHistory(true, false)
+  return (
+    <Text testID="rows">
+      {history.status}|{history.items.map((item) => item.id).join(',')}
+    </Text>
+  )
+}
+
+describe('useDirectHistory without the PIN', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    clearPaymentCache()
+  })
+
+  it('opens no session, lists nothing upstream and shows what this phone has', async () => {
+    jest.mocked(getPayment).mockResolvedValue(payment('pay_1', 'completed'))
+    await getPaymentOnce('earlier-token', 'pay_1')
+    jest.mocked(getPayment).mockClear()
+
+    const store = createMockStore({
+      web3: { account: WALLET },
+      bridgeramp: {
+        session: null,
+        pendingPayment: { paymentId: 'pay_3', txHash: null, createdAt: 3 },
+        payments: [
+          { paymentId: 'pay_3', walletAddress: WALLET, createdAt: 3 },
+          { paymentId: 'pay_1', walletAddress: WALLET, createdAt: 1 },
+        ],
+      },
+    })
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <LockedProbe />
+      </Provider>
+    )
+
+    const rows = getByTestId('rows').props.children.join('')
+    expect(rows).toMatch(/^locked\|/)
+    expect(rows).toContain('direct-pay-pay_3')
+    expect(rows).toContain('direct-pay-pay_1')
+    expect(store.getActions()).toEqual([])
+    expect(getPayment).not.toHaveBeenCalled()
+    expect(listWithdrawals).not.toHaveBeenCalled()
+    expect(listClientPayments).not.toHaveBeenCalled()
   })
 })

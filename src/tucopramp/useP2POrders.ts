@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Address } from 'viem'
 import { v4 as uuidv4 } from 'uuid'
+import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
 import { useSelector } from 'src/redux/hooks'
 import {
   ProofKind,
@@ -43,7 +44,8 @@ const noWalletInit = {
 
 export interface P2POrderListState {
   orders: OrderSummary[]
-  status: 'loading' | 'loaded' | 'error'
+  // 'locked': the list is signed and the PIN was not given.
+  status: 'loading' | 'loaded' | 'error' | 'locked'
   errorCode: string | null
   hasMore: boolean
   loadingMore: boolean
@@ -52,8 +54,9 @@ export interface P2POrderListState {
 }
 
 // The orders this wallet manages, newest first (GET /p2p/orders is scoped to
-// the signing wallet upstream).
-export function useP2POrderList(): P2POrderListState {
+// the signing wallet upstream). Every page is signed, so nothing is fetched
+// until canSign is true (null: the PIN is still being asked).
+export function useP2POrderList(canSign: boolean | null = true): P2POrderListState {
   const resolveAuth = useAuth()
   const [orders, setOrders] = useState<OrderSummary[]>([])
   const [status, setStatus] = useState<P2POrderListState['status']>('loading')
@@ -64,8 +67,12 @@ export function useP2POrderList(): P2POrderListState {
 
   const refresh = useCallback(() => {
     const run = ++generation.current
-    setStatus('loading')
     setCode(null)
+    if (canSign !== true) {
+      setStatus(canSign === false ? 'locked' : 'loading')
+      return
+    }
+    setStatus('loading')
     resolveAuth()
       .then((auth) => listOrders(auth, { limit: PAGE_SIZE }))
       .then((page) => {
@@ -76,14 +83,18 @@ export function useP2POrderList(): P2POrderListState {
       })
       .catch((err) => {
         if (run !== generation.current) return
+        if (err === CANCELLED_PIN_INPUT) {
+          setStatus('locked')
+          return
+        }
         Logger.warn(TAG, 'listOrders failed', err)
         setCode(errorCode(err))
         setStatus('error')
       })
-  }, [resolveAuth])
+  }, [resolveAuth, canSign])
 
   const loadMore = useCallback(() => {
-    if (!cursor || loadingMore) return
+    if (!cursor || loadingMore || canSign !== true) return
     const run = generation.current
     setLoadingMore(true)
     resolveAuth()
@@ -98,7 +109,7 @@ export function useP2POrderList(): P2POrderListState {
       })
       .catch((err) => Logger.warn(TAG, 'listOrders (next page) failed', err))
       .finally(() => setLoadingMore(false))
-  }, [cursor, loadingMore, resolveAuth])
+  }, [cursor, loadingMore, resolveAuth, canSign])
 
   useEffect(refresh, [refresh])
 
