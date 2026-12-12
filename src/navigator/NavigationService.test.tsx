@@ -20,7 +20,10 @@ const TestScreen = ({ route }: NativeStackScreenProps<ParamListBase>) => (
   <View>
     <Text>Screen {route.name}</Text>
     <Button onPress={() => navigateBack()} text="Back" />
-    <Button onPress={() => navigate(Screens.SelectRampProvider, { direction: 'onramp' })} text="Go to Ramp Chooser" />
+    <Button
+      onPress={() => navigate(Screens.SelectRampProvider, { direction: 'onramp' })}
+      text="Go to Ramp Chooser"
+    />
     <Button onPress={() => navigateHomeAndThenToScreen(Screens.Profile)} text="Go to Profile" />
     <Button onPress={() => navigateHome()} text="Go To Home" />
   </View>

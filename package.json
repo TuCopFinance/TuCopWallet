@@ -76,8 +76,6 @@
     ]
   },
   "dependencies": {
-    "@badrap/result": "~0.2.13",
-    "@coinbase/cbpay-js": "^2.4.0",
     "@crowdin/ota-client": "^0.7.0",
     "@fiatconnect/fiatconnect-sdk": "^0.5.62",
     "@fiatconnect/fiatconnect-types": "^13.3.8",
@@ -162,7 +160,6 @@
     "react-native-pager-view": "^6.4.1",
     "react-native-permissions": "^4.1.5",
     "react-native-persona": "2.2.23",
-    "react-native-picker-select": "^9.3.1",
     "react-native-platform-touchable": "^1.1.1",
     "react-native-qrcode-svg": "^6.3.12",
     "react-native-quick-base64": "^2.2.2",
