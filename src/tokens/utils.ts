@@ -324,15 +324,16 @@ const SPANISH_ACCENT_FALLBACK: Record<string, string> = {
 
 // normalize() relies on the engine's Intl support; never let search crash the picker.
 export function foldForSearch(text: string): string {
-  const lower = text.toLowerCase()
+  let folded = text.toLowerCase()
   try {
-    if (typeof lower.normalize === 'function') {
-      return lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    if (typeof folded.normalize === 'function') {
+      folded = folded.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     }
   } catch {
-    // fall through to the explicit map
+    // keep the lowercased text; the explicit map below still folds it
   }
-  return lower.replace(/[áéíóúüñ]/g, (c) => SPANISH_ACCENT_FALLBACK[c] ?? c)
+  // Always applied: some engines ship a normalize() that returns the input unchanged.
+  return folded.replace(/[áéíóúüñ]/g, (c) => SPANISH_ACCENT_FALLBACK[c] ?? c)
 }
 
 export function tokenMatchesSearch(

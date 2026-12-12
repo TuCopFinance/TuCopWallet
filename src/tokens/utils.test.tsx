@@ -389,3 +389,26 @@ describe('foldForSearch when normalize is unavailable', () => {
     expect(String.prototype.normalize).toHaveBeenCalled()
   })
 })
+
+describe('foldForSearch with a no-op normalize', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('still folds accents so "dolares" finds every dollar token', () => {
+    jest.spyOn(String.prototype, 'normalize').mockImplementation(function (this: string) {
+      return String(this)
+    })
+    expect(foldForSearch('Dólares')).toBe('dolares')
+    const dollarTokens = [
+      { symbol: 'USDT', name: 'Tether USD' },
+      { symbol: 'USDC', name: 'USD Coin' },
+      { symbol: 'USDm', name: 'Mento Dollar' },
+      { symbol: 'Dolares', name: 'Dólares' },
+    ]
+    for (const token of dollarTokens) {
+      expect(tokenMatchesSearch(token, 'dolares')).toBe(true)
+    }
+    expect(tokenMatchesSearch({ symbol: 'COPm', name: 'Mento Peso' }, 'dolares')).toBe(false)
+  })
+})
