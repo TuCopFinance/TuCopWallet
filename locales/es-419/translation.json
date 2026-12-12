@@ -9,7 +9,7 @@
   "deleteAccountTitle": "Borrar {{appName}}",
   "deleteAccountDetails": "Borrar tu cuenta la eliminará de {{appName}}. Tus fondos permanecerán en la cuenta, pero sólo serán accesibles con tu Frase de recuperación",
   "deleteAccountWarning": {
-    "title": "Estas seguro",
+    "title": "¿Estás seguro?",
     "description": "Al borrar tu cuenta de {{appName}} también se elimina cualquier número de teléfono vinculado. Tus fondos permanecerán en la cuenta, pero sólo serán accesibles con tu Frase de recuperación.",
     "buttonLabel": "Continuar",
     "buttonLabelRevokingPhoneNumber": "Desvinculando número de teléfono..."
@@ -209,7 +209,7 @@
   "applicationCompletedDescription": "Tu solicitud fue aceptada. Ya puedes enviar una cantidad ilimitada diariamente.",
   "raiseLimitBegin": "Comenzar verificación de identidad",
   "storeRecoveryTitle": "Necesitamos que vuelvas a configurar tu cuenta.",
-  "storeRecoveryBody": "Ha habido un error. Estamos al tanto del problema y estamos trabajamos para solucionarlo. Mientras tanto, tendrás que volver a completar el proceso de configuración.",
+  "storeRecoveryBody": "Ha habido un error. Estamos al tanto del problema y estamos trabajando para solucionarlo. Mientras tanto, tendrás que volver a completar el proceso de configuración.",
   "storeRecoveryButton": "Restaurar cuenta",
   "havingTrouble": "¿Tienes problemas?",
   "shakeForSupport": "Este menú aparece cuando agitas tu dispositivo.",
@@ -578,7 +578,7 @@
   "accepted": "Aceptadas",
   "processing": "Procesando",
   "unknown": "Desconocido",
-  "emptyList": "Vaciar lista",
+  "emptyList": "No tienes notificaciones.",
   "timeframes": {
     "30d": "30 días"
   },
@@ -1179,11 +1179,11 @@
     },
     "notEnoughBalanceForGas": {
       "title": "Saldo insuficiente para cubrir tarifas de transacción",
-      "description": "No tienes suficientes {{feeCurrencies}} para cubrir los gastos de tarifa. Por favor, agrega {{feeCurrencies}} a tu billetera para completar esta transacción."
+      "description": "No tienes suficientes {{feeCurrencies}} para cubrir las tarifas. Agrega {{feeCurrencies}} a tu billetera para completar esta transacción."
     },
     "failedToPrepareTransaction": {
       "title": "Error al preparar la transacción",
-      "description": "Ocurrió un error al preparar la transacción. Consulta el error subyacente para más detalles.\n\n\"{{errorMessage}}\""
+      "description": "No pudimos preparar la transacción. Intenta de nuevo."
     },
     "session": {
       "failUnsupportedNamespace": {
@@ -1204,9 +1204,11 @@
       },
       "warnSomeUnsupportedEvents": {
         "title": "Eventos incompatibles",
-        "description": "{{dappName}} especifica algunos eventos que no están soportados por{{appName}}. Es posible que algunas funciones no trabajen como se espera."
+        "description": "{{dappName}} especifica algunos eventos que no están soportados por {{appName}}. Es posible que algunas funciones no trabajen como se espera."
       }
-    }
+    },
+    "signDappTransactionUnknownNetwork": "{{dappName}} desea firmar una transacción.",
+    "sendDappTransactionUnknownNetwork": "{{dappName}} desea enviar una transacción."
   },
   "sessionInfo": "Esta aplicación puede solicitar realizar las siguientes acciones:",
   "description": {
@@ -1688,7 +1690,7 @@
       "title": "Intercambio de monto MAX",
       "titleV1_74": "Intercambio de monto MAX",
       "body": "Asegúrate de contar con suficiente CELO en tu billetera para cubrir las tarifas de próximas transacciones.",
-      "bodyV1_74": "Asegúrate de que tienes {{tokenSymbol}} en tu billetera para cubrir las tarifas de tarifa en futuras transacciones",
+      "bodyV1_74": "Asegúrate de que tienes {{tokenSymbol}} en tu billetera para cubrir las tarifas en futuras transacciones",
       "learnMore": "Más información"
     },
     "priceImpactWarning": {
@@ -1949,7 +1951,7 @@
   "nftsLoadErrorScreen": {
     "loadErrorTitle": "Se produjo un error al cargar los NFTs",
     "loadErrorSubtitle": "Tus activos están a salvo. Vuelve a intentarlo.",
-    "contactSupport": "Si necesitas ayuda, puedes contactar a nuestro equipo de\n<0>soporte técnico<0>."
+    "contactSupport": "Si necesitas ayuda, puedes contactar a nuestro equipo de\n<0>soporte técnico</0>."
   },
   "hooksPreview": {
     "modal": {
@@ -1974,7 +1976,7 @@
     "balanceInLocalAmount": "Saldo en moneda local",
     "mentoDollar": "Dólares",
     "pesos": "Pesos",
-    "dollars": "Dolares",
+    "dollars": "Dólares",
     "gold": "Oro",
     "tetherAmericaUsd": "Dólares",
     "tetherUsd": "USDT",
@@ -2098,10 +2100,10 @@
     },
     "notEnoughBalanceForGasWarning": {
       "title": "Necesitas más {{feeTokenSymbol}} para cubrir las tarifas",
-      "description": "Deposita {{feeTokenSymbol}} para cubrir los las tarifas de transacción o ajusta el monto a enviar"
+      "description": "Deposita {{feeTokenSymbol}} para cubrir las tarifas de transacción o ajusta el monto a enviar"
     },
     "prepareTransactionError": {
-      "title": "Algo salió mal!",
+      "title": "¡Algo salió mal!",
       "description": "No fue posible preparar una transacción para este token."
     },
     "insufficientBalanceWarning": {
@@ -2585,7 +2587,8 @@
       "depositAndEarnings": "Depósitos y ganancias",
       "lockPeriod": "Período de bloqueo",
       "days": "{{days}} días",
-      "stake": "Staking"
+      "stake": "Staking",
+      "connectWallet": "Conectar billetera"
     },
     "poolFilters": {
       "allPools": "Inversiones disponibles",
@@ -2648,7 +2651,7 @@
       "youNeedTitle": "Necesitas {{tokenSymbol}} en {{tokenNetwork}} para depositar",
       "crossChainAlternativeDescription": "Si no quieres usar tus tokens en {{tokenNetwork}}, elige una opción a continuación. Tendrás que volver para completar tu depósito en el pool más tarde.",
       "beforeYouCanDepositTitle": "Antes de que puedas depositar...",
-      "beforeYouCanDepositDescription": "Tendrás que agregarr uno de los tokens del pool. Una vez agregado, tendrás que volver para completar el depósito en el pool.",
+      "beforeYouCanDepositDescription": "Tendrás que agregar uno de los tokens del pool. Una vez agregado, tendrás que volver para completar el depósito en el pool.",
       "action": {
         "swapAndDeposit": "Intercambiar y depositar",
         "swapAndDepositDescription": "Elige cualquier token en {{tokenNetwork}}. Lo cambiaremos y lo depositaremos simultáneamente por ti.",
@@ -2710,7 +2713,9 @@
       "invalidDuration": "Duración de staking inválida",
       "invalidStakeIndex": "Índice de stake inválido",
       "stakeNotFound": "Stake no encontrado",
-      "alreadyClaimed": "Este stake ya ha sido reclamado"
+      "alreadyClaimed": "Este stake ya ha sido reclamado",
+      "withdrawSuccessMessage": "Tu retiro se completó.",
+      "errorLoadingStakes": "No pudimos cargar tus stakes. Intenta de nuevo."
     },
     "wallet": {
       "balance": "Saldo"
@@ -3011,7 +3016,7 @@
     "expandedDetailHeader": "Detalle por token",
     "stepCount": "{{steps}} pasos",
     "stepProgress": "Paso {{index}} de {{total}}: convirtiendo {{symbol}}",
-    "atomicProgress": "Cambiando tus Dolares a {{destination}}...",
+    "atomicProgress": "Cambiando tus Dólares a {{destination}}...",
     "transitioning": "Finalizando tu cambio...",
     "partialSuccess": {
       "title": "Completaste {{completed}} de {{total}} pasos",
@@ -3025,13 +3030,13 @@
       "bodyRateLimited": "El servicio está saturado en este momento. Intenta de nuevo en unos segundos.",
       "bodyRateLimitedWithCountdown": "El servicio está saturado. Intenta de nuevo en {{seconds}} segundos.",
       "bodyFallbackUsdt": "Esta ruta no está disponible en este momento. Vuelve a intentarlo usando USDT.",
-      "bodyPriceMoved": "Los precios cambiaron mientras preparabamos el intercambio. Intenta de nuevo, o usa un monto menor.",
+      "bodyPriceMoved": "Los precios cambiaron mientras preparábamos el intercambio. Intenta de nuevo, o usa un monto menor.",
       "retry": "Reintentar",
       "cancel": "Cancelar"
     },
     "shortfall": {
-      "title": "Saldo en Dolares insuficiente",
-      "body": "Tu saldo total en Dolares es {{availableUsd}}. Recarga o reduce el monto."
+      "title": "Saldo en Dólares insuficiente",
+      "body": "Tu saldo total en Dólares es {{availableUsd}}. Recarga o reduce el monto."
     },
     "legList": {
       "toggleDetail": "Ver detalles",
@@ -3125,7 +3130,9 @@
       "infoDescription": "Tu oro se cambia a Pesos o Dólares al precio de hoy.",
       "errorTitle": "Transacción Fallida",
       "error": "No se pudo completar la venta. Por favor intenta de nuevo.",
-      "successMessage": "¡Venta de oro exitosa!"
+      "successMessage": "¡Venta de oro exitosa!",
+      "quoteErrorTitle": "Venta no disponible",
+      "quoteErrorDescription": "No se puede vender este monto. Prueba con un monto mayor."
     },
     "priceAlerts": {
       "title": "Alertas de precio",
@@ -3245,8 +3252,8 @@
       "signature_invalid": "No pudimos verificar tu billetera. Intenta de nuevo.",
       "signature_expired": "La sesión expiró. Vuelve a intentar.",
       "unsupported_encoding": "No pudimos leer el archivo. Intenta con otra imagen.",
-      "upstream_unavailable": "El servicio no respondio a tiempo. Espera un momento e intenta de nuevo.",
-      "versioned_path_removed": "Tu version de la app ya no es compatible con este servicio. Actualiza la app para continuar.",
+      "upstream_unavailable": "El servicio no respondió a tiempo. Espera un momento e intenta de nuevo.",
+      "versioned_path_removed": "Tu versión de la app ya no es compatible con este servicio. Actualiza la app para continuar.",
       "wallet_not_linked": "Necesitas registrar tu cédula la primera vez.",
       "invalid_body": "Revisa los datos ingresados.",
       "consent_required": "Debes aceptar los términos para continuar.",
@@ -4231,5 +4238,24 @@
   },
   "rampPin": {
     "needed": "Necesitamos tu PIN para continuar."
-  }
+  },
+  "appIsOutdatedWithVersion": "Tu versión está desactualizada. Actualiza a la versión {{version}} para seguir usando la app.",
+  "newVersionAvailable": "La versión {{version}} ya está disponible.",
+  "updateAvailable": "Hay una nueva versión disponible.",
+  "whatsNew": "Novedades",
+  "currentVersion": "Versión actual",
+  "latestVersion": "Última versión",
+  "updateNow": "Actualizar ahora",
+  "later": "Más tarde",
+  "Total": "Total",
+  "common": {
+    "retry": "Reintentar",
+    "close": "Cerrar"
+  },
+  "genericError": "Algo salió mal. Intenta de nuevo.",
+  "transactionTimeout": "La transacción tardó demasiado. Revisa tu actividad antes de intentar de nuevo.",
+  "keychainFetchAccounts": "No pudimos leer las cuentas guardadas en este dispositivo.",
+  "keychainAccountAlreadyExists": "Esta cuenta ya existe en este dispositivo.",
+  "Name": "Nombre",
+  "Email": "Correo electrónico"
 }

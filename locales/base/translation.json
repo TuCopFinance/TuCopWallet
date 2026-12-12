@@ -571,7 +571,7 @@
   "accepted": "Accepted",
   "processing": "Processing",
   "unknown": "Unknown",
-  "emptyList": "Empty list",
+  "emptyList": "You have no notifications.",
   "timeframes": {
     "30d": "30 days"
   },
@@ -1178,7 +1178,7 @@
     },
     "failedToPrepareTransaction": {
       "title": "Failed to prepare transaction",
-      "description": "An error occurred while preparing the transaction. See the underlying error for more details.\n\n\"{{errorMessage}}\""
+      "description": "We could not prepare the transaction. Try again."
     },
     "session": {
       "failUnsupportedNamespace": {
@@ -1201,7 +1201,9 @@
         "title": "Unsupported events",
         "description": "{{dappName}} specified some events that are not supported by {{appName}}. Some features may not work as expected."
       }
-    }
+    },
+    "signDappTransactionUnknownNetwork": "{{dappName}} would like to sign a transaction.",
+    "sendDappTransactionUnknownNetwork": "{{dappName}} would like to send a transaction."
   },
   "sessionInfo": "This application may ask to perform the following actions:",
   "description": {
@@ -2572,7 +2574,8 @@
       "depositAndEarnings": "Deposit & Earnings",
       "lockPeriod": "Lock Period",
       "days": "{{days}} days",
-      "stake": "Staking"
+      "stake": "Staking",
+      "connectWallet": "Connect wallet"
     },
     "poolFilters": {
       "allPools": "Investments",
@@ -2697,7 +2700,9 @@
       "invalidDuration": "Invalid staking duration",
       "invalidStakeIndex": "Invalid stake index",
       "stakeNotFound": "Stake not found",
-      "alreadyClaimed": "This stake has already been claimed"
+      "alreadyClaimed": "This stake has already been claimed",
+      "withdrawSuccessMessage": "Your withdrawal is complete.",
+      "errorLoadingStakes": "We could not load your stakes. Try again."
     },
     "wallet": {
       "balance": "Balance"
@@ -2967,7 +2972,7 @@
     "expandedDetailHeader": "Detalle por token",
     "stepCount": "{{steps}} pasos",
     "stepProgress": "Paso {{index}} de {{total}}: convirtiendo {{symbol}}",
-    "atomicProgress": "Cambiando tus Dolares a {{destination}}...",
+    "atomicProgress": "Changing your Dollars to {{destination}}...",
     "transitioning": "Finishing your operation...",
     "partialSuccess": {
       "title": "Completaste {{completed}} de {{total}} pasos",
@@ -2986,8 +2991,8 @@
       "cancel": "Cancel"
     },
     "shortfall": {
-      "title": "Saldo en Dolares insuficiente",
-      "body": "Tu saldo total en Dolares es {{availableUsd}}. Recarga o reduce el monto."
+      "title": "Not enough Dollars",
+      "body": "Your total Dollars balance is {{availableUsd}}. Add money or lower the amount."
     },
     "legList": {
       "toggleDetail": "Ver detalles",
@@ -4120,5 +4125,24 @@
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
-  }
+  },
+  "appIsOutdatedWithVersion": "Your version is out of date. Update to version {{version}} to keep using the app.",
+  "newVersionAvailable": "Version {{version}} is now available.",
+  "updateAvailable": "A new version is available.",
+  "whatsNew": "What's new",
+  "currentVersion": "Current version",
+  "latestVersion": "Latest version",
+  "updateNow": "Update now",
+  "later": "Later",
+  "Total": "Total",
+  "common": {
+    "retry": "Retry",
+    "close": "Close"
+  },
+  "genericError": "Something went wrong. Try again.",
+  "transactionTimeout": "The transaction took too long. Check your activity before trying again.",
+  "keychainFetchAccounts": "We could not read the accounts saved on this device.",
+  "keychainAccountAlreadyExists": "This account already exists on this device.",
+  "Name": "Name",
+  "Email": "Email"
 }
