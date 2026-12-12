@@ -3,13 +3,16 @@ import { unlockWallet } from 'src/tucopramp/unlock'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import { UNLOCK_DURATION } from 'src/web3/consts'
 
+// Self-contained mocks: the real authentication module pulls in the store,
+// and the shared __mocks__ keychain keeps state across files in one worker.
 jest.mock('src/pincode/authentication', () => ({
-  ...jest.requireActual('src/pincode/authentication'),
+  CANCELLED_PIN_INPUT: 'CANCELLED_PIN_INPUT',
   getPassword: jest.fn(),
 }))
 jest.mock('src/web3/contracts', () => ({
   getKeychainAccounts: jest.fn(),
 }))
+jest.mock('src/utils/Logger', () => ({ __esModule: true, default: { warn: jest.fn() } }))
 
 const WALLET = '0x0000000000000000000000000000000000007e57'
 
@@ -24,7 +27,7 @@ function mockAccounts(unlocked: boolean) {
 
 describe('unlockWallet', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    jest.resetAllMocks()
   })
 
   it('does not ask for the PIN when the wallet is already unlocked', async () => {
