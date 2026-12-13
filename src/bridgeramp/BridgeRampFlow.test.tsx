@@ -1172,8 +1172,8 @@ describe('BridgeRampFlow', () => {
       )
     })
 
-    it('keeps the support copy when the payout failed without a refund', () => {
-      const { getByTestId } = renderFlow(
+    it('keeps the support copy and only offers help when the payout failed without a refund', () => {
+      const { getByTestId, queryByTestId } = renderFlow(
         'offramp',
         progressState({
           status: 'failed',
@@ -1185,6 +1185,11 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-terminal')).not.toHaveTextContent(
         'rampWithdraw.failed.bodyDollars'
       )
+      expect(queryByTestId('bridgeramp-retry')).toBeNull()
+      fireEvent.press(getByTestId('bridgeramp-help'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, {
+        prefilledText: expect.stringContaining('drn_1'),
+      })
     })
 
     it('resets the withdrawal when the user is done or leaves the result', () => {

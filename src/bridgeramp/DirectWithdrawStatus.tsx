@@ -165,8 +165,9 @@ export default function DirectWithdrawStatus({
   if (withdraw.status === 'failed') {
     const code = withdraw.errorCode ?? ''
     const backUsdc = withdraw.payout?.amount?.amount
+    const refunded = MONEY_BACK.has(code)
     const subtitle =
-      MONEY_BACK.has(code) && backUsdc
+      refunded && backUsdc
         ? t('rampWithdraw.failed.bodyDollars', { amount: usdLabel(backUsdc) })
         : t(`bridgeramp.payoutError.${code}`, {
             defaultValue: t('bridgeramp.payoutError.generic', { code }),
@@ -180,22 +181,25 @@ export default function DirectWithdrawStatus({
           testID={`${testIDPrefix}-terminal`}
         />
         {techDetail}
-        {/* Back to the amount step: when Retirar opened this flow, its amount and key are
-            filled in again. Nothing is sent until the user reviews and confirms. */}
-        <Button
-          text={t('common.retry')}
-          onPress={() => dispatch(withdrawReset())}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID={`${testIDPrefix}-retry`}
-        />
+        {/* Retry only once the dollars are back in the wallet. Without a confirmed refund the
+            funds are still out, so support is the only way forward. When Retirar opened this
+            flow, retry fills its amount and key again; nothing is sent until the user confirms. */}
+        {refunded && (
+          <Button
+            text={t('common.retry')}
+            onPress={() => dispatch(withdrawReset())}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            style={styles.cta}
+            testID={`${testIDPrefix}-retry`}
+          />
+        )}
         <Button
           text={t('help')}
           onPress={() => openRampHelp(t, withdraw.payout?.id ?? withdrawal?.id)}
-          type={BtnTypes.SECONDARY}
+          type={refunded ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
           size={BtnSizes.FULL}
-          style={styles.secondary}
+          style={refunded ? styles.secondary : styles.cta}
           testID={`${testIDPrefix}-help`}
         />
       </View>
