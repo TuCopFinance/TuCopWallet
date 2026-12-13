@@ -61,7 +61,7 @@ describe('ImportWallet', () => {
     const allActions = store.getActions()
     const checkActions = allActions.filter((action) => action.type === Actions.IMPORT_PHRASE_CHECK)
     expect(checkActions.length).toBe(1)
-    expect(allActions.some((action) => action.type === Actions.IMPORT_BACKUP_PHRASE)).toBe(false)
+    expect(allActions.some((action) => 'phrase' in action)).toBe(false)
     // The phrase stays in memory only, never in an action or in navigation params.
     expect(JSON.stringify(allActions)).not.toContain(mockMnemonic.split(' ')[1])
     expect(pendingImport.get()).toBeTruthy()

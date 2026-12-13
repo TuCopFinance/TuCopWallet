@@ -33,11 +33,6 @@ export const reducer = (
   action: ActionTypes | CancelCreateOrRestoreAccountAction | ClearStoredAccountAction
 ): State => {
   switch (action.type) {
-    case Actions.IMPORT_BACKUP_PHRASE:
-      return {
-        ...state,
-        isImportingWallet: true,
-      }
     case Actions.IMPORT_BACKUP_PHRASE_SUCCESS:
       return {
         ...state,

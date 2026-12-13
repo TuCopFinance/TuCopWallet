@@ -1,5 +1,4 @@
 export enum Actions {
-  IMPORT_BACKUP_PHRASE = 'IMPORT/IMPORT_BACKUP_PHRASE',
   IMPORT_BACKUP_PHRASE_SUCCESS = 'IMPORT/IMPORT_BACKUP_PHRASE_SUCCESS',
   IMPORT_BACKUP_PHRASE_FAILURE = 'IMPORT/IMPORT_BACKUP_PHRASE_FAILURE',
   IMPORT_PHRASE_CHECK = 'IMPORT/IMPORT_PHRASE_CHECK',
@@ -69,21 +68,6 @@ export const importPhraseReset = (): ImportPhraseResetAction => ({
   type: Actions.IMPORT_PHRASE_RESET,
 })
 
-export interface ImportBackupPhraseAction {
-  type: Actions.IMPORT_BACKUP_PHRASE
-  phrase: string
-  useEmptyWallet: boolean
-}
-
-export const importBackupPhrase = (
-  phrase: string,
-  useEmptyWallet: boolean
-): ImportBackupPhraseAction => ({
-  type: Actions.IMPORT_BACKUP_PHRASE,
-  phrase,
-  useEmptyWallet,
-})
-
 export interface ImportBackupPhraseSuccessAction {
   type: Actions.IMPORT_BACKUP_PHRASE_SUCCESS
 }
@@ -101,7 +85,6 @@ export const importBackupPhraseFailure = (): ImportBackupPhraseFailureAction => 
 })
 
 export type ActionTypes =
-  | ImportBackupPhraseAction
   | ImportBackupPhraseSuccessAction
   | ImportBackupPhraseFailureAction
   | ImportPhraseCheckAction

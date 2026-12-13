@@ -23,7 +23,6 @@ import { fiatExchangesSaga } from 'src/fiatExchanges/saga'
 import { homeSaga } from 'src/home/saga'
 import { i18nSaga } from 'src/i18n/saga'
 import { identitySaga } from 'src/identity/saga'
-import { Actions as ImportActions } from 'src/import/actions'
 import { importSaga } from 'src/import/saga'
 import { keylessBackupSaga } from 'src/keylessBackup/saga'
 import { localCurrencySaga } from 'src/localCurrency/saga'
@@ -65,7 +64,6 @@ const loggerPayloadBlocklist = [
   REHYDRATE,
   AppActions.PHONE_NUMBER_VERIFICATION_COMPLETED,
   AccountActions.SET_PHONE_NUMBER,
-  ImportActions.IMPORT_BACKUP_PHRASE,
   setPhoneRecipientCache.toString(),
   updateAppRecipientCache.toString(),
   updateTransactions.type,

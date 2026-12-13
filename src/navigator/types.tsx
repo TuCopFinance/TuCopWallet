@@ -58,7 +58,7 @@ export type StackParamList = {
       }
   [Screens.AccountSetupFailureScreen]: undefined
   [Screens.BackupPhrase]: { isAccountRemoval?: boolean } | undefined
-  [Screens.BackupQuiz]: { isAccountRemoval?: boolean } | undefined
+  [Screens.BackupQuiz]: { isAccountRemoval?: boolean; origin?: 'onboarding' } | undefined
   [Screens.ChooseYourAdventure]: undefined
   [Screens.EarnEnterAmount]: {
     pool: EarnPosition

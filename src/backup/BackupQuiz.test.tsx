@@ -1,130 +1,216 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
-import BackupQuiz, { BackupQuiz as BackupQuizRaw, navOptionsForQuiz } from 'src/backup/BackupQuiz'
-import { navigate } from 'src/navigator/NavigationService'
+import BackupQuiz, {
+  BackupQuiz as BackupQuizRaw,
+  formatPositionList,
+  getWrongIndexes,
+  navOptionsForQuiz,
+} from 'src/backup/BackupQuiz'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { goToNextOnboardingScreen } from 'src/onboarding/steps'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore, getMockI18nProps, getMockStackScreenProps } from 'test/utils'
-import { mockAccount, mockMnemonic } from 'test/values'
+import { mockAccount, mockOnboardingProps, mockTwelveWordMnemonic } from 'test/values'
 
 jest.mock('lodash', () => ({
   ...(jest.requireActual('lodash') as any),
   shuffle: jest.fn((array) => array),
 }))
 
-const mockGetStoredMnemonic = jest.fn(() => mockMnemonic)
+const mockGetStoredMnemonic = jest.fn(() => mockTwelveWordMnemonic)
 jest.mock('src/backup/utils', () => ({
   ...(jest.requireActual('src/backup/utils') as any),
   getStoredMnemonic: () => mockGetStoredMnemonic(),
 }))
+jest.mock('src/onboarding/steps', () => ({
+  ...(jest.requireActual('src/onboarding/steps') as any),
+  goToNextOnboardingScreen: jest.fn(),
+}))
 
-const mockScreenProps = getMockStackScreenProps(Screens.BackupQuiz)
+const words = mockTwelveWordMnemonic.split(' ')
+
+function renderRaw(params: { isAccountRemoval?: boolean; origin?: 'onboarding' } = {}) {
+  const store = createMockStore()
+  const props = {
+    setBackupCompleted: jest.fn(),
+    recoveryPhraseInOnboardingCompleted: jest.fn(),
+    showError: jest.fn(),
+  }
+  const tree = render(
+    <Provider store={store}>
+      <BackupQuizRaw
+        {...getMockStackScreenProps(Screens.BackupQuiz, params)}
+        {...props}
+        account={mockAccount}
+        onboardingProps={mockOnboardingProps}
+        {...getMockI18nProps()}
+      />
+    </Provider>
+  )
+  return { ...tree, props }
+}
+
+async function placeWords(tree: ReturnType<typeof renderRaw>, chosen: string[] = words) {
+  for (const word of chosen) {
+    await waitFor(() => tree.getByTestId(`backupQuiz/${word}`))
+    fireEvent.press(tree.getByTestId(`backupQuiz/${word}`))
+  }
+}
 
 describe('BackupQuiz', () => {
-  const store = createMockStore()
-
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.useRealTimers()
   })
 
-  it('renders correctly', async () => {
-    const { getByTestId, toJSON } = render(
-      <Provider store={store}>
-        <BackupQuiz {...mockScreenProps} />
-      </Provider>
+  it('renders the slots grid and asks for the first word', async () => {
+    const tree = renderRaw()
+    await waitFor(() => tree.getByTestId('BackupQuiz/Slots/Cell-11'))
+    expect(tree.getByText('backupQuiz.v5.whichWord, {"number":1}')).toBeTruthy()
+    expect(tree.queryByTestId('BackupQuiz/DeleteLast')).toBeNull()
+    expect(tree.queryByTestId('QuizSubmit')).toBeNull()
+  })
+
+  it('puts a chosen word in the next slot and can delete the last one', async () => {
+    const tree = renderRaw()
+    await placeWords(tree, [words[0]])
+    expect(tree.getByTestId('BackupQuiz/Slots/Cell-0').props.accessibilityLabel).toBe(
+      `1 ${words[0]}`
     )
-    await waitFor(() => getByTestId('selected-word-0'))
-    expect(toJSON()).toMatchSnapshot()
+    expect(tree.getByText('backupQuiz.v5.whichWord, {"number":2}')).toBeTruthy()
+
+    fireEvent.press(tree.getByTestId('BackupQuiz/DeleteLast'))
+    expect(tree.getByTestId('BackupQuiz/Slots/Cell-0').props.accessibilityLabel).toBe('1 ')
+    expect(tree.getByTestId(`backupQuiz/${words[0]}`)).toBeTruthy()
   })
 
-  it('Cancel navigates correctly when not in account removal', () => {
-    const { getByText, getByTestId } = render(
+  it.each([{ isAccountRemoval: false }, { isAccountRemoval: true }])(
+    'goes to BackupComplete outside onboarding (account removal: $isAccountRemoval)',
+    async ({ isAccountRemoval }) => {
+      const tree = renderRaw({ isAccountRemoval })
+      await placeWords(tree)
+      expect(tree.getByText('backupQuiz.v5.reviewTitle')).toBeTruthy()
+      jest.useFakeTimers()
+      fireEvent.press(tree.getByTestId('QuizSubmit'))
+      jest.advanceTimersByTime(2000)
+      expect(tree.props.setBackupCompleted).toHaveBeenCalled()
+      expect(tree.props.recoveryPhraseInOnboardingCompleted).not.toHaveBeenCalled()
+      expect(navigate).toHaveBeenCalledWith(Screens.BackupComplete, { isAccountRemoval })
+    }
+  )
+
+  it('finishes onboarding instead of BackupComplete when it comes from onboarding', async () => {
+    const tree = renderRaw({ origin: 'onboarding' })
+    await placeWords(tree)
+    expect(tree.getByTestId('StepProgress')).toBeTruthy()
+    jest.useFakeTimers()
+    fireEvent.press(tree.getByTestId('QuizSubmit'))
+    jest.advanceTimersByTime(2000)
+    expect(tree.props.setBackupCompleted).toHaveBeenCalled()
+    expect(tree.props.recoveryPhraseInOnboardingCompleted).toHaveBeenCalled()
+    expect(goToNextOnboardingScreen).toHaveBeenCalledWith({
+      firstScreenInCurrentStep: Screens.ProtectWallet,
+      onboardingProps: mockOnboardingProps,
+    })
+    expect(navigate).not.toHaveBeenCalledWith(Screens.BackupComplete, expect.anything())
+  })
+
+  it('marks the wrong words and fixes from the first wrong one', async () => {
+    const tree = renderRaw({ origin: 'onboarding' })
+    // Swap words 5 and 6 (both in the first block of six buttons).
+    const chosen = [...words]
+    ;[chosen[4], chosen[5]] = [chosen[5], chosen[4]]
+    await placeWords(tree, chosen)
+    jest.useFakeTimers()
+    fireEvent.press(tree.getByTestId('QuizSubmit'))
+    jest.advanceTimersByTime(2000)
+
+    await waitFor(() => tree.getByTestId('BackupQuiz/FixFrom'))
+    expect(tree.props.setBackupCompleted).not.toHaveBeenCalled()
+    expect(
+      tree.getByText('backupQuiz.v5.wrongTitle, {"count":2,"list":"5 backupQuiz.v5.and 6"}')
+    ).toBeTruthy()
+    expect(tree.getByText('backupQuiz.v5.fixFrom, {"number":5}')).toBeTruthy()
+
+    fireEvent.press(tree.getByTestId('BackupQuiz/FixFrom'))
+    expect(tree.getByText('backupQuiz.v5.whichWord, {"number":5}')).toBeTruthy()
+    expect(tree.getByTestId('BackupQuiz/Slots/Cell-3').props.accessibilityLabel).toBe(
+      `4 ${words[3]}`
+    )
+    expect(tree.getByTestId('BackupQuiz/Slots/Cell-4').props.accessibilityLabel).toBe('5 ')
+    expect(tree.getByTestId(`backupQuiz/${words[4]}`)).toBeTruthy()
+  })
+
+  it('goes back to the phrase from the failed state', async () => {
+    const tree = renderRaw({ origin: 'onboarding' })
+    await placeWords(tree, [...words.slice(0, 10), words[11], words[10]])
+    jest.useFakeTimers()
+    fireEvent.press(tree.getByTestId('QuizSubmit'))
+    jest.advanceTimersByTime(2000)
+    await waitFor(() => tree.getByTestId('BackupQuiz/SeePhraseAgain'))
+    fireEvent.press(tree.getByTestId('BackupQuiz/SeePhraseAgain'))
+    expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('skips verification only after confirming in the sheet', async () => {
+    const tree = renderRaw({ origin: 'onboarding' })
+    await waitFor(() => tree.getByTestId('BackupQuiz/Skip'))
+    fireEvent.press(tree.getByTestId('BackupQuiz/Skip'))
+    fireEvent.press(tree.getByTestId('BackupQuiz/KeepVerifying'))
+    expect(tree.props.setBackupCompleted).not.toHaveBeenCalled()
+
+    fireEvent.press(tree.getByTestId('BackupQuiz/SkipAndFinish'))
+    expect(tree.props.setBackupCompleted).toHaveBeenCalled()
+    expect(tree.props.recoveryPhraseInOnboardingCompleted).toHaveBeenCalled()
+    expect(goToNextOnboardingScreen).toHaveBeenCalled()
+  })
+
+  it('skip outside onboarding keeps going to BackupComplete', async () => {
+    const tree = renderRaw({ isAccountRemoval: true })
+    await waitFor(() => tree.getByTestId('BackupQuiz/SkipAndFinish'))
+    fireEvent.press(tree.getByTestId('BackupQuiz/SkipAndFinish'))
+    expect(navigate).toHaveBeenCalledWith(Screens.BackupComplete, { isAccountRemoval: true })
+    expect(goToNextOnboardingScreen).not.toHaveBeenCalled()
+  })
+
+  it('keeps the cancel header outside onboarding', () => {
+    const store = createMockStore()
+    const { getByTestId, getByText } = render(
       <Provider store={store}>
         <MockedNavigator component={BackupQuiz} options={navOptionsForQuiz} />
       </Provider>
     )
-
     fireEvent.press(getByTestId('CancelButton'))
     expect(getByText('cancelDialog.title')).toBeTruthy()
-    expect(getByText('cancelDialog.body')).toBeTruthy()
   })
 
-  it('Cancel navigates correctly when in account removal', () => {
+  it('cancel in account removal goes back to security settings', () => {
+    const store = createMockStore()
     const { getByTestId } = render(
       <Provider store={store}>
         <MockedNavigator
           component={BackupQuiz}
-          params={{ isAccountRemoval: true }}
           options={navOptionsForQuiz}
+          params={{ isAccountRemoval: true }}
         />
       </Provider>
     )
-
     fireEvent.press(getByTestId('CancelButton'))
-    expect(navigate).toBeCalledWith(Screens.SecuritySubmenu)
+    expect(navigate).toHaveBeenCalledWith(Screens.SecuritySubmenu)
+  })
+})
+
+describe('quiz helpers', () => {
+  it('finds the wrong positions', () => {
+    expect(getWrongIndexes([{ word: 'a' }, { word: 'x' }, { word: 'c' }], 'a b c')).toEqual([1])
+    expect(getWrongIndexes([{ word: 'a' }, { word: 'b' }], 'a b')).toEqual([])
   })
 
-  describe('when word is pressed', () => {
-    it('removes it from the options adds it to chosen words', async () => {
-      const mockSetBackupCompleted = jest.fn()
-      const { getByTestId, getByText } = render(
-        <Provider store={store}>
-          <BackupQuizRaw
-            {...getMockStackScreenProps(Screens.BackupQuiz)}
-            setBackupCompleted={mockSetBackupCompleted}
-            showError={jest.fn()}
-            account={mockAccount}
-            {...getMockI18nProps()}
-          />
-        </Provider>
-      )
-
-      await waitFor(() => getByTestId('selected-word-0'))
-
-      expect(getByTestId('selected-word-0').props.children).toEqual(1)
-
-      const words = mockMnemonic.split(' ')
-      const firstWord = words[0]
-      const secondWord = words[1]
-
-      fireEvent.press(getByText(firstWord))
-
-      await waitFor(() =>
-        getByTestId('selected-word-0').find((node) => node.props.children === firstWord)
-      )
-
-      expect(getByTestId('selected-word-0').props.children).toEqual(firstWord)
-
-      expect(getByText(secondWord)).toBeTruthy()
-    })
+  it('joins positions with the conjunction', () => {
+    expect(formatPositionList([5], 'y')).toBe('5')
+    expect(formatPositionList([5, 6], 'y')).toBe('5 y 6')
+    expect(formatPositionList([2, 5, 6], 'y')).toBe('2, 5 y 6')
   })
-
-  it.each([{ isAccountRemoval: false }, { isAccountRemoval: true }])(
-    'can complete the quiz correctly (account removal: $isAccountRemoval)',
-    async ({ isAccountRemoval }) => {
-      jest.useFakeTimers()
-      const mockSetBackupCompleted = jest.fn()
-      const { getByText, getByTestId } = render(
-        <Provider store={store}>
-          <BackupQuizRaw
-            {...getMockStackScreenProps(Screens.BackupQuiz, { isAccountRemoval })}
-            setBackupCompleted={mockSetBackupCompleted}
-            showError={jest.fn()}
-            account={mockAccount}
-            {...getMockI18nProps()}
-          />
-        </Provider>
-      )
-      for (const word of mockMnemonic.split(' ')) {
-        await waitFor(() => getByText(word))
-        fireEvent.press(getByText(word))
-      }
-
-      fireEvent.press(getByTestId('QuizSubmit'))
-      jest.advanceTimersByTime(2000)
-      expect(mockSetBackupCompleted).toHaveBeenCalled()
-      expect(navigate).toHaveBeenCalledWith(Screens.BackupComplete, { isAccountRemoval })
-    }
-  )
 })

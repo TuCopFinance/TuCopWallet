@@ -1,5 +1,6 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
+import { Platform } from 'react-native'
 import RNExitApp from 'react-native-exit-app'
 import { BIOMETRY_TYPE } from 'react-native-keychain'
 import { Provider } from 'react-redux'
@@ -137,12 +138,29 @@ describe('PincodeLock', () => {
       expect(store.getActions()).toEqual([])
     })
 
-    it('exits the app when closed', () => {
-      const { getByTestId } = renderComponentWithMockStore()
+    it('exits the app when closed on Android', () => {
+      const originalOS = Platform.OS
+      Platform.OS = 'android'
+      try {
+        const { getByTestId } = renderComponentWithMockStore()
 
-      fireEvent.press(getByTestId('Pincode/Close'))
-      expect(RNExitApp.exitApp).toHaveBeenCalledTimes(1)
-      expect(store.getActions()).toEqual([])
+        fireEvent.press(getByTestId('Pincode/Close'))
+        expect(RNExitApp.exitApp).toHaveBeenCalledTimes(1)
+        expect(store.getActions()).toEqual([])
+      } finally {
+        Platform.OS = originalOS
+      }
+    })
+
+    it('has no close button on iOS', () => {
+      const originalOS = Platform.OS
+      Platform.OS = 'ios'
+      try {
+        const { queryByTestId } = renderComponentWithMockStore()
+        expect(queryByTestId('Pincode/Close')).toBeNull()
+      } finally {
+        Platform.OS = originalOS
+      }
     })
 
     it('shows the forgot PIN help without the biometry row', () => {

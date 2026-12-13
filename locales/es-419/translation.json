@@ -99,6 +99,21 @@
       "title": "Cómo guardar la frase de recuperación",
       "writeDownPhrase": "Anotar la frase de recuperación en un papel y almacenarla en un lugar seguro es una de las opciones más segura para resguardar tu billetera.",
       "phraseLocation": "El mejor lugar para guardarla es junto a otra documentación importante, de modo que no se pierda o te la roben fácilmente. ¡Tú eliges!"
+    },
+    "v5": {
+      "title": "Anota estas 12 palabras",
+      "body": "En papel, en este orden. Sin capturas.",
+      "howToSave": "Cómo guardarla",
+      "writtenDown": "Ya la anoté",
+      "sheetTitle": "Cómo guardar tu frase",
+      "sheetPaperTitle": "Anótala en papel",
+      "sheetPaperBody": "Es la forma más segura. No la guardes en fotos ni en notas del celular.",
+      "sheetPlaceTitle": "Guárdala con tus documentos",
+      "sheetPlaceBody": "En un lugar donde no se pierda ni te la roben.",
+      "copyTitle": "¿Copiar tu frase?",
+      "copyBody": "Otras apps de tu celular pueden leer lo que copias. Lo más seguro es anotarla en papel.",
+      "writeInstead": "Mejor la anoto",
+      "copyAnyway": "Copiar de todos modos"
     }
   },
   "walletSecurityPrimer": {
@@ -259,7 +274,13 @@
     "title": "¿Saltar verificación?",
     "message": "Si omites este paso, no verificarás que guardaste tu Frase de recuperación correctamente. Si pierdes acceso a tu billetera, podrías no poder recuperar tus fondos. ¿Estás seguro de que deseas continuar?",
     "cancel": "Volver",
-    "confirm": "Saltar bajo mi riesgo"
+    "confirm": "Saltar bajo mi riesgo",
+    "v5": {
+      "title": "¿Saltar la verificación?",
+      "body": "La app la dará por guardada y no te la volverá a pedir. Si tu papel tiene un error, no podrás recuperar tu plata.",
+      "keepVerifying": "Seguir verificando",
+      "skipAndFinish": "Saltar y terminar"
+    }
   },
   "invalidBackupPhrase": "La Frase de recuperación no es válida.",
   "invalidWordsInBackupPhrase": "Algunas palabras en la Frase de recuperación no son válidas: {{ invalidWords }}",
@@ -864,7 +885,7 @@
       },
       "notNow": "Ahora no",
       "errorTitle": "No pudimos activar {{name}}",
-      "errorBody": "Puedes seguir con tu PIN y activarla después en Ajustes > Seguridad.",
+      "errorBody": "Puedes seguir con tu PIN y activarla después en {{settings}} > {{security}}.",
       "continueWithPin": "Seguir con mi PIN"
     }
   },
@@ -4442,7 +4463,7 @@
     "noPhraseTitle": "Sin tu frase, no borres la app",
     "noPhraseBody": "Perderías tu plata.",
     "biometryTitle": "Si entras con tu huella",
-    "biometryBody": "Entra y anota tu frase en Ajustes > Seguridad > Ver frase.",
+    "biometryBody": "Entra y anota tu frase en {{settings}} > {{security}} > {{recovery}}.",
     "withPhraseTitle": "Con tu frase anotada",
     "withPhraseBody": "Borra la app, instálala otra vez y elige \"Ya tengo una billetera\". Ahí eliges otro PIN."
   },
@@ -4458,5 +4479,21 @@
   "accountSetupFailedV5": {
     "title": "No pudimos crear tu billetera",
     "body": "Tu PIN quedó guardado. Revisa tu internet e inténtalo otra vez."
+  },
+  "backupQuiz": {
+    "v5": {
+      "whichWord": "¿Cuál es la palabra {{number}}?",
+      "tapInOrder": "Tócalas en el orden de tu papel.",
+      "deleteLast": "Borrar la última",
+      "skip": "Saltar verificación",
+      "reviewTitle": "¿Quedó igual que en tu papel?",
+      "reviewBody": "Si una palabra está mal, bórrala y vuelve a tocarla.",
+      "wrongTitle_one": "Revisa la palabra {{list}}",
+      "wrongTitle_other": "Revisa las palabras {{list}}",
+      "wrongBody": "Están marcadas en rojo. Las demás están bien.",
+      "fixFrom": "Corregir desde la palabra {{number}}",
+      "seePhraseAgain": "Ver mi frase otra vez",
+      "and": "y"
+    }
   }
 }

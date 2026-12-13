@@ -1,6 +1,6 @@
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
-import { throwError } from 'redux-saga-test-plan/providers'
+import { dynamic, throwError } from 'redux-saga-test-plan/providers'
 import { call, select } from 'redux-saga/effects'
 import { setBackupCompleted } from 'src/account/actions'
 import { initializeAccountSaga } from 'src/account/saga'
@@ -178,8 +178,27 @@ describe('importPhraseCommitSaga', () => {
       .run()
     expect(mockKeychainAccounts.removeAccount).toHaveBeenCalledTimes(1)
     expect(mockKeychainAccounts.removeAccount).toHaveBeenCalledWith(address)
-    // Kept for "Reintentar".
-    expect(pendingImport.get()).toBe(phrase)
+    // Already cleared once stored, so "Reintentar" asks for the phrase again (missingPhrase).
+    expect(pendingImport.get()).toBeNull()
+  })
+
+  it('forgets the phrase as soon as it is stored, before the account init runs', async () => {
+    let phraseDuringInit: string | null = 'unset'
+    await expectSaga(importPhraseCommitSaga)
+      .provide([
+        ...commitProviders(true),
+        [
+          call(initializeAccountSaga),
+          dynamic(() => {
+            phraseDuringInit = pendingImport.get()
+            return false
+          }),
+        ],
+      ])
+      .not.put(importPhraseCommitFailure())
+      .run()
+    expect(phraseDuringInit).toBeNull()
+    expect(pendingImport.get()).toBeNull()
   })
 
   it('also deletes the mnemonic it stored for the entry it created', async () => {

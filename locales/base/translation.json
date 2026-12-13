@@ -99,6 +99,21 @@
       "title": "How to save a recovery phrase",
       "writeDownPhrase": "Writing down your recovery phrase with a pen, and storing it in a safe place is one of the most secure ways to protect your wallet.",
       "phraseLocation": "An ideal place might be where you store other important documents & materials for safekeeping, that is not easily stolen and easy to retrieve. It's up to you!"
+    },
+    "v5": {
+      "title": "Write down these 12 words",
+      "body": "On paper, in this order. No screenshots.",
+      "howToSave": "How to keep it",
+      "writtenDown": "I wrote it down",
+      "sheetTitle": "How to keep your phrase",
+      "sheetPaperTitle": "Write it on paper",
+      "sheetPaperBody": "It is the safest way. Do not keep it in photos or phone notes.",
+      "sheetPlaceTitle": "Keep it with your documents",
+      "sheetPlaceBody": "Somewhere it will not get lost or stolen.",
+      "copyTitle": "Copy your phrase?",
+      "copyBody": "Other apps on your phone can read what you copy. Writing it on paper is safest.",
+      "writeInstead": "I'll write it down",
+      "copyAnyway": "Copy anyway"
     }
   },
   "walletSecurityPrimer": {
@@ -857,7 +872,7 @@
       },
       "notNow": "Not now",
       "errorTitle": "We could not turn on {{name}}",
-      "errorBody": "You can continue with your PIN and turn it on later in Settings > Security.",
+      "errorBody": "You can continue with your PIN and turn it on later in {{settings}} > {{security}}.",
       "continueWithPin": "Continue with my PIN"
     }
   },
@@ -4329,7 +4344,7 @@
     "noPhraseTitle": "Without your phrase, do not delete the app",
     "noPhraseBody": "You would lose your money.",
     "biometryTitle": "If you open it with your fingerprint",
-    "biometryBody": "Open it and write down your phrase in Settings > Security > View phrase.",
+    "biometryBody": "Open it and write down your phrase in {{settings}} > {{security}} > {{recovery}}.",
     "withPhraseTitle": "With your phrase written down",
     "withPhraseBody": "Delete the app, install it again and choose \"I already have a wallet\". There you choose a new PIN."
   },
@@ -4345,5 +4360,29 @@
   "accountSetupFailedV5": {
     "title": "We could not create your wallet",
     "body": "Your PIN is saved. Check your internet and try again."
+  },
+  "backupQuiz": {
+    "v5": {
+      "whichWord": "What is word {{number}}?",
+      "tapInOrder": "Tap them in the order on your paper.",
+      "deleteLast": "Delete the last one",
+      "skip": "Skip verification",
+      "reviewTitle": "Does it match your paper?",
+      "reviewBody": "If a word is wrong, delete it and tap it again.",
+      "wrongTitle_one": "Check word {{list}}",
+      "wrongTitle_other": "Check words {{list}}",
+      "wrongBody": "They are marked in red. The rest are fine.",
+      "fixFrom": "Fix from word {{number}}",
+      "seePhraseAgain": "See my phrase again",
+      "and": "and"
+    }
+  },
+  "backupQuizSkip": {
+    "v5": {
+      "title": "Skip verification?",
+      "body": "The app will treat it as saved and will not ask again. If your paper has a mistake, you will not be able to recover your money.",
+      "keepVerifying": "Keep verifying",
+      "skipAndFinish": "Skip and finish"
+    }
   }
 }

@@ -104,15 +104,7 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
     accessibilityLabel="prosper winner find donate tape history measure umbrella agent patrol want rhythm"
     style={
       {
-        "alignContent": "center",
-        "borderColor": "#2E3338",
-        "borderRadius": 8,
-        "borderWidth": 1,
-        "flexDirection": "row",
-        "flexWrap": "wrap",
-        "justifyContent": "center",
         "marginTop": 8,
-        "padding": 8,
       }
     }
     testID="AccountKeyWordsContainer"
@@ -122,34 +114,45 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
         {
           "flexDirection": "row",
           "flexWrap": "wrap",
-          "marginHorizontal": 12,
+          "justifyContent": "space-between",
+          "rowGap": 8,
         }
       }
     >
       <View
+        accessibilityLabel="1 prosper"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           1
@@ -158,41 +161,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           prosper
         </Text>
       </View>
       <View
+        accessibilityLabel="2 winner"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           2
@@ -201,41 +218,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           winner
         </Text>
       </View>
       <View
+        accessibilityLabel="3 find"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           3
@@ -244,41 +275,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           find
         </Text>
       </View>
       <View
+        accessibilityLabel="4 donate"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           4
@@ -287,41 +332,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           donate
         </Text>
       </View>
       <View
+        accessibilityLabel="5 tape"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           5
@@ -330,41 +389,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           tape
         </Text>
       </View>
       <View
+        accessibilityLabel="6 history"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           6
@@ -373,41 +446,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           history
         </Text>
       </View>
       <View
+        accessibilityLabel="7 measure"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           7
@@ -416,41 +503,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           measure
         </Text>
       </View>
       <View
+        accessibilityLabel="8 umbrella"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           8
@@ -459,41 +560,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           umbrella
         </Text>
       </View>
       <View
+        accessibilityLabel="9 agent"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           9
@@ -502,41 +617,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           agent
         </Text>
       </View>
       <View
+        accessibilityLabel="10 patrol"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           10
@@ -545,41 +674,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           patrol
         </Text>
       </View>
       <View
+        accessibilityLabel="11 want"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           11
@@ -588,41 +731,55 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           want
         </Text>
       </View>
       <View
+        accessibilityLabel="12 rhythm"
         style={
           [
             {
               "alignItems": "center",
+              "borderRadius": 8,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 8,
-              "marginVertical": 11,
+              "minHeight": 44,
+              "paddingHorizontal": 8,
             },
             {
-              "width": "50%",
+              "backgroundColor": "#F8F9F9",
+              "borderColor": "#E6E6E6",
+            },
+            {
+              "width": "48%",
             },
           ]
         }
       >
         <Text
-          adjustsFontSizeToFit={true}
           style={
-            {
-              "color": "#505050",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "fontFamily": "RedHatDisplaySemiBold",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           12
@@ -631,12 +788,16 @@ exports[`BackupPhraseContainer renders correctly for readonly backup 12-word phr
           adjustsFontSizeToFit={true}
           numberOfLines={1}
           style={
-            {
-              "color": "#2E3338",
-              "fontFamily": "RedHatDisplaySemiBold",
-              "fontSize": 14,
-              "lineHeight": 20,
-            }
+            [
+              {
+                "color": "#2E3338",
+                "flexShrink": 1,
+                "fontFamily": "RedHatDisplayMedium",
+                "fontSize": 14,
+                "lineHeight": 20,
+              },
+              false,
+            ]
           }
         >
           rhythm

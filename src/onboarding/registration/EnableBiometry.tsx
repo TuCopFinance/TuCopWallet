@@ -35,6 +35,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
+import { settingsPath } from 'src/utils/settingsPath'
 
 const TAG = 'EnableBiometry'
 
@@ -136,7 +137,7 @@ export default function EnableBiometry({ navigation }: Props) {
           <InLineNotification
             variant={NotificationVariant.Error}
             title={t('enableBiometry.v5.errorTitle', { name })}
-            description={t('enableBiometry.v5.errorBody')}
+            description={t('enableBiometry.v5.errorBody', settingsPath(t))}
             style={styles.error}
             testID="EnableBiometry/Error"
           />

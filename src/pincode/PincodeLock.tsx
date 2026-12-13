@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, StyleSheet, View } from 'react-native'
+import { BackHandler, Platform, StyleSheet, View } from 'react-native'
 import RNExitApp from 'react-native-exit-app'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { PincodeType } from 'src/account/reducer'
@@ -24,6 +24,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
 import { navigateToURI } from 'src/utils/linking'
+import { settingsPath } from 'src/utils/settingsPath'
 import { currentAccountSelector } from 'src/web3/selectors'
 
 const SUPPORT_MAIL = 'mailto:support@tucop.org'
@@ -119,7 +120,7 @@ function PincodeLock() {
         onCompletePin={onCompletePin}
         linkLabel={t('pincodeLock.forgotV5')}
         onPressLink={openForgotSheet}
-        onClose={exitApp}
+        onClose={Platform.OS === 'android' ? exitApp : undefined}
       />
       <BottomSheet
         forwardedRef={forgotSheetRef}
@@ -138,7 +139,7 @@ function PincodeLock() {
             <InfoPointRow
               icon={<Fingerprint />}
               title={t('forgotPin.biometryTitle')}
-              body={t('forgotPin.biometryBody')}
+              body={t('forgotPin.biometryBody', settingsPath(t))}
               testID="ForgotPin/Biometry"
             />
           )}
