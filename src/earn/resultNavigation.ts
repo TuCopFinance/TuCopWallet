@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { EarnTabType } from 'src/earn/types'
-import { navigate, popToScreen } from 'src/navigator/NavigationService'
+import { navigate, navigateClearingStack, popToScreen } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import useBackHandler from 'src/utils/useBackHandler'
 
@@ -9,6 +9,11 @@ import useBackHandler from 'src/utils/useBackHandler'
 export function goToMyInvestments() {
   popToScreen(Screens.EarnHome)
   navigate(Screens.EarnHome, { activeEarnTab: EarnTabType.MyPools })
+}
+
+// Actividad, also with the flow's screens removed.
+export function goToActivity() {
+  navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabActivity })
 }
 
 // Android back on a screen that shows a money result in place. The result

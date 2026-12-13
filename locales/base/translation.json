@@ -3077,14 +3077,14 @@
       "investFailTitle": "We couldn't make your investment",
       "investFailBody": "Your money didn't move. Your {{amount}} are still in your wallet.",
       "investPendingTitle": "Your investment is still processing",
-      "investPendingBody": "We sent it but don't have the confirmation yet. Check Invest in a few minutes before trying again.",
+      "investPendingBody": "We sent it but don't have the confirmation yet. Check Activity in a few minutes before trying again.",
       "withdrawing": "Withdrawing {{amount}}",
       "withdrewTitle": "You withdrew {{amount}}",
       "withdrewPesosBody": "It's already in your Pesos.",
       "withdrawFailTitle": "We couldn't make your withdrawal",
       "withdrawFailPesosBody": "Your money didn't move. It's still invested and still earning.",
       "withdrawPendingTitle": "Your withdrawal is still in process",
-      "withdrawPendingBody": "We sent it but don't have the confirmation yet. Check Activity before trying again.",
+      "withdrawPendingBody": "We sent it but don't have the confirmation yet. Check Activity in a few minutes before trying again.",
       "alreadyWithdrawnBody": "The money is already in your Pesos."
     }
   },

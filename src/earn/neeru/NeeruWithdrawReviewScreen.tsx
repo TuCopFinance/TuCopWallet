@@ -34,10 +34,10 @@ import {
   fetchPositionsStart,
 } from 'src/earn/neeru/slice'
 import { useNeeruCloseFee } from 'src/earn/neeru/useCloseFee'
-import { goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
+import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
-import { navigate, navigateBack } from 'src/navigator/NavigationService'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
@@ -218,10 +218,10 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
                     size={BtnSizes.FULL}
                     testID="NeeruWithdrawReview/Done"
                   />
-                  {closeStatus === 'success' && (
+                  {(closeStatus === 'success' || pending) && (
                     <Button
                       text={t('statusStep.viewActivity')}
-                      onPress={() => navigate(Screens.TabActivity)}
+                      onPress={goToActivity}
                       type={BtnTypes.SECONDARY}
                       size={BtnSizes.FULL}
                       style={styles.secondButton}

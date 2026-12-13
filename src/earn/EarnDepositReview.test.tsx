@@ -9,7 +9,7 @@ import { usePrepareEnterAmountTransactionsCallback } from 'src/earn/hooks'
 import useBackHandler from 'src/utils/useBackHandler'
 import { depositCancel, depositStart } from 'src/earn/slice'
 import { EarnTabType } from 'src/earn/types'
-import { navigate, popToScreen } from 'src/navigator/NavigationService'
+import { navigate, navigateClearingStack, popToScreen } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -331,7 +331,9 @@ describe('EarnDepositReview', () => {
         activeEarnTab: EarnTabType.MyPools,
       })
       fireEvent.press(getByTestId('EarnDepositReview/ViewActivity'))
-      expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+      expect(navigateClearingStack).toHaveBeenCalledWith(Screens.TabNavigator, {
+        initialScreen: Screens.TabActivity,
+      })
     })
 
     const pressAndroidBack = () => {

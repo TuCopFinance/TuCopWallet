@@ -223,7 +223,7 @@ export type StackParamList = {
   [Screens.TabActivity]: {} | undefined
   [Screens.TabWallet]: { activeAssetTab?: AssetTabType } | undefined
   [Screens.TabNavigator]: {
-    initialScreen?: Screens.TabHome | Screens.TabWallet
+    initialScreen?: Screens.TabHome | Screens.TabWallet | Screens.TabActivity
   }
   [Screens.TokenDetails]: { tokenId: string }
   [Screens.TransactionDetailsScreen]: {

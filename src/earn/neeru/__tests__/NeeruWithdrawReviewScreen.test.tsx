@@ -28,6 +28,7 @@ jest.mock('src/navigator/NavigationService', () => ({
   navigate: jest.fn(),
   navigateBack: jest.fn(),
   popToScreen: jest.fn(),
+  navigateClearingStack: jest.fn(),
 }))
 jest.mock('src/utils/useBackHandler')
 

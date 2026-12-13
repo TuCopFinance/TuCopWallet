@@ -3096,14 +3096,14 @@
       "investFailTitle": "No pudimos hacer tu inversión",
       "investFailBody": "Tu plata no se movió. Tus {{amount}} siguen en tu billetera.",
       "investPendingTitle": "Tu inversión sigue en proceso",
-      "investPendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Invertir en unos minutos antes de intentar de nuevo.",
+      "investPendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Actividad en unos minutos antes de intentar de nuevo.",
       "withdrawing": "Retirando {{amount}}",
       "withdrewTitle": "Retiraste {{amount}}",
       "withdrewPesosBody": "Ya está en tus Pesos.",
       "withdrawFailTitle": "No pudimos hacer tu retiro",
       "withdrawFailPesosBody": "Tu plata no se movió. Sigue invertida y sigue ganando.",
       "withdrawPendingTitle": "Tu retiro sigue en proceso",
-      "withdrawPendingBody": "Lo enviamos pero todavía no tenemos la confirmación. Revisa tus movimientos antes de intentar de nuevo.",
+      "withdrawPendingBody": "Lo enviamos, pero aún no tenemos la confirmación. Revisa Actividad en unos minutos antes de intentar de nuevo.",
       "alreadyWithdrawnBody": "La plata ya está en tus Pesos."
     }
   },

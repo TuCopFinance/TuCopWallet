@@ -21,9 +21,10 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Dialog from 'src/components/Dialog'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
-import { navigateBack } from 'src/navigator/NavigationService'
+import { navigateBack, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
+import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
@@ -774,11 +775,30 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     }
   }
 
+  // The Pesos transfer to the order is the money leaving the wallet. Once it
+  // is out, leaving goes home: the screens before this one still hold the
+  // filled-in withdrawal.
+  const depositMoved =
+    depositTxStatus === 'submitted' ||
+    status === 'deposit-confirmed' ||
+    status === 'processing' ||
+    status === 'completed'
+
   const onCloseAndExit = () => {
     dispatch(stopOfframpPolling())
     dispatch(offrampReset())
-    navigateBack()
+    if (depositMoved) {
+      navigateHome()
+    } else {
+      navigateBack()
+    }
   }
+
+  useMoneyFlowLeaving({
+    sending: depositTxStatus === 'submitting',
+    moved: depositMoved,
+    onLeave: onCloseAndExit,
+  })
 
   // s3-35: the outgoing transfer of the Pesos in Movimientos.
   const onViewActivity = () => {

@@ -44,6 +44,7 @@ import {
   useSecondsLeft,
 } from 'src/fiatExchanges/quoteDeadline'
 import { payStep } from 'src/fiatExchanges/rampSteps'
+import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 // Pay someone else's Bre-B key with the user's dollars (USDC on Celo):
 //   recipient (key + name) -> directory check -> the payer confirms the holder
@@ -58,6 +59,7 @@ function BridgeRampPayScreen() {
   const party = useSelector(bridgeRampPartySelector)
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const pay = usePayState()
+  useMoneyFlowLeaving({ sending: pay.step === 'sending' })
   const pending = useSelector(bridgeRampPendingPaymentSelector)
   // Every entry (Enviar, Mis ordenes, deep links) lands here: the wallet is unlocked before
   // any signed read (party, limits, resume, poll).

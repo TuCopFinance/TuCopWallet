@@ -9,6 +9,7 @@ import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import {
   bridgeRampDepositSelector,
   bridgeRampPartySelector,
+  bridgeRampSwapSelector,
   bridgeRampWithdrawSelector,
 } from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
@@ -29,6 +30,7 @@ import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import UsdcRampPanel from 'src/usdcramp/UsdcRampPanel'
+import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.BridgeRampFlow>
 
@@ -90,7 +92,18 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
     usdcEnabled && prefill?.currency === 'dollars' ? 'usdc' : 'copm'
   )
   const withdrawStatus = useSelector((state) => bridgeRampWithdrawSelector(state).status)
+  const swap = useSelector(bridgeRampSwapSelector)
   const canSwitch = SOURCE_SWITCHABLE.has(withdrawStatus)
+  // The swap that funds the payout is the money leaving the wallet; once it
+  // is out (or may be), back must not reopen the filled-in steps before this.
+  const inReview = withdrawStatus === 'review'
+  useMoneyFlowLeaving({
+    sending: inReview && (swap.status === 'submitting' || swap.status === 'broadcast'),
+    moved:
+      withdrawStatus === 'awaiting_payout' ||
+      withdrawStatus === 'completed' ||
+      (inReview && swap.status === 'failed' && swap.errorCode === 'receipt_unknown'),
+  })
   const clientLimits = useClientLimits('direct')
   const showLevel = WITHDRAW_AMOUNT_STEP.has(withdrawStatus)
   const usdc = usdcEnabled && source === 'usdc'

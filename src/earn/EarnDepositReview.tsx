@@ -34,14 +34,13 @@ import {
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import { extractNeeruErrorCode, mapNeeruErrorToI18nKey } from 'src/earn/neeru/errorMapping'
-import { goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
+import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { depositStatusSelector } from 'src/earn/selectors'
 import { depositCancel, depositStart } from 'src/earn/slice'
 import { getSwapToAmountInDecimals, getTotalYieldRate } from 'src/earn/utils'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
 import InfoIcon from 'src/icons/status/InfoIcon'
-import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { hooksApiUrlSelector } from 'src/positions/selectors'
@@ -490,10 +489,10 @@ export default function EarnDepositReview({
                     size={BtnSizes.FULL}
                     testID="EarnDepositReview/Done"
                   />
-                  {depositStatus === 'success' && (
+                  {finished && (
                     <Button
                       text={t('statusStep.viewActivity')}
-                      onPress={() => navigate(Screens.TabActivity)}
+                      onPress={goToActivity}
                       type={BtnTypes.SECONDARY}
                       size={BtnSizes.FULL}
                       style={styles.secondButton}
