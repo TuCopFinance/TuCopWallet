@@ -4630,6 +4630,7 @@
   "pinReason": {
     "invest": "You are about to invest {{amount}}",
     "withdraw": "You are about to withdraw {{amount}}",
-    "donate": "You are about to donate {{amount}}"
+    "donate": "You are about to donate {{amount}}",
+    "convert": "You are about to convert {{amount}} to Pesos"
   }
 }

@@ -106,6 +106,8 @@ import { KeychainAccounts } from 'src/web3/KeychainAccounts'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withPin } from 'src/tucopramp/pinSaga'
+import { usdLabel } from 'src/bridgeramp/display'
+import i18n from 'src/i18n'
 import { Task } from '@redux-saga/types'
 import {
   call,
@@ -1260,7 +1262,16 @@ export function* keepDepositInUsdcSaga() {
   yield* put(depositKept({ usdcBaseline: kept.toString() }))
 }
 
-const retryDepositConversionWithPin = withPin(retryDepositConversionSaga)
+export function* convertDepositPinReason() {
+  const deposit = yield* select(bridgeRampDepositSelector)
+  if (!deposit.pending) return undefined
+  const usdc = new BigNumber(deposit.pending.usdcAmount).shiftedBy(-USDC_DECIMALS)
+  return i18n.t('pinReason.convert', { amount: usdLabel(usdc) })
+}
+
+const retryDepositConversionWithPin = withPin(retryDepositConversionSaga, {
+  reason: convertDepositPinReason,
+})
 
 // Arrival checks, the user's convert tap and "keep in USDC" share one worker,
 // so two conversions can never be quoted or signed at the same time under the

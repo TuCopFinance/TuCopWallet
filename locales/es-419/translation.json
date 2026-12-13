@@ -4741,6 +4741,7 @@
   "pinReason": {
     "invest": "Vas a invertir {{amount}}",
     "withdraw": "Vas a retirar {{amount}}",
-    "donate": "Vas a donar {{amount}}"
+    "donate": "Vas a donar {{amount}}",
+    "convert": "Vas a convertir {{amount}} a Pesos"
   }
 }

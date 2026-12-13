@@ -67,11 +67,7 @@ export default function InvestmentRow(props: Props) {
             <Text style={[styles.title, styles.shrink]} numberOfLines={1}>
               {props.title}
             </Text>
-            <Text
-              style={styles.amount}
-              numberOfLines={1}
-              testID={testID && `${testID}/amount`}
-            >
+            <Text style={styles.amount} numberOfLines={1} testID={testID && `${testID}/amount`}>
               {props.amount}
             </Text>
           </View>
