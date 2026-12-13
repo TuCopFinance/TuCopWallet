@@ -22,11 +22,12 @@ import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
 import { Network, NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
+import { sleep } from 'src/utils/sleep'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
 import { publicClient } from 'src/viem'
 import networkConfig, { networkIdToNetwork, resolveTokensInfoUrl } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { call, put, select, spawn, take } from 'typed-redux-saga'
+import { call, put, race, select, spawn, take } from 'typed-redux-saga'
 import { Address, erc20Abi, getContract } from 'viem'
 
 const TAG = 'tokens/saga'
@@ -67,6 +68,9 @@ export async function fetchTokenBalancesForAddressByTokenId(address: string) {
 
 // The balances endpoint does not index XAUt0, so without this the stored
 // gold balance stays 0 and Send cannot pick it (Home reads it on-chain).
+// The gold read must not hold up the whole balance refresh on a slow RPC.
+export const XAUT0_READ_TIMEOUT_MS = 5000
+
 export async function fetchErc20BalanceOnCelo(tokenAddress: Address, owner: Address) {
   const raw = await publicClient[Network.Celo].readContract({
     address: tokenAddress,
@@ -202,14 +206,17 @@ export function* fetchTokenBalancesSaga() {
     const xaut0Token = supportedTokens[networkConfig.xaut0TokenId] as StoredTokenBalance | undefined
     if (xaut0Token?.address && !fetchedBalancesByTokenId[networkConfig.xaut0TokenId]) {
       try {
-        const rawGold = yield* call(
-          fetchErc20BalanceOnCelo,
-          xaut0Token.address as Address,
-          address as Address
-        )
-        xaut0Token.balance = new BigNumber(rawGold)
-          .dividedBy(new BigNumber(10).pow(xaut0Token.decimals))
-          .toFixed()
+        const { rawGold } = yield* race({
+          rawGold: call(fetchErc20BalanceOnCelo, xaut0Token.address as Address, address as Address),
+          timeout: call(sleep, XAUT0_READ_TIMEOUT_MS),
+        })
+        if (rawGold === undefined) {
+          Logger.warn(TAG, 'XAUt0 on-chain balance read timed out')
+        } else {
+          xaut0Token.balance = new BigNumber(rawGold)
+            .dividedBy(new BigNumber(10).pow(xaut0Token.decimals))
+            .toFixed()
+        }
       } catch (goldErr) {
         Logger.warn(TAG, 'failed to fetch XAUt0 balance on-chain', ensureError(goldErr).message)
       }
