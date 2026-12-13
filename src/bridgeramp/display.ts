@@ -1,6 +1,7 @@
 import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
 import { Party, partyCanTransact } from 'src/bridgeramp/api'
+import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 
 // Amounts on these screens go through BigNumber's toFormat, which App.tsx
 // configures with the device's separators, so every number reads the same.
@@ -21,6 +22,16 @@ export function pesosLabel(t: TFunction, amount: BigNumber.Value): string {
 // USDC / USDm, shown to the user as dollars (never the ticker).
 export function dollarsLabel(t: TFunction, amount: BigNumber.Value): string {
   return t('bridgeramp.units.dollars', { amount: new BigNumber(amount).toFormat(2) })
+}
+
+// Redesign v5 amounts: COP$300.000 for pesos (bank or digital) and US$71,90
+// for dollars.
+export function copLabel(amount: BigNumber.Value): string {
+  return `${LocalCurrencySymbol.COP}${formatCop(amount)}`
+}
+
+export function usdLabel(amount: BigNumber.Value): string {
+  return `${LocalCurrencySymbol.USD}${new BigNumber(amount).toFormat(2)}`
 }
 
 const DOLLAR_SYMBOLS = new Set(['USDM', 'USDC', 'USDT'])

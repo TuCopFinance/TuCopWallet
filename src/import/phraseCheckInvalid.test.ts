@@ -5,6 +5,7 @@ import { call, delay, select } from 'redux-saga/effects'
 import { accountToRecoverSelector, recoveringFromStoreWipeSelector } from 'src/account/selectors'
 import { importPhraseCheck, importPhraseCheckResult } from 'src/import/actions'
 import { pendingImport } from 'src/import/pendingImport'
+import { phraseCorrectionNotice } from 'src/import/phraseCorrectionNotice'
 import { MNEMONIC_AUTOCORRECT_TIMEOUT, importPhraseCheckSaga } from 'src/import/saga'
 import { fetchTokenBalancesForAddress } from 'src/tokens/saga'
 
@@ -35,6 +36,7 @@ describe('importPhraseCheckSaga with a phrase that fails validation', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     pendingImport.clear()
+    phraseCorrectionNotice.clear()
   })
 
   it('autocorrects a typo when a candidate wallet has a balance', async () => {
@@ -51,6 +53,9 @@ describe('importPhraseCheckSaga with a phrase that fails validation', () => {
     noSecretInActions(result.allEffects as Array<{ type?: string }>)
     // The commit uses the corrected phrase.
     expect(pendingImport.get()).toBe(validPhrase)
+    // WalletRestored tells the user that two words were corrected, once.
+    expect(phraseCorrectionNotice.consume()).toBe(2)
+    expect(phraseCorrectionNotice.consume()).toBe(0)
   })
 
   it('reports invalidPhrase for a bad checksum it cannot correct, not a network error', async () => {
@@ -67,6 +72,23 @@ describe('importPhraseCheckSaga with a phrase that fails validation', () => {
     noSecretInActions(result.allEffects as Array<{ type?: string }>)
     // The typed words stay so the user can fix them.
     expect(pendingImport.get()).toBe(badChecksumPhrase)
+    expect(phraseCorrectionNotice.consume()).toBe(0)
+  })
+
+  it('drops an earlier correction notice when the phrase is checked again', async () => {
+    phraseCorrectionNotice.set(1)
+    pendingImport.set(validPhrase)
+    await expectSaga(importPhraseCheckSaga, importPhraseCheck())
+      .provide([
+        ...baseProviders,
+        [
+          matchers.call.fn(fetchTokenBalancesForAddress),
+          [{ tokenAddress: '0xabc', balance: '10' }],
+        ],
+      ])
+      .put(importPhraseCheckResult({ status: 'found', address: address.toLowerCase() }))
+      .run()
+    expect(phraseCorrectionNotice.consume()).toBe(0)
   })
 
   it('reports invalidPhrase when the correction itself errors', async () => {

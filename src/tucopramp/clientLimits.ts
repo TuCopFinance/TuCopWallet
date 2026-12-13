@@ -134,12 +134,31 @@ export function visibleHalf(
 // party session appears after the dollar flow opens it). Any failure hides
 // the card: the limits are informative, the server enforces them anyway.
 export function useClientLimits(half: ClientLimitsHalfName): ClientLimitsHalf | null {
+  return useClientLimitsState(half).limits
+}
+
+export interface ClientLimitsState {
+  limits: ClientLimitsHalf | null
+  // 'idle': not requested (disabled or no credential yet). 'unreachable': the
+  // backend could not be reached or failed (5xx); a 4xx or the backend saying
+  // it cannot check counts as 'loaded' with no limits.
+  status: 'idle' | 'loading' | 'loaded' | 'unreachable'
+}
+
+// Same fetch as useClientLimits, with its status. `enabled` false holds the
+// signed p2p request until the wallet is unlocked; a new `attempt` fetches again.
+export function useClientLimitsState(
+  half: ClientLimitsHalfName,
+  enabled = true,
+  attempt = 0
+): ClientLimitsState {
   const walletAddress = useSelector(walletAddressSelector)
   const session = useSelector(bridgeRampSessionSelector)
   const partySession =
     half === 'direct' && session && session.expiresAt * 1000 > Date.now() ? session.token : null
-  const [value, setValue] = useState<ClientLimitsHalf | null>(null)
+  const [state, setState] = useState<ClientLimitsState>({ limits: null, status: 'idle' })
   const requested = useRef(false)
+  const requestedAttempt = useRef(attempt)
   const mounted = useRef(true)
 
   useEffect(
@@ -150,20 +169,28 @@ export function useClientLimits(half: ClientLimitsHalfName): ClientLimitsHalf | 
   )
 
   useEffect(() => {
-    if (requested.current) return
+    if (requestedAttempt.current !== attempt) {
+      requestedAttempt.current = attempt
+      requested.current = false
+    }
+    if (requested.current || !enabled) return
     if (half === 'p2p' && !walletAddress) return
     if (half === 'direct' && !partySession) return
     requested.current = true
+    setState({ limits: null, status: 'loading' })
     loadClientLimitsHalf(half, walletAddress as Address | null, partySession)
       .then((result) => {
-        if (mounted.current) setValue(result)
+        if (mounted.current) setState({ limits: result, status: 'loaded' })
       })
       .catch((err) => {
-        reportClientLimitsFetchError(err)
+        const expected = reportClientLimitsFetchError(err)
+        if (mounted.current) {
+          setState({ limits: null, status: expected ? 'loaded' : 'unreachable' })
+        }
       })
-  }, [half, walletAddress, partySession])
+  }, [half, walletAddress, partySession, enabled, attempt])
 
-  return value
+  return state
 }
 
 async function loadClientLimitsHalf(
@@ -180,7 +207,8 @@ async function loadClientLimitsHalf(
   return visibleHalf(response, half)
 }
 
-function reportClientLimitsFetchError(err: unknown) {
+// True when the failure is expected (the card just stays hidden).
+function reportClientLimitsFetchError(err: unknown): boolean {
   Logger.warn(TAG, 'client limits fetch failed', err)
   // 4xx (credentials, expired session) and the backend saying it cannot check
   // are expected: the card just stays hidden.
@@ -188,7 +216,7 @@ function reportClientLimitsFetchError(err: unknown) {
     err instanceof TucopRampError &&
     (err.httpStatus < 500 || err.code === CLIENT_LIMITS_UNAVAILABLE)
   ) {
-    return
+    return true
   }
   captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
     feature: 'tucopramp',
@@ -196,6 +224,7 @@ function reportClientLimitsFetchError(err: unknown) {
     action: 'client_limits_fetch',
     errorCode: err instanceof TucopRampError ? err.code : 'unknown',
   })
+  return false
 }
 
 // ---------- Copy ----------

@@ -746,7 +746,11 @@ interface FiatExchangeEventsProperties {
   [FiatExchangeEvents.cico_landing_select_flow]: { flow: FiatExchangeFlow }
   [FiatExchangeEvents.cico_landing_how_to_fund]: undefined
   [FiatExchangeEvents.ramp_chooser_open]: { direction: RampDirection }
-  [FiatExchangeEvents.ramp_chooser_select]: { ramp: RampAnalyticsId; direction: RampDirection }
+  [FiatExchangeEvents.ramp_chooser_select]: {
+    ramp: RampAnalyticsId | 'exchange'
+    direction: RampDirection
+  }
+  [FiatExchangeEvents.ramp_which_one_open]: { direction: RampDirection }
   [FiatExchangeEvents.ramp_flow_start]: { ramp: RampAnalyticsId; direction: RampDirection }
   [FiatExchangeEvents.ramp_quote_ready]: { ramp: RampAnalyticsId; direction: RampDirection }
   [FiatExchangeEvents.ramp_order_created]: { ramp: RampAnalyticsId; direction: RampDirection }

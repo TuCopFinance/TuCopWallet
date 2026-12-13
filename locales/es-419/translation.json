@@ -277,7 +277,7 @@
     "confirm": "Saltar bajo mi riesgo",
     "v5": {
       "title": "¿Saltar la verificación?",
-      "body": "La app la dará por guardada y no te la volverá a pedir. Si tu papel tiene un error, no podrás recuperar tu plata.",
+      "body": "Te lo seguiremos recordando en Inicio. Si tu papel tiene un error, no podrás recuperar tu plata.",
       "keepVerifying": "Seguir verificando",
       "skipAndFinish": "Saltar y terminar"
     }
@@ -3825,7 +3825,7 @@
     "chooser": {
       "onramp": {
         "header": "Comprar",
-        "title": "¿Cómo quieres comprar?"
+        "title": "¿Cómo quieres recargar?"
       },
       "offramp": {
         "header": "Vender",
@@ -3833,7 +3833,42 @@
       }
     },
     "unavailableHours": "Disponible en horario bancario",
-    "unreachableShort": "No pudimos verificar la disponibilidad"
+    "unreachableShort": "No pudimos verificar la disponibilidad",
+    "v5": {
+      "direct": {
+        "headline": "Verifica tu identidad",
+        "body": "Una vez, con fotos. Después usas una llave solo tuya.",
+        "headlineReturning": "A tu llave de recarga",
+        "bodyReturning": "Ya verificaste tu identidad. Transfieres a tu llave cuando quieras."
+      },
+      "p2p": {
+        "headline": "Sube un comprobante",
+        "body": "Sin fotos. Una persona revisa cada pago."
+      },
+      "exchange": {
+        "headline": "Desde un exchange o billetera",
+        "body": "Recibes en tu dirección de billetera."
+      },
+      "whichOne": "¿Cuál me conviene?",
+      "loading": "Consultando las opciones…",
+      "unavailable": "No disponible",
+      "lastUsed": "La última vez",
+      "none": {
+        "title": "Ahora no puedes recargar desde tu banco",
+        "body": "Los dos servicios están apagados. Puedes recibir plata de otra billetera."
+      },
+      "sheet": {
+        "directTitle": "TuCOP Ramp: con fotos, una vez",
+        "directBody": "Verificas tu identidad con fotos de tu documento. Después usas tu propia llave en todas tus recargas. Sus límites los ves al verificarla.",
+        "p2pTitle": "TuCOP Ramp P2P: sin fotos",
+        "p2pBody": "Escribes tu nombre, tu documento y tu correo una vez. Cada vez subes el comprobante y una persona de TuCOP lo revisa: no es inmediato.",
+        "feeNote": "La comisión la ves antes de pagar.",
+        "limitsTitle": "Tus límites con {{service}}"
+      }
+    },
+    "pinReason": {
+      "deposit": "Para ver tus opciones y límites de recarga"
+    }
   },
   "bridgeramp": {
     "offramp": {
@@ -4450,7 +4485,9 @@
     "importBody": "Tu frase ya quedó guardada.",
     "storeWipeBody": "Tu plata ya está aquí.",
     "total": "Total",
-    "approx": "≈ {{amount}}"
+    "approx": "≈ {{amount}}",
+    "phraseCorrectedOne": "Corregimos una palabra de tu frase. Revisa tu copia en {{settings}} > {{security}} > {{recovery}}.",
+    "phraseCorrectedMany": "Corregimos {{count}} palabras de tu frase. Revisa tu copia en {{settings}} > {{security}} > {{recovery}}."
   },
   "pincodeEnter": {
     "confirmTitleV5": "Confirma con tu PIN",
@@ -4521,5 +4558,14 @@
   "sanctionedV5": {
     "title": "TuCOP no está disponible aquí",
     "body": "No podemos ofrecer el servicio en el país donde estás. Tu plata sigue en tu billetera."
+  },
+  "rampCommon": {
+    "limits": {
+      "min": "Mínimo por operación",
+      "max": "Máximo por operación",
+      "day": "Te queda hoy",
+      "month": "Te queda este mes",
+      "viewLevel": "Ver tu nivel y límites"
+    }
   }
 }

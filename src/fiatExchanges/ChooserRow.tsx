@@ -1,0 +1,153 @@
+import React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import Touchable from 'src/components/Touchable'
+import ForwardChevron from 'src/icons/navigation/ForwardChevron'
+import Colors from 'src/styles/colors'
+import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
+
+interface Props {
+  testID: string
+  icon: React.ReactNode
+  serviceName?: string | null
+  headline: string
+  body: string
+  // Short tag next to the service name ("La ultima vez").
+  pill?: string | null
+  // Set when the row cannot be used: the pill reads "No disponible" and this
+  // reason shows under the body.
+  disabledReason?: string | null
+  disabledPill?: string | null
+  onPress: () => void
+  footer?: React.ReactNode
+}
+
+// One option of the Recargar / Retirar choosers (redesign v5, s3-02 and s3-30).
+export default function ChooserRow({
+  testID,
+  icon,
+  serviceName,
+  headline,
+  body,
+  pill,
+  disabledReason,
+  disabledPill,
+  onPress,
+  footer,
+}: Props) {
+  const disabled = !!disabledReason
+  const accessibilityLabel = [
+    serviceName,
+    disabled ? disabledPill : pill,
+    headline,
+    body,
+    disabledReason,
+  ]
+    .filter(Boolean)
+    .join('. ')
+  return (
+    <View style={styles.container}>
+      <Touchable
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled }}
+        testID={testID}
+        borderRadius={Spacing.Small12}
+      >
+        <View style={styles.row}>
+          <View style={styles.iconTile}>{icon}</View>
+          <View style={styles.text}>
+            {serviceName ? (
+              <View style={styles.nameRow}>
+                <Text style={[styles.serviceName, disabled && styles.muted]}>{serviceName}</Text>
+                {disabled && disabledPill ? (
+                  <Text style={[styles.pill, styles.pillDisabled]} testID={`${testID}-pill`}>
+                    {disabledPill}
+                  </Text>
+                ) : pill ? (
+                  <Text style={styles.pill} testID={`${testID}-pill`}>
+                    {pill}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            <Text style={[styles.headline, disabled && styles.muted]}>{headline}</Text>
+            <Text style={styles.body}>{body}</Text>
+            {disabledReason ? (
+              <Text style={styles.body} testID={`${testID}-note`}>
+                {disabledReason}
+              </Text>
+            ) : null}
+          </View>
+          {disabled ? null : <ForwardChevron height={12} color={Colors.gray4} />}
+        </View>
+      </Touchable>
+      {footer}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: Spacing.Smallest8,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 72,
+    padding: Spacing.Regular16,
+    borderRadius: Spacing.Small12,
+    borderWidth: 1,
+    borderColor: Colors.gray2,
+    backgroundColor: Colors.white,
+    gap: Spacing.Small12,
+  },
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: Spacing.Small12,
+    backgroundColor: Colors.primary10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: {
+    flex: 1,
+    gap: Spacing.Tiny4,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.Smallest8,
+  },
+  serviceName: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.black,
+  },
+  headline: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.black,
+  },
+  body: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  muted: {
+    color: Colors.gray4,
+  },
+  pill: {
+    ...typeScale.labelSemiBoldXSmall,
+    color: Colors.primary,
+    backgroundColor: Colors.primary10,
+    borderRadius: Spacing.Smallest8,
+    paddingHorizontal: Spacing.Smallest8,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
+  pillDisabled: {
+    color: Colors.gray4,
+    backgroundColor: Colors.gray2,
+  },
+})

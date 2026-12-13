@@ -3803,7 +3803,7 @@
     "chooser": {
       "onramp": {
         "header": "Buy",
-        "title": "How do you want to buy?"
+        "title": "How do you want to top up?"
       },
       "offramp": {
         "header": "Sell",
@@ -3811,7 +3811,42 @@
       }
     },
     "unavailableHours": "Available during banking hours",
-    "unreachableShort": "We couldn't check availability"
+    "unreachableShort": "We couldn't check availability",
+    "v5": {
+      "direct": {
+        "headline": "Verify your identity",
+        "body": "Once, with photos. Then you use a key that is only yours.",
+        "headlineReturning": "To your top-up key",
+        "bodyReturning": "You already verified your identity. Transfer to your key whenever you want."
+      },
+      "p2p": {
+        "headline": "Upload a receipt",
+        "body": "No photos. A person reviews each payment."
+      },
+      "exchange": {
+        "headline": "From an exchange or wallet",
+        "body": "You receive at your wallet address."
+      },
+      "whichOne": "Which one suits me?",
+      "loading": "Checking the options…",
+      "unavailable": "Not available",
+      "lastUsed": "Last time",
+      "none": {
+        "title": "You cannot top up from your bank right now",
+        "body": "Both services are off. You can receive money from another wallet."
+      },
+      "sheet": {
+        "directTitle": "TuCOP Ramp: with photos, once",
+        "directBody": "You verify your identity with photos of your ID. Then you use your own key for every top-up. You see its limits once it is verified.",
+        "p2pTitle": "TuCOP Ramp P2P: no photos",
+        "p2pBody": "You enter your name, your ID and your email once. Each time you upload the receipt and a person from TuCOP reviews it: it is not instant.",
+        "feeNote": "You see the fee before you pay.",
+        "limitsTitle": "Your limits with {{service}}"
+      }
+    },
+    "pinReason": {
+      "deposit": "To see your top-up options and limits"
+    }
   },
   "bridgeramp": {
     "offramp": {
@@ -4331,7 +4366,9 @@
     "importBody": "Your phrase is saved.",
     "storeWipeBody": "Your money is here.",
     "total": "Total",
-    "approx": "≈ {{amount}}"
+    "approx": "≈ {{amount}}",
+    "phraseCorrectedOne": "We corrected one word of your phrase. Check your copy in {{settings}} > {{security}} > {{recovery}}.",
+    "phraseCorrectedMany": "We corrected {{count}} words of your phrase. Check your copy in {{settings}} > {{security}} > {{recovery}}."
   },
   "pincodeEnter": {
     "confirmTitleV5": "Confirm with your PIN",
@@ -4390,7 +4427,7 @@
   "backupQuizSkip": {
     "v5": {
       "title": "Skip verification?",
-      "body": "The app will treat it as saved and will not ask again. If your paper has a mistake, you will not be able to recover your money.",
+      "body": "We will keep reminding you on Home. If your paper has a mistake, you will not be able to recover your money.",
       "keepVerifying": "Keep verifying",
       "skipAndFinish": "Skip and finish"
     }
@@ -4410,5 +4447,14 @@
   "sanctionedV5": {
     "title": "TuCOP isn't available here",
     "body": "We can't offer the service in the country where you are. Your money stays in your wallet."
+  },
+  "rampCommon": {
+    "limits": {
+      "min": "Minimum per transaction",
+      "max": "Maximum per transaction",
+      "day": "Left today",
+      "month": "Left this month",
+      "viewLevel": "See your level and limits"
+    }
   }
 }

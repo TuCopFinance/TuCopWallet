@@ -109,6 +109,10 @@ export enum StatsigFeatureGates {
   // USDC from a Bre-B deposit, with no Mento conversion. Default OFF.
   SHOW_USDCRAMP_OFFRAMP = 'show_usdcramp_offramp',
   SHOW_USDCRAMP_ONRAMP = 'show_usdcramp_onramp',
+  // TuCOP pays the network fee for an empty wallet (redesign v5 screens).
+  // Default OFF: stays off until the backend gas relay for these flows is
+  // reviewed. Off shows the existing not-enough-for-fee blocker.
+  SPONSORED_NETWORK_FEE = 'sponsored_network_fee',
 }
 
 export enum StatsigExperiments {

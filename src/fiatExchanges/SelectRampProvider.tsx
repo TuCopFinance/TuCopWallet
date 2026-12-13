@@ -20,49 +20,18 @@ import ForwardChevron from 'src/icons/navigation/ForwardChevron'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { useDispatch, useSelector } from 'src/redux/hooks'
+import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { checkActiveOfframpOrder } from 'src/tucopramp/saga'
+import OnrampChooser from 'src/fiatExchanges/OnrampChooser'
+import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { walletAddressSelector } from 'src/web3/selectors'
-import {
-  offrampActiveCheckStatusSelector,
-  offrampActiveOrderIdSelector,
-  offrampStatusSelector,
-} from 'src/tucopramp/selectors'
-import { OfframpFlowStatus } from 'src/tucopramp/slice'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.SelectRampProvider>
-
-// Local off-ramp statuses that mean a TuCOP Ramp P2P withdrawal is still
-// moving (same buckets checkActiveOfframpOrder treats as active).
-const ACTIVE_OFFRAMP_STATUSES: OfframpFlowStatus[] = [
-  'awaiting-deposit',
-  'deposit-confirmed',
-  'processing',
-]
-
-// True when the user has a TuCOP Ramp P2P withdrawal in flight, either known
-// locally or reported by the server through checkActiveOfframpOrder.
-function useHasActiveP2POfframp() {
-  const dispatch = useDispatch()
-  const activeCheckStatus = useSelector(offrampActiveCheckStatusSelector)
-  const activeOrderId = useSelector(offrampActiveOrderIdSelector)
-  const offrampStatus = useSelector(offrampStatusSelector)
-
-  useEffect(() => {
-    dispatch(checkActiveOfframpOrder())
-  }, [])
-
-  return (
-    (activeCheckStatus === 'done' && !!activeOrderId) ||
-    ACTIVE_OFFRAMP_STATUSES.includes(offrampStatus)
-  )
-}
 
 // Owns the TuCOP Ramp availability check. Remounting it (new `key`) restarts
 // the check right away, which is how the error state retries without waiting
@@ -83,13 +52,26 @@ const ORDERED_PROVIDERS = [...RAMP_PROVIDERS].sort(
   (a, b) => Number(b.requiresCopmOracle) - Number(a.requiresCopmOracle)
 )
 
-// One screen per home entry: Comprar (onramp) or Vender (offramp). Each ramp
-// whose gate is on for that direction is one row that opens its flow. Paying
-// a third party's Bre-B key stays here as a third row until its final place
-// is decided; it lives on TuCOP Ramp, so it shares that ramp's availability.
+// Recargar (onramp) uses the v5 chooser. Vender (offramp) keeps this chooser until the v5
+// Retirar flow lands: each ramp whose gate is on is one row that opens its flow, plus paying
+// a third party's Bre-B key, which shares TuCOP Ramp's availability.
 function SelectRampProvider({ route, navigation }: Props) {
-  const { t } = useTranslation()
   const direction: RampDirection = route.params?.direction ?? 'offramp'
+  if (direction === 'onramp') return <OnrampProvider navigation={navigation} />
+  return <OfframpChooser navigation={navigation} />
+}
+
+function OnrampProvider({ navigation }: Pick<Props, 'navigation'>) {
+  const { t } = useTranslation()
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerTitle: t('rampProviders.onramp.title') ?? '' })
+  }, [navigation])
+  return <OnrampChooser />
+}
+
+function OfframpChooser({ navigation }: Pick<Props, 'navigation'>) {
+  const { t } = useTranslation()
+  const direction: RampDirection = 'offramp'
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const hasActiveP2POfframp = useHasActiveP2POfframp()
   const walletAddress = useSelector(walletAddressSelector)

@@ -364,6 +364,7 @@ export enum FiatExchangeEvents {
   // Ramp chooser (SelectRampProvider): TuCOP Ramp P2P vs TuCOP Ramp (Bridge)
   ramp_chooser_open = 'ramp_chooser_open',
   ramp_chooser_select = 'ramp_chooser_select',
+  ramp_which_one_open = 'ramp_which_one_open',
 
   // Ramp funnel, emitted from rampAnalyticsSaga by watching the slice actions
   // of both ramps, so the flow screens stay free of tracking calls. One event

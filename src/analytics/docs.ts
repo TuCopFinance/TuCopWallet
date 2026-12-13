@@ -329,7 +329,8 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
 
   // Ramp chooser (SelectRampProvider)
   [FiatExchangeEvents.ramp_chooser_open]: `User opens the ramp chooser to deposit (direction onramp) or withdraw (direction offramp)`,
-  [FiatExchangeEvents.ramp_chooser_select]: `User picks a ramp in the chooser: tucopramp_p2p (TuCOP Ramp P2P) or tucopramp_bridge (TuCOP Ramp powered by Bridge)`,
+  [FiatExchangeEvents.ramp_chooser_select]: `User picks a ramp in the chooser: tucopramp_p2p (TuCOP Ramp P2P), tucopramp_bridge (TuCOP Ramp powered by Bridge) or exchange (receive from an exchange or wallet)`,
+  [FiatExchangeEvents.ramp_which_one_open]: `User opens the sheet that compares the two ramps (direction onramp or offramp)`,
 
   // Ramp funnel, emitted by rampAnalyticsSaga for both ramps and both
   // directions. Stages run start -> quote -> order -> settlement.

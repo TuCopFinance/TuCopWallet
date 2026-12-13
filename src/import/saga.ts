@@ -18,6 +18,7 @@ import {
   importPhraseCommitFailure,
 } from 'src/import/actions'
 import { pendingImport } from 'src/import/pendingImport'
+import { countChangedWords, phraseCorrectionNotice } from 'src/import/phraseCorrectionNotice'
 import { Screens } from 'src/navigator/Screens'
 import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { FetchedTokenBalance, fetchTokenBalancesForAddress } from 'src/tokens/saga'
@@ -188,6 +189,7 @@ export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckActi
     // A phrase that fails the checksum is a typing problem, not a network one: try the
     // autocorrection (it only accepts a candidate whose wallet has a balance), else send
     // the user back to the phrase.
+    phraseCorrectionNotice.clear()
     let checkedBalance = false
     const normalized = normalizeMnemonic(phrase)
     if (!validateMnemonic(normalized)) {
@@ -201,6 +203,7 @@ export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckActi
         return
       }
       pendingImport.set(corrected)
+      phraseCorrectionNotice.set(countChangedWords(normalized, normalizeMnemonic(corrected)))
       checkedBalance = true
     }
     const derived = yield* call(derivePendingAddress)
