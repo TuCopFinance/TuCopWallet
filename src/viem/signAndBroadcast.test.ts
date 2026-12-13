@@ -1,5 +1,5 @@
 import { signAndBroadcast } from 'src/viem/signAndBroadcast'
-import { keccak256 } from 'viem'
+import { keccak256, TransactionNotFoundError } from 'viem'
 
 jest.mock('src/utils/sleep', () => ({ sleep: jest.fn().mockResolvedValue(undefined) }))
 
@@ -8,6 +8,7 @@ const HASH = keccak256(SIGNED)
 
 const wallet = { signTransaction: jest.fn(), sendRawTransaction: jest.fn() }
 const reader = { getTransaction: jest.fn() }
+const notFound = () => new TransactionNotFoundError({ hash: HASH })
 
 describe('signAndBroadcast', () => {
   beforeEach(() => {
@@ -24,7 +25,7 @@ describe('signAndBroadcast', () => {
 
   it('counts the transaction as sent when the broadcast fails but the node has it', async () => {
     wallet.sendRawTransaction.mockRejectedValue(new Error('socket hang up'))
-    reader.getTransaction.mockRejectedValueOnce(new Error('not found')).mockResolvedValueOnce({})
+    reader.getTransaction.mockRejectedValueOnce(notFound()).mockResolvedValueOnce({})
     await expect(signAndBroadcast(wallet, reader, {})).resolves.toBe(HASH)
     expect(reader.getTransaction).toHaveBeenCalledWith({ hash: HASH })
   })
@@ -32,9 +33,25 @@ describe('signAndBroadcast', () => {
   it('rethrows the broadcast error when the node never saw the transaction', async () => {
     const broadcastError = new Error('insufficient funds')
     wallet.sendRawTransaction.mockRejectedValue(broadcastError)
-    reader.getTransaction.mockRejectedValue(new Error('not found'))
+    reader.getTransaction.mockImplementation(() => Promise.reject(notFound()))
     await expect(signAndBroadcast(wallet, reader, {})).rejects.toBe(broadcastError)
     expect(reader.getTransaction).toHaveBeenCalledTimes(3)
+  })
+
+  it('returns the hash as unknown when the node cannot be asked', async () => {
+    wallet.sendRawTransaction.mockRejectedValue(new Error('network down'))
+    reader.getTransaction.mockRejectedValue(new Error('fetch failed'))
+    await expect(signAndBroadcast(wallet, reader, {})).resolves.toBe(HASH)
+    expect(reader.getTransaction).toHaveBeenCalledTimes(3)
+  })
+
+  it('treats the last lookup answer as decisive', async () => {
+    wallet.sendRawTransaction.mockRejectedValue(new Error('timeout'))
+    reader.getTransaction
+      .mockRejectedValueOnce(new Error('fetch failed'))
+      .mockRejectedValueOnce(new Error('fetch failed'))
+      .mockRejectedValueOnce(notFound())
+    await expect(signAndBroadcast(wallet, reader, {})).rejects.toThrow('timeout')
   })
 
   it('sends nothing when signing fails', async () => {
