@@ -1,50 +1,108 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
+import BigNumber from 'bignumber.js'
 import React from 'react'
 import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import EarnHome from 'src/earn/EarnHome'
-import { Status } from 'src/earn/slice'
+import MarranitosContract from 'src/earn/marranitos/MarranitosContract'
+import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
+import { fetchPositionsStart, initialState as initialNeeruState } from 'src/earn/neeru/slice'
+import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { EarnTabType } from 'src/earn/types'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { refreshPositions } from 'src/positions/actions'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { NetworkId } from 'src/transactions/types'
-import { ONE_DAY_IN_MILLIS } from 'src/utils/time'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
-import { mockCusdAddress, mockCusdTokenId, mockEarnPositions, mockTokenBalances } from 'test/values'
+import { mockEarnPositions, mockTokenBalances } from 'test/values'
 
 jest.mock('src/statsig')
+let mockDollarBalance = new BigNumber(100)
+jest.mock('src/tokens/hooks', () => ({
+  ...jest.requireActual('src/tokens/hooks'),
+  useDollarBalance: () => mockDollarBalance,
+}))
+jest.mock('src/earn/marranitos/MarranitosContract', () => ({
+  __esModule: true,
+  default: { getUserStakes: jest.fn() },
+}))
 
-function getStore(
-  mockPoolBalance: string = '0',
-  mockStatus: Status = 'success',
-  mockPositionsFetchedAt: number = Date.now(),
-  emptyPositions = false
-) {
+const NOW_SECONDS = Math.floor(Date.now() / 1000)
+
+const termPool = {
+  ...mockEarnPositions[0],
+  appId: 'neeru-vaults',
+  positionId: 'celo-mainnet:0x988af5977201a0e988f2c75ea952532f6beb5082:category-1',
+  address: '0x988af5977201a0e988f2c75ea952532f6beb5082',
+  networkId: NetworkId['celo-mainnet'],
+}
+
+const dollarPool = {
+  ...mockEarnPositions[0],
+  positionId: 'celo-mainnet:0x1111111111111111111111111111111111111111',
+  address: '0x1111111111111111111111111111111111111111',
+  networkId: NetworkId['celo-mainnet'],
+}
+
+const position = (overrides: Partial<NeeruIndividualPosition> = {}): NeeruIndividualPosition => ({
+  positionId: '1',
+  category: 1,
+  categoryLabel: '30 dias',
+  amount: '10000',
+  accruedInterest: '82.5',
+  rateValue: '1',
+  monthlyRatePercentage: 1.0,
+  startTs: NOW_SECONDS - 86400,
+  endTs: NOW_SECONDS + 10 * 86400,
+  depositBlock: 0,
+  depositTxHash: '0x' + 'a'.repeat(64),
+  renewedFromPositionId: null,
+  currentPayoutIfClosed: {
+    amount: '10000',
+    interest: '82.5',
+    penaltyBps: 2000,
+    interestAfterPenalty: '66',
+    total: '10066',
+    isEarly: true,
+  },
+  ...overrides,
+})
+
+function getStore({
+  status = 'success',
+  pools = [termPool, dollarPool],
+  positions = [] as NeeruIndividualPosition[],
+  optimisticPositions = [] as NeeruIndividualPosition[],
+  tokenBalances = mockTokenBalances,
+}: {
+  status?: 'idle' | 'loading' | 'success' | 'error'
+  pools?: any[]
+  positions?: NeeruIndividualPosition[]
+  optimisticPositions?: NeeruIndividualPosition[]
+  tokenBalances?: any
+} = {}) {
   return createMockStore({
-    tokens: {
-      tokenBalances: {
-        ...mockTokenBalances,
-      },
-    },
+    tokens: { tokenBalances },
     positions: {
-      positions: emptyPositions
-        ? []
-        : [
-            {
-              ...mockEarnPositions[0],
-              balance: mockPoolBalance,
-            },
-            mockEarnPositions[1],
-          ],
-      earnPositionIds: emptyPositions
-        ? []
-        : mockEarnPositions.map((position) => position.positionId),
-      status: mockStatus,
-      positionsFetchedAt: mockPositionsFetchedAt,
+      positions: pools,
+      earnPositionIds: pools.map((p) => p.positionId),
+      status,
+      positionsFetchedAt: Date.now(),
     },
-  })
+    neeru: { ...initialNeeruState, positions, optimisticPositions, fetchStatus: 'success' },
+  } as any)
+}
+
+function renderHome(store: ReturnType<typeof getStore>, tab = EarnTabType.AllPools) {
+  return render(
+    <Provider store={store}>
+      <MockedNavigator component={EarnHome} params={{ activeEarnTab: tab }} />
+    </Provider>
+  )
 }
 
 describe('EarnHome', () => {
@@ -52,143 +110,136 @@ describe('EarnHome', () => {
     jest.clearAllMocks()
     jest
       .mocked(getFeatureGate)
-      .mockImplementation(
-        (featureGateName) => featureGateName === StatsigFeatureGates.SHOW_POSITIONS
-      )
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_NEERU_VAULTS)
+    jest.mocked(MarranitosContract.getUserStakes).mockResolvedValue([])
+    mockDollarBalance = new BigNumber(100)
   })
-  it('shows the zero state UI under my pools if the user has no pools with balance', () => {
-    const { getByText } = render(
-      <Provider store={getStore()}>
-        <MockedNavigator
-          component={EarnHome}
-          params={{
-            activeEarnTab: EarnTabType.MyPools,
-          }}
-        />
-      </Provider>
-    )
 
-    expect(getByText('earnFlow.home.noPoolsTitle')).toBeTruthy()
+  it('shows the loading rows and no error while the first fetch runs', () => {
+    const { getByTestId, queryByTestId } = renderHome(getStore({ status: 'loading', pools: [] }))
+    expect(getByTestId('EarnHome/Loading')).toBeTruthy()
+    expect(queryByTestId('EarnHome/Error')).toBeNull()
   })
-  it('shows the error state if position fetching fails', () => {
-    const { getByText } = render(
-      <Provider store={getStore('0', 'error', Date.now(), true)}>
-        <MockedNavigator
-          component={EarnHome}
-          params={{
-            activeEarnTab: EarnTabType.AllPools,
-          }}
-        />
-      </Provider>
-    )
 
-    expect(getByText('earnFlow.home.errorTitle')).toBeTruthy()
-    expect(getByText('earnFlow.home.errorButton')).toBeTruthy()
-    fireEvent.press(getByText('earnFlow.home.errorButton'))
+  it('shows the error state with a retry that refetches everything', () => {
+    const store = getStore({ status: 'error', pools: [] })
+    const { getByTestId } = renderHome(store)
+    expect(getByTestId('EarnHome/Error')).toBeTruthy()
+    store.clearActions()
+    fireEvent.press(getByTestId('EarnHome/Retry'))
     expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_home_error_try_again)
-  })
-  it('shows the error state if fetched positions are stale', () => {
-    const { getByText } = render(
-      <Provider store={getStore('0', 'error', Date.now() - ONE_DAY_IN_MILLIS, true)}>
-        <MockedNavigator
-          component={EarnHome}
-          params={{
-            activeEarnTab: EarnTabType.AllPools,
-          }}
-        />
-      </Provider>
+    expect(store.getActions()).toEqual(
+      expect.arrayContaining([refreshPositions(), fetchPositionsStart(), fetchCatalogueStart()])
     )
-
-    expect(getByText('earnFlow.home.errorTitle')).toBeTruthy()
-    expect(getByText('earnFlow.home.errorButton')).toBeTruthy()
-    fireEvent.press(getByText('earnFlow.home.errorButton'))
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_home_error_try_again)
   })
-  it('renders tab bar correctly', () => {
-    const { queryAllByTestId } = render(
-      <Provider store={getStore()}>
-        <MockedNavigator
-          component={EarnHome}
-          params={{
-            activeEarnTab: EarnTabType.AllPools,
-          }}
-        />
-      </Provider>
+
+  it('lists the Pesos term and the dollar fund, and opens the term detail', () => {
+    const { getByTestId, getByText, queryByTestId } = renderHome(getStore())
+    expect(getByText('earnFlow.hub.sectionPesos')).toBeTruthy()
+    expect(getByText('earnFlow.hub.sectionDollars')).toBeTruthy()
+    expect(getByTestId('EarnHome/Term/1')).toBeTruthy()
+    expect(getByTestId(`EarnHome/Fund/${dollarPool.positionId}`)).toBeTruthy()
+    expect(queryByTestId('EarnHome/EmptyWallet')).toBeNull()
+
+    fireEvent.press(getByTestId('EarnHome/Term/1'))
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      EarnEvents.earn_pool_card_press,
+      expect.objectContaining({ poolId: termPool.positionId })
     )
-
-    // Celo-only app: mock positions on arbitrum/ethereum are filtered out
-    // Tab bar should still render
-    const tabItems = queryAllByTestId('Earn/TabBarItem')
-    expect(tabItems).toHaveLength(2)
-    expect(tabItems[0]).toHaveTextContent('earnFlow.poolFilters.allPools')
-    expect(tabItems[1]).toHaveTextContent('earnFlow.poolFilters.myPools')
+    expect(navigate).toHaveBeenCalledWith(Screens.NeeruVaultDetail, { pool: termPool })
   })
 
-  describe('Neeru Vaults gate', () => {
-    const neeruPool = {
-      ...mockEarnPositions[0],
-      positionId: 'celo-mainnet:0x988af5977201a0e988f2c75ea952532f6beb5082:category-1',
-      address: '0x988af5977201a0e988f2c75ea952532f6beb5082',
-      networkId: NetworkId['celo-mainnet'],
-      appId: 'neeru-vaults',
-      appName: 'Neeru Vaults',
-      displayProps: {
-        ...mockEarnPositions[0].displayProps,
-        title: 'NEERU_TEST_TITLE_30D',
-      },
-      // EarnHome filters out pools whose tokens aren't in the user's tokenList.
-      // mockEarnPositions[0] inherits arbitrum tokens, which a Celo-only app
-      // strips. Pin to a Celo token present in mockTokenBalances so the gate
-      // assertions actually exercise the filter.
-      tokens: [
-        {
-          ...mockEarnPositions[0].tokens[0],
-          tokenId: mockCusdTokenId,
-          networkId: NetworkId['celo-mainnet'],
-          address: mockCusdAddress,
-        },
-      ],
-    }
+  it('opens the dollar fund info screen', () => {
+    const { getByTestId } = renderHome(getStore())
+    fireEvent.press(getByTestId(`EarnHome/Fund/${dollarPool.positionId}`))
+    expect(navigate).toHaveBeenCalledWith(Screens.EarnPoolInfoScreen, { pool: dollarPool })
+  })
 
-    const storeWithNeeru = createMockStore({
-      tokens: { tokenBalances: { ...mockTokenBalances } },
-      positions: {
-        positions: [mockEarnPositions[0], neeruPool, mockEarnPositions[1]],
-        earnPositionIds: [
-          mockEarnPositions[0].positionId,
-          neeruPool.positionId,
-          mockEarnPositions[1].positionId,
-        ],
-        status: 'success' as Status,
-        positionsFetchedAt: Date.now(),
-      },
+  it('hides the Pesos terms when the gate is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { queryByTestId } = renderHome(getStore())
+    expect(queryByTestId('EarnHome/Term/1')).toBeNull()
+  })
+
+  it('shows the empty wallet notice with recharge and receive', () => {
+    mockDollarBalance = new BigNumber(0)
+    const { getByTestId } = renderHome(getStore({ tokenBalances: {} }))
+    expect(getByTestId('EarnHome/EmptyWallet')).toBeTruthy()
+    fireEvent.press(getByTestId('EarnHome/Receive'))
+    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
+    expect(getByTestId('EarnHome/Recharge')).toBeTruthy()
+  })
+
+  it('opens the how it works sheet', () => {
+    const { getByTestId } = renderHome(getStore())
+    fireEvent.press(getByTestId('LearnMoreCta'))
+    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_home_learn_more_press)
+    expect(getByTestId('Earn/Home/LearnMoreBottomSheet')).toBeTruthy()
+  })
+
+  it('shows the first-time state with no investments', async () => {
+    const { getByTestId, getByText } = renderHome(getStore(), EarnTabType.MyPools)
+    await waitFor(() => expect(getByTestId('EarnHome/NoInvestments')).toBeTruthy())
+    expect(getByText('earnFlow.hub.seeAvailable')).toBeTruthy()
+  })
+
+  it('shows the total, next exit and a term row that opens the position', async () => {
+    const held = position()
+    const { getByTestId, getByText } = renderHome(
+      getStore({ positions: [held] }),
+      EarnTabType.MyPools
+    )
+    await waitFor(() => expect(getByTestId('EarnHome/Holdings')).toBeTruthy())
+    const total = within(getByTestId('EarnHome/Total'))
+    expect(total.getByText('COP$10,083')).toBeTruthy()
+    expect(total.getByText('earnFlow.hub.totalEarned, {"amount":"COP$83"}')).toBeTruthy()
+    expect(getByTestId('EarnHome/NextExit')).toBeTruthy()
+    expect(getByText('earnFlow.hub.investMore')).toBeTruthy()
+
+    fireEvent.press(getByTestId('EarnHome/Holding/Term/1'))
+    expect(navigate).toHaveBeenCalledWith(Screens.NeeruManagePosition, {
+      position: held,
+      pool: termPool,
     })
+  })
 
-    const neeruPoolCardTestId = `PoolCard/${neeruPool.positionId}`
+  it('groups several positions of one term and opens the term detail', async () => {
+    const { getByTestId, getByText } = renderHome(
+      getStore({ positions: [position(), position({ positionId: '2' })] }),
+      EarnTabType.MyPools
+    )
+    await waitFor(() => expect(getByTestId('EarnHome/Holdings')).toBeTruthy())
+    expect(getByText('earnFlow.hub.countInvestments, {"count":2}')).toBeTruthy()
+    fireEvent.press(getByTestId('EarnHome/Holding/Term/1'))
+    expect(navigate).toHaveBeenCalledWith(Screens.NeeruVaultDetail, { pool: termPool })
+  })
 
-    it('hides neeru-vaults pools when SHOW_NEERU_VAULTS gate is off (default)', () => {
-      // beforeEach already mocks gate so only SHOW_POSITIONS is true.
-      const { queryByTestId } = render(
-        <Provider store={storeWithNeeru}>
-          <MockedNavigator component={EarnHome} params={{ activeEarnTab: EarnTabType.AllPools }} />
-        </Provider>
-      )
-      expect(queryByTestId(neeruPoolCardTestId)).toBeNull()
+  it('shows a deposit in progress first with refresh', async () => {
+    const pending = position({ positionId: 'optimistic', optimistic: true, staleOptimistic: true })
+    const store = getStore({ optimisticPositions: [pending] })
+    const { getByTestId, getByText } = renderHome(store, EarnTabType.MyPools)
+    await waitFor(() => expect(getByTestId('EarnHome/PendingDeposit')).toBeTruthy())
+    expect(getByText('earnFlow.hub.pending')).toBeTruthy()
+    expect(getByText('earnFlow.hub.excludingPendingDeposit')).toBeTruthy()
+    expect(getByText('neeruVaults.positionRow.optimisticTakingLong')).toBeTruthy()
+    store.clearActions()
+    fireEvent.press(getByTestId('EarnHome/Pending/Refresh'))
+    expect(store.getActions()).toEqual([fetchPositionsStart()])
+  })
+
+  it('shows the stakes error but keeps the rest of the list', async () => {
+    jest.mocked(MarranitosContract.getUserStakes).mockRejectedValue(new Error('rpc'))
+    const { getByTestId } = renderHome(getStore({ positions: [position()] }), EarnTabType.MyPools)
+    await waitFor(() => expect(getByTestId('EarnHome/StakesError')).toBeTruthy())
+    expect(getByTestId('EarnHome/Holding/Term/1')).toBeTruthy()
+  })
+
+  it('switches tabs from the footer', async () => {
+    const { getByTestId } = renderHome(getStore(), EarnTabType.MyPools)
+    await waitFor(() => expect(getByTestId('EarnHome/NoInvestments')).toBeTruthy())
+    await act(async () => {
+      fireEvent.press(getByTestId('EarnHome/InvestMore'))
     })
-
-    it('shows neeru-vaults pools when SHOW_NEERU_VAULTS gate is on', () => {
-      jest
-        .mocked(getFeatureGate)
-        .mockImplementation(
-          (g) =>
-            g === StatsigFeatureGates.SHOW_POSITIONS || g === StatsigFeatureGates.SHOW_NEERU_VAULTS
-        )
-      const { getByTestId } = render(
-        <Provider store={storeWithNeeru}>
-          <MockedNavigator component={EarnHome} params={{ activeEarnTab: EarnTabType.AllPools }} />
-        </Provider>
-      )
-      expect(getByTestId(neeruPoolCardTestId)).toBeTruthy()
-    })
+    expect(getByTestId('EarnHome/Available')).toBeTruthy()
   })
 })

@@ -21,6 +21,10 @@ export const formatShortDayMonth = (timestamp: number, i18next: i18nType) => {
   return quickFormat(timestamp, i18next, 'd MMM')
 }
 
+export const formatDayMonthYear = (timestamp: number, i18next: i18nType) => {
+  return quickFormat(timestamp, i18next, 'd MMM yyyy')
+}
+
 export const formatFeedSectionTitle = (timestamp: number, i18next: i18nType) => {
   const currentYear = getYear(Date.now())
   const timestampYear = getYear(millisecondsSinceEpoch(timestamp))

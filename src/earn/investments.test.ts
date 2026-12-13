@@ -1,0 +1,64 @@
+import {
+  daysUntil,
+  formatRate,
+  isPesosTermPool,
+  nextExit,
+  positionValue,
+  sumPositions,
+  termLabel,
+  termRateEa,
+} from 'src/earn/investments'
+import { NeeruIndividualPosition } from 'src/earn/neeru/types'
+import { mockEarnPositions } from 'test/values'
+
+const p = (overrides: Partial<NeeruIndividualPosition>) =>
+  ({ amount: '100', accruedInterest: '5', category: 1, endTs: 1000, ...overrides }) as any
+
+describe('investments', () => {
+  it('identifies Pesos term pools by app', () => {
+    expect(isPesosTermPool({ ...mockEarnPositions[0], appId: 'neeru-vaults' })).toBe(true)
+    expect(isPesosTermPool(mockEarnPositions[0])).toBe(false)
+  })
+
+  it('labels known terms with their key and unknown ones with the pool title', () => {
+    const t = jest.fn((key: string) => key) as any
+    expect(termLabel(t, 0)).toBe('neeruVaults.categories.flexible')
+    expect(
+      termLabel(t, 99, { ...mockEarnPositions[0], displayProps: { title: 'Nuevo' } } as any)
+    ).toBe('Nuevo')
+  })
+
+  it('prefers the catalogue rate and falls back to the pool rate', () => {
+    expect(termRateEa({ annualEffectivePercentage: 12.5 }, mockEarnPositions[0])).toBe(12.5)
+    const noRate = {
+      ...mockEarnPositions[0],
+      dataProps: { ...mockEarnPositions[0].dataProps, yieldRates: [] },
+    }
+    expect(termRateEa(null, noRate as any)).toBeNull()
+  })
+
+  it('formats rates with two decimals', () => {
+    expect(formatRate(9.5)).toBe('9.50')
+  })
+
+  it('values positions as amount plus interest', () => {
+    expect(positionValue(p({})).toString()).toBe('105')
+    const { total, earned } = sumPositions([p({}), p({ amount: '50', accruedInterest: '' })])
+    expect(total.toString()).toBe('155')
+    expect(earned.toString()).toBe('5')
+  })
+
+  it('finds the next fixed-term exit after now', () => {
+    const flexible = p({ category: 0, endTs: 500 })
+    const past = p({ endTs: 100 })
+    const later = p({ endTs: 3000 })
+    const sooner = p({ endTs: 2000 })
+    expect(nextExit([flexible, past, later, sooner], 1000)).toBe(sooner)
+    expect(nextExit([flexible, past], 1000)).toBeNull()
+  })
+
+  it('counts whole days left, never negative', () => {
+    expect(daysUntil(86400 + 1, 0)).toBe(2)
+    expect(daysUntil(0, 100)).toBe(0)
+  })
+})

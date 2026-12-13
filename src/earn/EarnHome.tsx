@@ -1,664 +1,973 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import { default as React, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LayoutChangeEvent, RefreshControl, StyleSheet, Text, View } from 'react-native'
-import Animated, {
-  interpolateColor,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import { showErrorMessage } from 'src/components/ErrorMessage'
-import { FilterChip, NetworkFilterChip, isNetworkChip } from 'src/components/FilterChipsCarousel'
-import NetworkMultiSelectBottomSheet from 'src/components/multiSelect/NetworkMultiSelectBottomSheet'
-import { TIME_UNTIL_TOKEN_INFO_BECOMES_STALE } from 'src/config'
-import EarnTabBar from 'src/earn/EarnTabBar'
-import MarranitosContract, { Stake } from 'src/earn/marranitos/MarranitosContract'
-import PoolList from 'src/earn/PoolList'
-import { EarnTabType } from 'src/earn/types'
-import { refreshAllBalances } from 'src/home/actions'
-import AttentionIcon from 'src/icons/status/Attention'
-import { Screens } from 'src/navigator/Screens'
-import useScrollAwareHeader from 'src/navigator/ScrollAwareHeader'
-import { StackParamList } from 'src/navigator/types'
-import { refreshPositions } from 'src/positions/actions'
+import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
+import SegmentedControl from 'src/components/SegmentedControl'
+import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
+import StateCard from 'src/components/StateCard'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import TextButton from 'src/components/TextButton'
+import TokenIcon from 'src/components/TokenIcon'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import InvestmentRow from 'src/earn/components/InvestmentRow'
+import RulesSteps from 'src/earn/components/RulesSteps'
 import {
-  earnPositionsSelector,
-  positionsFetchedAtSelector,
-  positionsStatusSelector,
-} from 'src/positions/selectors'
-import { useDispatch, useSelector } from 'src/redux/hooks'
+  FLEXIBLE_CATEGORY,
+  PESOS_TERM_ORDER,
+  daysUntil,
+  formatRate,
+  isPesosTermPool,
+  nextExit,
+  positionValue,
+  sumPositions,
+  termLabel,
+  termRateEa,
+} from 'src/earn/investments'
+import MarranitosContract, { Stake } from 'src/earn/marranitos/MarranitosContract'
+import { useMarranitoWithdraw } from 'src/earn/marranitos/useMarranitoWithdraw'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
-import { NEERU_APP_ID, NeeruCategoryId, categoryIdFromPositionId } from 'src/earn/neeru/constants'
-import { neeruPositionsByCategorySelector } from 'src/earn/neeru/selectors'
+import { neeruCatalogueSelector } from 'src/earn/neeru/configSelectors'
+import { NeeruCategoryId, categoryIdFromPositionId } from 'src/earn/neeru/constants'
+import {
+  neeruCloseStatusSelector,
+  neeruClosingPositionIdSelector,
+  neeruPositionsSelector,
+} from 'src/earn/neeru/selectors'
 import { fetchPositionsStart as fetchNeeruPositionsStart } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
+import { EarnTabType } from 'src/earn/types'
+import { getEarnPositionBalanceValues, getTotalYieldRate } from 'src/earn/utils'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
+import { refreshAllBalances } from 'src/home/actions'
+import Grow from 'src/icons/tab-home/Grow'
+import { useDollarsToLocalAmount } from 'src/localCurrency/hooks'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
+import { refreshPositions } from 'src/positions/actions'
+import { earnPositionsSelector, positionsStatusSelector } from 'src/positions/selectors'
+import { EarnPosition } from 'src/positions/types'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { Shadow, Spacing, getShadowStyle } from 'src/styles/styles'
+import { Spacing } from 'src/styles/styles'
+import { useCOPm, useDollarBalance } from 'src/tokens/hooks'
 import { tokensByIdSelector } from 'src/tokens/selectors'
-import { TokenBalance } from 'src/tokens/slice'
-import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
+import { getSupportedNetworkIdsForTokenBalances, getTokenDisplayName } from 'src/tokens/utils'
+import { openUrl } from 'src/app/actions'
+import { blockExplorerUrls } from 'src/web3/networkConfig'
 import { NetworkId } from 'src/transactions/types'
+import { formatDayMonthYear } from 'src/utils/time'
+import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { Address } from 'viem'
+import { Address, formatEther } from 'viem'
 
-const HEADER_OPACITY_ANIMATION_START_OFFSET = 44
-const HEADER_OPACITY_ANIMATION_DISTANCE = 20
-
-export const MARRANITOS_POSITION_TYPE = 'marranitos'
-export const MY_MARRANITOS_POSITION_TYPE = 'misMarranitos'
-export const SECTION_HEADER_TYPE = 'sectionHeader'
-// Per-position pseudo-item type used only on the MyPools tab, so each Neeru
-// deposit renders as its own card with its own maturity + rate + Manage CTA
-// (grouped by plazo). Consolidated pool balance stays on the AllPools tab.
-export const NEERU_POSITION_TYPE = 'neeruPosition'
-
-// MyPools tab per-category ordering. User rule: Flexible first (no maturity,
-// always withdrawable), then plazos sorted by earliest maturity so the
-// deposits about to mature bubble to the top.
-// Backend expanded to 6 categories (Flexible + 30/60/90/180/365 dias) on
-// 2026-08-25; keep this list explicit so section ordering is deterministic.
-const NEERU_MYPOOLS_CATEGORY_ORDER: NeeruCategoryId[] = [0, 1, 2, 3, 4, 5]
-const NEERU_MYPOOLS_SECTION_TITLE_KEYS: Record<number, string> = {
-  0: 'neeruVaults.myPoolsSections.flexible',
-  1: 'neeruVaults.myPoolsSections.thirtyDays',
-  2: 'neeruVaults.myPoolsSections.sixtyDays',
-  3: 'neeruVaults.myPoolsSections.ninetyDays',
-  4: 'neeruVaults.myPoolsSections.oneEightyDays',
-  5: 'neeruVaults.myPoolsSections.threeSixtyFiveDays',
-}
-
-// Fixed section order for the "haz crecer tu dinero" list. Keeps the layout
-// predictable regardless of how the backend orders pools day-to-day. Providers
-// not in this list fall through to the trailing "otros" bucket.
-//
-// The per-category Neeru sections come FIRST so NEERU_POSITION_TYPE items
-// (MyPools tab) match them instead of the generic 'neeru' section below.
-// The generic 'neeru' section still catches full-pool cards on the AllPools
-// tab (appId==='neeru-vaults' with no positionType).
-const SECTION_ORDER: Array<{ id: string; titleKey: string; match: (item: any) => boolean }> = [
-  ...NEERU_MYPOOLS_CATEGORY_ORDER.map((categoryId) => ({
-    id: `neeru-category-${categoryId}`,
-    titleKey: NEERU_MYPOOLS_SECTION_TITLE_KEYS[categoryId],
-    match: (item: any) =>
-      item?.positionType === NEERU_POSITION_TYPE && item?.category === categoryId,
-  })),
-  {
-    id: 'neeru',
-    titleKey: 'earnFlow.section.neeru',
-    match: (item) => item?.appId === 'neeru-vaults',
-  },
-  {
-    id: 'allbridge',
-    titleKey: 'earnFlow.section.allbridge',
-    match: (item) => item?.appId === 'allbridge',
-  },
-  {
-    id: 'marranitos',
-    titleKey: 'earnFlow.section.marranitos',
-    match: (item) =>
-      item?.positionType === MARRANITOS_POSITION_TYPE ||
-      item?.positionType === MY_MARRANITOS_POSITION_TYPE,
-  },
-]
-
-// Expands each Neeru pool into per-position pseudo-items sorted by category
-// (Flexible first, then 30/60/90) and, within each fixed-term category, by
-// earliest maturity so the deposits about to mature float to the top. Each
-// item carries the parent pool alongside the position so downstream cards
-// can navigate back into NeeruVaultDetail without re-deriving the pool.
-function expandNeeruPositions(
-  neeruPools: any[],
-  positionsByCategory: Record<NeeruCategoryId, NeeruIndividualPosition[]>
-) {
-  const poolByCategory = new Map<NeeruCategoryId, any>()
-  for (const pool of neeruPools) {
-    const categoryId = categoryIdFromPositionId(pool.positionId)
-    if (categoryId === null) continue
-    poolByCategory.set(categoryId, pool)
-  }
-  const out: any[] = []
-  for (const categoryId of NEERU_MYPOOLS_CATEGORY_ORDER) {
-    const positions = positionsByCategory[categoryId] ?? []
-    if (positions.length === 0) continue
-    const pool = poolByCategory.get(categoryId)
-    if (!pool) continue
-    // Flexible has no maturity, keep backend insertion order. Fixed-term
-    // categories sort ASC by endTs so soonest-to-mature is on top.
-    const sorted = categoryId === 0 ? positions : [...positions].sort((a, b) => a.endTs - b.endTs)
-    for (const position of sorted) {
-      out.push({
-        positionType: NEERU_POSITION_TYPE,
-        positionId: position.positionId,
-        category: categoryId,
-        position,
-        pool,
-      })
-    }
-  }
-  return out
-}
-
-// Interleaves section header pseudo-items between grouped pools so the flat
-// list rendering in PoolList can lay them out with headers without a full
-// SectionList refactor. Items not matching any known section go into an
-// "others" bucket rendered last.
-function groupPoolsIntoSections(pools: any[]) {
-  if (pools.length === 0) return []
-  const buckets: Record<string, any[]> = {}
-  const others: any[] = []
-  for (const section of SECTION_ORDER) buckets[section.id] = []
-  for (const pool of pools) {
-    const section = SECTION_ORDER.find((s) => s.match(pool))
-    if (section) buckets[section.id].push(pool)
-    else others.push(pool)
-  }
-  const out: any[] = []
-  for (const section of SECTION_ORDER) {
-    const items = buckets[section.id]
-    if (items.length === 0) continue
-    out.push({ positionType: SECTION_HEADER_TYPE, id: section.id, titleKey: section.titleKey })
-    out.push(...items)
-  }
-  if (others.length > 0) {
-    out.push({
-      positionType: SECTION_HEADER_TYPE,
-      id: 'others',
-      titleKey: 'earnFlow.section.others',
-    })
-    out.push(...others)
-  }
-  return out
-}
+const TAG = 'earn/EarnHome'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.EarnHome>
 
-// TODO: Se comentan los pools de marranitos para que no se muestren en la pantalla de Earn
-const marranitos_pools = [
-  // {
-  //   positionId: 'position_marranito_id1',
-  //   positionType: MARRANITOS_POSITION_TYPE,
-  //   network: 'CELO',
-  //   apy: '1.25',
-  //   days: '30',
-  //   duration: STAKING_DURATIONS.DAYS_30,
-  //   isActive: true,
-  // },
-  // {
-  //   positionId: 'position_marranito_id2',
-  //   positionType: MARRANITOS_POSITION_TYPE,
-  //   network: 'CELO',
-  //   apy: '1.50',
-  //   days: '60',
-  //   duration: STAKING_DURATIONS.DAYS_60,
-  //   isActive: true,
-  // },
-  // {
-  //   positionId: 'position_marranito_id3',
-  //   positionType: MARRANITOS_POSITION_TYPE,
-  //   network: 'CELO',
-  //   apy: '2.00',
-  //   days: '90',
-  //   duration: STAKING_DURATIONS.DAYS_90,
-  //   isActive: true,
-  // },
-] as any[]
-
-function useFilterChips(): FilterChip<TokenBalance>[] {
-  const { t } = useTranslation()
-
-  const pools = useSelector(earnPositionsSelector)
-  const supportedNetworkIds = [...new Set(pools.map((pool) => pool.networkId))]
-  const networkChipConfig: NetworkFilterChip<TokenBalance> = {
-    id: 'network-ids',
-    name: t('tokenBottomSheet.filters.selectNetwork'),
-    filterFn: (token: TokenBalance, selected?: NetworkId[]) => {
-      return !!selected && selected.includes(token.networkId)
-    },
-    isSelected: false,
-    allNetworkIds: supportedNetworkIds,
-    selectedNetworkIds: supportedNetworkIds,
-  }
-  return [networkChipConfig]
+interface PesosTerm {
+  categoryId: NeeruCategoryId
+  pool: EarnPosition
+  label: string
+  rate: number | null
+  positions: NeeruIndividualPosition[]
+  total: BigNumber
+  earned: BigNumber
 }
 
-export default function EarnHome({ navigation, route }: Props) {
-  const { t } = useTranslation()
-  const dispatch = useDispatch()
+interface DollarFund {
+  pool: EarnPosition
+  label: string
+  rate: number
+  balanceUsd: BigNumber
+  earnedUsd: BigNumber | null
+}
 
-  const allPoolsFromBackend = useSelector(earnPositionsSelector)
-  const neeruVaultsEnabled = getFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
-  const pools = useMemo(
-    () =>
-      neeruVaultsEnabled
-        ? allPoolsFromBackend
-        : allPoolsFromBackend.filter((p) => p.appId !== 'neeru-vaults'),
-    [allPoolsFromBackend, neeruVaultsEnabled]
-  )
+type MarranitoStake = Stake & { index: number }
 
-  const activeTab = route.params?.activeEarnTab ?? EarnTabType.AllPools
-
-  const insets = useSafeAreaInsets()
-  const insetsStyle = {
-    paddingBottom: Math.max(insets.bottom, Spacing.Regular16),
+function openPesosTerm(term: PesosTerm) {
+  AppAnalytics.track(EarnEvents.earn_pool_card_press, {
+    poolId: term.pool.positionId,
+    depositTokenId: term.pool.dataProps.depositTokenId,
+    networkId: term.pool.networkId,
+    poolAmount: term.pool.balance,
+    providerId: term.pool.appId,
+  })
+  if (term.positions.length === 1) {
+    navigate(Screens.NeeruManagePosition, { position: term.positions[0], pool: term.pool })
+    return
   }
+  navigate(Screens.NeeruVaultDetail, { pool: term.pool })
+}
 
-  const allTokens = useSelector((state) =>
+function openDollarFund(fund: DollarFund) {
+  AppAnalytics.track(EarnEvents.earn_pool_card_press, {
+    poolId: fund.pool.positionId,
+    depositTokenId: fund.pool.dataProps.depositTokenId,
+    networkId: fund.pool.networkId,
+    poolAmount: fund.pool.balance,
+    providerId: fund.pool.appId,
+  })
+  navigate(Screens.EarnPoolInfoScreen, { pool: fund.pool })
+}
+
+function usePesosTerms(pools: EarnPosition[], positions: NeeruIndividualPosition[]): PesosTerm[] {
+  const { t } = useTranslation()
+  const { catalogue } = useSelector(neeruCatalogueSelector)
+  return useMemo(() => {
+    const byCategory = new Map<NeeruCategoryId, EarnPosition>()
+    for (const pool of pools) {
+      if (!isPesosTermPool(pool)) continue
+      const id = categoryIdFromPositionId(pool.positionId)
+      if (id !== null) byCategory.set(id, pool)
+    }
+    const order = [
+      ...PESOS_TERM_ORDER,
+      ...[...byCategory.keys()].filter((id) => !PESOS_TERM_ORDER.includes(id)).sort(),
+    ]
+    return order.flatMap((categoryId) => {
+      const pool = byCategory.get(categoryId)
+      if (!pool) return []
+      const catalogueCategory = catalogue?.categories.find((c) => c.id === categoryId) ?? null
+      const termPositions = positions
+        .filter((p) => p.category === categoryId)
+        .sort((a, b) => a.endTs - b.endTs)
+      const { total, earned } = sumPositions(termPositions)
+      return [
+        {
+          categoryId,
+          pool,
+          label: termLabel(t, categoryId, pool),
+          rate: termRateEa(catalogueCategory, pool),
+          positions: termPositions,
+          total,
+          earned,
+        },
+      ]
+    })
+  }, [pools, positions, catalogue, t])
+}
+
+function useDollarFunds(pools: EarnPosition[]): DollarFund[] {
+  const { t } = useTranslation()
+  const tokens = useSelector((state) =>
     tokensByIdSelector(state, getSupportedNetworkIdsForTokenBalances())
   )
-
-  // Scroll Aware Header
-  const scrollPosition = useSharedValue(0)
-  const [listHeaderHeight, setListHeaderHeight] = useState(0)
-  const [nonStickyHeaderHeight, setNonStickyHeaderHeight] = useState(0)
-
-  const animatedListHeaderStyles = useAnimatedStyle(() => {
-    if (nonStickyHeaderHeight === 0) {
+  return useMemo(() => {
+    const funds = pools.filter((p) => !isPesosTermPool(p))
+    return funds.map((pool) => {
+      const { poolBalanceInUsd } = getEarnPositionBalanceValues({ pool })
+      const itemUsd = (item: EarnPosition['dataProps']['earningItems'][number]) =>
+        new BigNumber(item.amount).times(tokens[item.tokenId]?.priceUsd ?? 0)
+      // Same split as the pool info cards: items not in the pool balance are
+      // still the user's money, so they count toward what the user has.
+      const unclaimedUsd = pool.dataProps.earningItems
+        .filter((item) => !item.includedInPoolBalance)
+        .reduce((acc, item) => acc.plus(itemUsd(item)), new BigNumber(0))
+      const earnedUsd = pool.dataProps.cantSeparateCompoundedInterest
+        ? null
+        : pool.dataProps.earningItems.reduce(
+            (acc, item) => acc.plus(itemUsd(item)),
+            new BigNumber(0)
+          )
+      const depositToken = tokens[pool.dataProps.depositTokenId]
+      const flexible = t('neeruVaults.categories.flexible')
+      const label =
+        funds.length > 1 && depositToken
+          ? `${flexible} ${getTokenDisplayName(depositToken.symbol)}`
+          : flexible
       return {
-        shadowColor: 'transparent',
-        transform: [
-          {
-            translateY: -scrollPosition.value,
-          },
-        ],
+        pool,
+        label,
+        rate: getTotalYieldRate(pool).toNumber(),
+        balanceUsd: poolBalanceInUsd.plus(unclaimedUsd),
+        earnedUsd,
       }
-    }
-
-    return {
-      transform: [
-        {
-          translateY:
-            scrollPosition.value > nonStickyHeaderHeight
-              ? -nonStickyHeaderHeight
-              : -scrollPosition.value,
-        },
-      ],
-      shadowColor: interpolateColor(
-        scrollPosition.value,
-        [nonStickyHeaderHeight - 10, nonStickyHeaderHeight + 10],
-        ['transparent', Colors.gray1]
-      ),
-    }
-  }, [scrollPosition.value, nonStickyHeaderHeight])
-
-  const networkChipRef = useRef<BottomSheetModalRefType>(null)
-  const learnMoreBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-
-  // The NetworkMultiSelectBottomSheet and TokenBottomSheet must be rendered at this level in order to be in
-  // front of the bottom tabs navigator when they render. So, we need to manage the state of the filters here and pass them down
-  // This is not ideal, and we should be wary of how this affects the performance of the home tabs since it renders
-  // on all of them, not just the Earn tab.
-  const chips = useFilterChips()
-  const [filters, setFilters] = useState(chips)
-  const [stakes, setStakes] = useState<Stake[]>([])
-  const activeFilters = useMemo(() => filters.filter((filter) => filter.isSelected), [filters])
-  const networkChip = useMemo(
-    () => filters.find((chip): chip is NetworkFilterChip<TokenBalance> => isNetworkChip(chip)),
-    [filters]
-  )
-  const tokens = [...new Set(pools.flatMap((pool: any) => pool.tokens))]
-
-  const tokensInfo = useMemo(() => {
-    return tokens
-      .map((token) => allTokens[token.tokenId])
-      .filter((token): token is TokenBalance => !!token)
-  }, [allTokens])
-
-  const tokenList = useMemo(() => {
-    return tokensInfo.filter((token) => {
-      // Exclude the token if it does not match the active filters
-      if (
-        !activeFilters.every((filter) => {
-          if (isNetworkChip(filter)) {
-            return filter.filterFn(token, filter.selectedNetworkIds)
-          }
-          return filter.filterFn(token)
-        })
-      ) {
-        return false
-      }
-
-      return true
     })
-  }, [tokensInfo, activeFilters])
+  }, [pools, tokens, t])
+}
 
-  const [refreshing, setRefreshing] = React.useState(false)
-
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true)
-    dispatch(refreshAllBalances())
-    setRefreshing(false)
-  }, [])
-
-  // These function params mimic the params of the setSelectedNetworkIds function in
-  // const [selectedNetworkIds, setSelectedNetworkIds] = useState<NetworkId[]>([])
-  // This custom function is used to keep the same shared state between the network filter and the other filters
-  // which made the rest of the code more readable and maintainable
-  const setSelectedNetworkIds = (arg: NetworkId[] | ((networkIds: NetworkId[]) => NetworkId[])) => {
-    setFilters((prev) => {
-      return prev.map((chip) => {
-        if (isNetworkChip(chip)) {
-          const selectedNetworkIds = typeof arg === 'function' ? arg(chip.selectedNetworkIds) : arg
-          return {
-            ...chip,
-            selectedNetworkIds,
-            isSelected: selectedNetworkIds.length !== chip.allNetworkIds.length,
-          }
-        }
-        return {
-          ...chip,
-          isSelected: false,
-        }
-      })
-    })
-  }
-
-  const handleMeasureListHeadereHeight = (event: LayoutChangeEvent) => {
-    setListHeaderHeight(event.nativeEvent.layout.height)
-  }
-
-  const handleScroll = useAnimatedScrollHandler((event) => {
-    scrollPosition.value = event.contentOffset.y
-  })
-
-  const handleMeasureNonStickyHeaderHeight = (event: LayoutChangeEvent) => {
-    setNonStickyHeaderHeight(event.nativeEvent.layout.height)
-  }
-
-  useScrollAwareHeader({
-    navigation,
-    title: t('earnFlow.home.title'),
-    scrollPosition,
-    startFadeInPosition: nonStickyHeaderHeight - HEADER_OPACITY_ANIMATION_START_OFFSET,
-    animationDistance: HEADER_OPACITY_ANIMATION_DISTANCE,
-  })
-
-  const handleChangeActiveView = (selectedTab: EarnTabType) => {
-    navigation.setParams({ activeEarnTab: selectedTab })
-  }
-
-  const displayPools = useMemo(() => {
-    return activeTab === EarnTabType.AllPools
-      ? pools
-      : pools.filter(
-          (pool) => new BigNumber(pool.balance).gt(0) && !!allTokens[pool.dataProps.depositTokenId]
-        )
-  }, [pools, allTokens, activeTab])
-
-  const onPressLearnMore = () => {
-    AppAnalytics.track(EarnEvents.earn_home_learn_more_press)
-    learnMoreBottomSheetRef.current?.snapToIndex(0)
-  }
-
-  const onPressTryAgain = () => {
-    AppAnalytics.track(EarnEvents.earn_home_error_try_again)
-    dispatch(refreshPositions())
-  }
-
-  const positionsStatus = useSelector(positionsStatusSelector)
-  const positionsFetchedAt = useSelector(positionsFetchedAtSelector)
-  const errorLoadingPools =
-    positionsStatus === 'error' &&
-    (pools.length === 0 ||
-      Date.now() - (positionsFetchedAt ?? 0) > TIME_UNTIL_TOKEN_INFO_BECOMES_STALE)
-
-  const walletAddress = useSelector(walletAddressSelector)
-
-  useEffect(() => {
-    if (walletAddress) {
-      // Corregir el error de promesa no manejada
-      void loadStakes()
-      // Neeru individual positions are only fetched via this action; the
-      // main positions/slice fetchPositionsStart is a different action and
-      // hydrates the aggregate pool balance (via hooks-api getEarnPositions)
-      // but not the per-position list rendered on the MyPools tab. Without
-      // this dispatch, opening EarnHome for the first time after a wallet
-      // import shows the pool balance in "Inversiones" but leaves "Mis
-      // Inversiones" empty until the user drills into NeeruVaultDetail.
-      dispatch(fetchNeeruPositionsStart())
-    }
-    // Refresh the Neeru catalogue on every EarnHome mount so pool cards
-    // pick up backend retunes without waiting for the next boot cycle.
-    dispatch(fetchCatalogueStart())
-  }, [walletAddress, dispatch])
-
-  const neeruPositionsByCategory = useSelector(neeruPositionsByCategorySelector)
-
-  const flatPools = useMemo(() => {
-    const marranitos =
-      activeTab === EarnTabType.AllPools ? marranitos_pools.filter((pool) => pool.isActive) : stakes
-    const filteredPools = displayPools.filter((pool: any) =>
-      pool.tokens.some((token: any) =>
-        tokenList.map((token) => token.tokenId).includes(token.tokenId)
-      )
-    )
-    // MyPools tab: expand each Neeru pool into per-position pseudo-items
-    // grouped by category (Flexible first, then 30/60/90) and sorted by
-    // earliest maturity within each fixed-term category. Non-Neeru pools
-    // keep rendering as a single PoolCard per pool.
-    if (activeTab === EarnTabType.MyPools) {
-      const nonNeeruPools = filteredPools.filter((p: any) => p.appId !== NEERU_APP_ID)
-      const neeruPools = filteredPools.filter((p: any) => p.appId === NEERU_APP_ID)
-      const neeruItems = expandNeeruPositions(neeruPools, neeruPositionsByCategory)
-      return [...marranitos, ...neeruItems, ...nonNeeruPools]
-    }
-    return [...marranitos, ...filteredPools]
-  }, [displayPools, tokenList, marranitos_pools, activeTab, neeruPositionsByCategory])
-
-  // Interleaved with section-header pseudo-items so the flat list rendering
-  // in PoolList can group pools by provider (Neeru, Allbridge, ...). Empty
-  // states below use `flatPools` because header items would falsely inflate
-  // the length even when zero real pools are available.
-  const allPools = useMemo(() => groupPoolsIntoSections(flatPools), [flatPools])
-
-  const zeroPoolsinMyPoolsTab =
-    !errorLoadingPools && flatPools.length === 0 && activeTab === EarnTabType.MyPools
-
-  const loadStakes = async () => {
-    if (!walletAddress) return
-
-    try {
-      const userStakes = await MarranitosContract.getUserStakes(walletAddress as Address)
-      setStakes(
-        userStakes
-          .map((item, index) => {
-            return {
-              ...item,
-              index,
-              positionType: MY_MARRANITOS_POSITION_TYPE,
-            }
-          })
-          .filter((item) => !item.claimed)
-      )
-    } catch (error) {
-      showErrorMessage({
-        error: error instanceof Error ? error : new Error(t('earnFlow.staking.errorLoadingStakes')),
-        context: { screen: 'EarnHome', action: 'loadStakes' },
-        variant: 'sheet',
-      })
-    }
-  }
-
+function SkeletonRows({ label }: { label: string }) {
   return (
-    <View style={styles.container}>
-      <Animated.View testID="EarnScreen" style={styles.container}>
-        <Animated.View
-          style={[styles.listHeaderContainer, animatedListHeaderStyles]}
-          onLayout={handleMeasureListHeadereHeight}
-        >
-          <View
-            style={[styles.nonStickyHeaderContainer]}
-            onLayout={handleMeasureNonStickyHeaderHeight}
-          >
-            <View style={styles.headerRow}>
-              <Text style={styles.title}>{t('earnFlow.home.title')}</Text>
+    <View accessible accessibilityLabel={label} testID="EarnHome/Loading">
+      <Text style={styles.loadingLine}>{label}</Text>
+      <SkeletonPlaceholder
+        borderRadius={8}
+        backgroundColor={Colors.gray2}
+        highlightColor={Colors.white}
+      >
+        <View>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={styles.skeletonRow}>
+              <View style={styles.skeletonIcon} />
+              <View style={styles.skeletonText}>
+                <View style={styles.skeletonBarLong} />
+                <View style={styles.skeletonBarShort} />
+              </View>
             </View>
-
-            <EarnTabBar activeTab={activeTab} onChange={handleChangeActiveView} />
-          </View>
-        </Animated.View>
-        {((flatPools.length === 0 && activeTab === EarnTabType.AllPools) ||
-          (flatPools.length === 0 && errorLoadingPools)) && (
-          <View style={styles.textContainer}>
-            <AttentionIcon size={48} color={Colors.black} />
-            <Text style={styles.errorTitle}>{t('earnFlow.home.errorTitle')}</Text>
-            <Text style={styles.description}>{t('earnFlow.home.errorDescription')}</Text>
-          </View>
-        )}
-        {zeroPoolsinMyPoolsTab && (
-          <View style={styles.textContainer}>
-            <AttentionIcon size={48} color={Colors.primary} />
-            <Text style={styles.errorTitle}>{t('earnFlow.home.noPoolsTitle')}</Text>
-            <Text style={styles.description}>{t('earnFlow.home.noPoolsDescription')}</Text>
-          </View>
-        )}
-        {!!flatPools.length &&
-          !errorLoadingPools &&
-          !zeroPoolsinMyPoolsTab &&
-          (activeTab === EarnTabType.AllPools || activeTab === EarnTabType.MyPools) && (
-            <PoolList
-              handleScroll={handleScroll}
-              listHeaderHeight={listHeaderHeight}
-              paddingBottom={insets.bottom}
-              displayPools={allPools}
-              onPressLearnMore={onPressLearnMore}
-              onRefresh={onRefresh}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={Colors.primary}
-                />
-              }
-            />
-          )}
-        {errorLoadingPools && (
-          <View style={[styles.buttonContainer, insetsStyle]}>
-            <Button
-              onPress={onPressTryAgain}
-              text={t('earnFlow.home.errorButton')}
-              type={BtnTypes.SECONDARY}
-              size={BtnSizes.FULL}
-            />
-          </View>
-        )}
-      </Animated.View>
-      <LearnMoreBottomSheet learnMoreBottomSheetRef={learnMoreBottomSheetRef} />
-      {networkChip && (
-        <NetworkMultiSelectBottomSheet
-          allNetworkIds={networkChip.allNetworkIds}
-          setSelectedNetworkIds={setSelectedNetworkIds}
-          selectedNetworkIds={networkChip.selectedNetworkIds}
-          forwardedRef={networkChipRef}
-        />
-      )}
+          ))}
+        </View>
+      </SkeletonPlaceholder>
     </View>
   )
 }
 
-function LearnMoreBottomSheet({
-  learnMoreBottomSheetRef,
-}: {
-  learnMoreBottomSheetRef: React.RefObject<BottomSheetModalRefType>
-}) {
-  const { t } = useTranslation()
+export default function EarnHome({ navigation, route }: Props) {
+  const { t, i18n } = useTranslation()
+  const dispatch = useDispatch()
+
+  const activeTab = route.params?.activeEarnTab ?? EarnTabType.AllPools
+  const setTab = useCallback(
+    (tab: EarnTabType) => navigation.setParams({ activeEarnTab: tab }),
+    [navigation]
+  )
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerTitle: t('earnFlow.hub.title') })
+  }, [navigation, t])
+
+  const allPools = useSelector(earnPositionsSelector)
+  const neeruEnabled = getFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
+  const pools = useMemo(
+    () => (neeruEnabled ? allPools : allPools.filter((p) => !isPesosTermPool(p))),
+    [allPools, neeruEnabled]
+  )
+  const positionsStatus = useSelector(positionsStatusSelector)
+
+  const allNeeruPositions = useSelector(neeruPositionsSelector)
+  const closeStatus = useSelector(neeruCloseStatusSelector)
+  const closingPositionId = useSelector(neeruClosingPositionIdSelector)
+  const closingPosition =
+    closeStatus === 'loading' && closingPositionId
+      ? allNeeruPositions.find((p) => p.positionId === closingPositionId)
+      : undefined
+  const pendingDeposits = useMemo(
+    () => (neeruEnabled ? allNeeruPositions.filter((p) => p.optimistic) : []),
+    [allNeeruPositions, neeruEnabled]
+  )
+  const settledPositions = useMemo(
+    () =>
+      neeruEnabled
+        ? allNeeruPositions.filter(
+            (p) => !p.optimistic && p.positionId !== closingPosition?.positionId
+          )
+        : [],
+    [allNeeruPositions, closingPosition, neeruEnabled]
+  )
+
+  const pesosTerms = usePesosTerms(pools, settledPositions)
+  const dollarFunds = useDollarFunds(pools)
+
+  const copm = useCOPm()
+  const dollarBalance = useDollarBalance()
+  const walletEmpty = !copm?.balance?.gt(0) && !dollarBalance.gt(0)
+
+  const walletAddress = useSelector(walletAddressSelector)
+  const [stakes, setStakes] = useState<MarranitoStake[]>([])
+  const [stakesError, setStakesError] = useState(false)
+
+  const loadStakes = useCallback(() => {
+    if (!walletAddress) return
+    MarranitosContract.getUserStakes(walletAddress as Address)
+      .then((userStakes) => {
+        setStakesError(false)
+        setStakes(
+          userStakes.map((stake, index) => ({ ...stake, index })).filter((stake) => !stake.claimed)
+        )
+      })
+      .catch((error) => {
+        Logger.warn(TAG, 'Could not load Marranito stakes', error)
+        setStakesError(true)
+      })
+  }, [walletAddress])
+
+  const { withdraw: withdrawStake } = useMarranitoWithdraw(loadStakes)
+
+  useEffect(() => {
+    if (walletAddress) {
+      loadStakes()
+      dispatch(fetchNeeruPositionsStart())
+    }
+    dispatch(fetchCatalogueStart())
+  }, [walletAddress, dispatch, loadStakes])
+
+  const [refreshing, setRefreshing] = useState(false)
+  const onRefresh = useCallback(() => {
+    setRefreshing(true)
+    dispatch(refreshAllBalances())
+    if (walletAddress) dispatch(fetchNeeruPositionsStart())
+    loadStakes()
+    setRefreshing(false)
+  }, [dispatch, walletAddress, loadStakes])
+
+  const onRetry = () => {
+    AppAnalytics.track(EarnEvents.earn_home_error_try_again)
+    dispatch(refreshPositions())
+    dispatch(fetchNeeruPositionsStart())
+    dispatch(fetchCatalogueStart())
+  }
+
+  const learnMoreRef = useRef<BottomSheetModalRefType>(null)
+  const onPressLearnMore = () => {
+    AppAnalytics.track(EarnEvents.earn_home_learn_more_press)
+    learnMoreRef.current?.snapToIndex(0)
+  }
+
+  const loading =
+    pools.length === 0 && (positionsStatus === 'loading' || positionsStatus === 'idle')
+  const failed = !loading && pools.length === 0
+
+  const segmented = (
+    <SegmentedControl
+      values={[t('earnFlow.hub.tabAvailable'), t('assets.yourInvestments')]}
+      selectedIndex={activeTab}
+      onChange={(_, index) => setTab(index as EarnTabType)}
+    />
+  )
+
+  let body: React.ReactNode
+  let footer: React.ReactNode = null
+  if (loading) {
+    body = <SkeletonRows label={t('earnFlow.hub.loading')} />
+  } else if (failed) {
+    body = (
+      <StateCard
+        variant="error"
+        title={t('earnFlow.home.errorTitle')}
+        subtitle={t('earnFlow.home.errorDescription')}
+        testID="EarnHome/Error"
+      />
+    )
+    footer = (
+      <Button
+        text={t('common.retry')}
+        onPress={onRetry}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        testID="EarnHome/Retry"
+      />
+    )
+  } else if (activeTab === EarnTabType.AllPools) {
+    body = (
+      <AvailableTab
+        pesosTerms={pesosTerms}
+        dollarFunds={dollarFunds}
+        walletEmpty={walletEmpty}
+        walletBalance={copLabel(new BigNumber(copm?.balance ?? 0).plus(dollarBalance))}
+        onPressLearnMore={onPressLearnMore}
+      />
+    )
+    if (walletEmpty) {
+      footer = (
+        <>
+          <Button
+            text={t('rampProviders.onramp.title')}
+            onPress={navigateToDeposit}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="EarnHome/Recharge"
+          />
+          <Button
+            text={t('homeActions.receive')}
+            onPress={() => navigate(Screens.QRNavigator, { screen: Screens.QRCode })}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            testID="EarnHome/Receive"
+          />
+        </>
+      )
+    }
+  } else {
+    const hasHoldings =
+      pesosTerms.some((term) => term.positions.length > 0) ||
+      dollarFunds.some((fund) => fund.balanceUsd.gt(0)) ||
+      stakes.length > 0 ||
+      pendingDeposits.length > 0 ||
+      !!closingPosition
+    body = hasHoldings ? (
+      <HoldingsTab
+        pesosTerms={pesosTerms}
+        dollarFunds={dollarFunds}
+        stakes={stakes}
+        stakesError={stakesError}
+        pendingDeposits={pendingDeposits}
+        closingPosition={closingPosition}
+        onWithdrawStake={(index) => void withdrawStake(index)}
+        nowSeconds={Math.floor(Date.now() / 1000)}
+        formatDate={(ts) => formatDayMonthYear(ts * 1000, i18n)}
+      />
+    ) : (
+      <StateCard
+        variant="info"
+        icon={<Grow size={32} />}
+        title={t('earnFlow.home.noPoolsTitle')}
+        subtitle={t('earnFlow.home.noPoolsDescription')}
+        testID="EarnHome/NoInvestments"
+      />
+    )
+    footer = (
+      <Button
+        text={hasHoldings ? t('earnFlow.hub.investMore') : t('earnFlow.hub.seeAvailable')}
+        onPress={() => setTab(EarnTabType.AllPools)}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        testID="EarnHome/InvestMore"
+      />
+    )
+  }
 
   return (
-    <BottomSheet
-      forwardedRef={learnMoreBottomSheetRef}
-      title={t('earnFlow.home.learnMoreBottomSheet.bottomSheetTitle')}
-      testId={'Earn/Home/LearnMoreBottomSheet'}
-      titleStyle={styles.learnMoreTitle}
-    >
-      <Text style={styles.learnMoreSubTitle}>
-        {t('earnFlow.home.learnMoreBottomSheet.yieldPoolSubtitle')}
-      </Text>
-      <Text style={styles.learnMoreDescription}>
-        {t('earnFlow.home.learnMoreBottomSheet.yieldPoolDescription')}
-      </Text>
-      <Text style={styles.learnMoreSubTitle}>
-        {t('earnFlow.home.learnMoreBottomSheet.chooseSubtitle')}
-      </Text>
-      <Text style={styles.learnMoreDescription}>
-        {t('earnFlow.home.learnMoreBottomSheet.chooseDescription')}
-      </Text>
-    </BottomSheet>
+    <View style={styles.container} testID="EarnScreen">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+          />
+        }
+      >
+        {segmented}
+        {body}
+      </ScrollView>
+      {footer && <StickyCtaBottom>{footer}</StickyCtaBottom>}
+      <BottomSheet
+        forwardedRef={learnMoreRef}
+        title={t('earnFlow.home.learnMoreBottomSheet.bottomSheetTitle')}
+        testId="Earn/Home/LearnMoreBottomSheet"
+        titleStyle={styles.sheetTitle}
+      >
+        <View style={styles.sheetBody}>
+          <RulesSteps
+            rules={[
+              t('earnFlow.hub.learn.step1'),
+              t('earnFlow.hub.learn.step2'),
+              t('earnFlow.hub.learn.step3'),
+              t('earnFlow.hub.learn.step4'),
+            ]}
+          />
+          <Text style={styles.sheetDisclaimer}>{t('earnFlow.hub.learn.disclaimer')}</Text>
+          <Button
+            text={t('earnFlow.poolInfoScreen.infoBottomSheet.gotIt')}
+            onPress={() => learnMoreRef.current?.close()}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            testID="Earn/Home/LearnMoreBottomSheet/GotIt"
+          />
+        </View>
+      </BottomSheet>
+    </View>
+  )
+}
+
+function AvailableTab({
+  pesosTerms,
+  dollarFunds,
+  walletEmpty,
+  walletBalance,
+  onPressLearnMore,
+}: {
+  pesosTerms: PesosTerm[]
+  dollarFunds: DollarFund[]
+  walletEmpty: boolean
+  walletBalance: string
+  onPressLearnMore: () => void
+}) {
+  const { t } = useTranslation()
+  const copm = useCOPm()
+  return (
+    <View style={styles.section} testID="EarnHome/Available">
+      {walletEmpty && (
+        <InLineNotification
+          variant={NotificationVariant.Info}
+          title={t('earnFlow.hub.emptyWalletTitle')}
+          description={t('earnFlow.hub.emptyWalletBody', { amount: walletBalance })}
+          testID="EarnHome/EmptyWallet"
+        />
+      )}
+      <View>
+        <Text style={styles.heading}>{t('earnFlow.hub.question')}</Text>
+        <Text style={styles.subheading}>{t('earnFlow.hub.questionSub')}</Text>
+      </View>
+      {pesosTerms.length > 0 && (
+        <View>
+          <Text style={styles.sectionLabel}>{t('earnFlow.hub.sectionPesos')}</Text>
+          <Text style={styles.rule}>{t('earnFlow.hub.rule')}</Text>
+          {pesosTerms.map((term) => {
+            const rate =
+              term.rate !== null
+                ? t('earnFlow.poolCard.percentageEa', { percentage: formatRate(term.rate) })
+                : undefined
+            const holding =
+              !walletEmpty && term.positions.length > 0 ? copLabel(term.total) : undefined
+            return (
+              <InvestmentRow
+                key={term.categoryId}
+                variant="product"
+                icon={copm ? <TokenIcon token={copm} /> : null}
+                title={term.label}
+                rate={rate}
+                holdingLabel={t('earnFlow.hub.youHave')}
+                holdingAmount={holding}
+                onPress={() => openPesosTerm(term)}
+                accessibilityLabel={[
+                  term.label,
+                  rate,
+                  holding && `${t('earnFlow.hub.youHave')} ${holding}`,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                testID={`EarnHome/Term/${term.categoryId}`}
+              />
+            )
+          })}
+        </View>
+      )}
+      {dollarFunds.length > 0 && (
+        <View>
+          <Text style={styles.sectionLabel}>{t('earnFlow.hub.sectionDollars')}</Text>
+          {dollarFunds.map((fund) => {
+            const rate = t('earnFlow.poolCard.percentageEa', { percentage: formatRate(fund.rate) })
+            const holding =
+              !walletEmpty && fund.balanceUsd.gt(0) ? usdLabel(fund.balanceUsd) : undefined
+            return (
+              <InvestmentRow
+                key={fund.pool.positionId}
+                variant="product"
+                icon={<DollarIcon pool={fund.pool} />}
+                title={fund.label}
+                rate={rate}
+                holdingLabel={t('earnFlow.hub.youHave')}
+                holdingAmount={holding}
+                onPress={() => openDollarFund(fund)}
+                accessibilityLabel={[
+                  fund.label,
+                  rate,
+                  holding && `${t('earnFlow.hub.youHave')} ${holding}`,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                testID={`EarnHome/Fund/${fund.pool.positionId}`}
+              />
+            )
+          })}
+        </View>
+      )}
+      <TextButton onPress={onPressLearnMore} style={styles.learnMore} testID="LearnMoreCta">
+        {t('earnFlow.hub.howItWorks')}
+      </TextButton>
+    </View>
+  )
+}
+
+function DollarIcon({ pool }: { pool: EarnPosition }) {
+  const token = useSelector(
+    (state) => tokensByIdSelector(state, [pool.networkId])[pool.dataProps.depositTokenId]
+  )
+  return token ? <TokenIcon token={token} /> : null
+}
+
+function DollarHoldingRow({ fund }: { fund: DollarFund }) {
+  const local = useDollarsToLocalAmount(fund.balanceUsd)
+  return (
+    <InvestmentRow
+      variant="holding"
+      icon={<DollarIcon pool={fund.pool} />}
+      title={fund.label}
+      amount={usdLabel(fund.balanceUsd)}
+      detail={local ? `≈ ${copLabel(local)}` : undefined}
+      earned={fund.earnedUsd?.gt(0) ? `+${usdLabel(fund.earnedUsd)}` : undefined}
+      onPress={() => openDollarFund(fund)}
+      accessibilityLabel={`${fund.label}, ${usdLabel(fund.balanceUsd)}`}
+      testID={`EarnHome/Holding/Fund/${fund.pool.positionId}`}
+    />
+  )
+}
+
+function useDollarsInPesos(funds: DollarFund[]) {
+  const balance = funds.reduce((acc, f) => acc.plus(f.balanceUsd), new BigNumber(0))
+  const earned = funds.reduce((acc, f) => acc.plus(f.earnedUsd ?? 0), new BigNumber(0))
+  return {
+    balance: useDollarsToLocalAmount(balance) ?? new BigNumber(0),
+    earned: useDollarsToLocalAmount(earned) ?? new BigNumber(0),
+  }
+}
+
+function HoldingsTab({
+  pesosTerms,
+  dollarFunds,
+  stakes,
+  stakesError,
+  pendingDeposits,
+  closingPosition,
+  onWithdrawStake,
+  nowSeconds,
+  formatDate,
+}: {
+  pesosTerms: PesosTerm[]
+  dollarFunds: DollarFund[]
+  stakes: MarranitoStake[]
+  stakesError: boolean
+  pendingDeposits: NeeruIndividualPosition[]
+  closingPosition?: NeeruIndividualPosition
+  onWithdrawStake: (index: number) => void
+  nowSeconds: number
+  formatDate: (ts: number) => string
+}) {
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const copm = useCOPm()
+
+  const heldTerms = pesosTerms.filter((term) => term.positions.length > 0)
+  const heldFunds = dollarFunds.filter((fund) => fund.balanceUsd.gt(0))
+  const dollars = useDollarsInPesos(heldFunds)
+
+  const pesosTotal = heldTerms.reduce((acc, term) => acc.plus(term.total), new BigNumber(0))
+  const pesosEarned = heldTerms.reduce((acc, term) => acc.plus(term.earned), new BigNumber(0))
+  const stakesTotal = stakes.reduce(
+    (acc, stake) => acc.plus(formatEther(stake.amount)),
+    new BigNumber(0)
+  )
+  const total = pesosTotal.plus(dollars.balance).plus(stakesTotal)
+  const earned = pesosEarned.plus(dollars.earned)
+
+  const allHeld = heldTerms.flatMap((term) => term.positions)
+  const next = nextExit(allHeld, nowSeconds)
+  const nextTerm = next ? heldTerms.find((term) => term.categoryId === next.category) : undefined
+
+  let totalSubLine: string
+  if (pendingDeposits.length > 0) totalSubLine = t('earnFlow.hub.excludingPendingDeposit')
+  else if (closingPosition) totalSubLine = t('earnFlow.hub.excludingPendingWithdraw')
+  else totalSubLine = t('earnFlow.hub.totalEarned', { amount: copLabel(earned) })
+
+  const refresh = () => dispatch(fetchNeeruPositionsStart())
+  const closingTerm = closingPosition
+    ? pesosTerms.find((term) => term.categoryId === closingPosition.category)
+    : undefined
+  const icon = copm ? <TokenIcon token={copm} /> : null
+
+  return (
+    <View style={styles.section} testID="EarnHome/Holdings">
+      <View style={styles.totalCard} testID="EarnHome/Total">
+        <Text style={styles.totalLabel}>{t('earnFlow.hub.totalInvested')}</Text>
+        <Text style={styles.totalAmount} numberOfLines={1} adjustsFontSizeToFit>
+          {copLabel(total)}
+        </Text>
+        <Text
+          style={
+            pendingDeposits.length > 0 || closingPosition ? styles.totalSub : styles.totalEarned
+          }
+          testID="EarnHome/Total/Sub"
+        >
+          {totalSubLine}
+        </Text>
+        {next && nextTerm && (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.nextRow} testID="EarnHome/NextExit">
+              <Text style={styles.nextLabel}>{t('earnFlow.hub.nextExit')}</Text>
+              <View style={styles.nextValue}>
+                <Text style={styles.nextDate}>{formatDate(next.endTs)}</Text>
+                <Text style={styles.nextSub}>
+                  {t('earnFlow.hub.nextExitSub', {
+                    term: nextTerm.label,
+                    count: daysUntil(next.endTs, nowSeconds),
+                  })}
+                </Text>
+              </View>
+            </View>
+          </>
+        )}
+      </View>
+
+      {(heldTerms.length > 0 || pendingDeposits.length > 0 || !!closingPosition) && (
+        <View>
+          <Text style={styles.sectionLabel}>{t('earnFlow.hub.sectionPesos')}</Text>
+          {pendingDeposits.map((position) => {
+            const term = pesosTerms.find((x) => x.categoryId === position.category)
+            return (
+              <View key={position.depositTxHash} testID="EarnHome/PendingDeposit">
+                <InvestmentRow
+                  variant="holding"
+                  icon={icon}
+                  title={term?.label ?? ''}
+                  amount={copLabel(positionValue(position))}
+                  detail={t('earnFlow.hub.todaysDeposit')}
+                  pill={t('earnFlow.hub.pending')}
+                  testID={`EarnHome/Pending/${position.depositTxHash}`}
+                />
+                {position.staleOptimistic && (
+                  <Text style={styles.staleNote}>
+                    {t('neeruVaults.positionRow.optimisticTakingLong')}
+                  </Text>
+                )}
+                <View style={styles.pendingActions}>
+                  <TextButton
+                    onPress={refresh}
+                    style={styles.pendingAction}
+                    testID="EarnHome/Pending/Refresh"
+                  >
+                    {t('update')}
+                  </TextButton>
+                  <TextButton
+                    onPress={() =>
+                      dispatch(
+                        openUrl(
+                          `${blockExplorerUrls[NetworkId['celo-mainnet']].baseTxUrl}${position.depositTxHash}`,
+                          true
+                        )
+                      )
+                    }
+                    style={styles.pendingAction}
+                    testID="EarnHome/Pending/Explorer"
+                  >
+                    {t('transactionSuccess.viewOnExplorer')}
+                  </TextButton>
+                </View>
+              </View>
+            )
+          })}
+          {closingPosition && (
+            <View testID="EarnHome/PendingWithdraw">
+              <InvestmentRow
+                variant="holding"
+                icon={icon}
+                title={t('earnFlow.hub.withdrawRowTitle', { term: closingTerm?.label ?? '' })}
+                amount={copLabel(
+                  closingPosition.currentPayoutIfClosed?.total ?? positionValue(closingPosition)
+                )}
+                detail={t('earnFlow.hub.goesToPesos')}
+                pill={t('earnFlow.hub.pending')}
+                testID="EarnHome/Pending/Withdraw"
+              />
+              <View style={styles.pendingActions}>
+                <TextButton
+                  onPress={refresh}
+                  style={styles.pendingAction}
+                  testID="EarnHome/PendingWithdraw/Refresh"
+                >
+                  {t('update')}
+                </TextButton>
+              </View>
+            </View>
+          )}
+          {heldTerms.map((term) => {
+            let detail: string
+            if (term.positions.length > 1) {
+              detail = t('earnFlow.hub.countInvestments', { count: term.positions.length })
+            } else if (term.categoryId === FLEXIBLE_CATEGORY) {
+              detail = t('earnFlow.hub.exitsAnytime')
+            } else {
+              detail = t('earnFlow.hub.exitsOn', { date: formatDate(term.positions[0].endTs) })
+            }
+            return (
+              <InvestmentRow
+                key={term.categoryId}
+                variant="holding"
+                icon={icon}
+                title={term.label}
+                amount={copLabel(term.total)}
+                detail={detail}
+                earned={term.earned.gt(0) ? `+${copLabel(term.earned)}` : undefined}
+                onPress={() => openPesosTerm(term)}
+                accessibilityLabel={`${term.label}, ${copLabel(term.total)}, ${detail}`}
+                testID={`EarnHome/Holding/Term/${term.categoryId}`}
+              />
+            )
+          })}
+        </View>
+      )}
+
+      {heldFunds.length > 0 && (
+        <View>
+          <Text style={styles.sectionLabel}>{t('earnFlow.hub.sectionDollars')}</Text>
+          {heldFunds.map((fund) => (
+            <DollarHoldingRow key={fund.pool.positionId} fund={fund} />
+          ))}
+        </View>
+      )}
+
+      {stakesError && (
+        <InLineNotification
+          variant={NotificationVariant.Error}
+          description={t('earnFlow.staking.errorLoadingStakes')}
+          testID="EarnHome/StakesError"
+        />
+      )}
+      {stakes.length > 0 && (
+        <View>
+          {stakes.map((stake) => {
+            const ended = Number(stake.endTime) <= nowSeconds
+            return (
+              <InvestmentRow
+                key={stake.index}
+                variant="holding"
+                icon={icon}
+                title={t('earnFlow.marranito.rowTitle')}
+                amount={copLabel(formatEther(stake.amount))}
+                detail={
+                  ended
+                    ? t('earnFlow.marranito.canWithdraw')
+                    : t('earnFlow.hub.exitsOn', { date: formatDate(Number(stake.endTime)) })
+                }
+                onPress={() => onWithdrawStake(stake.index)}
+                testID={`EarnHome/Holding/Marranito/${stake.index}`}
+              />
+            )
+          })}
+        </View>
+      )}
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  title: {
-    ...typeScale.titleMedium,
-    color: Colors.primary,
-  },
-  listHeaderContainer: {
-    ...getShadowStyle(Shadow.SoftLight),
-    paddingBottom: Spacing.Regular16,
-    paddingHorizontal: Spacing.Regular16,
     backgroundColor: Colors.white,
-    position: 'absolute',
-    width: '100%',
-    zIndex: 1,
   },
-  nonStickyHeaderContainer: {
-    zIndex: 1,
+  content: {
+    padding: Spacing.Regular16,
     gap: Spacing.Thick24,
-    flexDirection: 'column',
+    flexGrow: 1,
   },
-  headerRow: {
+  section: {
+    gap: Spacing.Thick24,
+  },
+  loadingLine: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Regular16,
+  },
+  skeletonRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 64,
+    gap: Spacing.Small12,
   },
-  // filterChipsCarouselContainer: {
-  //   flexDirection: 'row',
-  // },
-  // contentContainerStyle: {
-  //   justifyContent: 'flex-end',
-  // },
-  learnMoreTitle: {
+  skeletonIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
+  skeletonText: {
+    gap: Spacing.Tiny4,
+  },
+  skeletonBarLong: {
+    width: 160,
+    height: 14,
+  },
+  skeletonBarShort: {
+    width: 96,
+    height: 12,
+  },
+  heading: {
+    ...typeScale.titleSmall,
+    color: Colors.black,
+  },
+  subheading: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    marginTop: Spacing.Tiny4,
+  },
+  sectionLabel: {
+    ...typeScale.labelSmall,
+    color: Colors.gray4,
+  },
+  rule: {
+    ...typeScale.bodySmall,
+    color: Colors.black,
+    marginTop: Spacing.Smallest8,
+  },
+  learnMore: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  totalCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.gray2,
+    padding: Spacing.Regular16,
+    gap: Spacing.Tiny4,
+  },
+  totalLabel: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  totalAmount: {
+    ...typeScale.titleLarge,
+    color: Colors.black,
+  },
+  totalEarned: {
+    ...typeScale.labelSmall,
+    color: Colors.successDark,
+  },
+  totalSub: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.gray2,
+    marginVertical: Spacing.Smallest8,
+  },
+  nextRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: Spacing.Smallest8,
+  },
+  nextLabel: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  nextValue: {
+    alignItems: 'flex-end',
+    flexShrink: 1,
+  },
+  nextDate: {
+    ...typeScale.labelSmall,
+    color: Colors.black,
+  },
+  nextSub: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+  },
+  staleNote: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    marginTop: Spacing.Tiny4,
+  },
+  pendingActions: {
+    flexDirection: 'row',
+    gap: Spacing.Regular16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray2,
+  },
+  pendingAction: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  sheetTitle: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
   },
-  learnMoreSubTitle: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.black,
-    marginBottom: Spacing.Tiny4,
+  sheetBody: {
+    gap: Spacing.Thick24,
   },
-  learnMoreDescription: {
+  sheetDisclaimer: {
     ...typeScale.bodySmall,
     color: Colors.black,
-    marginBottom: Spacing.Thick24,
-  },
-  textContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.Thick24,
-  },
-  errorTitle: {
-    ...typeScale.labelSemiBoldLarge,
-    textAlign: 'center',
-    marginTop: Spacing.Regular16,
-    color: Colors.primary,
-  },
-  description: {
-    ...typeScale.bodyMedium,
-    textAlign: 'center',
-    marginTop: Spacing.Regular16,
-    color: Colors.gray3,
-  },
-  buttonContainer: {
-    marginHorizontal: Spacing.Thick24,
   },
 })

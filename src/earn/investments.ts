@@ -1,0 +1,72 @@
+import BigNumber from 'bignumber.js'
+import { TFunction } from 'i18next'
+import { NEERU_APP_ID, NEERU_CATEGORY_LABEL_KEYS, NeeruCategoryId } from 'src/earn/neeru/constants'
+import { effectiveAnnualPercentFromMonthly } from 'src/earn/neeru/rateConversion'
+import { NeeruIndividualPosition } from 'src/earn/neeru/types'
+import { getTotalYieldRate } from 'src/earn/utils'
+import { EarnPosition } from 'src/positions/types'
+
+// Pesos terms in the order the Invertir lists show them: Flexible first, then
+// by length. A category the backend adds later still shows, after these.
+export const PESOS_TERM_ORDER: NeeruCategoryId[] = [0, 1, 2, 3, 4, 5]
+
+export const FLEXIBLE_CATEGORY: NeeruCategoryId = 0
+
+export function isPesosTermPool(pool: EarnPosition) {
+  return pool.appId === NEERU_APP_ID
+}
+
+export function termLabel(t: TFunction, categoryId: NeeruCategoryId, pool?: EarnPosition) {
+  const key = NEERU_CATEGORY_LABEL_KEYS[categoryId]
+  if (key) return t(key)
+  return pool?.displayProps?.title ?? ''
+}
+
+// E.A. of a Pesos term: the backend catalogue when loaded, else derived from
+// the pool's monthly rate (same fallback the term detail uses).
+export function termRateEa(
+  catalogueCategory: { annualEffectivePercentage: number } | null,
+  pool: EarnPosition
+): number | null {
+  if (catalogueCategory) return catalogueCategory.annualEffectivePercentage
+  const monthly = getTotalYieldRate(pool).toNumber()
+  if (!Number.isFinite(monthly) || monthly <= 0) return null
+  return effectiveAnnualPercentFromMonthly(monthly)
+}
+
+export function formatRate(rate: number) {
+  return new BigNumber(rate).toFormat(2)
+}
+
+// What a position is worth today: what was put in plus what it has earned.
+// The list, the detail and the totals all use this so they add up.
+export function positionValue(position: NeeruIndividualPosition) {
+  return new BigNumber(position.amount || 0).plus(position.accruedInterest || 0)
+}
+
+export function sumPositions(positions: NeeruIndividualPosition[]) {
+  return positions.reduce(
+    (acc, p) => ({
+      total: acc.total.plus(positionValue(p)),
+      earned: acc.earned.plus(p.accruedInterest || 0),
+    }),
+    { total: new BigNumber(0), earned: new BigNumber(0) }
+  )
+}
+
+// Next fixed-term position to reach its exit date, after now.
+export function nextExit(
+  positions: NeeruIndividualPosition[],
+  nowSeconds: number
+): NeeruIndividualPosition | null {
+  let next: NeeruIndividualPosition | null = null
+  for (const p of positions) {
+    if (p.category === FLEXIBLE_CATEGORY || p.endTs <= nowSeconds) continue
+    if (!next || p.endTs < next.endTs) next = p
+  }
+  return next
+}
+
+export function daysUntil(endTs: number, nowSeconds: number) {
+  return Math.max(0, Math.ceil((endTs - nowSeconds) / 86400))
+}

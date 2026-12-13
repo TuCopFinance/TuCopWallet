@@ -2739,7 +2739,7 @@
       "title": "Tu dinero crece",
       "learnMore": "<0>Más información</0> sobre las pools de rendimiento.",
       "learnMoreBottomSheet": {
-        "bottomSheetTitle": "Cómo funcionan las inversiones",
+        "bottomSheetTitle": "¿Cómo funcionan las inversiones?",
         "apySubtitle": "¿Qué es el APY?",
         "apyDescription": "La tasa al año muestra cuánto podría crecer tu plata en 12 meses si la dejas invertida. No es una ganancia garantizada.",
         "tvlSubtitle": "¿Qué es el TVL?",
@@ -2749,10 +2749,10 @@
         "chooseSubtitle": "¿Cómo deberías elegir un pool? ",
         "chooseDescription": "Cualquier decisión financiera es una elección personal. Hemos agrupado algunos pools en distintos protocolos, pero cada pool tiene sus ventajas y sus riesgos. Hacemos todo lo posible por ofrecer información útil sobre cada pool, pero siempre es mejor que investigues más si no estás seguro."
       },
-      "noPoolsTitle": "Aún no tienes inversiones",
-      "noPoolsDescription": "Descubre las inversiones disponibles y elige la que va con tus metas.",
-      "errorTitle": "No se pueden cargar pools",
-      "errorDescription": "Ups, algo salió mal al intentar cargar la información del pool. Vuelve a intentarlo.",
+      "noPoolsTitle": "Todavía no tienes inversiones",
+      "noPoolsDescription": "Pon tus Pesos o tus Dólares a crecer. Tú eliges el plazo.",
+      "errorTitle": "No pudimos cargar las inversiones",
+      "errorDescription": "Tu plata está segura. Revisa tu internet e intenta de nuevo.",
       "errorButton": "Inténtalo de nuevo"
     },
     "poolCard": {
@@ -2917,6 +2917,47 @@
       "withdraw": "Retirar",
       "loading": "Cargando tus ahorros...",
       "noStakes": "No tienes ningún ahorro activo"
+    },
+    "hub": {
+      "title": "Invertir",
+      "tabAvailable": "Disponibles",
+      "loading": "Consultando las inversiones…",
+      "question": "¿Dónde quieres poner tu plata?",
+      "questionSub": "Rendimiento estimado al año (E.A.).",
+      "sectionPesos": "En Pesos",
+      "sectionDollars": "En Dólares",
+      "rule": "Flexible: retiras cuando quieras, sin costo. Con plazo: si retiras antes, pierdes el 20% de lo ganado.",
+      "youHave": "Tienes",
+      "howItWorks": "¿Cómo funcionan las inversiones?",
+      "emptyWalletTitle": "Tu billetera está vacía",
+      "emptyWalletBody": "Para invertir necesitas Pesos o Dólares en tu billetera. Hoy tienes {{amount}}.",
+      "seeAvailable": "Ver disponibles",
+      "totalInvested": "Tienes invertido",
+      "totalEarned": "Has ganado {{amount}}",
+      "nextExit": "Próxima salida",
+      "nextExitSub": "{{term}} · en {{count}} días",
+      "exitsOn": "Sale {{date}}",
+      "exitsAnytime": "Sale cuando quieras",
+      "countInvestments_one": "{{count}} inversión",
+      "countInvestments_other": "{{count}} inversiones",
+      "investMore": "Invertir más",
+      "excludingPendingDeposit": "Sin contar la inversión en curso",
+      "todaysDeposit": "Inversión de hoy",
+      "pending": "En curso",
+      "withdrawRowTitle": "Retiro de {{term}}",
+      "goesToPesos": "Va a tus Pesos",
+      "excludingPendingWithdraw": "Sin contar el retiro en curso",
+      "learn": {
+        "step1": "Eliges Flexible o un plazo. A más plazo, más rendimiento.",
+        "step2": "Tu plata gana cada día. El rendimiento es estimado y puede cambiar.",
+        "step3": "Retiras a tu billetera: en Flexible cuando quieras; en un plazo, sin costo durante los 7 días después de la fecha de salida.",
+        "step4": "No hay un banco de por medio. A veces el fondo no puede pagar lo ganado por un tiempo: puedes esperar o sacar solo lo que invertiste.",
+        "disclaimer": "Invertir es tu decisión. Pon solo plata que no vayas a necesitar antes de la fecha de salida."
+      }
+    },
+    "marranito": {
+      "rowTitle": "Marranito",
+      "canWithdraw": "Ya puedes retirar"
     }
   },
   "neeruVaults": {
@@ -2996,7 +3037,7 @@
       "depositedAt": "Depositado el {{date}}",
       "manageCta": "Administrar",
       "processingBadge": "Procesando",
-      "optimisticTakingLong": "Esto puede tardar un par de minutos. Vuelve a intentar.",
+      "optimisticTakingLong": "Esto puede tardar un par de minutos. Toca Actualizar.",
       "refreshCta": "Refrescar",
       "viewOnCeloscanCta": "Ver detalle en la red"
     },

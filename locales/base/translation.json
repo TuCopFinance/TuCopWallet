@@ -2720,7 +2720,7 @@
       "title": "Earn",
       "learnMore": "<0>Learn more</0> about yield pools.",
       "learnMoreBottomSheet": {
-        "bottomSheetTitle": "Learn more about yield pools",
+        "bottomSheetTitle": "How do investments work?",
         "apySubtitle": "What is an APY?",
         "apyDescription": "Annual percentage yield (APY) is a metric used to calculate the annualized return on digital investments. It's a key indicator of a digital asset's potential return and profitability.",
         "tvlSubtitle": "What is TVL?",
@@ -2730,10 +2730,10 @@
         "chooseSubtitle": "How should you choose a pool? ",
         "chooseDescription": "Any financial decision is a personal choice. We have aggregated some pools across different protocols, but each pool has benefits and risks. We do our best to provide some helpful info for each pool, but it's always best to do additional research if you're unsure."
       },
-      "noPoolsTitle": "You haven't joined any pools yet",
-      "noPoolsDescription": "Discover available pools, pick one that matches your goals, and make the most of your digital.",
-      "errorTitle": "Unable to load pools",
-      "errorDescription": "Oops, something went wrong when trying to load the pool information. Please try again.",
+      "noPoolsTitle": "You don't have investments yet",
+      "noPoolsDescription": "Put your Pesos or Dollars to grow. You choose the term.",
+      "errorTitle": "We couldn't load the investments",
+      "errorDescription": "Your money is safe. Check your internet and try again.",
       "errorButton": "Try again"
     },
     "poolCard": {
@@ -2898,6 +2898,47 @@
       "withdraw": "Withdraw",
       "loading": "Loading your stakes...",
       "noStakes": "You don't have any active stakes"
+    },
+    "hub": {
+      "title": "Invest",
+      "tabAvailable": "Available",
+      "loading": "Loading investments…",
+      "question": "Where do you want to put your money?",
+      "questionSub": "Estimated yearly return (E.A.).",
+      "sectionPesos": "In Pesos",
+      "sectionDollars": "In Dollars",
+      "rule": "Flexible: withdraw anytime, free. With a term: if you withdraw early, you lose 20% of what you earned.",
+      "youHave": "You have",
+      "howItWorks": "How do investments work?",
+      "emptyWalletTitle": "Your wallet is empty",
+      "emptyWalletBody": "To invest you need Pesos or Dollars in your wallet. Today you have {{amount}}.",
+      "seeAvailable": "See available",
+      "totalInvested": "You have invested",
+      "totalEarned": "You have earned {{amount}}",
+      "nextExit": "Next exit",
+      "nextExitSub": "{{term}} · in {{count}} days",
+      "exitsOn": "Exits {{date}}",
+      "exitsAnytime": "Exits whenever you want",
+      "countInvestments_one": "{{count}} investment",
+      "countInvestments_other": "{{count}} investments",
+      "investMore": "Invest more",
+      "excludingPendingDeposit": "Not counting the investment in progress",
+      "todaysDeposit": "Today's investment",
+      "pending": "In progress",
+      "withdrawRowTitle": "{{term}} withdrawal",
+      "goesToPesos": "Goes to your Pesos",
+      "excludingPendingWithdraw": "Not counting the withdrawal in progress",
+      "learn": {
+        "step1": "Choose Flexible or a term. The longer the term, the higher the return.",
+        "step2": "Your money earns every day. The return is estimated and can change.",
+        "step3": "You withdraw to your wallet: Flexible whenever you want; a term free of charge during the 7 days after the exit date.",
+        "step4": "There is no bank in between. Sometimes the fund cannot pay the earnings for a while: you can wait or take out only what you invested.",
+        "disclaimer": "Investing is your decision. Only put in money you won't need before the exit date."
+      }
+    },
+    "marranito": {
+      "rowTitle": "Marranito",
+      "canWithdraw": "You can withdraw now"
     }
   },
   "neeruVaults": {
@@ -2977,7 +3018,7 @@
       "depositedAt": "Deposited on {{date}}",
       "manageCta": "Manage",
       "processingBadge": "Processing",
-      "optimisticTakingLong": "This is taking a couple of minutes. Try again.",
+      "optimisticTakingLong": "This can take a couple of minutes. Tap Update.",
       "refreshCta": "Refresh",
       "viewOnCeloscanCta": "View on Celoscan"
     },
