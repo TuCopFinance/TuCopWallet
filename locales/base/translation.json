@@ -712,7 +712,18 @@
     "heading2": "Digital Assets and {{appName}}",
     "info": "In order to use our services, please read and accept our <0>User Agreement and Terms</0> by clicking the accept button below.",
     "privacy": "By joining this network, you give us permission to collect anonymous information about your use of the app. Additionally, if you connect your phone number, a hashed copy of it will be stored. If you grant {{appName}} access to your contact list, {{appName}} will import each contact's name, phone number and profile picture to allow users to connect through the {{appName}} app. To learn how we collect and use this information please review our <0>Privacy Policy</0>.",
-    "goldDisclaimer": "When you create an \"account\" with {{appName}} you are creating a digital wallet to which only you hold the keys. No other person or entity, including {{appName}}, can recover your key, change or undo transactions, or recover lost funds. Be aware that digital assets are part of a new asset class and present a risk of financial loss. Carefully consider your financial circumstances and tolerance for financial risk before purchasing any digital asset."
+    "goldDisclaimer": "When you create an \"account\" with {{appName}} you are creating a digital wallet to which only you hold the keys. No other person or entity, including {{appName}}, can recover your key, change or undo transactions, or recover lost funds. Be aware that digital assets are part of a new asset class and present a risk of financial loss. Carefully consider your financial circumstances and tolerance for financial risk before purchasing any digital asset.",
+    "v5": {
+      "header": "Terms",
+      "title": "Before you start",
+      "walletTitle": "Your wallet is only yours",
+      "walletBody": "Only you have your PIN and your recovery phrase (12 words). TuCOP cannot recover them.",
+      "dataTitle": "Your data",
+      "dataBody": "We use anonymous usage data to improve the app.",
+      "riskTitle": "Your money, your decision",
+      "riskBody": "The dollar and gold change in price.",
+      "fullTerms": "Terms and conditions"
+    }
   },
   "termsColloquial": {
     "title": "Let's start by creating your wallet",
@@ -812,7 +823,29 @@
     "description": "{{biometryType}} secures your wallet and makes it easier to use {{appName}}",
     "cta": "Turn on {{biometryType}}",
     "guideTitle": "Want to add {{biometryType}}?",
-    "guideDescription": "{{biometryType}} makes it easier, quicker, and more secure to connect your wallet to apps & sign transactions."
+    "guideDescription": "{{biometryType}} makes it easier, quicker, and more secure to connect your wallet to apps & sign transactions.",
+    "v5": {
+      "title": "Open with {{name}}?",
+      "body": "Your PIN is saved. With {{name}} you open the app and approve payments without typing it.",
+      "name": {
+        "Fingerprint": "your fingerprint",
+        "TouchID": "your fingerprint",
+        "FaceID": "Face ID",
+        "Face": "your face",
+        "Iris": "your iris"
+      },
+      "cta": {
+        "Fingerprint": "Use my fingerprint",
+        "TouchID": "Use my fingerprint",
+        "FaceID": "Use Face ID",
+        "Face": "Use my face",
+        "Iris": "Use my iris"
+      },
+      "notNow": "Not now",
+      "errorTitle": "We could not turn on {{name}}",
+      "errorBody": "You can continue with your PIN and turn it on later in Settings > Security.",
+      "continueWithPin": "Continue with my PIN"
+    }
   },
   "biometryType": {
     "FaceID": "Face ID",
@@ -834,7 +867,10 @@
     "hasWalletV1_88": "I have a wallet",
     "header": "Welcome to {{appName}}! Let's create your digital assets wallet.",
     "getStarted": "Get Started",
-    "agreeToTerms": "By creating a wallet you agree to our <0>Terms and Conditions</0>"
+    "agreeToTerms": "By creating a wallet you agree to our <0>Terms and Conditions</0>",
+    "taglineV5": "Your money in pesos and dollars.",
+    "createNewWalletV5": "Create a new wallet",
+    "restoreHintV5": "You open it with your recovery phrase."
   },
   "accessContacts": {
     "disclosure": {
@@ -961,7 +997,8 @@
       "reviewPhrase": "Check the phrase",
       "restoringTitle": "Restoring your wallet",
       "restoreFailedTitle": "We could not restore your wallet",
-      "restoreFailedBody": "Your money did not move. Try again."
+      "restoreFailedBody": "Your money did not move. Try again.",
+      "header": "Import"
     }
   },
   "importSelect": {
@@ -4286,5 +4323,12 @@
     "title": "Open your wallet again",
     "body": "Your money is still safe. You need your PIN and, if this phone no longer keeps it, your phrase.",
     "cta": "Restore wallet"
+  },
+  "createWallet": {
+    "headerV5": "Create wallet"
+  },
+  "accountSetupFailedV5": {
+    "title": "We could not create your wallet",
+    "body": "Your PIN is saved. Check your internet and try again."
   }
 }

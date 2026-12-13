@@ -98,6 +98,7 @@ export default function Welcome() {
       <SafeAreaView style={styles.container}>
         <View style={styles.contentContainer}>
           <WelcomeLogo />
+          <Text style={styles.tagline}>{t('welcome.taglineV5')}</Text>
         </View>
         <View style={styles.bottomContainer}>
           <View style={styles.buttonView}>
@@ -121,7 +122,7 @@ export default function Welcome() {
 
             <Button
               onPress={onPressCreateAccount}
-              text={t('welcome.createNewWallet')}
+              text={t('welcome.createNewWalletV5')}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
               style={styles.createAccountButton}
@@ -131,7 +132,7 @@ export default function Welcome() {
             />
             <Button
               onPress={onPressRestoreAccount}
-              text={t('welcome.hasWalletV1_88')}
+              text={t('welcome.hasWallet')}
               size={BtnSizes.FULL}
               type={BtnTypes.OUTLINE}
               testID={'RestoreAccountButton'}
@@ -139,6 +140,7 @@ export default function Welcome() {
               textBold
               textSize={TextSizes.SMALL}
             />
+            <Text style={styles.restoreHint}>{t('welcome.restoreHintV5')}</Text>
           </View>
         </View>
       </SafeAreaView>
@@ -175,7 +177,20 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.Regular16,
   },
   createAccountButton: {
-    marginBottom: Spacing.Smallest8,
+    marginBottom: Spacing.Small12,
+  },
+  tagline: {
+    ...typeScale.bodyLarge,
+    color: colors.white,
+    textAlign: 'center',
+    marginTop: Spacing.Thick24,
+    paddingHorizontal: Spacing.Thick24,
+  },
+  restoreHint: {
+    ...typeScale.bodySmall,
+    color: colors.white,
+    textAlign: 'center',
+    marginTop: Spacing.Tiny4,
   },
   termsContainer: {
     flexDirection: 'row',

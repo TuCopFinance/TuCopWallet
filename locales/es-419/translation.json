@@ -719,7 +719,18 @@
     "heading2": "Activos digitales y {{appName}}",
     "info": "Para poder usar nuestros servicios, lee nuestro <0>Acuerdo de condiciones de uso</0> y toca el botón Aceptar para indicar que estás de acuerdo.",
     "privacy": "Al unirte a esta red, nos das permiso para recopilar información anónima sobre tu uso de la app. Además, si conectas tu número de teléfono, se guardará una copia cifrada. Si decides conectar tu lista de contactos, {{appName}} importará el nombre, número de teléfono y foto de perfil de tus contactos para permitirte conectar con ellos a través de la app {{appName}}. Para obtener más información sobre cómo recopilamos y usamos tus datos, consulta nuestra <0>Política de privacidad</0>.",
-    "goldDisclaimer": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. Ten en cuenta que los Activos digitales forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo."
+    "goldDisclaimer": "Cuando creas una \"cuenta\" en {{appName}}, estás creando una billetera digital de la que sólo tú tienes las claves. Ninguna otra persona o entidad, incluyendo {{appName}}, puede recuperar tu clave, cambiar o deshacer transacciones, o recuperar fondos perdidos. Ten en cuenta que los Activos digitales forman parte de una nueva clase de activos y presentan un riesgo de pérdida financiera. Considera cuidadosamente tu circunstancia financiera y tu tolerancia al riesgo financiero antes de comprar cualquier activo.",
+    "v5": {
+      "header": "Términos",
+      "title": "Antes de empezar",
+      "walletTitle": "Tu billetera es solo tuya",
+      "walletBody": "Solo tú tienes tu PIN y tu frase de recuperación (12 palabras). TuCOP no puede recuperarlos.",
+      "dataTitle": "Tus datos",
+      "dataBody": "Usamos datos de uso anónimos para mejorar la app.",
+      "riskTitle": "Tu plata, tu decisión",
+      "riskBody": "El dólar y el oro cambian de precio.",
+      "fullTerms": "Términos y condiciones"
+    }
   },
   "termsColloquial": {
     "title": "Empecemos por crear tu billetera",
@@ -819,7 +830,29 @@
     "description": "{{biometryType}} mantiene tu cuenta segura y hace más fácil usar {{appName}}.",
     "cta": "Habilitar {{biometryType}}",
     "guideTitle": "¿Te gustaría habilitar {{biometryType}}?",
-    "guideDescription": "{{biometryType}} hace que conectar tu billetera a las aplicaciones y aprobar transacciones sea más fácil, rápido y seguro."
+    "guideDescription": "{{biometryType}} hace que conectar tu billetera a las aplicaciones y aprobar transacciones sea más fácil, rápido y seguro.",
+    "v5": {
+      "title": "¿Entrar con {{name}}?",
+      "body": "Tu PIN quedó guardado. Con {{name}} entras y apruebas pagos sin escribirlo.",
+      "name": {
+        "Fingerprint": "tu huella",
+        "TouchID": "tu huella",
+        "FaceID": "Face ID",
+        "Face": "tu rostro",
+        "Iris": "tu iris"
+      },
+      "cta": {
+        "Fingerprint": "Usar mi huella",
+        "TouchID": "Usar mi huella",
+        "FaceID": "Usar Face ID",
+        "Face": "Usar mi rostro",
+        "Iris": "Usar mi iris"
+      },
+      "notNow": "Ahora no",
+      "errorTitle": "No pudimos activar {{name}}",
+      "errorBody": "Puedes seguir con tu PIN y activarla después en Ajustes > Seguridad.",
+      "continueWithPin": "Seguir con mi PIN"
+    }
   },
   "biometryType": {
     "FaceID": "Face ID",
@@ -841,7 +874,10 @@
     "hasWalletV1_88": "Importar billetera existente",
     "header": "¡Te damos la bienvenida a {{appName}}! Demos el primer paso, creemos tu billetera.",
     "getStarted": "Primeros pasos",
-    "agreeToTerms": "Al crear una billetera aceptas nuestros <0>Términos y condiciones</0>."
+    "agreeToTerms": "Al crear una billetera aceptas nuestros <0>Términos y condiciones</0>.",
+    "taglineV5": "Tu plata en pesos y dólares.",
+    "createNewWalletV5": "Crear billetera nueva",
+    "restoreHintV5": "Para abrirla usas tu frase de recuperación."
   },
   "accessContacts": {
     "disclosure": {
@@ -968,7 +1004,8 @@
       "reviewPhrase": "Revisar la frase",
       "restoringTitle": "Restaurando tu billetera",
       "restoreFailedTitle": "No pudimos restaurar tu billetera",
-      "restoreFailedBody": "Tu plata no se movió. Inténtalo otra vez."
+      "restoreFailedBody": "Tu plata no se movió. Inténtalo otra vez.",
+      "header": "Importar"
     }
   },
   "importSelect": {
@@ -4399,5 +4436,12 @@
     "title": "Abre tu billetera otra vez",
     "body": "Tu plata sigue segura. Necesitas tu PIN y, si este celular ya no la guarda, tu frase.",
     "cta": "Restaurar billetera"
+  },
+  "createWallet": {
+    "headerV5": "Crear billetera"
+  },
+  "accountSetupFailedV5": {
+    "title": "No pudimos crear tu billetera",
+    "body": "Tu PIN quedó guardado. Revisa tu internet e inténtalo otra vez."
   }
 }

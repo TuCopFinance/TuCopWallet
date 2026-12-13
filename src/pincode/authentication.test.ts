@@ -250,6 +250,21 @@ describe(getPincode, () => {
     await getPincode()
     expect(navigate).toHaveBeenCalledTimes(2)
   })
+  it('drops the PIN prompt when the cached PIN is used', async () => {
+    setCachedPin(DEFAULT_CACHE_ACCOUNT, mockPin)
+    setNextPinPrompt({ title: 'Stale title', subtitle: 'Stale subtitle' })
+    await expect(getPincode()).resolves.toBe(mockPin)
+    expect(navigate).not.toHaveBeenCalled()
+
+    clearPasswordCaches()
+    mockedNavigate.mockImplementationOnce((_, params) => {
+      expect(params.title).toBeUndefined()
+      expect(params.subtitle).toBeUndefined()
+      params.onSuccess(mockPin)
+    })
+    await getPincode()
+    expect(navigate).toHaveBeenCalledTimes(1)
+  })
   it('throws an error if user cancels the Pin input', async () => {
     mockedNavigate.mockImplementationOnce((_, params) => {
       params.onCancel()

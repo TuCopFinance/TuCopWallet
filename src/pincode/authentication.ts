@@ -29,7 +29,7 @@ import {
   setCachedPepper,
   setCachedPin,
 } from 'src/pincode/PasswordCache'
-import { consumePinPrompt } from 'src/pincode/pinPrompt'
+import { consumePinPrompt, PinPrompt } from 'src/pincode/pinPrompt'
 import { store } from 'src/redux/store'
 import {
   isUserCancelledError,
@@ -353,6 +353,8 @@ export async function getPincodeWithBiometry(prompt?: { title?: string; cancel?:
 // Retrieve the pincode value
 // May trigger the pincode enter screen
 export async function getPincode(withVerification = true) {
+  // Taken first so a prompt never outlives this request, even when no PIN screen shows.
+  const prompt = consumePinPrompt()
   const cachedPin = getCachedPin(DEFAULT_CACHE_ACCOUNT)
   if (cachedPin) {
     return cachedPin
@@ -373,7 +375,7 @@ export async function getPincode(withVerification = true) {
     }
   }
 
-  const pin = await requestPincodeInput(withVerification, true)
+  const pin = await requestPincodeInput(withVerification, true, undefined, prompt)
   return pin
 }
 
@@ -381,9 +383,9 @@ export async function getPincode(withVerification = true) {
 export async function requestPincodeInput(
   withVerification = true,
   shouldNavigateBack = true,
-  account?: string
+  account?: string,
+  prompt: PinPrompt | null = consumePinPrompt()
 ) {
-  const prompt = consumePinPrompt()
   const pin = await new Promise((resolve: PinCallback, reject: (error: string) => void) => {
     navigate(Screens.PincodeEnter, {
       onSuccess: resolve,
