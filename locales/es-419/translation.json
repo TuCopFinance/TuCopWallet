@@ -4729,7 +4729,8 @@
       "received": "TuCOP recibió tus Pesos",
       "payingKey": "Pagando a tu llave {{key}}",
       "payingAccount": "Pagando a tu cuenta terminada en {{last4}}",
-      "youReceive": "Recibes {{amount}}"
+      "youReceive": "Recibes {{amount}}",
+      "receivedDollars": "TuCOP recibió tus Dólares"
     },
     "sending": {
       "title": "Enviando tus {{amount}}...",
@@ -4746,8 +4747,8 @@
     },
     "failed": {
       "title": "No pudimos completar tu retiro",
-      "bodyPesos": "No se pudo hacer el pago a tu llave. Tus {{amount}} ya volvieron a tus Pesos.",
-      "bodyDollars": "No se pudo hacer el pago a tu llave. Tus {{amount}} ya volvieron a tus Dólares.",
+      "bodyPesos": "No se pudo hacer el pago. Tus {{amount}} ya volvieron a tus Pesos.",
+      "bodyDollars": "No se pudo hacer el pago. Tus {{amount}} ya volvieron a tus Dólares.",
       "refundingTitle": "Te estamos devolviendo {{amount}}"
     }
   }

@@ -398,7 +398,7 @@ describe('BridgeRampFlow', () => {
           },
         })
       )
-      expect(queryByTestId('bridgeramp-progress')).toBeNull()
+      expect(queryByTestId('bridgeramp-progress-paying')).toBeNull()
       expect(getByTestId('bridgeramp-amount')).toBeTruthy()
       expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(
         /bridgeramp.withdraw.startError.quote_failed/
@@ -1038,12 +1038,14 @@ describe('BridgeRampFlow', () => {
           swapTxHash: '0x4f6b7608c83f8de10f4fabbb4c4708efa55fdf73f599de6c4d8f9d995710d16a',
         },
       })
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('790,000')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('rampWithdraw.done.title')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('800,000')
+      expect(getByTestId('bridgeramp-progress-completed')).toHaveTextContent('790,000')
       expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent(
         '0x4f6b7608c83f8de10f4fabbb4c4708efa55fdf73f599de6c4d8f9d995710d16a'
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('drn_1')
-      expect(getByTestId('bridgeramp-progress')).not.toHaveTextContent('wdr_1')
+      expect(getByTestId('bridgeramp-operation-id')).toHaveTextContent('drn_1')
+      expect(getByTestId('bridgeramp-progress-completed')).not.toHaveTextContent('wdr_1')
       expect(getByTestId('bridgeramp-done')).toBeTruthy()
     })
 
@@ -1056,11 +1058,28 @@ describe('BridgeRampFlow', () => {
           withdrawal: { ...withdrawal, settlement_time: { min_minutes: 15, max_minutes: 30 } },
         })
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent(
-        'bridgeramp.progress.payingBodyWindow'
+      expect(getByTestId('bridgeramp-status-heading')).toHaveTextContent(
+        'rampWithdraw.progress.title'
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('15')
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('30')
+      expect(getByTestId('bridgeramp-status-body')).toHaveTextContent('rampWithdraw.progress.body')
+      expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('rampWithdraw.review.window')
+      expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('15')
+      expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('30')
+      expect(getByTestId('bridgeramp-timeline/0/done')).toHaveTextContent('800,000')
+      expect(getByTestId('bridgeramp-timeline/1/current')).toBeTruthy()
+      expect(getByTestId('bridgeramp-timeline/3/pending')).toHaveTextContent('778,136')
+    })
+
+    it('moves the timeline to paying once the dollars reached TuCOP', () => {
+      const { getByTestId } = renderFlow(
+        'offramp',
+        progressState({
+          status: 'awaiting_payout',
+          payout: { ...payoutProcessed, status: 'funds_received', destination_amount: null },
+        })
+      )
+      expect(getByTestId('bridgeramp-timeline/1/done')).toBeTruthy()
+      expect(getByTestId('bridgeramp-timeline/2/current')).toBeTruthy()
     })
 
     it('falls back to the vaguer line when the address carries no window', () => {
@@ -1068,7 +1087,17 @@ describe('BridgeRampFlow', () => {
         'offramp',
         progressState({ status: 'awaiting_payout', payout: null })
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('bridgeramp.progress.payingBody')
+      expect(getByTestId('bridgeramp-timeline')).not.toHaveTextContent('rampWithdraw.review.window')
+    })
+
+    it('polls again when the user taps refresh', () => {
+      const { getByTestId, store } = renderFlow(
+        'offramp',
+        progressState({ status: 'awaiting_payout', payout: null })
+      )
+      store.clearActions()
+      fireEvent.press(getByTestId('bridgeramp-progress-refresh'))
+      expect(store.getActions()).toEqual([pollBridgeRampWithdrawal({ withdrawalId: 'wdr_1' })])
     })
 
     it('restarts polling and shows the stored swap hash after a restart', () => {
@@ -1093,8 +1122,25 @@ describe('BridgeRampFlow', () => {
           payout: { ...payoutProcessed, status: 'returned' },
         })
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent(
-        'bridgeramp.payoutError.payout_returned'
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('rampWithdraw.failed.title')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent(
+        'rampWithdraw.failed.bodyDollars'
+      )
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('246.20')
+    })
+
+    it('keeps the support copy when the payout failed without a refund', () => {
+      const { getByTestId } = renderFlow(
+        'offramp',
+        progressState({
+          status: 'failed',
+          errorCode: 'payout_undeliverable',
+          payout: { ...payoutProcessed, status: 'undeliverable' },
+        })
+      )
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('bridgeramp.payoutError.generic')
+      expect(getByTestId('bridgeramp-terminal')).not.toHaveTextContent(
+        'rampWithdraw.failed.bodyDollars'
       )
     })
 

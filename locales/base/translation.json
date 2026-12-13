@@ -4618,7 +4618,8 @@
       "received": "TuCOP received your Pesos",
       "payingKey": "Paying to your key {{key}}",
       "payingAccount": "Paying to your account ending in {{last4}}",
-      "youReceive": "You receive {{amount}}"
+      "youReceive": "You receive {{amount}}",
+      "receivedDollars": "TuCOP received your Dollars"
     },
     "sending": {
       "title": "Sending your {{amount}}...",
@@ -4635,8 +4636,8 @@
     },
     "failed": {
       "title": "We couldn't complete your withdrawal",
-      "bodyPesos": "The payment to your key couldn't be made. Your {{amount}} are back in your Pesos.",
-      "bodyDollars": "The payment to your key couldn't be made. Your {{amount}} are back in your Dollars.",
+      "bodyPesos": "The payment couldn't be made. Your {{amount}} are back in your Pesos.",
+      "bodyDollars": "The payment couldn't be made. Your {{amount}} are back in your Dollars.",
       "refundingTitle": "We're returning {{amount}} to you"
     }
   }

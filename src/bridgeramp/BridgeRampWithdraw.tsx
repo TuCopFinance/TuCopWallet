@@ -34,6 +34,7 @@ import {
   USDC_DECIMALS,
   minAmountOut,
 } from 'src/bridgeramp/mentoRouter'
+import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
 import {
   checkBridgeRampWithdrawSwap,
@@ -186,7 +187,7 @@ function BridgeRampWithdraw({ oracleStale }: Props) {
     withdraw.status === 'completed' ||
     withdraw.status === 'failed'
   ) {
-    return <ProgressStep />
+    return <DirectWithdrawStatus currency="pesos" testIDPrefix="bridgeramp" />
   }
   return <AmountStep oracleStale={oracleStale} />
 }
@@ -1131,86 +1132,6 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
 }
 
 // ---------------------------------------------------------------------------
-// Step 3: progress
-// ---------------------------------------------------------------------------
-
-function ProgressStep() {
-  const { t } = useTranslation()
-  const dispatch = useDispatch()
-  const withdraw = useSelector(bridgeRampWithdrawSelector)
-  const swap = useSelector(bridgeRampSwapSelector)
-  const withdrawal = withdraw.withdrawal
-  const swapTxHash = withdraw.swapTxHash ?? swap.swapTxHash
-  const title =
-    withdraw.status === 'completed'
-      ? t('bridgeramp.progress.completedTitle')
-      : withdraw.status === 'failed'
-        ? t('bridgeramp.progress.failedTitle')
-        : t('bridgeramp.progress.payingTitle')
-  const body =
-    withdraw.status === 'completed'
-      ? t('bridgeramp.progress.completedBody', {
-          amount: formatCop(
-            withdraw.payout?.destination_amount?.amount ?? withdraw.estimatedCop ?? 0
-          ),
-        })
-      : withdraw.status === 'failed'
-        ? t(`bridgeramp.payoutError.${withdraw.errorCode}`, {
-            defaultValue: t('bridgeramp.payoutError.generic', { code: withdraw.errorCode }),
-          })
-        : // TuCOPRamp asks us to quote the window it reports rather than hard-code
-          // one, since it can move. Fall back to the vaguer line when the address
-          // was stored before the field existed.
-          withdrawal?.settlement_time
-          ? t('bridgeramp.progress.payingBodyWindow', {
-              min: withdrawal.settlement_time.min_minutes,
-              max: withdrawal.settlement_time.max_minutes,
-            })
-          : t('bridgeramp.progress.payingBody')
-
-  return (
-    <View testID="bridgeramp-progress">
-      <Text style={styles.stepTitle}>{title}</Text>
-      <Text style={styles.body}>{body}</Text>
-      {withdraw.status === 'awaiting_payout' && <ActivityIndicator style={styles.spinner} />}
-      {!!swapTxHash && (
-        <View style={styles.hashBlock}>
-          <Text style={styles.rowLabel}>{t('bridgeramp.progress.swapTx')}</Text>
-          <Text style={styles.hash} selectable testID="bridgeramp-swap-hash">
-            {swapTxHash}
-          </Text>
-        </View>
-      )}
-      {/* Bridge's payout id is what identifies this withdrawal; the address
-          id is shared by every withdrawal to the same key. */}
-      {!!withdraw.payout && (
-        <Row label={t('bridgeramp.progress.operationId')} value={withdraw.payout.id} />
-      )}
-      {withdraw.errorCode === 'poll_timeout' && withdrawal && (
-        <InLineNotification
-          variant={NotificationVariant.Info}
-          description={t('bridgeramp.progress.pollTimeout')}
-          ctaLabel={t('bridgeramp.progress.refresh')}
-          onPressCta={() => dispatch(pollBridgeRampWithdrawal({ withdrawalId: withdrawal.id }))}
-          style={styles.noticeTop}
-          testID="bridgeramp-poll-timeout"
-        />
-      )}
-      {(withdraw.status === 'completed' || withdraw.status === 'failed') && (
-        <Button
-          text={t('bridgeramp.progress.doneCta')}
-          onPress={() => dispatch(withdrawReset())}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID="bridgeramp-done"
-        />
-      )}
-    </View>
-  )
-}
-
-// ---------------------------------------------------------------------------
 
 export function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -1285,8 +1206,6 @@ const styles = StyleSheet.create({
   consentTextBlock: { flex: 1 },
   consentLabel: { ...typeScale.bodySmall, color: Colors.black },
   consentLink: { ...typeScale.labelSmall, color: Colors.accent, marginTop: Spacing.Tiny4 },
-  hashBlock: { marginBottom: Spacing.Smallest8 },
-  hash: { ...typeScale.bodyXSmall, color: Colors.black },
   cta: { marginTop: Spacing.Thick24 },
   secondaryCta: { marginTop: Spacing.Small12 },
 })

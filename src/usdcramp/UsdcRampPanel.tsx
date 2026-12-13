@@ -1,23 +1,16 @@
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import {
   DestinationSection,
   PartySection,
-  Row,
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
-import { copLabel, dollarsLabel, pesosLabel, usdLabel } from 'src/bridgeramp/display'
+import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
+import { copLabel, dollarsLabel, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
@@ -120,7 +113,7 @@ function UsdcWithdraw() {
     withdraw.status === 'completed' ||
     withdraw.status === 'failed'
   ) {
-    return <UsdcProgressStep />
+    return <DirectWithdrawStatus currency="dollars" testIDPrefix="usdcramp" />
   }
   return <UsdcAmountStep />
 }
@@ -396,69 +389,7 @@ function UsdcReviewStep() {
   )
 }
 
-function UsdcProgressStep() {
-  const { t } = useTranslation()
-  const dispatch = useDispatch()
-  const withdraw = useSelector(bridgeRampWithdrawSelector)
-  const swap = useSelector(bridgeRampSwapSelector)
-  const txHash = withdraw.swapTxHash ?? swap.swapTxHash
-  const state =
-    withdraw.status === 'completed'
-      ? 'completed'
-      : withdraw.status === 'failed'
-        ? 'failed'
-        : 'paying'
-  const amount = withdraw.payout?.destination_amount?.amount ?? withdraw.estimatedCop ?? 0
-
-  return (
-    <View testID={`usdcramp-progress-${state}`}>
-      <Text style={styles.stepTitle}>{t(`usdcRamp.progress.${state}Title`)}</Text>
-      <Text style={styles.body}>
-        {state === 'failed'
-          ? t(`bridgeramp.payoutError.${withdraw.errorCode}`, {
-              defaultValue: t('bridgeramp.payoutError.generic', { code: withdraw.errorCode }),
-            })
-          : t(`usdcRamp.progress.${state}Body`, { amount: pesosLabel(t, amount) })}
-      </Text>
-      {state === 'paying' && <ActivityIndicator style={styles.spinner} color={Colors.primary} />}
-      {!!txHash && (
-        <View style={styles.hashBlock}>
-          <Text style={styles.label}>{t('usdcRamp.progress.tx')}</Text>
-          <Text style={styles.hash} selectable>
-            {txHash}
-          </Text>
-        </View>
-      )}
-      {!!withdraw.payout && (
-        <Row label={t('usdcRamp.progress.operationId')} value={withdraw.payout.id} />
-      )}
-      {withdraw.errorCode === 'poll_timeout' && withdraw.withdrawal && (
-        <InLineNotification
-          variant={NotificationVariant.Info}
-          description={t('bridgeramp.progress.pollTimeout')}
-          ctaLabel={t('bridgeramp.progress.refresh')}
-          onPressCta={() =>
-            dispatch(pollBridgeRampWithdrawal({ withdrawalId: withdraw.withdrawal!.id }))
-          }
-          style={styles.notice}
-        />
-      )}
-      {state !== 'paying' && (
-        <Button
-          text={t('usdcRamp.done')}
-          onPress={() => dispatch(withdrawReset())}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID="usdcramp-done"
-        />
-      )}
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
-  body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   hint: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
@@ -480,9 +411,6 @@ const styles = StyleSheet.create({
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
   cta: { marginTop: Spacing.Thick24 },
   ctaSecondary: { marginTop: Spacing.Small12 },
-  spinner: { marginVertical: Spacing.Regular16 },
-  hashBlock: { marginVertical: Spacing.Small12 },
-  hash: { ...typeScale.bodyXSmall, color: Colors.black },
 })
 
 export default UsdcRampPanel
