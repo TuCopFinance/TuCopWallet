@@ -6,6 +6,7 @@ import { Provider } from 'react-redux'
 import { Payment } from 'src/bridgeramp/pay/api'
 import BridgeRampPayScreen, { payErrorMessage } from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import { resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
+import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
@@ -13,6 +14,9 @@ import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/statsig')
+jest.mock('src/fiatExchanges/useRampUnlock', () => ({
+  useRampUnlock: jest.fn(() => ({ status: 'unlocked', retry: jest.fn() })),
+}))
 
 const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
 
@@ -70,6 +74,7 @@ function refusedOnQuote(clientLimit: ClientLimitError | null) {
 beforeEach(() => {
   jest.clearAllMocks()
   jest.mocked(getFeatureGate).mockReturnValue(true)
+  jest.mocked(useRampUnlock).mockReturnValue({ status: 'unlocked', retry: jest.fn() })
   resetPayState()
 })
 
@@ -196,5 +201,49 @@ describe('BridgeRampPayScreen with the pay gate off', () => {
     const types = store.getActions().map((action: { type: string }) => action.type)
     expect(types).not.toContain('bridgeRampPay/resume')
     expect(types).not.toContain('bridgeRampPay/poll')
+  })
+})
+
+describe('BridgeRampPayScreen PIN on entry', () => {
+  const SIGNED = ['bridgeRampPay/resume', 'bridgeRampPay/poll']
+
+  function actionTypes(store: ReturnType<typeof renderPay>['store']) {
+    return store.getActions().map((action: { type: string }) => action.type)
+  }
+
+  it('asks for the PIN with the pay reason', () => {
+    renderPay()
+    expect(useRampUnlock).toHaveBeenCalledWith('rampProviders.pinReason.pay')
+  })
+
+  it('reads nothing signed while the PIN screen is open', () => {
+    jest.mocked(useRampUnlock).mockReturnValue({ status: 'checking', retry: jest.fn() })
+    const { store, getByTestId, queryByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-unlocking')).toBeTruthy()
+    expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+    const types = actionTypes(store)
+    SIGNED.forEach((type) => expect(types).not.toContain(type))
+    expect(types.some((type) => /fetch.*party/i.test(type))).toBe(false)
+  })
+
+  it('shows the enter PIN state when the PIN is cancelled and retries on tap', () => {
+    const retry = jest.fn()
+    jest.mocked(useRampUnlock).mockReturnValue({ status: 'cancelled', retry })
+    const { store, getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-pin-cancelled')).toHaveTextContent(
+      /bridgeRampPay\.pinCancelled\.title/
+    )
+    const types = actionTypes(store)
+    SIGNED.forEach((type) => expect(types).not.toContain(type))
+    expect(types.some((type) => /fetch.*party/i.test(type))).toBe(false)
+    fireEvent.press(getByTestId('bridgeramppay-pin-cancelled/EnterPin'))
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads the party and resumes the payment once unlocked', () => {
+    const { store } = renderPay()
+    const types = actionTypes(store)
+    expect(types).toContain('bridgeRampPay/resume')
+    expect(types.some((type) => /fetch.*party/i.test(type))).toBe(true)
   })
 })

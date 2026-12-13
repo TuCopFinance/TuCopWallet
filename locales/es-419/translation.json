@@ -3847,7 +3847,8 @@
     },
     "pinReason": {
       "deposit": "Para ver tus opciones y límites de recarga",
-      "withdraw": "Para ver tus límites y tus destinos guardados"
+      "withdraw": "Para ver tus límites y tus destinos guardados",
+      "pay": "Para pagar a una llave Bre-B"
     }
   },
   "bridgeramp": {
@@ -4076,7 +4077,7 @@
       "waiting": {
         "header": "Tu recarga",
         "title": "Esperando tu transferencia",
-        "body": "Puedes salir. Cuando llegue, entra a Recargar > TuCOP Ramp y toca \"Recibir mis Pesos\".",
+        "body": "Puedes salir. Cuando llegue, entra a Recargar y toca \"A tu llave de recarga\".",
         "bodyDollars": "Puedes salir. Cuando llegue, la ves en tus Dólares.",
         "toKey": "A tu llave {{key}}",
         "tapReceive": "Tocas \"Recibir mis Pesos\"",
@@ -4354,7 +4355,11 @@
       "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código."
     },
     "shareReceipt": "Compartir comprobante",
-    "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}."
+    "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}.",
+    "pinCancelled": {
+      "title": "Necesitamos tu PIN para seguir",
+      "body": "Con él vemos tus límites y tus pagos. Tu plata no se movió."
+    }
   },
   "clientLimits": {
     "title": "Tu nivel: {{level}}",

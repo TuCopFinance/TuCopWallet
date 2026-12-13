@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
@@ -31,11 +31,13 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { clientLimitErrorMessage, useClientLimits } from 'src/tucopramp/clientLimits'
+import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import networkConfig from 'src/web3/networkConfig'
 import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { payStep } from 'src/fiatExchanges/rampSteps'
 
 // Pay someone else's Bre-B key with the user's dollars (USDC on Celo):
@@ -52,18 +54,24 @@ function BridgeRampPayScreen() {
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const pay = usePayState()
   const pending = useSelector(bridgeRampPendingPaymentSelector)
-  const clientLimits = useClientLimits('direct')
+  // Every entry (Enviar, Mis ordenes, deep links) lands here: the wallet is unlocked before
+  // any signed read (party, limits, resume, poll).
+  const { status: unlockStatus, retry: retryUnlock } = useRampUnlock('rampProviders.pinReason.pay')
+  const unlocked = unlockStatus === 'unlocked'
+  const clientLimits = useClientLimitsState('direct', enabled && unlocked).limits
+  const started = useRef(false)
 
   useEffect(() => {
     // With the pay gate off nothing is fetched, polled or resumed.
-    if (!enabled) return
+    if (!enabled || !unlocked || started.current) return
+    started.current = true
     dispatch(fetchBridgeRampParty())
     if (pay.step === 'tracking' && pay.payment) {
       dispatch(payPoll({ paymentId: pay.payment.id, createdAt: pending?.createdAt }))
     } else if (pay.step === 'recipient') {
       dispatch(payResume())
     }
-  }, [])
+  }, [unlocked])
 
   // Leaving before anything was sent drops the flow (and cancels an unfunded
   // payment); a payment on its way keeps its state.
@@ -83,6 +91,34 @@ function BridgeRampPayScreen() {
         description={t('bridgeRampPay.unavailable.body')}
         testID="bridgeramppay-unavailable"
       />
+    )
+  } else if (unlockStatus === 'cancelled') {
+    content = (
+      <View style={styles.pinCancelled} testID="bridgeramppay-pin-cancelled">
+        <InLineNotification
+          variant={NotificationVariant.Info}
+          title={t('bridgeRampPay.pinCancelled.title')}
+          description={t('bridgeRampPay.pinCancelled.body')}
+        />
+        <Button
+          text={t('rampOrders.pinRequired.cta')}
+          onPress={retryUnlock}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="bridgeramppay-pin-cancelled/EnterPin"
+        />
+        <Button
+          text={t('goBack')}
+          onPress={navigateBack}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          testID="bridgeramppay-pin-cancelled/Back"
+        />
+      </View>
+    )
+  } else if (!unlocked) {
+    content = (
+      <ActivityIndicator size="large" color={Colors.primary} testID="bridgeramppay-unlocking" />
     )
   } else if (!partyReady) {
     content = <PartySection />
@@ -117,7 +153,7 @@ function BridgeRampPayScreen() {
       <RampTitle action="pay" style={styles.title} />
       <RampStepBadge
         action="pay"
-        step={enabled && !pay.unavailable && partyReady ? payStep(pay.step) : null}
+        step={enabled && !pay.unavailable && unlocked && partyReady ? payStep(pay.step) : null}
       />
       <Text style={styles.body}>{t('bridgeRampPay.explainer')}</Text>
       <ClientLimitsContext.Provider value={clientLimits}>{content}</ClientLimitsContext.Provider>
@@ -541,6 +577,7 @@ function StatusStep() {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
+  pinCancelled: { gap: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },

@@ -234,6 +234,8 @@ function sentLogFlowId(flowId: string): string {
 // (mined, success or revert), so the next attempt signs fresh transactions.
 // When the receipt cannot be read the record is kept: a retry with the same
 // flowId only waits for that transaction and never signs a second one.
+export const SWAP_RECEIPT_TIMEOUT_MS = 60_000
+
 export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRampSwapPayload>) {
   const {
     flowId,
@@ -380,9 +382,11 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
   }
 
   try {
+    // Bounded so a deposit tap queued behind this wait is not held for long: on timeout the
+    // swap stays broadcast (receipt_unknown) and the next check finishes it.
     const receipt = yield* call(
       [publicClient[networkIdToNetwork[NetworkId['celo-mainnet']]], 'waitForTransactionReceipt'],
-      { hash: swapHash }
+      { hash: swapHash, timeout: SWAP_RECEIPT_TIMEOUT_MS }
     )
     // Mined: the outcome is final either way, so the next attempt for this
     // flowId must sign new transactions instead of replaying these hashes.

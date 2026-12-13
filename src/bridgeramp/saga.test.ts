@@ -13,6 +13,7 @@ import {
 import {
   ExecuteBridgeRampSwapPayload,
   RampTransactionGuardError,
+  SWAP_RECEIPT_TIMEOUT_MS,
   assertRampTransactions,
   checkWithdrawSwapSaga,
   executeBridgeRampSwap,
@@ -239,7 +240,10 @@ describe('executeBridgeRampSwapSaga', () => {
       .provide([
         sendProvider as any,
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'success' },
         ],
       ])
@@ -289,7 +293,10 @@ describe('executeBridgeRampSwapSaga', () => {
       .provide([
         sendProvider as any,
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'success' },
         ],
       ])
@@ -308,7 +315,10 @@ describe('executeBridgeRampSwapSaga', () => {
       .provide([
         sendProvider as any,
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'reverted' },
         ],
       ])
@@ -339,7 +349,10 @@ describe('executeBridgeRampSwapSaga', () => {
       .provide([
         sendProvider as any,
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           throwError(new Error('rpc timeout')),
         ],
       ])
@@ -382,7 +395,10 @@ describe('executeBridgeRampSwapSaga', () => {
     )
       .provide([
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0xb' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0xb',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'success' },
         ],
       ])
@@ -404,7 +420,10 @@ describe('executeBridgeRampSwapSaga', () => {
       .provide([
         sendProvider as any,
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'success' },
         ],
       ])
@@ -425,7 +444,10 @@ describe('executeBridgeRampSwapSaga', () => {
     })
       .provide([
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0xb' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0xb',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'success' },
         ],
       ])
@@ -443,7 +465,10 @@ describe('executeBridgeRampSwapSaga', () => {
     )
       .provide([
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0xb' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0xb',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'success' },
         ],
       ])
@@ -528,7 +553,10 @@ describe('checkWithdrawSwapSaga', () => {
       .withReducer(rootReducer, reviewState('0xb'))
       .provide([
         [
-          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], { hash: '0xb' }),
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0xb',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
           { status: 'success' },
         ],
       ])
