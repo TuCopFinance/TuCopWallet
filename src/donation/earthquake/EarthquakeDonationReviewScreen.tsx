@@ -57,8 +57,8 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
   const sending = !!flow && !failed && !unconfirmed
 
   useLayoutEffect(() => {
-    navigation.setOptions({ gestureEnabled: !sending })
-  }, [navigation, sending])
+    navigation.setOptions({ gestureEnabled: !sending && !unconfirmed })
+  }, [navigation, sending, unconfirmed])
 
   useResultBackGuard({ inProgress: sending, finished: unconfirmed, onLeave: navigateHome })
 

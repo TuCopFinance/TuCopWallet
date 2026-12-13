@@ -207,18 +207,21 @@ describe('EarthquakeDonationReviewScreen', () => {
 
   it('a sent but unconfirmed donation never offers retry', () => {
     mockPrepare = { result: { type: 'possible' }, loading: false, failed: false }
+    const p = props()
     const { getByTestId, queryByTestId, store, rerender } = renderWithStore(
-      <EarthquakeDonationReviewScreen {...props()} />
+      <EarthquakeDonationReviewScreen {...p} />
     )
     fireEvent.press(getByTestId('EarthquakeDonationReview/Donate'))
     mockFlow = { status: 'pending-confirmation' }
     rerender(
       <Provider store={store}>
-        <EarthquakeDonationReviewScreen {...props()} />
+        <EarthquakeDonationReviewScreen {...p} />
       </Provider>
     )
     expect(getByTestId('EarthquakeDonationReview/Pending')).toBeTruthy()
     expect(queryByTestId('EarthquakeDonationReview/Retry')).toBeNull()
+    // No iOS swipe back to the amount step once the donation left the phone.
+    expect(p.navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false })
     fireEvent.press(getByTestId('EarthquakeDonationReview/ViewActivity'))
     expect(goToActivity).toHaveBeenCalled()
     fireEvent.press(getByTestId('EarthquakeDonationReview/Done'))
