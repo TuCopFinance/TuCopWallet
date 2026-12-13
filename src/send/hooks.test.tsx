@@ -191,6 +191,56 @@ describe('useSendRecipients', () => {
   })
 })
 
+describe('useSendRecipients with phone sends off', () => {
+  const phoneRecentWithAddress = {
+    name: 'With address',
+    e164PhoneNumber: '+573001112233',
+    address: '0x000000000000000000000000000000000000beef',
+    recipientType: RecipientType.PhoneNumber,
+  }
+  const phoneRecentWithoutAddress = {
+    name: 'No address',
+    e164PhoneNumber: '+573004445566',
+    recipientType: RecipientType.PhoneNumber,
+  }
+
+  function renderRecents() {
+    const result = jest.fn()
+    function TestComponent() {
+      result(useSendRecipients().recentRecipients)
+      return null
+    }
+    render(
+      <Provider
+        store={createMockStore({
+          send: {
+            recentRecipients: [mockRecipient, phoneRecentWithAddress, phoneRecentWithoutAddress],
+          },
+        })}
+      >
+        <TestComponent />
+      </Provider>
+    )
+    return result.mock.calls[0][0]
+  }
+
+  it('sends phone recents to their address and hides the ones without one', () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    expect(renderRecents()).toEqual([
+      mockRecipient,
+      { ...phoneRecentWithAddress, recipientType: RecipientType.Address },
+    ])
+  })
+
+  it('keeps phone recents as they are when phone sends are on', () => {
+    expect(renderRecents()).toEqual([
+      mockRecipient,
+      phoneRecentWithAddress,
+      phoneRecentWithoutAddress,
+    ])
+  })
+})
+
 describe('mergeRecipients', () => {
   it('orders recipients correctly without duplicates', () => {
     const resolvedRecipients = [mockRecipient3]

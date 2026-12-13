@@ -156,11 +156,32 @@ export function useSendRecipients() {
     () => sortRecipients(phoneNumberVerified ? Object.values(contactsCache) : []),
     [contactsCache, phoneNumberVerified]
   )
-  const recentRecipients = useSelector((state) => state.send.recentRecipients)
+  const storedRecentRecipients = useSelector((state) => state.send.recentRecipients)
+  const phoneSendsEnabled = isPhoneVerificationEnabled()
+  const recentRecipients = useMemo(
+    () =>
+      phoneSendsEnabled ? storedRecentRecipients : withoutPhoneRecipients(storedRecentRecipients),
+    [storedRecentRecipients, phoneSendsEnabled]
+  )
   return {
     contactRecipients,
     recentRecipients,
   }
+}
+
+// A tapped PhoneNumber recipient starts the phone-to-address validation flow,
+// which needs the phone lookup. Old recents saved before phone sends were
+// turned off are sent to their known address instead, or hidden.
+function withoutPhoneRecipients(recipients: Recipient[]): Recipient[] {
+  return recipients.flatMap((recipient) => {
+    if (recipient.recipientType !== RecipientType.PhoneNumber) {
+      return [recipient]
+    }
+    if (!recipient.address) {
+      return []
+    }
+    return [{ ...recipient, recipientType: RecipientType.Address }]
+  })
 }
 
 /**
