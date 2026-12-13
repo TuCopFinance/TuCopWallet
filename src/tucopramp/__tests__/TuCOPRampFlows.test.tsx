@@ -385,6 +385,98 @@ describe('TuCOPRampOfframpFlow', () => {
     jest.mocked(useClientLimits).mockReturnValue(null)
   })
 
+  describe('review (Retirar v5)', () => {
+    const reviewState = (lastQuote: typeof quote) =>
+      tucopramp((s) => {
+        s.offramp.status = 'quote-ready'
+        s.offramp.activeCheckStatus = 'done'
+        s.offramp.lastQuote = lastQuote
+      })
+    const keyPrefill = {
+      prefill: {
+        amountCop: '200000',
+        payout: { method: 'bre_b_key' as const, breBKey: '@juanaperez' },
+      },
+    }
+
+    it('shows what leaves, where it arrives and what the user receives', () => {
+      const { getByTestId, getByText } = renderOfframp(
+        reviewState({ ...quote, fee_amount_cop: 2_000, net_amount_to_user_cop: 200_000 }),
+        undefined,
+        keyPrefill
+      )
+      expect(getByText('rampWithdraw.review.title')).toBeTruthy()
+      expect(getByTestId('tucopramp-offramp-review-destination')).toHaveTextContent(/@ju\*\*\*ez/)
+      expect(getByTestId('tucopramp-offramp-review')).toHaveTextContent(/rampCommon\.feeTucopPays/)
+      expect(getByTestId('tucopramp-offramp-review-receive')).toHaveTextContent(/200/)
+      expect(getByTestId('tucopramp-offramp-confirm')).toBeDisabled()
+    })
+
+    it('refreshes an expired value instead of creating the order', () => {
+      const { getByTestId, store } = renderOfframp(
+        reviewState({ ...quote, expires_at: '2020-01-01T00:00:00Z' }),
+        undefined,
+        keyPrefill
+      )
+      fireEvent.press(getByTestId('tucopramp-offramp-consent'))
+      fireEvent.press(getByTestId('tucopramp-offramp-confirm'))
+      const types = store.getActions().map((a) => a.type)
+      expect(types).not.toContain('tucopramp/submitOfframpOrder')
+    })
+
+    it('creates the order with a value that is still valid', () => {
+      const { getByTestId, store } = renderOfframp(
+        reviewState({ ...quote, expires_at: '2099-01-01T00:00:00Z' }),
+        undefined,
+        keyPrefill
+      )
+      fireEvent.press(getByTestId('tucopramp-offramp-consent'))
+      fireEvent.press(getByTestId('tucopramp-offramp-confirm'))
+      expect(store.getActions().map((a) => a.type)).toContain('tucopramp/submitOfframpOrder')
+    })
+
+    it('asks for the value by itself when the personal data is already known', () => {
+      const { store } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.savedPayoutProfiles = [
+            {
+              method: 'bre_b_key',
+              bre_b_key: '@juanaperez',
+              bank_code: null,
+              bank_account_type: null,
+              bank_account_number: null,
+              full_name: 'Juana Perez',
+              cedula: '1020304050',
+              email: 'juana@example.com',
+              lastUsedAt: 1,
+            },
+          ] as any
+        }),
+        undefined,
+        keyPrefill
+      )
+      expect(store.getActions()).toContainEqual(
+        expect.objectContaining({
+          type: 'tucopramp/requestOfframpQuote',
+          payload: expect.objectContaining({
+            gross_amount_cop: 200000,
+            payout_method: 'bre_b_key',
+          }),
+        })
+      )
+    })
+
+    it('waits for the personal data before asking for the value', () => {
+      const { store } = renderOfframp(
+        tucopramp((s) => (s.offramp.activeCheckStatus = 'done')),
+        undefined,
+        keyPrefill
+      )
+      expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
+    })
+  })
+
   it('never shows the integrator remaining tier on the offramp quote', () => {
     const { queryByTestId } = renderOfframp(
       tucopramp((s) => {

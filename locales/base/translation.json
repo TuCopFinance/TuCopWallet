@@ -4495,7 +4495,11 @@
     "maxIs": "The maximum is {{amount}}.",
     "viewLimits": "See limits",
     "useMin": "Use minimum",
-    "useMax": "Use maximum"
+    "useMax": "Use maximum",
+    "feeForYou": "{{amount}} for you",
+    "feeTucopPays": "TuCOP pays {{amount}}",
+    "networkFee": "Network fee",
+    "youReceive": "You receive"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4586,6 +4590,13 @@
       "title": "What is the account number?",
       "helper": "Numbers only, no dots or spaces.",
       "save": "Save account"
+    },
+    "review": {
+      "title": "Review your withdrawal",
+      "subtitle": "This cannot be undone.",
+      "fromPesos": "From your Pesos",
+      "feeApart": "Separate, from your Pesos",
+      "cta": "Withdraw {{amount}}"
     }
   }
 }

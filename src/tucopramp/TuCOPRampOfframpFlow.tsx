@@ -40,6 +40,7 @@ import {
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
+import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import {
@@ -139,6 +140,30 @@ function isBalanceIssue(code: string | null): code is BalanceIssue {
 
 // Single screen master that drives the full off-ramp flow via conditional
 // rendering on the redux flow status. Keeps navigation shallow.
+function ReviewRow({
+  label,
+  value,
+  sub,
+  emphasis,
+  testID,
+}: {
+  label: string
+  value: string
+  sub?: string | null
+  emphasis?: boolean
+  testID?: string
+}) {
+  return (
+    <View style={styles.breakdownRow} testID={testID}>
+      <View style={styles.reviewLabelBlock}>
+        <Text style={emphasis ? styles.breakdownTotalLabel : styles.breakdownLabel}>{label}</Text>
+        {!!sub && <Text style={styles.reviewSub}>{sub}</Text>}
+      </View>
+      <Text style={emphasis ? styles.breakdownTotalValue : styles.breakdownValue}>{value}</Text>
+    </View>
+  )
+}
+
 function TuCOPRampOfframpFlow({ route }: Props) {
   // Set by Retirar v5 (WithdrawMethod): the amount and payout the user already chose.
   const prefill = route.params?.prefill
@@ -633,8 +658,26 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     )
   }
 
+  // Retirar v5: amount and payout come chosen, so once the personal data is known (saved for
+  // this destination, or from the profile) the review opens without another tap.
+  const autoQuoted = useRef(false)
+  useEffect(() => {
+    if (!prefill || autoQuoted.current) return
+    if (status !== 'idle' || activeCheckStatus !== 'done' || activeOrderId) return
+    if (!formValid) return
+    autoQuoted.current = true
+    onRequestQuote()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, activeCheckStatus, activeOrderId, formValid])
+
   const onSubmitOrder = () => {
     if (!quote || !consentAccepted) return
+    // An expired value is refreshed on screen first: the user confirms what they will receive.
+    const expiresAt = Date.parse(quote.expires_at)
+    if (Number.isFinite(expiresAt) && expiresAt <= Date.now()) {
+      onRequestQuote()
+      return
+    }
     // Consent breadcrumb before the order request goes out: any error event
     // that follows will carry proof of when consent was recorded.
     addConsentBreadcrumb('offramp')
@@ -1148,74 +1191,66 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
         {status === 'quote-ready' && quote && (
           <View style={styles.confirmView}>
-            <Text style={styles.confirmSubtitle}>{t('tucopramp.confirmSubtitle')}</Text>
+            <Text style={styles.reviewTitle}>{t('rampWithdraw.review.title')}</Text>
+            <Text style={styles.confirmSubtitle}>{t('rampWithdraw.review.subtitle')}</Text>
 
             {(() => {
-              // TuCOP absorbs the fee whenever the net amount the user receives
-              // is greater than (gross - fee). Compute how much of the fee was
-              // covered so we can render the accounting row that makes the math
-              // add up: send - fee + (covered by TuCOP) = you receive.
+              // TuCOP absorbs the fee whenever the net amount the user receives is greater than
+              // (gross - fee): the part it covers is shown under the commission.
               const coveredByTuCop = Math.max(
                 0,
                 quote.net_amount_to_user_cop - (amountNum - quote.fee_amount_cop)
               )
+              const pesos = (value: number) =>
+                t('tucopramp.amountPesos', { amount: formatCop(value) })
               return (
-                <View style={styles.breakdownCard}>
-                  <View style={styles.breakdownRow}>
-                    <Text style={styles.breakdownLabel}>
-                      {t('tucopramp.breakdown.amountToSend')}
-                    </Text>
-                    <Text style={styles.breakdownValue}>
-                      {t('tucopramp.amountPesos', { amount: formatCop(amountNum) })}
-                    </Text>
-                  </View>
-                  {/* The product has no fee today: the row only shows if the
-                      server ever quotes one. */}
+                <View style={styles.breakdownCard} testID="tucopramp-offramp-review">
+                  <ReviewRow
+                    label={t('rampWithdraw.youWithdraw')}
+                    value={pesos(amountNum)}
+                    sub={t('rampWithdraw.review.fromPesos')}
+                  />
+                  <ReviewRow
+                    label={t('rampWithdraw.arrivesAt')}
+                    value={
+                      payoutMethod === 'bre_b_key'
+                        ? maskBreBKey(breBKey)
+                        : t('rampWithdraw.accountLast4', { last4: bankAccountNumber.slice(-4) })
+                    }
+                    testID="tucopramp-offramp-review-destination"
+                  />
+                  {/* The product has no fee today: the row only shows if the server quotes one. */}
                   {quote.fee_amount_cop > 0 && (
-                    <View style={styles.breakdownRow}>
-                      <Text style={styles.breakdownLabel}>
-                        {t('tucopramp.breakdown.offrampCommission', {
-                          percent: formatPercent(
-                            amountNum > 0 ? (quote.fee_amount_cop / amountNum) * 100 : 0
-                          ),
-                        })}
-                      </Text>
-                      <Text style={styles.breakdownValue}>
-                        {t('tucopramp.amountPesos', { amount: formatCop(quote.fee_amount_cop) })}
-                      </Text>
-                    </View>
+                    <ReviewRow
+                      label={t('rampCommon.fee')}
+                      value={t('rampCommon.feeForYou', {
+                        amount: pesos(Math.max(0, quote.fee_amount_cop - coveredByTuCop)),
+                      })}
+                      sub={
+                        coveredByTuCop > 0
+                          ? t('rampCommon.feeTucopPays', { amount: pesos(coveredByTuCop) })
+                          : t('tucopramp.breakdown.offrampCommission', {
+                              percent: formatPercent(
+                                amountNum > 0 ? (quote.fee_amount_cop / amountNum) * 100 : 0
+                              ),
+                            })
+                      }
+                    />
                   )}
                   {networkFeeCop !== null && (
-                    <View style={styles.breakdownRow}>
-                      <Text style={styles.breakdownLabel}>
-                        {t('tucopramp.breakdown.networkFee')}
-                      </Text>
-                      <Text style={styles.breakdownValue}>
-                        {t('tucopramp.amountPesos', { amount: formatCop(networkFeeCop) })}
-                      </Text>
-                    </View>
-                  )}
-                  {coveredByTuCop > 0 && (
-                    <View style={styles.breakdownRow}>
-                      <Text style={styles.breakdownLabel}>
-                        {t('tucopramp.breakdown.assumedByTuCop')}
-                      </Text>
-                      <Text style={styles.breakdownValueNegative}>
-                        {t('tucopramp.amountPesos', { amount: formatCop(-coveredByTuCop) })}
-                      </Text>
-                    </View>
+                    <ReviewRow
+                      label={t('rampCommon.networkFee')}
+                      value={`\u2248 ${pesos(networkFeeCop)}`}
+                      sub={t('rampWithdraw.review.feeApart')}
+                    />
                   )}
                   <View style={styles.breakdownDivider} />
-                  <View style={styles.breakdownRow}>
-                    <Text style={styles.breakdownTotalLabel}>
-                      {t('tucopramp.breakdown.youReceive')}
-                    </Text>
-                    <Text style={styles.breakdownTotalValue}>
-                      {t('tucopramp.amountPesos', {
-                        amount: formatCop(quote.net_amount_to_user_cop),
-                      })}
-                    </Text>
-                  </View>
+                  <ReviewRow
+                    label={t('rampCommon.youReceive')}
+                    value={pesos(quote.net_amount_to_user_cop)}
+                    emphasis
+                    testID="tucopramp-offramp-review-receive"
+                  />
                   {quote.fee_amount_cop === 0 && !!quote.display_text?.trim() && (
                     <Text style={styles.noFeeNote} testID="tucopramp-offramp-no-fee">
                       {quote.display_text.trim()}
@@ -1263,7 +1298,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
             </TouchableOpacity>
             <Button
-              text={t('tucopramp.confirmSendCta')}
+              text={t('rampWithdraw.review.cta', {
+                amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
+              })}
               onPress={onSubmitOrder}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
@@ -1843,6 +1880,19 @@ const styles = StyleSheet.create({
   confirmView: {
     marginTop: Spacing.Thick24,
   },
+  reviewTitle: {
+    ...typeScale.titleSmall,
+    color: Colors.black,
+    marginBottom: Spacing.Tiny4,
+  },
+  reviewLabelBlock: {
+    flex: 1,
+    marginRight: Spacing.Small12,
+  },
+  reviewSub: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
   confirmSubtitle: {
     ...typeScale.bodyMedium,
     color: Colors.gray4,
@@ -1869,10 +1919,6 @@ const styles = StyleSheet.create({
   breakdownValue: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.black,
-  },
-  breakdownValueNegative: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.errorDark,
   },
   breakdownDivider: {
     height: 1,

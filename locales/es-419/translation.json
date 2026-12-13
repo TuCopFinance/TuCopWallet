@@ -4606,7 +4606,11 @@
     "maxIs": "El máximo es {{amount}}.",
     "viewLimits": "Ver límites",
     "useMin": "Usar mínimo",
-    "useMax": "Usar máximo"
+    "useMax": "Usar máximo",
+    "feeForYou": "{{amount}} para ti",
+    "feeTucopPays": "TuCOP paga {{amount}}",
+    "networkFee": "Tarifa de red",
+    "youReceive": "Recibes"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4697,6 +4701,13 @@
       "title": "¿Cuál es el número de la cuenta?",
       "helper": "Solo números, sin puntos ni espacios.",
       "save": "Guardar cuenta"
+    },
+    "review": {
+      "title": "Revisa tu retiro",
+      "subtitle": "Esto no se puede deshacer.",
+      "fromPesos": "De tus Pesos",
+      "feeApart": "Aparte, de tus Pesos",
+      "cta": "Retirar {{amount}}"
     }
   }
 }
