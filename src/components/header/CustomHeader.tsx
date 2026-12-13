@@ -7,17 +7,35 @@ interface Props {
   right?: React.ReactNode
   title?: React.ReactNode | string
   style?: StyleProp<ViewStyle>
+  // Lay the title out between left and right instead of centering it over the
+  // whole width, so a wide right cluster can never cover it on a 320pt screen.
+  titleBetweenButtons?: boolean
 }
 
-function CustomHeader({ left, right, title, style }: Props) {
+function CustomHeader({ left, right, title, style, titleBetweenButtons }: Props) {
   const titleComponent =
     typeof title === 'string' ? (
-      <Text testID="CustomHeaderTitle" style={headerStyles.headerTitle}>
+      <Text
+        testID="CustomHeaderTitle"
+        style={headerStyles.headerTitle}
+        numberOfLines={titleBetweenButtons ? 1 : undefined}
+      >
         {title}
       </Text>
     ) : (
       title
     )
+  if (titleBetweenButtons) {
+    return (
+      <View style={style ? [styles.container, style] : styles.container}>
+        <View style={styles.buttonContainer}>{left}</View>
+        <View style={styles.titleInRow} testID="CustomHeaderTitleInRow">
+          {!!title && titleComponent}
+        </View>
+        <View style={styles.buttonContainer}>{right}</View>
+      </View>
+    )
+  }
   return (
     <View style={style ? [styles.container, style] : styles.container}>
       {!!title && <View style={styles.titleContainer}>{titleComponent}</View>}
@@ -43,6 +61,14 @@ const styles = StyleSheet.create({
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  titleInRow: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
   titleContainer: {
     position: 'absolute',

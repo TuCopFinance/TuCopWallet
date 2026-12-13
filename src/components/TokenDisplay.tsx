@@ -182,7 +182,7 @@ function TokenDisplay({
           {showLocalAmount && fiatSymbol}
           {amountToShow.isNaN()
             ? amountFallback
-            : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken)}
+            : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken && !showLocalAmount)}
           {!showLocalAmount &&
             showSymbol &&
             ` ${getTokenSymbol(t, isVirtualDolares ? 'Dolares' : tokenInfo?.symbol, tokenId) ?? ''}`}

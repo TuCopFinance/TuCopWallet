@@ -96,6 +96,43 @@ describe('TokenDisplay', () => {
       expect(getElementText(getByTestId('test'))).toEqual('COP$5.00')
     })
 
+    it('shows gold in local currency with 2 decimals and in gold with 6', () => {
+      const goldStore = store({
+        tokens: {
+          tokenBalances: {
+            [networkConfig.xaut0TokenId]: {
+              address: '0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff',
+              tokenId: networkConfig.xaut0TokenId,
+              symbol: 'XAUt0',
+              balance: '0.007888',
+              priceUsd: '4000',
+              networkId: NetworkId['celo-mainnet'],
+              priceFetchedAt: Date.now(),
+            },
+          },
+        },
+      })
+      const { getByTestId } = render(
+        <Provider store={goldStore}>
+          <TokenDisplay
+            showLocalAmount={true}
+            amount={0.007888}
+            tokenId={networkConfig.xaut0TokenId}
+            testID="local"
+          />
+          <TokenDisplay
+            showLocalAmount={false}
+            showSymbol={false}
+            amount={0.007888}
+            tokenId={networkConfig.xaut0TokenId}
+            testID="gold"
+          />
+        </Provider>
+      )
+      expect(getElementText(getByTestId('local'))).toEqual('COP$3.16')
+      expect(getElementText(getByTestId('gold'))).toEqual('0.007888')
+    })
+
     it('shows more decimals up to the', () => {
       const { getByTestId } = render(
         <Provider store={store()}>
