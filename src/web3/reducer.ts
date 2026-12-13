@@ -27,6 +27,11 @@ export const reducer = (
         ...state,
         account: action.address.toLowerCase(),
       }
+    case Actions.CLEAR_ACCOUNT:
+      return {
+        ...state,
+        account: null,
+      }
     default:
       return state
   }

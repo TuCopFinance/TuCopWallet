@@ -4,7 +4,10 @@ import { Platform, ScrollView, SectionList, StyleSheet, Text, View } from 'react
 import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context'
 import { connect } from 'react-redux'
 import { acceptTerms } from 'src/account/actions'
-import { recoveringFromStoreWipeSelector } from 'src/account/selectors'
+import {
+  choseToRestoreAccountSelector,
+  recoveringFromStoreWipeSelector,
+} from 'src/account/selectors'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { OnboardingEvents } from 'src/analytics/Events'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -31,6 +34,7 @@ interface DispatchProps {
 }
 interface StateProps {
   recoveringFromStoreWipe: boolean
+  choseToRestoreAccount: boolean
 }
 
 const mapDispatchToProps: DispatchProps = {
@@ -39,6 +43,7 @@ const mapDispatchToProps: DispatchProps = {
 
 const mapStateToProps = (state: RootState) => ({
   recoveringFromStoreWipe: recoveringFromStoreWipeSelector(state),
+  choseToRestoreAccount: !!choseToRestoreAccountSelector(state),
 })
 
 type Props = WithTranslation & DispatchProps & StateProps
@@ -64,6 +69,7 @@ export class RegulatoryTerms extends React.Component<Props> {
     navigate(
       firstOnboardingScreen({
         recoveringFromStoreWipe: this.props.recoveringFromStoreWipe,
+        choseToRestoreAccount: this.props.choseToRestoreAccount,
       })
     )
   }

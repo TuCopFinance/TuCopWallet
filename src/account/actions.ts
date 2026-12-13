@@ -42,7 +42,7 @@ interface StartStoreWipeRecoveryAction {
   accountToRecover: string
 }
 
-interface CancelCreateOrRestoreAccountAction {
+export interface CancelCreateOrRestoreAccountAction {
   type: Actions.CANCEL_CREATE_OR_RESTORE_ACCOUNT
 }
 

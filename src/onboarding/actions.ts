@@ -18,6 +18,7 @@ interface UpdateLastOnboardingScreenAction {
 export interface UpdateStatsigAndNavigateAction {
   type: Actions.UPDATE_STATSIG_AND_NAVIGATE
   screen: keyof StackParamList
+  params?: StackParamList[keyof StackParamList]
 }
 
 export type ActionTypes =
@@ -26,10 +27,12 @@ export type ActionTypes =
   | UpdateStatsigAndNavigateAction
 
 export const updateStatsigAndNavigate = (
-  screen: keyof StackParamList
+  screen: keyof StackParamList,
+  params?: StackParamList[keyof StackParamList]
 ): UpdateStatsigAndNavigateAction => ({
   type: Actions.UPDATE_STATSIG_AND_NAVIGATE,
   screen: screen,
+  ...(params ? { params } : {}),
 })
 
 export const onboardingCompleted = (): OnboardingCompletedAction => ({

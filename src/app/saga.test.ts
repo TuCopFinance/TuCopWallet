@@ -189,6 +189,22 @@ describe('handleDeepLink', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it.each([
+    Screens.Welcome,
+    Screens.PincodeSet,
+    Screens.ImportWallet,
+    Screens.ImportWalletProgress,
+    Screens.WalletRestored,
+    Screens.StoreWipeRecoveryScreen,
+  ])('sends openScreen deep links to the onboarding screen %s home', async (screen) => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${screen}`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(navigateHome).toHaveBeenCalled()
+  })
+
   it('Sends openScreen deep links to a removed screen home', async () => {
     const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=FiatExchangeCurrency&flow=CashIn`
     await expectSaga(handleDeepLink, openDeepLink(deepLink, true))

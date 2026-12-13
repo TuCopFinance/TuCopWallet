@@ -9,6 +9,11 @@ import { createMockStore } from 'test/utils'
 
 const mockAccount = '0x0000000000000000000000000000000000007E57'
 
+jest.mock('src/config', () => ({
+  ...jest.requireActual('src/config'),
+  ONBOARDING_FEATURES_ENABLED: { CloudBackup: false },
+}))
+
 jest.mock('src/web3/contracts', () => ({
   ...(jest.requireActual('src/web3/contracts') as any),
   getKeychainAccounts: jest.fn().mockResolvedValue({
@@ -33,7 +38,9 @@ describe('StoreWipRecoverScreen', () => {
       fireEvent.press(getByText('storeRecoveryButton'))
     })
 
-    expect(navigate).toHaveBeenCalledWith(Screens.PincodeSet)
+    // The stored PIN was verified, so recovery goes straight to the phrase.
+    expect(navigate).toHaveBeenCalledWith(Screens.ImportWallet)
+    expect(navigate).not.toHaveBeenCalledWith(Screens.PincodeSet)
     expect(store.getActions()).toEqual([startStoreWipeRecovery(mockAccount)])
   })
 })

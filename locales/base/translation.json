@@ -936,6 +936,23 @@
       "description": "This wallet doesn't have any funds. Would you still like to use it?",
       "action": "Use Wallet",
       "title": "Balance\n<0></0>"
+    },
+    "v5": {
+      "checkingTitle": "Looking for your wallet",
+      "checkingBody": "Your phrase never leaves this phone. We only check your balance. Do not close the app.",
+      "checkFailedTitle": "We could not look up your wallet",
+      "checkFailedBody": "No connection. Check your internet and try again.",
+      "backToPhrase": "Back to my phrase",
+      "wrongWalletTitle": "This phrase belongs to another wallet",
+      "wrongWalletBody": "Type the phrase of the wallet you had on this phone. Nothing was changed.",
+      "emptyTitle": "This wallet has no money",
+      "emptyBody": "It has {{amount}}. If you expected money, check the phrase.",
+      "addressLabel": "Your wallet address",
+      "useWallet": "Use this wallet",
+      "reviewPhrase": "Check the phrase",
+      "restoringTitle": "Restoring your wallet",
+      "restoreFailedTitle": "We could not restore your wallet",
+      "restoreFailedBody": "Your money did not move. Try again."
     }
   },
   "importSelect": {
@@ -1887,6 +1904,9 @@
       "profile": "Build your profile",
       "learn": "Learn about Celo",
       "learnPoints": "Learn about {{appName}} Points"
+    },
+    "v5": {
+      "goHome": "Go to Home"
     }
   },
   "reverifyUsingCPVHomecard": {
@@ -4208,12 +4228,20 @@
   "Total": "Total",
   "common": {
     "retry": "Retry",
-    "close": "Close"
+    "close": "Close",
+    "doNotCloseAppV5": "Do not close the app."
   },
   "genericError": "Something went wrong. Try again.",
   "transactionTimeout": "The transaction took too long. Check your activity before trying again.",
   "keychainFetchAccounts": "We could not read the accounts saved on this device.",
   "keychainAccountAlreadyExists": "This account already exists on this device.",
   "Name": "Name",
-  "Email": "Email"
+  "Email": "Email",
+  "walletRestored": {
+    "title": "Wallet restored",
+    "importBody": "Your phrase is saved.",
+    "storeWipeBody": "Your money is here.",
+    "total": "Total",
+    "approx": "≈ {{amount}}"
+  }
 }

@@ -16,6 +16,8 @@ export enum Screens {
   ErrorScreen = 'ErrorScreen',
   ImportSelect = 'ImportSelect',
   ImportWallet = 'ImportWallet',
+  ImportWalletProgress = 'ImportWalletProgress',
+  WalletRestored = 'WalletRestored',
   KeylessBackupPhoneInput = 'KeylessBackupPhoneInput',
   KeylessBackupPhoneCodeInput = 'KeylessBackupPhoneCodeInput',
   KeylessBackupProgress = 'KeylessBackupProgress',

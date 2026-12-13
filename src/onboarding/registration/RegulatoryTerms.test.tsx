@@ -32,6 +32,7 @@ describe('RegulatoryTermsScreen', () => {
           {...getMockI18nProps()}
           acceptTerms={acceptTerms}
           recoveringFromStoreWipe={false}
+          choseToRestoreAccount={false}
         />
       </Provider>
     )
@@ -49,6 +50,7 @@ describe('RegulatoryTermsScreen', () => {
           {...getMockI18nProps()}
           acceptTerms={acceptTerms}
           recoveringFromStoreWipe={false}
+          choseToRestoreAccount={false}
         />
       </Provider>
     )
@@ -71,6 +73,7 @@ describe('RegulatoryTermsScreen', () => {
               {...getMockI18nProps()}
               acceptTerms={acceptTerms}
               recoveringFromStoreWipe={false}
+              choseToRestoreAccount={false}
             />
           </Provider>
         )
@@ -87,6 +90,7 @@ describe('RegulatoryTermsScreen', () => {
               {...getMockI18nProps()}
               acceptTerms={acceptTerms}
               recoveringFromStoreWipe={false}
+              choseToRestoreAccount={false}
             />
           </Provider>
         )

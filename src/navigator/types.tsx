@@ -101,6 +101,8 @@ export type StackParamList = {
         showZeroBalanceModal?: boolean
       }
     | undefined
+  [Screens.ImportWalletProgress]: { phase: 'checking' | 'restoring' }
+  [Screens.WalletRestored]: { origin: 'import' | 'storeWipe' }
   [Screens.EnableBiometry]: undefined
   [Screens.Language]:
     | {
@@ -127,6 +129,7 @@ export type StackParamList = {
     | {
         changePin?: boolean
         choseToRestoreAccount?: boolean
+        importFlow?: boolean
         registrationStep?: { step: number; totalSteps: number }
         showGuidedOnboarding?: boolean
       }

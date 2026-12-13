@@ -366,6 +366,8 @@ describe('store state', () => {
           "shouldRefreshStoredPasswordHash": true,
         },
         "imports": {
+          "checkedAddress": null,
+          "importStatus": "idle",
           "isImportingWallet": false,
         },
         "keylessBackup": {

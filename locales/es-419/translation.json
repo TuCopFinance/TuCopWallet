@@ -943,6 +943,23 @@
       "description": "Esta billetera no tiene fondos. ¿Quieres usarla de todos modos?",
       "action": "Usar billetera",
       "title": "Saldo\n<0></0>"
+    },
+    "v5": {
+      "checkingTitle": "Buscando tu billetera",
+      "checkingBody": "Tu frase no sale de este celular. Solo consultamos tu saldo. No cierres la app.",
+      "checkFailedTitle": "No pudimos buscar tu billetera",
+      "checkFailedBody": "Sin conexión. Revisa tu internet e intenta de nuevo.",
+      "backToPhrase": "Volver a mi frase",
+      "wrongWalletTitle": "Esta frase es de otra billetera",
+      "wrongWalletBody": "Escribe la frase de la billetera que tenías en este celular. No cambiamos nada.",
+      "emptyTitle": "Esta billetera no tiene plata",
+      "emptyBody": "Tiene {{amount}}. Si esperabas ver plata, revisa la frase.",
+      "addressLabel": "Dirección de tu billetera",
+      "useWallet": "Usar esta billetera",
+      "reviewPhrase": "Revisar la frase",
+      "restoringTitle": "Restaurando tu billetera",
+      "restoreFailedTitle": "No pudimos restaurar tu billetera",
+      "restoreFailedBody": "Tu plata no se movió. Inténtalo otra vez."
     }
   },
   "importSelect": {
@@ -1902,6 +1919,9 @@
       "profile": "Crear mi perfil",
       "learn": "Aprender sobre Celo",
       "learnPoints": "Aprender sobre los puntos {{appName}}"
+    },
+    "v5": {
+      "goHome": "Ir a Inicio"
     }
   },
   "reverifyUsingCPVHomecard": {
@@ -4321,12 +4341,20 @@
   "Total": "Total",
   "common": {
     "retry": "Reintentar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "doNotCloseAppV5": "No cierres la app."
   },
   "genericError": "Algo salió mal. Intenta de nuevo.",
   "transactionTimeout": "La transacción tardó demasiado. Revisa tu actividad antes de intentar de nuevo.",
   "keychainFetchAccounts": "No pudimos leer las cuentas guardadas en este dispositivo.",
   "keychainAccountAlreadyExists": "Esta cuenta ya existe en este dispositivo.",
   "Name": "Nombre",
-  "Email": "Correo electrónico"
+  "Email": "Correo electrónico",
+  "walletRestored": {
+    "title": "Billetera restaurada",
+    "importBody": "Tu frase ya quedó guardada.",
+    "storeWipeBody": "Tu plata ya está aquí.",
+    "total": "Total",
+    "approx": "≈ {{amount}}"
+  }
 }

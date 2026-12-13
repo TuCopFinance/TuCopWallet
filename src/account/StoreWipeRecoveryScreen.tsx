@@ -2,12 +2,11 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import AccountErrorScreen from 'src/account/AccountErrorScreen'
 import { startStoreWipeRecovery } from 'src/account/actions'
-import { recoveringFromStoreWipeSelector } from 'src/account/selectors'
 import { noHeaderGestureDisabled } from 'src/navigator/Headers'
 import { navigate } from 'src/navigator/NavigationService'
 import { firstOnboardingScreen } from 'src/onboarding/steps'
 import { requestPincodeInput } from 'src/pincode/authentication'
-import { useDispatch, useSelector } from 'src/redux/hooks'
+import { useDispatch } from 'src/redux/hooks'
 import Logger from 'src/utils/Logger'
 import { getKeychainAccounts } from 'src/web3/contracts'
 
@@ -16,7 +15,6 @@ const TAG = 'StoreWipeRecoveryScreen'
 function StoreWipeRecoveryScreen() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const recoveringFromStoreWipe = useSelector(recoveringFromStoreWipeSelector)
 
   const onPressGoToOnboarding = async () => {
     try {
@@ -24,9 +22,11 @@ function StoreWipeRecoveryScreen() {
       const account = accounts.getAccounts()[0]
       await requestPincodeInput(true, false, account)
       dispatch(startStoreWipeRecovery(account))
+      // The PIN was just verified, so recovery goes straight to the phrase.
       navigate(
         firstOnboardingScreen({
-          recoveringFromStoreWipe,
+          recoveringFromStoreWipe: true,
+          choseToRestoreAccount: true,
         })
       )
     } catch (error) {

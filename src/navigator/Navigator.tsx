@@ -43,6 +43,8 @@ import NeeruVaultDetailScreen from 'src/earn/neeru/NeeruVaultDetailScreen'
 import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
 import { currentLanguageSelector } from 'src/i18n/selectors'
 import ImportWallet from 'src/import/ImportWallet'
+import ImportWalletProgress from 'src/import/ImportWalletProgress'
+import WalletRestored from 'src/import/WalletRestored'
 import KeylessBackupIntro from 'src/keylessBackup/KeylessBackupIntro'
 import KeylessBackupPhoneCodeInput from 'src/keylessBackup/KeylessBackupPhoneCodeInput'
 import KeylessBackupPhoneInput from 'src/keylessBackup/KeylessBackupPhoneInput'
@@ -64,6 +66,7 @@ import { Screens } from 'src/navigator/Screens'
 import SettingsMenu from 'src/navigator/SettingsMenu'
 import TabNavigator from 'src/navigator/TabNavigator'
 import { getInitialRoute } from 'src/navigator/initialRoute'
+import { walletAddressSelector } from 'src/web3/selectors'
 import { StackParamList } from 'src/navigator/types'
 import NftsInfoCarousel from 'src/nfts/NftsInfoCarousel'
 import ChooseYourAdventure from 'src/onboarding/ChooseYourAdventure'
@@ -195,6 +198,16 @@ const nuxScreens = (Navigator: typeof Stack) => (
       name={Screens.ImportWallet}
       component={ImportWallet}
       options={ImportWallet.navigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.ImportWalletProgress}
+      component={ImportWalletProgress}
+      options={ImportWalletProgress.navigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.WalletRestored}
+      component={WalletRestored}
+      options={WalletRestored.navigationOptions}
     />
     <Navigator.Screen
       name={Screens.EnableBiometry}
@@ -561,6 +574,8 @@ const mapStateToProps = (state: RootState) => {
     pincodeType: state.account.pincodeType,
     lastOnboardingStepScreen: state.account.lastOnboardingStepScreen as keyof StackParamList,
     onboardingCompleted: state.account.onboardingCompleted,
+    choseToRestoreAccount: !!state.account.choseToRestoreAccount,
+    walletAddress: walletAddressSelector(state),
   }
 }
 
@@ -570,8 +585,15 @@ function MainStackScreen() {
   const [initialRouteName, setInitialRoute] = React.useState<InitialRouteName>(undefined)
 
   React.useEffect(() => {
-    const { language, acceptedTerms, pincodeType, onboardingCompleted, lastOnboardingStepScreen } =
-      mapStateToProps(store.getState())
+    const {
+      language,
+      acceptedTerms,
+      pincodeType,
+      onboardingCompleted,
+      lastOnboardingStepScreen,
+      choseToRestoreAccount,
+      walletAddress,
+    } = mapStateToProps(store.getState())
 
     const initialRoute: InitialRouteName = getInitialRoute({
       language,
@@ -579,6 +601,8 @@ function MainStackScreen() {
       pincodeType,
       onboardingCompleted,
       lastOnboardingStepScreen,
+      choseToRestoreAccount,
+      walletAddress,
     })
 
     setInitialRoute(initialRoute)

@@ -18,6 +18,7 @@ import { clearStoredMnemonic } from 'src/backup/utils'
 import { currentLanguageSelector } from 'src/i18n/selectors'
 import { navigate, navigateClearingStack, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { userLocationDataSelector } from 'src/networkInfo/selectors'
 import {
   Actions as OnboardingActions,
@@ -199,6 +200,12 @@ export function* updateStatsigAndNavigate(action: UpdateStatsigAndNavigateAction
   yield* call(patchUpdateStatsigUser)
   if (action.screen === Screens.TabHome) {
     navigateHome()
+  } else if (action.screen === Screens.WalletRestored) {
+    // Nothing to go back to once the wallet is restored.
+    navigateClearingStack(
+      Screens.WalletRestored,
+      action.params as StackParamList[Screens.WalletRestored]
+    )
   } else {
     navigate(action.screen)
   }

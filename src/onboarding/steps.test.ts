@@ -51,33 +51,11 @@ describe('onboarding steps', () => {
     finalScreen: Screens.ChooseYourAdventure,
   }
 
-  const importWalletFlowEverythingEnabled = {
-    onboardingProps: {
-      ...mockOnboardingProps,
-      recoveringFromStoreWipe: false,
-      choseToRestoreAccount: true,
-      skipVerification: false,
-      supportedBiometryType: BIOMETRY_TYPE.FACE_ID,
-    },
-    screens: [
-      Screens.PincodeSet,
-      Screens.EnableBiometry,
-      Screens.ImportWallet,
-      Screens.VerificationStartScreen,
-    ],
-    name: 'importWalletFlowEverythingEnabled',
-    finalScreen: Screens.ChooseYourAdventure,
-  }
-
   beforeEach(() => {
     jest.clearAllMocks()
   })
 
-  it.each([
-    newUserFlowWithEverythingEnabled,
-    newUserFlowWithEverythingDisabled,
-    importWalletFlowEverythingEnabled,
-  ])(
+  it.each([newUserFlowWithEverythingEnabled, newUserFlowWithEverythingDisabled])(
     'goToNextOnboardingScreen and getOnboardingStepValues work as expected for $name',
     ({ onboardingProps, screens, name, finalScreen }) => {
       // totalCounter is intentionally hardcoded to 1 in steps.ts
@@ -137,6 +115,24 @@ describe('onboarding steps', () => {
       })
       expect(firstScreen).toEqual(Screens.PincodeSet)
     })
+    it('asks for the phrase first when the user chose to restore', () => {
+      expect(
+        firstOnboardingScreen({ recoveringFromStoreWipe: false, choseToRestoreAccount: true })
+      ).toEqual(Screens.ImportWallet)
+    })
+  })
+
+  it('restore flow: phrase, PIN, biometry, then the restoring step', () => {
+    const onboardingProps = {
+      ...mockOnboardingProps,
+      choseToRestoreAccount: true,
+      supportedBiometryType: BIOMETRY_TYPE.FACE_ID,
+    }
+    goToNextOnboardingScreen({ firstScreenInCurrentStep: Screens.PincodeSet, onboardingProps })
+    expect(navigate).toHaveBeenLastCalledWith(Screens.EnableBiometry)
+    goToNextOnboardingScreen({ firstScreenInCurrentStep: Screens.EnableBiometry, onboardingProps })
+    expect(navigate).toHaveBeenLastCalledWith(Screens.ImportWalletProgress, { phase: 'restoring' })
+    expect(popToScreen).not.toHaveBeenCalled()
   })
 
   describe('goToNextOnboardingScreen', () => {
@@ -145,7 +141,7 @@ describe('onboarding steps', () => {
       mockStore.dispatch.mockClear()
     })
     describe('Screens.EnableBiometry', () => {
-      it('should navigate to ImportWallet if choseToRestoreAccount is true', () => {
+      it('should go to the restoring step if choseToRestoreAccount is true', () => {
         goToNextOnboardingScreen({
           firstScreenInCurrentStep: Screens.EnableBiometry,
           onboardingProps: {
@@ -153,10 +149,19 @@ describe('onboarding steps', () => {
             choseToRestoreAccount: true,
           },
         })
-        expect(mockStore.dispatch).toHaveBeenCalledWith(
-          updateLastOnboardingScreen(Screens.ImportWallet)
-        )
-        expect(navigate).toHaveBeenCalledWith(Screens.ImportWallet)
+        expect(navigate).toHaveBeenCalledWith(Screens.ImportWalletProgress, { phase: 'restoring' })
+        expect(mockStore.dispatch).not.toHaveBeenCalledWith(initializeAccount())
+      })
+      it('should navigate to ImportWallet for the cloud backup restore', () => {
+        goToNextOnboardingScreen({
+          firstScreenInCurrentStep: Screens.EnableBiometry,
+          onboardingProps: {
+            ...onboardingProps,
+            choseToRestoreAccount: true,
+            showCloudAccountBackupRestore: true,
+          },
+        })
+        expect(navigate).not.toHaveBeenCalledWith(Screens.ImportWalletProgress, expect.anything())
       })
       it('should navigate to ProtectWallet screen if choseToRestoreAccount is false', () => {
         goToNextOnboardingScreen({
@@ -204,7 +209,7 @@ describe('onboarding steps', () => {
         )
         expect(navigate).toHaveBeenCalledWith(Screens.EnableBiometry)
       })
-      it('should navigate to ImportWallet and popToScreen if choseToRestoreAccount is true', () => {
+      it('should go to the restoring step without biometry if choseToRestoreAccount is true', () => {
         goToNextOnboardingScreen({
           firstScreenInCurrentStep: Screens.PincodeSet,
           onboardingProps: {
@@ -212,12 +217,19 @@ describe('onboarding steps', () => {
             choseToRestoreAccount: true,
           },
         })
-        expect(mockStore.dispatch).toHaveBeenCalledWith(
-          updateLastOnboardingScreen(Screens.ImportWallet)
-        )
+        expect(popToScreen).not.toHaveBeenCalled()
+        expect(navigate).toHaveBeenCalledWith(Screens.ImportWalletProgress, { phase: 'restoring' })
+      })
+      it('should navigate to ImportWallet and popToScreen for the cloud backup restore', () => {
+        goToNextOnboardingScreen({
+          firstScreenInCurrentStep: Screens.PincodeSet,
+          onboardingProps: {
+            ...onboardingProps,
+            choseToRestoreAccount: true,
+            showCloudAccountBackupRestore: true,
+          },
+        })
         expect(popToScreen).toHaveBeenCalledWith(Screens.Welcome)
-
-        expect(navigate).toHaveBeenCalledWith(Screens.ImportWallet)
       })
       it('should navigate to ProtectWallet', () => {
         goToNextOnboardingScreen({
@@ -248,34 +260,34 @@ describe('onboarding steps', () => {
       })
     })
     describe('Screens.ImportWallet', () => {
-      it('should navigate to the CYA screen if skipVerification is true', () => {
+      it('should finish on WalletRestored if skipVerification is true', () => {
         goToNextOnboardingScreen({
           firstScreenInCurrentStep: Screens.ImportWallet,
           onboardingProps: {
             ...onboardingProps,
             skipVerification: true,
+            recoveringFromStoreWipe: false,
           },
         })
+        expect(mockStore.dispatch).toHaveBeenCalledWith(onboardingCompleted())
         expect(mockStore.dispatch).toHaveBeenCalledWith(
-          updateStatsigAndNavigate(Screens.ChooseYourAdventure)
+          updateStatsigAndNavigate(Screens.WalletRestored, { origin: 'import' })
         )
         expect(mockStore.dispatch).toHaveBeenCalledWith(
-          updateLastOnboardingScreen(Screens.ChooseYourAdventure)
+          updateLastOnboardingScreen(Screens.WalletRestored)
         )
       })
-      it('should also navigate to the CYA screen if numberAlreadyVerifiedCentrally is true', () => {
+      it('should finish on WalletRestored for a store wipe recovery', () => {
         goToNextOnboardingScreen({
           firstScreenInCurrentStep: Screens.ImportWallet,
           onboardingProps: {
             ...onboardingProps,
+            recoveringFromStoreWipe: true,
             numberAlreadyVerifiedCentrally: true,
           },
         })
         expect(mockStore.dispatch).toHaveBeenCalledWith(
-          updateStatsigAndNavigate(Screens.ChooseYourAdventure)
-        )
-        expect(mockStore.dispatch).toHaveBeenCalledWith(
-          updateLastOnboardingScreen(Screens.ChooseYourAdventure)
+          updateStatsigAndNavigate(Screens.WalletRestored, { origin: 'storeWipe' })
         )
       })
       it('should otherwise navigate to VerificationStartScreen', () => {

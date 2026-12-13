@@ -25,7 +25,11 @@ export function validateSendAddress(
   if (value.length > ADDRESS_LENGTH) {
     return { valid: false, error: 'tooLong', count: value.length - ADDRESS_LENGTH }
   }
-  if (!isAddress(value, { strict: false })) {
+  // Mixed case means the sender copied a checksummed address, so a typo in it
+  // must fail the EIP-55 checksum. All-lower and all-upper input carry no checksum.
+  const hex = value.slice(2)
+  const mixedCase = /[a-f]/.test(hex) && /[A-F]/.test(hex)
+  if (!isAddress(value, { strict: mixedCase })) {
     return { valid: false, error: 'invalid' }
   }
   if (ownAddress && value.toLowerCase() === ownAddress.toLowerCase()) {

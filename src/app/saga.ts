@@ -230,6 +230,20 @@ function convertQueryToScreenParams(query: string) {
 // Routes whose params cannot come from a notification deep link.
 const SCREENS_REQUIRING_PARAMS: Screens[] = [Screens.SendConfirmAddress]
 
+// Onboarding steps that only make sense inside onboarding.
+const ONBOARDING_ONLY_SCREENS: Screens[] = [
+  Screens.Welcome,
+  Screens.PincodeSet,
+  Screens.EnableBiometry,
+  Screens.ProtectWallet,
+  Screens.OnboardingRecoveryPhrase,
+  Screens.ImportWallet,
+  Screens.ImportWalletProgress,
+  Screens.WalletRestored,
+  Screens.ChooseYourAdventure,
+  Screens.StoreWipeRecoveryScreen,
+]
+
 export function* handleDeepLink(action: OpenDeepLink) {
   const { deepLink } = action
   const { isSecureOrigin } = action
@@ -300,7 +314,8 @@ export function* handleDeepLink(action: OpenDeepLink) {
         if (
           !Object.values(Screens).includes(params.screen as Screens) ||
           (PHONE_VERIFICATION_SCREENS.includes(params.screen) && !isPhoneVerificationEnabled()) ||
-          SCREENS_REQUIRING_PARAMS.includes(params.screen as Screens)
+          SCREENS_REQUIRING_PARAMS.includes(params.screen as Screens) ||
+          ONBOARDING_ONLY_SCREENS.includes(params.screen as Screens)
         ) {
           // A route that no longer exists (e.g. an old notification), or phone
           // verification while it is turned off

@@ -1,7 +1,7 @@
 import { findLookalikeRecipient, validateSendAddress } from 'src/send/addressValidation'
 
 const own = '0x1111111111111111111111111111111111111111'
-const valid = '0x4F3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7ecb81'
+const valid = '0x4f3A2B1c0D9E8F7A6B5C4d3E2F1a0b9c8D7eCb81'
 
 describe('validateSendAddress', () => {
   it('accepts a full address and lower cases it', () => {
@@ -9,6 +9,20 @@ describe('validateSendAddress', () => {
       valid: true,
       address: valid.toLowerCase(),
     })
+  })
+
+  it('rejects a mixed-case address with a bad checksum', () => {
+    const typo = '0x4f3A2B1c0D9E8F7A6B5C4d3E2F1a0b9c8D7eCb82'
+    expect(validateSendAddress(typo, own)).toEqual({ valid: false, error: 'invalid' })
+    const wrongCase = '0x4F3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7ecb81'
+    expect(validateSendAddress(wrongCase, own)).toEqual({ valid: false, error: 'invalid' })
+  })
+
+  it('accepts all-lowercase and all-uppercase addresses without a checksum', () => {
+    const lower = valid.toLowerCase()
+    expect(validateSendAddress(lower, own)).toEqual({ valid: true, address: lower })
+    const upper = `0x${valid.slice(2).toUpperCase()}`
+    expect(validateSendAddress(upper, own)).toEqual({ valid: true, address: lower })
   })
 
   it('reports missing and extra characters', () => {

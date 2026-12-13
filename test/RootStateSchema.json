@@ -2924,6 +2924,20 @@
             ],
             "type": "number"
         },
+        "ImportStatus": {
+            "enum": [
+                "checkFailed",
+                "checking",
+                "found",
+                "idle",
+                "missingPhrase",
+                "restoreFailed",
+                "restoring",
+                "wrongWallet",
+                "zeroBalance"
+            ],
+            "type": "string"
+        },
         "InFlight": {
             "additionalProperties": false,
             "properties": {
@@ -6232,6 +6246,7 @@
                 "GoldSellEnterAmount",
                 "ImportSelect",
                 "ImportWallet",
+                "ImportWalletProgress",
                 "KeylessBackupIntro",
                 "KeylessBackupPhoneCodeInput",
                 "KeylessBackupPhoneInput",
@@ -6296,6 +6311,7 @@
                 "VerificationStartScreen",
                 "WalletConnectRequest",
                 "WalletConnectSessions",
+                "WalletRestored",
                 "WalletSecurityPrimer",
                 "WebViewScreen",
                 "Welcome"
@@ -7523,11 +7539,22 @@
         "State_12": {
             "additionalProperties": false,
             "properties": {
+                "checkedAddress": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "importStatus": {
+                    "$ref": "#/definitions/ImportStatus"
+                },
                 "isImportingWallet": {
                     "type": "boolean"
                 }
             },
             "required": [
+                "checkedAddress",
+                "importStatus",
                 "isImportingWallet"
             ],
             "type": "object"
@@ -8867,6 +8894,7 @@
                         "GoldSellEnterAmount",
                         "ImportSelect",
                         "ImportWallet",
+                        "ImportWalletProgress",
                         "KeylessBackupIntro",
                         "KeylessBackupPhoneCodeInput",
                         "KeylessBackupPhoneInput",
@@ -8929,6 +8957,7 @@
                         "VerificationStartScreen",
                         "WalletConnectRequest",
                         "WalletConnectSessions",
+                        "WalletRestored",
                         "WalletSecurityPrimer",
                         "WebViewScreen",
                         "Welcome"

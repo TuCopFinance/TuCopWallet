@@ -42,15 +42,16 @@ export default function Welcome() {
   const showTermsCheckbox = variant === 'checkbox'
   const buttonsDisabled = showTermsCheckbox && !termsCheckbox
 
-  const startOnboarding = () => {
+  const startOnboarding = (choseToRestoreAccount: boolean) => {
     navigate(
       firstOnboardingScreen({
         recoveringFromStoreWipe,
+        choseToRestoreAccount,
       })
     )
   }
 
-  const navigateNext = () => {
+  const navigateNext = (choseToRestoreAccount: boolean) => {
     if (!acceptedTerms && !showTermsCheckbox) {
       navigate(Screens.RegulatoryTerms)
     } else {
@@ -60,7 +61,7 @@ export default function Welcome() {
         AppAnalytics.track(OnboardingEvents.terms_and_conditions_accepted)
         dispatch(acceptTerms())
       }
-      startOnboarding()
+      startOnboarding(choseToRestoreAccount)
     }
   }
 
@@ -74,13 +75,13 @@ export default function Welcome() {
       await patchUpdateStatsigUser({ custom: { startOnboardingTime: now } })
     }
     dispatch(chooseCreateAccount(now))
-    navigateNext()
+    navigateNext(false)
   }
 
   const onPressRestoreAccount = () => {
     AppAnalytics.track(OnboardingEvents.restore_account_start)
     dispatch(chooseRestoreAccount())
-    navigateNext()
+    navigateNext(true)
   }
 
   const onPressTerms = () => {

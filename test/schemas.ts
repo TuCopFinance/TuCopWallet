@@ -4014,6 +4014,11 @@ export const v256Schema = {
     ...v255Schema.bridgeramp,
     savedPayees: [],
   },
+  imports: {
+    ...v255Schema.imports,
+    importStatus: 'idle',
+    checkedAddress: null,
+  },
 }
 
 export function getLatestSchema(): Partial<RootState> {
