@@ -1,13 +1,17 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
+import RNExitApp from 'react-native-exit-app'
 import { BIOMETRY_TYPE } from 'react-native-keychain'
 import { Provider } from 'react-redux'
 import { PincodeType } from 'src/account/reducer'
 import { appUnlock } from 'src/app/actions'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import { checkPin, getPincodeWithBiometry } from 'src/pincode/authentication'
 import PincodeLock from 'src/pincode/PincodeLock'
+import { navigateToURI } from 'src/utils/linking'
 import { createMockStore } from 'test/utils'
+
+jest.mock('react-native-exit-app', () => ({ exitApp: jest.fn() }))
+jest.mock('src/utils/linking')
 
 const mockedCheckPin = jest.mocked(checkPin)
 const mockedGetPincodeWithBiometry = jest.mocked(getPincodeWithBiometry)
@@ -38,11 +42,25 @@ describe('PincodeLock', () => {
       store.clearActions()
     })
 
-    it('renders only the brand background image without pincode input', () => {
-      const { queryByText, getByTestId } = renderComponentWithMockStore()
+    it('keeps the PIN screen behind the biometry prompt and names the prompt', async () => {
+      mockedGetPincodeWithBiometry.mockReturnValueOnce(new Promise(() => undefined))
+      const { getByText } = renderComponentWithMockStore()
 
-      expect(getByTestId('BackgroundImage')).toBeTruthy()
-      expect(queryByText('confirmPin.title')).toBeFalsy()
+      expect(getByText('confirmPin.title')).toBeTruthy()
+      expect(getByText('pincodeLock.subtitleV5')).toBeTruthy()
+      await waitFor(() => {
+        expect(mockedGetPincodeWithBiometry).toHaveBeenCalledWith({
+          title: 'pincodeLock.biometryTitleV5',
+          cancel: 'pincodeLock.usePinV5',
+        })
+      })
+    })
+
+    it('shows the biometry row in the forgot PIN sheet', () => {
+      mockedGetPincodeWithBiometry.mockReturnValueOnce(new Promise(() => undefined))
+      const { getByTestId } = renderComponentWithMockStore()
+
+      expect(getByTestId('ForgotPin/Biometry')).toBeTruthy()
     })
 
     it('unlocks with biometry if biometry is enabled', async () => {
@@ -114,7 +132,32 @@ describe('PincodeLock', () => {
         jest.runOnlyPendingTimers()
       })
 
-      expect(getByText(`${ErrorMessages.INCORRECT_PIN}`)).toBeDefined()
+      expect(getByText('pincodeEnter.wrongV5')).toBeDefined()
+      expect(getByText('pincodeEnter.wrongRetryV5')).toBeDefined()
+      expect(store.getActions()).toEqual([])
+    })
+
+    it('exits the app when closed', () => {
+      const { getByTestId } = renderComponentWithMockStore()
+
+      fireEvent.press(getByTestId('Pincode/Close'))
+      expect(RNExitApp.exitApp).toHaveBeenCalledTimes(1)
+      expect(store.getActions()).toEqual([])
+    })
+
+    it('shows the forgot PIN help without the biometry row', () => {
+      const { getByTestId, queryByTestId, getByText } = renderComponentWithMockStore()
+
+      expect(getByTestId('Pincode/Link')).toHaveTextContent('pincodeLock.forgotV5')
+      fireEvent.press(getByTestId('Pincode/Link'))
+
+      expect(getByText('forgotPin.title')).toBeTruthy()
+      expect(getByTestId('ForgotPin/NoPhrase')).toBeTruthy()
+      expect(getByTestId('ForgotPin/WithPhrase')).toBeTruthy()
+      expect(queryByTestId('ForgotPin/Biometry')).toBeNull()
+
+      fireEvent.press(getByTestId('ForgotPin/Help'))
+      expect(navigateToURI).toHaveBeenCalledWith('mailto:support@tucop.org')
       expect(store.getActions()).toEqual([])
     })
   })

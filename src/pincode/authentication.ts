@@ -29,6 +29,7 @@ import {
   setCachedPepper,
   setCachedPin,
 } from 'src/pincode/PasswordCache'
+import { consumePinPrompt } from 'src/pincode/pinPrompt'
 import { store } from 'src/redux/store'
 import {
   isUserCancelledError,
@@ -323,14 +324,15 @@ export async function setPincodeWithBiometry() {
   }
 }
 
-export async function getPincodeWithBiometry() {
+export async function getPincodeWithBiometry(prompt?: { title?: string; cancel?: string }) {
   try {
     AppAnalytics.track(AuthenticationEvents.get_pincode_with_biometry_start)
     const retrievedPin = await retrieveStoredItem(STORAGE_KEYS.PIN, {
       // only displayed on Android - would be displayed on iOS too if we allow
       // device pincode fallback
       authenticationPrompt: {
-        title: i18n.t('unlockWithBiometryPrompt') ?? undefined,
+        title: prompt?.title ?? i18n.t('unlockWithBiometryPrompt') ?? undefined,
+        ...(prompt?.cancel ? { cancel: prompt.cancel } : {}),
       },
     })
     if (retrievedPin) {
@@ -381,12 +383,15 @@ export async function requestPincodeInput(
   shouldNavigateBack = true,
   account?: string
 ) {
+  const prompt = consumePinPrompt()
   const pin = await new Promise((resolve: PinCallback, reject: (error: string) => void) => {
     navigate(Screens.PincodeEnter, {
       onSuccess: resolve,
       onCancel: () => reject(CANCELLED_PIN_INPUT),
       withVerification,
       account,
+      ...(prompt?.title ? { title: prompt.title } : {}),
+      ...(prompt?.subtitle ? { subtitle: prompt.subtitle } : {}),
     })
   })
 

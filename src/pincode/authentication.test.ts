@@ -31,6 +31,7 @@ import {
   setPincodeWithBiometry,
   updatePin,
 } from 'src/pincode/authentication'
+import { setNextPinPrompt } from 'src/pincode/pinPrompt'
 import { store } from 'src/redux/store'
 import Logger from 'src/utils/Logger'
 import { aesDecrypt, aesEncrypt } from 'src/utils/aes'
@@ -230,6 +231,25 @@ describe(getPincode, () => {
     expectPincodeEntered()
     expect(pin).toEqual(mockPin)
   })
+  it('passes the next PIN prompt to the PIN screen once', async () => {
+    setNextPinPrompt({ title: 'Confirma con tu PIN', subtitle: 'Vas a restaurar tu billetera' })
+    mockedNavigate.mockImplementationOnce((_, params) => {
+      expect(params.title).toBe('Confirma con tu PIN')
+      expect(params.subtitle).toBe('Vas a restaurar tu billetera')
+      params.onSuccess(mockPin)
+    })
+    await getPincode()
+    expect(navigate).toHaveBeenCalledTimes(1)
+
+    clearPasswordCaches()
+    mockedNavigate.mockImplementationOnce((_, params) => {
+      expect(params.title).toBeUndefined()
+      expect(params.subtitle).toBeUndefined()
+      params.onSuccess(mockPin)
+    })
+    await getPincode()
+    expect(navigate).toHaveBeenCalledTimes(2)
+  })
   it('throws an error if user cancels the Pin input', async () => {
     mockedNavigate.mockImplementationOnce((_, params) => {
       params.onCancel()
@@ -267,6 +287,21 @@ describe(getPincodeWithBiometry, () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(
       AuthenticationEvents.get_pincode_with_biometry_complete
     )
+  })
+
+  it('uses the given OS prompt title and cancel label', async () => {
+    mockedKeychain.getGenericPassword.mockResolvedValue({
+      password: mockPin,
+      username: 'username',
+      service: 'service',
+      storage: 'storage',
+    })
+    await getPincodeWithBiometry({ title: 'Entra a TuCOP', cancel: 'Usar mi PIN' })
+
+    expect(mockedKeychain.getGenericPassword).toHaveBeenCalledWith({
+      authenticationPrompt: { title: 'Entra a TuCOP', cancel: 'Usar mi PIN' },
+      service: 'PIN',
+    })
   })
 
   it('throws an error if a null pin was retrieved', async () => {

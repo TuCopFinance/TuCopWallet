@@ -124,6 +124,8 @@ export type StackParamList = {
     onSuccess: (pin: string) => void
     onCancel: () => void
     account?: string
+    title?: string
+    subtitle?: string
   }
   [Screens.PincodeSet]:
     | {

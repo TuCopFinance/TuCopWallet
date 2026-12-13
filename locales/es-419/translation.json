@@ -4354,7 +4354,8 @@
   "common": {
     "retry": "Reintentar",
     "close": "Cerrar",
-    "doNotCloseAppV5": "No cierres la app."
+    "doNotCloseAppV5": "No cierres la app.",
+    "gotItV5": "Entendido"
   },
   "genericError": "Algo salió mal. Intenta de nuevo.",
   "transactionTimeout": "La transacción tardó demasiado. Revisa tu actividad antes de intentar de nuevo.",
@@ -4368,5 +4369,35 @@
     "storeWipeBody": "Tu plata ya está aquí.",
     "total": "Total",
     "approx": "≈ {{amount}}"
+  },
+  "pincodeEnter": {
+    "confirmTitleV5": "Confirma con tu PIN",
+    "wrongV5": "PIN incorrecto. Tu plata está segura.",
+    "wrongRetryV5": "Escríbelo otra vez.",
+    "reason": {
+      "send": "Vas a enviar {{amount}}",
+      "restore": "Vas a restaurar tu billetera"
+    }
+  },
+  "pincodeLock": {
+    "biometryTitleV5": "Entra a TuCOP",
+    "usePinV5": "Usar mi PIN",
+    "subtitleV5": "Para entrar a TuCOP.",
+    "forgotV5": "¿Olvidaste tu PIN?"
+  },
+  "forgotPin": {
+    "title": "¿Olvidaste tu PIN?",
+    "body": "TuCOP no guarda tu PIN y no puede recuperarlo.",
+    "noPhraseTitle": "Sin tu frase, no borres la app",
+    "noPhraseBody": "Perderías tu plata.",
+    "biometryTitle": "Si entras con tu huella",
+    "biometryBody": "Entra y anota tu frase en Ajustes > Seguridad > Ver frase.",
+    "withPhraseTitle": "Con tu frase anotada",
+    "withPhraseBody": "Borra la app, instálala otra vez y elige \"Ya tengo una billetera\". Ahí eliges otro PIN."
+  },
+  "storeRecoveryV5": {
+    "title": "Abre tu billetera otra vez",
+    "body": "Tu plata sigue segura. Necesitas tu PIN y, si este celular ya no la guarda, tu frase.",
+    "cta": "Restaurar billetera"
   }
 }

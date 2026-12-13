@@ -4241,7 +4241,8 @@
   "common": {
     "retry": "Retry",
     "close": "Close",
-    "doNotCloseAppV5": "Do not close the app."
+    "doNotCloseAppV5": "Do not close the app.",
+    "gotItV5": "Got it"
   },
   "genericError": "Something went wrong. Try again.",
   "transactionTimeout": "The transaction took too long. Check your activity before trying again.",
@@ -4255,5 +4256,35 @@
     "storeWipeBody": "Your money is here.",
     "total": "Total",
     "approx": "≈ {{amount}}"
+  },
+  "pincodeEnter": {
+    "confirmTitleV5": "Confirm with your PIN",
+    "wrongV5": "Wrong PIN. Your money is safe.",
+    "wrongRetryV5": "Type it again.",
+    "reason": {
+      "send": "You are sending {{amount}}",
+      "restore": "You are restoring your wallet"
+    }
+  },
+  "pincodeLock": {
+    "biometryTitleV5": "Open TuCOP",
+    "usePinV5": "Use my PIN",
+    "subtitleV5": "To open TuCOP.",
+    "forgotV5": "Forgot your PIN?"
+  },
+  "forgotPin": {
+    "title": "Forgot your PIN?",
+    "body": "TuCOP does not store your PIN and cannot recover it.",
+    "noPhraseTitle": "Without your phrase, do not delete the app",
+    "noPhraseBody": "You would lose your money.",
+    "biometryTitle": "If you open it with your fingerprint",
+    "biometryBody": "Open it and write down your phrase in Settings > Security > View phrase.",
+    "withPhraseTitle": "With your phrase written down",
+    "withPhraseBody": "Delete the app, install it again and choose \"I already have a wallet\". There you choose a new PIN."
+  },
+  "storeRecoveryV5": {
+    "title": "Open your wallet again",
+    "body": "Your money is still safe. You need your PIN and, if this phone no longer keeps it, your phrase.",
+    "cta": "Restore wallet"
   }
 }

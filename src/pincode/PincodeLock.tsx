@@ -2,7 +2,7 @@
  * This is a VIEW, which we use as an overlay, when we need
  * to lock the app with a PIN code.
  */
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, StyleSheet, View } from 'react-native'
@@ -10,32 +10,44 @@ import RNExitApp from 'react-native-exit-app'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { PincodeType } from 'src/account/reducer'
 import { pincodeTypeSelector } from 'src/account/selectors'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import { appUnlock } from 'src/app/actions'
 import { supportedBiometryTypeSelector } from 'src/app/selectors'
-import BackgroundSVG from 'src/images/svgs/Loader.svg'
+import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import InfoPointRow from 'src/components/InfoPointRow'
+import Lock from 'src/icons/auth/Lock'
+import { Fingerprint } from 'src/icons/biometry/Fingerprint'
+import Warning from 'src/icons/status/Warning'
 import Pincode from 'src/pincode/Pincode'
 import { checkPin, getPincodeWithBiometry } from 'src/pincode/authentication'
 import { useDispatch, useSelector } from 'src/redux/hooks'
-import colors from 'src/styles/colors'
+import Colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
+import { navigateToURI } from 'src/utils/linking'
 import { currentAccountSelector } from 'src/web3/selectors'
+
+const SUPPORT_MAIL = 'mailto:support@tucop.org'
+
+function exitApp() {
+  RNExitApp.exitApp()
+}
 
 function PincodeLock() {
   const [pin, setPin] = useState('')
   const [errorText, setErrorText] = useState<string | null>(null)
+  const forgotSheetRef = useRef<BottomSheetModalRefType>(null)
   const dispatch = useDispatch()
   const { t } = useTranslation()
   const account = useSelector(currentAccountSelector)
   const pincodeType = useSelector(pincodeTypeSelector)
   const supportedBiometryType = useSelector(supportedBiometryTypeSelector)
 
-  const shouldGetPinWithBiometry =
-    supportedBiometryType !== null && pincodeType === PincodeType.PhoneAuth
+  const usesBiometry = pincodeType === PincodeType.PhoneAuth
+  const shouldGetPinWithBiometry = supportedBiometryType !== null && usesBiometry
 
   const onWrongPin = () => {
     setPin('')
-    setErrorText(t(`${ErrorMessages.INCORRECT_PIN}`))
+    setErrorText(t('pincodeEnter.wrongV5'))
   }
 
   const onCorrectPin = () => {
@@ -54,9 +66,16 @@ function PincodeLock() {
     }
   }
 
+  const onChangePin = (value: string) => {
+    setPin(value)
+    if (value) {
+      setErrorText(null)
+    }
+  }
+
   useEffect(() => {
     function hardwareBackPress() {
-      RNExitApp.exitApp()
+      exitApp()
       return true
     }
     const backHandler = BackHandler.addEventListener('hardwareBackPress', hardwareBackPress)
@@ -65,54 +84,103 @@ function PincodeLock() {
     }
   }, [])
 
-  const { error: getPinWithBiometryError } = useAsync(async () => {
+  // The PIN screen stays behind the OS biometry sheet; cancelling it leaves the PIN input.
+  useAsync(async () => {
     if (shouldGetPinWithBiometry) {
-      const pin = await getPincodeWithBiometry()
+      const pin = await getPincodeWithBiometry({
+        title: t('pincodeLock.biometryTitleV5'),
+        cancel: t('pincodeLock.usePinV5'),
+      })
       void onCompletePin(pin)
     }
   }, [])
 
-  if (shouldGetPinWithBiometry && !getPinWithBiometryError) {
-    return (
-      <View style={styles.loadingContainer}>
-        <BackgroundSVG testID="BackgroundImage" style={styles.backgroundImage} />
-      </View>
-    )
+  const openForgotSheet = () => {
+    forgotSheetRef.current?.snapToIndex(0)
+  }
+
+  const closeForgotSheet = () => {
+    forgotSheetRef.current?.close()
+  }
+
+  const onPressHelp = () => {
+    navigateToURI(SUPPORT_MAIL)
   }
 
   return (
     <SafeAreaView style={styles.container}>
       <Pincode
         title={t('confirmPin.title')}
+        subtitle={t('pincodeLock.subtitleV5')}
         errorText={errorText}
+        errorSubtext={errorText ? t('pincodeEnter.wrongRetryV5') : null}
         pin={pin}
-        onChangePin={setPin}
+        onChangePin={onChangePin}
         onCompletePin={onCompletePin}
+        linkLabel={t('pincodeLock.forgotV5')}
+        onPressLink={openForgotSheet}
+        onClose={exitApp}
       />
+      <BottomSheet
+        forwardedRef={forgotSheetRef}
+        title={t('forgotPin.title')}
+        description={t('forgotPin.body')}
+        testId="PincodeLock/ForgotSheet"
+      >
+        <View style={styles.rows}>
+          <InfoPointRow
+            icon={<Warning color={Colors.primary} size={20} />}
+            title={t('forgotPin.noPhraseTitle')}
+            body={t('forgotPin.noPhraseBody')}
+            testID="ForgotPin/NoPhrase"
+          />
+          {usesBiometry && (
+            <InfoPointRow
+              icon={<Fingerprint />}
+              title={t('forgotPin.biometryTitle')}
+              body={t('forgotPin.biometryBody')}
+              testID="ForgotPin/Biometry"
+            />
+          )}
+          <InfoPointRow
+            icon={<Lock color={Colors.primary} />}
+            title={t('forgotPin.withPhraseTitle')}
+            body={t('forgotPin.withPhraseBody')}
+            testID="ForgotPin/WithPhrase"
+          />
+        </View>
+        <View style={styles.buttons}>
+          <Button
+            text={t('help')}
+            onPress={onPressHelp}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            testID="ForgotPin/Help"
+          />
+          <Button
+            text={t('common.gotItV5')}
+            onPress={closeForgotSheet}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="ForgotPin/GotIt"
+          />
+        </View>
+      </BottomSheet>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: Spacing.XLarge48,
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: Colors.white,
   },
-  loadingContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
-    backgroundColor: 'transparent',
+  rows: {
+    gap: Spacing.Smallest8,
   },
-  backgroundImage: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
+  buttons: {
+    gap: Spacing.Smallest8,
+    marginTop: Spacing.Thick24,
   },
 })
 
