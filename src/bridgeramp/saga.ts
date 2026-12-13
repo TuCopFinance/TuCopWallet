@@ -1262,7 +1262,7 @@ export function* keepDepositInUsdcSaga() {
   yield* put(depositKept({ usdcBaseline: kept.toString() }))
 }
 
-export function* convertDepositPinReason() {
+function* convertDepositPinReason() {
   const deposit = yield* select(bridgeRampDepositSelector)
   if (!deposit.pending) return undefined
   const usdc = new BigNumber(deposit.pending.usdcAmount).shiftedBy(-USDC_DECIMALS)

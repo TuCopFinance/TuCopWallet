@@ -8,6 +8,7 @@ import { handleNeeruDepositOptimistic } from 'src/earn/neeru/saga'
 import {
   depositCancel,
   depositError,
+  depositPending,
   depositStart,
   depositSuccess,
   withdrawCancel,
@@ -153,6 +154,7 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
   }
 
   let submitted = false
+  let reverted = false
 
   try {
     Logger.debug(
@@ -303,6 +305,7 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
 
     const depositTxReceipt = txReceipts[txReceipts.length - 1]
     if (depositTxReceipt.status !== 'success') {
+      reverted = true
       throw new Error(`Deposit transaction reverted: ${depositTxReceipt?.transactionHash}`)
     }
 
@@ -320,25 +323,15 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
     yield* put(inFlightAdvance({ flowId, toStatus: 'succeeded' }))
 
     if (pool.appId === NEERU_APP_ID) {
-      // Detached so navigation to TransactionSuccessScreen proceeds while
-      // the polling loop runs in the background. The Neeru position card
-      // renders an optimistic placeholder until the backend indexer
-      // surfaces the real entry.
+      // Detached so the review screen shows its result while the polling
+      // loop runs in the background. The Neeru position row renders an
+      // optimistic placeholder until the backend indexer surfaces the real
+      // entry.
       yield* fork(handleNeeruDepositOptimistic, depositTxReceipt)
     }
 
-    // Show success vibration and navigate to success screen
+    // The review screen that dispatched depositStart shows the result in place.
     vibrateSuccess()
-    navigate(Screens.TransactionSuccessScreen, {
-      fromTokenId,
-      toTokenId: depositTokenId,
-      fromAmount: fromTokenAmount,
-      toAmount: amount,
-      transactionHash: txHashes[txHashes.length - 1],
-      networkId,
-      type: 'earnDeposit' as const,
-      poolName: pool.appName,
-    })
   } catch (err) {
     if (err === CANCELLED_PIN_INPUT) {
       Logger.info(`${TAG}/depositSubmitSaga`, 'Transaction cancelled by user')
@@ -350,7 +343,9 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
 
     const error = ensureError(err)
     Logger.error(`${TAG}/depositSubmitSaga`, 'Error sending deposit transaction', error)
-    yield* put(depositError())
+    // Broadcast but no receipt: the money may have moved, so the screen must
+    // not say it didn't.
+    yield* put(submitted && !reverted ? depositPending() : depositError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
     AppAnalytics.track(EarnEvents.earn_deposit_submit_error, {
       ...commonAnalyticsProps,

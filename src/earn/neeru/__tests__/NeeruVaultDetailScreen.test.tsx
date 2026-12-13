@@ -156,6 +156,7 @@ describe('NeeruVaultDetailScreen', () => {
       pool: termPool,
       mode: 'deposit',
       step: { current: 1, total: 2 },
+      returnTo: 'detail',
     })
   })
 

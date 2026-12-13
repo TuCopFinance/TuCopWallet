@@ -24,6 +24,9 @@ const NO_WALLET: StakesEntry = { stakes: [], status: 'loaded', at: 0 }
 
 const entries = new Map<string, StakesEntry>()
 const inflight = new Map<string, Promise<void>>()
+// Latest read per wallet. A forced read (after a withdraw) starts fresh even
+// with one in flight, and only the latest read may write.
+const latestRead = new Map<string, number>()
 const listeners = new Set<() => void>()
 // Bumped on clear, so a read that started before it never writes back.
 let generation = 0
@@ -58,22 +61,25 @@ export function loadMarranitoStakes(
     return Promise.resolve()
   }
   const running = inflight.get(key)
-  if (running) return running
+  if (running && !force) return running
 
   const startedAt = generation
+  const readId = (latestRead.get(key) ?? 0) + 1
+  latestRead.set(key, readId)
+  const isLatest = () => startedAt === generation && latestRead.get(key) === readId
   if (!current || current.status === 'idle') {
     setEntry(key, { ...IDLE, status: 'loading' })
   }
   const request = readStakes(address as Address)
     .then((userStakes) => {
-      if (startedAt !== generation) return
+      if (!isLatest()) return
       const open = userStakes
         .map((stake, index) => ({ ...stake, index }))
         .filter((stake) => !stake.claimed)
       setEntry(key, { stakes: open, status: 'loaded', at: Date.now() })
     })
     .catch((error) => {
-      if (startedAt !== generation) return
+      if (!isLatest()) return
       Logger.warn(TAG, 'Could not load Marranito stakes', error)
       setEntry(key, { ...(entries.get(key) ?? IDLE), status: 'error' })
     })

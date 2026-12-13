@@ -12,6 +12,7 @@ import FeeSummary from 'src/components/FeeSummary'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import TokenDisplay from 'src/components/TokenDisplay'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
+import EarnDepositReview from 'src/earn/EarnDepositReview'
 import { usePrepareEarnConfirmationScreenTransactions } from 'src/earn/hooks'
 import { withdrawStatusSelector } from 'src/earn/selectors'
 import { withdrawStart } from 'src/earn/slice'
@@ -37,10 +38,24 @@ import { isAddress } from 'viem'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.EarnConfirmationScreen>
 
-export default function EarnConfirmationScreen({ route }: Props) {
+export default function EarnConfirmationScreen({ route, navigation }: Props) {
+  const { mode } = route.params
+  if (mode === 'deposit' || mode === 'swap-deposit') {
+    return <EarnDepositReview params={{ ...route.params, mode }} navigation={navigation} />
+  }
+  return <EarnWithdrawConfirmation {...route.params} mode={mode} />
+}
+
+function EarnWithdrawConfirmation({
+  pool,
+  mode,
+  inputAmount,
+  useMax,
+}: Props['route']['params'] & {
+  mode: Extract<EarnActiveMode, 'claim-rewards' | 'exit' | 'withdraw'>
+}) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const { pool, mode, inputAmount, useMax } = route.params
   const { depositTokenId, withdrawTokenId, rewardsPositionIds } = pool.dataProps
   const withdrawStatus = useSelector(withdrawStatusSelector)
   const rewardsPositions = useSelector(positionsWithBalanceSelector).filter((position) =>

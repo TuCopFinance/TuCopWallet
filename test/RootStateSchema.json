@@ -2158,6 +2158,16 @@
             ],
             "type": "string"
         },
+        "DepositStatus": {
+            "enum": [
+                "error",
+                "idle",
+                "loading",
+                "pending",
+                "success"
+            ],
+            "type": "string"
+        },
         "Destination": {
             "additionalProperties": false,
             "properties": {
@@ -8286,7 +8296,7 @@
             "additionalProperties": false,
             "properties": {
                 "depositStatus": {
-                    "$ref": "#/definitions/Status_1"
+                    "$ref": "#/definitions/DepositStatus"
                 },
                 "poolInfo": {
                     "$ref": "#/definitions/PoolInfo"

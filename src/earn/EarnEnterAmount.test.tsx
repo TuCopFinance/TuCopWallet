@@ -134,33 +134,36 @@ const mockPoolWithHighPricePerShare = {
 
 const copmTokenId = networkConfig.copmTokenId
 
-const pesosStore = createMockStore({
-  tokens: {
-    tokenBalances: {
-      ...mockTokenBalances,
-      [copmTokenId]: {
-        tokenId: copmTokenId,
-        networkId: NetworkId['celo-mainnet'],
-        address: copmTokenId.split(':')[1],
-        symbol: 'COPm',
-        name: 'Colombian Peso',
-        decimals: 18,
-        balance: '948500',
-        priceUsd: '0.00025',
-        priceFetchedAt: Date.now(),
-        isFeeCurrency: true,
+const pesosStoreWith = (balance: string) =>
+  createMockStore({
+    tokens: {
+      tokenBalances: {
+        ...mockTokenBalances,
+        [copmTokenId]: {
+          tokenId: copmTokenId,
+          networkId: NetworkId['celo-mainnet'],
+          address: copmTokenId.split(':')[1],
+          symbol: 'COPm',
+          name: 'Colombian Peso',
+          decimals: 18,
+          balance,
+          priceUsd: '0.00025',
+          priceFetchedAt: Date.now(),
+          isFeeCurrency: true,
+        },
       },
     },
-  },
-  neeruConfig: {
-    catalogue: {
-      categories: [
-        { id: 0, secs: '0', monthlyRatePercentage: 0.76, annualEffectivePercentage: 9.52 },
-        { id: 1, secs: '7776000', monthlyRatePercentage: 1, annualEffectivePercentage: 12.68 },
-      ],
+    neeruConfig: {
+      catalogue: {
+        categories: [
+          { id: 0, secs: '0', monthlyRatePercentage: 0.76, annualEffectivePercentage: 9.52 },
+          { id: 1, secs: '7776000', monthlyRatePercentage: 1, annualEffectivePercentage: 12.68 },
+        ],
+      },
     },
-  },
-} as any)
+  } as any)
+
+const pesosStore = pesosStoreWith('948500')
 
 const pesosPool = (category: number) => ({
   ...mockEarnPositions[0],
@@ -298,7 +301,7 @@ describe('EarnEnterAmount', () => {
           swapTransaction: undefined,
         },
       })
-      const { getByTestId, getByText } = renderScreen(depositParams)
+      const { getByTestId } = renderScreen(depositParams)
 
       fireEvent.press(getByTestId('digit8'))
 
@@ -323,7 +326,35 @@ describe('EarnEnterAmount', () => {
         depositTokenAmount: '8',
         mode: 'deposit',
       })
-      await waitFor(() => expect(getByText('earnFlow.depositBottomSheet.title')).toBeVisible())
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnConfirmationScreen, {
+        pool: mockEarnPositions[0],
+        mode: 'deposit',
+        inputAmount: '8',
+        inputTokenId: mockArbUsdcTokenId,
+        useMax: false,
+        step: { current: 3, total: 3 },
+      })
+    })
+
+    it('passes the next step and the return target to the review', async () => {
+      prepareReturn({
+        prepareTransactionsResult: {
+          prepareTransactionsResult: mockPreparedTransaction,
+          swapTransaction: undefined,
+        },
+      })
+      const { getByTestId } = renderScreen({
+        ...depositParams,
+        step: { current: 1, total: 2 },
+        returnTo: 'detail',
+      })
+      fireEvent.press(getByTestId('digit8'))
+      await waitFor(() => expect(getByTestId('EarnEnterAmount/Continue')).not.toBeDisabled())
+      fireEvent.press(getByTestId('EarnEnterAmount/Continue'))
+      expect(navigate).toHaveBeenCalledWith(
+        Screens.EarnConfirmationScreen,
+        expect.objectContaining({ step: { current: 2, total: 2 }, returnTo: 'detail' })
+      )
     })
 
     it('shows the loading state while preparing', async () => {
@@ -366,6 +397,27 @@ describe('EarnEnterAmount', () => {
       expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9.5')
     })
 
+    it('lowers the amount on the first max tap when the fee comes out of it', async () => {
+      prepareReturn({
+        prepareTransactionsResult: {
+          prepareTransactionsResult: {
+            type: 'need-decrease-spend-amount-for-gas',
+            feeCurrency: mockPreparedTransaction.feeCurrency,
+            maxGasFeeInDecimal: new BigNumber(0.5),
+            estimatedGasFeeInDecimal: new BigNumber(0.4),
+            decreasedSpendAmount: new BigNumber(9.5),
+          },
+          swapTransaction: undefined,
+        },
+      })
+      const { getByTestId } = renderScreen(depositParams)
+
+      fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
+      await waitFor(() =>
+        expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9.5')
+      )
+    })
+
     it('says when there is no balance for the network fee', async () => {
       prepareReturn({
         prepareTransactionsResult: {
@@ -400,6 +452,15 @@ describe('EarnEnterAmount', () => {
       )
       expect(queryByTestId('digit.')).toBeNull()
       expect(queryByTestId('EarnEnterAmount/ExchangeAmount')).toBeNull()
+    })
+
+    it('rounds max down to whole pesos', () => {
+      const { getByTestId } = renderScreen(
+        { pool: pesosPool(1), mode: 'deposit' },
+        pesosStoreWith('948500.75')
+      )
+      fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('948,500')
     })
 
     it('rounds 25% down to whole pesos', () => {

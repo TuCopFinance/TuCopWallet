@@ -54,10 +54,10 @@ const EXAMPLE_AMOUNT = 100000
 // Days the Flexible example and estimate use, as the design says.
 const FLEXIBLE_EXAMPLE_DAYS = 30
 
-export function useStartDeposit(pool: EarnPosition) {
+function useStartDeposit(pool: EarnPosition) {
   const copm = useCOPm()
   const dollarUsd = useDollarUsdBalance()
-  return (step: { current: number; total: number }) => {
+  return (step: { current: number; total: number }, returnTo?: 'detail') => {
     const hasPesos = !!copm?.balance?.gt(0)
     AppAnalytics.track(EarnEvents.earn_pool_info_tap_deposit, {
       poolId: pool.positionId,
@@ -69,7 +69,7 @@ export function useStartDeposit(pool: EarnPosition) {
       hasTokensOnOtherNetworks: false,
     })
     if (hasPesos) {
-      navigate(Screens.EarnEnterAmount, { pool, mode: 'deposit', step })
+      navigate(Screens.EarnEnterAmount, { pool, mode: 'deposit', step, returnTo })
     } else {
       navigate(Screens.EarnBeforeDeposit, { pool })
     }
@@ -198,7 +198,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     footer = (
       <Button
         text={t('earnFlow.hub.investMore')}
-        onPress={() => startDeposit({ current: 1, total: 2 })}
+        onPress={() => startDeposit({ current: 1, total: 2 }, 'detail')}
         type={BtnTypes.PRIMARY}
         size={BtnSizes.FULL}
         testID="NeeruVaultDetail.DepositCta"
@@ -275,7 +275,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
         />
         <Button
           text={t('earnFlow.hub.investMore')}
-          onPress={() => startDeposit({ current: 1, total: 2 })}
+          onPress={() => startDeposit({ current: 1, total: 2 }, 'detail')}
           type={BtnTypes.SECONDARY}
           size={BtnSizes.FULL}
           testID="NeeruVaultDetail.DepositCta"
@@ -284,7 +284,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     ) : (
       <Button
         text={t('earnFlow.hub.investMore')}
-        onPress={() => startDeposit({ current: 1, total: 2 })}
+        onPress={() => startDeposit({ current: 1, total: 2 }, 'detail')}
         type={BtnTypes.PRIMARY}
         size={BtnSizes.FULL}
         testID="NeeruVaultDetail.DepositCta"

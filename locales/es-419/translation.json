@@ -3027,7 +3027,49 @@
       "withEarnings": "Con tus ganancias: {{amount}}"
     },
     "review": {
-      "dollarsFlexible": "Dólares Flexible"
+      "dollarsFlexible": "Dólares Flexible",
+      "titleInvest": "Revisa tu inversión",
+      "youInvest": "Inviertes",
+      "youGetApprox": "Recibes aprox.",
+      "freeWithdraw": "Retiras sin costo",
+      "freeWithdrawValue": "{{days}} días desde el {{date}}",
+      "ifNotWithdrawn": "Si no retiras",
+      "renews": "Se renueva {{term}}",
+      "ifEarly": "Si retiras antes",
+      "earlyCost": "Pierdes 20% de lo ganado",
+      "rateEa": "{{rate}}% E.A.",
+      "ctaInvest": "Invertir {{amount}}",
+      "term": "Plazo",
+      "withdraws": "Retiras",
+      "startsEarning": "Empieza a ganar",
+      "in24h": "En 24 horas",
+      "youSwap": "Cambias",
+      "dollarPrice": "Precio del dólar",
+      "dollarPriceValue": "US$1 = {{amount}}",
+      "youInvestApprox": "Inviertes aprox.",
+      "where": "Dónde",
+      "changesDaily": "Cambia cada día",
+      "feeMax": "Tarifa máxima",
+      "appFee": "Tarifa de TuCOP",
+      "feeExplainer": "La cobra la red para procesar tu inversión. Se paga aparte, de tus Pesos, y TuCOP no se queda con nada.",
+      "feeExplainerOther": "La cobra la red para procesar tu inversión. Se paga aparte y TuCOP no se queda con nada.",
+      "feeOk": "Entendido",
+      "feeShortReview": "Tu saldo no alcanza para el monto y la tarifa de red. Vuelve y baja el monto.",
+      "preparing": "Preparando tu inversión...",
+      "terms": "Términos y condiciones",
+      "addFunds": "Recargar"
+    },
+    "result": {
+      "investing": "Invirtiendo {{amount}}",
+      "investedTitle": "Invertiste {{amount}}",
+      "investedTermBody": "A {{term}}. Empieza a ganar en 24 horas. Desde el {{date}} tienes {{days}} días para retirarla sin costo.",
+      "investedTermBodyNoDate": "A {{term}}. Empieza a ganar en 24 horas.",
+      "investedFlexBody": "En Flexible. Empieza a ganar en 24 horas y lo retiras cuando quieras.",
+      "investedDollarsBody": "En Dólares Flexible. Lo retiras cuando quieras.",
+      "investFailTitle": "No pudimos hacer tu inversión",
+      "investFailBody": "Tu plata no se movió. Tus {{amount}} siguen en tu billetera.",
+      "investPendingTitle": "Tu inversión sigue en proceso",
+      "investPendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Invertir en unos minutos antes de intentar de nuevo."
     }
   },
   "neeruVaults": {
@@ -4815,12 +4857,19 @@
     "convert": "Vas a convertir {{amount}} a Pesos"
   },
   "statusStep": {
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "dontClose": "No cierres la app.",
+    "viewActivity": "Ver movimiento"
   },
   "amountStep": {
     "notEnough": "No te alcanza el saldo.",
     "useMax": "Usar máximo",
     "feeShort": "Te faltan {{amount}} para la tarifa de red.",
     "networkFee": "Tarifa de red ≈ {{amount}}"
+  },
+  "reviewStep": {
+    "cannotUndo": "Esto no se puede deshacer.",
+    "networkFee": "Tarifa de red",
+    "feeApprox": "≈ {{amount}}"
   }
 }

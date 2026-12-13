@@ -3008,7 +3008,49 @@
       "withEarnings": "With your earnings: {{amount}}"
     },
     "review": {
-      "dollarsFlexible": "Flexible Dollars"
+      "dollarsFlexible": "Flexible Dollars",
+      "titleInvest": "Review your investment",
+      "youInvest": "You invest",
+      "youGetApprox": "You get approx.",
+      "freeWithdraw": "Free withdrawal",
+      "freeWithdrawValue": "{{days}} days from {{date}}",
+      "ifNotWithdrawn": "If you don't withdraw",
+      "renews": "Renews {{term}}",
+      "ifEarly": "If you withdraw early",
+      "earlyCost": "You lose 20% of the earnings",
+      "rateEa": "{{rate}}% E.A.",
+      "ctaInvest": "Invest {{amount}}",
+      "term": "Term",
+      "withdraws": "Withdraw",
+      "startsEarning": "Starts earning",
+      "in24h": "In 24 hours",
+      "youSwap": "You exchange",
+      "dollarPrice": "Dollar price",
+      "dollarPriceValue": "US$1 = {{amount}}",
+      "youInvestApprox": "You invest approx.",
+      "where": "Where",
+      "changesDaily": "Changes every day",
+      "feeMax": "Maximum fee",
+      "appFee": "TuCOP fee",
+      "feeExplainer": "The network charges it to process your investment. It is paid separately, from your Pesos, and TuCOP keeps none of it.",
+      "feeExplainerOther": "The network charges it to process your investment. It is paid separately and TuCOP keeps none of it.",
+      "feeOk": "Got it",
+      "feeShortReview": "Your balance doesn't cover the amount and the network fee. Go back and lower the amount.",
+      "preparing": "Preparing your investment...",
+      "terms": "Terms and conditions",
+      "addFunds": "Add money"
+    },
+    "result": {
+      "investing": "Investing {{amount}}",
+      "investedTitle": "You invested {{amount}}",
+      "investedTermBody": "For {{term}}. It starts earning in 24 hours. From {{date}} you have {{days}} days to withdraw it at no cost.",
+      "investedTermBodyNoDate": "For {{term}}. It starts earning in 24 hours.",
+      "investedFlexBody": "In Flexible. It starts earning in 24 hours and you withdraw it whenever you want.",
+      "investedDollarsBody": "In Dollars Flexible. You withdraw it whenever you want.",
+      "investFailTitle": "We couldn't make your investment",
+      "investFailBody": "Your money didn't move. Your {{amount}} are still in your wallet.",
+      "investPendingTitle": "Your investment is still processing",
+      "investPendingBody": "We sent it but don't have the confirmation yet. Check Invest in a few minutes before trying again."
     }
   },
   "neeruVaults": {
@@ -4704,12 +4746,19 @@
     "convert": "You are about to convert {{amount}} to Pesos"
   },
   "statusStep": {
-    "retry": "Try again"
+    "retry": "Try again",
+    "dontClose": "Don't close the app.",
+    "viewActivity": "View activity"
   },
   "amountStep": {
     "notEnough": "You don't have enough balance.",
     "useMax": "Use max",
     "feeShort": "You need {{amount}} more for the network fee.",
     "networkFee": "Network fee ≈ {{amount}}"
+  },
+  "reviewStep": {
+    "cannotUndo": "This can't be undone.",
+    "networkFee": "Network fee",
+    "feeApprox": "≈ {{amount}}"
   }
 }

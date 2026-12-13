@@ -72,12 +72,17 @@ export type StackParamList = {
     pool: EarnPosition
     mode?: Extract<EarnActiveMode, 'deposit' | 'swap-deposit' | 'withdraw'>
     step?: { current: number; total: number }
+    // 'detail': the flow started on NeeruVaultDetail and "Listo" goes back there.
+    returnTo?: 'detail'
   }
   [Screens.EarnConfirmationScreen]: {
     pool: EarnPosition
-    mode: Extract<EarnActiveMode, 'claim-rewards' | 'exit' | 'withdraw'>
+    mode: EarnActiveMode
     inputAmount?: string
+    inputTokenId?: string
     useMax: boolean
+    step?: { current: number; total: number }
+    returnTo?: 'detail'
   }
   [Screens.EarnHome]: { activeEarnTab?: EarnTabType } | undefined
   [Screens.EarnPoolInfoScreen]: { pool: EarnPosition }

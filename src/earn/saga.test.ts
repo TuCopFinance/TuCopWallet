@@ -9,6 +9,7 @@ import { clearMarranitoStakesSaga, depositSubmitSaga, withdrawSubmitSaga } from 
 import {
   depositCancel,
   depositError,
+  depositPending,
   depositStart,
   depositSuccess,
   withdrawCancel,
@@ -264,7 +265,7 @@ describe('depositSubmitSaga', () => {
     })
   })
 
-  it('sends approve and deposit transactions, navigates home and dispatches the success action (gas subsidy on)', async () => {
+  it('sends approve and deposit transactions and dispatches the success action (gas subsidy on)', async () => {
     jest.mocked(isGasSubsidizedForNetwork).mockReturnValue(true)
     await expectSaga(depositSubmitSaga, {
       type: depositStart.type,
@@ -290,10 +291,8 @@ describe('depositSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' })
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .run()
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnDeposit' })
-    )
+    // The review screen shows the result in place.
+    expect(navigate).not.toHaveBeenCalled()
     expect(decodeFunctionData).toHaveBeenCalledWith({
       abi: erc20Abi,
       data: serializableApproveTx.data,
@@ -313,7 +312,7 @@ describe('depositSubmitSaga', () => {
     expect(mockIsGasSubsidizedCheck).not.toHaveBeenCalledWith(false)
   })
 
-  it('sends only deposit transaction, navigates home and dispatches the success action (gas subsidy off)', async () => {
+  it('sends only deposit transaction and dispatches the success action (gas subsidy off)', async () => {
     await expectSaga(depositSubmitSaga, {
       type: depositStart.type,
       payload: {
@@ -337,10 +336,8 @@ describe('depositSubmitSaga', () => {
       .call.like({ fn: sendPreparedTransactions })
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .run()
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnDeposit' })
-    )
+    // The review screen shows the result in place.
+    expect(navigate).not.toHaveBeenCalled()
     expect(decodeFunctionData).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(1)
     expect(mockStandbyHandler).toHaveBeenCalledWith(expectedDepositStandbyTx)
@@ -359,7 +356,7 @@ describe('depositSubmitSaga', () => {
     expect(mockIsGasSubsidizedCheck).not.toHaveBeenCalledWith(true)
   })
 
-  it('sends approve and swap-deposit transactions, navigates home and dispatches the success action (gas subsidy off)', async () => {
+  it('sends approve and swap-deposit transactions and dispatches the success action (gas subsidy off)', async () => {
     jest.mocked(decodeFunctionData).mockReturnValue({
       functionName: 'approve',
       args: ['0xspenderAddress', BigInt(5e19)],
@@ -391,10 +388,8 @@ describe('depositSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' })
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .run()
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnDeposit' })
-    )
+    // The review screen shows the result in place.
+    expect(navigate).not.toHaveBeenCalled()
     expect(decodeFunctionData).toHaveBeenCalledWith({
       abi: erc20Abi,
       data: serializableApproveTx.data,
@@ -423,7 +418,7 @@ describe('depositSubmitSaga', () => {
     expect(mockIsGasSubsidizedCheck).not.toHaveBeenCalledWith(true)
   })
 
-  it('sends only swap-deposit transaction, navigates home and dispatches the success action (gas subsidy on)', async () => {
+  it('sends only swap-deposit transaction and dispatches the success action (gas subsidy on)', async () => {
     jest.mocked(isGasSubsidizedForNetwork).mockReturnValue(true)
     await expectSaga(depositSubmitSaga, {
       type: depositStart.type,
@@ -448,10 +443,8 @@ describe('depositSubmitSaga', () => {
       .call.like({ fn: sendPreparedTransactions })
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .run()
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnDeposit' })
-    )
+    // The review screen shows the result in place.
+    expect(navigate).not.toHaveBeenCalled()
     expect(decodeFunctionData).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(1)
     expect(mockStandbyHandler).toHaveBeenCalledWith(expectedSwapDepositStandbyTx)
@@ -505,10 +498,8 @@ describe('depositSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x3' })
       .run()
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnDeposit' })
-    )
+    // The review screen shows the result in place.
+    expect(navigate).not.toHaveBeenCalled()
     expect(decodeFunctionData).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(3)
     expect(mockStandbyHandler).toHaveBeenNthCalledWith(1, null)
@@ -548,10 +539,8 @@ describe('depositSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' })
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .run()
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnDeposit' })
-    )
+    // The review screen shows the result in place.
+    expect(navigate).not.toHaveBeenCalled()
     expect(decodeFunctionData).toHaveBeenCalledWith({
       abi: erc20Abi,
       data: serializableApproveTx.data,
@@ -633,7 +622,7 @@ describe('depositSubmitSaga', () => {
     )
   })
 
-  it('dispatches error action and navigates home if deposit transaction status is reverted', async () => {
+  it('dispatches error action if deposit transaction status is reverted', async () => {
     await expectSaga(depositSubmitSaga, {
       type: depositStart.type,
       payload: {
@@ -675,6 +664,32 @@ describe('depositSubmitSaga', () => {
       error: 'Deposit transaction reverted: 0x2',
       ...expectedCumulativeGasAnalyticsProperties,
     })
+  })
+
+  it('dispatches pending, not error, when the deposit was sent but its receipt never came', async () => {
+    await expectSaga(depositSubmitSaga, {
+      type: depositStart.type,
+      payload: {
+        amount: '100',
+        pool: mockEarnPositions[0],
+        preparedTransactions: [serializableApproveTx, serializableDepositTx],
+        mode: 'deposit',
+        fromTokenAmount: '100',
+        fromTokenId: mockArbUsdcTokenId,
+      },
+    })
+      .withState(createMockStore({ tokens: { tokenBalances: mockTokenBalances } }).getState())
+      .provide([
+        [
+          call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          throwError(new Error('Timed out while waiting for transaction')),
+        ],
+        ...sagaProviders,
+      ])
+      .put(depositPending())
+      .not.put(depositError())
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
   })
 })
 

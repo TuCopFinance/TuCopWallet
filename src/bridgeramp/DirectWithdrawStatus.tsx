@@ -24,7 +24,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 
-export type DirectWithdrawCurrency = 'pesos' | 'dollars'
+type DirectWithdrawCurrency = 'pesos' | 'dollars'
 
 const FUNDS_AT_TUCOP = new Set<WithdrawalPayoutStatus>(['funds_received', 'payment_submitted'])
 // Only these mean the USDC are already back in the wallet; the other failures are reviewed by

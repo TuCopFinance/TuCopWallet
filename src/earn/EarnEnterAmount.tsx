@@ -17,7 +17,6 @@ import TokenBottomSheet, { TokenPickerOrigin } from 'src/components/TokenBottomS
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
-import EarnDepositBottomSheet from 'src/earn/EarnDepositBottomSheet'
 import { usePrepareEnterAmountTransactionsCallback } from 'src/earn/hooks'
 import {
   FLEXIBLE_CATEGORY,
@@ -123,7 +122,7 @@ function EarnEnterAmount({ route }: Props) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
 
-  const { pool, mode = 'deposit', step = DEFAULT_STEP } = route.params
+  const { pool, mode = 'deposit', step = DEFAULT_STEP, returnTo } = route.params
   const isWithdrawal = mode === 'withdraw'
   const { depositToken, withdrawToken, eligibleSwappableTokens } = useTokens({ pool })
 
@@ -142,7 +141,6 @@ function EarnEnterAmount({ route }: Props) {
   const [inputToken, setInputToken] = useState<TokenBalance>(() => availableInputTokens[0])
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
 
-  const reviewBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const inputRef = useRef<RNTextInput>(null)
 
@@ -264,8 +262,23 @@ function EarnEnterAmount({ route }: Props) {
     })
   }, [prepareTransactionsResult, copm])
 
+  // Max on a deposit is one tap: when the fee has to come out of the
+  // balance, lower the amount right away instead of asking for a second tap.
+  useEffect(() => {
+    if (isWithdrawal || selectedPercentage !== 1) return
+    if (prepareTransactionsResult?.type !== 'need-decrease-spend-amount-for-gas') return
+    setSelectedPercentage(null)
+    replaceAmount(
+      prepareTransactionsResult.decreasedSpendAmount
+        .decimalPlaces(isPesos ? 0 : inputToken.decimals, BigNumber.ROUND_DOWN)
+        .toString()
+    )
+  }, [prepareTransactionsResult, selectedPercentage])
+
   const onSelectPercentageAmount = (percentage: number) => {
-    if (isPesos && percentage < 1) {
+    // Pesos are whole pesos on screen, max included. A deposit spends the
+    // amount given (useMax does not change it), so the centavos stay put.
+    if (isPesos && !isWithdrawal) {
       replaceAmount(
         balanceInInputToken.times(percentage).decimalPlaces(0, BigNumber.ROUND_DOWN).toString()
       )
@@ -482,16 +495,17 @@ function EarnEnterAmount({ route }: Props) {
           : tokenAmount.toString(),
     })
 
-    if (isWithdrawal) {
-      navigate(Screens.EarnConfirmationScreen, {
-        pool,
-        mode,
-        inputAmount: tokenAmount.toString(),
-        useMax: selectedPercentage === 1,
-      })
-    } else {
-      reviewBottomSheetRef.current?.snapToIndex(0)
-    }
+    navigate(Screens.EarnConfirmationScreen, {
+      pool,
+      mode,
+      inputAmount: tokenAmount.toString(),
+      useMax: selectedPercentage === 1,
+      ...(!isWithdrawal && {
+        inputTokenId: inputToken.tokenId,
+        step: { current: Math.min(step.current + 1, step.total), total: step.total },
+        returnTo,
+      }),
+    })
   }
 
   const availableLabel = isWithdrawal
@@ -580,17 +594,6 @@ function EarnEnterAmount({ route }: Props) {
         />
       </ScrollView>
 
-      {tokenAmount && prepareTransactionsResult?.type === 'possible' && (
-        <EarnDepositBottomSheet
-          forwardedRef={reviewBottomSheetRef}
-          preparedTransaction={prepareTransactionsResult}
-          inputAmount={tokenAmount}
-          pool={pool}
-          mode={mode}
-          swapTransaction={swapTransaction}
-          inputTokenId={inputToken.tokenId}
-        />
-      )}
       <TokenBottomSheet
         forwardedRef={tokenBottomSheetRef}
         origin={TokenPickerOrigin.Earn}

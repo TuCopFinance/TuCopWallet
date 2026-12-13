@@ -4,9 +4,12 @@ import { DepositInfo, DepositSuccess, PoolInfo, WithdrawInfo } from 'src/earn/ty
 import { getRehydratePayload } from 'src/redux/persist-helper'
 
 export type Status = 'idle' | 'loading' | 'success' | 'error'
+// 'pending': the deposit was broadcast but its receipt never came back, so
+// the outcome is unknown and the app must not offer a blind retry.
+export type DepositStatus = Status | 'pending'
 
 interface State {
-  depositStatus: Status
+  depositStatus: DepositStatus
   withdrawStatus: Status
   poolInfoFetchStatus: Status
   poolInfo?: PoolInfo
@@ -33,6 +36,9 @@ export const slice = createSlice({
     },
     depositCancel: (state) => {
       state.depositStatus = 'idle'
+    },
+    depositPending: (state) => {
+      state.depositStatus = 'pending'
     },
     withdrawStart: (state, action: PayloadAction<WithdrawInfo>) => {
       state.withdrawStatus = 'loading'
@@ -64,6 +70,7 @@ export const {
   depositSuccess,
   depositError,
   depositCancel,
+  depositPending,
   withdrawStart,
   withdrawSuccess,
   withdrawError,

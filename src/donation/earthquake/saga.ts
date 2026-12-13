@@ -42,7 +42,7 @@ export const executeEarthquakeDonation = createAction<ExecuteEarthquakeDonationP
   'donation/earthquake/execute'
 )
 
-export function donationPinReason(action: PayloadAction<ExecuteEarthquakeDonationPayload>) {
+function donationPinReason(action: PayloadAction<ExecuteEarthquakeDonationPayload>) {
   return i18n.t('pinReason.donate', { amount: copLabel(action.payload.amountWhole) })
 }
 
