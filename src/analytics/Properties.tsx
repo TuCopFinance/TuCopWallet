@@ -633,7 +633,7 @@ interface SendEventsProperties {
   }
   [SendEvents.send_recipient_removed]: undefined
   [SendEvents.send_lookalike_shown]: {
-    choice: 'saved' | 'new'
+    choice: 'saved' | 'recent' | 'new'
   }
 }
 

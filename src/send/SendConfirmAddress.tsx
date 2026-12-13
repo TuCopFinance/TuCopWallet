@@ -43,6 +43,8 @@ export default function SendConfirmAddress({ route }: Props) {
     })
 
   const lookalikeName = lookalike?.name ?? t('sendFlow.recipient.unnamed')
+  // A recent has no name, so its copy talks about "an address you already sent to".
+  const lookalikeIsRecent = lookalike?.source === 'recent'
 
   return (
     <SafeAreaView style={styles.body} edges={['top', 'bottom']}>
@@ -57,16 +59,20 @@ export default function SendConfirmAddress({ route }: Props) {
         {lookalike ? (
           <>
             <Text style={styles.title}>{t('sendFlow.lookalike.title')}</Text>
-            <Text style={styles.text}>{t('sendFlow.lookalike.body', { name: lookalikeName })}</Text>
+            <Text style={styles.text}>
+              {lookalikeIsRecent
+                ? t('sendFlow.lookalike.recentBody')
+                : t('sendFlow.lookalike.body', { name: lookalikeName })}
+            </Text>
             <View style={styles.box}>
               <Text style={styles.boxLabel}>{t('sendFlow.lookalike.pasted')}</Text>
               <FullAddress address={address} emphasizeEnds testID="SendConfirmAddress/New" />
             </View>
             <View style={styles.box}>
               <Text style={styles.boxLabel}>
-                {lookalike.source === 'saved'
-                  ? t('sendFlow.lookalike.saved', { name: lookalikeName })
-                  : t('sendFlow.lookalike.recent', { name: lookalikeName })}
+                {lookalikeIsRecent
+                  ? t('sendFlow.lookalike.recentLabel')
+                  : t('sendFlow.lookalike.saved', { name: lookalikeName })}
               </Text>
               <FullAddress
                 address={lookalike.address}
@@ -76,7 +82,11 @@ export default function SendConfirmAddress({ route }: Props) {
             </View>
             <InLineNotification
               variant={NotificationVariant.Info}
-              description={t('sendFlow.lookalike.hint', { name: lookalikeName })}
+              description={
+                lookalikeIsRecent
+                  ? t('sendFlow.lookalike.recentHint')
+                  : t('sendFlow.lookalike.hint', { name: lookalikeName })
+              }
             />
           </>
         ) : (
@@ -97,9 +107,15 @@ export default function SendConfirmAddress({ route }: Props) {
         {lookalike ? (
           <>
             <Button
-              text={t('sendFlow.lookalike.useSaved', { name: lookalikeName })}
+              text={
+                lookalikeIsRecent
+                  ? t('sendFlow.lookalike.useRecent')
+                  : t('sendFlow.lookalike.useSaved', { name: lookalikeName })
+              }
               onPress={() => {
-                AppAnalytics.track(SendEvents.send_lookalike_shown, { choice: 'saved' })
+                AppAnalytics.track(SendEvents.send_lookalike_shown, {
+                  choice: lookalikeIsRecent ? 'recent' : 'saved',
+                })
                 goNext(lookalike.address, lookalike.name)
               }}
               size={BtnSizes.FULL}

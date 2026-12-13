@@ -5,7 +5,7 @@ import { call, select } from 'redux-saga/effects'
 import { setBackupCompleted } from 'src/account/actions'
 import { initializeAccountSaga } from 'src/account/saga'
 import { accountToRecoverSelector, recoveringFromStoreWipeSelector } from 'src/account/selectors'
-import { storeMnemonic } from 'src/backup/utils'
+import { clearStoredMnemonic, storeMnemonic } from 'src/backup/utils'
 import {
   importBackupPhraseSuccess,
   importPhraseCheck,
@@ -47,6 +47,7 @@ const commitProviders = (created: boolean) =>
     [select(onboardingPropsSelector), mockOnboardingProps],
     [matchers.call.fn(goToNextOnboardingScreen), undefined],
     [matchers.call.fn(getKeychainAccounts), mockKeychainAccounts],
+    [matchers.call.fn(clearStoredMnemonic), undefined],
   ] as any
 
 describe('importPhraseCheckSaga', () => {
@@ -167,6 +168,45 @@ describe('importPhraseCommitSaga', () => {
     expect(pendingImport.get()).toBe(phrase)
   })
 
+  it('also deletes the mnemonic it stored for the entry it created', async () => {
+    await expectSaga(importPhraseCommitSaga)
+      .provide([
+        ...commitProviders(true),
+        [call(initializeAccountSaga), throwError(new Error('network'))],
+      ])
+      .call(clearStoredMnemonic)
+      .put(importPhraseCommitFailure())
+      .run()
+  })
+
+  it('keeps any stored mnemonic when it failed before storing one', async () => {
+    await expectSaga(importPhraseCommitSaga)
+      .provide([
+        [call(storeMnemonic, phrase, address), throwError(new Error('keychain'))],
+        ...commitProviders(true),
+      ])
+      .not.call(clearStoredMnemonic)
+      .put(clearAccount())
+      .put(importPhraseCommitFailure())
+      .run()
+    expect(mockKeychainAccounts.removeAccount).toHaveBeenCalledWith(address)
+  })
+
+  it('never removes the store-wipe account, even if this run created its entry', async () => {
+    await expectSaga(importPhraseCommitSaga)
+      .provide([
+        [select(recoveringFromStoreWipeSelector), true],
+        [select(accountToRecoverSelector), address],
+        [call(initializeAccountSaga), throwError(new Error('network'))],
+        ...commitProviders(true),
+      ])
+      .not.call(clearStoredMnemonic)
+      .not.put(clearAccount())
+      .put(importPhraseCommitFailure())
+      .run()
+    expect(mockKeychainAccounts.removeAccount).not.toHaveBeenCalled()
+  })
+
   it('never removes an entry that existed before this run', async () => {
     await expectSaga(importPhraseCommitSaga)
       .provide([
@@ -174,6 +214,7 @@ describe('importPhraseCommitSaga', () => {
         [call(initializeAccountSaga), throwError(new Error('network'))],
       ])
       .not.put(clearAccount())
+      .not.call(clearStoredMnemonic)
       .put(importPhraseCommitFailure())
       .run()
     expect(mockKeychainAccounts.removeAccount).not.toHaveBeenCalled()

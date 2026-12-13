@@ -70,6 +70,27 @@ describe('SendConfirmAddress', () => {
     )
   })
 
+  it('talks about an address already sent to when the lookalike is a recent', () => {
+    const { getByTestId, getByText, queryByText } = renderScreen({
+      lookalike: { address: known, name: null, source: 'recent' },
+    })
+    expect(getByText('sendFlow.lookalike.recentBody')).toBeTruthy()
+    expect(getByText('sendFlow.lookalike.recentLabel')).toBeTruthy()
+    expect(getByText('sendFlow.lookalike.recentHint')).toBeTruthy()
+    expect(queryByText('sendFlow.lookalike.hint')).toBeNull()
+    expect(getByTestId('SendConfirmAddress/Known')).toBeTruthy()
+    fireEvent.press(getByTestId('SendConfirmAddress/UseSaved'))
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_lookalike_shown, {
+      choice: 'recent',
+    })
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.SendEnterAmount,
+      expect.objectContaining({
+        recipient: expect.objectContaining({ address: known }),
+      })
+    )
+  })
+
   it('can still use the new address', () => {
     const { getByTestId } = renderScreen({
       lookalike: { address: known, name: null, source: 'recent' },

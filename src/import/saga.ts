@@ -6,7 +6,12 @@ import { showError } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { AppEvents, OnboardingEvents } from 'src/analytics/Events'
 import { ErrorMessages } from 'src/app/ErrorMessages'
-import { countMnemonicWords, generateKeysFromMnemonic, storeMnemonic } from 'src/backup/utils'
+import {
+  clearStoredMnemonic,
+  countMnemonicWords,
+  generateKeysFromMnemonic,
+  storeMnemonic,
+} from 'src/backup/utils'
 import {
   Actions,
   ImportBackupPhraseAction,
@@ -302,10 +307,20 @@ export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckActi
   }
 }
 
-function* removeAccountCreatedInThisRun(address: string) {
+function* removeAccountCreatedInThisRun(address: string, mnemonicStored: boolean) {
+  // Never undo the account a store-wipe recovery is bringing back.
+  const recoveringFromStoreWipe = yield* select(recoveringFromStoreWipeSelector)
+  const accountToRecover = yield* select(accountToRecoverSelector)
+  if (recoveringFromStoreWipe && accountToRecover?.toLowerCase() === address.toLowerCase()) {
+    Logger.warn(TAG + '@removeAccountCreatedInThisRun', 'Kept the store-wipe account')
+    return
+  }
   try {
     const keychainAccounts = yield* call(getKeychainAccounts)
     yield* call([keychainAccounts, keychainAccounts.removeAccount], address)
+    if (mnemonicStored) {
+      yield* call(clearStoredMnemonic)
+    }
     yield* put(clearAccount())
   } catch (err) {
     Logger.error(
@@ -322,6 +337,7 @@ function* removeAccountCreatedInThisRun(address: string) {
  */
 export function* importPhraseCommitSaga() {
   let createdAddress: string | null = null
+  let mnemonicStoredInThisRun = false
   try {
     const derived = yield* call(derivePendingAddress)
     if (!derived) {
@@ -340,6 +356,7 @@ export function* importPhraseCommitSaga() {
     }
 
     yield* call(storeMnemonic, mnemonic, account)
+    mnemonicStoredInThisRun = createdAddress !== null
     yield* put(setBackupCompleted())
 
     const recoveringFromStoreWipe = yield* select(recoveringFromStoreWipeSelector)
@@ -360,7 +377,7 @@ export function* importPhraseCommitSaga() {
     const error = ensureError(err)
     Logger.error(TAG + '@importPhraseCommitSaga', `Error restoring wallet: ${error.message}`)
     if (createdAddress) {
-      yield* call(removeAccountCreatedInThisRun, createdAddress)
+      yield* call(removeAccountCreatedInThisRun, createdAddress, mnemonicStoredInThisRun)
     }
     AppAnalytics.track(OnboardingEvents.wallet_import_error, { error: error.message })
     yield* put(importPhraseCommitFailure())

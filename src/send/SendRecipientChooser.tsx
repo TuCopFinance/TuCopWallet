@@ -119,12 +119,19 @@ export default function SendRecipientChooser({ route }: Props) {
   )
   const recents = useMemo(() => {
     const savedAddresses = new Set(saved.map((item) => item.address))
-    return recentRecipients.filter(
-      (recent) =>
-        recent.recipientType === RecipientType.Address &&
-        !!recent.address &&
-        !savedAddresses.has(recent.address.toLowerCase())
-    )
+    // Older recents can hold the same address in another letter case.
+    const seen = new Set<string>()
+    return recentRecipients.filter((recent) => {
+      if (recent.recipientType !== RecipientType.Address || !recent.address) {
+        return false
+      }
+      const address = recent.address.toLowerCase()
+      if (savedAddresses.has(address) || seen.has(address)) {
+        return false
+      }
+      seen.add(address)
+      return true
+    })
   }, [recentRecipients, saved])
 
   const goNext = (address: string, name?: string) =>

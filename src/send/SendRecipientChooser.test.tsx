@@ -79,6 +79,20 @@ describe('SendRecipientChooser (phone sends off)', () => {
     expect(getByTestId(`SendRecipientChooser/Recent/${recent}/Detail`)).toBeTruthy()
   })
 
+  it('shows one recent row when the same address is stored in two letter cases', () => {
+    const { getAllByTestId } = renderChooser({
+      send: {
+        recentRecipients: [
+          { address: mockAccount3, recipientType: RecipientType.Address },
+          { address: recent, recipientType: RecipientType.Address },
+        ],
+        savedRecipients: [],
+        lastSentByAddress: {},
+      },
+    })
+    expect(getAllByTestId(`SendRecipientChooser/Recent/${recent}`)).toHaveLength(1)
+  })
+
   it('goes on to the amount with the saved name', () => {
     const { getByTestId } = renderChooser()
     fireEvent.press(getByTestId(`SendRecipientChooser/Saved/${saved}`))

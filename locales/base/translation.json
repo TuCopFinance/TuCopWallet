@@ -856,7 +856,16 @@
     "onboardingTitle": "Choose a 4 digit PIN",
     "onboardingConfirm": "Enter your PIN again",
     "onboardingSubtitle": "Your PIN will secure your wallet",
-    "pin": "PIN"
+    "pin": "PIN",
+    "titleV5": "Choose a 4-digit PIN",
+    "subtitleCreateV5": "For your new wallet. You will use it to sign in and approve payments.",
+    "subtitleImportV5": "It is for this phone. You will use it to sign in and approve payments.",
+    "weakPinV5": "That PIN is easy to guess, like 1234. Choose another one.",
+    "confirmTitleV5": "Repeat your PIN",
+    "confirmSubtitleV5": "To confirm you typed it right.",
+    "mismatchV5": "It does not match your first PIN.",
+    "mismatchRetryV5": "Type it again.",
+    "chooseOtherV5": "Choose another PIN"
   },
   "inviteCode": {
     "title": "Invite Code",
@@ -2127,10 +2136,13 @@
       "body": "It looks like \"{{name}}\", but it is not the same.",
       "pasted": "The one you pasted",
       "saved": "{{name}} (saved)",
-      "recent": "{{name}} (recent)",
       "hint": "They start and end the same. If it is for {{name}}, pick it from your saved ones.",
       "useSaved": "Send to {{name}}",
-      "useNew": "Use the new address"
+      "useNew": "Use the new address",
+      "recentBody": "It looks like an address you already sent to, but it is not the same.",
+      "recentLabel": "The one you already sent to",
+      "recentHint": "They start and end the same. If you meant the earlier one, use it.",
+      "useRecent": "Use that address"
     },
     "saved": {
       "rename": "Rename",

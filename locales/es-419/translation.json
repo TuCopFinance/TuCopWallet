@@ -863,7 +863,16 @@
     "onboardingTitle": "Elige un PIN de 4 dígitos",
     "onboardingConfirm": "Ingresa tu PIN de nuevo",
     "onboardingSubtitle": "El PIN te ayuda a asegurar tu billetera",
-    "pin": "PIN"
+    "pin": "PIN",
+    "titleV5": "Elige un PIN de 4 números",
+    "subtitleCreateV5": "Para tu billetera nueva. Lo usarás para entrar y aprobar pagos.",
+    "subtitleImportV5": "Es para este celular. Lo usarás para entrar y aprobar pagos.",
+    "weakPinV5": "Ese PIN es fácil de adivinar, como 1234. Elige otro.",
+    "confirmTitleV5": "Repite tu PIN",
+    "confirmSubtitleV5": "Para confirmar que lo escribiste bien.",
+    "mismatchV5": "No coincide con tu primer PIN.",
+    "mismatchRetryV5": "Escríbelo otra vez.",
+    "chooseOtherV5": "Elegir otro PIN"
   },
   "inviteCode": {
     "title": "Código de invitación",
@@ -2143,10 +2152,13 @@
       "body": "Se parece a “{{name}}”, pero no es la misma.",
       "pasted": "La que pegaste",
       "saved": "{{name}} (guardada)",
-      "recent": "{{name}} (reciente)",
       "hint": "Empiezan y terminan igual. Si es para {{name}}, elígela de tus guardados.",
       "useSaved": "Enviar a {{name}}",
-      "useNew": "Usar la dirección nueva"
+      "useNew": "Usar la dirección nueva",
+      "recentBody": "Se parece a una dirección a la que ya enviaste, pero no es la misma.",
+      "recentLabel": "A la que ya enviaste",
+      "recentHint": "Empiezan y terminan igual. Si querías enviar a la de antes, úsala.",
+      "useRecent": "Usar esa dirección"
     },
     "saved": {
       "rename": "Cambiar nombre",

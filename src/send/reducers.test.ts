@@ -37,6 +37,20 @@ describe('send reducer', () => {
     })
   })
 
+  it('keeps one recent per address whatever the letter case', () => {
+    const checksummed = { address: mockAccount2, recipientType: RecipientType.Address }
+    const lower = { address: mockAccount2.toLowerCase(), recipientType: RecipientType.Address }
+    let state = sendReducer(
+      initial(),
+      sendPaymentSuccess({ amount: new BigNumber(1), tokenId: 'token-id', recipient: checksummed })
+    )
+    state = sendReducer(
+      state,
+      sendPaymentSuccess({ amount: new BigNumber(2), tokenId: 'token-id', recipient: lower })
+    )
+    expect(state.recentRecipients).toEqual([lower])
+  })
+
   it('drops last-send lines for addresses no longer listed', () => {
     const state = {
       ...initial(),
