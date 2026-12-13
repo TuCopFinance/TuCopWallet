@@ -192,9 +192,10 @@ describe('EarnHome', () => {
       getStore({ positions: [held] }),
       EarnTabType.MyPools
     )
-    await waitFor(() => expect(getByTestId('EarnHome/Holdings')).toBeTruthy())
+    await waitFor(() =>
+      expect(within(getByTestId('EarnHome/Total')).getByText('COP$10,083')).toBeTruthy()
+    )
     const total = within(getByTestId('EarnHome/Total'))
-    expect(total.getByText('COP$10,083')).toBeTruthy()
     expect(total.getByText('earnFlow.hub.totalEarned, {"amount":"COP$83"}')).toBeTruthy()
     expect(getByTestId('EarnHome/NextExit')).toBeTruthy()
     expect(getByText('earnFlow.hub.investMore')).toBeTruthy()
@@ -211,10 +212,17 @@ describe('EarnHome', () => {
       getStore({ pools: [termPool, { ...dollarPool, balance: '10' }], positions: [position()] }),
       EarnTabType.MyPools
     )
-    await waitFor(() => expect(getByTestId('EarnHome/Holdings')).toBeTruthy())
+    await waitFor(() => expect(within(getByTestId('EarnHome/Total')).getByText('--')).toBeTruthy())
     const total = within(getByTestId('EarnHome/Total'))
-    expect(total.getByText('--')).toBeTruthy()
     expect(total.getByText('earnFlow.hub.totalEarned, {"amount":"--"}')).toBeTruthy()
+  })
+
+  it('shows a placeholder for the total while the stakes are loading', async () => {
+    jest.mocked(MarranitosContract.getUserStakes).mockReturnValue(new Promise(() => undefined))
+    const { getByTestId } = renderHome(getStore({ positions: [position()] }), EarnTabType.MyPools)
+    await waitFor(() => expect(getByTestId('EarnHome/Holdings')).toBeTruthy())
+    expect(getByTestId('EarnHome/Total/Loading')).toBeTruthy()
+    expect(within(getByTestId('EarnHome/Total')).queryByText('--')).toBeNull()
   })
 
   it('groups several positions of one term and opens the term detail', async () => {
@@ -246,6 +254,7 @@ describe('EarnHome', () => {
     const { getByTestId } = renderHome(getStore({ positions: [position()] }), EarnTabType.MyPools)
     await waitFor(() => expect(getByTestId('EarnHome/StakesError')).toBeTruthy())
     expect(getByTestId('EarnHome/Holding/Term/1')).toBeTruthy()
+    expect(within(getByTestId('EarnHome/Total')).getByText('--')).toBeTruthy()
   })
 
   it('switches tabs from the footer', async () => {

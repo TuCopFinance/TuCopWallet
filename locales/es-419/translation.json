@@ -3011,6 +3011,23 @@
       "title": "Retirar",
       "whichQuestion": "¿Cuál quieres retirar?",
       "whichSub": "Cada una se retira completa, con lo ganado."
+    },
+    "amountStep": {
+      "question": "¿Cuánto quieres invertir?",
+      "review": "Revisar",
+      "termRate": "{{term}} · {{rate}} E.A.",
+      "earnTerm": "Ganas aprox. {{amount}}",
+      "earnFlex": "Aprox. {{amount}} en 30 días",
+      "earnYear": "Aprox. {{amount}} en 1 año",
+      "seeOtherTerms": "Ver otros plazos",
+      "noFeeBalance": "No tienes saldo para la tarifa de red.",
+      "swapLine": "Se cambian a Pesos · {{term}}",
+      "available": "Disponible: {{amount}}",
+      "invested": "Invertido: {{amount}}",
+      "withEarnings": "Con tus ganancias: {{amount}}"
+    },
+    "review": {
+      "dollarsFlexible": "Dólares Flexible"
     }
   },
   "neeruVaults": {
@@ -3140,17 +3157,17 @@
     "errors": {
       "fetchPositionsFailed": "No pudimos cargar tus depósitos. Desliza hacia abajo para reintentar.",
       "closeFailed": "No pudimos procesar el retiro. Intenta de nuevo.",
-      "unknown": "Algo salió mal. Intenta de nuevo.",
+      "unknown": "No pudimos preparar tu inversión. Intenta de nuevo.",
       "invalidCategory": "Categoría inválida.",
       "invalidAmount": "Monto inválido.",
-      "amountBelowMin": "El monto es menor al mínimo permitido para este depósito.",
-      "depositsPaused": "Los depósitos están temporalmente pausados.",
-      "globalCapExceeded": "El fondo está lleno. Intenta más tarde.",
-      "categoryCapExceeded": "Esta opción está llena. Prueba otra o intenta más tarde.",
-      "rateNotSet": "Esta opción no está disponible en este momento.",
+      "amountBelowMin": "Es menos del mínimo de este plazo. Prueba con un monto mayor.",
+      "depositsPaused": "Este plazo no recibe plata por ahora.",
+      "globalCapExceeded": "Este plazo está lleno por ahora.",
+      "categoryCapExceeded": "Este plazo está lleno por ahora.",
+      "rateNotSet": "Este plazo no recibe plata por ahora.",
       "positionStale": "Actualiza tus depósitos y reintenta.",
       "positionAlreadyClosed": "Este depósito ya fue cerrado.",
-      "serviceUnavailable": "El servicio no está disponible en este momento. Intenta más tarde."
+      "serviceUnavailable": "Este plazo no recibe plata por ahora."
     }
   },
   "global": {
@@ -4799,5 +4816,11 @@
   },
   "statusStep": {
     "retry": "Reintentar"
+  },
+  "amountStep": {
+    "notEnough": "No te alcanza el saldo.",
+    "useMax": "Usar máximo",
+    "feeShort": "Te faltan {{amount}} para la tarifa de red.",
+    "networkFee": "Tarifa de red ≈ {{amount}}"
   }
 }

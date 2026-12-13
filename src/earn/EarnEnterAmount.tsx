@@ -2,57 +2,56 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Keyboard, TextInput as RNTextInput, StyleSheet, Text, View } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import { TextInput as RNTextInput, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Screen from 'src/components/Screen'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents, SendEvents } from 'src/analytics/Events'
-import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
-import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
-import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import FeeSummary, { FeeComponent } from 'src/components/FeeSummary'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
-import { LabelWithInfo } from 'src/components/LabelWithInfo'
-import RowDivider from 'src/components/RowDivider'
+import { BottomSheetModalRefType } from 'src/components/BottomSheet'
+import Button, { BtnSizes } from 'src/components/Button'
+import NumberKeypad from 'src/components/NumberKeypad'
+import Screen from 'src/components/Screen'
+import StepProgress from 'src/components/StepProgress'
 import TokenBottomSheet, { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
-import TokenDisplay from 'src/components/TokenDisplay'
-import TokenIcon, { IconSize } from 'src/components/TokenIcon'
+import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
 import EarnDepositBottomSheet from 'src/earn/EarnDepositBottomSheet'
 import { usePrepareEnterAmountTransactionsCallback } from 'src/earn/hooks'
-import { getSwapToAmountInDecimals } from 'src/earn/utils'
-import ArrowRightThick from 'src/icons/navigation/ArrowRightThick'
-import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
-import { LocalCurrencySymbol } from 'src/localCurrency/consts'
-import { getLocalCurrencySymbol } from 'src/localCurrency/selectors'
-import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
+import {
+  FLEXIBLE_CATEGORY,
+  estimateEarnings,
+  formatRate,
+  isPesosTermPool,
+  termDays,
+  termLabel,
+  termRateEa,
+  usdToCop,
+} from 'src/earn/investments'
+import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
+import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
+import { extractNeeruErrorCode, mapNeeruErrorToI18nKey } from 'src/earn/neeru/errorMapping'
+import { EarnTabType } from 'src/earn/types'
+import { getSwapToAmountInDecimals, getTotalYieldRate } from 'src/earn/utils'
+import Warning from 'src/icons/status/Warning'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { hooksApiUrlSelector, positionsWithBalanceSelector } from 'src/positions/selectors'
-import { EarnPosition, Position } from 'src/positions/types'
+import { EarnPosition } from 'src/positions/types'
 import { useSelector } from 'src/redux/hooks'
-import { AmountInput } from 'src/send/EnterAmount'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import EnterAmountOptions from 'src/send/EnterAmountOptions'
-import { AmountEnteredIn } from 'src/send/types'
-import { NETWORK_NAMES } from 'src/shared/conts'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { SwapTransaction } from 'src/swap/types'
-import { useLocalToTokenAmount, useTokenInfo, useTokenToLocalAmount } from 'src/tokens/hooks'
+import { useCOPm, useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector, swappableFromTokensByNetworkIdSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { getTokenDisplayName } from 'src/tokens/utils'
-import { extractNeeruErrorCode, mapNeeruErrorToI18nKey } from 'src/earn/neeru/errorMapping'
-import { getInputDecimalsForToken } from 'src/utils/formatting'
 import Logger from 'src/utils/Logger'
-import { parseInputAmount } from 'src/utils/parsing'
-import { getFeeCurrencyAndAmounts, PreparedTransactionsResult } from 'src/viem/prepareTransactions'
+import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { isAddress } from 'viem'
 
@@ -60,8 +59,20 @@ type Props = NativeStackScreenProps<StackParamList, Screens.EarnEnterAmount>
 
 const TAG = 'EarnEnterAmount'
 
-const TOKEN_SELECTOR_BORDER_RADIUS = 100
 const FETCH_UPDATED_TRANSACTIONS_DEBOUNCE_TIME = 250
+const DEFAULT_STEP = { current: 2, total: 3 }
+const FLEXIBLE_EARN_DAYS = 30
+const DOLLAR_EARN_DAYS = 365
+
+// Backend errors where this term can't take the deposit at all, so the line
+// offers the other terms instead of a retry.
+const TERM_UNAVAILABLE_CODES = new Set([
+  'GLOBAL_CAP_EXCEEDED',
+  'CATEGORY_CAP_EXCEEDED',
+  'DEPOSITS_PAUSED',
+  'RATE_NOT_SET',
+  'NEERU_NOT_CONFIGURED',
+])
 
 function useTokens({ pool }: { pool: EarnPosition }) {
   const depositToken = useTokenInfo(pool.dataProps.depositTokenId)
@@ -98,11 +109,21 @@ function useTokens({ pool }: { pool: EarnPosition }) {
   }
 }
 
+interface LineAction {
+  label: string
+  onPress(): void
+  testID: string
+}
+
+type AmountLine =
+  | { kind: 'info'; left?: string; earned?: string; right?: string }
+  | { kind: 'error'; text: string; action?: LineAction }
+
 function EarnEnterAmount({ route }: Props) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
 
-  const { pool, mode = 'deposit' } = route.params
+  const { pool, mode = 'deposit', step = DEFAULT_STEP } = route.params
   const isWithdrawal = mode === 'withdraw'
   const { depositToken, withdrawToken, eligibleSwappableTokens } = useTokens({ pool })
 
@@ -112,43 +133,62 @@ function EarnEnterAmount({ route }: Props) {
       case 'withdraw':
         return [depositToken]
       case 'swap-deposit':
-      default:
         return eligibleSwappableTokens
+      default:
+        throw new Error(`Invalid mode: ${mode}`)
     }
-  }, [mode])
+  }, [mode, depositToken, eligibleSwappableTokens])
 
   const [inputToken, setInputToken] = useState<TokenBalance>(() => availableInputTokens[0])
-
-  const reviewBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const feeDetailsBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const swapDetailsBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const tokenAmountInputRef = useRef<RNTextInput>(null)
-  const localAmountInputRef = useRef<RNTextInput>(null)
-
-  const [tokenAmountInput, setTokenAmountInput] = useState<string>('')
-  const [localAmountInput, setLocalAmountInput] = useState<string>('')
-  const [enteredIn, setEnteredIn] = useState<AmountEnteredIn>('token')
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
 
-  // this should never be null, just adding a default to make TS happy
-  const localCurrencySymbol = useSelector(getLocalCurrencySymbol) ?? LocalCurrencySymbol.USD
+  const reviewBottomSheetRef = useRef<BottomSheetModalRefType>(null)
+  const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
+  const inputRef = useRef<RNTextInput>(null)
+
   const hooksApiUrl = useSelector(hooksApiUrlSelector)
+  const walletAddress = useSelector(walletAddressSelector)
+  const copm = useCOPm()
 
-  const onTokenPickerSelect = () => {
-    tokenBottomSheetRef.current?.snapToIndex(0)
-    AppAnalytics.track(SendEvents.token_dropdown_opened, {
-      currentTokenId: inputToken.tokenId,
-      currentTokenAddress: inputToken.address,
-      currentNetworkId: inputToken.networkId,
-    })
-  }
+  const categoryId = isPesosTermPool(pool) ? categoryIdFromPositionId(pool.positionId) : null
+  const catalogueCategory = useSelector((state) =>
+    categoryId !== null ? neeruCatalogueCategoryByIdSelector(state, categoryId) : null
+  )
 
-  const onSelectToken = (token: TokenBalance) => {
-    setInputToken(token)
-    tokenBottomSheetRef.current?.close()
-    // NOTE: analytics is already fired by the bottom sheet, don't need one here
-  }
+  const isPesos = getTokenDisplayName(inputToken.symbol) === 'Pesos'
+
+  // Withdrawals are entered in the deposit token, the pool balance is in shares.
+  const balanceInInputToken = useMemo(
+    () =>
+      isWithdrawal ? withdrawToken.balance.multipliedBy(pool.pricePerShare[0]) : inputToken.balance,
+    [isWithdrawal, withdrawToken, inputToken, pool]
+  )
+  const amountToken = useMemo(
+    () => ({ ...inputToken, balance: balanceInInputToken }),
+    [inputToken, balanceInInputToken]
+  )
+
+  const {
+    amount,
+    amountType,
+    processedAmounts,
+    replaceAmount,
+    handleAmountInputChange,
+    handleSelectPercentageAmount,
+  } = useEnterAmount({ token: amountToken, inputRef })
+
+  const tokenAmount = processedAmounts.token.bignum
+
+  const transactionToken = isWithdrawal ? withdrawToken : inputToken
+  const transactionTokenAmount = useMemo(
+    () =>
+      isWithdrawal && tokenAmount ? tokenAmount.dividedBy(pool.pricePerShare[0]) : tokenAmount,
+    [isWithdrawal, tokenAmount, pool]
+  )
+
+  const feeCurrencies = useSelector((state) =>
+    feeCurrenciesSelector(state, transactionToken.networkId)
+  )
 
   const {
     prepareTransactionsResult: { prepareTransactionsResult, swapTransaction } = {},
@@ -158,205 +198,80 @@ function EarnEnterAmount({ route }: Props) {
     isPreparingTransactions,
   } = usePrepareEnterAmountTransactionsCallback(mode)
 
-  const walletAddress = useSelector(walletAddressSelector)
-
-  const handleRefreshPreparedTransactions = (
-    amount: BigNumber,
-    token: TokenBalance,
-    feeCurrencies: TokenBalance[]
-  ) => {
-    if (!walletAddress || !isAddress(walletAddress)) {
-      Logger.error(TAG, 'Wallet address not set. Cannot refresh prepared transactions.')
-      return
-    }
-
-    return refreshPreparedTransactions({
-      amount: amount.toString(),
-      token,
-      walletAddress,
-      feeCurrencies,
-      pool,
-      hooksApiUrl,
-      shortcutId: mode,
-      useMax: selectedPercentage === 1,
-    })
-  }
-
-  const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
-  // only allow numbers, one decimal separator, and two decimal places
-  const localAmountRegex = new RegExp(
-    `^(\\d+([${decimalSeparator}])?\\d{0,2}|[${decimalSeparator}]\\d{0,2}|[${decimalSeparator}])$`
-  )
-  // only allow numbers, one decimal separator
-  const tokenAmountRegex = new RegExp(
-    `^(?:\\d+[${decimalSeparator}]?\\d*|[${decimalSeparator}]\\d*|[${decimalSeparator}])$`
-  )
-  const parsedTokenAmount = useMemo(
-    () => parseInputAmount(tokenAmountInput, decimalSeparator),
-    [tokenAmountInput]
-  )
-  const parsedLocalAmount = useMemo(
-    () =>
-      parseInputAmount(
-        localAmountInput.replaceAll(groupingSeparator, '').replace(localCurrencySymbol, ''),
-        decimalSeparator
-      ),
-    [localAmountInput]
-  )
-
-  const tokenToLocal = useTokenToLocalAmount(parsedTokenAmount, inputToken.tokenId)
-  const localToToken = useLocalToTokenAmount(parsedLocalAmount, inputToken.tokenId)
-
-  const { tokenAmount } = useMemo(() => {
-    if (enteredIn === 'token') {
-      setLocalAmountInput(
-        tokenToLocal && tokenToLocal.gt(0)
-          ? `${localCurrencySymbol}${tokenToLocal.toFormat(2)}` // automatically adds grouping separators
-          : ''
-      )
-      return {
-        tokenAmount: parsedTokenAmount,
-        localAmount: tokenToLocal,
-      }
-    } else {
-      setTokenAmountInput(
-        localToToken && localToToken.gt(0)
-          ? // no group separator for token amount, round to token.decimals and strip trailing zeros
-            localToToken
-              .toFormat(inputToken.decimals, { decimalSeparator })
-              .replace(new RegExp(`[${decimalSeparator}]?0+$`), '')
-          : ''
-      )
-      return {
-        tokenAmount: localToToken,
-        localAmount: parsedLocalAmount,
-      }
-    }
-  }, [tokenAmountInput, localAmountInput, enteredIn, inputToken])
-
-  // This is for withdrawals as we want the user to be able to input the amounts in the deposit token
-  const { transactionToken, transactionTokenAmount } = useMemo(() => {
-    const transactionToken = isWithdrawal ? withdrawToken : inputToken
-    const transactionTokenAmount = isWithdrawal
-      ? tokenAmount && tokenAmount.dividedBy(pool.pricePerShare[0])
-      : tokenAmount
-
-    return {
-      transactionToken,
-      transactionTokenAmount,
-    }
-  }, [inputToken, withdrawToken, tokenAmount, isWithdrawal, pool])
-
-  const balanceInInputToken = useMemo(
-    () =>
-      isWithdrawal
-        ? transactionToken.balance.multipliedBy(pool.pricePerShare[0])
-        : transactionToken.balance,
-    [transactionToken, isWithdrawal, pool]
-  )
-
-  const feeCurrencies = useSelector((state) =>
-    feeCurrenciesSelector(state, transactionToken.networkId)
-  )
+  const isOverBalance = !!tokenAmount && tokenAmount.gt(balanceInInputToken)
 
   useEffect(() => {
     clearPreparedTransactions()
 
-    if (
-      !tokenAmount ||
-      !transactionTokenAmount ||
-      tokenAmount.isLessThanOrEqualTo(0) ||
-      tokenAmount.isGreaterThan(balanceInInputToken)
-    ) {
+    if (!tokenAmount || !transactionTokenAmount || tokenAmount.lte(0) || isOverBalance) {
+      return
+    }
+    if (!walletAddress || !isAddress(walletAddress)) {
+      Logger.error(TAG, 'Wallet address not set. Cannot refresh prepared transactions.')
       return
     }
     const debouncedRefreshTransactions = setTimeout(() => {
-      return handleRefreshPreparedTransactions(
-        transactionTokenAmount,
-        transactionToken,
-        feeCurrencies
-      )
+      return refreshPreparedTransactions({
+        amount: transactionTokenAmount.toString(),
+        token: transactionToken,
+        walletAddress,
+        feeCurrencies,
+        pool,
+        hooksApiUrl,
+        shortcutId: mode,
+        useMax: selectedPercentage === 1,
+      })
     }, FETCH_UPDATED_TRANSACTIONS_DEBOUNCE_TIME)
     return () => clearTimeout(debouncedRefreshTransactions)
-  }, [tokenAmount, mode, transactionToken, feeCurrencies])
+  }, [tokenAmount?.toString(), mode, transactionToken, feeCurrencies])
 
-  const { estimatedFeeAmount, feeCurrency, maxFeeAmount } =
-    getFeeCurrencyAndAmounts(prepareTransactionsResult)
-
-  const isAmountLessThanBalance = tokenAmount && tokenAmount.lte(balanceInInputToken)
-  const showNotEnoughBalanceForGasWarning =
-    !prepareTransactionError &&
-    isAmountLessThanBalance &&
-    prepareTransactionsResult &&
-    prepareTransactionsResult.type === 'not-enough-balance-for-gas'
   const transactionIsPossible =
-    isAmountLessThanBalance &&
-    prepareTransactionsResult &&
-    prepareTransactionsResult.type === 'possible' &&
+    !isOverBalance &&
+    !prepareTransactionError &&
+    prepareTransactionsResult?.type === 'possible' &&
     prepareTransactionsResult.transactions.length > 0
 
   const allPositionsWithBalance = useSelector(positionsWithBalanceSelector)
-
-  const rewardsPositions = useMemo(
+  const rewardsUsd = useMemo(
     () =>
-      allPositionsWithBalance.filter((position) =>
-        pool.dataProps.rewardsPositionIds?.includes(position.positionId)
-      ),
+      allPositionsWithBalance
+        .filter((position) => pool.dataProps.rewardsPositionIds?.includes(position.positionId))
+        .reduce((sum, position) => {
+          const token = position.tokens[0]
+          if (!token) return sum
+          return sum.plus(new BigNumber(token.balance).times(token.priceUsd ?? 0))
+        }, new BigNumber(0)),
     [allPositionsWithBalance, pool.dataProps.rewardsPositionIds]
   )
 
-  const disabled =
-    // Should disable if the user enters 0, has enough balance but the transaction is not possible, or does not have enough balance
-    !!tokenAmount?.isZero() || !transactionIsPossible
+  // Amounts in the input token, shown in the unit the user thinks in.
+  const moneyLabel = (value: BigNumber) =>
+    isPesos ? copLabel(value) : usdLabel(value.times(inputToken.priceUsd ?? 0))
 
-  const onTokenAmountInputChange = (value: string) => {
-    setSelectedPercentage(null)
-    if (!value) {
-      setTokenAmountInput('')
-      setEnteredIn('token')
-    } else {
-      if (value.startsWith(decimalSeparator)) {
-        value = `0${value}`
-      }
-      if (value.match(tokenAmountRegex)) {
-        setTokenAmountInput(value)
-        setEnteredIn('token')
-      }
-    }
-  }
+  const termName = categoryId !== null ? termLabel(t, categoryId, pool) : ''
+  const termRate = categoryId !== null ? termRateEa(catalogueCategory, pool) : null
 
-  const onLocalAmountInputChange = (value: string) => {
-    setSelectedPercentage(null)
-    // remove leading currency symbol and grouping separators
-    if (value.startsWith(localCurrencySymbol)) {
-      value = value.slice(1)
-    }
-    value = value.replaceAll(groupingSeparator, '')
-    if (!value) {
-      setLocalAmountInput('')
-      setEnteredIn('local')
-    } else {
-      if (value.startsWith(decimalSeparator)) {
-        value = `0${value}`
-      }
-      if (value.match(localAmountRegex)) {
-        // add back currency symbol and grouping separators
-        setLocalAmountInput(
-          `${localCurrencySymbol}${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, groupingSeparator)
-        )
-        setEnteredIn('local')
-      }
-    }
-  }
+  const feeLabel = useMemo(() => {
+    const { maxFeeAmount, feeCurrency } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
+    if (!maxFeeAmount || !feeCurrency) return undefined
+    const feeUsd = maxFeeAmount.times(feeCurrency.priceUsd ?? 0)
+    if (!feeUsd.gt(0)) return undefined
+    const feeCop = usdToCop(feeUsd, copm)
+    return t('amountStep.networkFee', {
+      amount: feeCop
+        ? copLabel(feeCop.integerValue(BigNumber.ROUND_UP))
+        : usdLabel(BigNumber.max(feeUsd, 0.01)),
+    })
+  }, [prepareTransactionsResult, copm])
 
   const onSelectPercentageAmount = (percentage: number) => {
-    setTokenAmountInput(
-      balanceInInputToken
-        .multipliedBy(percentage)
-        .decimalPlaces(getInputDecimalsForToken(inputToken.tokenId), BigNumber.ROUND_DOWN)
-        .toFormat({ decimalSeparator })
-    )
-    setEnteredIn('token')
+    if (isPesos && percentage < 1) {
+      replaceAmount(
+        balanceInInputToken.times(percentage).decimalPlaces(0, BigNumber.ROUND_DOWN).toString()
+      )
+    } else {
+      handleSelectPercentageAmount(percentage)
+    }
     setSelectedPercentage(percentage)
 
     AppAnalytics.track(SendEvents.send_percentage_selected, {
@@ -368,13 +283,173 @@ function EarnEnterAmount({ route }: Props) {
     })
   }
 
+  const setAmountFromKeypad = (next: string) => {
+    setSelectedPercentage(null)
+    handleAmountInputChange(next === '' ? '' : formatNumber(next))
+  }
+
+  const onInputChange = (value: string) => {
+    setSelectedPercentage(null)
+    handleAmountInputChange(value)
+  }
+
+  const onSelectToken = (token: TokenBalance) => {
+    setInputToken(token)
+    replaceAmount('')
+    setSelectedPercentage(null)
+    tokenBottomSheetRef.current?.close()
+    // NOTE: analytics is already fired by the bottom sheet, don't need one here
+  }
+
+  const onOpenTokenPicker = () => {
+    tokenBottomSheetRef.current?.snapToIndex(0)
+    AppAnalytics.track(SendEvents.token_dropdown_opened, {
+      currentTokenId: inputToken.tokenId,
+      currentTokenAddress: inputToken.address,
+      currentNetworkId: inputToken.networkId,
+    })
+  }
+
+  const useMaxAction: LineAction = {
+    label: t('amountStep.useMax'),
+    onPress: () => onSelectPercentageAmount(1),
+    testID: 'EarnEnterAmount/UseMax',
+  }
+
+  const idleLine = (): AmountLine => {
+    if (isWithdrawal) return { kind: 'info' }
+    if (mode === 'swap-deposit' && categoryId !== null) {
+      return { kind: 'info', left: t('earnFlow.amountStep.swapLine', { term: termName }) }
+    }
+    if (categoryId !== null) {
+      return {
+        kind: 'info',
+        left: t('earnFlow.amountStep.termRate', {
+          term: termName,
+          rate: termRate !== null ? `${formatRate(termRate)}%` : '--',
+        }),
+      }
+    }
+    const dollarRate = getTotalYieldRate(pool).toNumber()
+    return {
+      kind: 'info',
+      left: t('earnFlow.amountStep.termRate', {
+        term: t('earnFlow.review.dollarsFlexible'),
+        rate: Number.isFinite(dollarRate) && dollarRate > 0 ? `${formatRate(dollarRate)}%` : '--',
+      }),
+    }
+  }
+
+  const possibleLine = (amountIn: BigNumber): AmountLine => {
+    if (isWithdrawal) {
+      const showEarnings = !!pool.dataProps.withdrawalIncludesClaim && rewardsUsd.gt(0)
+      return {
+        kind: 'info',
+        left: showEarnings
+          ? t('earnFlow.amountStep.withEarnings', { amount: `+${usdLabel(rewardsUsd)}` })
+          : undefined,
+        right: feeLabel,
+      }
+    }
+    if (mode === 'swap-deposit' && categoryId !== null) {
+      return {
+        kind: 'info',
+        left: t('earnFlow.amountStep.swapLine', { term: termName }),
+        right: feeLabel,
+      }
+    }
+    if (categoryId !== null) {
+      const isFlexible = categoryId === FLEXIBLE_CATEGORY
+      const days = isFlexible ? FLEXIBLE_EARN_DAYS : termDays(catalogueCategory?.secs)
+      const estimate = days !== null ? estimateEarnings(amountIn, termRate, days) : null
+      if (!estimate) {
+        const idle = idleLine()
+        return { kind: 'info', left: idle.kind === 'info' ? idle.left : undefined, right: feeLabel }
+      }
+      const earned = `+${copLabel(estimate)}`
+      return {
+        kind: 'info',
+        left: isFlexible
+          ? t('earnFlow.amountStep.earnFlex', { amount: earned })
+          : t('earnFlow.amountStep.earnTerm', { amount: earned }),
+        earned,
+        right: feeLabel,
+      }
+    }
+    const estimateUsd = estimateEarnings(
+      amountIn.times(inputToken.priceUsd ?? 0),
+      getTotalYieldRate(pool).toNumber(),
+      DOLLAR_EARN_DAYS
+    )
+    const earned = estimateUsd ? `+${usdLabel(estimateUsd)}` : undefined
+    return {
+      kind: 'info',
+      left: earned ? t('earnFlow.amountStep.earnYear', { amount: earned }) : undefined,
+      earned,
+      right: feeLabel,
+    }
+  }
+
+  const amountLine = (): AmountLine => {
+    if (!tokenAmount || tokenAmount.lte(0)) return idleLine()
+    if (isOverBalance) {
+      return { kind: 'error', text: t('amountStep.notEnough'), action: useMaxAction }
+    }
+    if (prepareTransactionError) {
+      if (isWithdrawal) return { kind: 'error', text: t('neeruVaults.errors.closeFailed') }
+      const code = categoryId !== null ? extractNeeruErrorCode(prepareTransactionError) : null
+      return {
+        kind: 'error',
+        text: t(mapNeeruErrorToI18nKey(code)),
+        action:
+          code && TERM_UNAVAILABLE_CODES.has(code)
+            ? {
+                label: t('earnFlow.amountStep.seeOtherTerms'),
+                onPress: () => navigate(Screens.EarnHome, { activeEarnTab: EarnTabType.AllPools }),
+                testID: 'EarnEnterAmount/SeeOtherTerms',
+              }
+            : undefined,
+      }
+    }
+    if (prepareTransactionsResult?.type === 'need-decrease-spend-amount-for-gas') {
+      const decreased = isWithdrawal
+        ? prepareTransactionsResult.decreasedSpendAmount.times(pool.pricePerShare[0])
+        : prepareTransactionsResult.decreasedSpendAmount
+      const missing = BigNumber.max(tokenAmount.minus(decreased), 0)
+      return {
+        kind: 'error',
+        text: t('amountStep.feeShort', {
+          amount: isPesos
+            ? copLabel(missing.integerValue(BigNumber.ROUND_UP))
+            : moneyLabel(missing),
+        }),
+        action: {
+          label: t('amountStep.useMax'),
+          onPress: () => {
+            setSelectedPercentage(null)
+            replaceAmount(
+              decreased
+                .decimalPlaces(isPesos ? 0 : inputToken.decimals, BigNumber.ROUND_DOWN)
+                .toString()
+            )
+          },
+          testID: 'EarnEnterAmount/UseMax',
+        },
+      }
+    }
+    if (prepareTransactionsResult?.type === 'not-enough-balance-for-gas') {
+      return { kind: 'error', text: t('earnFlow.amountStep.noFeeBalance') }
+    }
+    if (prepareTransactionsResult?.type === 'possible') return possibleLine(tokenAmount)
+    return idleLine()
+  }
+
+  const line = amountLine()
+
   const onPressContinue = () => {
-    if (!tokenAmount || !transactionToken) {
-      // Guard fired despite the button being enabled -> state race
-      // (button rendered from a stale isAmountValid, then a piece went
-      // null before the tap). Silent return would hide it as a support
-      // ticket; Sentry gets it instead. Fingerprint groups all silent
-      // button taps into a single dashboard issue.
+    if (!tokenAmount) {
+      // Guard fired despite the button being enabled -> state race. Sentry
+      // gets it instead of a silent support ticket.
       captureBusinessError(new Error('earn_enter_amount_continue_silent_return'), {
         feature: 'earn',
         provider: 'earn-vault',
@@ -392,7 +467,7 @@ function EarnEnterAmount({ route }: Props) {
     AppAnalytics.track(EarnEvents.earn_enter_amount_continue_press, {
       // TokenAmount is always deposit token
       amountInUsd: tokenAmount.multipliedBy(inputToken.priceUsd ?? 0).toFixed(2),
-      amountEnteredIn: enteredIn,
+      amountEnteredIn: amountType,
       depositTokenId: pool.dataProps.depositTokenId,
       networkId: inputToken.networkId,
       providerId: pool.appId,
@@ -419,217 +494,92 @@ function EarnEnterAmount({ route }: Props) {
     }
   }
 
-  const dropdownEnabled = availableInputTokens.length > 1
+  const availableLabel = isWithdrawal
+    ? t('earnFlow.amountStep.invested', { amount: moneyLabel(balanceInInputToken) })
+    : t('earnFlow.amountStep.available', { amount: moneyLabel(balanceInInputToken) })
+
+  const allowDecimal = !isPesos
 
   return (
     <Screen padding={0}>
       <CustomHeader
         style={{ paddingHorizontal: Spacing.Thick24 }}
         left={<BackButton />}
-        title={
-          isWithdrawal ? t('earnFlow.enterAmount.titleWithdraw') : t('earnFlow.enterAmount.title')
-        }
+        title={isWithdrawal ? t('earnFlow.withdrawStep.title') : t('earnFlow.intro.title')}
       />
-      <KeyboardAwareScrollView
+      <ScrollView
         contentContainerStyle={[
           styles.contentContainer,
-          {
-            paddingBottom: Math.max(insets.bottom, Spacing.Thick24),
-          },
+          { paddingBottom: Math.max(insets.bottom, Spacing.Thick24) },
         ]}
-        onScrollBeginDrag={() => {
-          Keyboard.dismiss()
-        }}
+        keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.inputContainer}>
-          <View style={styles.inputBox}>
-            <View style={styles.inputRow}>
-              <AmountInput
-                inputRef={tokenAmountInputRef}
-                inputValue={tokenAmountInput}
-                onInputChange={onTokenAmountInputChange}
-                inputStyle={styles.inputText}
-                autoFocus
-                placeholder={new BigNumber(0).toFormat(2)}
-                testID="EarnEnterAmount/TokenAmountInput"
-                hasError={!!tokenAmount && !isAmountLessThanBalance}
-              />
-              <Touchable
-                borderRadius={TOKEN_SELECTOR_BORDER_RADIUS}
-                onPress={onTokenPickerSelect}
-                style={styles.tokenSelectButton}
-                disabled={!dropdownEnabled}
-                testID="EarnEnterAmount/TokenSelect"
-              >
-                <>
-                  <TokenIcon token={inputToken} size={IconSize.SMALL} />
-                  <Text style={styles.tokenName}>{getTokenDisplayName(inputToken.symbol)}</Text>
-                  {dropdownEnabled && <DownArrowIcon color={Colors.gray5} />}
-                </>
-              </Touchable>
-            </View>
-            <View style={styles.localAmountRow}>
-              <AmountInput
-                inputValue={transactionToken.priceUsd ? localAmountInput : '-'}
-                onInputChange={onLocalAmountInputChange}
-                inputRef={localAmountInputRef}
-                inputStyle={styles.localAmount}
-                placeholder={`${localCurrencySymbol}${new BigNumber(0).toFormat(2)}`}
-                testID="EarnEnterAmount/LocalAmountInput"
-                editable={!!transactionToken.priceUsd}
-                hasError={!!tokenAmount && !isAmountLessThanBalance}
-              />
-            </View>
-          </View>
-          {/* Balance display: separate line under the input box, right-aligned.
-              Matches the Gold buy/sell pattern (src/gold/GoldBuyEnterAmount.tsx
-              balanceText) so the wallet has one consistent "how we show the
-              available balance on an enter-amount screen" convention. */}
-          <Text style={styles.balanceText} testID="EarnEnterAmount/Balance">
-            {t('earnFlow.enterAmount.available')}: {balanceInInputToken.toFormat(2)}{' '}
-            {getTokenDisplayName(inputToken.symbol)}
-          </Text>
-          {tokenAmount && prepareTransactionsResult && !isWithdrawal && (
-            <TransactionDepositDetails
-              pool={pool}
-              token={inputToken}
-              tokenAmount={tokenAmount}
-              prepareTransactionsResult={prepareTransactionsResult}
-              feeDetailsBottomSheetRef={feeDetailsBottomSheetRef}
-              swapDetailsBottomSheetRef={swapDetailsBottomSheetRef}
-              swapTransaction={swapTransaction}
-            />
-          )}
-          {tokenAmount && isWithdrawal && (
-            <TransactionWithdrawDetails
-              pool={pool}
-              token={transactionToken}
-              prepareTransactionsResult={prepareTransactionsResult}
-              feeDetailsBottomSheetRef={feeDetailsBottomSheetRef}
-              balanceInInputToken={balanceInInputToken}
-              rewardsPositions={rewardsPositions}
-            />
-          )}
-        </View>
+        <StepProgress
+          step={step.current}
+          totalSteps={step.total}
+          testID="EarnEnterAmount/StepProgress"
+        />
+        <Text style={styles.question}>
+          {isWithdrawal
+            ? t('earnFlow.enterAmount.titleWithdraw')
+            : t('earnFlow.amountStep.question')}
+        </Text>
 
-        {showNotEnoughBalanceForGasWarning && (
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('earnFlow.enterAmount.notEnoughBalanceForGasWarning.title', {
-              feeTokenSymbol: getTokenDisplayName(
-                prepareTransactionsResult.feeCurrencies[0].symbol
-              ),
-            })}
-            description={t('earnFlow.enterAmount.notEnoughBalanceForGasWarning.description', {
-              feeTokenSymbol: getTokenDisplayName(
-                prepareTransactionsResult.feeCurrencies[0].symbol
-              ),
-              network: NETWORK_NAMES[prepareTransactionsResult.feeCurrencies[0].networkId],
-            })}
-            ctaLabel={t('earnFlow.enterAmount.notEnoughBalanceForGasWarning.noGasCta', {
-              feeTokenSymbol: getTokenDisplayName(feeCurrencies[0].symbol),
-              network: NETWORK_NAMES[prepareTransactionsResult.feeCurrencies[0].networkId],
-            })}
-            onPressCta={() => {
-              AppAnalytics.track(EarnEvents.earn_deposit_add_gas_press, {
-                gasTokenId: feeCurrencies[0].tokenId,
-                depositTokenId: pool.dataProps.depositTokenId,
-                networkId: pool.networkId,
-                providerId: pool.appId,
-                poolId: pool.positionId,
-              })
-              navigateToDeposit()
-            }}
-            style={styles.warning}
-            testID="EarnEnterAmount/NotEnoughForGasWarning"
-          />
-        )}
-        {!isAmountLessThanBalance && (
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('sendEnterAmountScreen.insufficientBalanceWarning.title', {
-              tokenSymbol: getTokenDisplayName(inputToken.symbol),
-            })}
-            description={t('sendEnterAmountScreen.insufficientBalanceWarning.description', {
-              tokenSymbol: getTokenDisplayName(inputToken.symbol),
-            })}
-            style={styles.warning}
-            testID="EarnEnterAmount/NotEnoughBalanceWarning"
-          />
-        )}
-        {prepareTransactionError && (
-          <InLineNotification
-            variant={NotificationVariant.Error}
-            title={t('sendEnterAmountScreen.prepareTransactionError.title')}
-            description={
-              // Surface the specific Neeru backend error (GLOBAL_CAP_EXCEEDED,
-              // TRANCHE_CAP_EXCEEDED, DEPOSITS_PAUSED, AMOUNT_BELOW_MIN, ...)
-              // as a Colombian-Spanish description whenever the failing pool is
-              // Neeru. Falls back to the generic prepare-transaction copy for
-              // Allbridge / Aave / any provider without a code map.
-              pool.appId === 'neeru-vaults'
-                ? t(mapNeeruErrorToI18nKey(extractNeeruErrorCode(prepareTransactionError)))
-                : t('sendEnterAmountScreen.prepareTransactionError.description')
-            }
-            style={styles.warning}
-            testID="EarnEnterAmount/PrepareTransactionError"
-          />
-        )}
-        {isWithdrawal && pool.dataProps.withdrawalIncludesClaim && rewardsPositions.length > 0 && (
-          <InLineNotification
-            variant={NotificationVariant.Info}
-            title={t('earnFlow.enterAmount.withdrawingAndClaimingCard.title')}
-            description={t('earnFlow.enterAmount.withdrawingAndClaimingCard.description', {
-              providerName: pool.appName,
-            })}
-            style={styles.warning}
-            testID="EarnEnterAmount/WithdrawingAndClaimingCard"
-          />
-        )}
+        <TokenEnterAmount
+          testID="EarnEnterAmount"
+          token={amountToken}
+          inputValue={amount}
+          inputRef={inputRef}
+          tokenAmount={processedAmounts.token.displayAmount}
+          localAmount={processedAmounts.local.displayAmount}
+          onInputChange={onInputChange}
+          amountType={amountType}
+          onOpenTokenPicker={availableInputTokens.length > 1 ? onOpenTokenPicker : undefined}
+          hasError={isOverBalance}
+          availableLabel={availableLabel}
+          showSoftInputOnFocus={false}
+          showExchangeAmount={!isPesos}
+        />
+
+        <AmountLineView line={line} />
+
+        <View style={styles.spacer} />
+
+        <EnterAmountOptions
+          inline
+          onPressAmount={onSelectPercentageAmount}
+          selectedAmount={selectedPercentage}
+          flow="earn"
+          testID="EarnEnterAmount/AmountOptions"
+        />
+
+        <NumberKeypad
+          testID="EarnEnterAmount/Keypad"
+          onDigitPress={(digit) =>
+            setAmountFromKeypad(amount === '0' ? `${digit}` : `${amount}${digit}`)
+          }
+          onBackspacePress={() => setAmountFromKeypad(amount.slice(0, -1))}
+          onBackspaceLongPress={() => setAmountFromKeypad('')}
+          decimalSeparator={allowDecimal ? formatNumber('.') : undefined}
+          onDecimalPress={
+            allowDecimal
+              ? () => {
+                  if (!amount.includes('.')) setAmountFromKeypad(amount ? `${amount}.` : '0.')
+                }
+              : undefined
+          }
+        />
+
         <Button
           onPress={onPressContinue}
-          text={t('earnFlow.enterAmount.continue')}
+          text={t('earnFlow.amountStep.review')}
           size={BtnSizes.FULL}
-          disabled={disabled}
-          style={styles.continueButton}
+          disabled={!transactionIsPossible}
           showLoading={isPreparingTransactions}
           testID="EarnEnterAmount/Continue"
         />
-      </KeyboardAwareScrollView>
-      {/* Percentage Options rendered OUTSIDE the ScrollView so its
-          position:absolute + bottom:0 anchor to the screen, not to
-          the scrolled content. See GoldBuyEnterAmount for full note. */}
-      <EnterAmountOptions
-        onPressAmount={onSelectPercentageAmount}
-        selectedAmount={selectedPercentage}
-        flow="earn"
-        testID="EarnEnterAmount/AmountOptions"
-      />
-      {tokenAmount && (
-        <FeeDetailsBottomSheet
-          forwardedRef={feeDetailsBottomSheetRef}
-          testID="FeeDetailsBottomSheet"
-          feeCurrency={feeCurrency}
-          estimatedFeeAmount={estimatedFeeAmount}
-          maxFeeAmount={maxFeeAmount}
-          swapTransaction={swapTransaction}
-          pool={pool}
-          token={inputToken}
-          tokenAmount={tokenAmount}
-          isWithdrawal={isWithdrawal}
-        />
-      )}
-      {swapTransaction && tokenAmount && (
-        <SwapDetailsBottomSheet
-          forwardedRef={swapDetailsBottomSheetRef}
-          testID="SwapDetailsBottomSheet"
-          swapTransaction={swapTransaction}
-          token={inputToken}
-          pool={pool}
-          tokenAmount={tokenAmount}
-          parsedTokenAmount={parsedTokenAmount}
-        />
-      )}
+      </ScrollView>
+
       {tokenAmount && prepareTransactionsResult?.type === 'possible' && (
         <EarnDepositBottomSheet
           forwardedRef={reviewBottomSheetRef}
@@ -647,649 +597,120 @@ function EarnEnterAmount({ route }: Props) {
         onTokenSelected={onSelectToken}
         tokens={availableInputTokens}
         title={t('sendEnterAmountScreen.selectToken')}
-        titleStyle={styles.title}
+        titleStyle={styles.sheetTitle}
       />
     </Screen>
   )
 }
 
-function TransactionWithdrawDetails({
-  pool,
-  prepareTransactionsResult,
-  feeDetailsBottomSheetRef,
-  balanceInInputToken,
-  rewardsPositions,
-}: {
-  pool: EarnPosition
-  token: TokenBalance
-  prepareTransactionsResult?: PreparedTransactionsResult
-  feeDetailsBottomSheetRef: React.RefObject<BottomSheetModalRefType>
-  balanceInInputToken: BigNumber
-  rewardsPositions: Position[]
-}) {
-  const { t } = useTranslation()
-  const { maxFeeAmount, feeCurrency } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
-
-  return (
-    <View style={styles.txDetailsContainer} testID="EnterAmountWithdrawInfoCard">
-      <View style={styles.txDetailsLineItem}>
-        <LabelWithInfo
-          label={t('earnFlow.enterAmount.available')}
-          style={styles.txDetailsLabel}
-          labelStyle={styles.txDetailsLabelText}
-          testID="LabelWithInfo/AvailableLabel"
-        />
-        <View style={styles.txDetailsValue}>
-          <TokenDisplay
-            tokenId={pool.dataProps.depositTokenId}
-            testID="EarnEnterAmount/Withdraw/Fiat"
-            amount={balanceInInputToken}
-            showLocalAmount={true}
-            style={styles.txDetailsValueText}
-          />
-          <Text style={[styles.txDetailsValueText, styles.gray4]}>
-            {'('}
-            <TokenDisplay
-              testID="EarnEnterAmount/Withdraw/Crypto"
-              tokenId={pool.dataProps.depositTokenId}
-              amount={balanceInInputToken}
-              showLocalAmount={false}
-            />
-            {')'}
+function AmountLineView({ line }: { line: AmountLine }) {
+  if (line.kind === 'error') {
+    return (
+      <View style={styles.line} testID="EarnEnterAmount/Line">
+        <View style={styles.errorText}>
+          <Warning color={Colors.errorDark} size={16} />
+          <Text style={styles.lineError} testID="EarnEnterAmount/LineError">
+            {line.text}
           </Text>
         </View>
-      </View>
-      {pool.dataProps.withdrawalIncludesClaim &&
-        rewardsPositions.map((position, index) => (
-          <View key={index} style={styles.txDetailsLineItem}>
-            <LabelWithInfo
-              label={t('earnFlow.enterAmount.claimingReward')}
-              style={styles.txDetailsLabel}
-              labelStyle={styles.txDetailsLabelText}
-              testID={`LabelWithInfo/ClaimingReward-${index}`}
-            />
-            <View style={{ ...styles.txDetailsValue, flex: 1 }}>
-              <TokenDisplay
-                testID={`EarnEnterAmount/Reward-${index}`}
-                tokenId={position.tokens[0].tokenId}
-                amount={position.tokens[0].balance.toString()}
-                style={styles.txDetailsValueText}
-              />
-              <Text style={[styles.txDetailsValueText, styles.gray4]}>
-                {'('}
-                <TokenDisplay
-                  testID={`EarnEnterAmount/Reward-${index}-crypto`}
-                  tokenId={position.tokens[0].tokenId}
-                  amount={position.tokens[0].balance.toString()}
-                  showLocalAmount={false}
-                />
-                {')'}
-              </Text>
-            </View>
-          </View>
-        ))}
-      {feeCurrency && maxFeeAmount && (
-        <View style={styles.txDetailsLineItem}>
-          <LabelWithInfo
-            label={t('earnFlow.enterAmount.fees')}
-            style={styles.txDetailsLabel}
-            labelStyle={styles.txDetailsLabelText}
-            onPress={() => {
-              feeDetailsBottomSheetRef?.current?.snapToIndex(0)
-            }}
-            testID="LabelWithInfo/FeeLabel"
-          />
-          <View style={styles.txDetailsFeeValue}>
-            <FeeSummary
-              layout="stacked"
-              components={[{ amount: maxFeeAmount, token: feeCurrency }] as FeeComponent[]}
-              primaryStyle={styles.txDetailsFeePrimary}
-              secondaryStyle={styles.txDetailsFeeSecondary}
-              testID="EarnEnterAmount/Fees"
-            />
-          </View>
-        </View>
-      )}
-    </View>
-  )
-}
-
-function TransactionDepositDetails({
-  pool,
-  token,
-  tokenAmount,
-  prepareTransactionsResult,
-  swapTransaction,
-  feeDetailsBottomSheetRef,
-  swapDetailsBottomSheetRef,
-}: {
-  pool: EarnPosition
-  token: TokenBalance
-  tokenAmount: BigNumber
-  prepareTransactionsResult: PreparedTransactionsResult
-  swapTransaction?: SwapTransaction
-  feeDetailsBottomSheetRef: React.RefObject<BottomSheetModalRefType>
-  swapDetailsBottomSheetRef: React.RefObject<BottomSheetModalRefType>
-}) {
-  const { t } = useTranslation()
-  const { maxFeeAmount, feeCurrency } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
-
-  const depositAmount = useMemo(
-    () =>
-      swapTransaction
-        ? getSwapToAmountInDecimals({ swapTransaction, fromAmount: tokenAmount }).toString()
-        : tokenAmount.toString(),
-    [tokenAmount, swapTransaction]
-  )
-
-  return (
-    feeCurrency &&
-    maxFeeAmount && (
-      <View style={styles.txDetailsContainer} testID="EnterAmountDepositInfoCard">
-        {swapTransaction && (
-          <View style={styles.txDetailsLineItem}>
-            <LabelWithInfo
-              label={t('earnFlow.enterAmount.swap')}
-              style={styles.txDetailsLabel}
-              labelStyle={styles.txDetailsLabelText}
-              onPress={() => {
-                swapDetailsBottomSheetRef?.current?.snapToIndex(0)
-              }}
-              testID="LabelWithInfo/SwapLabel"
-            />
-            <View style={styles.txDetailsValue}>
-              <TokenDisplay
-                testID="EarnEnterAmount/Swap/From"
-                tokenId={token.tokenId}
-                amount={tokenAmount.toString()}
-                showLocalAmount={false}
-                style={styles.txDetailsValueText}
-              />
-              <ArrowRightThick size={20} color={Colors.black} />
-              <TokenDisplay
-                testID="EarnEnterAmount/Swap/To"
-                tokenId={pool.dataProps.depositTokenId}
-                amount={depositAmount}
-                showLocalAmount={false}
-                style={styles.txDetailsValueText}
-              />
-            </View>
-          </View>
+        {line.action && (
+          <Touchable
+            onPress={line.action.onPress}
+            style={styles.lineAction}
+            testID={line.action.testID}
+            accessibilityRole="button"
+          >
+            <Text style={styles.lineActionText}>{line.action.label}</Text>
+          </Touchable>
         )}
-        <View style={styles.txDetailsLineItem}>
-          <LabelWithInfo
-            label={t('earnFlow.enterAmount.deposit')}
-            style={styles.txDetailsLabel}
-            labelStyle={styles.txDetailsLabelText}
-          />
-          <View style={styles.txDetailsValue}>
-            <TokenDisplay
-              tokenId={pool.dataProps.depositTokenId}
-              testID="EarnEnterAmount/Deposit/Crypto"
-              amount={depositAmount}
-              showLocalAmount={false}
-              style={styles.txDetailsValueText}
-            />
-            <Text style={[styles.txDetailsValueText, styles.gray4]}>
-              {'('}
-              <TokenDisplay
-                testID="EarnEnterAmount/Deposit/Fiat"
-                tokenId={pool.dataProps.depositTokenId}
-                amount={depositAmount}
-                showLocalAmount={true}
-              />
-              {')'}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.txDetailsLineItem}>
-          <LabelWithInfo
-            label={t('earnFlow.enterAmount.fees')}
-            style={styles.txDetailsLabel}
-            labelStyle={styles.txDetailsLabelText}
-            onPress={() => {
-              feeDetailsBottomSheetRef?.current?.snapToIndex(0)
-            }}
-            testID="LabelWithInfo/FeeLabel"
-          />
-          <View style={styles.txDetailsValue}>
-            <TokenDisplay
-              testID="EarnEnterAmount/Fees"
-              tokenId={feeCurrency.tokenId}
-              // TODO: add swap fees to this amount
-              amount={maxFeeAmount.toString()}
-              style={styles.txDetailsValueText}
-            />
-          </View>
-        </View>
       </View>
     )
-  )
-}
-
-// Might be sharable with src/swap/FeeInfoBottomSheet.tsx
-function FeeDetailsBottomSheet({
-  forwardedRef,
-  testID,
-  feeCurrency,
-  estimatedFeeAmount,
-  maxFeeAmount,
-  swapTransaction,
-  pool,
-  token,
-  tokenAmount,
-  isWithdrawal,
-}: {
-  forwardedRef: React.RefObject<BottomSheetModalRefType>
-  testID: string
-  feeCurrency?: TokenBalance
-  estimatedFeeAmount?: BigNumber
-  maxFeeAmount?: BigNumber
-  swapTransaction?: SwapTransaction | undefined
-  pool: EarnPosition
-  token: TokenBalance
-  tokenAmount: BigNumber
-  isWithdrawal: boolean
-}) {
-  const { t } = useTranslation()
-  const inputToken = useTokenInfo(pool.dataProps.depositTokenId)
-
-  if (!inputToken) {
-    // should never happen
-    throw new Error(`Token info not found for token ID ${pool.dataProps.depositTokenId}`)
   }
 
-  const swapFeeAmount = useMemo(() => {
-    if (swapTransaction && swapTransaction.appFeePercentageIncludedInPrice) {
-      return tokenAmount.multipliedBy(
-        new BigNumber(swapTransaction.appFeePercentageIncludedInPrice).shiftedBy(-2) // To convert from percentage to decimal
+  const { left, earned, right } = line
+  let leftContent: React.ReactNode = left
+  if (left && earned) {
+    const at = left.indexOf(earned)
+    if (at >= 0) {
+      leftContent = (
+        <>
+          {left.slice(0, at)}
+          <Text style={styles.earned}>{earned}</Text>
+          {left.slice(at + earned.length)}
+        </>
       )
     }
-  }, [swapTransaction, token])
-
-  const descriptionContainerStyle = [
-    styles.bottomSheetDescriptionContainer,
-    !swapFeeAmount && { marginTop: Spacing.Regular16 },
-  ]
-
-  const handleClose = () => forwardedRef.current?.close()
-  return (
-    <BottomSheet
-      forwardedRef={forwardedRef}
-      title={t('earnFlow.enterAmount.feeBottomSheet.feeDetails')}
-      testId={testID}
-    >
-      <View style={styles.bottomSheetTextContent}>
-        <View style={styles.gap8}>
-          <View style={styles.bottomSheetLineItem} testID="EstNetworkFee">
-            <Text style={styles.bottomSheetLineLabel}>
-              {t('earnFlow.enterAmount.feeBottomSheet.estNetworkFee')}
-            </Text>
-            {feeCurrency && estimatedFeeAmount && (
-              <Text style={styles.bottomSheetLineLabelText} testID="EstNetworkFee/Value">
-                {'≈ '}
-                <TokenDisplay
-                  tokenId={feeCurrency.tokenId}
-                  amount={estimatedFeeAmount.toString()}
-                />
-                {' ('}
-                <TokenDisplay
-                  tokenId={feeCurrency.tokenId}
-                  showLocalAmount={false}
-                  amount={estimatedFeeAmount.toString()}
-                />
-                {')'}
-              </Text>
-            )}
-          </View>
-          <View style={styles.bottomSheetLineItem} testID="MaxNetworkFee">
-            <Text style={styles.bottomSheetLineLabel}>
-              {t('earnFlow.enterAmount.feeBottomSheet.maxNetworkFee')}
-            </Text>
-            {feeCurrency && maxFeeAmount && (
-              <Text style={styles.bottomSheetLineLabelText} testID="MaxNetworkFee/Value">
-                {'≈ '}
-                <TokenDisplay tokenId={feeCurrency.tokenId} amount={maxFeeAmount.toString()} />
-                {' ('}
-                <TokenDisplay
-                  tokenId={feeCurrency.tokenId}
-                  showLocalAmount={false}
-                  amount={maxFeeAmount.toString()}
-                />
-                {')'}
-              </Text>
-            )}
-          </View>
-        </View>
-        <RowDivider />
-        {swapFeeAmount && (
-          <View style={styles.bottomSheetLineItem} testID="SwapFee">
-            <Text style={styles.bottomSheetLineLabel}>
-              {t('earnFlow.enterAmount.feeBottomSheet.appSwapFee')}
-            </Text>
-            <Text style={styles.bottomSheetLineLabelText} testID="SwapFee/Value">
-              {'≈ '}
-              <TokenDisplay tokenId={token.tokenId} amount={swapFeeAmount.toString()} />
-              {' ('}
-              <TokenDisplay
-                tokenId={token.tokenId}
-                showLocalAmount={false}
-                amount={swapFeeAmount.toString()}
-              />
-              {')'}
-            </Text>
-          </View>
-        )}
-        <View style={descriptionContainerStyle}>
-          <Text style={styles.bottomSheetDescriptionTitle}>
-            {t('earnFlow.enterAmount.feeBottomSheet.moreInformation')}
-          </Text>
-          {swapFeeAmount ? (
-            <Text style={styles.bottomSheetDescriptionText}>
-              {t('earnFlow.enterAmount.feeBottomSheet.networkSwapFeeDescription', {
-                appFeePercentage: swapTransaction?.appFeePercentageIncludedInPrice,
-              })}
-            </Text>
-          ) : (
-            <Text style={styles.bottomSheetDescriptionText}>
-              {isWithdrawal
-                ? t('earnFlow.enterAmount.feeBottomSheet.networkFeeDescriptionWithdrawal')
-                : t('earnFlow.enterAmount.feeBottomSheet.networkFeeDescription')}
-            </Text>
-          )}
-        </View>
-      </View>
-      <Button
-        onPress={handleClose}
-        text={t('earnFlow.poolInfoScreen.infoBottomSheet.gotIt')}
-        size={BtnSizes.FULL}
-        type={BtnTypes.SECONDARY}
-        testID="FeeDetailsBottomSheet/GotIt"
-      />
-    </BottomSheet>
-  )
-}
-
-function SwapDetailsBottomSheet({
-  forwardedRef,
-  testID,
-  swapTransaction,
-  pool,
-  token,
-  tokenAmount,
-  parsedTokenAmount,
-}: {
-  forwardedRef: React.RefObject<BottomSheetModalRefType>
-  testID: string
-  swapTransaction: SwapTransaction
-  pool: EarnPosition
-  token: TokenBalance
-  tokenAmount: BigNumber
-  parsedTokenAmount: BigNumber
-}) {
-  const { t } = useTranslation()
-  const inputToken = useTokenInfo(pool.dataProps.depositTokenId)
-
-  if (!inputToken) {
-    // should never happen
-    throw new Error(`Token info not found for token ID ${pool.dataProps.depositTokenId}`)
   }
 
-  const swapToAmount = useMemo(
-    () => getSwapToAmountInDecimals({ swapTransaction, fromAmount: tokenAmount }).toString(),
-    [tokenAmount, swapTransaction]
-  )
-
-  const handleClose = () => forwardedRef.current?.close()
-
   return (
-    <BottomSheet
-      forwardedRef={forwardedRef}
-      title={t('earnFlow.enterAmount.swapBottomSheet.swapDetails')}
-      testId={testID}
-    >
-      <View style={styles.bottomSheetTextContent}>
-        <View style={styles.gap8}>
-          <View style={styles.bottomSheetLineItem} testID="SwapFrom">
-            <Text style={styles.bottomSheetLineLabel}>
-              {t('earnFlow.enterAmount.swapBottomSheet.swapFrom')}
-            </Text>
-            <Text style={styles.bottomSheetLineLabelText} testID="SwapFrom/Value">
-              <TokenDisplay
-                tokenId={token.tokenId}
-                showLocalAmount={false}
-                amount={parsedTokenAmount}
-              />
-              {' ('}
-              <TokenDisplay tokenId={token.tokenId} amount={parsedTokenAmount} />
-              {')'}
-            </Text>
-          </View>
-          <View style={styles.bottomSheetLineItem} testID="SwapTo">
-            <Text style={styles.bottomSheetLineLabel}>
-              {t('earnFlow.enterAmount.swapBottomSheet.swapTo')}
-            </Text>
-            <Text style={styles.bottomSheetLineLabelText} testID="SwapTo/Value">
-              <TokenDisplay
-                tokenId={inputToken.tokenId}
-                showLocalAmount={false}
-                amount={swapToAmount}
-              />
-              {' ('}
-              <TokenDisplay tokenId={inputToken.tokenId} amount={swapToAmount} />
-              {')'}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.bottomSheetDescriptionContainer}>
-          <Text style={styles.bottomSheetDescriptionTitle}>
-            {t('earnFlow.enterAmount.swapBottomSheet.whySwap')}
-          </Text>
-          <Text style={styles.bottomSheetDescriptionText}>
-            {t('earnFlow.enterAmount.swapBottomSheet.swapDescription')}
-          </Text>
-        </View>
-      </View>
-      <Button
-        onPress={handleClose}
-        text={t('earnFlow.poolInfoScreen.infoBottomSheet.gotIt')}
-        size={BtnSizes.FULL}
-        type={BtnTypes.SECONDARY}
-        testID="SwapDetailsBottomSheet/GotIt"
-      />
-    </BottomSheet>
+    <View style={styles.line} testID="EarnEnterAmount/Line">
+      <Text style={styles.lineInfo} testID="EarnEnterAmount/LineInfo">
+        {leftContent}
+      </Text>
+      {!!right && (
+        <Text style={styles.lineFee} testID="EarnEnterAmount/LineFee">
+          {right}
+        </Text>
+      )}
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   contentContainer: {
     paddingHorizontal: Spacing.Thick24,
-    paddingTop: Spacing.Thick24,
+    paddingTop: Spacing.Regular16,
     flexGrow: 1,
-  },
-  title: {
-    ...typeScale.titleMedium,
-    color: Colors.black,
-  },
-  inputContainer: {
-    flex: 1,
-  },
-  continueButton: {
-    paddingTop: Spacing.Thick24,
-    marginTop: 'auto',
-  },
-  inputBox: {
-    marginTop: Spacing.Large32,
-    backgroundColor: Colors.gray1,
-    borderWidth: 1,
-    borderRadius: 16,
-    borderColor: Colors.gray2,
-  },
-  inputRow: {
-    paddingHorizontal: Spacing.Regular16,
-    paddingTop: Spacing.Smallest8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  localAmountRow: {
-    marginTop: Spacing.Thick24,
-    marginLeft: Spacing.Regular16,
-    paddingRight: Spacing.Regular16,
-    paddingBottom: Spacing.Regular16,
-    paddingTop: Spacing.Thick24,
-    borderTopColor: Colors.gray2,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  inputText: {
-    ...typeScale.titleMedium,
-    color: Colors.black,
-  },
-  tokenSelectButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    borderWidth: 1,
-    borderColor: Colors.gray2,
-    borderRadius: TOKEN_SELECTOR_BORDER_RADIUS,
-    paddingHorizontal: Spacing.Smallest8,
-    paddingVertical: Spacing.Tiny4,
-  },
-  tokenName: {
-    ...typeScale.labelSmall,
-    paddingLeft: Spacing.Tiny4,
-    paddingRight: Spacing.Smallest8,
-    color: Colors.black,
-  },
-  // "Disponible: X.XX Token" line directly under the input box, right-
-  // aligned. Mirrors src/gold/GoldBuyEnterAmount.tsx.balanceText so both
-  // enter-amount surfaces (Neeru deposit/withdraw + Gold buy/sell) share
-  // the same convention for showing the user's available balance.
-  balanceText: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    marginTop: Spacing.Smallest8,
-    textAlign: 'right',
-  },
-  localAmount: {
-    ...typeScale.labelMedium,
-  },
-  warning: {
-    marginTop: Spacing.Regular16,
-    paddingHorizontal: Spacing.Regular16,
-    borderRadius: 16,
-  },
-  // Details card mirrors src/swap/SwapTransactionDetails.tsx.styles.container
-  // exactly: same padding, radius, border, and row gap. Both cards appear on
-  // adjacent flows (swap confirm, gold buy/sell confirm, earn deposit/withdraw)
-  // so keeping them visually identical is the design intent.
-  txDetailsContainer: {
-    marginVertical: Spacing.Regular16,
-    padding: Spacing.Regular16,
-    borderColor: Colors.gray2,
-    borderWidth: 1,
-    borderRadius: 12,
     gap: Spacing.Regular16,
   },
-  // Standard row shape: label on left (intrinsic width via txDetailsLabel
-  // override), value on right (flex:1 fills remaining space, right-aligned).
-  //
-  // NOTE: the shared LabelWithInfo component ships with `flex:1` on its
-  // touchable which competes with the value column's `flex:1` and splits
-  // the row 50/50 - long numeric values like "10,000.00 Pesos (COP$10,000.00)"
-  // then wrap mid-word inside the cramped value column. We override that
-  // via txDetailsLabel below so the label takes only what "Depósito" /
-  // "Tarifas" / etc need, leaving the whole rest of the row for the value.
-  txDetailsLineItem: {
+  question: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.black,
+  },
+  line: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: Spacing.Small12,
+    gap: Spacing.Smallest8,
+    minHeight: 44,
   },
-  txDetailsLabel: {
-    flex: 0,
-    flexGrow: 0,
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  // Label text style matches swap card `styles.label` (bodySmall gray4).
-  // Overrides the LabelWithInfo default (bodyMedium black) so the label
-  // reads as secondary metadata, consistent with the swap confirm sheet.
-  txDetailsLabelText: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-  },
-  txDetailsValue: {
+  errorText: {
     flex: 1,
     flexDirection: 'row',
-    gap: Spacing.Tiny4,
     alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
+    gap: Spacing.Tiny4,
   },
-  // Value text style matches swap card `styles.value` (bodySmall black
-  // right-aligned). Ensures the deposit/withdraw details card reads at
-  // the same visual weight as the swap confirm card.
-  txDetailsValueText: {
-    ...typeScale.bodySmall,
-    color: Colors.black,
-    flexWrap: 'wrap',
-    textAlign: 'right',
-  },
-  // Fee value column mirrors swap SwapTransactionDetails (bodySmall/gray for
-  // the token breakdown, bodyXSmall/gray for the ≈ COP conversion) so the
-  // fee row on the Neeru deposit / withdraw enter-amount screen reads
-  // identically to the fee row on the swap confirm screen.
-  txDetailsFeeValue: {
+  lineError: {
+    ...typeScale.bodyXSmall,
+    color: Colors.errorDark,
     flexShrink: 1,
-    alignItems: 'flex-end',
   },
-  txDetailsFeePrimary: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    textAlign: 'right',
+  lineAction: {
+    minHeight: 44,
+    justifyContent: 'center',
   },
-  txDetailsFeeSecondary: {
+  lineActionText: {
+    ...typeScale.labelSemiBoldXSmall,
+    color: Colors.primary,
+  },
+  lineInfo: {
     ...typeScale.bodyXSmall,
     color: Colors.gray4,
-    textAlign: 'right',
+    flexShrink: 1,
   },
-  gray4: {
+  earned: {
+    color: Colors.successDark,
+  },
+  lineFee: {
+    ...typeScale.bodyXSmall,
     color: Colors.gray4,
   },
-  gap8: {
-    gap: Spacing.Smallest8,
+  spacer: {
+    flexGrow: 1,
   },
-  bottomSheetDescriptionContainer: {
-    gap: Spacing.Smallest8,
-    marginTop: Spacing.Large32,
-  },
-  bottomSheetTextContent: {
-    marginBottom: Spacing.XLarge48,
-    marginTop: Spacing.Smallest8,
-  },
-  bottomSheetLineItem: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  bottomSheetLineLabel: {
-    maxWidth: '40%',
-    textAlign: 'left',
-  },
-  bottomSheetLineLabelText: {
-    maxWidth: '60%',
-    textAlign: 'right',
-  },
-  bottomSheetDescriptionTitle: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.black,
-  },
-  bottomSheetDescriptionText: {
-    ...typeScale.bodySmall,
-    color: Colors.black,
+  sheetTitle: {
+    ...typeScale.titleMedium,
+    marginBottom: Spacing.Thick24,
   },
 })
 

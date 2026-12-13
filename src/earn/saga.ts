@@ -56,7 +56,9 @@ import { publicClient } from 'src/viem'
 import { getPreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
 import { networkIdToNetwork } from 'src/web3/networkConfig'
-import { all, call, fork, put, select, takeLeading } from 'typed-redux-saga'
+import { Actions as AccountActions } from 'src/account/actions'
+import { clearMarranitoStakesCache } from 'src/earn/marranitos/stakesCache'
+import { all, call, fork, put, select, takeEvery, takeLeading } from 'typed-redux-saga'
 import { decodeFunctionData, erc20Abi } from 'viem'
 
 const TAG = 'earn/saga'
@@ -556,7 +558,12 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
   }
 }
 
+export function* clearMarranitoStakesSaga() {
+  yield* call(clearMarranitoStakesCache)
+}
+
 export function* earnSaga() {
+  yield* takeEvery(AccountActions.CLEAR_STORED_ACCOUNT, clearMarranitoStakesSaga)
   yield* takeLeading(
     depositStart.type,
     safely(withPin(depositSubmitSaga, { reason: depositPinReason, onCancel: undoDepositStart }))

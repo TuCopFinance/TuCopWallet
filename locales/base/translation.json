@@ -2992,6 +2992,23 @@
       "title": "Withdraw",
       "whichQuestion": "Which one do you want to withdraw?",
       "whichSub": "Each one is withdrawn in full, with its earnings."
+    },
+    "amountStep": {
+      "question": "How much do you want to invest?",
+      "review": "Review",
+      "termRate": "{{term}} · {{rate}} E.A.",
+      "earnTerm": "You earn approx. {{amount}}",
+      "earnFlex": "Approx. {{amount}} in 30 days",
+      "earnYear": "Approx. {{amount}} in 1 year",
+      "seeOtherTerms": "See other terms",
+      "noFeeBalance": "You have no balance for the network fee.",
+      "swapLine": "Changed to Pesos · {{term}}",
+      "available": "Available: {{amount}}",
+      "invested": "Invested: {{amount}}",
+      "withEarnings": "With your earnings: {{amount}}"
+    },
+    "review": {
+      "dollarsFlexible": "Flexible Dollars"
     }
   },
   "neeruVaults": {
@@ -3121,17 +3138,17 @@
     "errors": {
       "fetchPositionsFailed": "We couldn't load your positions. Pull down to retry.",
       "closeFailed": "We couldn't process the withdrawal. Try again.",
-      "unknown": "Something went wrong. Try again.",
+      "unknown": "We couldn't prepare your investment. Try again.",
       "invalidCategory": "Invalid category.",
       "invalidAmount": "Invalid amount.",
-      "amountBelowMin": "Minimum deposit: {{minAmount}} Pesos.",
-      "depositsPaused": "Deposits are temporarily paused.",
-      "globalCapExceeded": "The fund is full. Try later.",
-      "categoryCapExceeded": "This option is full. Try another or come back later.",
-      "rateNotSet": "This option is not available right now.",
+      "amountBelowMin": "It's below this term's minimum. Try a larger amount.",
+      "depositsPaused": "This term isn't taking money for now.",
+      "globalCapExceeded": "This term is full for now.",
+      "categoryCapExceeded": "This term is full for now.",
+      "rateNotSet": "This term isn't taking money for now.",
       "positionStale": "Refresh your positions and try again.",
       "positionAlreadyClosed": "This position is already closed.",
-      "serviceUnavailable": "The service is temporarily unavailable. Try later."
+      "serviceUnavailable": "This term isn't taking money for now."
     }
   },
   "global": {
@@ -4688,5 +4705,11 @@
   },
   "statusStep": {
     "retry": "Try again"
+  },
+  "amountStep": {
+    "notEnough": "You don't have enough balance.",
+    "useMax": "Use max",
+    "feeShort": "You need {{amount}} more for the network fee.",
+    "networkFee": "Network fee ≈ {{amount}}"
   }
 }

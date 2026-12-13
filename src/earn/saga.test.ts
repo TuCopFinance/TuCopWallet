@@ -4,7 +4,8 @@ import { call } from 'redux-saga-test-plan/matchers'
 import { StaticProvider, dynamic, throwError } from 'redux-saga-test-plan/providers'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
-import { depositSubmitSaga, withdrawSubmitSaga } from 'src/earn/saga'
+import { clearMarranitoStakesCache } from 'src/earn/marranitos/stakesCache'
+import { clearMarranitoStakesSaga, depositSubmitSaga, withdrawSubmitSaga } from 'src/earn/saga'
 import {
   depositCancel,
   depositError,
@@ -1128,5 +1129,11 @@ describe('withdrawSubmitSaga', () => {
       EarnEvents.earn_withdraw_submit_cancel,
       expectedAnalyticsPropsClaim
     )
+  })
+})
+
+describe('clearMarranitoStakesSaga', () => {
+  it('clears the shared Marranito stakes cache', async () => {
+    await expectSaga(clearMarranitoStakesSaga).call(clearMarranitoStakesCache).run()
   })
 })

@@ -122,4 +122,69 @@ describe('useMarranitoStakes', () => {
     await waitFor(() => expect(result.current.stakesError).toBe(true))
     expect(result.current.stakesKnown).toBe(false)
   })
+
+  it('never shows the previous wallet stakes after a wallet switch', async () => {
+    jest
+      .mocked(MarranitosContract.getUserStakes)
+      .mockResolvedValueOnce([{ amount: parseEther('10'), claimed: false }] as any)
+      .mockReturnValueOnce(new Promise(() => undefined))
+    let currentStore = createMockStore({})
+    const switchingWrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(Provider, { store: currentStore, children })
+    const { result, rerender } = renderHook(() => useMarranitoStakes(), {
+      wrapper: switchingWrapper,
+    })
+    await waitFor(() => expect(result.current.stakes).toHaveLength(1))
+
+    currentStore = createMockStore({
+      web3: { account: '0x00000000000000000000000000000000000000b2' },
+    })
+    rerender({})
+
+    expect(result.current.stakes).toEqual([])
+    expect(result.current.stakesKnown).toBe(false)
+  })
+
+  it('drops a read that finishes after the cache was cleared', async () => {
+    let resolveRead: (value: unknown) => void = () => undefined
+    jest
+      .mocked(MarranitosContract.getUserStakes)
+      .mockReturnValueOnce(new Promise((resolve) => (resolveRead = resolve)) as any)
+      .mockResolvedValueOnce([] as any)
+    const first = renderHook(() => useMarranitoStakes(), { wrapper })
+    clearMarranitoStakesCache()
+    await act(async () => {
+      resolveRead([{ amount: parseEther('10'), claimed: false }])
+    })
+    first.unmount()
+
+    const second = renderHook(() => useMarranitoStakes(), { wrapper })
+    expect(second.result.current.stakesKnown).toBe(false)
+    await waitFor(() => expect(MarranitosContract.getUserStakes).toHaveBeenCalledTimes(2))
+  })
+
+  it('updates every mounted screen after a reload', async () => {
+    jest
+      .mocked(MarranitosContract.getUserStakes)
+      .mockResolvedValueOnce([{ amount: parseEther('10'), claimed: false }] as any)
+      .mockResolvedValueOnce([] as any)
+    const home = renderHook(() => useMarranitoStakes(), { wrapper })
+    const invest = renderHook(() => useMarranitoStakes(), { wrapper })
+    await waitFor(() => expect(home.result.current.stakes).toHaveLength(1))
+    expect(invest.result.current.stakes).toHaveLength(1)
+
+    await act(async () => {
+      invest.result.current.loadStakes()
+    })
+    expect(invest.result.current.stakes).toHaveLength(0)
+    expect(home.result.current.stakes).toHaveLength(0)
+  })
+
+  it('reports loading until the first read finishes', async () => {
+    jest.mocked(MarranitosContract.getUserStakes).mockReturnValue(new Promise(() => undefined))
+    const { result } = renderHook(() => useMarranitoStakes(), { wrapper })
+    expect(result.current.stakesLoading).toBe(true)
+    expect(result.current.stakesKnown).toBe(false)
+    expect(result.current.stakesError).toBe(false)
+  })
 })

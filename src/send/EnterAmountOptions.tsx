@@ -29,11 +29,14 @@ export default function EnterAmountOptions({
   selectedAmount,
   testID,
   flow,
+  inline = false,
 }: {
   onPressAmount(amount: number): void
   selectedAmount: number | null
   testID: string
   flow: EnterAmountOptionsFlow
+  // Always shown in the layout (no keyboard to follow), e.g. above a NumberKeypad.
+  inline?: boolean
 }) {
   const { t } = useTranslation()
   const translateY = useSharedValue(0)
@@ -93,6 +96,41 @@ export default function EnterAmountOptions({
     }
   })
 
+  const chips = amountOptions.map(({ amount, label }) => (
+    <Touchable
+      borderRadius={100}
+      key={label}
+      onPress={() => onPressAmount(amount)}
+      accessibilityRole="button"
+      accessibilityState={{ selected: selectedAmount === amount }}
+    >
+      <View
+        style={[
+          styles.chip,
+          inline && styles.inlineChip,
+          { backgroundColor: selectedAmount === amount ? Colors.black : 'transparent' },
+        ]}
+      >
+        <Text
+          style={[
+            styles.chipText,
+            { color: selectedAmount === amount ? Colors.white : Colors.black },
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+    </Touchable>
+  ))
+
+  if (inline) {
+    return (
+      <View style={[styles.contentContainer, styles.inlineContainer]} testID={testID}>
+        {chips}
+      </View>
+    )
+  }
+
   if (!isVisible) {
     return null
   }
@@ -110,25 +148,7 @@ export default function EnterAmountOptions({
       ]}
     >
       <View style={styles.contentContainer} testID={testID}>
-        {amountOptions.map(({ amount, label }) => (
-          <Touchable borderRadius={100} key={label} onPress={() => onPressAmount(amount)}>
-            <View
-              style={[
-                styles.chip,
-                { backgroundColor: selectedAmount === amount ? Colors.black : 'transparent' },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  { color: selectedAmount === amount ? Colors.white : Colors.black },
-                ]}
-              >
-                {label}
-              </Text>
-            </View>
-          </Touchable>
-        ))}
+        {chips}
 
         <Touchable
           onPress={() => {
@@ -162,6 +182,13 @@ const styles = StyleSheet.create({
     borderColor: Colors.black,
     paddingVertical: Spacing.Smallest8,
     paddingHorizontal: Spacing.Regular16,
+  },
+  inlineContainer: {
+    paddingHorizontal: 0,
+  },
+  inlineChip: {
+    minHeight: 44,
+    justifyContent: 'center',
   },
   chipText: {
     ...typeScale.labelSemiBoldXSmall,

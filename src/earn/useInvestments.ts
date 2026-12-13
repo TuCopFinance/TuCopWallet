@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   PESOS_TERM_ORDER,
@@ -9,7 +9,13 @@ import {
   termRateEa,
   usdToCop,
 } from 'src/earn/investments'
-import MarranitosContract, { Stake } from 'src/earn/marranitos/MarranitosContract'
+import {
+  MarranitoStake,
+  clearMarranitoStakesCache,
+  getStakesEntry,
+  loadMarranitoStakes,
+  subscribeStakes,
+} from 'src/earn/marranitos/stakesCache'
 import { neeruCatalogueSelector } from 'src/earn/neeru/configSelectors'
 import { NeeruCategoryId, categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import {
@@ -27,14 +33,11 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import { useCOPm } from 'src/tokens/hooks'
 import { tokensByIdSelector } from 'src/tokens/selectors'
 import { getSupportedNetworkIdsForTokenBalances, getTokenDisplayName } from 'src/tokens/utils'
-import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { Address, formatEther } from 'viem'
+import { formatEther } from 'viem'
 
 // The user's investments as Invertir shows them. One source for every total
 // of investments in the app (Invertir and the Inicio card), so both always match.
-
-const TAG = 'earn/useInvestments'
 
 export interface PesosTerm {
   categoryId: NeeruCategoryId
@@ -53,8 +56,6 @@ export interface DollarFund {
   balanceUsd: BigNumber
   earnedUsd: BigNumber | null
 }
-
-export type MarranitoStake = Stake & { index: number }
 
 export function useEarnPools(): EarnPosition[] {
   const allPools = useSelector(earnPositionsSelector)
@@ -171,66 +172,18 @@ export function useDollarFunds(pools: EarnPosition[]): DollarFund[] {
   }, [pools, tokens, t])
 }
 
-// Shared by every screen that shows Marranito stakes, so Inicio and Invertir
-// make one contract read between them instead of one per mount.
-const STAKES_TTL_MS = 60 * 1000
-const stakesCache = new Map<string, { at: number; stakes: MarranitoStake[] }>()
-const stakesInflight = new Map<string, Promise<MarranitoStake[]>>()
-
-function freshCachedStakes(address: string | null): MarranitoStake[] | null {
-  if (!address) return null
-  const cached = stakesCache.get(address.toLowerCase())
-  return cached && Date.now() - cached.at < STAKES_TTL_MS ? cached.stakes : null
-}
-
-function fetchStakes(address: string, force: boolean): Promise<MarranitoStake[]> {
-  const key = address.toLowerCase()
-  const cached = freshCachedStakes(address)
-  if (!force && cached) return Promise.resolve(cached)
-  const inflight = stakesInflight.get(key)
-  if (inflight) return inflight
-  const request = MarranitosContract.getUserStakes(address as Address)
-    .then((userStakes) => {
-      const open = userStakes
-        .map((stake, index) => ({ ...stake, index }))
-        .filter((stake) => !stake.claimed)
-      stakesCache.set(key, { at: Date.now(), stakes: open })
-      return open
-    })
-    .finally(() => stakesInflight.delete(key))
-  stakesInflight.set(key, request)
-  return request
-}
-
-export function clearMarranitoStakesCache() {
-  stakesCache.clear()
-  stakesInflight.clear()
-}
+export { clearMarranitoStakesCache }
+export type { MarranitoStake }
 
 export function useMarranitoStakes() {
   const walletAddress = useSelector(walletAddressSelector)
-  const [stakes, setStakes] = useState<MarranitoStake[]>(
-    () => freshCachedStakes(walletAddress) ?? []
-  )
-  const [stakesLoaded, setStakesLoaded] = useState(
-    () => !walletAddress || freshCachedStakes(walletAddress) !== null
-  )
-  const [stakesError, setStakesError] = useState(false)
+  const entry = useSyncExternalStore(subscribeStakes, () => getStakesEntry(walletAddress))
 
   // Explicit reloads (pull to refresh, after a withdraw) skip the cache.
   const loadStakes = useCallback(
     (force: boolean = true) => {
       if (!walletAddress) return
-      fetchStakes(walletAddress, force)
-        .then((open) => {
-          setStakesError(false)
-          setStakes(open)
-          setStakesLoaded(true)
-        })
-        .catch((error) => {
-          Logger.warn(TAG, 'Could not load Marranito stakes', error)
-          setStakesError(true)
-        })
+      void loadMarranitoStakes(walletAddress, force)
     },
     [walletAddress]
   )
@@ -239,7 +192,14 @@ export function useMarranitoStakes() {
     loadStakes(false)
   }, [loadStakes])
 
-  return { stakes, stakesError, stakesKnown: stakesLoaded && !stakesError, loadStakes }
+  return {
+    stakes: entry.stakes,
+    stakesError: entry.status === 'error',
+    stakesKnown: entry.status === 'loaded',
+    // First read still in flight: show a placeholder, not "--".
+    stakesLoading: entry.status === 'idle' || entry.status === 'loading',
+    loadStakes,
+  }
 }
 
 function dollarsInPesos(funds: DollarFund[], copm: ReturnType<typeof useCOPm>) {
@@ -292,7 +252,10 @@ export function useInvestmentsTotal() {
   const { settledPositions } = useNeeruHoldings()
   const pesosTerms = usePesosTerms(pools, settledPositions)
   const dollarFunds = useDollarFunds(pools)
-  const { stakes, stakesKnown } = useMarranitoStakes()
+  const { stakes, stakesKnown, stakesLoading } = useMarranitoStakes()
   const copm = useCOPm()
-  return investmentTotals({ pesosTerms, dollarFunds, stakes, stakesKnown, copm })
+  return {
+    ...investmentTotals({ pesosTerms, dollarFunds, stakes, stakesKnown, copm }),
+    loading: stakesLoading,
+  }
 }

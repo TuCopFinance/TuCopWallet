@@ -143,7 +143,7 @@ export default function EarnHome({ navigation, route }: Props) {
   const walletEmpty = !copm?.balance?.gt(0) && !dollarBalanceUsd.gt(0)
 
   const walletAddress = useSelector(walletAddressSelector)
-  const { stakes, stakesError, stakesKnown, loadStakes } = useMarranitoStakes()
+  const { stakes, stakesError, stakesKnown, stakesLoading, loadStakes } = useMarranitoStakes()
 
   const { withdraw: withdrawStake } = useMarranitoWithdraw(loadStakes)
 
@@ -256,6 +256,7 @@ export default function EarnHome({ navigation, route }: Props) {
         stakes={stakes}
         stakesError={stakesError}
         stakesKnown={stakesKnown}
+        stakesLoading={stakesLoading}
         pendingDeposits={pendingDeposits}
         closingPosition={closingPosition}
         onWithdrawStake={(index) => void withdrawStake(index)}
@@ -458,6 +459,7 @@ function HoldingsTab({
   stakes,
   stakesError,
   stakesKnown,
+  stakesLoading,
   pendingDeposits,
   closingPosition,
   onWithdrawStake,
@@ -469,6 +471,7 @@ function HoldingsTab({
   stakes: MarranitoStake[]
   stakesError: boolean
   stakesKnown: boolean
+  stakesLoading: boolean
   pendingDeposits: NeeruIndividualPosition[]
   closingPosition?: NeeruIndividualPosition
   onWithdrawStake: (index: number) => void
@@ -508,9 +511,21 @@ function HoldingsTab({
     <View style={styles.section} testID="EarnHome/Holdings">
       <View style={styles.totalCard} testID="EarnHome/Total">
         <Text style={styles.totalLabel}>{t('earnFlow.hub.totalInvested')}</Text>
-        <Text style={styles.totalAmount} numberOfLines={1} adjustsFontSizeToFit>
-          {total ? copLabel(total) : '--'}
-        </Text>
+        {!total && stakesLoading ? (
+          <View testID="EarnHome/Total/Loading">
+            <SkeletonPlaceholder
+              borderRadius={8}
+              backgroundColor={Colors.gray2}
+              highlightColor={Colors.white}
+            >
+              <View style={styles.totalSkeleton} />
+            </SkeletonPlaceholder>
+          </View>
+        ) : (
+          <Text style={styles.totalAmount} numberOfLines={1} adjustsFontSizeToFit>
+            {total ? copLabel(total) : '--'}
+          </Text>
+        )}
         <Text
           style={
             pendingDeposits.length > 0 || closingPosition ? styles.totalSub : styles.totalEarned
@@ -757,6 +772,10 @@ const styles = StyleSheet.create({
   totalAmount: {
     ...typeScale.titleLarge,
     color: Colors.black,
+  },
+  totalSkeleton: {
+    width: 160,
+    height: 32,
   },
   totalEarned: {
     ...typeScale.labelSmall,
