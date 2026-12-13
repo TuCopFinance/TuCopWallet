@@ -3765,8 +3765,7 @@
         "buy": "Transfieres a la llave Bre-B de TuCOP y subes el comprobante.",
         "sell": "TuCOP te transfiere a tu llave Bre-B o cuenta bancaria.",
         "firstTime": "Registras tu documento, sin verificación de identidad."
-      },
-      "line": "Por transferencia, hasta 24 horas"
+      }
     },
     "bridgeramp": {
       "logo": "TC",
@@ -3788,13 +3787,7 @@
         "buy": "Pagas por Bre-B a tu llave personal de depósito.",
         "sell": "Recibes pesos en tu llave Bre-B a tu nombre.",
         "firstTime": "Verificas tu identidad una sola vez."
-      },
-      "line": "En minutos"
-    },
-    "pay": {
-      "title": "Pagar a una llave",
-      "subtitle": "Paga a otra persona con tus dólares. Ella recibe pesos en su llave Bre-B.",
-      "line": "Con tus dólares, llega en minutos"
+      }
     },
     "title": "Comprar, vender o pagar",
     "actions": {
@@ -3817,13 +3810,8 @@
       "onramp": {
         "header": "Comprar",
         "title": "¿Cómo quieres recargar?"
-      },
-      "offramp": {
-        "header": "Vender",
-        "title": "¿Cómo quieres vender?"
       }
     },
-    "unavailableHours": "Disponible en horario bancario",
     "unreachableShort": "No pudimos verificar la disponibilidad",
     "v5": {
       "direct": {
@@ -3858,7 +3846,8 @@
       }
     },
     "pinReason": {
-      "deposit": "Para ver tus opciones y límites de recarga"
+      "deposit": "Para ver tus opciones y límites de recarga",
+      "withdraw": "Para ver tus límites y tus destinos guardados"
     }
   },
   "bridgeramp": {
@@ -4478,7 +4467,8 @@
     "v5": {
       "status": {
         "inProgress": "En curso"
-      }
+      },
+      "viewWithdrawal": "Ver mi retiro"
     }
   },
   "rampPin": {
@@ -4600,6 +4590,33 @@
       "title": "Recargaste {{amount}}",
       "titleNoAmount": "Recarga lista",
       "body": "Ya están en tus Pesos."
+    },
+    "backHome": "Volver al inicio"
+  },
+  "rampWithdraw": {
+    "pinCancelled": {
+      "title": "Necesitamos tu PIN para seguir",
+      "body": "Con él vemos tus límites y tus destinos guardados. Tu plata no se movió."
+    },
+    "active": {
+      "title": "Ya tienes un retiro en curso",
+      "body": "Con TuCOP Ramp P2P solo puede haber uno abierto a la vez."
+    },
+    "youWithdraw": "Retiras",
+    "arrivesAt": "Llega a",
+    "accountLast4": "Cuenta terminada en {{last4}}",
+    "help": "Ayuda",
+    "empty": {
+      "title": "Todavía no tienes plata para retirar",
+      "body": "Recarga tu billetera o pide que te envíen."
+    },
+    "method": {
+      "title": "¿Cómo quieres retirar?",
+      "p2pHeadline": "TuCOP te transfiere",
+      "p2pBody": "Sin fotos. Si no se puede pagar, tus Pesos vuelven.",
+      "directBody": "Una vez, con fotos. Después recibes en tu propia llave.",
+      "directHeadlineVerified": "Con tu identidad verificada",
+      "directBodyVerified": "El pago llega a tu propia llave Bre-B."
     }
   }
 }

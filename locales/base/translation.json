@@ -3743,8 +3743,7 @@
         "buy": "You transfer to TuCOP's Bre-B key and upload the receipt.",
         "sell": "TuCOP transfers to your Bre-B key or bank account.",
         "firstTime": "You register your ID document, no identity check."
-      },
-      "line": "By bank transfer, up to 24 hours"
+      }
     },
     "bridgeramp": {
       "logo": "TC",
@@ -3766,13 +3765,7 @@
         "buy": "You pay over Bre-B to your personal deposit key.",
         "sell": "You get pesos on a Bre-B key in your name.",
         "firstTime": "You verify your identity once."
-      },
-      "line": "In minutes"
-    },
-    "pay": {
-      "title": "Pay to a key",
-      "subtitle": "Pay someone with your dollars. They get pesos at their Bre-B key.",
-      "line": "With your dollars, arrives in minutes"
+      }
     },
     "title": "Buy, sell or pay",
     "actions": {
@@ -3795,13 +3788,8 @@
       "onramp": {
         "header": "Buy",
         "title": "How do you want to top up?"
-      },
-      "offramp": {
-        "header": "Sell",
-        "title": "How do you want to sell?"
       }
     },
-    "unavailableHours": "Available during banking hours",
     "unreachableShort": "We couldn't check availability",
     "v5": {
       "direct": {
@@ -3836,7 +3824,8 @@
       }
     },
     "pinReason": {
-      "deposit": "To see your top-up options and limits"
+      "deposit": "To see your top-up options and limits",
+      "withdraw": "To see your limits and saved destinations"
     }
   },
   "bridgeramp": {
@@ -4359,7 +4348,8 @@
     "v5": {
       "status": {
         "inProgress": "In progress"
-      }
+      },
+      "viewWithdrawal": "View my withdrawal"
     }
   },
   "rampPin": {
@@ -4489,6 +4479,33 @@
       "title": "You topped up {{amount}}",
       "titleNoAmount": "Top-up done",
       "body": "It is already in your Pesos."
+    },
+    "backHome": "Back to home"
+  },
+  "rampWithdraw": {
+    "pinCancelled": {
+      "title": "We need your PIN to continue",
+      "body": "With it we show your limits and saved destinations. Your money did not move."
+    },
+    "active": {
+      "title": "You already have a withdrawal in progress",
+      "body": "With TuCOP Ramp P2P only one can be open at a time."
+    },
+    "youWithdraw": "You withdraw",
+    "arrivesAt": "Goes to",
+    "accountLast4": "Account ending in {{last4}}",
+    "help": "Help",
+    "empty": {
+      "title": "You have no money to withdraw yet",
+      "body": "Add money to your wallet or ask someone to send you some."
+    },
+    "method": {
+      "title": "How do you want to withdraw?",
+      "p2pHeadline": "TuCOP transfers to you",
+      "p2pBody": "No photos. If the payment cannot be made, your Pesos come back.",
+      "directBody": "Once, with photos. Then you receive on your own key.",
+      "directHeadlineVerified": "With your verified identity",
+      "directBodyVerified": "The payment goes to your own Bre-B key."
     }
   }
 }
