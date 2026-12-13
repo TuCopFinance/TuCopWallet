@@ -104,6 +104,9 @@ import SwapScreen from 'src/swap/SwapScreen'
 import TokenDetailsScreen from 'src/tokens/TokenDetails'
 import TransactionDetailsScreen from 'src/transactions/feed/TransactionDetailsScreen'
 import TransactionSuccessScreen from 'src/transactions/TransactionSuccessScreen'
+import EarthquakeDonationAmountScreen from 'src/donation/earthquake/EarthquakeDonationAmountScreen'
+import EarthquakeDonationIntroScreen from 'src/donation/earthquake/EarthquakeDonationIntroScreen'
+import EarthquakeDonationReviewScreen from 'src/donation/earthquake/EarthquakeDonationReviewScreen'
 import EarthquakeDonationSuccessScreen from 'src/donation/earthquake/EarthquakeDonationSuccessScreen'
 import Logger from 'src/utils/Logger'
 import { ExtractProps } from 'src/utils/typescript'
@@ -420,6 +423,21 @@ const generalScreens = (Navigator: typeof Stack) => (
       name={Screens.TransactionSuccessScreen}
       component={TransactionSuccessScreen}
       options={TransactionSuccessScreen.navigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.EarthquakeDonationIntro}
+      component={EarthquakeDonationIntroScreen}
+      options={noHeader}
+    />
+    <Navigator.Screen
+      name={Screens.EarthquakeDonationAmount}
+      component={EarthquakeDonationAmountScreen}
+      options={noHeader}
+    />
+    <Navigator.Screen
+      name={Screens.EarthquakeDonationReview}
+      component={EarthquakeDonationReviewScreen}
+      options={noHeader}
     />
     <Navigator.Screen
       name={Screens.EarthquakeDonationSuccessScreen}

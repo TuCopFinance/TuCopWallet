@@ -3369,28 +3369,42 @@
     }
   },
   "earthquakeDonation": {
-    "title": "Ayuda a los damnificados de Colombia 🇨🇴",
-    "matchHighlight": "Por cada 100 Pesos que dones, ReFi Colombia agrega {{percent}} Pesos más",
-    "amountLabel": "Monto a donar",
-    "yourDonation": "Tu donación",
-    "refiMatch": "Match ReFi Colombia ({{percent}}%)",
-    "totalImpact": "Impacto total",
-    "insufficientBalance": "Saldo insuficiente. Tienes {{balance}}.",
-    "disclaimer": "0% de comisión, sin 4x1000.\nVerificación en la Safe de ReFi Colombia.",
+    "matchHighlight": "Por cada {{base}} que dones, ReFi Colombia agrega {{match}} más.",
     "linkInstagram": "Instagram",
     "linkX": "X",
-    "linkSafe": "Verificar Safe",
+    "linkSafe": "Ver el fondo",
     "donateCta": "Donar",
-    "notNow": "Ahora no"
+    "notNow": "Ahora no",
+    "intro": {
+      "header": "Donar",
+      "question": "¿Quieres ayudar a los damnificados?",
+      "sub": "Campaña de ReFi Colombia por el terremoto.",
+      "step1": "Donas en Pesos desde tu billetera.",
+      "step3": "Llega completa: 0% de comisión, sin 4x1000."
+    },
+    "amount": {
+      "question": "¿Cuánto quieres donar?",
+      "matchLine": "ReFi Colombia suma {{amount}}"
+    },
+    "review": {
+      "title": "Revisa tu donación",
+      "youDonate": "Donas",
+      "match": "Aporte de ReFi Colombia",
+      "total": "Llegan en total",
+      "to": "Para el fondo de ReFi Colombia",
+      "cta": "Donar {{amount}}"
+    },
+    "result": {
+      "sending": "Enviando tu donación",
+      "failTitle": "No pudimos enviar tu donación",
+      "failBody": "Tu plata no se movió. Tus {{amount}} siguen en tu billetera.",
+      "pendingTitle": "Tu donación se envió",
+      "pendingBody": "Aún estamos confirmando tu donación de {{amount}}. Revisa Actividad en unos minutos y no vuelvas a donar."
+    }
   },
   "earthquakeDonationSuccess": {
-    "title": "¡Gracias por tu donación!",
-    "subtitle": "Tu ayuda ya está en camino a las familias afectadas.",
-    "amountLabel": "Donaste",
-    "followPrompt": "Síguenos en redes sociales para ver el avance de las ayudas.",
-    "followInstagram": "Instagram",
-    "followX": "X",
-    "continueCta": "Volver al inicio"
+    "title": "Donaste {{amount}}",
+    "subtitle": "¡Gracias! Con el aporte de ReFi Colombia llegan {{total}} a las familias afectadas."
   },
   "reFiColombiaSubsidies": {
     "title": "Reclama tu subsidio",

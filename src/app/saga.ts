@@ -240,6 +240,11 @@ const SCREENS_REQUIRING_PARAMS: Screens[] = [
   Screens.NeeruManagePosition,
   Screens.NeeruWithdrawChoose,
   Screens.NeeruWithdrawReview,
+  // Donation steps open only from the Inicio card, behind its campaign gate.
+  Screens.EarthquakeDonationIntro,
+  Screens.EarthquakeDonationAmount,
+  Screens.EarthquakeDonationReview,
+  Screens.EarthquakeDonationSuccessScreen,
 ]
 
 // Onboarding steps that only make sense inside onboarding.

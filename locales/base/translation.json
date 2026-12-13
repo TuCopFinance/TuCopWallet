@@ -4873,5 +4873,39 @@
     "networkFee": "Network fee",
     "feeApprox": "≈ {{amount}}",
     "feeApart": "Separate, from your Pesos"
+  },
+  "earthquakeDonation": {
+    "matchHighlight": "For every {{base}} you donate, ReFi Colombia adds {{match}} more.",
+    "linkSafe": "See the fund",
+    "intro": {
+      "header": "Donate",
+      "question": "Do you want to help the people affected?",
+      "sub": "ReFi Colombia campaign for the earthquake.",
+      "step1": "You donate in Pesos from your wallet.",
+      "step3": "It arrives in full: 0% fee, no 4x1000."
+    },
+    "amount": {
+      "question": "How much do you want to donate?",
+      "matchLine": "ReFi Colombia adds {{amount}}"
+    },
+    "review": {
+      "title": "Review your donation",
+      "youDonate": "You donate",
+      "match": "ReFi Colombia's contribution",
+      "total": "Total that arrives",
+      "to": "To the ReFi Colombia fund",
+      "cta": "Donate {{amount}}"
+    },
+    "result": {
+      "sending": "Sending your donation",
+      "failTitle": "We couldn't send your donation",
+      "failBody": "Your money didn't move. Your {{amount}} are still in your wallet.",
+      "pendingTitle": "Your donation was sent",
+      "pendingBody": "We are still confirming your {{amount}} donation. Check Activity in a few minutes and don't donate again."
+    }
+  },
+  "earthquakeDonationSuccess": {
+    "title": "You donated {{amount}}",
+    "subtitle": "Thank you! With ReFi Colombia's contribution, {{total}} reach the affected families."
   }
 }

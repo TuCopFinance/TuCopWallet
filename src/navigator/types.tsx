@@ -257,6 +257,9 @@ export type StackParamList = {
     // inside the delivered amount. Aggregated across legs for multi-swap.
     appFeeUsd?: string
   }
+  [Screens.EarthquakeDonationIntro]: undefined
+  [Screens.EarthquakeDonationAmount]: undefined
+  [Screens.EarthquakeDonationReview]: { amountWhole: string }
   [Screens.EarthquakeDonationSuccessScreen]: {
     amountWhole: string
     transactionHash: string
