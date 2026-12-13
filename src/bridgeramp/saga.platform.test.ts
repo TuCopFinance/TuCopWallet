@@ -1297,7 +1297,7 @@ describe('deposit sagas', () => {
     const cancelled = await expectSaga(depositWorkerSaga, retryBridgeRampDepositConversion())
       .withReducer(rootReducer, pending)
       .provide([wallet, [matchers.call.fn(unlockWallet), false]])
-      .call(unlockWallet, USER)
+      .call(unlockWallet, USER, undefined)
       .not.call.fn(convertBridgeDepositSaga)
       .run()
     expect(cancelled.storeState.bridgeramp.deposit.pending?.flowId).toBe(flowId)
