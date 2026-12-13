@@ -2963,12 +2963,17 @@
       "saved": "Guardaste",
       "started": "Empezó",
       "ended": "Terminó",
-      "earlySub": "Tu Marranito termina el {{date}}. Esto no se puede deshacer.",
-      "earlyChargeSub": "20% de lo guardado",
       "doneBody": "Tu Marranito ya está en tus Pesos.",
       "failBody": "Tu plata no se movió. Sigue en tu Marranito.",
       "loading": "Cargando tu Marranito",
-      "notFoundBody": "Puede que ya lo hayas retirado. Revisa Actividad."
+      "notFoundBody": "Puede que ya lo hayas retirado. Revisa Actividad.",
+      "ends": "Termina",
+      "lockedTitle": "Tu Marranito se puede retirar el {{date}}",
+      "lockedSub": "Los Marranitos no se pueden retirar antes de que termine el plazo. Ese día podrás retirar lo que guardaste más lo que ganaste.",
+      "lockedCta": "Entendido",
+      "earned": "Ganaste",
+      "feeSub": "Ya con el {{percent}}% de comisión del Marranito sobre lo ganado",
+      "plusEarningsSub": "Más lo que ganaste, a tus Pesos"
     },
     "intro": {
       "title": "Invertir",
@@ -3348,8 +3353,8 @@
     "earnSubtitle": "Invierte en Pesos y Dólares",
     "withdraw": "Retirar de tu billetera",
     "reFiColombiaSubsidies": {
-      "button": "Reclama tu Subsidio",
-      "subtitle": "Programa de ReFi Colombia"
+      "button": "Reclama tu subsidio",
+      "subtitle": "Programa semanal"
     },
     "earthquakeDonation": {
       "button": "Dona al terremoto",
@@ -3388,45 +3393,66 @@
     "continueCta": "Volver al inicio"
   },
   "reFiColombiaSubsidies": {
-    "title": "Reclama tu Subsidio",
-    "subtitle": "Programa de Subsidios ReFi Colombia",
+    "title": "Reclama tu subsidio",
+    "subtitle": "Programa de subsidios de ReFi Colombia",
     "checking": {
-      "title": "Verificando tu elegibilidad...",
-      "subtitle": "Conectando con el contrato de ReFi Colombia"
+      "title": "Consultando tu subsidio..."
     },
     "error": {
-      "title": "Error de conexión",
-      "description": "No pudimos verificar tu elegibilidad. Por favor intenta de nuevo.",
+      "title": "No pudimos cargar tu subsidio",
+      "description": "Revisa tu internet e intenta de nuevo.",
       "retry": "Reintentar"
     },
     "notEligible": {
-      "title": "No eres elegible para recibir el subsidio de ReFi Colombia",
-      "description": "Tu dirección de la billetera no está registrada como beneficiaria del programa de ReFi Colombia.",
-      "applyButton": "Postularte para el Subsidio",
-      "applyDisclaimer": "La postulación está sujeta a aprobación a discreción de ReFi Colombia",
-      "contact": "Si crees que esto es un error, contacta al equipo de ReFi Colombia"
+      "title": "Todavía no estás inscrito",
+      "description": "Este subsidio es para personas inscritas en el programa de ReFi Colombia.",
+      "applyButton": "Postularme",
+      "contact": "¿Ya estás inscrito y no aparece? Escríbele a ReFi Colombia."
     },
     "eligible": {
-      "congratulations": "¡Felicidades!",
-      "subtitle": "Eres elegible para recibir tu subsidio",
-      "benefitTitle": "Subsidio ReFi Colombia",
-      "benefitDescription": "Como beneficiario registrado del programa de ReFi Colombia, puedes reclamar tu subsidio de forma segura y directa a tu billetera.",
-      "claimButton": "Reclamar Mi Subsidio",
-      "claimingButton": "Reclamando...",
-      "processingText": "Procesando transacción...",
-      "networkFeeLabel": "Comisión de red"
+      "claimButton": "Reclamar"
     },
     "alreadyClaimed": {
-      "title": "¡Ya reclamaste tu subsidio!",
-      "subtitle": "Has reclamado exitosamente tu subsidio esta semana",
-      "lastClaimTitle": "Último reclamo",
-      "nextClaimTitle": "Próximo reclamo disponible",
-      "backButton": "Volver"
+      "title": "Ya reclamaste tu subsidio"
     },
     "timeRemaining": {
       "availableNow": "Disponible ahora",
       "daysAndHours": "{{days}} día{{daysPlural}} y {{hours}} hora{{hoursPlural}}",
       "hoursOnly": "{{hours}} hora{{hoursPlural}}"
+    },
+    "headerTitle": "Subsidio",
+    "claim": {
+      "status": "Estado",
+      "amountOnClaim": "Lo verás al reclamar",
+      "arrivesTo": "Llega a",
+      "yourPesos": "Tus Pesos",
+      "rule": "Puedes reclamar una vez cada 7 días.",
+      "feeExplainer": "La cobra la red para procesar tu reclamo. Se paga aparte, de tus Pesos, y TuCOP no se queda con nada.",
+      "feeExplainerOther": "La cobra la red para procesar tu reclamo. Se paga aparte y TuCOP no se queda con nada."
+    },
+    "result": {
+      "claiming": "Reclamando tu subsidio",
+      "claimedTitle": "Reclamaste {{amount}}",
+      "claimedTitleNoAmount": "Reclamaste tu subsidio",
+      "claimedBody": "Ya está en tus Pesos. Puedes reclamar otra vez el {{date}}.",
+      "pendingTitle": "Tu reclamo sigue en curso",
+      "pendingBody": "No lo reclames otra vez. No necesitas dejar la app abierta: cuando termine, lo ves en Movimientos.",
+      "failTitle": "No pudimos reclamar tu subsidio",
+      "failBody": "No lo perdiste: sigue disponible. Puedes intentarlo de nuevo."
+    },
+    "claimed": {
+      "next": "Próximo",
+      "inTime": "En {{time}}",
+      "last": "Último",
+      "note": "Desde ese momento lo verás disponible aquí. Puedes reclamar una vez cada 7 días.",
+      "seeAmount": "Ver cuánto recibiste en Movimientos"
+    },
+    "notEnrolled": {
+      "howTitle": "Cómo entrar",
+      "step1": "Llena el formulario de postulación.",
+      "step2": "ReFi Colombia revisa tu solicitud y decide.",
+      "step3": "Si te aprueban, aquí verás tu subsidio.",
+      "contactCta": "Escribir a ReFi Colombia"
     }
   },
   "ubiNotBeneficiary": "No eres elegible para recibir el subsidio de ReFi Colombia",
@@ -4939,7 +4965,8 @@
     "invest": "Vas a invertir {{amount}}",
     "withdraw": "Vas a retirar {{amount}}",
     "donate": "Vas a donar {{amount}}",
-    "convert": "Vas a convertir {{amount}} a Pesos"
+    "convert": "Vas a convertir {{amount}} a Pesos",
+    "claimSubsidy": "Vas a reclamar tu subsidio"
   },
   "statusStep": {
     "retry": "Reintentar",

@@ -1,6 +1,3 @@
-import { showMessage } from 'src/alert/actions'
-import { ErrorMessages } from 'src/app/ErrorMessages'
-import { showErrorMessage } from 'src/components/ErrorMessage'
 import { store } from 'src/redux/store'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
@@ -11,9 +8,10 @@ import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
 import getLockableViemWallet from 'src/viem/getLockableWallet'
 import { PreparedTransactionsResult, prepareTransactions } from 'src/viem/prepareTransactions'
+import { signAndBroadcast } from 'src/viem/signAndBroadcast'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
-import { Address, encodeFunctionData, parseEventLogs } from 'viem'
+import { Address, encodeFunctionData, formatEther, Hash, parseEventLogs } from 'viem'
 
 import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
 import { getLastClaimTimestamp } from 'src/subsidies/subsidyEventHistory'
@@ -30,6 +28,20 @@ export interface UBIClaimStatus {
   lastClaimTimestamp?: number
   nextClaimAvailable?: number
 }
+
+export type SubsidyClaimErrorCode =
+  | 'already_claimed_this_week'
+  | 'not_beneficiary'
+  | 'insufficient_gas'
+  | 'out_of_gas'
+  | 'base_fee_stale'
+  | 'contract_not_deployed'
+  | 'unknown'
+
+export type SubsidyClaimResult =
+  | { status: 'success'; txHash: Hash; amount?: string }
+  | { status: 'pending'; txHash: Hash }
+  | { status: 'failed'; code: SubsidyClaimErrorCode; error: string; txHash?: Hash }
 
 export class ReFiColombiaSubsidiesContract {
   private static instance: ReFiColombiaSubsidiesContract
@@ -183,16 +195,9 @@ export class ReFiColombiaSubsidiesContract {
             : 'rpc_error',
       })
 
-      // Si el error es que no hay contrato, mostrar un mensaje más específico
-      if (error instanceof Error && error.message.includes('No contract deployed')) {
-        showErrorMessage({
-          error,
-          context: { screen: 'reficolombia', action: 'isBeneficiary' },
-          variant: 'sheet',
-        })
-      }
-
-      return false
+      // An RPC failure is not "not a beneficiary": the screen shows the
+      // load error with a retry instead.
+      throw error
     }
   }
 
@@ -242,74 +247,35 @@ export class ReFiColombiaSubsidiesContract {
   }
 
   /**
-   * Reclama el subsidio UBI con mejor debug y manejo de errores
+   * Claims the subsidy. The wallet must already be unlocked (the screen asks
+   * for the PIN first). Never shows UI: the screen renders every outcome.
+   * 'pending' means the transaction reached the node but its receipt is
+   * unknown; 'failed' means nothing was sent or the claim reverted.
    */
-  async claimSubsidy(
-    walletAddress: Address,
-    passphrase: string
-  ): Promise<{ success: boolean; txHash?: string; error?: string }> {
+  async claimSubsidy(walletAddress: Address): Promise<SubsidyClaimResult> {
+    let txHash: Hash | undefined
     try {
       Logger.debug(TAG, `Starting UBI claim process for address ${walletAddress}`)
 
-      // Verificar el estado completo antes de proceder
-      const ubiStatus = await this.getUBIStatus(walletAddress)
-
-      if (!ubiStatus.isBeneficiary) {
-        Logger.warn(TAG, `Address ${walletAddress} is not a beneficiary`)
-        showErrorMessage({
-          error: new Error(ErrorMessages.UBI_NOT_BENEFICIARY),
-          context: { screen: 'reficolombia', action: 'claimSubsidy' },
-          variant: 'sheet',
-        })
-        return { success: false, error: 'Not a beneficiary' }
+      if (!(await this.isBeneficiary(walletAddress))) {
+        return { status: 'failed', code: 'not_beneficiary', error: 'not_beneficiary' }
       }
-
-      if (ubiStatus.hasClaimedThisWeek) {
-        Logger.warn(TAG, `Address ${walletAddress} has already claimed this week`)
-        const nextClaimDate = ubiStatus.nextClaimAvailable
-          ? new Date(ubiStatus.nextClaimAvailable * 1000).toLocaleDateString()
-          : 'proxima semana'
-        showErrorMessage({
-          error: new Error(ErrorMessages.UBI_ALREADY_CLAIMED),
-          context: { screen: 'reficolombia', action: 'claimSubsidy' },
-          variant: 'sheet',
-        })
+      if (!(await this.canClaimThisWeek(walletAddress))) {
         return {
-          success: false,
-          error: `Already claimed this week. Next claim available: ${nextClaimDate}`,
+          status: 'failed',
+          code: 'already_claimed_this_week',
+          error: 'already_claimed_this_week',
         }
       }
 
-      // Obtener la cuenta y crear el wallet
       const chain = networkConfig.viemChain.celo
       const accounts = await getKeychainAccounts()
       const wallet = getLockableViemWallet(accounts, chain, walletAddress)
-
-      if (!wallet) {
-        Logger.warn(TAG, `Could not create wallet for address ${walletAddress}`)
-        throw new Error(`Could not create wallet for address ${walletAddress}`)
-      }
-
-      Logger.debug(TAG, 'Unlocking wallet account...')
-
-      // Desbloquear la cuenta
-      const unlocked = await wallet.unlockAccount(passphrase, 300)
-      if (!unlocked) {
-        throw new Error('No se pudo desbloquear la cuenta')
-      }
-
-      Logger.debug(TAG, 'Preparing claim transaction...')
 
       const feeCurrencies = feeCurrenciesSelector(
         store.getState() as any,
         NetworkId['celo-mainnet']
       )
-
-      Logger.debug(
-        TAG,
-        `Preparing claim transaction with ${feeCurrencies.length} candidate fee currencies`
-      )
-
       const prepared = await this.prepareClaimTransaction(walletAddress, feeCurrencies)
 
       if (prepared.type !== 'possible') {
@@ -321,91 +287,56 @@ export class ReFiColombiaSubsidiesContract {
           errorCode: 'insufficient_gas',
           extra: { prepareType: prepared.type },
         })
-        showErrorMessage({
-          error: new Error(ErrorMessages.INSUFFICIENT_FUNDS_FOR_GAS),
-          context: { screen: 'reficolombia', action: 'prepareClaimTransaction' },
-          variant: 'sheet',
-        })
-        return {
-          success: false,
-          error: 'Not enough balance to pay for gas in any supported fee currency',
-        }
+        return { status: 'failed', code: 'insufficient_gas', error: 'insufficient_gas' }
       }
 
-      Logger.debug(
-        TAG,
-        `Sending claim transaction with feeCurrency ${prepared.feeCurrency.symbol} (${prepared.feeCurrency.tokenId})`
-      )
       addTxSubmittedBreadcrumb({
         feature: 'reficolombia',
         feeCurrencySymbol: prepared.feeCurrency.symbol,
         networkId: NetworkId['celo-mainnet'],
       })
 
-      const claimTx = await wallet.sendTransaction(prepared.transactions[0] as any)
-
-      Logger.debug(TAG, `Claim transaction submitted: ${claimTx}`)
-
-      // Esperar confirmación
-      const receipt = await this.client.waitForTransactionReceipt({
-        hash: claimTx,
-        timeout: 60000, // 60 segundos timeout
+      const nonce = await this.client.getTransactionCount({
+        address: walletAddress,
+        blockTag: 'pending',
       })
+      // Throws only when the node does not have the transaction.
+      txHash = await signAndBroadcast(wallet as any, this.client as any, {
+        ...prepared.transactions[0],
+        nonce,
+      })
+      Logger.debug(TAG, `Claim transaction submitted: ${txHash}`)
 
-      Logger.debug(TAG, `Transaction confirmed in block ${receipt.blockNumber}`)
+      const receipt = await this.client
+        .waitForTransactionReceipt({ hash: txHash, timeout: 60000 })
+        .catch((receiptError) => {
+          Logger.warn(TAG, 'Claim sent, receipt unknown', receiptError)
+          return null
+        })
+      if (!receipt) return { status: 'pending', txHash }
+      if (receipt.status !== 'success') {
+        throw new Error('execution reverted')
+      }
 
-      // Parsear eventos usando viem
-      const parsedLogs = parseEventLogs({
+      const claimEvent = parseEventLogs({
         abi: ReFiColombiaSubsidies.abi,
         logs: receipt.logs,
-      })
-
-      Logger.debug(TAG, `Parsed ${parsedLogs.length} events from transaction`)
-
-      // Buscar el evento SubsidyClaimed
-      const claimEvent = parsedLogs.find((log) => log.eventName === 'SubsidyClaimed')
-
-      if (claimEvent) {
-        const { beneficiaryAddress, amount, contractBalance } = claimEvent.args as {
-          beneficiaryAddress: Address
-          amount: bigint
-          contractBalance: bigint
-        }
-        Logger.debug(
-          TAG,
-          `SubsidyClaimed event found: beneficiary=${beneficiaryAddress}, amount=${amount}, contractBalance=${contractBalance}`
-        )
-
-        store.dispatch(
-          showMessage(
-            'Tu subsidio ha sido reclamado exitosamente. Por favor actualiza y revisa tu saldo. Puedes regresar la próxima semana para reclamar nuevamente.'
-          )
-        )
-        return { success: true, txHash: claimTx }
-      } else {
+      }).find((log) => log.eventName === 'SubsidyClaimed')
+      if (!claimEvent) {
         Logger.warn(TAG, 'Transaction succeeded but no SubsidyClaimed event found')
-        Logger.debug(TAG, 'All parsed events:', parsedLogs)
-
-        store.dispatch(
-          showMessage(
-            'Transacción completada, pero no se encontró el evento de reclamación. Verifica tu saldo.'
-          )
-        )
-        return { success: true, txHash: claimTx }
+        return { status: 'success', txHash }
       }
+      const { amount } = claimEvent.args as { amount: bigint }
+      return { status: 'success', txHash, amount: formatEther(amount) }
     } catch (error) {
       // Classify into a stable errorCode BEFORE calling captureBusinessError
       // so Sentry fingerprint groups the same failure across users regardless
-      // of message wording. Only known-safe strings feed the tag; unknown
-      // errors fall through to 'unknown' which still gets a Sentry event.
+      // of message wording.
       let errorMessage = error instanceof Error ? error.message : String(error)
       // Forno's eth_estimateGas strips the revert reason: a cooldown revert
       // arrives as "Execution reverted for an unknown reason." with no
-      // "Cannot claim yet." anywhere, so the text mapping below filed it
-      // under 'unknown' and the user saw a raw error they retried daily
-      // (production pattern, 2026-11: same wallets, 11+ attempts each). An
-      // eth_call simulation DOES return the reason (verified live), so on a
-      // bare revert ask the contract once more and classify on the real one.
+      // "Cannot claim yet." anywhere. An eth_call simulation DOES return the
+      // reason, so on a bare revert ask the contract once more.
       if (
         /execution reverted/i.test(errorMessage) &&
         !/Cannot claim yet|already claimed|too soon|Not beneficiary/i.test(errorMessage)
@@ -425,17 +356,7 @@ export class ReFiColombiaSubsidiesContract {
           }
         }
       }
-      let errorCode:
-        | 'already_claimed_this_week'
-        | 'not_beneficiary'
-        | 'insufficient_gas'
-        | 'out_of_gas'
-        | 'base_fee_stale'
-        | 'user_cancelled'
-        | 'contract_not_deployed'
-        | 'wallet_locked'
-        | 'receipt_timeout'
-        | 'unknown' = 'unknown'
+      let errorCode: SubsidyClaimErrorCode = 'unknown'
       if (errorMessage.includes('Cannot claim yet') || errorMessage.includes('already claimed')) {
         errorCode = 'already_claimed_this_week'
       } else if (
@@ -445,30 +366,14 @@ export class ReFiColombiaSubsidiesContract {
         errorCode = 'not_beneficiary'
       } else if (errorMessage.includes('insufficient funds')) {
         errorCode = 'insufficient_gas'
-        // Post-2026-09 Celo baseFee-spike class: Forno rejects tx submission
-        // when maxFeePerGas has drifted below current baseFee between
-        // wallet-side quote and submit. Fingerprint separately so a dashboard
-        // spike here (retryable) does not merge with genuine cascade
-        // exhaustion (insufficient_gas). See TUCOPWALLET-21, 2026-09-03.
+        // Post-2026-09 Celo baseFee-spike class (retryable). See TUCOPWALLET-21.
       } else if (/max fee per gas less than block base fee/i.test(errorMessage)) {
         errorCode = 'base_fee_stale'
-        // OOG at submit: tx accepted but reverted for gas. Distinct from
-        // insufficient_gas (pre-submit balance check). See TUCOPWALLET-22.
+        // OOG at submit. See TUCOPWALLET-22.
       } else if (/out of gas|gas required exceeds/i.test(errorMessage)) {
         errorCode = 'out_of_gas'
-      } else if (errorMessage.includes('User rejected') || errorMessage.includes('cancelled')) {
-        errorCode = 'user_cancelled'
       } else if (errorMessage.includes('No contract deployed')) {
         errorCode = 'contract_not_deployed'
-      } else if (errorMessage.includes('desbloquear')) {
-        errorCode = 'wallet_locked'
-      } else if (errorMessage.toLowerCase().includes('timeout')) {
-        errorCode = 'receipt_timeout'
-      }
-      // user_cancelled is not a bug -> skip Sentry; log locally for debug.
-      if (errorCode === 'user_cancelled') {
-        Logger.info(TAG, 'Transaction cancelled by user')
-        return { success: false, error: 'Transacción cancelada por el usuario' }
       }
       captureBusinessError(error, {
         feature: 'reficolombia',
@@ -479,80 +384,18 @@ export class ReFiColombiaSubsidiesContract {
           // Whether the bare "execution reverted" had to be re-simulated to
           // recover the contract's reason (Forno strips it at estimateGas).
           reasonRecovered: errorMessage.includes('[simulated reason]'),
+          sent: !!txHash,
         },
       })
       Logger.warn(TAG, `Claim failed [${errorCode}]`)
-      // User-facing sheet. The underlying error was already normalized by
-      // errorCode above; sheet copy comes from ErrorMessages so users never
-      // see raw exception messages (RPC 'internal error' text etc).
-      let uiError: Error
-      switch (errorCode) {
-        case 'already_claimed_this_week':
-          uiError = new Error(ErrorMessages.UBI_ALREADY_CLAIMED)
-          break
-        case 'not_beneficiary':
-          uiError = new Error(ErrorMessages.UBI_NOT_BENEFICIARY)
-          break
-        case 'insufficient_gas':
-        case 'out_of_gas':
-        case 'base_fee_stale':
-          // All three surface as the same user-facing "insufficient balance
-          // for network fee" copy so users get a consistent recovery hint
-          // ("add balance in a fee-eligible token"). Underlying differences
-          // matter for Sentry fingerprint only.
-          uiError = new Error(ErrorMessages.INSUFFICIENT_FUNDS_FOR_GAS)
-          break
-        default:
-          uiError = error instanceof Error ? error : new Error(errorMessage)
+      // The stable code feeds PostHog (subsidies_claim_error.error); the raw
+      // viem text (addresses, fee figures) never groups.
+      return {
+        status: 'failed',
+        code: errorCode,
+        error: errorCode === 'unknown' ? errorMessage : errorCode,
+        txHash,
       }
-      showErrorMessage({
-        error: uiError,
-        context: { screen: 'reficolombia', action: 'claimSubsidy' },
-        variant: 'sheet',
-      })
-      // Return the stable code when we classified the failure: the screen
-      // feeds this string to PostHog (subsidies_claim_error.error), and a
-      // short code aggregates across users while the raw viem dump (with
-      // addresses and fee figures baked into the text) never groups.
-      return { success: false, error: errorCode === 'unknown' ? errorMessage : errorCode }
-    }
-  }
-
-  /**
-   * Función de debug para obtener información del contrato
-   */
-  async debugContractInfo(): Promise<void> {
-    try {
-      Logger.debug(TAG, '=== DEBUG CONTRACT INFO ===')
-      Logger.debug(TAG, `Contract address: ${REFI_COLOMBIA_SUBSIDIES_ADDRESS}`)
-
-      const isDeployed = await this.isContractDeployed()
-      Logger.debug(TAG, `Contract deployed: ${isDeployed}`)
-
-      if (isDeployed) {
-        const currentBlock = await this.client.getBlockNumber()
-        Logger.debug(TAG, `Current block: ${currentBlock}`)
-
-        // Intentar obtener algunos eventos recientes con un rango más pequeño
-        try {
-          const recentEvents = await this.client.getLogs({
-            address: REFI_COLOMBIA_SUBSIDIES_ADDRESS,
-            fromBlock: currentBlock - BigInt(1000), // Solo últimos 1000 bloques
-            toBlock: 'latest',
-          })
-          Logger.debug(TAG, `Recent events in last 1000 blocks: ${recentEvents.length}`)
-        } catch (eventError) {
-          Logger.debug(
-            TAG,
-            'Could not fetch recent events (this is normal if block range is too large):',
-            eventError
-          )
-        }
-      }
-
-      Logger.debug(TAG, '=== END DEBUG INFO ===')
-    } catch (error) {
-      Logger.warn(TAG, 'Error in debug info (non-fatal, debug panel only)')
     }
   }
 

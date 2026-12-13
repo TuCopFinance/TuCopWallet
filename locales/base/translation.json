@@ -2944,12 +2944,17 @@
       "saved": "You saved",
       "started": "Started",
       "ended": "Ended",
-      "earlySub": "Your Marranito ends on {{date}}. This can't be undone.",
-      "earlyChargeSub": "20% of what you saved",
       "doneBody": "Your Marranito is now in your Pesos.",
       "failBody": "Your money didn't move. It's still in your Marranito.",
       "loading": "Loading your Marranito",
-      "notFoundBody": "It may have been withdrawn already. Check Activity."
+      "notFoundBody": "It may have been withdrawn already. Check Activity.",
+      "ends": "Ends",
+      "lockedTitle": "Your Marranito can be withdrawn on {{date}}",
+      "lockedSub": "Marranitos can't be withdrawn before the term ends. That day you can withdraw what you saved plus what you earned.",
+      "lockedCta": "Got it",
+      "earned": "You earned",
+      "feeSub": "After the {{percent}}% Marranito fee on earnings",
+      "plusEarningsSub": "Plus what you earned, to your Pesos"
     },
     "intro": {
       "title": "Invest",
@@ -3322,8 +3327,8 @@
     "earnSimple": "Grow your money",
     "earnSubtitle": "Invest in Pesos and Dollars",
     "reFiColombiaSubsidies": {
-      "button": "Claim your Subsidy",
-      "subtitle": "ReFi Colombia Program"
+      "button": "Claim your subsidy",
+      "subtitle": "Weekly program"
     },
     "addCKESBottomSheet": {
       "addCKESFromCUSD": "From My Dollars Balance",
@@ -3342,45 +3347,66 @@
   "ubiClaimError": "Error processing UBI subsidy claim. Please try again",
   "insufficientFundsForGas": "Insufficient funds to pay the network fee",
   "reFiColombiaSubsidies": {
-    "title": "Claim your Subsidy",
-    "subtitle": "Subsidies Program",
+    "title": "Claim your subsidy",
+    "subtitle": "ReFi Colombia subsidy program",
     "checking": {
-      "title": "Checking your eligibility...",
-      "subtitle": "Connecting to the ReFi Colombia contract"
+      "title": "Checking your subsidy..."
     },
     "error": {
-      "title": "Connection error",
-      "description": "We couldn't verify your eligibility. Please try again.",
+      "title": "We couldn't load your subsidy",
+      "description": "Check your internet and try again.",
       "retry": "Retry"
     },
     "notEligible": {
-      "title": "You are not eligible to receive the ReFi Colombia subsidy",
-      "description": "Your wallet address is not registered as a beneficiary of the ReFi Colombia program.",
-      "applyButton": "Apply for the Subsidy",
-      "applyDisclaimer": "Application is subject to approval at ReFi Colombia's discretion",
-      "contact": "If you believe this is an error, contact the ReFi Colombia team"
+      "title": "You're not enrolled yet",
+      "description": "This subsidy is for people enrolled in the ReFi Colombia program.",
+      "applyButton": "Apply",
+      "contact": "Already enrolled and it doesn't show? Write to ReFi Colombia."
     },
     "eligible": {
-      "congratulations": "Congratulations!",
-      "subtitle": "You are eligible to receive your subsidy",
-      "benefitTitle": "Subsidies",
-      "benefitDescription": "As a registered beneficiary of the ReFi Colombia program, you can claim your subsidy safely and directly to your wallet.",
-      "claimButton": "Claim My Subsidy",
-      "claimingButton": "Claiming...",
-      "processingText": "Processing transaction...",
-      "networkFeeLabel": "Network fee"
+      "claimButton": "Claim"
     },
     "alreadyClaimed": {
-      "title": "You have already claimed your subsidy!",
-      "subtitle": "You have successfully claimed your UBI subsidy this week",
-      "lastClaimTitle": "Last claim",
-      "nextClaimTitle": "Next claim available",
-      "backButton": "Back"
+      "title": "You already claimed your subsidy"
     },
     "timeRemaining": {
       "availableNow": "Available now",
       "daysAndHours": "{{days}} day{{daysPlural}} and {{hours}} hour{{hoursPlural}}",
       "hoursOnly": "{{hours}} hour{{hoursPlural}}"
+    },
+    "headerTitle": "Subsidy",
+    "claim": {
+      "status": "Status",
+      "amountOnClaim": "You'll see it when you claim",
+      "arrivesTo": "Arrives in",
+      "yourPesos": "Your Pesos",
+      "rule": "You can claim once every 7 days.",
+      "feeExplainer": "The network charges it to process your claim. It's paid separately, from your Pesos, and TuCOP keeps none of it.",
+      "feeExplainerOther": "The network charges it to process your claim. It's paid separately and TuCOP keeps none of it."
+    },
+    "result": {
+      "claiming": "Claiming your subsidy",
+      "claimedTitle": "You claimed {{amount}}",
+      "claimedTitleNoAmount": "You claimed your subsidy",
+      "claimedBody": "It's in your Pesos. You can claim again on {{date}}.",
+      "pendingTitle": "Your claim is still in progress",
+      "pendingBody": "Don't claim it again. You don't need to keep the app open: when it's done, you'll see it in Activity.",
+      "failTitle": "We couldn't claim your subsidy",
+      "failBody": "You didn't lose it: it's still available. You can try again."
+    },
+    "claimed": {
+      "next": "Next",
+      "inTime": "In {{time}}",
+      "last": "Last",
+      "note": "From then on you'll see it available here. You can claim once every 7 days.",
+      "seeAmount": "See how much you got in Activity"
+    },
+    "notEnrolled": {
+      "howTitle": "How to join",
+      "step1": "Fill in the application form.",
+      "step2": "ReFi Colombia reviews your application and decides.",
+      "step3": "If you're approved, you'll see your subsidy here.",
+      "contactCta": "Write to ReFi Colombia"
     }
   },
   "dollarsSpend": {
@@ -4828,7 +4854,8 @@
     "invest": "You are about to invest {{amount}}",
     "withdraw": "You are about to withdraw {{amount}}",
     "donate": "You are about to donate {{amount}}",
-    "convert": "You are about to convert {{amount}} to Pesos"
+    "convert": "You are about to convert {{amount}} to Pesos",
+    "claimSubsidy": "You're about to claim your subsidy"
   },
   "statusStep": {
     "retry": "Try again",

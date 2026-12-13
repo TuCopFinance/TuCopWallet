@@ -1,18 +1,25 @@
+import COPmStaking from 'src/abis/ICOPmStaking'
 import MarranitosContract from 'src/earn/marranitos/MarranitosContract'
-import { parseEther } from 'viem'
+import { signAndBroadcast } from 'src/viem/signAndBroadcast'
+import { decodeFunctionData, parseEther } from 'viem'
 
-const mockWriteContract = jest.fn()
+const mockPrepare = jest.fn()
 const mockWaitForReceipt = jest.fn()
+const mockReadContract = jest.fn()
 jest.mock('src/viem', () => ({
   publicClient: {
-    celo: { waitForTransactionReceipt: (...args: unknown[]) => mockWaitForReceipt(...args) },
+    celo: {
+      waitForTransactionReceipt: (...args: unknown[]) => mockWaitForReceipt(...args),
+      readContract: (...args: unknown[]) => mockReadContract(...args),
+    },
   },
 }))
 jest.mock('src/viem/getLockableWallet', () => ({
   __esModule: true,
-  default: () => ({ writeContract: (...args: unknown[]) => mockWriteContract(...args) }),
+  default: () => ({ prepareTransactionRequest: (...args: unknown[]) => mockPrepare(...args) }),
 }))
 jest.mock('src/web3/contracts', () => ({ getKeychainAccounts: jest.fn() }))
+jest.mock('src/viem/signAndBroadcast', () => ({ signAndBroadcast: jest.fn() }))
 
 const WALLET = '0x0000000000000000000000000000000000007e57'
 const END = BigInt(1_800_000_000)
@@ -30,56 +37,45 @@ describe('MarranitosContract.withdrawStake', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     jest.spyOn(MarranitosContract, 'getUserStakes').mockResolvedValue([stake] as any)
-    mockWriteContract.mockResolvedValue('0xhash')
+    mockPrepare.mockImplementation((request) => Promise.resolve(request))
+    jest.mocked(signAndBroadcast).mockResolvedValue('0xhash')
     mockWaitForReceipt.mockResolvedValue({ status: 'success' })
   })
 
-  const functionNameSent = () => mockWriteContract.mock.calls[0][0].functionName
+  const functionNameSent = () =>
+    decodeFunctionData({ abi: COPmStaking.abi, data: mockPrepare.mock.calls[0][0].data })
+      .functionName
 
-  it('uses the chain time, not the phone clock, to pick a normal withdraw', async () => {
+  it('uses the chain time, not the phone clock, and sends withdraw', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(Number(END - BigInt(3600)) * 1000)
     jest.spyOn(MarranitosContract, 'chainTime').mockResolvedValue(END + BigInt(1))
-    await expect(MarranitosContract.withdrawStake(0, WALLET, true)).resolves.toEqual({
+    await expect(MarranitosContract.withdrawStake(0, WALLET)).resolves.toEqual({
       outcome: 'success',
-      early: false,
     })
     expect(functionNameSent()).toBe('withdraw')
   })
 
-  it('withdraws early when the review showed the charge', async () => {
+  it('sends nothing while the term runs on chain and returns the chain time', async () => {
     jest.spyOn(MarranitosContract, 'chainTime').mockResolvedValue(END - BigInt(1))
-    await expect(MarranitosContract.withdrawStake(0, WALLET, true)).resolves.toEqual({
-      outcome: 'success',
-      early: true,
-    })
-    expect(functionNameSent()).toBe('earlyWithdraw')
-  })
-
-  it('never takes a charge the review did not show', async () => {
-    jest.spyOn(MarranitosContract, 'chainTime').mockResolvedValue(END - BigInt(1))
-    await expect(MarranitosContract.withdrawStake(0, WALLET, false)).rejects.toMatchObject({
+    await expect(MarranitosContract.withdrawStake(0, WALLET)).rejects.toMatchObject({
       code: 'still_locked',
+      chainNow: END - BigInt(1),
     })
-    expect(mockWriteContract).not.toHaveBeenCalled()
+    expect(signAndBroadcast).not.toHaveBeenCalled()
   })
 
   it('sends nothing when the chain time cannot be read', async () => {
     jest.spyOn(MarranitosContract, 'chainTime').mockRejectedValue(new Error('rpc down'))
-    await expect(MarranitosContract.withdrawStake(0, WALLET, true)).rejects.toMatchObject({
+    await expect(MarranitosContract.withdrawStake(0, WALLET)).rejects.toMatchObject({
       code: 'failed',
     })
-    expect(mockWriteContract).not.toHaveBeenCalled()
+    expect(signAndBroadcast).not.toHaveBeenCalled()
   })
 
-  it('is pending when the send times out, failed when it is rejected', async () => {
+  it('fails when the transaction did not reach the node', async () => {
     jest.spyOn(MarranitosContract, 'chainTime').mockResolvedValue(END + BigInt(1))
-    mockWriteContract.mockRejectedValueOnce(new Error('The request timed out.'))
-    await expect(MarranitosContract.withdrawStake(0, WALLET, false)).resolves.toEqual({
-      outcome: 'pending',
-      early: false,
-    })
-    mockWriteContract.mockRejectedValueOnce(new Error('insufficient funds for gas'))
-    await expect(MarranitosContract.withdrawStake(0, WALLET, false)).rejects.toMatchObject({
+    jest.mocked(signAndBroadcast).mockRejectedValueOnce(new Error('insufficient funds for gas'))
+    await expect(MarranitosContract.withdrawStake(0, WALLET)).rejects.toMatchObject({
       code: 'failed',
     })
   })
@@ -87,13 +83,12 @@ describe('MarranitosContract.withdrawStake', () => {
   it('fails on a reverted receipt and is pending when the receipt is unknown', async () => {
     jest.spyOn(MarranitosContract, 'chainTime').mockResolvedValue(END + BigInt(1))
     mockWaitForReceipt.mockResolvedValueOnce({ status: 'reverted' })
-    await expect(MarranitosContract.withdrawStake(0, WALLET, false)).rejects.toMatchObject({
+    await expect(MarranitosContract.withdrawStake(0, WALLET)).rejects.toMatchObject({
       code: 'failed',
     })
     mockWaitForReceipt.mockRejectedValueOnce(new Error('receipt timeout'))
-    await expect(MarranitosContract.withdrawStake(0, WALLET, false)).resolves.toEqual({
+    await expect(MarranitosContract.withdrawStake(0, WALLET)).resolves.toEqual({
       outcome: 'pending',
-      early: false,
     })
   })
 
@@ -101,12 +96,22 @@ describe('MarranitosContract.withdrawStake', () => {
     jest
       .spyOn(MarranitosContract, 'getUserStakes')
       .mockResolvedValue([{ ...stake, claimed: true }] as any)
-    await expect(MarranitosContract.withdrawStake(0, WALLET, true)).rejects.toMatchObject({
+    await expect(MarranitosContract.withdrawStake(0, WALLET)).rejects.toMatchObject({
       code: 'already_claimed',
     })
-    await expect(MarranitosContract.withdrawStake(3, WALLET, true)).rejects.toMatchObject({
+    await expect(MarranitosContract.withdrawStake(3, WALLET)).rejects.toMatchObject({
       code: 'not_found',
     })
-    expect(mockWriteContract).not.toHaveBeenCalled()
+    expect(signAndBroadcast).not.toHaveBeenCalled()
+  })
+})
+
+describe('MarranitosContract.payout', () => {
+  it('adds the earnings minus the 5% developer fee kept by the contract', async () => {
+    mockReadContract.mockResolvedValue(parseEther('10'))
+    await expect(MarranitosContract.payout(stake as any)).resolves.toBe(parseEther('109.5'))
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({ functionName: 'calculateRewards' })
+    )
   })
 })

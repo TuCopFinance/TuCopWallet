@@ -11,16 +11,17 @@ import { parseEther } from 'viem'
 
 const mockWithdrawStake = jest.fn()
 const mockChainTime = jest.fn()
+const mockPayout = jest.fn()
 jest.mock('src/earn/marranitos/MarranitosContract', () => {
   const actual = jest.requireActual('src/earn/marranitos/MarranitosContract')
   return {
     __esModule: true,
     MarranitoWithdrawError: actual.MarranitoWithdrawError,
+    DEVELOPER_FEE_PERCENT: actual.DEVELOPER_FEE_PERCENT,
     default: {
       withdrawStake: (...args: unknown[]) => mockWithdrawStake(...args),
       chainTime: () => mockChainTime(),
-      calculateEarlyWithdrawPenalty: (stake: { amount: bigint }) =>
-        actual.MarranitosContract.prototype.calculateEarlyWithdrawPenalty(stake),
+      payout: (...args: unknown[]) => mockPayout(...args),
     },
   }
 })
@@ -85,35 +86,46 @@ describe('MarranitoWithdrawReviewScreen', () => {
     mockStakes = [stake(true)]
     mockStakesKnown = true
     jest.mocked(unlockWallet).mockResolvedValue(true)
-    mockWithdrawStake.mockResolvedValue({ outcome: 'success', early: false })
+    mockWithdrawStake.mockResolvedValue({ outcome: 'success' })
     mockChainTime.mockImplementation(() => Promise.resolve(now()))
+    mockPayout.mockImplementation((s: { amount: bigint }) =>
+      Promise.resolve(s.amount + parseEther('1000'))
+    )
   })
 
-  it('reviews an ended Marranito with its term and dates, no charge', async () => {
-    const { getByTestId, queryByTestId, getByText } = await renderReady()
+  it('reviews an ended Marranito with its earnings after the fee', async () => {
+    const { getByTestId, getByText, queryByTestId } = await renderReady()
     expect(getByText('earnFlow.marranito.reviewTitle')).toBeTruthy()
     expect(getByTestId('MarranitoWithdrawReview/Saved')).toHaveTextContent('COP$50,000')
-    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent('COP$50,000')
-    expect(queryByTestId('MarranitoWithdrawReview/Charge')).toBeNull()
+    expect(getByTestId('MarranitoWithdrawReview/Earned')).toHaveTextContent(/COP\$1,000/)
+    expect(getByTestId('MarranitoWithdrawReview/Earned')).toHaveTextContent(/"percent":5/)
+    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$51,000/)
     expect(getByText('earnFlow.marranito.started')).toBeTruthy()
     expect(getByText('earnFlow.marranito.ended')).toBeTruthy()
+    expect(queryByTestId('MarranitoWithdrawReview/Locked')).toBeNull()
   })
 
-  it('shows the early charge before asking for the PIN', async () => {
-    mockStakes = [stake(false)]
-    const { getByTestId, getByText } = await renderReady()
-    expect(getByText('earnFlow.review.titleWithdrawEarly')).toBeTruthy()
-    expect(getByTestId('MarranitoWithdrawReview/Charge')).toHaveTextContent('-COP$10,000')
-    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent('COP$40,000')
-    expect(getByTestId('MarranitoWithdrawReview/FreeFrom')).toBeTruthy()
-    expect(unlockWallet).not.toHaveBeenCalled()
+  it('falls back to the saved amount when the earnings cannot be read', async () => {
+    mockPayout.mockRejectedValue(new Error('rpc down'))
+    const { getByTestId, queryByTestId } = await renderReady()
+    expect(queryByTestId('MarranitoWithdrawReview/Earned')).toBeNull()
+    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$50,000/)
+    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(
+      /earnFlow.marranito.plusEarningsSub/
+    )
   })
 
-  it('"not yet" leaves without sending', async () => {
+  it('a running term cannot be withdrawn: shows the exit date, no CTA', async () => {
     mockStakes = [stake(false)]
-    const { getByTestId, navigation } = await renderReady()
-    fireEvent.press(getByTestId('MarranitoWithdrawReview/NotYet'))
+    const { getByTestId, getByText, queryByTestId, navigation } = await renderReady()
+    expect(getByText(/earnFlow.marranito.lockedTitle/)).toBeTruthy()
+    expect(getByText('earnFlow.marranito.ends')).toBeTruthy()
+    expect(queryByTestId('MarranitoWithdrawReview/CTA')).toBeNull()
+    expect(queryByTestId('MarranitoWithdrawReview/Receive')).toBeNull()
+    expect(mockPayout).not.toHaveBeenCalled()
+    fireEvent.press(getByTestId('MarranitoWithdrawReview/Locked'))
     expect(navigation.goBack).toHaveBeenCalled()
+    expect(unlockWallet).not.toHaveBeenCalled()
     expect(mockWithdrawStake).not.toHaveBeenCalled()
   })
 
@@ -136,7 +148,8 @@ describe('MarranitoWithdrawReviewScreen', () => {
     await act(async () => {
       fireEvent.press(getByTestId('MarranitoWithdrawReview/CTA'))
     })
-    expect(mockWithdrawStake).toHaveBeenCalledWith(2, expect.any(String), false)
+    expect(mockWithdrawStake).toHaveBeenCalledWith(2, expect.any(String))
+    expect(getByTestId('MarranitoWithdrawReview/Success')).toHaveTextContent(/COP\$51,000/)
     expect(getByTestId('MarranitoWithdrawReview/Success')).toHaveTextContent(
       /earnFlow.marranito.doneBody/
     )
@@ -177,7 +190,7 @@ describe('MarranitoWithdrawReviewScreen', () => {
     expect(getByTestId('MarranitoWithdrawReview/Sending')).toBeTruthy()
     expect(pressAndroidBack()).toBe(true)
     expect(goToMyInvestments).not.toHaveBeenCalled()
-    await act(async () => resolve({ outcome: 'pending', early: false } as any))
+    await act(async () => resolve({ outcome: 'pending' }))
     expect(getByTestId('MarranitoWithdrawReview/Pending')).toBeTruthy()
   })
 
@@ -230,39 +243,38 @@ describe('MarranitoWithdrawReviewScreen', () => {
   })
 
   it('judges the term by the chain time, not the phone clock', async () => {
-    // Phone says ended, chain says 3 days left: the review shows the charge.
+    // Phone says ended, chain says 3 days left: the Marranito is still locked.
     mockChainTime.mockResolvedValue(mockStakes[0].endTime - BigInt(3) * DAY)
-    const { getByTestId, getByText } = await renderReady()
-    expect(getByText('earnFlow.review.titleWithdrawEarly')).toBeTruthy()
-    expect(getByTestId('MarranitoWithdrawReview/Charge')).toHaveTextContent('-COP$10,000')
-  })
-
-  it('shows loading until the chain time is known', () => {
-    mockChainTime.mockReturnValue(new Promise(() => undefined))
-    const { getByTestId, queryByTestId } = renderScreen()
-    expect(getByTestId('MarranitoWithdrawReview/Loading')).toBeTruthy()
+    const { getByText, queryByTestId } = await renderReady()
+    expect(getByText(/earnFlow.marranito.lockedTitle/)).toBeTruthy()
     expect(queryByTestId('MarranitoWithdrawReview/CTA')).toBeNull()
   })
 
-  it('returns to the review with the charge when the term has not ended on chain', async () => {
-    mockWithdrawStake.mockRejectedValueOnce(new MarranitoWithdrawError('still_locked'))
-    const { getByTestId, getByText } = await renderReady()
-    mockChainTime.mockResolvedValue(mockStakes[0].endTime - BigInt(60))
-    await act(async () => {
-      fireEvent.press(getByTestId('MarranitoWithdrawReview/CTA'))
-    })
-    expect(getByText('earnFlow.review.titleWithdrawEarly')).toBeTruthy()
-    expect(getByTestId('MarranitoWithdrawReview/Charge')).toBeTruthy()
+  it('shows loading until the chain time and the earnings are known', async () => {
+    mockChainTime.mockReturnValue(new Promise(() => undefined))
+    const first = renderScreen()
+    expect(first.getByTestId('MarranitoWithdrawReview/Loading')).toBeTruthy()
+    expect(first.queryByTestId('MarranitoWithdrawReview/CTA')).toBeNull()
+    first.unmount()
+    mockChainTime.mockImplementation(() => Promise.resolve(now()))
+    mockPayout.mockReturnValue(new Promise(() => undefined))
+    const second = await renderReady()
+    expect(second.getByTestId('MarranitoWithdrawReview/Loading')).toBeTruthy()
+    expect(second.queryByTestId('MarranitoWithdrawReview/CTA')).toBeNull()
   })
 
-  it('titles the result with the amount of the path actually taken', async () => {
-    mockStakes = [stake(false)]
-    mockWithdrawStake.mockResolvedValue({ outcome: 'success', early: false })
-    const { getByTestId } = await renderReady()
+  it('on still_locked shows the locked review using the chain time the withdraw read', async () => {
+    const { getByTestId, getByText, queryByTestId } = await renderReady()
+    // The screen's own chain-time read would fail; the error carries the time.
+    mockChainTime.mockRejectedValue(new Error('rpc down'))
+    mockWithdrawStake.mockRejectedValueOnce(
+      new MarranitoWithdrawError('still_locked', mockStakes[0].endTime - BigInt(60))
+    )
     await act(async () => {
       fireEvent.press(getByTestId('MarranitoWithdrawReview/CTA'))
     })
-    expect(mockWithdrawStake).toHaveBeenCalledWith(2, expect.any(String), true)
-    expect(getByTestId('MarranitoWithdrawReview/Success')).toHaveTextContent(/COP\$50,000/)
+    expect(getByText(/earnFlow.marranito.lockedTitle/)).toBeTruthy()
+    expect(queryByTestId('MarranitoWithdrawReview/CTA')).toBeNull()
+    expect(mockChainTime).toHaveBeenCalledTimes(1)
   })
 })

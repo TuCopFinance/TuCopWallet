@@ -11,7 +11,10 @@ import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
-import MarranitosContract, { MarranitoWithdrawError } from 'src/earn/marranitos/MarranitosContract'
+import MarranitosContract, {
+  DEVELOPER_FEE_PERCENT,
+  MarranitoWithdrawError,
+} from 'src/earn/marranitos/MarranitosContract'
 import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { useMarranitoStakes } from 'src/earn/useInvestments'
 import i18n from 'src/i18n'
@@ -35,8 +38,9 @@ type Phase = 'review' | 'sending' | 'success' | 'pending' | 'error' | 'already'
 
 const formatDate = (seconds: bigint) => formatDayMonthYear(Number(seconds) * 1000, i18n)
 
-// Retiro de un Marranito (redesign v5 s6-24 term ended, s6-52 early) with the
-// result in place (s6-53). The early charge is shown before the PIN.
+// Retiro de un Marranito (redesign v5 s6-24) with the result in place (s6-53).
+// The deployed contract has no early withdraw, so a running term shows when
+// the Marranito can be withdrawn instead of the v5 s6-52 early charge.
 export default function MarranitoWithdrawReviewScreen({ navigation, route }: Props) {
   const { stakeIndex } = route.params
   const { t } = useTranslation()
@@ -48,6 +52,8 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
   // Chain time decides early vs ended; the phone clock may be wrong.
   const [chainNow, setChainNow] = useState<bigint | null>(null)
   const [resultLabel, setResultLabel] = useState<string | null>(null)
+  const [payout, setPayout] = useState<bigint | null>(null)
+  const [payoutFailed, setPayoutFailed] = useState(false)
 
   const readChainTime = useCallback(() => {
     MarranitosContract.chainTime()
@@ -83,8 +89,26 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
     if (stake && phase === 'review') setShownStake(stake)
   }, [stake, phase])
   const current = phase === 'review' ? stake : shownStake
+  const early = !!current && chainNow !== null && chainNow < current.endTime
 
-  if (!current || chainNow === null) {
+  useEffect(() => {
+    if (!stake || chainNow === null || chainNow < stake.endTime || phase !== 'review') return
+    let live = true
+    setPayoutFailed(false)
+    MarranitosContract.payout(stake)
+      .then((value) => live && setPayout(value))
+      .catch((error) => {
+        Logger.warn(TAG, 'Could not read the Marranito earnings', error)
+        if (live) setPayoutFailed(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [stake, chainNow, phase])
+
+  const payoutPending = !early && phase === 'review' && payout === null && !payoutFailed
+
+  if (!current || chainNow === null || payoutPending) {
     return (
       <Screen padding={0}>
         <CustomHeader
@@ -93,7 +117,7 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
           title={t('review')}
         />
         <View style={styles.content}>
-          {stakesLoading || !stakesKnown || (current && chainNow === null) ? (
+          {stakesLoading || !stakesKnown || (current && (chainNow === null || payoutPending)) ? (
             <StateCard
               variant="loading"
               title={t('earnFlow.marranito.loading')}
@@ -112,43 +136,40 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
     )
   }
 
-  const early = chainNow < current.endTime
   const saved = formatEther(current.amount)
-  const { penalty, finalAmount } = MarranitosContract.calculateEarlyWithdrawPenalty(current)
-  const receive = early ? finalAmount : saved
-  const receiveLabel = copLabel(receive)
+  const receiveLabel = copLabel(payout !== null ? formatEther(payout) : saved)
   const shownLabel = resultLabel ?? receiveLabel
   const endDate = formatDate(current.endTime)
 
   const submit = async () => {
-    if (!walletAddress || busy.current) return
+    if (!walletAddress || busy.current || early) return
     busy.current = true
     try {
       const unlocked = await unlockWallet(
         walletAddress,
         t('pinReason.withdraw', { amount: receiveLabel })
       )
-      if (unlocked) await send(walletAddress as Address, early)
+      if (unlocked) await send(walletAddress as Address)
     } finally {
       busy.current = false
     }
   }
 
-  const send = async (wallet: Address, expectEarly: boolean) => {
+  const send = async (wallet: Address) => {
     setResultLabel(receiveLabel)
     setPhase('sending')
     try {
-      const result = await MarranitosContract.withdrawStake(stakeIndex, wallet, expectEarly)
-      // Ended on chain although the review showed a charge: the full amount arrives.
-      setResultLabel(copLabel(result.early ? finalAmount : saved))
+      const result = await MarranitosContract.withdrawStake(stakeIndex, wallet)
       setPhase(result.outcome)
     } catch (error) {
       Logger.warn(TAG, 'Marranito withdraw failed', error)
       setResultLabel(null)
       if (error instanceof MarranitoWithdrawError && error.code === 'still_locked') {
-        // The term has not ended on chain: show the review with its charge again.
+        // The term has not ended on chain: show when it can be withdrawn,
+        // judged by the chain time the withdraw just read.
+        if (error.chainNow !== undefined) setChainNow(error.chainNow)
+        else readChainTime()
         setPhase('review')
-        readChainTime()
       } else {
         setPhase(
           error instanceof MarranitoWithdrawError && error.code === 'already_claimed'
@@ -260,35 +281,37 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
       strong: true,
       testID: 'MarranitoWithdrawReview/Saved',
     },
+    {
+      label: t('earnFlow.review.term'),
+      value: t('earnFlow.staking.days', {
+        days: Math.round(Number(current.duration) / 86400),
+      }),
+    },
+    { label: t('earnFlow.marranito.started'), value: formatDate(current.startTime) },
+    {
+      label: early ? t('earnFlow.marranito.ends') : t('earnFlow.marranito.ended'),
+      value: endDate,
+      testID: 'MarranitoWithdrawReview/EndDate',
+    },
   ]
-  if (early) {
+  if (!early && payout !== null) {
     rows.push({
-      label: t('earnFlow.review.earlyCharge'),
-      value: `-${copLabel(penalty)}`,
-      valueColor: Colors.errorDark,
-      sub: t('earnFlow.marranito.earlyChargeSub'),
-      testID: 'MarranitoWithdrawReview/Charge',
+      label: t('earnFlow.marranito.earned'),
+      value: copLabel(formatEther(payout - current.amount)),
+      sub: t('earnFlow.marranito.feeSub', { percent: Number(DEVELOPER_FEE_PERCENT) }),
+      testID: 'MarranitoWithdrawReview/Earned',
     })
-  } else {
-    rows.push(
-      {
-        label: t('earnFlow.review.term'),
-        value: t('earnFlow.staking.days', {
-          days: Math.round(Number(current.duration) / 86400),
-        }),
-      },
-      { label: t('earnFlow.marranito.started'), value: formatDate(current.startTime) },
-      { label: t('earnFlow.marranito.ended'), value: endDate }
-    )
   }
-  rows.push({
-    label: t('earnFlow.review.youGet'),
-    value: receiveLabel,
-    strong: true,
-    sub: t('earnFlow.review.toPesos'),
-    dividerBefore: true,
-    testID: 'MarranitoWithdrawReview/Receive',
-  })
+  if (!early) {
+    rows.push({
+      label: t('earnFlow.review.youGet'),
+      value: receiveLabel,
+      strong: true,
+      sub: payout !== null ? t('earnFlow.review.toPesos') : t('earnFlow.marranito.plusEarningsSub'),
+      dividerBefore: true,
+      testID: 'MarranitoWithdrawReview/Receive',
+    })
+  }
 
   return (
     <Screen padding={0}>
@@ -299,39 +322,24 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
       />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>
-          {early ? t('earnFlow.review.titleWithdrawEarly') : t('earnFlow.marranito.reviewTitle')}
+          {early
+            ? t('earnFlow.marranito.lockedTitle', { date: endDate })
+            : t('earnFlow.marranito.reviewTitle')}
         </Text>
         <Text style={styles.subtitle}>
-          {early
-            ? t('earnFlow.marranito.earlySub', { date: endDate })
-            : t('earnFlow.marranito.reviewSub')}
+          {early ? t('earnFlow.marranito.lockedSub') : t('earnFlow.marranito.reviewSub')}
         </Text>
         <ReviewBox rows={rows} testID="MarranitoWithdrawReview/Box" />
-        {early && (
-          <Text style={styles.note} testID="MarranitoWithdrawReview/FreeFrom">
-            {t('earnFlow.review.freeFrom', { date: endDate })}
-          </Text>
-        )}
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
           {early ? (
-            <>
-              <Button
-                text={t('earnFlow.review.notYet')}
-                onPress={() => navigation.goBack()}
-                size={BtnSizes.FULL}
-                testID="MarranitoWithdrawReview/NotYet"
-              />
-              <Button
-                text={t('earnFlow.review.ctaWithdraw', { amount: receiveLabel })}
-                onPress={() => void submit()}
-                type={BtnTypes.DANGER}
-                size={BtnSizes.FULL}
-                style={styles.secondButton}
-                testID="MarranitoWithdrawReview/CTA"
-              />
-            </>
+            <Button
+              text={t('earnFlow.marranito.lockedCta')}
+              onPress={() => navigation.goBack()}
+              size={BtnSizes.FULL}
+              testID="MarranitoWithdrawReview/Locked"
+            />
           ) : (
             <>
               <Button
@@ -361,6 +369,5 @@ const styles = StyleSheet.create({
   resultContent: { justifyContent: 'center' },
   title: { ...typeScale.titleSmall, color: Colors.black },
   subtitle: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: -Spacing.Smallest8 },
-  note: { ...typeScale.bodySmall, color: Colors.gray4 },
   secondButton: { marginTop: Spacing.Smallest8 },
 })

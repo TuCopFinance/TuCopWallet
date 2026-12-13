@@ -1,25 +1,30 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
-import Screen from 'src/components/Screen'
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SubsidiesEvents, TabHomeEvents } from 'src/analytics/Events'
+import { copLabel } from 'src/bridgeramp/display'
+import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import DebugInfoPanel from 'src/components/DebugInfoPanel'
-import { ErrorMessage } from 'src/components/ErrorMessage'
-import FeeSummary from 'src/components/FeeSummary'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import { LabelValueRow } from 'src/components/Row'
+import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
-import Checkmark from 'src/icons/status/Checkmark'
-import TuCOPLogo from 'src/navigator/Logo.svg'
-import { Screens } from 'src/navigator/Screens'
-import { StackParamList } from 'src/navigator/types'
+import TextButton from 'src/components/TextButton'
+import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
+import RulesSteps from 'src/earn/components/RulesSteps'
+import { feeLabels } from 'src/earn/feeLabels'
+import { goToActivity, useResultBackGuard } from 'src/earn/resultNavigation'
+import i18n from 'src/i18n'
 import { classifyError } from 'src/lib/errors'
 import { useTransactionInFlight } from 'src/lib/useTransactionInFlight'
-import { NetworkId } from 'src/transactions/types'
-import { getPassword } from 'src/pincode/authentication'
+import { navigateHome } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import ReFiColombiaSubsidiesContract, {
@@ -27,76 +32,111 @@ import ReFiColombiaSubsidiesContract, {
 } from 'src/subsidies/ReFiColombiaSubsidiesContract'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { getShadowStyle, Shadow, Spacing } from 'src/styles/styles'
+import { Spacing } from 'src/styles/styles'
+import { useCOPm } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
-import { TokenBalance } from 'src/tokens/slice'
+import { NetworkId } from 'src/transactions/types'
+import { unlockWallet } from 'src/tucopramp/unlock'
 import Logger from 'src/utils/Logger'
-import { getEstimatedGasFee, getFeeDecimals } from 'src/viem/prepareTransactions'
+import { formatWeekdayDayMonthTime } from 'src/utils/time'
+import { PreparedTransactionsResult } from 'src/viem/prepareTransactions'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { Address } from 'viem'
 
 const TAG = 'ReFiColombiaSubsidiesScreen'
+const WEEK_SECONDS = 7 * 24 * 60 * 60
+const APPLY_URL = 'https://tinyurl.com/SubsidiosReFiCol'
+const CONTACT_URL = 'https://linktr.ee/reficolombia'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.ReFiColombiaSubsidies>
 
+type ClaimPhase =
+  | { kind: 'idle' }
+  | { kind: 'claiming' }
+  | { kind: 'success'; amount?: string; nextAt: number }
+  | { kind: 'pending' }
+  | { kind: 'failed' }
+
+const formatDate = (seconds: number) => formatWeekdayDayMonthTime(seconds * 1000, i18n)
+
+const openUrl = (url: string) => {
+  Linking.openURL(url).catch((error) => Logger.warn(TAG, `Could not open ${url}`, error))
+}
+
+// Subsidio (redesign v5 s7-01..s7-09, s7-17, s7-22): one screen for the
+// status, the claim review and the claim result in place.
 export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
   const { t } = useTranslation()
+  const insets = useSafeAreaInsets()
   const walletAddress = useSelector(walletAddressSelector)
+  const copm = useCOPm()
   const { start, advance, fail, abort } = useTransactionInFlight({ scopeToFlowKind: 'subsidy' })
   const [ubiStatus, setUbiStatus] = useState<UBIClaimStatus | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [isCheckingBeneficiary, setIsCheckingBeneficiary] = useState(true)
-  const [debugInfo, setDebugInfo] = useState<string>('')
-  const [loadError, setLoadError] = useState<Error | null>(null)
-  const [feePreview, setFeePreview] = useState<{
-    token: TokenBalance
-    amount: BigNumber
-  } | null>(null)
+  const [isChecking, setIsChecking] = useState(true)
+  const [phase, setPhase] = useState<ClaimPhase>({ kind: 'idle' })
+  const [prepared, setPrepared] = useState<PreparedTransactionsResult | null>(null)
+  const busy = useRef(false)
+  const feeSheetRef = useRef<BottomSheetModalRefType>(null)
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
-  // Memoize by the ordered symbol list rather than the array reference so
-  // the preview effect does not re-run on every render (feeCurrenciesSelector
-  // returns a new sorted array each time even when contents are identical).
+  // The selector returns a new array on every render; key the fee preview on
+  // its contents instead.
   const feeCurrenciesKey = useMemo(
     () => feeCurrencies.map((tok) => `${tok.tokenId}:${tok.balance.toString()}`).join('|'),
     [feeCurrencies]
   )
 
-  useEffect(() => {
-    void checkUBIStatus()
-    void runDebugInfo()
+  const inProgress = phase.kind === 'claiming'
+  const finished = phase.kind === 'success' || phase.kind === 'pending'
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: t('reFiColombiaSubsidies.headerTitle'),
+      headerShown: !inProgress && !finished && phase.kind !== 'failed',
+      gestureEnabled: !inProgress && !finished,
+    })
+  }, [navigation, t, inProgress, finished, phase.kind])
+
+  const onPressDone = useResultBackGuard({ inProgress, finished, onLeave: navigateHome })
+
+  const checkUBIStatus = useCallback(async () => {
+    if (!walletAddress) return
+    setIsChecking(true)
+    try {
+      const status = await ReFiColombiaSubsidiesContract.getUBIStatus(walletAddress as Address)
+      setUbiStatus(status)
+      AppAnalytics.track(SubsidiesEvents.subsidies_screen_view, {
+        claimableAmountCopm: status.isBeneficiary && !status.hasClaimedThisWeek ? 'claimable' : '0',
+        hasHistory: !!status.lastClaimTimestamp,
+      })
+    } catch (error) {
+      Logger.warn(TAG, 'Error checking UBI status', error)
+      setUbiStatus(null)
+    } finally {
+      setIsChecking(false)
+    }
   }, [walletAddress])
 
-  // Preview the network fee once the user is confirmed eligible + can claim.
-  // Runs prepareTransactions against the current fee-currency cascade (same
-  // one claimSubsidy uses) so the FeeSummary shown before "Reclamar" is
-  // faithful to what will actually pay gas. Guarded by feeCurrenciesKey so
-  // it only re-runs when balances / order actually change.
+  useEffect(() => {
+    void checkUBIStatus()
+  }, [checkUBIStatus])
+
+  const canClaim = !!ubiStatus?.isBeneficiary && !ubiStatus.hasClaimedThisWeek
+
   useEffect(() => {
     let cancelled = false
     const run = async () => {
-      if (!walletAddress || !ubiStatus?.isBeneficiary || ubiStatus.hasClaimedThisWeek) {
-        setFeePreview(null)
-        return
-      }
-      if (feeCurrencies.length === 0) {
-        setFeePreview(null)
+      if (!walletAddress || !canClaim || feeCurrencies.length === 0) {
+        setPrepared(null)
         return
       }
       try {
-        const prepared = await ReFiColombiaSubsidiesContract.prepareClaimTransaction(
+        const result = await ReFiColombiaSubsidiesContract.prepareClaimTransaction(
           walletAddress as Address,
           feeCurrencies
         )
-        if (cancelled) return
-        if (prepared.type !== 'possible') {
-          setFeePreview(null)
-          return
-        }
-        const feeDecimals = getFeeDecimals(prepared.transactions, prepared.feeCurrency)
-        const amount = getEstimatedGasFee(prepared.transactions).shiftedBy(-feeDecimals)
-        setFeePreview({ token: prepared.feeCurrency, amount })
+        if (!cancelled) setPrepared(result)
       } catch (error) {
         if (cancelled) return
         Logger.warn(TAG, 'Fee preview failed')
@@ -106,7 +146,7 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
           action: 'preview_claim_fee',
           errorCode: 'rpc_error',
         })
-        setFeePreview(null)
+        setPrepared(null)
       }
     }
     void run()
@@ -114,563 +154,427 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walletAddress, ubiStatus?.isBeneficiary, ubiStatus?.hasClaimedThisWeek, feeCurrenciesKey])
+  }, [walletAddress, canClaim, feeCurrenciesKey])
 
-  const runDebugInfo = async () => {
+  const fee = feeLabels(prepared, copm)
+  const noFeeBalance =
+    prepared?.type === 'not-enough-balance-for-gas' ||
+    (feeCurrencies.length > 0 && feeCurrencies.every((token) => !token.balance.gt(0)))
+
+  const claim = async () => {
+    if (!walletAddress || busy.current) return
+    busy.current = true
     try {
-      await ReFiColombiaSubsidiesContract.debugContractInfo()
-    } catch (error) {
-      Logger.error(TAG, 'Error running debug info', error)
-    }
-  }
-
-  const checkUBIStatus = async () => {
-    if (!walletAddress) return
-
-    try {
-      setIsCheckingBeneficiary(true)
-      Logger.debug(TAG, `Checking UBI status for ${walletAddress}`)
-
-      let status: UBIClaimStatus
-
-      try {
-        // Intentar obtener el estado completo con eventos
-        status = await ReFiColombiaSubsidiesContract.getUBIStatus(walletAddress as Address)
-      } catch (error) {
-        Logger.warn(TAG, 'Could not get full UBI status, falling back to basic status:', error)
-        // Si falla, usar la función básica como fallback
-        status = await ReFiColombiaSubsidiesContract.getBasicUBIStatus(walletAddress as Address)
-      }
-
-      setUbiStatus(status)
-      // Fires once per successful status check so we can measure how many
-      // Colombians reach the screen + break down by eligibility state.
-      AppAnalytics.track(SubsidiesEvents.subsidies_screen_view, {
-        claimableAmountCopm: status.isBeneficiary && !status.hasClaimedThisWeek ? 'claimable' : '0',
-        hasHistory: !!status.lastClaimTimestamp,
-      })
-
-      Logger.debug(TAG, 'UBI Status:', status)
-
-      // Crear información de debug para mostrar
-      let debug = `Beneficiario: ${status.isBeneficiary}\n`
-      debug += `Reclamado esta semana: ${status.hasClaimedThisWeek}\n`
-      if (status.lastClaimTimestamp) {
-        debug += `Último reclamo: ${new Date(status.lastClaimTimestamp * 1000).toLocaleString()}\n`
-      }
-      if (status.nextClaimAvailable) {
-        debug += `Próximo reclamo disponible: ${new Date(status.nextClaimAvailable * 1000).toLocaleString()}\n`
-      }
-      if (!status.lastClaimTimestamp && status.isBeneficiary) {
-        debug += `Sin claims previos registrados\n`
-      }
-      setDebugInfo(debug)
-    } catch (error) {
-      Logger.error(TAG, 'Error checking UBI status', error)
-      setUbiStatus(null)
-      setLoadError(error instanceof Error ? error : new Error(String(error)))
-      setDebugInfo(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    } finally {
-      setIsCheckingBeneficiary(false)
-    }
-  }
-
-  const handleClaimSubsidy = async () => {
-    if (!walletAddress || !ubiStatus) return
-
-    AppAnalytics.track(SubsidiesEvents.subsidies_claim_press, {
-      claimableAmountCopm: 'claimable',
-    })
-
-    let flowId: string | undefined
-    try {
-      setIsLoading(true)
-      Logger.debug(TAG, 'Starting claim process with biometric authentication')
-
-      AppAnalytics.track(SubsidiesEvents.subsidies_claim_start, {
+      AppAnalytics.track(SubsidiesEvents.subsidies_claim_press, {
         claimableAmountCopm: 'claimable',
       })
-      flowId = start({
-        flowKind: 'subsidy',
-        steps: 1,
-        preparedTransactions: [],
-        networkId: NetworkId['celo-mainnet'],
-      })
+      const unlocked = await unlockWallet(walletAddress, t('pinReason.claimSubsidy'))
+      // A cancelled PIN keeps the review, with no error.
+      if (!unlocked) return
+      await send(walletAddress as Address)
+    } finally {
+      busy.current = false
+    }
+  }
 
-      // Usar el sistema de autenticacion de la app que maneja automaticamente Face ID/Touch ID
-      const password = await getPassword(walletAddress, true, false)
-
-      advance(flowId, 'submitting')
-
-      Logger.debug(TAG, 'Authentication successful, proceeding with claim')
-      const result = await ReFiColombiaSubsidiesContract.claimSubsidy(
-        walletAddress as Address,
-        password
-      )
-
-      Logger.debug(TAG, 'Claim result:', result)
-
-      if (result.success) {
-        // Analitica
+  const send = async (wallet: Address) => {
+    AppAnalytics.track(SubsidiesEvents.subsidies_claim_start, {
+      claimableAmountCopm: 'claimable',
+    })
+    const flowId = start({
+      flowKind: 'subsidy',
+      steps: 1,
+      preparedTransactions: [],
+      networkId: NetworkId['celo-mainnet'],
+    })
+    advance(flowId, 'submitting')
+    setPhase({ kind: 'claiming' })
+    const claimedAt = Math.floor(Date.now() / 1000)
+    try {
+      const result = await ReFiColombiaSubsidiesContract.claimSubsidy(wallet)
+      if (result.status === 'success') {
         AppAnalytics.track(TabHomeEvents.refi_medellin_ubi_pressed)
         AppAnalytics.track(SubsidiesEvents.subsidies_claim_success, {
           claimableAmountCopm: 'claimable',
-          transactionHash: result.txHash ?? '',
+          transactionHash: result.txHash,
         })
         advance(flowId, 'succeeded')
-
-        // Actualizar el estado despues del exito
-        await checkUBIStatus()
-
-        // Regresar a la pantalla anterior despues del exito
-        navigation.goBack()
-      } else {
-        Logger.warn(TAG, 'Claim failed:', result.error)
-        AppAnalytics.track(SubsidiesEvents.subsidies_claim_error, {
-          claimableAmountCopm: 'claimable',
-          error: result.error ?? 'unknown',
-        })
-        fail(flowId, classifyError(new Error(result.error ?? 'Subsidy claim failed')))
-        // El error ya se mostro en el contrato, solo actualizamos el estado
-        await checkUBIStatus()
+        setPhase({ kind: 'success', amount: result.amount, nextAt: claimedAt + WEEK_SECONDS })
+        return
       }
-    } catch (error) {
-      Logger.error(TAG, 'Error in claim process', error)
-      const errorMessage = error instanceof Error ? error.message : String(error)
+      if (result.status === 'pending') {
+        abort(flowId)
+        setPhase({ kind: 'pending' })
+        return
+      }
       AppAnalytics.track(SubsidiesEvents.subsidies_claim_error, {
         claimableAmountCopm: 'claimable',
-        error: errorMessage,
+        error: result.error,
       })
-      if (flowId) {
-        if (error instanceof Error && error.message?.includes('cancel')) {
-          abort(flowId)
-        } else {
-          fail(flowId, classifyError(error))
-        }
+      fail(flowId, classifyError(new Error(result.error)))
+      if (result.code === 'already_claimed_this_week' || result.code === 'not_beneficiary') {
+        // The status changed under us: show what the contract says now.
+        setPhase({ kind: 'idle' })
+        await checkUBIStatus()
+        return
       }
-      await checkUBIStatus()
-    } finally {
-      setIsLoading(false)
+      setPhase({ kind: 'failed' })
+    } catch (error) {
+      Logger.warn(TAG, 'Claim failed', error)
+      AppAnalytics.track(SubsidiesEvents.subsidies_claim_error, {
+        claimableAmountCopm: 'claimable',
+        error: error instanceof Error ? error.message : String(error),
+      })
+      fail(flowId, classifyError(error))
+      setPhase({ kind: 'failed' })
     }
   }
 
-  const handleApplyForSubsidy = () => {
-    void Linking.openURL('https://tinyurl.com/SubsidiosReFiCol')
-  }
-
-  const handleContactReFi = () => {
-    void Linking.openURL('https://linktr.ee/reficolombia')
-  }
-
   const formatTimeRemaining = (timestamp: number): string => {
-    const now = Math.floor(Date.now() / 1000)
-    const remaining = timestamp - now
-
+    const remaining = timestamp - Math.floor(Date.now() / 1000)
     if (remaining <= 0) return t('reFiColombiaSubsidies.timeRemaining.availableNow')
-
     const days = Math.floor(remaining / (24 * 60 * 60))
     const hours = Math.floor((remaining % (24 * 60 * 60)) / (60 * 60))
-
     if (days > 0) {
       return t('reFiColombiaSubsidies.timeRemaining.daysAndHours', {
         days,
         daysPlural: days > 1 ? 's' : '',
         hours,
-        hoursPlural: hours > 1 ? 's' : '',
-      })
-    } else {
-      return t('reFiColombiaSubsidies.timeRemaining.hoursOnly', {
-        hours,
-        hoursPlural: hours > 1 ? 's' : '',
+        hoursPlural: hours !== 1 ? 's' : '',
       })
     }
+    return t('reFiColombiaSubsidies.timeRemaining.hoursOnly', {
+      hours,
+      hoursPlural: hours !== 1 ? 's' : '',
+    })
   }
 
-  const renderContent = () => {
-    if (isCheckingBeneficiary) {
-      return (
-        <View style={styles.stateContainer}>
+  const bottom = (children: React.ReactNode) => (
+    <View style={{ paddingBottom: insets.bottom }}>
+      <StickyCtaBottom>{children}</StickyCtaBottom>
+    </View>
+  )
+
+  if (phase.kind !== 'idle') {
+    return (
+      <Screen padding={0}>
+        <ScrollView contentContainerStyle={[styles.content, styles.centered]}>
+          {phase.kind === 'claiming' && (
+            <StateCard
+              variant="loading"
+              title={t('reFiColombiaSubsidies.result.claiming')}
+              subtitle={t('statusStep.dontClose')}
+              testID="ReFiColombiaSubsidies/Claiming"
+            />
+          )}
+          {phase.kind === 'success' && (
+            <StateCard
+              variant="success"
+              title={
+                phase.amount
+                  ? t('reFiColombiaSubsidies.result.claimedTitle', {
+                      amount: copLabel(new BigNumber(phase.amount)),
+                    })
+                  : t('reFiColombiaSubsidies.result.claimedTitleNoAmount')
+              }
+              subtitle={t('reFiColombiaSubsidies.result.claimedBody', {
+                date: formatDate(phase.nextAt),
+              })}
+              testID="ReFiColombiaSubsidies/Success"
+            />
+          )}
+          {phase.kind === 'pending' && (
+            <StateCard
+              variant="warning"
+              title={t('reFiColombiaSubsidies.result.pendingTitle')}
+              subtitle={t('reFiColombiaSubsidies.result.pendingBody')}
+              testID="ReFiColombiaSubsidies/Pending"
+            />
+          )}
+          {phase.kind === 'failed' && (
+            <StateCard
+              variant="error"
+              title={t('reFiColombiaSubsidies.result.failTitle')}
+              subtitle={t('reFiColombiaSubsidies.result.failBody')}
+              testID="ReFiColombiaSubsidies/Failed"
+            />
+          )}
+        </ScrollView>
+        {phase.kind === 'failed' &&
+          bottom(
+            <>
+              <Button
+                text={t('reFiColombiaSubsidies.error.retry')}
+                onPress={() => void claim()}
+                size={BtnSizes.FULL}
+                testID="ReFiColombiaSubsidies/Retry"
+              />
+              <Button
+                text={t('cancel')}
+                onPress={() => setPhase({ kind: 'idle' })}
+                type={BtnTypes.TERTIARY}
+                size={BtnSizes.FULL}
+                style={styles.secondButton}
+                testID="ReFiColombiaSubsidies/ResultCancel"
+              />
+            </>
+          )}
+        {finished &&
+          bottom(
+            <>
+              <Button
+                text={t('done')}
+                onPress={onPressDone}
+                size={BtnSizes.FULL}
+                testID="ReFiColombiaSubsidies/Done"
+              />
+              <Button
+                text={t('statusStep.viewActivity')}
+                onPress={goToActivity}
+                type={BtnTypes.SECONDARY}
+                size={BtnSizes.FULL}
+                style={styles.secondButton}
+                testID="ReFiColombiaSubsidies/ViewActivity"
+              />
+            </>
+          )}
+      </Screen>
+    )
+  }
+
+  if (isChecking) {
+    return (
+      <Screen padding={0}>
+        <View style={[styles.content, styles.centered]}>
           <StateCard
             variant="loading"
             title={t('reFiColombiaSubsidies.checking.title')}
-            subtitle={t('reFiColombiaSubsidies.checking.subtitle')}
+            testID="ReFiColombiaSubsidies/Checking"
           />
         </View>
-      )
-    }
+      </Screen>
+    )
+  }
 
-    if (ubiStatus === null) {
-      return (
-        <View style={styles.stateContainer}>
+  if (ubiStatus === null) {
+    return (
+      <Screen padding={0}>
+        <View style={[styles.content, styles.centered]}>
           <StateCard
             variant="error"
             title={t('reFiColombiaSubsidies.error.title')}
             subtitle={t('reFiColombiaSubsidies.error.description')}
-          >
-            <ErrorMessage
-              error={loadError ?? new Error('ubiStatus null')}
-              context={{ screen: 'ReFiColombiaSubsidies', action: 'checkUBIStatus' }}
-              variant="banner"
-            />
-            <DebugInfoPanel info={debugInfo} />
-          </StateCard>
+            testID="ReFiColombiaSubsidies/LoadError"
+          />
         </View>
-      )
-    }
-
-    if (!ubiStatus.isBeneficiary) {
-      return (
-        <View style={styles.stateContainer}>
-          <StateCard
-            variant="info"
-            title={t('reFiColombiaSubsidies.notEligible.title')}
-            subtitle={t('reFiColombiaSubsidies.notEligible.description')}
-          >
-            <Text style={styles.applyDisclaimer}>
-              {t('reFiColombiaSubsidies.notEligible.applyDisclaimer')}
-            </Text>
-            <Text style={styles.contactInfo} onPress={handleContactReFi}>
-              {t('reFiColombiaSubsidies.notEligible.contact')}
-            </Text>
-            <DebugInfoPanel info={debugInfo} />
-          </StateCard>
-        </View>
-      )
-    }
-
-    // Usuario es beneficiario
-    if (ubiStatus.hasClaimedThisWeek) {
-      return (
-        <View style={styles.stateContainer}>
-          <StateCard
-            variant="success"
-            title={t('reFiColombiaSubsidies.alreadyClaimed.title')}
-            subtitle={t('reFiColombiaSubsidies.alreadyClaimed.subtitle')}
-          >
-            {!!ubiStatus.lastClaimTimestamp && (
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>
-                  {t('reFiColombiaSubsidies.alreadyClaimed.lastClaimTitle')}
-                </Text>
-                <Text style={styles.detailValue}>
-                  {new Date(ubiStatus.lastClaimTimestamp * 1000).toLocaleDateString('es-ES', {
-                    weekday: 'long',
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </Text>
-              </View>
-            )}
-
-            {!!ubiStatus.nextClaimAvailable && (
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>
-                  {t('reFiColombiaSubsidies.alreadyClaimed.nextClaimTitle')}
-                </Text>
-                <Text style={styles.detailValueLarge}>
-                  {formatTimeRemaining(ubiStatus.nextClaimAvailable)}
-                </Text>
-                <Text style={styles.detailValueMuted}>
-                  {new Date(ubiStatus.nextClaimAvailable * 1000).toLocaleDateString('es-ES', {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
-                </Text>
-              </View>
-            )}
-
-            <DebugInfoPanel info={debugInfo} />
-          </StateCard>
-        </View>
-      )
-    }
-
-    // Usuario puede reclamar
-    return (
-      <View style={styles.stateContainer}>
-        <StateCard
-          variant="success"
-          icon={<Checkmark width={64} height={64} color={Colors.primary} />}
-          title={t('reFiColombiaSubsidies.eligible.congratulations')}
-          subtitle={t('reFiColombiaSubsidies.eligible.subtitle')}
-        >
-          <View style={styles.benefitCard}>
-            <Text style={styles.benefitTitle}>
-              {t('reFiColombiaSubsidies.eligible.benefitTitle')}
-            </Text>
-            <Text style={styles.benefitDescription}>
-              {t('reFiColombiaSubsidies.eligible.benefitDescription')}
-            </Text>
-          </View>
-
-          {!!ubiStatus.lastClaimTimestamp && (
-            <View style={styles.lastClaimInfo}>
-              <Text style={styles.lastClaimText}>
-                {t('reFiColombiaSubsidies.alreadyClaimed.lastClaimTitle')}:{' '}
-                {new Date(ubiStatus.lastClaimTimestamp * 1000).toLocaleDateString()}
-              </Text>
-            </View>
-          )}
-
-          {isLoading && (
-            <View style={styles.processingContainer}>
-              <ActivityIndicator size="small" color={Colors.primary} />
-              <Text style={styles.processingText}>
-                {t('reFiColombiaSubsidies.eligible.processingText')}
-              </Text>
-            </View>
-          )}
-
-          {feePreview && (
-            <View style={styles.feeSummaryWrap} testID="ReFiColombiaSubsidies/FeeSummary">
-              <Text style={styles.feeSummaryLabel}>
-                {t('reFiColombiaSubsidies.eligible.networkFeeLabel')}
-              </Text>
-              <FeeSummary
-                layout="stacked"
-                components={[{ amount: feePreview.amount, token: feePreview.token }]}
-              />
-            </View>
-          )}
-
-          <DebugInfoPanel info={debugInfo} />
-        </StateCard>
-      </View>
+        {bottom(
+          <Button
+            text={t('reFiColombiaSubsidies.error.retry')}
+            onPress={() => void checkUBIStatus()}
+            size={BtnSizes.FULL}
+            testID="ReFiColombiaSubsidies/LoadRetry"
+          />
+        )}
+      </Screen>
     )
   }
 
-  const renderStickyButton = () => {
-    if (isCheckingBeneficiary) {
-      return null
+  if (!ubiStatus.isBeneficiary) {
+    return (
+      <Screen padding={0}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          testID="ReFiColombiaSubsidies/NotEnrolled"
+        >
+          <View>
+            <Text style={styles.title}>{t('reFiColombiaSubsidies.notEligible.title')}</Text>
+            <Text style={styles.subtitle}>
+              {t('reFiColombiaSubsidies.notEligible.description')}
+            </Text>
+          </View>
+          <Text style={styles.sectionTitle}>{t('reFiColombiaSubsidies.notEnrolled.howTitle')}</Text>
+          <RulesSteps
+            rules={[
+              t('reFiColombiaSubsidies.notEnrolled.step1'),
+              t('reFiColombiaSubsidies.notEnrolled.step2'),
+              t('reFiColombiaSubsidies.notEnrolled.step3'),
+            ]}
+            testID="ReFiColombiaSubsidies/HowSteps"
+          />
+          <Text style={styles.subtitle}>{t('reFiColombiaSubsidies.notEligible.contact')}</Text>
+        </ScrollView>
+        {bottom(
+          <>
+            <Button
+              text={t('reFiColombiaSubsidies.notEligible.applyButton')}
+              onPress={() => openUrl(APPLY_URL)}
+              size={BtnSizes.FULL}
+              testID="ReFiColombiaSubsidies/Apply"
+            />
+            <Button
+              text={t('reFiColombiaSubsidies.notEnrolled.contactCta')}
+              onPress={() => openUrl(CONTACT_URL)}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              style={styles.secondButton}
+              testID="ReFiColombiaSubsidies/Contact"
+            />
+          </>
+        )}
+      </Screen>
+    )
+  }
+
+  if (ubiStatus.hasClaimedThisWeek) {
+    const rows: ReviewBoxRow[] = []
+    if (ubiStatus.nextClaimAvailable) {
+      rows.push({
+        label: t('reFiColombiaSubsidies.claimed.next'),
+        value: formatDate(ubiStatus.nextClaimAvailable),
+        strong: true,
+        sub: t('reFiColombiaSubsidies.claimed.inTime', {
+          time: formatTimeRemaining(ubiStatus.nextClaimAvailable),
+        }),
+        testID: 'ReFiColombiaSubsidies/Next',
+      })
     }
-    if (ubiStatus === null) {
-      return (
-        <Button
-          onPress={checkUBIStatus}
-          text={t('reFiColombiaSubsidies.error.retry')}
-          type={BtnTypes.SECONDARY}
-          size={BtnSizes.FULL}
-        />
-      )
-    }
-    if (!ubiStatus.isBeneficiary) {
-      return (
-        <Button
-          onPress={handleApplyForSubsidy}
-          text={t('reFiColombiaSubsidies.notEligible.applyButton')}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-        />
-      )
-    }
-    if (ubiStatus.hasClaimedThisWeek) {
-      return (
-        <Button
-          onPress={() => navigation.goBack()}
-          text={t('reFiColombiaSubsidies.alreadyClaimed.backButton')}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-        />
-      )
+    if (ubiStatus.lastClaimTimestamp) {
+      rows.push({
+        label: t('reFiColombiaSubsidies.claimed.last'),
+        value: formatDate(ubiStatus.lastClaimTimestamp),
+        dividerBefore: rows.length > 0,
+        testID: 'ReFiColombiaSubsidies/Last',
+      })
     }
     return (
-      <Button
-        onPress={handleClaimSubsidy}
-        text={
-          isLoading
-            ? t('reFiColombiaSubsidies.eligible.claimingButton')
-            : t('reFiColombiaSubsidies.eligible.claimButton')
-        }
-        type={BtnTypes.PRIMARY}
-        size={BtnSizes.FULL}
-        disabled={isLoading}
-      />
+      <Screen padding={0}>
+        <ScrollView contentContainerStyle={styles.content} testID="ReFiColombiaSubsidies/Claimed">
+          <View>
+            <Text style={styles.title}>{t('reFiColombiaSubsidies.alreadyClaimed.title')}</Text>
+            <Text style={styles.subtitle}>{t('reFiColombiaSubsidies.subtitle')}</Text>
+          </View>
+          {rows.length > 0 && <ReviewBox rows={rows} testID="ReFiColombiaSubsidies/ClaimedBox" />}
+          <Text style={styles.note}>{t('reFiColombiaSubsidies.claimed.note')}</Text>
+          <TextButton
+            onPress={goToActivity}
+            containerStyle={styles.link}
+            testID="ReFiColombiaSubsidies/SeeAmount"
+          >
+            {t('reFiColombiaSubsidies.claimed.seeAmount')}
+          </TextButton>
+        </ScrollView>
+        {bottom(
+          <Button
+            text={t('done')}
+            onPress={() => navigation.goBack()}
+            size={BtnSizes.FULL}
+            testID="ReFiColombiaSubsidies/ClaimedDone"
+          />
+        )}
+      </Screen>
     )
+  }
+
+  const rows: ReviewBoxRow[] = [
+    {
+      label: t('reFiColombiaSubsidies.claim.status'),
+      value: t('reFiColombiaSubsidies.timeRemaining.availableNow'),
+      valueColor: Colors.successDark,
+      strong: true,
+      testID: 'ReFiColombiaSubsidies/Status',
+    },
+    {
+      label: t('earnFlow.review.youGet'),
+      value: t('reFiColombiaSubsidies.claim.amountOnClaim'),
+    },
+    {
+      label: t('reFiColombiaSubsidies.claim.arrivesTo'),
+      value: t('reFiColombiaSubsidies.claim.yourPesos'),
+    },
+  ]
+  if (fee) {
+    rows.push({
+      label: t('reviewStep.networkFee'),
+      value: t('reviewStep.feeApprox', { amount: fee.estimated }),
+      onPress: () => feeSheetRef.current?.snapToIndex(0),
+      testID: 'ReFiColombiaSubsidies/Fee',
+    })
   }
 
   return (
-    <Screen edges={['bottom']} padding={0}>
-      <View style={styles.header}>
-        <View style={styles.logoContainer}>
-          <TuCOPLogo width={100} height={32} />
-          <View style={styles.logoSeparator} />
-          <Image
-            source={require('../home/refi-colombia-logo.webp')}
-            style={styles.reFiLogo}
-            resizeMode="contain"
-          />
+    <Screen padding={0}>
+      <ScrollView contentContainerStyle={styles.content} testID="ReFiColombiaSubsidies/Review">
+        <View>
+          <Text style={styles.title}>{t('reFiColombiaSubsidies.title')}</Text>
+          <Text style={styles.subtitle}>{t('reFiColombiaSubsidies.subtitle')}</Text>
         </View>
-        <Text style={styles.headerTitle}>{t('reFiColombiaSubsidies.title')}</Text>
-        <Text style={styles.headerSubtitle}>{t('reFiColombiaSubsidies.subtitle')}</Text>
-      </View>
-
-      <View style={styles.gradientDecoration} />
-
-      <ScrollView
-        style={styles.content}
-        contentContainerStyle={styles.contentContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        {renderContent()}
+        <ReviewBox rows={rows} testID="ReFiColombiaSubsidies/ReviewBox" />
+        <Text style={styles.rule}>{t('reFiColombiaSubsidies.claim.rule')}</Text>
+        {noFeeBalance && (
+          <InLineNotification
+            variant={NotificationVariant.Warning}
+            description={t('earnFlow.amountStep.noFeeBalance')}
+            testID="ReFiColombiaSubsidies/NoFeeBalance"
+          />
+        )}
       </ScrollView>
-
-      {renderStickyButton() && <StickyCtaBottom>{renderStickyButton()}</StickyCtaBottom>}
+      {bottom(
+        <Button
+          text={t('reFiColombiaSubsidies.eligible.claimButton')}
+          onPress={() => void claim()}
+          size={BtnSizes.FULL}
+          disabled={noFeeBalance}
+          testID="ReFiColombiaSubsidies/Claim"
+        />
+      )}
+      <BottomSheet
+        forwardedRef={feeSheetRef}
+        title={t('reviewStep.networkFee')}
+        testId="ReFiColombiaSubsidies/FeeSheet"
+      >
+        {fee && (
+          <View style={styles.sheet}>
+            <View style={styles.sheetBox}>
+              <LabelValueRow
+                label={t('earnFlow.collect.fee')}
+                value={t('reviewStep.feeApprox', { amount: fee.estimated })}
+              />
+              <LabelValueRow label={t('earnFlow.review.feeMax')} value={fee.max} />
+            </View>
+            <Text style={styles.sheetText}>
+              {fee.paidInPesos
+                ? t('reFiColombiaSubsidies.claim.feeExplainer')
+                : t('reFiColombiaSubsidies.claim.feeExplainerOther')}
+            </Text>
+            <Button
+              text={t('earnFlow.review.feeOk')}
+              onPress={() => feeSheetRef.current?.close()}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+            />
+          </View>
+        )}
+      </BottomSheet>
     </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: Spacing.Thick24,
-    paddingVertical: Spacing.Large32,
-    backgroundColor: Colors.white,
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.gray2,
-    ...getShadowStyle(Shadow.SoftLight),
-    zIndex: 1,
-    elevation: 3,
-  },
-  logoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.Regular16,
-  },
-  logoSeparator: {
-    width: 2,
-    height: 32,
-    backgroundColor: Colors.gray2,
-    marginHorizontal: Spacing.Regular16,
-  },
-  reFiLogo: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-  },
-  headerTitle: {
-    ...typeScale.titleMedium,
-    color: Colors.primary,
-    textAlign: 'center',
-    marginBottom: Spacing.Tiny4,
-  },
-  headerSubtitle: {
-    ...typeScale.bodyMedium,
-    color: Colors.gray3,
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  gradientDecoration: {
-    height: 4,
-    backgroundColor: Colors.primary,
-    opacity: 0.1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: Spacing.Thick24,
-    paddingVertical: Spacing.Large32,
-  },
-  contentContainer: {
-    flexGrow: 1,
-    paddingBottom: Spacing.Large32,
-  },
-  // Wraps the StateCard for any per-state outer alignment / spacing the
-  // ScrollView needs. The card chrome itself lives in <StateCard/>.
-  stateContainer: {
-    alignItems: 'center',
-    paddingVertical: Spacing.Regular16,
-  },
-  contactInfo: {
-    ...typeScale.bodySmall,
-    color: Colors.primary,
-    textAlign: 'center',
-    fontStyle: 'italic',
-    textDecorationLine: 'underline',
-  },
-  applyDisclaimer: {
-    ...typeScale.bodyXSmall,
-    color: Colors.gray3,
-    textAlign: 'center',
-    marginBottom: Spacing.Regular16,
-  },
-  detailRow: {
-    flexDirection: 'column',
-    gap: Spacing.Tiny4,
-    alignSelf: 'stretch',
-    marginBottom: Spacing.Regular16,
-  },
-  detailLabel: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-  },
-  detailValue: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.black,
-  },
-  detailValueLarge: {
-    ...typeScale.titleMedium,
-    color: Colors.black,
-  },
-  detailValueMuted: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-  },
-  benefitCard: {
-    backgroundColor: Colors.white,
+  content: { padding: Spacing.Regular16, gap: Spacing.Regular16, flexGrow: 1 },
+  centered: { justifyContent: 'center' },
+  title: { ...typeScale.titleSmall, color: Colors.black },
+  subtitle: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
+  sectionTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
+  rule: { ...typeScale.bodySmall, color: Colors.black },
+  note: { ...typeScale.bodySmall, color: Colors.black },
+  link: { minHeight: 44, justifyContent: 'center' },
+  secondButton: { marginTop: Spacing.Smallest8 },
+  sheet: { gap: Spacing.Regular16 },
+  sheetBox: {
+    backgroundColor: Colors.gray1,
     borderRadius: 12,
     padding: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
-    alignSelf: 'stretch',
     gap: Spacing.Smallest8,
   },
-  benefitTitle: {
-    ...typeScale.labelSemiBoldMedium,
-    color: Colors.primary,
-  },
-  benefitDescription: {
-    ...typeScale.bodyMedium,
-    color: Colors.gray6,
-    lineHeight: 22,
-  },
-  lastClaimInfo: {
-    backgroundColor: Colors.gray1,
-    borderRadius: 8,
-    padding: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
-    alignSelf: 'stretch',
-  },
-  lastClaimText: {
-    ...typeScale.bodySmall,
-    color: Colors.gray3,
-    textAlign: 'center',
-  },
-  processingContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: Spacing.Regular16,
-    padding: Spacing.Regular16,
-    backgroundColor: Colors.gray1,
-    borderRadius: 8,
-  },
-  processingText: {
-    ...typeScale.bodySmall,
-    color: Colors.primary,
-    marginLeft: Spacing.Smallest8,
-    fontWeight: '500',
-  },
-  feeSummaryWrap: {
-    marginTop: Spacing.Regular16,
-    paddingTop: Spacing.Regular16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.gray2,
-  },
-  feeSummaryLabel: {
-    ...typeScale.labelSmall,
-    color: Colors.gray4,
-    marginBottom: Spacing.Smallest8,
-  },
+  sheetText: { ...typeScale.bodySmall, color: Colors.gray4 },
 })

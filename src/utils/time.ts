@@ -26,6 +26,12 @@ export const formatDayMonthYear = (timestamp: number, i18next: i18nType) => {
   return quickFormat(timestamp, i18next, 'd MMM yyyy')
 }
 
+// "Mié 16 dic, 9:12 a. m.": weekday, day, short month and time.
+export const formatWeekdayDayMonthTime = (timestamp: number, i18next: i18nType) => {
+  const text = quickFormat(timestamp, i18next, 'EEE d MMM, h:mm a')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 // "ayer a las 2:40 p. m." style, relative to now.
 export const formatRelativeToNow = (timestamp: number, i18next: i18nType) => {
   return formatRelative(millisecondsSinceEpoch(timestamp), Date.now(), { locale: locale(i18next) })
