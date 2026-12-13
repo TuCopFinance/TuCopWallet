@@ -19,10 +19,10 @@ const pool = {
   },
 }
 
-function renderScreen(withRewards: boolean) {
+function renderScreen(withRewards: boolean, rewards = mockRewardsPositions) {
   const store = createMockStore({
     positions: {
-      positions: withRewards ? [...mockPositions, ...mockRewardsPositions] : mockPositions,
+      positions: withRewards ? [...mockPositions, ...rewards] : mockPositions,
     },
   })
   return render(
@@ -45,6 +45,15 @@ describe('EarnWithdrawChooseScreen', () => {
 
   it('hides the earnings option when there is nothing to collect', () => {
     const { queryByTestId } = renderScreen(false)
+    expect(queryByTestId('EarnWithdrawChoose/Earnings')).toBeNull()
+  })
+
+  it('hides the earnings option when the earned amount is zero', () => {
+    const zeroRewards = mockRewardsPositions.map((position) => ({
+      ...position,
+      tokens: position.tokens.map((token) => ({ ...token, balance: '0' })),
+    }))
+    const { queryByTestId } = renderScreen(true, zeroRewards as typeof mockRewardsPositions)
     expect(queryByTestId('EarnWithdrawChoose/Earnings')).toBeNull()
   })
 

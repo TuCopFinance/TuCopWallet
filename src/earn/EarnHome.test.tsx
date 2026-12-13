@@ -257,6 +257,22 @@ describe('EarnHome', () => {
     expect(within(getByTestId('EarnHome/Total')).getByText('--')).toBeTruthy()
   })
 
+  it('opens the Marranito withdraw review from its row', async () => {
+    jest.mocked(MarranitosContract.getUserStakes).mockResolvedValue([
+      {
+        amount: BigInt('50000000000000000000000'),
+        startTime: BigInt(NOW_SECONDS - 40 * 86400),
+        endTime: BigInt(NOW_SECONDS - 10 * 86400),
+        duration: BigInt(30 * 86400),
+        claimed: false,
+      },
+    ])
+    const { getByTestId } = renderHome(getStore({ positions: [position()] }), EarnTabType.MyPools)
+    await waitFor(() => expect(getByTestId('EarnHome/Holding/Marranito/0')).toBeTruthy())
+    fireEvent.press(getByTestId('EarnHome/Holding/Marranito/0'))
+    expect(navigate).toHaveBeenCalledWith(Screens.MarranitoWithdrawReview, { stakeIndex: 0 })
+  })
+
   it('switches tabs from the footer', async () => {
     const { getByTestId } = renderHome(getStore(), EarnTabType.MyPools)
     await waitFor(() => expect(getByTestId('EarnHome/NoInvestments')).toBeTruthy())

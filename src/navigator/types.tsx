@@ -291,6 +291,7 @@ export type StackParamList = {
   [Screens.WalletSecurityPrimer]: undefined
   [Screens.WebViewScreen]: { uri: string }
   [Screens.Welcome]: undefined
+  [Screens.MarranitoWithdrawReview]: { stakeIndex: number }
   [Screens.MarranitoStaking]: {
     pool: any
     tokenBalance: string

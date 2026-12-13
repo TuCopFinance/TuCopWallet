@@ -2938,7 +2938,18 @@
     },
     "marranito": {
       "rowTitle": "Marranito",
-      "canWithdraw": "You can withdraw now"
+      "canWithdraw": "You can withdraw now",
+      "reviewTitle": "Review your Marranito withdrawal",
+      "reviewSub": "A term savings you opened before. New ones are no longer opened. This can't be undone.",
+      "saved": "You saved",
+      "started": "Started",
+      "ended": "Ended",
+      "earlySub": "Your Marranito ends on {{date}}. This can't be undone.",
+      "earlyChargeSub": "20% of what you saved",
+      "doneBody": "Your Marranito is now in your Pesos.",
+      "failBody": "Your money didn't move. It's still in your Marranito.",
+      "loading": "Loading your Marranito",
+      "notFoundBody": "It may have been withdrawn already. Check Activity."
     },
     "intro": {
       "title": "Invest",

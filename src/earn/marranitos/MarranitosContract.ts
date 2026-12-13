@@ -26,6 +26,15 @@ export const STAKING_DURATIONS = {
 }
 
 // Interfaz para los stakes
+export type MarranitoWithdrawErrorCode = 'not_found' | 'already_claimed' | 'failed'
+
+export class MarranitoWithdrawError extends Error {
+  constructor(public code: MarranitoWithdrawErrorCode) {
+    super(`marranito withdraw ${code}`)
+    this.name = 'MarranitoWithdrawError'
+  }
+}
+
 export interface Stake {
   amount: bigint
   startTime: bigint
@@ -235,116 +244,42 @@ export class MarranitosContract {
     }
   }
 
-  /**
-   * Retira tokens de un stake
-   */
-  async withdraw(
-    stakeIndex: number,
-    walletAddress: Address,
-    passphrase: string,
-    confirmEarlyWithdraw = false
-  ): Promise<boolean | { type: 'EARLY_WITHDRAW_CONFIRMATION'; data: any }> {
+  // Withdraws one stake (early when its term has not ended). The wallet must
+  // already be unlocked. Throws MarranitoWithdrawError when nothing was sent;
+  // once the transaction is out, resolves 'pending' if its receipt is unknown.
+  async withdrawStake(stakeIndex: number, walletAddress: Address): Promise<'success' | 'pending'> {
+    if (!Number.isInteger(stakeIndex) || stakeIndex < 0) {
+      throw new MarranitoWithdrawError('not_found')
+    }
+    const stakes = await this.getUserStakes(walletAddress)
+    const stake = stakes[stakeIndex]
+    if (!stake) throw new MarranitoWithdrawError('not_found')
+    if (stake.claimed) throw new MarranitoWithdrawError('already_claimed')
+
+    const accounts = await getKeychainAccounts()
+    const wallet = getLockableViemWallet(accounts, networkConfig.viemChain.celo, walletAddress)
+    const early = BigInt(Math.floor(Date.now() / 1000)) < stake.endTime
+    let hash: `0x${string}`
     try {
-      Logger.debug(TAG, `Withdrawing stake at index ${stakeIndex}`)
-
-      // Validar que el índice sea un número válido
-      if (isNaN(stakeIndex) || stakeIndex < 0) {
-        throw new Error(i18n.t('earnFlow.staking.invalidStakeIndex'))
-      }
-
-      // Obtener wallet usando el enfoque simplificado
-      const accounts = await getKeychainAccounts()
-      const chain = networkConfig.viemChain.celo
-      const formattedWalletAddress = walletAddress as Address
-
-      // Usar directamente getLockableViemWallet sin buscar la cuenta manualmente
-      const wallet = getLockableViemWallet(accounts, chain, formattedWalletAddress)
-
-      // Verificar el estado del stake
-      const stakes = await this.getUserStakes(formattedWalletAddress)
-
-      if (!stakes || !stakes[stakeIndex]) {
-        throw new Error(i18n.t('earnFlow.staking.stakeNotFound'))
-      }
-
-      const stake = stakes[stakeIndex]
-      const currentTime = BigInt(Math.floor(Date.now() / 1000))
-
-      if (stake.claimed) {
-        throw new Error(i18n.t('earnFlow.staking.alreadyClaimed'))
-      }
-
-      // Verificar si es retiro anticipado
-      if (currentTime < stake.endTime && !confirmEarlyWithdraw) {
-        // Calcular tiempo restante en días
-        const diasRestantes = Math.ceil(Number((stake.endTime - currentTime) / BigInt(86400)))
-
-        // Usar el método existente para calcular la penalización
-        const { penalty, finalAmount } = this.calculateEarlyWithdrawPenalty(stake)
-
-        // Retornar información para que la UI muestre la confirmación
-        return {
-          type: 'EARLY_WITHDRAW_CONFIRMATION',
-          data: {
-            stakeIndex,
-            remainingDays: diasRestantes,
-            amount: formatEther(stake.amount),
-            penalty,
-            finalAmount,
-          },
-        }
-      }
-
-      // Desbloquear cuenta con mejor manejo de errores
-      try {
-        const unlocked = await wallet.unlockAccount(passphrase, 300) // 5 minutos
-        if (!unlocked) {
-          throw new Error(i18n.t('global.invalidPassword'))
-        }
-        Logger.debug(TAG, `Account unlocked successfully`)
-      } catch (unlockError) {
-        Logger.error(TAG, 'Error unlocking account', unlockError)
-        throw new Error(i18n.t('global.invalidPassword'))
-      }
-
-      let tx: `0x${string}`
-
-      // Ejecutar el retiro (normal o anticipado)
-      if (currentTime < stake.endTime) {
-        // Es un retiro anticipado
-        Logger.debug(TAG, `Executing early withdrawal for stake ${stakeIndex}`)
-        // @ts-ignore - Los tipos de viem están siendo demasiado estrictos, el código es correcto
-        tx = await (wallet as any).writeContract({
-          address: STAKING_ADDRESS,
-          abi: COPmStaking.abi,
-          functionName: 'earlyWithdraw',
-          args: [BigInt(stakeIndex)],
-        })
-      } else {
-        // Retiro normal
-        Logger.debug(TAG, `Executing normal withdrawal for stake ${stakeIndex}`)
-        // @ts-ignore - Los tipos de viem están siendo demasiado estrictos, el código es correcto
-        tx = await (wallet as any).writeContract({
-          address: STAKING_ADDRESS,
-          abi: COPmStaking.abi,
-          functionName: 'withdraw',
-          args: [BigInt(stakeIndex)],
-        })
-      }
-
-      // Esperar confirmación
-      await this.client.waitForTransactionReceipt({ hash: tx })
-      Logger.debug(TAG, 'Withdraw successful!')
-
-      return true
-    } catch (error) {
-      Logger.error(TAG, 'Error withdrawing stake', error)
-      showErrorMessage({
-        error: error instanceof Error ? error : new Error(ErrorMessages.GENERIC_ERROR),
-        context: { screen: 'MarranitosMyStakes', action: 'withdraw' },
-        variant: 'sheet',
+      // @ts-ignore - viem's writeContract typing is stricter than this ABI
+      hash = await (wallet as any).writeContract({
+        address: STAKING_ADDRESS,
+        abi: COPmStaking.abi,
+        functionName: early ? 'earlyWithdraw' : 'withdraw',
+        args: [BigInt(stakeIndex)],
       })
-      return false
+    } catch (error) {
+      Logger.error(TAG, 'Error sending stake withdrawal', error)
+      throw new MarranitoWithdrawError('failed')
+    }
+    try {
+      const receipt = await this.client.waitForTransactionReceipt({ hash })
+      if (receipt.status !== 'success') throw new MarranitoWithdrawError('failed')
+      return 'success'
+    } catch (error) {
+      if (error instanceof MarranitoWithdrawError) throw error
+      Logger.warn(TAG, 'Stake withdrawal sent, receipt unknown', error)
+      return 'pending'
     }
   }
 

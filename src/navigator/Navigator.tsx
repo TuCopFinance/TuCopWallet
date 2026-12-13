@@ -39,6 +39,7 @@ import GoldPriceAlerts from 'src/gold/GoldPriceAlerts'
 import GoldSellConfirmation from 'src/gold/GoldSellConfirmation'
 import GoldSellEnterAmount from 'src/gold/GoldSellEnterAmount'
 import MarranitoStaking from 'src/earn/marranitos/MarranitoStaking'
+import MarranitoWithdrawReviewScreen from 'src/earn/marranitos/MarranitoWithdrawReviewScreen'
 import EarnPoolInfoScreen from 'src/earn/poolInfoScreen/EarnPoolInfoScreen'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
 import NeeruVaultDetailScreen from 'src/earn/neeru/NeeruVaultDetailScreen'
@@ -445,6 +446,11 @@ const earnScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.EarnConfirmationScreen}
       component={EarnConfirmationScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.MarranitoWithdrawReview}
+      component={MarranitoWithdrawReviewScreen}
       options={headerWithBackButton}
     />
     <Navigator.Screen

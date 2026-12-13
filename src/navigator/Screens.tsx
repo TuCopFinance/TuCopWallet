@@ -82,6 +82,7 @@ export enum Screens {
   WebViewScreen = 'WebViewScreen',
   Welcome = 'Welcome',
   MarranitoStaking = 'MarranitoStaking',
+  MarranitoWithdrawReview = 'MarranitoWithdrawReview',
   SelectRampProvider = 'SelectRampProvider',
   BridgeRampFlow = 'BridgeRampFlow',
   DepositArrived = 'DepositArrived',

@@ -235,6 +235,7 @@ const SCREENS_REQUIRING_PARAMS: Screens[] = [
   Screens.EarnEnterAmount,
   Screens.EarnConfirmationScreen,
   Screens.EarnPoolInfoScreen,
+  Screens.MarranitoWithdrawReview,
   Screens.NeeruVaultDetail,
   Screens.NeeruManagePosition,
   Screens.NeeruWithdrawChoose,

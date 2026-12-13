@@ -76,7 +76,7 @@ export default function EarnWithdrawChooseScreen({ navigation, route }: Props) {
           }}
           testID="EarnWithdrawChoose/Part"
         />
-        {canClaim && (
+        {canClaim && earningsUsd.gt(0) && (
           <OptionRow
             icon={<Trophy color={Colors.primary} />}
             title={t('earnFlow.withdrawStep.earnings')}

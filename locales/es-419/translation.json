@@ -2957,7 +2957,18 @@
     },
     "marranito": {
       "rowTitle": "Marranito",
-      "canWithdraw": "Ya puedes retirar"
+      "canWithdraw": "Ya puedes retirar",
+      "reviewTitle": "Revisa el retiro de tu Marranito",
+      "reviewSub": "Ahorro a plazo que abriste antes. Ya no se abren nuevos. Esto no se puede deshacer.",
+      "saved": "Guardaste",
+      "started": "Empezó",
+      "ended": "Terminó",
+      "earlySub": "Tu Marranito termina el {{date}}. Esto no se puede deshacer.",
+      "earlyChargeSub": "20% de lo guardado",
+      "doneBody": "Tu Marranito ya está en tus Pesos.",
+      "failBody": "Tu plata no se movió. Sigue en tu Marranito.",
+      "loading": "Cargando tu Marranito",
+      "notFoundBody": "Puede que ya lo hayas retirado. Revisa Actividad."
     },
     "intro": {
       "title": "Invertir",

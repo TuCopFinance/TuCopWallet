@@ -25,7 +25,6 @@ import {
   positionValue,
   usdToCop,
 } from 'src/earn/investments'
-import { useMarranitoWithdraw } from 'src/earn/marranitos/useMarranitoWithdraw'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
 import { fetchPositionsStart as fetchNeeruPositionsStart } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
@@ -145,8 +144,6 @@ export default function EarnHome({ navigation, route }: Props) {
   const walletAddress = useSelector(walletAddressSelector)
   const { stakes, stakesError, stakesKnown, stakesLoading, loadStakes } = useMarranitoStakes()
 
-  const { withdraw: withdrawStake } = useMarranitoWithdraw(loadStakes)
-
   useEffect(() => {
     if (walletAddress) {
       dispatch(fetchNeeruPositionsStart())
@@ -259,7 +256,9 @@ export default function EarnHome({ navigation, route }: Props) {
         stakesLoading={stakesLoading}
         pendingDeposits={pendingDeposits}
         closingPosition={closingPosition}
-        onWithdrawStake={(index) => void withdrawStake(index)}
+        onWithdrawStake={(index) =>
+          navigate(Screens.MarranitoWithdrawReview, { stakeIndex: index })
+        }
         nowSeconds={Math.floor(Date.now() / 1000)}
         formatDate={(ts) => formatDayMonthYear(ts * 1000, i18n)}
       />
