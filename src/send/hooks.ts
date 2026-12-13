@@ -17,6 +17,7 @@ import { useSelector } from 'src/redux/hooks'
 import { isValidAddress } from 'src/utils/address'
 import Logger from 'src/utils/Logger'
 import { parsePhoneNumber } from 'src/utils/phoneNumbers'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 // Ref: https://github.com/valora-inc/resolve-kit/blob/f84005ea0b522fb6ae40e10ab53d07cf8ef823ef/src/types.ts#L3
 export enum ResolutionKind {
@@ -114,6 +115,12 @@ export function useResolvedRecipients(searchQuery: string): Recipient[] {
   const defaultCountryCode = useSelector(defaultCountryCodeSelector)
 
   useEffect(() => {
+    // resolveId is the phone-to-address lookup. While phone sends are off it is
+    // not live, so an empty query keeps it from making any request.
+    if (!isPhoneVerificationEnabled()) {
+      debounceSearchQuery('')
+      return
+    }
     // Validar que el input tenga al menos 6 caracteres y empiece con número o "+"
     const isPotentialPhone = /^\+?\d{6,}$/.test(searchQuery)
     let parsedPhoneNumber = null
@@ -218,7 +225,9 @@ export function useUniqueSearchRecipient(searchQuery: string): Recipient | undef
   const defaultCountryCode = useSelector(defaultCountryCodeSelector)
   const recipientInfo = useSelector(recipientInfoSelector)
 
-  const parsedNumber = parsePhoneNumber(searchQuery, defaultCountryCode ?? undefined)
+  const parsedNumber = isPhoneVerificationEnabled()
+    ? parsePhoneNumber(searchQuery, defaultCountryCode ?? undefined)
+    : null
   if (parsedNumber) {
     return {
       displayNumber: parsedNumber.displayNumber,
