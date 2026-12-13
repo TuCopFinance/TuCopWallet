@@ -200,6 +200,21 @@ describe('EarnWithdrawReview', () => {
       return utils
     }
 
+    it('keeps the amount it showed when the earnings refresh to zero', async () => {
+      const utils = render(tree(claimParams, storeWith('idle')))
+      await waitFor(() => expect(utils.getByTestId('EarnWithdrawReview/CTA')).toBeEnabled())
+      const cta = utils.getByTestId('EarnWithdrawReview/CTA')
+      const ctaText = String(utils.getByText(/earnFlow.review.ctaWithdraw/).props.children)
+      const amount = /"amount":"([^"]+)"/.exec(ctaText)?.[1]
+      expect(amount).toBeTruthy()
+      expect(amount).not.toBe('US$0.00')
+      fireEvent.press(cta)
+      utils.rerender(tree(claimParams, storeWith('success', false)))
+      expect(utils.getByTestId('EarnWithdrawReview/Success')).toHaveTextContent(
+        new RegExp(`earnFlow.result.withdrewTitle.*${amount!.replace(/[$.]/g, '\\$&')}`)
+      )
+    })
+
     it('does not show an earlier result before this screen submits', () => {
       const { queryByTestId } = render(tree(exitParams, storeWith('success')))
       expect(queryByTestId('EarnWithdrawReview/Success')).toBeNull()

@@ -121,6 +121,9 @@ export default function EarnWithdrawReview({
   // still hold the result of an earlier withdrawal.
   const [submittedHere, setSubmittedHere] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  // Frozen at submit: the positions refresh after a withdraw drops the
+  // earnings to 0, so a live value would read "US$0" in the result.
+  const [submittedLabel, setSubmittedLabel] = useState<string | null>(null)
 
   const earningsUsd = rewardsUsd(allPositionsWithBalance, pool)
   const includesEarnings =
@@ -180,6 +183,7 @@ export default function EarnWithdrawReview({
   const submit = (result: PreparedTransactionsResult | undefined) => {
     if (!result || result.type !== 'possible' || !isPossible(result)) return
     setSubmittedHere(true)
+    setSubmittedLabel(receiveLabel)
     dispatch(
       withdrawStart({
         preparedTransactions: getSerializablePreparedTransactions(result.transactions),
@@ -244,7 +248,7 @@ export default function EarnWithdrawReview({
           {withdrawStatus === 'loading' && (
             <StateCard
               variant="loading"
-              title={t('earnFlow.result.withdrawing', { amount: receiveLabel })}
+              title={t('earnFlow.result.withdrawing', { amount: submittedLabel ?? receiveLabel })}
               subtitle={t('statusStep.dontClose')}
               testID="EarnWithdrawReview/Loading"
             />
@@ -252,7 +256,7 @@ export default function EarnWithdrawReview({
           {withdrawStatus === 'success' && (
             <StateCard
               variant="success"
-              title={t('earnFlow.result.withdrewTitle', { amount: receiveLabel })}
+              title={t('earnFlow.result.withdrewTitle', { amount: submittedLabel ?? receiveLabel })}
               subtitle={t('earnFlow.result.withdrewDollarsBody')}
               testID="EarnWithdrawReview/Success"
             />

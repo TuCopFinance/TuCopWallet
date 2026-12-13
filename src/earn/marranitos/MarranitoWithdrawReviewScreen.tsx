@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -45,6 +45,23 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
   const { stakes, stakesKnown, stakesLoading, loadStakes } = useMarranitoStakes()
   const [phase, setPhase] = useState<Phase>('review')
   const busy = useRef(false)
+  // Chain time decides early vs ended; the phone clock may be wrong.
+  const [chainNow, setChainNow] = useState<bigint | null>(null)
+  const [resultLabel, setResultLabel] = useState<string | null>(null)
+
+  const readChainTime = useCallback(() => {
+    MarranitosContract.chainTime()
+      .then(setChainNow)
+      .catch((error) => {
+        // withdrawStake checks the chain again and never takes an unseen charge.
+        Logger.warn(TAG, 'Chain time read failed, using the device clock', error)
+        setChainNow(BigInt(Math.floor(Date.now() / 1000)))
+      })
+  }, [])
+
+  useEffect(() => {
+    readChainTime()
+  }, [readChainTime])
 
   useEffect(() => {
     if (!stakesKnown) loadStakes(false)
@@ -67,7 +84,7 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
   }, [stake, phase])
   const current = phase === 'review' ? stake : shownStake
 
-  if (!current) {
+  if (!current || chainNow === null) {
     return (
       <Screen padding={0}>
         <CustomHeader
@@ -76,7 +93,7 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
           title={t('review')}
         />
         <View style={styles.content}>
-          {stakesLoading || !stakesKnown ? (
+          {stakesLoading || !stakesKnown || (current && chainNow === null) ? (
             <StateCard
               variant="loading"
               title={t('earnFlow.marranito.loading')}
@@ -95,12 +112,12 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
     )
   }
 
-  const nowSeconds = BigInt(Math.floor(Date.now() / 1000))
-  const early = nowSeconds < current.endTime
+  const early = chainNow < current.endTime
   const saved = formatEther(current.amount)
   const { penalty, finalAmount } = MarranitosContract.calculateEarlyWithdrawPenalty(current)
   const receive = early ? finalAmount : saved
   const receiveLabel = copLabel(receive)
+  const shownLabel = resultLabel ?? receiveLabel
   const endDate = formatDate(current.endTime)
 
   const submit = async () => {
@@ -111,24 +128,34 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
         walletAddress,
         t('pinReason.withdraw', { amount: receiveLabel })
       )
-      if (unlocked) await send(walletAddress as Address)
+      if (unlocked) await send(walletAddress as Address, early)
     } finally {
       busy.current = false
     }
   }
 
-  const send = async (wallet: Address) => {
+  const send = async (wallet: Address, expectEarly: boolean) => {
+    setResultLabel(receiveLabel)
     setPhase('sending')
     try {
-      const result = await MarranitosContract.withdrawStake(stakeIndex, wallet)
-      setPhase(result)
+      const result = await MarranitosContract.withdrawStake(stakeIndex, wallet, expectEarly)
+      // Ended on chain although the review showed a charge: the full amount arrives.
+      setResultLabel(copLabel(result.early ? finalAmount : saved))
+      setPhase(result.outcome)
     } catch (error) {
       Logger.warn(TAG, 'Marranito withdraw failed', error)
-      setPhase(
-        error instanceof MarranitoWithdrawError && error.code === 'already_claimed'
-          ? 'already'
-          : 'error'
-      )
+      setResultLabel(null)
+      if (error instanceof MarranitoWithdrawError && error.code === 'still_locked') {
+        // The term has not ended on chain: show the review with its charge again.
+        setPhase('review')
+        readChainTime()
+      } else {
+        setPhase(
+          error instanceof MarranitoWithdrawError && error.code === 'already_claimed'
+            ? 'already'
+            : 'error'
+        )
+      }
     } finally {
       loadStakes(true)
     }
@@ -141,7 +168,7 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
           {phase === 'sending' && (
             <StateCard
               variant="loading"
-              title={t('earnFlow.result.withdrawing', { amount: receiveLabel })}
+              title={t('earnFlow.result.withdrawing', { amount: shownLabel })}
               subtitle={t('statusStep.dontClose')}
               testID="MarranitoWithdrawReview/Sending"
             />
@@ -149,7 +176,7 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
           {phase === 'success' && (
             <StateCard
               variant="success"
-              title={t('earnFlow.result.withdrewTitle', { amount: receiveLabel })}
+              title={t('earnFlow.result.withdrewTitle', { amount: shownLabel })}
               subtitle={t('earnFlow.marranito.doneBody')}
               testID="MarranitoWithdrawReview/Success"
             />

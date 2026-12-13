@@ -75,6 +75,8 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   // Set when this screen dispatched the withdraw. Redux keeps closeStatus
   // from earlier withdraws, so the result is shown only after a start here.
   const [started, setStarted] = useState(false)
+  // Frozen at submit: the position refresh after closing changes the payout.
+  const [submittedLabel, setSubmittedLabel] = useState<string | null>(null)
 
   const closeFee = useNeeruCloseFee(position.positionId, amountOnly)
   const fee = feeLabels(closeFee.result, copm)
@@ -102,6 +104,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
 
   const submit = () => {
     setStarted(true)
+    setSubmittedLabel(receiveLabel)
     dispatch(
       amountOnly
         ? emergencyCloseStart({ positionId: position.positionId })
@@ -152,7 +155,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
           {closeStatus === 'loading' && (
             <StateCard
               variant="loading"
-              title={t('earnFlow.result.withdrawing', { amount: receiveLabel })}
+              title={t('earnFlow.result.withdrawing', { amount: submittedLabel ?? receiveLabel })}
               subtitle={t('statusStep.dontClose')}
               testID="NeeruWithdrawReview/Loading"
             />
@@ -160,7 +163,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
           {closeStatus === 'success' && (
             <StateCard
               variant="success"
-              title={t('earnFlow.result.withdrewTitle', { amount: receiveLabel })}
+              title={t('earnFlow.result.withdrewTitle', { amount: submittedLabel ?? receiveLabel })}
               subtitle={t('earnFlow.result.withdrewPesosBody')}
               testID="NeeruWithdrawReview/Success"
             />

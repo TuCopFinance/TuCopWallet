@@ -26,7 +26,15 @@ export const STAKING_DURATIONS = {
 }
 
 // Interfaz para los stakes
-export type MarranitoWithdrawErrorCode = 'not_found' | 'already_claimed' | 'failed'
+export type MarranitoWithdrawErrorCode = 'not_found' | 'already_claimed' | 'still_locked' | 'failed'
+
+export interface MarranitoWithdrawResult {
+  outcome: 'success' | 'pending'
+  early: boolean
+}
+
+// The RPC may have taken the transaction when the send call fails this way.
+const MAYBE_SENT = /timeout|timed out|HttpRequestError|network request failed/i
 
 export class MarranitoWithdrawError extends Error {
   constructor(public code: MarranitoWithdrawErrorCode) {
@@ -244,10 +252,23 @@ export class MarranitosContract {
     }
   }
 
-  // Withdraws one stake (early when its term has not ended). The wallet must
-  // already be unlocked. Throws MarranitoWithdrawError when nothing was sent;
-  // once the transaction is out, resolves 'pending' if its receipt is unknown.
-  async withdrawStake(stakeIndex: number, walletAddress: Address): Promise<'success' | 'pending'> {
+  // Time of the latest Celo block, in seconds. The term is judged by the
+  // chain, not by the phone clock, which may be wrong.
+  async chainTime(): Promise<bigint> {
+    const block = await this.client.getBlock()
+    return block.timestamp
+  }
+
+  // Withdraws one stake (early when its term has not ended on chain). The
+  // wallet must already be unlocked. expectEarly is what the review showed:
+  // a charge the user did not see is never taken (still_locked). Throws
+  // MarranitoWithdrawError when nothing was sent; once the transaction may be
+  // out, resolves 'pending' if its outcome is unknown.
+  async withdrawStake(
+    stakeIndex: number,
+    walletAddress: Address,
+    expectEarly: boolean
+  ): Promise<MarranitoWithdrawResult> {
     if (!Number.isInteger(stakeIndex) || stakeIndex < 0) {
       throw new MarranitoWithdrawError('not_found')
     }
@@ -258,7 +279,15 @@ export class MarranitosContract {
 
     const accounts = await getKeychainAccounts()
     const wallet = getLockableViemWallet(accounts, networkConfig.viemChain.celo, walletAddress)
-    const early = BigInt(Math.floor(Date.now() / 1000)) < stake.endTime
+    let chainNow: bigint
+    try {
+      chainNow = await this.chainTime()
+    } catch (error) {
+      Logger.warn(TAG, 'Could not read the chain time', error)
+      throw new MarranitoWithdrawError('failed')
+    }
+    const early = chainNow < stake.endTime
+    if (early && !expectEarly) throw new MarranitoWithdrawError('still_locked')
     let hash: `0x${string}`
     try {
       // @ts-ignore - viem's writeContract typing is stricter than this ABI
@@ -270,16 +299,18 @@ export class MarranitosContract {
       })
     } catch (error) {
       Logger.error(TAG, 'Error sending stake withdrawal', error)
+      const text = error instanceof Error ? `${error.name} ${error.message}` : String(error)
+      if (MAYBE_SENT.test(text)) return { outcome: 'pending', early }
       throw new MarranitoWithdrawError('failed')
     }
     try {
       const receipt = await this.client.waitForTransactionReceipt({ hash })
       if (receipt.status !== 'success') throw new MarranitoWithdrawError('failed')
-      return 'success'
+      return { outcome: 'success', early }
     } catch (error) {
       if (error instanceof MarranitoWithdrawError) throw error
       Logger.warn(TAG, 'Stake withdrawal sent, receipt unknown', error)
-      return 'pending'
+      return { outcome: 'pending', early }
     }
   }
 
