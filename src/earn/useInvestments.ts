@@ -9,8 +9,10 @@ import {
   termRateEa,
   usdToCop,
 } from 'src/earn/investments'
+import MarranitosContract from 'src/earn/marranitos/MarranitosContract'
 import {
   MarranitoStake,
+  ReadStakes,
   clearMarranitoStakesCache,
   getStakesEntry,
   loadMarranitoStakes,
@@ -35,6 +37,8 @@ import { tokensByIdSelector } from 'src/tokens/selectors'
 import { getSupportedNetworkIdsForTokenBalances, getTokenDisplayName } from 'src/tokens/utils'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { formatEther } from 'viem'
+
+const readMarranitoStakes: ReadStakes = (address) => MarranitosContract.getUserStakes(address)
 
 // The user's investments as Invertir shows them. One source for every total
 // of investments in the app (Invertir and the Inicio card), so both always match.
@@ -183,7 +187,7 @@ export function useMarranitoStakes() {
   const loadStakes = useCallback(
     (force: boolean = true) => {
       if (!walletAddress) return
-      void loadMarranitoStakes(walletAddress, force)
+      void loadMarranitoStakes(walletAddress, force, readMarranitoStakes)
     },
     [walletAddress]
   )

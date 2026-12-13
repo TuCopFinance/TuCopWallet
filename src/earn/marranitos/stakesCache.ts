@@ -1,4 +1,6 @@
-import MarranitosContract, { Stake } from 'src/earn/marranitos/MarranitosContract'
+// Type-only import: the earn saga imports this module, and loading the
+// contract module there builds its client before viem's publicClient exists.
+import type { Stake } from 'src/earn/marranitos/MarranitosContract'
 import Logger from 'src/utils/Logger'
 import { Address } from 'viem'
 
@@ -43,7 +45,13 @@ export function getStakesEntry(address: string | null): StakesEntry {
   return entries.get(address.toLowerCase()) ?? IDLE
 }
 
-export function loadMarranitoStakes(address: string, force: boolean): Promise<void> {
+export type ReadStakes = (address: Address) => Promise<Stake[]>
+
+export function loadMarranitoStakes(
+  address: string,
+  force: boolean,
+  readStakes: ReadStakes
+): Promise<void> {
   const key = address.toLowerCase()
   const current = entries.get(key)
   if (!force && current?.status === 'loaded' && Date.now() - current.at < STAKES_TTL_MS) {
@@ -56,7 +64,7 @@ export function loadMarranitoStakes(address: string, force: boolean): Promise<vo
   if (!current || current.status === 'idle') {
     setEntry(key, { ...IDLE, status: 'loading' })
   }
-  const request = MarranitosContract.getUserStakes(address as Address)
+  const request = readStakes(address as Address)
     .then((userStakes) => {
       if (startedAt !== generation) return
       const open = userStakes
