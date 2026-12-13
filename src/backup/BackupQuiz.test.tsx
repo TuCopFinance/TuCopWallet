@@ -162,17 +162,17 @@ describe('BackupQuiz', () => {
     expect(tree.props.setBackupCompleted).not.toHaveBeenCalled()
 
     fireEvent.press(tree.getByTestId('BackupQuiz/SkipAndFinish'))
-    expect(tree.props.setBackupCompleted).toHaveBeenCalled()
+    // Skipping finishes onboarding but the phrase is not verified: the Inicio reminder stays.
+    expect(tree.props.setBackupCompleted).not.toHaveBeenCalled()
     expect(tree.props.recoveryPhraseInOnboardingCompleted).toHaveBeenCalled()
     expect(goToNextOnboardingScreen).toHaveBeenCalled()
   })
 
-  it('skip outside onboarding keeps going to BackupComplete', async () => {
+  it('offers no skip outside onboarding', async () => {
     const tree = renderRaw({ isAccountRemoval: true })
-    await waitFor(() => tree.getByTestId('BackupQuiz/SkipAndFinish'))
-    fireEvent.press(tree.getByTestId('BackupQuiz/SkipAndFinish'))
-    expect(navigate).toHaveBeenCalledWith(Screens.BackupComplete, { isAccountRemoval: true })
-    expect(goToNextOnboardingScreen).not.toHaveBeenCalled()
+    await waitFor(() => tree.getByTestId('BackupQuiz/Title'))
+    expect(tree.queryByTestId('BackupQuiz/Skip')).toBeNull()
+    expect(navigate).not.toHaveBeenCalledWith(Screens.BackupComplete, expect.anything())
   })
 
   it('keeps the cancel header outside onboarding', () => {

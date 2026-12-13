@@ -1027,7 +1027,9 @@
       "restoringTitle": "Restoring your wallet",
       "restoreFailedTitle": "We could not restore your wallet",
       "restoreFailedBody": "Your money did not move. Try again.",
-      "header": "Import"
+      "header": "Import",
+      "invalidPhraseTitle": "One of the words isn't right",
+      "invalidPhraseBody": "Check your phrase: your words are still there so you can fix them."
     }
   },
   "importSelect": {
@@ -1981,7 +1983,15 @@
       "learnPoints": "Learn about {{appName}} Points"
     },
     "v5": {
-      "goHome": "Go to Home"
+      "goHome": "Go to Home",
+      "title": "Your wallet is ready",
+      "bodySaved": "Your PIN and your phrase are saved. What do you want to do first?",
+      "bodyPending": "Your phrase isn't saved yet: we'll remind you on Home. What do you want to do first?",
+      "addTitle": "Add money to my wallet",
+      "addBody": "Add money from your bank.",
+      "earnTitle": "See how to invest",
+      "earnBody": "Put your money to work.",
+      "profileBody": "Put your name on the wallet."
     }
   },
   "reverifyUsingCPVHomecard": {
@@ -4384,5 +4394,21 @@
       "keepVerifying": "Keep verifying",
       "skipAndFinish": "Skip and finish"
     }
+  },
+  "appLoading": {
+    "openingV5": "Opening your wallet…",
+    "slowV5": "This is taking longer than usual."
+  },
+  "appInitError": {
+    "titleV5": "We couldn't open TuCOP",
+    "bodyV5": "Your money didn't move. Try again."
+  },
+  "upgradeV5": {
+    "title": "Update TuCOP to continue",
+    "body": "This version no longer works. Your money isn't touched."
+  },
+  "sanctionedV5": {
+    "title": "TuCOP isn't available here",
+    "body": "We can't offer the service in the country where you are. Your money stays in your wallet."
   }
 }

@@ -1040,7 +1040,9 @@
       "restoringTitle": "Restaurando tu billetera",
       "restoreFailedTitle": "No pudimos restaurar tu billetera",
       "restoreFailedBody": "Tu plata no se movió. Inténtalo otra vez.",
-      "header": "Importar"
+      "header": "Importar",
+      "invalidPhraseTitle": "Una de las palabras no es correcta",
+      "invalidPhraseBody": "Revisa tu frase: tus palabras siguen ahí para que las corrijas."
     }
   },
   "importSelect": {
@@ -2002,7 +2004,15 @@
       "learnPoints": "Aprender sobre los puntos {{appName}}"
     },
     "v5": {
-      "goHome": "Ir a Inicio"
+      "goHome": "Ir a Inicio",
+      "title": "Tu billetera está lista",
+      "bodySaved": "Tu PIN y tu frase quedaron guardados. ¿Qué quieres hacer primero?",
+      "bodyPending": "Falta guardar tu frase: te lo recordamos en Inicio. ¿Qué quieres hacer primero?",
+      "addTitle": "Recargar mi billetera",
+      "addBody": "Ponle plata desde tu banco.",
+      "earnTitle": "Ver cómo invertir",
+      "earnBody": "Pon tu plata a rendir.",
+      "profileBody": "Ponle tu nombre a la billetera."
     }
   },
   "reverifyUsingCPVHomecard": {
@@ -4495,5 +4505,21 @@
       "seePhraseAgain": "Ver mi frase otra vez",
       "and": "y"
     }
+  },
+  "appLoading": {
+    "openingV5": "Abriendo tu billetera…",
+    "slowV5": "Está tardando más de lo normal."
+  },
+  "appInitError": {
+    "titleV5": "No pudimos abrir TuCOP",
+    "bodyV5": "Tu plata no se movió. Inténtalo otra vez."
+  },
+  "upgradeV5": {
+    "title": "Actualiza TuCOP para seguir",
+    "body": "Esta versión ya no funciona. Tu plata no se toca."
+  },
+  "sanctionedV5": {
+    "title": "TuCOP no está disponible aquí",
+    "body": "No podemos ofrecer el servicio en el país donde estás. Tu plata sigue en tu billetera."
   }
 }

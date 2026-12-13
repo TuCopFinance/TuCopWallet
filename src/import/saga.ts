@@ -1,9 +1,15 @@
+import { Task } from '@redux-saga/types'
 import { Actions as AccountActions, setBackupCompleted } from 'src/account/actions'
 import { initializeAccountSaga } from 'src/account/saga'
 import { accountToRecoverSelector, recoveringFromStoreWipeSelector } from 'src/account/selectors'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { AppEvents, OnboardingEvents } from 'src/analytics/Events'
-import { clearStoredMnemonic, generateKeysFromMnemonic, storeMnemonic } from 'src/backup/utils'
+import {
+  clearStoredMnemonic,
+  countMnemonicWords,
+  generateKeysFromMnemonic,
+  storeMnemonic,
+} from 'src/backup/utils'
 import {
   Actions,
   importBackupPhraseSuccess,
@@ -16,16 +22,130 @@ import { Screens } from 'src/navigator/Screens'
 import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { FetchedTokenBalance, fetchTokenBalancesForAddress } from 'src/tokens/saga'
 import Logger from 'src/utils/Logger'
-import { normalizeMnemonic, validateMnemonic } from 'src/utils/account'
+import {
+  invalidMnemonicWords,
+  normalizeMnemonic,
+  suggestMnemonicCorrections,
+  validateMnemonic,
+} from 'src/utils/account'
 import { privateKeyToAddress } from 'src/utils/address'
 import { ensureError } from 'src/utils/ensureError'
 import { safely } from 'src/utils/safely'
 import { clearAccount } from 'src/web3/actions'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import { addAccountFromPrivateKey } from 'src/web3/saga'
-import { call, put, select, spawn, takeEvery, takeLeading } from 'typed-redux-saga'
+import {
+  call,
+  cancel,
+  delay,
+  fork,
+  join,
+  put,
+  race,
+  select,
+  spawn,
+  takeEvery,
+  takeLeading,
+} from 'typed-redux-saga'
 
 const TAG = 'import/saga'
+
+export const MAX_BALANCE_CHECK_TASKS = 5
+export const MNEMONIC_AUTOCORRECT_TIMEOUT = 5000 // ms
+
+// Uses suggestMnemonicCorrections to generate valid mnemonic phrases that are likely given the
+// invalid phrase that the user entered. Checks the balance of any phrase the generator suggests
+// before returning it. If the wallet has non-zero balance, then we are be very confident that its
+// the account the user was actually trying to restore. Otherwise, this method does not return any
+// suggested correction.
+function* attemptBackupPhraseCorrection(mnemonic: string) {
+  // Counter of how many suggestions have been tried and a list of tasks for ongoing balance checks.
+  let counter = 0
+  let tasks: { index: number; suggestion: string; task: Task; done: boolean }[] = []
+  for (const suggestion of suggestMnemonicCorrections(mnemonic)) {
+    AppAnalytics.track(OnboardingEvents.wallet_import_phrase_correction_attempt)
+
+    Logger.info(
+      TAG + '@attemptBackupPhraseCorrection',
+      `Checking account balance on suggestion #${++counter}`
+    )
+    const { privateKey } = yield* call(generateKeysFromMnemonic, suggestion)
+    if (!privateKey) {
+      Logger.error(TAG + '@attemptBackupPhraseCorrection', 'Failed to convert mnemonic to hex')
+      continue
+    }
+
+    // Push a new check wallet balance task onto the list of running tasks.
+    // If our list of tasks is full, wait for at least one to finish.
+    tasks.push({
+      index: counter,
+      suggestion,
+      task: yield* fork(walletHasBalance, privateKeyToAddress(privateKey)),
+      done: false,
+    })
+    if (tasks.length >= MAX_BALANCE_CHECK_TASKS) {
+      yield* race(tasks.map(({ task }) => join(task)))
+    }
+
+    // Check the results of any balance check tasks. Prune any that have finished, and leave those
+    // that are still running. If any return a positive result, cancel remaining tasks and return.
+    for (const task of tasks) {
+      const result = task.task.result()
+      if (result === undefined) {
+        continue
+      }
+      // Erase the task to mark that it has been checked.
+      task.done = true
+
+      if (result) {
+        Logger.info(
+          TAG + '@attemptBackupPhraseCorrection',
+          `Found correction phrase with balance in attempt ${task.index}`
+        )
+        AppAnalytics.track(OnboardingEvents.wallet_import_phrase_correction_success, {
+          attemptNumber: task.index,
+        })
+        // Cancel any remaining tasks.
+        yield* cancel(tasks.map(({ task }) => task))
+        return task.suggestion
+      }
+    }
+    tasks = tasks.filter((task) => !task.done)
+  }
+  return undefined
+}
+
+// Returns a corrected phrase whose wallet holds a balance, or undefined. Never throws, and
+// logs error messages only.
+function* tryCorrectPhrase(mnemonic: string) {
+  try {
+    const { correctedPhrase, timeout } = yield* race({
+      correctedPhrase: call(attemptBackupPhraseCorrection, mnemonic),
+      timeout: delay(MNEMONIC_AUTOCORRECT_TIMEOUT),
+    })
+    if (correctedPhrase) {
+      Logger.info(TAG + '@tryCorrectPhrase', 'Using suggested mnemonic autocorrection')
+      // typed-redux-saga race result needs a cast:
+      // https://github.com/agiledigital/typed-redux-saga/issues/43#issuecomment-1259706876
+      return correctedPhrase as unknown as string
+    }
+    Logger.info(
+      TAG + '@tryCorrectPhrase',
+      `Backup phrase autocorrection ${timeout ? 'timed out' : 'failed'}`
+    )
+    AppAnalytics.track(OnboardingEvents.wallet_import_phrase_correction_failed, {
+      timeout: timeout !== undefined,
+    })
+  } catch (err) {
+    const error = ensureError(err)
+    Logger.error(TAG + '@tryCorrectPhrase', `Error trying to correct a phrase: ${error.message}`)
+    AppAnalytics.track(OnboardingEvents.wallet_import_phrase_correction_failed, {
+      timeout: false,
+      error: error.message,
+    })
+  }
+  return undefined
+}
 
 // The phrase comes from pendingImport. It never travels in an action, and errors
 // are logged by message only.
@@ -60,6 +180,29 @@ function* isOtherWalletThanStoreWipeAccount(address: string) {
  */
 export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckAction) {
   try {
+    const phrase = pendingImport.get()
+    if (!phrase) {
+      yield* put(importPhraseCheckResult({ status: 'missingPhrase' }))
+      return
+    }
+    // A phrase that fails the checksum is a typing problem, not a network one: try the
+    // autocorrection (it only accepts a candidate whose wallet has a balance), else send
+    // the user back to the phrase.
+    let checkedBalance = false
+    const normalized = normalizeMnemonic(phrase)
+    if (!validateMnemonic(normalized)) {
+      AppAnalytics.track(OnboardingEvents.wallet_import_phrase_invalid, {
+        wordCount: countMnemonicWords(normalized),
+        invalidWordCount: invalidMnemonicWords(normalized)?.length,
+      })
+      const corrected = useEmptyWallet ? undefined : yield* tryCorrectPhrase(normalized)
+      if (!corrected) {
+        yield* put(importPhraseCheckResult({ status: 'invalidPhrase' }))
+        return
+      }
+      pendingImport.set(corrected)
+      checkedBalance = true
+    }
     const derived = yield* call(derivePendingAddress)
     if (!derived) {
       yield* put(importPhraseCheckResult({ status: 'missingPhrase' }))
@@ -74,7 +217,7 @@ export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckActi
       return
     }
     const recoveringFromStoreWipe = yield* select(recoveringFromStoreWipeSelector)
-    if (!useEmptyWallet && !recoveringFromStoreWipe) {
+    if (!useEmptyWallet && !recoveringFromStoreWipe && !checkedBalance) {
       if (!(yield* call(walletHasBalance, address))) {
         AppAnalytics.track(OnboardingEvents.wallet_import_zero_balance, { account: address })
         yield* put(importPhraseCheckResult({ status: 'zeroBalance', address }))

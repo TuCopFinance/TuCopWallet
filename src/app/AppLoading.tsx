@@ -1,79 +1,77 @@
 import * as React from 'react'
-import { WithTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import Button, { BtnTypes } from 'src/components/Button'
-import { withTranslation } from 'src/i18n'
-import colors from 'src/styles/colors'
-import { RESTART_APP_I18N_KEY, restartApp } from 'src/utils/AppRestart'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import WelcomeLogo from 'src/images/WelcomeLogo'
+import Colors from 'src/styles/colors'
+import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
+import { restartApp } from 'src/utils/AppRestart'
 
-const SHOW_RESTART_BUTTON_TIMEOUT = 10000
+export const SHOW_RESTART_BUTTON_TIMEOUT = 10000
 
-interface State {
-  showRestartButton: boolean
-}
+export function AppLoading() {
+  const { t } = useTranslation()
+  const [slow, setSlow] = React.useState(false)
 
-type Props = {} & WithTranslation
-export class AppLoading extends React.Component<Props, State> {
-  showRestartButtonTimer: number | null = null
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SHOW_RESTART_BUTTON_TIMEOUT)
+    return () => clearTimeout(timer)
+  }, [])
 
-  state = {
-    showRestartButton: false,
-  }
-
-  componentDidMount() {
-    this.showRestartButtonTimer = window.setTimeout(
-      this.showRestartButton,
-      SHOW_RESTART_BUTTON_TIMEOUT
-    )
-  }
-
-  componentWillUnmount() {
-    if (this.showRestartButtonTimer) {
-      clearTimeout(this.showRestartButtonTimer)
-    }
-  }
-
-  showRestartButton = () => {
-    this.setState({ showRestartButton: true })
-  }
-
-  render() {
-    const { t } = this.props
-
-    return (
-      <SafeAreaView style={styles.content}>
-        <View style={styles.button}>
-          {this.state.showRestartButton && (
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.content}>
+        <WelcomeLogo />
+        <ActivityIndicator color={Colors.white} testID="AppLoading/Spinner" />
+        <Text style={styles.opening}>{t('appLoading.openingV5')}</Text>
+        {slow && (
+          <View style={styles.slow}>
+            <Text style={styles.slowText} testID="AppLoading/Slow">
+              {t('appLoading.slowV5')}
+            </Text>
             <Button
               onPress={restartApp}
-              text={t(RESTART_APP_I18N_KEY)}
-              type={BtnTypes.PRIMARY}
+              text={t('common.retry')}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.MEDIUM}
               testID="RestartButton"
             />
-          )}
-        </View>
-      </SafeAreaView>
-    )
-  }
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
+  )
 }
 
 const styles = StyleSheet.create({
-  content: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  container: {
     flex: 1,
     width: '100%',
-    backgroundColor: colors.accent,
+    backgroundColor: Colors.primary,
   },
-
-  button: {
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingLeft: 20,
-    paddingRight: 20,
+  content: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.Thick24,
+    paddingHorizontal: Spacing.Thick24,
+  },
+  opening: {
+    ...typeScale.bodyMedium,
+    color: Colors.white,
+    textAlign: 'center',
+  },
+  slow: {
+    alignItems: 'center',
+    gap: Spacing.Regular16,
+  },
+  slowText: {
+    ...typeScale.bodySmall,
+    color: Colors.white,
+    textAlign: 'center',
   },
 })
 
-export default withTranslation<Props>()(AppLoading)
+export default AppLoading

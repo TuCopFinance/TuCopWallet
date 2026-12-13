@@ -2930,6 +2930,7 @@
                 "checking",
                 "found",
                 "idle",
+                "invalidPhrase",
                 "missingPhrase",
                 "restoreFailed",
                 "restoring",

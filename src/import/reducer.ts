@@ -12,6 +12,7 @@ export type ImportStatus =
   | 'zeroBalance'
   | 'wrongWallet'
   | 'missingPhrase'
+  | 'invalidPhrase'
   | 'found'
   | 'restoring'
   | 'restoreFailed'

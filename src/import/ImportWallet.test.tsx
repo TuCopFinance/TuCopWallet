@@ -46,6 +46,28 @@ describe('ImportWallet', () => {
     expect(wrapper.getByTestId('ImportWalletButton')).toBeDisabled()
   })
 
+  it('shows the restore step counter when restoring', () => {
+    const { getByTestId } = render(
+      <Provider store={createMockStore({ account: { choseToRestoreAccount: true } })}>
+        <MockedNavigator component={ImportWallet} params={mockScreenProps} />
+      </Provider>
+    )
+    expect(getByTestId('StepProgress')).toHaveProp('accessibilityValue', {
+      min: 0,
+      max: 1,
+      now: 1,
+    })
+  })
+
+  it('shows no step counter outside the restore flow', () => {
+    const { queryByTestId } = render(
+      <Provider store={createMockStore({ account: { choseToRestoreAccount: false } })}>
+        <MockedNavigator component={ImportWallet} params={mockScreenProps} />
+      </Provider>
+    )
+    expect(queryByTestId('StepProgress')).toBeNull()
+  })
+
   it('calls import with the mnemonic', () => {
     const store = createMockStore()
 

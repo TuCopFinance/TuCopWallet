@@ -19,6 +19,7 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import RecoveryPhraseInput, { RecoveryPhraseInputStatus } from 'src/components/RecoveryPhraseInput'
+import StepProgress from 'src/components/StepProgress'
 import { importPhraseCheck } from 'src/import/actions'
 import { pendingImport } from 'src/import/pendingImport'
 import { importStatusSelector } from 'src/import/selectors'
@@ -27,6 +28,7 @@ import { navigate, navigateClearingStack } from 'src/navigator/NavigationService
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import TopBarTextButtonOnboarding from 'src/onboarding/TopBarTextButtonOnboarding'
+import { getRegistrationStep, onboardingPropsSelector } from 'src/onboarding/steps'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { isAppConnected } from 'src/redux/selectors'
 import { typeScale } from 'src/styles/fonts'
@@ -60,6 +62,8 @@ function ImportWallet({ navigation, route }: Props) {
   const appConnected = useSelector(isAppConnected)
   const isRecoveringFromStoreWipe = useSelector(recoveringFromStoreWipeSelector)
   const accountToRecoverFromStoreWipe = useSelector(accountToRecoverSelector)
+  const onboardingProps = useSelector(onboardingPropsSelector)
+  const registrationStep = getRegistrationStep(Screens.ImportWallet, onboardingProps)
   const cloudAccountBackupEnabled =
     ONBOARDING_FEATURES_ENABLED[ToggleableOnboardingFeatures.CloudBackup]
 
@@ -200,6 +204,9 @@ function ImportWallet({ navigation, route }: Props) {
         keyboardShouldPersistTaps={'always'}
         testID="ImportWalletKeyboardAwareScrollView"
       >
+        {registrationStep ? (
+          <StepProgress step={registrationStep.step} totalSteps={registrationStep.totalSteps} />
+        ) : null}
         <Text style={styles.title}>{t('importExistingKey.title')}</Text>
         <RecoveryPhraseInput
           status={codeStatus}

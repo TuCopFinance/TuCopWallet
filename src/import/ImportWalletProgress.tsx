@@ -92,7 +92,12 @@ function ImportWalletProgress({ navigation, route }: Props) {
   // Back is blocked while working; on a stop where going back is offered it returns to
   // the phrase screen.
   useBackHandler(() => {
-    if (status === 'checkFailed' || status === 'zeroBalance' || status === 'wrongWallet') {
+    if (
+      status === 'checkFailed' ||
+      status === 'zeroBalance' ||
+      status === 'wrongWallet' ||
+      status === 'invalidPhrase'
+    ) {
       onPressBackToPhrase()
     }
     return true
@@ -107,6 +112,15 @@ function ImportWalletProgress({ navigation, route }: Props) {
             title={t('importExistingKey.v5.checkFailedTitle')}
             subtitle={t('importExistingKey.v5.checkFailedBody')}
             testID="ImportWalletProgress/CheckFailed"
+          />
+        )
+      case 'invalidPhrase':
+        return (
+          <StateCard
+            variant="error"
+            title={t('importExistingKey.v5.invalidPhraseTitle')}
+            subtitle={t('importExistingKey.v5.invalidPhraseBody')}
+            testID="ImportWalletProgress/InvalidPhrase"
           />
         )
       case 'wrongWallet':
@@ -188,6 +202,7 @@ function ImportWalletProgress({ navigation, route }: Props) {
           </>
         )
       case 'wrongWallet':
+      case 'invalidPhrase':
         return (
           <Button
             text={t('importExistingKey.v5.backToPhrase')}

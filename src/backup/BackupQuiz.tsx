@@ -213,14 +213,18 @@ export class BackupQuiz extends React.Component<Props, State> {
     })
   }
 
+  finishOnboarding = () => {
+    this.props.recoveryPhraseInOnboardingCompleted()
+    goToNextOnboardingScreen({
+      firstScreenInCurrentStep: Screens.ProtectWallet,
+      onboardingProps: this.props.onboardingProps,
+    })
+  }
+
   finish = () => {
     this.props.setBackupCompleted()
     if (this.isOnboarding()) {
-      this.props.recoveryPhraseInOnboardingCompleted()
-      goToNextOnboardingScreen({
-        firstScreenInCurrentStep: Screens.ProtectWallet,
-        onboardingProps: this.props.onboardingProps,
-      })
+      this.finishOnboarding()
       return
     }
     const isAccountRemoval = this.props.route.params?.isAccountRemoval ?? false
@@ -248,9 +252,14 @@ export class BackupQuiz extends React.Component<Props, State> {
     setTimeout(this.afterCheck, CHECKING_DURATION)
   }
 
+  // Skipping never sets backupCompleted: only a passed quiz does.
   onScreenSkip = () => {
     Logger.debug(TAG, 'Skipping backup quiz')
-    this.props.setBackupCompleted()
+    if (this.isOnboarding()) {
+      this.finishOnboarding()
+    } else {
+      navigateBack()
+    }
   }
 
   onPressSkipVerification = () => {
@@ -264,7 +273,7 @@ export class BackupQuiz extends React.Component<Props, State> {
   onPressSkipAndFinish = () => {
     Logger.debug(TAG, 'User chose to skip backup quiz')
     this.skipSheetRef.current?.close()
-    this.finish()
+    this.finishOnboarding()
   }
 
   renderHeading(isQuizComplete: boolean, wrongIndexes: number[]) {
@@ -318,7 +327,7 @@ export class BackupQuiz extends React.Component<Props, State> {
 
     return (
       <View style={styles.container}>
-        <DevSkipButton nextScreen={Screens.BackupComplete} onSkip={this.onScreenSkip} />
+        <DevSkipButton onSkip={this.onScreenSkip} />
         <ScrollView contentContainerStyle={styles.scrollContainer}>
           {registrationStep && (
             <StepProgress step={registrationStep.step} totalSteps={registrationStep.totalSteps} />
@@ -375,13 +384,15 @@ export class BackupQuiz extends React.Component<Props, State> {
               testID="QuizSubmit"
             />
           )}
-          <Touchable
-            onPress={this.onPressSkipVerification}
-            style={styles.skipButton}
-            testID="BackupQuiz/Skip"
-          >
-            <Text style={styles.linkText}>{t('backupQuiz.v5.skip')}</Text>
-          </Touchable>
+          {this.isOnboarding() && (
+            <Touchable
+              onPress={this.onPressSkipVerification}
+              style={styles.skipButton}
+              testID="BackupQuiz/Skip"
+            >
+              <Text style={styles.linkText}>{t('backupQuiz.v5.skip')}</Text>
+            </Touchable>
+          )}
         </StickyCtaBottom>
         <BottomSheet
           forwardedRef={this.skipSheetRef}

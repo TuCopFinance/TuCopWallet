@@ -14,6 +14,7 @@ export type ImportCheckStatus =
   | 'checkFailed'
   | 'wrongWallet'
   | 'missingPhrase'
+  | 'invalidPhrase'
 
 // None of the import phrase actions carry the phrase or a key: only the derived address.
 export interface ImportPhraseCheckAction {

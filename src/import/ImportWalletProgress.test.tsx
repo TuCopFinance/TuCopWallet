@@ -56,6 +56,14 @@ describe('ImportWalletProgress', () => {
     expect(store.getActions()).toContainEqual(importPhraseCheck())
   })
 
+  it('sends a mistyped phrase back to the phrase screen without a retry', () => {
+    const { store, getByTestId, queryByTestId } = renderScreen({ importStatus: 'invalidPhrase' })
+    expect(getByTestId('ImportWalletProgress/InvalidPhrase')).toBeTruthy()
+    expect(queryByTestId('ImportWalletProgress/Retry')).toBeNull()
+    fireEvent.press(getByTestId('ImportWalletProgress/BackToPhrase'))
+    expect(store.getActions().map((action) => action.type)).toContain(Actions.IMPORT_PHRASE_RESET)
+  })
+
   it('going back to the phrase forgets it', () => {
     const { store, getByTestId } = renderScreen({ importStatus: 'wrongWallet' })
     fireEvent.press(getByTestId('ImportWalletProgress/BackToPhrase'))

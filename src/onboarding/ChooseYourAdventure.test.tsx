@@ -14,69 +14,52 @@ import { AdventureCardName } from 'src/onboarding/types'
 import { createMockStore } from 'test/utils'
 import { mockAccount, mockAccount2 } from 'test/values'
 
-describe('ChooseYourAdventure', () => {
-  // With LearnPoints removed, the shuffled order for mockAccount is: add, profile, earn
-  const orderOptions = [
-    {
-      address: mockAccount,
-      testIDs: [
-        'AdventureCard/0/chooseYourAdventure.options.add',
-        'AdventureCard/1/chooseYourAdventure.options.profile',
-        'AdventureCard/2/chooseYourAdventure.options.earn',
-      ],
-    },
-    {
-      address: mockAccount2,
-      testIDs: [
-        'AdventureCard/0/chooseYourAdventure.options.profile',
-        'AdventureCard/1/chooseYourAdventure.options.earn',
-        'AdventureCard/2/chooseYourAdventure.options.add',
-      ],
-    },
-  ]
+const expectedCardOrder = [AdventureCardName.Add, AdventureCardName.Earn, AdventureCardName.Profile]
 
-  const expectedCardOrder = [
-    AdventureCardName.Add,
-    AdventureCardName.Profile,
-    AdventureCardName.Earn,
-  ]
-
+function renderScreen({
+  account = mockAccount,
+  backupCompleted = true,
+}: { account?: string; backupCompleted?: boolean } = {}) {
   const store = createMockStore({
-    web3: {
-      account: mockAccount,
-    },
+    web3: { account },
+    account: { backupCompleted },
   })
+  return render(
+    <Provider store={store}>
+      <ChooseYourAdventure />
+    </Provider>
+  )
+}
 
+describe('ChooseYourAdventure', () => {
   beforeEach(() => {
     jest.clearAllMocks()
   })
 
-  it.each(orderOptions)(
-    'shows the elements in a random order seeded by walletAddress',
-    ({ address, testIDs }) => {
-      const store = createMockStore({
-        web3: {
-          account: address,
-        },
-      })
-      const { getByTestId } = render(
-        <Provider store={store}>
-          <ChooseYourAdventure />
-        </Provider>
-      )
-      testIDs.forEach((id) => {
-        expect(getByTestId(id)).toBeTruthy()
-      })
-    }
-  )
+  it.each([mockAccount, mockAccount2])('shows the cards in a fixed order for %s', (account) => {
+    const { getAllByTestId } = renderScreen({ account })
+    const ids = getAllByTestId(/^AdventureCard\//).map((card) => card.props.testID)
+    expect(ids).toEqual(expectedCardOrder.map((name) => `AdventureCard/${name}`))
+  })
 
-  it('navigates to the correct screen for add', () => {
-    const { getByTestId } = render(
-      <Provider store={store}>
-        <ChooseYourAdventure />
-      </Provider>
+  it('shows the saved copy when the phrase was verified', () => {
+    const { getByText, getByTestId } = renderScreen({ backupCompleted: true })
+    expect(getByText('chooseYourAdventure.v5.title')).toBeTruthy()
+    expect(getByTestId('ChooseYourAdventure/Body')).toHaveTextContent(
+      'chooseYourAdventure.v5.bodySaved'
     )
-    fireEvent.press(getByTestId('AdventureCard/0/chooseYourAdventure.options.add'))
+  })
+
+  it('reminds the user when the phrase is still pending', () => {
+    const { getByTestId } = renderScreen({ backupCompleted: false })
+    expect(getByTestId('ChooseYourAdventure/Body')).toHaveTextContent(
+      'chooseYourAdventure.v5.bodyPending'
+    )
+  })
+
+  it('goes to the deposit flow for add', () => {
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId(`AdventureCard/${AdventureCardName.Add}`))
     expect(navigateHome).toHaveBeenLastCalledWith()
     expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
     expect(AppAnalytics.track).toHaveBeenLastCalledWith(OnboardingEvents.cya_button_press, {
@@ -86,43 +69,30 @@ describe('ChooseYourAdventure', () => {
     })
   })
 
-  it('navigates to the correct screen for profile', () => {
-    const { getByTestId } = render(
-      <Provider store={store}>
-        <ChooseYourAdventure />
-      </Provider>
-    )
-    fireEvent.press(getByTestId('AdventureCard/1/chooseYourAdventure.options.profile'))
-    expect(navigateHomeAndThenToScreen).toHaveBeenLastCalledWith(Screens.Profile)
-    expect(AppAnalytics.track).toHaveBeenLastCalledWith(OnboardingEvents.cya_button_press, {
-      position: 2,
-      cardName: AdventureCardName.Profile,
-      cardOrder: expectedCardOrder,
-    })
-  })
-
-  it('navigates to the correct screen for earn', () => {
-    const { getByTestId } = render(
-      <Provider store={store}>
-        <ChooseYourAdventure />
-      </Provider>
-    )
-
-    fireEvent.press(getByTestId('AdventureCard/2/chooseYourAdventure.options.earn'))
+  it('goes to earn', () => {
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId(`AdventureCard/${AdventureCardName.Earn}`))
     expect(navigateHomeAndThenToScreen).toHaveBeenLastCalledWith(Screens.EarnHome)
     expect(AppAnalytics.track).toHaveBeenLastCalledWith(OnboardingEvents.cya_button_press, {
-      position: 3,
+      position: 2,
       cardName: AdventureCardName.Earn,
       cardOrder: expectedCardOrder,
     })
   })
 
-  it('navigates to the correct screen for later', () => {
-    const { getByTestId } = render(
-      <Provider store={store}>
-        <ChooseYourAdventure />
-      </Provider>
-    )
+  it('goes to profile', () => {
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId(`AdventureCard/${AdventureCardName.Profile}`))
+    expect(navigateHomeAndThenToScreen).toHaveBeenLastCalledWith(Screens.Profile)
+    expect(AppAnalytics.track).toHaveBeenLastCalledWith(OnboardingEvents.cya_button_press, {
+      position: 3,
+      cardName: AdventureCardName.Profile,
+      cardOrder: expectedCardOrder,
+    })
+  })
+
+  it('goes home', () => {
+    const { getByTestId } = renderScreen()
     fireEvent.press(getByTestId('ChooseYourAdventure/Later'))
     expect(navigateHome).toHaveBeenLastCalledWith()
     expect(AppAnalytics.track).toHaveBeenLastCalledWith(OnboardingEvents.cya_later, {

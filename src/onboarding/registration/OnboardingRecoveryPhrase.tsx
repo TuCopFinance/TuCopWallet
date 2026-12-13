@@ -1,4 +1,5 @@
 import Clipboard from '@react-native-clipboard/clipboard'
+import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -49,6 +50,7 @@ function OnboardingRecoveryPhrase({ navigation, route }: Props) {
   const copySheetRef = useRef<BottomSheetModalRefType>(null)
   const dispatch = useDispatch()
   const { t } = useTranslation()
+  const headerHeight = useHeaderHeight()
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -98,7 +100,7 @@ function OnboardingRecoveryPhrase({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.contentContainer}>
+      <ScrollView contentContainerStyle={[styles.contentContainer, { paddingTop: headerHeight }]}>
         {registrationStep && (
           <StepProgress step={registrationStep.step} totalSteps={registrationStep.totalSteps} />
         )}
