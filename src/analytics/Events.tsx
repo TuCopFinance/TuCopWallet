@@ -366,6 +366,11 @@ export enum FiatExchangeEvents {
   ramp_chooser_select = 'ramp_chooser_select',
   ramp_which_one_open = 'ramp_which_one_open',
 
+  // TuCOP Ramp deposit (redesign v5 flow C)
+  ramp_deposit_receive_choice = 'ramp_deposit_receive_choice',
+  ramp_deposit_convert_tap = 'ramp_deposit_convert_tap',
+  ramp_deposit_keep_usdc = 'ramp_deposit_keep_usdc',
+
   // Ramp funnel, emitted from rampAnalyticsSaga by watching the slice actions
   // of both ramps, so the flow screens stay free of tracking calls. One event
   // per stage lets the dashboard measure drop-off between them.

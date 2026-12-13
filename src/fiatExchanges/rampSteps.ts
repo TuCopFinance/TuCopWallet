@@ -1,4 +1,4 @@
-import { BridgeRampDepositStatus, BridgeRampWithdrawStatus } from 'src/bridgeramp/slice'
+import { BridgeRampWithdrawStatus } from 'src/bridgeramp/slice'
 import { PayStep } from 'src/bridgeramp/pay/store'
 import { OfframpFlowStatus, OnrampFlowStatus } from 'src/tucopramp/slice'
 
@@ -17,13 +17,6 @@ const BRIDGE_SELL: Record<BridgeRampWithdrawStatus, number> = {
   awaiting_payout: 3,
   completed: 4,
   failed: 4,
-}
-
-const BRIDGE_BUY: Record<BridgeRampDepositStatus, number> = {
-  idle: 1,
-  creating: 1,
-  failed: 1,
-  ready: 2,
 }
 
 const P2P_SELL: Record<OfframpFlowStatus, number> = {
@@ -83,7 +76,6 @@ const at = <S extends string>(steps: Record<S, number>, status: S): RampStep => 
 })
 
 export const bridgeSellStep = (status: BridgeRampWithdrawStatus) => at(BRIDGE_SELL, status)
-export const bridgeBuyStep = (status: BridgeRampDepositStatus) => at(BRIDGE_BUY, status)
 export const p2pSellStep = (status: OfframpFlowStatus) => at(P2P_SELL, status)
 export const p2pBuyStep = (status: OnrampFlowStatus) => at(P2P_BUY, status)
 export const payStep = (step: PayStep) => at(PAY, step)

@@ -5,6 +5,7 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppState } from 'src/app/actions'
 import { appStateSelector } from 'src/app/selectors'
+import { useDepositArrivalCheck } from 'src/bridgeramp/useDepositArrivalCheck'
 import { refreshAllBalances } from 'src/home/actions'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -23,6 +24,7 @@ function TabActivity(_props: Props) {
   const insets = useSafeAreaInsets()
 
   const dispatch = useDispatch()
+  useDepositArrivalCheck()
 
   // Scroll Aware Header
   const scrollPosition = useSharedValue(0)

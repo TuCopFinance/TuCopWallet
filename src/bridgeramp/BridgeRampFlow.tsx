@@ -1,25 +1,30 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import BridgeRampDeposit from 'src/bridgeramp/BridgeRampDeposit'
-import BridgeRampWithdraw from 'src/bridgeramp/BridgeRampWithdraw'
+import { partyCanTransact } from 'src/bridgeramp/api'
+import BridgeRampWithdraw, { PartySection } from 'src/bridgeramp/BridgeRampWithdraw'
+import { ClientLimitsContext } from 'src/bridgeramp/limits'
+import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
+import {
+  bridgeRampDepositSelector,
+  bridgeRampPartySelector,
+  bridgeRampWithdrawSelector,
+} from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
-import Screen from 'src/components/Screen'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import { bridgeRampDepositSelector, bridgeRampWithdrawSelector } from 'src/bridgeramp/selectors'
+import Screen from 'src/components/Screen'
 import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
-import { bridgeBuyStep, bridgeSellStep } from 'src/fiatExchanges/rampSteps'
+import { bridgeSellStep } from 'src/fiatExchanges/rampSteps'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { useSelector } from 'src/redux/hooks'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
-import { ClientLimitsContext } from 'src/bridgeramp/limits'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import UsdcRampPanel from 'src/usdcramp/UsdcRampPanel'
 
@@ -34,23 +39,48 @@ const SOURCE_SWITCHABLE = new Set(['idle', 'start_failed', 'completed', 'failed'
 // Withdraw statuses in which the amount step is on screen.
 const WITHDRAW_AMOUNT_STEP = new Set(['idle', 'creating', 'start_failed'])
 
-// TuCOP Ramp (powered by Bridge) entry screen: the off-ramp (BridgeRampWithdraw) or the on-ramp
-// (BridgeRampDeposit) under a shared header. With SHOW_USDCRAMP_* on, the user
-// can pick dollars instead: UsdcRampPanel settles their own USDC, no swap. Gated by SHOW_BRIDGERAMP_*; the
-// provider card only reaches this screen while the COPm oracle is fresh, and
-// the notice below covers it going stale in-flow.
-function BridgeRampFlow({ route }: Props) {
+// TuCOP Ramp entry. The on-ramp (redesign v5 flow C) only checks the party here and then
+// moves on to DepositReceiveChoice, or straight to DepositArrived when a payout is already
+// waiting for the user's tap. The off-ramp is the withdraw flow below.
+function BridgeRampFlow(props: Props) {
+  return props.route.params.direction === 'onramp' ? <DepositEntry {...props} /> : <WithdrawFlow />
+}
+
+function DepositEntry({ navigation }: Props) {
+  const dispatch = useDispatch()
+  const party = useSelector(bridgeRampPartySelector)
+  const hasPending = useSelector((state) => !!bridgeRampDepositSelector(state).pending)
+  const canTransact = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
+
+  useEffect(() => {
+    dispatch(fetchBridgeRampParty())
+  }, [])
+
+  useEffect(() => {
+    if (!canTransact) return
+    navigation.replace(hasPending ? Screens.DepositArrived : Screens.DepositReceiveChoice)
+  }, [canTransact])
+
+  return (
+    <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.content}>
+      <RampTitle action="buy" style={styles.title} />
+      <RampStepBadge action="buy" />
+      <PartySection />
+    </Screen>
+  )
+}
+
+// With SHOW_USDCRAMP_OFFRAMP on, the user can sell dollars instead: UsdcRampPanel settles
+// their own USDC, no swap. The provider card only reaches this screen while the COPm oracle
+// is fresh, and the notice below covers it going stale in-flow.
+function WithdrawFlow() {
   const { t } = useTranslation()
-  const direction = route.params.direction
-  const usdcEnabled = getFeatureGate(USDC_RAMP_GATES[direction])
+  const usdcEnabled = getFeatureGate(USDC_RAMP_GATES.offramp)
   const [source, setSource] = useState<FundingSource>('copm')
   const withdrawStatus = useSelector((state) => bridgeRampWithdrawSelector(state).status)
-  const canSwitch = direction === 'onramp' || SOURCE_SWITCHABLE.has(withdrawStatus)
-  const depositConverting = useSelector((state) => !!bridgeRampDepositSelector(state).pending)
-  const depositStatus = useSelector((state) => bridgeRampDepositSelector(state).status)
+  const canSwitch = SOURCE_SWITCHABLE.has(withdrawStatus)
   const clientLimits = useClientLimits('direct')
-  const showLevel =
-    direction === 'offramp' ? WITHDRAW_AMOUNT_STEP.has(withdrawStatus) : !depositConverting
+  const showLevel = WITHDRAW_AMOUNT_STEP.has(withdrawStatus)
   const usdc = usdcEnabled && source === 'usdc'
   const availability = useBridgeRampAvailability(true)
   const oracleStale = availability.state === 'unavailable' || availability.state === 'error'
@@ -68,17 +98,8 @@ function BridgeRampFlow({ route }: Props) {
       keyboardAware
       contentContainerStyle={styles.content}
     >
-      <RampTitle action={direction === 'offramp' ? 'sell' : 'buy'} style={styles.title} />
-      <RampStepBadge
-        action={direction === 'offramp' ? 'sell' : 'buy'}
-        step={
-          usdc
-            ? null
-            : direction === 'offramp'
-              ? bridgeSellStep(withdrawStatus)
-              : bridgeBuyStep(depositStatus)
-        }
-      />
+      <RampTitle action="sell" style={styles.title} />
+      <RampStepBadge action="sell" step={usdc ? null : bridgeSellStep(withdrawStatus)} />
 
       {usdcEnabled && (
         <View
@@ -108,19 +129,14 @@ function BridgeRampFlow({ route }: Props) {
       )}
 
       <Text style={styles.body}>
-        {t(usdc ? `usdcRamp.${direction}.explainer` : `bridgeramp.${direction}.explainer`)}
+        {t(usdc ? 'usdcRamp.offramp.explainer' : 'bridgeramp.offramp.explainer')}
       </Text>
 
-      {showLevel && (
-        <ClientLevelCard
-          limits={clientLimits}
-          services={[direction === 'offramp' ? 'withdraw' : 'deposit']}
-        />
-      )}
+      {showLevel && <ClientLevelCard limits={clientLimits} services={['withdraw']} />}
 
       <ClientLimitsContext.Provider value={clientLimits}>
         {usdc ? (
-          <UsdcRampPanel direction={direction} />
+          <UsdcRampPanel />
         ) : (
           <>
             {oracleStale && (
@@ -131,12 +147,7 @@ function BridgeRampFlow({ route }: Props) {
                 testID="bridgeramp-oracle-stale"
               />
             )}
-
-            {direction === 'offramp' ? (
-              <BridgeRampWithdraw oracleStale={oracleStale} />
-            ) : (
-              <BridgeRampDeposit />
-            )}
+            <BridgeRampWithdraw oracleStale={oracleStale} />
           </>
         )}
       </ClientLimitsContext.Provider>

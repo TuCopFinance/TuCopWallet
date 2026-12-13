@@ -143,7 +143,12 @@ export default function OnrampChooser() {
           !unlocked ||
           (bridgeShown && availability.state === 'checking') ||
           (p2pShown && p2pLimits.status === 'loading')
-        const noneUsable = (!bridgeShown || bridgeUnreachable) && (!p2pShown || p2pUnreachable)
+        // With both ramps off the exchange row is still shown on its own; the no-options
+        // state is only for ramps that are on but cannot be reached.
+        const noneUsable =
+          (bridgeShown || p2pShown) &&
+          (!bridgeShown || bridgeUnreachable) &&
+          (!p2pShown || p2pUnreachable)
 
         if (unlocked && !loading && noneUsable) {
           return (

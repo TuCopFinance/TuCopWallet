@@ -1,21 +1,10 @@
-import {
-  bridgeBuyStep,
-  bridgeSellStep,
-  p2pBuyStep,
-  p2pSellStep,
-  payStep,
-} from 'src/fiatExchanges/rampSteps'
+import { bridgeSellStep, p2pBuyStep, p2pSellStep, payStep } from 'src/fiatExchanges/rampSteps'
 
 describe('rampSteps', () => {
   it('numbers the dollar and pesos sale', () => {
     expect(bridgeSellStep('idle')).toEqual({ step: 1, total: 4 })
     expect(bridgeSellStep('review')).toEqual({ step: 2, total: 4 })
     expect(bridgeSellStep('completed')).toEqual({ step: 4, total: 4 })
-  })
-
-  it('numbers the purchase through a deposit key', () => {
-    expect(bridgeBuyStep('creating')).toEqual({ step: 1, total: 2 })
-    expect(bridgeBuyStep('ready')).toEqual({ step: 2, total: 2 })
   })
 
   it('numbers the P2P flows', () => {

@@ -16,6 +16,7 @@ import EarthquakeDonationSheet from 'src/donation/earthquake/EarthquakeDonationS
 import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { refreshAllBalances, visitHome } from 'src/home/actions'
+import { useDepositArrivalCheck } from 'src/bridgeramp/useDepositArrivalCheck'
 import Swap from 'src/icons/tab-home/Swap'
 import Grow from 'src/icons/tab-home/Grow'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
@@ -63,6 +64,7 @@ function TabHome(_props: Props) {
   )
 
   const [refreshing, setRefreshing] = React.useState(false)
+  useDepositArrivalCheck()
 
   useEffect(() => {
     dispatch(visitHome())

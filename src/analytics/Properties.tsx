@@ -751,6 +751,9 @@ interface FiatExchangeEventsProperties {
     direction: RampDirection
   }
   [FiatExchangeEvents.ramp_which_one_open]: { direction: RampDirection }
+  [FiatExchangeEvents.ramp_deposit_receive_choice]: { receive: 'pesos' | 'dollars' }
+  [FiatExchangeEvents.ramp_deposit_convert_tap]: undefined
+  [FiatExchangeEvents.ramp_deposit_keep_usdc]: undefined
   [FiatExchangeEvents.ramp_flow_start]: { ramp: RampAnalyticsId; direction: RampDirection }
   [FiatExchangeEvents.ramp_quote_ready]: { ramp: RampAnalyticsId; direction: RampDirection }
   [FiatExchangeEvents.ramp_order_created]: { ramp: RampAnalyticsId; direction: RampDirection }

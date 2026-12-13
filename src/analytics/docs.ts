@@ -331,6 +331,9 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [FiatExchangeEvents.ramp_chooser_open]: `User opens the ramp chooser to deposit (direction onramp) or withdraw (direction offramp)`,
   [FiatExchangeEvents.ramp_chooser_select]: `User picks a ramp in the chooser: tucopramp_p2p (TuCOP Ramp P2P), tucopramp_bridge (TuCOP Ramp powered by Bridge) or exchange (receive from an exchange or wallet)`,
   [FiatExchangeEvents.ramp_which_one_open]: `User opens the sheet that compares the two ramps (direction onramp or offramp)`,
+  [FiatExchangeEvents.ramp_deposit_receive_choice]: `User picks what a TuCOP Ramp deposit turns into: pesos (converted with a tap once it arrives) or dollars (kept as USDC)`,
+  [FiatExchangeEvents.ramp_deposit_convert_tap]: `User taps "Recibir mis Pesos" on an arrived TuCOP Ramp deposit (the conversion asks for the PIN)`,
+  [FiatExchangeEvents.ramp_deposit_keep_usdc]: `User keeps an arrived TuCOP Ramp deposit in dollars instead of converting it`,
 
   // Ramp funnel, emitted by rampAnalyticsSaga for both ramps and both
   // directions. Stages run start -> quote -> order -> settlement.

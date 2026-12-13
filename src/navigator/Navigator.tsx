@@ -108,6 +108,9 @@ import WalletConnectSessionsScreen from 'src/walletConnect/screens/Sessions'
 import WalletConnectRequest from 'src/walletConnect/screens/WalletConnectRequest'
 import SelectRampProvider from 'src/fiatExchanges/SelectRampProvider'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
+import DepositArrived from 'src/bridgeramp/DepositArrived'
+import DepositKey from 'src/bridgeramp/DepositKey'
+import DepositReceiveChoice from 'src/bridgeramp/DepositReceiveChoice'
 import BridgeRampPayScreen from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import TuCOPRampOfframpFlow from 'src/tucopramp/TuCOPRampOfframpFlow'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
@@ -487,6 +490,21 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.BridgeRampFlow}
       component={BridgeRampFlow}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.DepositReceiveChoice}
+      component={DepositReceiveChoice}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.DepositKey}
+      component={DepositKey}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.DepositArrived}
+      component={DepositArrived}
       options={headerWithBackButton}
     />
     <Navigator.Screen

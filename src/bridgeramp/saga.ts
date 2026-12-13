@@ -52,6 +52,7 @@ import {
   depositRebaselined,
   depositSettleGuardCleared,
   depositDetected,
+  depositKept,
   depositFailed,
   depositReady,
   depositSettled,
@@ -944,6 +945,7 @@ export function* convertBridgeDepositSaga(
 export const startBridgeRampDeposit = createAction('bridgeramp/startDeposit')
 export const checkBridgeRampDeposit = createAction('bridgeramp/checkDeposit')
 export const retryBridgeRampDepositConversion = createAction('bridgeramp/retryDepositConversion')
+export const keepBridgeRampDepositInUsdc = createAction('bridgeramp/keepDepositInUsdc')
 
 // USDC that shows up later than this after the deposit instructions were last
 // on screen is not treated as a ramp payout (a transfer from someone, a swap
@@ -1054,27 +1056,27 @@ function* convertPendingDeposit() {
   }
 }
 
-// Called while the deposit screen is open (every refresh) and when it
-// mounts: on-chain USDC above the baseline, within the deposit window, is
-// Bridge's payout; convert it.
+// Called while the deposit screens are open (every refresh) and when Inicio or
+// Movimientos gain focus: on-chain USDC above the baseline, within the deposit
+// window, is the ramp's payout. It is only marked pending here: this check runs
+// unattended and never signs. The user converts it with a tap (withPin).
 export function* checkDepositSaga() {
   const deposit = yield* select(bridgeRampDepositSelector)
   if (deposit.status !== 'ready' || deposit.converting) return
   const swap = yield* select(bridgeRampSwapSelector)
   if (swap.status === 'submitting' || swap.status === 'broadcast') return
   if (deposit.pending) {
-    // A conversion is already queued (crash, app closed mid-way): finish it
-    // only if it has not failed; a failed one waits for the user's retry.
-    // Market closed is not a failure of the swap: try again on every check
-    // so it converts as soon as the oracle reports.
-    if (
-      swap.status === 'failed' &&
-      swap.flowId === deposit.pending.flowId &&
-      swap.errorCode !== 'market_closed'
-    ) {
-      return
+    // Only a conversion that was already broadcast (app closed while waiting
+    // for the receipt) is finished here: that only waits and signs nothing.
+    // Anything else waits for the user's tap.
+    const sent = yield* select(
+      findRecordByIndexSelector,
+      sentLogFlowId(deposit.pending.flowId),
+      SWAP_TX_INDEX
+    )
+    if (sent && sent.status !== 'failed') {
+      yield* call(convertPendingDeposit)
     }
-    yield* call(convertPendingDeposit)
     return
   }
   const balance = yield* call(readUsdcBalance)
@@ -1118,7 +1120,6 @@ export function* checkDepositSaga() {
       flowId: `dep-${deposit.account?.id ?? 'unknown'}-${now}`,
     })
   )
-  yield* call(convertPendingDeposit)
 }
 
 export function* retryDepositConversionSaga() {
@@ -1127,11 +1128,38 @@ export function* retryDepositConversionSaga() {
   yield* call(convertPendingDeposit)
 }
 
-// Arrival checks and the user's retry share one worker, so two conversions
-// can never be quoted or signed at the same time under the same flowId.
+// "Dejar en Dolares": the pending deposit stays as USDC. The baseline moves
+// past it (old baseline plus the deposit, or the real balance when that is
+// lower) so it is never counted again, while a second deposit that landed in
+// the meantime still reads as an increase on the next check.
+export function* keepDepositInUsdcSaga() {
+  const deposit = yield* select(bridgeRampDepositSelector)
+  if (!deposit.pending || deposit.converting) return
+  const swap = yield* select(bridgeRampSwapSelector)
+  if (
+    swap.flowId === deposit.pending.flowId &&
+    (swap.status === 'submitting' || swap.status === 'broadcast')
+  ) {
+    return
+  }
+  const expected = BigInt(deposit.usdcBaseline ?? '0') + BigInt(deposit.pending.usdcAmount)
+  const balance = yield* call(readUsdcBalance)
+  const kept = balance !== null && balance < expected ? balance : expected
+  yield* put(depositKept({ usdcBaseline: kept.toString() }))
+}
+
+const retryDepositConversionWithPin = withPin(retryDepositConversionSaga)
+
+// Arrival checks, the user's convert tap and "keep in USDC" share one worker,
+// so two conversions can never be quoted or signed at the same time under the
+// same flowId. The convert tap signs, so it asks for the PIN first (the user
+// may come back hours later with a locked wallet); a cancelled PIN leaves the
+// deposit pending.
 export function* depositWorkerSaga(action: { type: string }) {
   if (action.type === retryBridgeRampDepositConversion.type) {
-    yield* call(retryDepositConversionSaga)
+    yield* call(retryDepositConversionWithPin, action)
+  } else if (action.type === keepBridgeRampDepositInUsdc.type) {
+    yield* call(keepDepositInUsdcSaga)
   } else {
     yield* call(checkDepositSaga)
   }
@@ -1140,7 +1168,11 @@ export function* depositWorkerSaga(action: { type: string }) {
 export function* bridgeRampSaga() {
   yield* takeLeading(startBridgeRampDeposit.type, withPin(startDepositSaga))
   yield* takeLeading(
-    [checkBridgeRampDeposit.type, retryBridgeRampDepositConversion.type],
+    [
+      checkBridgeRampDeposit.type,
+      retryBridgeRampDepositConversion.type,
+      keepBridgeRampDepositInUsdc.type,
+    ],
     depositWorkerSaga
   )
   yield* takeLeading(executeBridgeRampSwap.type, withPin(executeBridgeRampSwapSaga))

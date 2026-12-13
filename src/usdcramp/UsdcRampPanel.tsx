@@ -1,4 +1,3 @@
-import Clipboard from '@react-native-clipboard/clipboard'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +17,6 @@ import {
   Row,
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
-import DepositPausedNotice, { useDepositPause } from 'src/bridgeramp/DepositPausedNotice'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -26,11 +24,9 @@ import {
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
   pollBridgeRampWithdrawal,
-  startBridgeRampDeposit,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
 import {
-  bridgeRampDepositSelector,
   bridgeRampDestinationsSelector,
   bridgeRampPartySelector,
   bridgeRampSwapSelector,
@@ -39,7 +35,6 @@ import {
 import { BridgeRampWithdrawStatus, withdrawReset } from 'src/bridgeramp/slice'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import { RampDirection } from 'src/fiatExchanges/rampProviders'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -48,15 +43,14 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { sendUsdcToBridgeWithdrawal, usdcToBaseUnits } from 'src/usdcramp/saga'
 import networkConfig from 'src/web3/networkConfig'
-import { walletAddressSelector } from 'src/web3/selectors'
 
-// Withdraw and deposit dollars (USDC on Celo) with TuCOP Ramp's On/Off Ramp
-// service, without converting through Mento. Same party, keys and Bre-B
+// Withdraw dollars (USDC on Celo) with TuCOP Ramp's On/Off Ramp service, without
+// converting through Mento (deposits in dollars go through DepositKey). Same party, keys and Bre-B
 // account as the COPm flow: BridgeRampFlow shows this panel when the user picks
 // dollars instead of digital pesos. It spends the user's own USDC, so it does
 // not depend on the COPm oracle.
-function UsdcRampPanel({ direction }: { direction: RampDirection }) {
-  return direction === 'offramp' ? <UsdcWithdraw /> : <UsdcDeposit />
+function UsdcRampPanel() {
+  return <UsdcWithdraw />
 }
 
 // Statuses in which nothing was signed yet (or everything is over), so leaving
@@ -376,104 +370,6 @@ function UsdcProgressStep() {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Deposit: pesos over Bre-B -> USDC kept as dollars in the wallet
-// ---------------------------------------------------------------------------
-
-function UsdcDeposit() {
-  const { t } = useTranslation()
-  const dispatch = useDispatch()
-  const partyReady = usePartyReady()
-  const deposit = useSelector(bridgeRampDepositSelector)
-  const walletAddress = useSelector(walletAddressSelector)
-  const [copied, setCopied] = useState(false)
-  const pause = useDepositPause(deposit.account)
-
-  // Opening the account only: no balance watch, so nothing is converted.
-  useEffect(() => {
-    if (partyReady && deposit.status !== 'ready') dispatch(startBridgeRampDeposit())
-  }, [partyReady])
-
-  if (!partyReady) return <PartySection />
-  if (deposit.status === 'failed') {
-    return (
-      <InLineNotification
-        variant={NotificationVariant.Error}
-        description={withSupportCode(
-          t,
-          clientLimitCopyForCode(t, deposit.errorCode, 'deposit') ??
-            t(`bridgeramp.deposit.accountErrors.${deposit.errorCode}`, {
-              defaultValue: t('bridgeramp.deposit.accountError', {
-                code: deposit.errorCode ?? 'unknown',
-              }),
-            }),
-          deposit.errorRequestId
-        )}
-        ctaLabel={t('bridgeramp.retry')}
-        onPressCta={() => dispatch(startBridgeRampDeposit())}
-        style={styles.notice}
-        testID="usdcramp-deposit-error"
-      />
-    )
-  }
-  if (!deposit.account) {
-    return (
-      <ActivityIndicator
-        style={styles.spinner}
-        color={Colors.primary}
-        testID="usdcramp-deposit-loading"
-      />
-    )
-  }
-
-  if (pause.paused) {
-    return (
-      <DepositPausedNotice pause={pause} style={styles.notice} testID="usdcramp-deposit-paused" />
-    )
-  }
-
-  const { deposit_instructions: instructions, destination, fee_bps: feeBps } = deposit.account
-  if (!walletAddress || destination.address.toLowerCase() !== walletAddress.toLowerCase()) {
-    return (
-      <InLineNotification
-        variant={NotificationVariant.Error}
-        description={t('bridgeramp.deposit.wrongWallet')}
-        style={styles.notice}
-        testID="usdcramp-deposit-wrong-wallet"
-      />
-    )
-  }
-
-  return (
-    <View testID="usdcramp-deposit">
-      <Text style={styles.stepTitle}>{t('usdcRamp.onramp.instructionsTitle')}</Text>
-      <View style={styles.keyCard}>
-        <Text style={styles.label}>{t('usdcRamp.onramp.keyLabel')}</Text>
-        <Text style={styles.key} selectable testID="usdcramp-deposit-key">
-          {instructions.bre_b_key}
-        </Text>
-        <TouchableOpacity
-          onPress={() => {
-            Clipboard.setString(instructions.bre_b_key)
-            setCopied(true)
-          }}
-          testID="usdcramp-deposit-copy"
-        >
-          <Text style={styles.link}>{copied ? t('usdcRamp.copied') : t('usdcRamp.copy')}</Text>
-        </TouchableOpacity>
-      </View>
-      {!!instructions.account_holder_name && (
-        <Row label={t('usdcRamp.onramp.holder')} value={instructions.account_holder_name} />
-      )}
-      <Row
-        label={t('usdcRamp.onramp.fee')}
-        value={t('usdcRamp.percent', { value: new BigNumber(feeBps).div(100).toFixed() })}
-      />
-      <Text style={styles.hint}>{t('usdcRamp.onramp.arrives')}</Text>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
@@ -498,15 +394,6 @@ const styles = StyleSheet.create({
   spinner: { marginVertical: Spacing.Regular16 },
   hashBlock: { marginVertical: Spacing.Small12 },
   hash: { ...typeScale.bodyXSmall, color: Colors.black },
-  keyCard: {
-    borderWidth: 1,
-    borderColor: Colors.gray2,
-    borderRadius: Spacing.Small12,
-    padding: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
-    gap: Spacing.Smallest8,
-  },
-  key: { ...typeScale.titleSmall, color: Colors.black },
 })
 
 export default UsdcRampPanel

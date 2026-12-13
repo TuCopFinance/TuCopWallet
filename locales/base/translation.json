@@ -4081,7 +4081,62 @@
       "rate": "{{rate}} pesos per dollar"
     },
     "supportCode": "Support code: {{requestId}}",
-    "amountOutOfRangeUsd": "Each withdrawal must be between {{min}} and {{max}} (about {{minCop}} to {{maxCop}} pesos)."
+    "amountOutOfRangeUsd": "Each withdrawal must be between {{min}} and {{max}} (about {{minCop}} to {{maxCop}} pesos).",
+    "v5": {
+      "receive": {
+        "title": "What do you want to receive?",
+        "subtitle": "You transfer pesos from your bank.",
+        "pesosBody": "When your money arrives, move it to Pesos with one tap.",
+        "dollarsBody": "It stays in your Dollars.",
+        "pesosClosed": "Changing to Pesos opens during banking hours.",
+        "closedNow": "Closed now"
+      },
+      "key": {
+        "title": "Transfer from your bank",
+        "subtitle": "Send pesos by Bre-B, any amount you want.",
+        "label": "Your top-up key (Bre-B)",
+        "a11yLabel": "Your top-up key",
+        "receiveIn": "You receive in",
+        "onlyYours": "This key is only yours: use it for your next top-ups.",
+        "errorTitle": "We couldn't get your top-up key"
+      },
+      "supportCodeLabel": "Support code",
+      "supportCodeCopied": "Code copied",
+      "waiting": {
+        "header": "Your top-up",
+        "title": "Waiting for your transfer",
+        "body": "You can leave. When it arrives, come back to Activity and tap \"Receive my Pesos\".",
+        "bodyDollars": "You can leave. When it arrives, you will see it in your Dollars.",
+        "toKey": "To your key {{key}}",
+        "tapReceive": "You tap \"Receive my Pesos\"",
+        "atRate": "At the dollar price of that moment",
+        "inWallet": "Pesos in your wallet",
+        "inDollars": "Dollars in your wallet",
+        "viewKey": "See my top-up key"
+      },
+      "arrived": {
+        "title": "Your transfer arrived",
+        "body": "One tap left to have it in your Pesos.",
+        "receiveApprox": "You receive approx.",
+        "atRateNow": "At the dollar price right now",
+        "arrived": "Arrived",
+        "inDollarsUntil": "It is in your Dollars until you confirm",
+        "receivePesos": "Receive my Pesos"
+      },
+      "closed": {
+        "title": "Your money already arrived",
+        "body": "You have {{usd}} in your Dollars.",
+        "noticeTitle": "Changing to Pesos is closed right now",
+        "noticeBody": "Come back during banking hours to change them to Pesos, or keep them in Dollars.",
+        "arrivedStep": "Your transfer arrived",
+        "convertStep": "Change to Pesos",
+        "bankHours": "During banking hours"
+      },
+      "convertFailed": {
+        "title": "We couldn't change it to Pesos",
+        "body": "Your {{usd}} are still in your Dollars. Try again or keep them in Dollars."
+      }
+    }
   },
   "bridgeRampPay": {
     "title": "Pay a Bre-B key",
@@ -4335,6 +4390,11 @@
     "partialError": {
       "direct": "We could not load your TuCOP Ramp purchases and sales.",
       "p2p": "We could not load your P2P orders."
+    },
+    "v5": {
+      "status": {
+        "inProgress": "In progress"
+      }
     }
   },
   "rampPin": {
@@ -4455,6 +4515,15 @@
       "day": "Left today",
       "month": "Left this month",
       "viewLevel": "See your level and limits"
+    },
+    "fee": "Fee",
+    "iTransferred": "I already transferred",
+    "moneyNotMoved": "Your money didn't move. Try again.",
+    "viewActivity": "See activity",
+    "doneDeposit": {
+      "title": "You topped up {{amount}}",
+      "titleNoAmount": "Top-up done",
+      "body": "It is already in your Pesos."
     }
   }
 }

@@ -5,7 +5,6 @@ import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import {
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
-  startBridgeRampDeposit,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
@@ -85,7 +84,7 @@ function readyState(overrides: RecursivePartial<RootState['bridgeramp']> = {}) {
   } as RootState['bridgeramp']
 }
 
-function renderFlow(direction: 'offramp' | 'onramp', bridgeramp: RootState['bridgeramp']) {
+function renderFlow(_direction: 'offramp', bridgeramp: RootState['bridgeramp']) {
   const store = createMockStore({
     web3: { account: USER },
     bridgeramp,
@@ -109,7 +108,7 @@ function renderFlow(direction: 'offramp' | 'onramp', bridgeramp: RootState['brid
   })
   const utils = render(
     <Provider store={store}>
-      <UsdcRampPanel direction={direction} />
+      <UsdcRampPanel />
     </Provider>
   )
   return { ...utils, store }
@@ -193,46 +192,5 @@ describe('UsdcRampPanel', () => {
 
     fireEvent.press(getByTestId('usdcramp-back'))
     expect(store.getActions()).toContainEqual(withdrawReset())
-  })
-
-  it('shows the Bre-B key to pay for a USDC deposit and never starts a conversion', () => {
-    const { store, getByTestId } = renderFlow(
-      'onramp',
-      readyState({
-        deposit: {
-          ...bridgerampInitialState.deposit,
-          status: 'ready',
-          account: {
-            id: 'dep_1',
-            product: 'deposit',
-            status: 'active',
-            deposit_instructions: {
-              rail: 'bre_b',
-              currency: 'COP',
-              bre_b_key: '@tucop1234',
-              account_holder_name: 'TUCOP',
-              bank_name: null,
-            },
-            destination: {
-              address: USER as `0x${string}`,
-              chain: 'eip155:42220',
-              asset: 'USDC',
-              token_contract: USDC_ADDRESS_CELO,
-            },
-            fee_bps: 150,
-            created_at: '',
-          },
-        },
-      })
-    )
-    expect(getByTestId('usdcramp-deposit-key')).toHaveTextContent('@tucop1234')
-    const types = store.getActions().map((a: { type: string }) => a.type)
-    expect(types).not.toContain(startBridgeRampDeposit.type)
-    expect(types).not.toContain('bridgeramp/checkDeposit')
-  })
-
-  it('opens the deposit account once the party is ready', () => {
-    const { store } = renderFlow('onramp', readyState())
-    expect(store.getActions()).toContainEqual(startBridgeRampDeposit())
   })
 })

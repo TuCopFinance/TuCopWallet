@@ -266,12 +266,17 @@ describe('OnrampChooser', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
   })
 
-  it('shows the no-options state when both services are off', async () => {
+  it('still offers the exchange row when both services are off', async () => {
     enableGates([])
 
-    const { getByTestId } = renderChooser()
+    const { getByTestId, queryByTestId } = renderChooser()
+    await flush()
 
-    await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
+    expect(queryByTestId('ramp-provider-none')).toBeNull()
+    expect(queryByTestId('ramp-provider-bridgeramp')).toBeNull()
+    expect(queryByTestId('ramp-provider-tucopramp')).toBeNull()
+    fireEvent.press(getByTestId('ramp-provider-exchange'))
+    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
     expect(getCopmOracleStatus).not.toHaveBeenCalled()
   })
 

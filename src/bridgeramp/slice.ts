@@ -542,6 +542,16 @@ const slice = createSlice({
       // the market): the deposit window restarts from here.
       state.deposit.instructionsShownAt = action.payload.at
     },
+    // The user left the deposit in USDC: nothing to convert, and the baseline
+    // moves past it.
+    depositKept: (state, action: PayloadAction<{ usdcBaseline: string }>) => {
+      if (state.swap.flowId !== null && state.swap.flowId === state.deposit.pending?.flowId) {
+        state.swap = initialSwapState
+      }
+      state.deposit.pending = null
+      state.deposit.usdcBaseline = action.payload.usdcBaseline
+      state.deposit.settledAt = null
+    },
     depositReset: (state) => {
       state.deposit = { ...initialDepositState, account: state.deposit.account }
       state.swap = initialSwapState
@@ -733,6 +743,7 @@ export const {
   depositFailed,
   depositDetected,
   depositSettled,
+  depositKept,
   depositReset,
   withdrawReset,
   swapSubmitting,

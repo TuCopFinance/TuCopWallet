@@ -13,23 +13,15 @@ import {
 } from 'src/bridgeramp/mentoRouter'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
 import {
-  checkBridgeRampDeposit,
   createBridgeRampParty,
   checkBridgeRampWithdrawSwap,
   executeBridgeRampSwap,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
   pollBridgeRampWithdrawal,
-  retryBridgeRampDepositConversion,
-  startBridgeRampDeposit,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
-import {
-  depositReset,
-  initialState as bridgerampInitialState,
-  withdrawReset,
-} from 'src/bridgeramp/slice'
-import { refreshAllBalances } from 'src/home/actions'
+import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -249,271 +241,45 @@ describe('BridgeRampFlow', () => {
     })
   })
 
-  describe('deposit', () => {
-    const depositAccount = {
-      id: 'dep_1',
-      product: 'deposit' as const,
-      status: 'active',
-      deposit_instructions: {
-        rail: 'bre_b' as const,
-        currency: 'COP' as const,
-        bre_b_key: '@U6X8YSHWJ',
-        account_holder_name: 'BRIDGE PARTNER BANK',
-        bank_name: null,
-      },
-      destination: {
-        address: USER as `0x${string}`,
-        chain: 'eip155:42220' as const,
-        asset: 'USDC' as const,
-        token_contract: USDC_ADDRESS_CELO,
-      },
-      fee_bps: 150,
-      created_at: '',
+  describe('deposit entry', () => {
+    function renderEntry(bridgeramp: RootState['bridgeramp']) {
+      const props = getMockStackScreenProps(Screens.BridgeRampFlow, { direction: 'onramp' })
+      const replace = jest.fn()
+      const store = createMockStore({ web3: { account: USER }, bridgeramp })
+      const utils = render(
+        <Provider store={store}>
+          <BridgeRampFlow {...props} navigation={{ ...props.navigation, replace } as any} />
+        </Provider>
+      )
+      return { ...utils, store, replace }
     }
 
-    it('loads the party and asks for the deposit account once it can transact', () => {
-      const { store } = renderFlow('onramp', readyState())
-      expect(store.getActions()).toEqual(
-        expect.arrayContaining([fetchBridgeRampParty(), startBridgeRampDeposit()])
-      )
-      expect(store.getActions()).not.toEqual(
-        expect.arrayContaining([fetchBridgeRampDestinations()])
+    it('checks the party and keeps the onboarding on screen until it can transact', () => {
+      const { store, replace, getByText } = renderEntry(bridgerampInitialState)
+      expect(store.getActions()).toEqual(expect.arrayContaining([fetchBridgeRampParty()]))
+      expect(getByText('rampProviders.actions.buy')).toBeTruthy()
+      expect(replace).not.toHaveBeenCalled()
+    })
+
+    it('moves on to the receive choice once the party can transact', () => {
+      const { replace, store } = renderEntry(readyState())
+      expect(replace).toHaveBeenCalledWith(Screens.DepositReceiveChoice)
+      // The account (a signed call) is only asked for on the key screen.
+      expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
+        'bridgeramp/startDeposit'
       )
     })
 
-    it('shows the Bre-B key to pay and checks for arrivals while waiting', async () => {
-      const { getByTestId, store } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: null,
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-instructions')).toBeTruthy()
-      expect(getByTestId('bridgeramp-deposit-key/Value')).toHaveTextContent('@U6X8YSHWJ')
-      expect(getByTestId('bridgeramp-deposit-waiting')).toBeTruthy()
-      expect(store.getActions()).toEqual(expect.arrayContaining([checkBridgeRampDeposit()]))
-
-      await act(async () => {
-        jest.advanceTimersByTime(15_000)
-      })
-      expect(store.getActions()).toEqual(expect.arrayContaining([refreshAllBalances()]))
-      expect(store.getActions().filter((a) => a.type === checkBridgeRampDeposit.type)).toHaveLength(
-        2
-      )
-    })
-
-    it('estimates the pesos less the TuCOP fee without a made-up exchange rate', async () => {
-      const { getByTestId } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: null,
-          },
-        })
-      )
-      await typeAmount(getByTestId, '320000')
-      // 320,000 less 1.5 percent; Bridge and Mento rates decide the rest.
-      expect(getByTestId('bridgeramp-quote')).toHaveTextContent(/315,200/)
-      expect(getByTestId('bridgeramp-quote')).toHaveTextContent('bridgeramp.deposit.estimateNote')
-      expect(mockQuote).not.toHaveBeenCalled()
-      // Per-operation bounds are stated in dollars, never a made-up peso floor.
-      expect(getByTestId('bridgeramp-deposit-bounds')).toHaveTextContent(
-        /bridgeramp.deposit.boundsNote.*50\.00.*2,000\.00/
-      )
-    })
-
-    it('shows the conversion in progress once USDC arrived', () => {
-      const { getByTestId, queryByTestId } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: { ...bridgerampInitialState.swap, status: 'broadcast', swapTxHash: '0xabc' },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-converting')).toBeTruthy()
-      expect(getByTestId('bridgeramp-deposit-converting')).toHaveTextContent(/100\.00/)
-      expect(getByTestId('bridgeramp-deposit-converting')).not.toHaveTextContent(/USDC/)
-      expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent('0xabc')
-      expect(queryByTestId('bridgeramp-deposit-instructions')).toBeNull()
-    })
-
-    it('offers retry and keep-USDC when the conversion failed', () => {
-      const { getByTestId, store } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'reverted',
-          },
-        })
-      )
-      fireEvent.press(getByTestId('bridgeramp-deposit-retry'))
-      expect(store.getActions()).toEqual(
-        expect.arrayContaining([retryBridgeRampDepositConversion()])
-      )
-      fireEvent.press(getByTestId('bridgeramp-deposit-keep'))
-      expect(store.getActions()).toEqual(expect.arrayContaining([depositReset()]))
-    })
-
-    it('hides retry and keep while a conversion is running', () => {
-      const { getByTestId, queryByTestId } = renderFlow(
-        'onramp',
+    it('opens the arrived deposit when a payout is waiting for the user', () => {
+      const { replace } = renderEntry(
         readyState({
           deposit: {
             ...bridgerampInitialState.deposit,
-            status: 'ready',
-            account: depositAccount,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-            converting: true,
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'market_closed',
+            pending: { usdcAmount: '20000000', flowId: 'dep-1' },
           },
         })
       )
-      expect(getByTestId('bridgeramp-deposit-converting')).toBeTruthy()
-      expect(queryByTestId('bridgeramp-deposit-retry')).toBeNull()
-      expect(queryByTestId('bridgeramp-deposit-keep')).toBeNull()
-    })
-
-    it('does not offer to keep the dollars while a broadcast conversion may still land', () => {
-      const { getByTestId, queryByTestId } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            ...bridgerampInitialState.deposit,
-            status: 'ready',
-            account: depositAccount,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'receipt_unknown',
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-retry')).toBeTruthy()
-      expect(queryByTestId('bridgeramp-deposit-keep')).toBeNull()
-    })
-
-    it('waits for the market instead of offering a failed conversion', () => {
-      const { getByTestId } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'market_closed',
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-converting')).toHaveTextContent(
-        'bridgeramp.deposit.marketClosedTitle'
-      )
-      expect(getByTestId('bridgeramp-deposit-converting')).toHaveTextContent(
-        'bridgeramp.swapError.market_closed'
-      )
-    })
-
-    it('re-checks the party when the app comes back after verifying in the browser', async () => {
-      const listeners: Array<(status: string) => void> = []
-      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
-        listeners.push(handler as (status: string) => void)
-        return { remove: jest.fn() } as any
-      })
-      const { store } = renderFlow(
-        'onramp',
-        readyState({
-          party: {
-            status: 'loaded',
-            value: {
-              ...verifiedParty,
-              status: { kyc: 'under_review', tos: 'pending', endorsements: [] },
-            },
-            needsOnboarding: false,
-            errorCode: null,
-            onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
-          },
-        })
-      )
-      const before = store.getActions().filter((a) => a.type === fetchBridgeRampParty.type).length
-      expect(listeners).toHaveLength(1)
-      await act(async () => {
-        listeners[0]('active')
-      })
-      expect(store.getActions().filter((a) => a.type === fetchBridgeRampParty.type)).toHaveLength(
-        before + 1
-      )
-    })
-
-    it('shows the account error with a retry', () => {
-      const { getByTestId, store } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'failed',
-            account: null,
-            errorCode: 'provider_unavailable',
-            errorRequestId: 'req_42',
-            usdcBaseline: null,
-            pending: null,
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-error')).toHaveTextContent(
-        'bridgeramp.deposit.accountErrors.provider_unavailable'
-      )
-      expect(getByTestId('bridgeramp-deposit-error')).toHaveTextContent(/req_42/)
-      const before = store.getActions().filter((a) => a.type === startBridgeRampDeposit.type).length
-      fireEvent.press(getByTestId('bridgeramp-deposit-error/bridgeramp.retry'))
-      expect(
-        store.getActions().filter((a) => a.type === startBridgeRampDeposit.type).length
-      ).toBeGreaterThan(before)
+      expect(replace).toHaveBeenCalledWith(Screens.DepositArrived)
     })
   })
 

@@ -47,6 +47,10 @@ function rampScreenGate(screen: string, params: Record<string, unknown>): RampSc
             : StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
       }
     }
+    case Screens.DepositReceiveChoice:
+    case Screens.DepositKey:
+    case Screens.DepositArrived:
+      return { direction: 'onramp', gate: StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP }
     case Screens.SelectRampProvider:
       return { direction: directionFromParams(params), gate: null }
     default:

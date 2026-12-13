@@ -14,6 +14,7 @@ import {
   checkBridgeRampDeposit,
   depositWorkerSaga,
   checkDepositSaga,
+  keepBridgeRampDepositInUsdc,
   fetchUsdcBalanceOnChain,
   retryBridgeRampDepositConversion,
   convertBridgeDeposit,
@@ -58,6 +59,8 @@ import { TucopRampError } from 'src/tucopramp/types'
 import { sentTransactionLogReducer } from 'src/viem/sentTransactionLog'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
+import { unlockWallet } from 'src/tucopramp/unlock'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import networkConfig from 'src/web3/networkConfig'
 import { mockCeloTokenBalance, mockCusdTokenBalance } from 'test/values'
@@ -935,23 +938,12 @@ describe('deposit sagas', () => {
       .run()
   })
 
-  it('converts the USDC above the baseline', async () => {
+  it('marks the USDC above the baseline as pending and never converts it on its own', async () => {
     const { storeState } = await expectSaga(checkDepositSaga)
       .withReducer(rootReducer, root(readyDeposit()))
-      .provide([
-        wallet,
-        usdcOnChain('105'),
-        [
-          matchers.call.fn(convertBridgeDepositSaga),
-          dynamic(({ args }: { args: any[] }) => {
-            expect(args[0].payload.usdcAmount).toBe('100000000')
-            return undefined
-          }),
-        ],
-      ])
+      .provide([wallet, usdcOnChain('105')])
+      .not.call.fn(convertBridgeDepositSaga)
       .run()
-    // The provided convert does not touch the swap slice, so the deposit
-    // stays pending (what a failed or unconfirmed swap looks like).
     expect(storeState.bridgeramp.deposit.pending).toEqual({
       usdcAmount: '100000000',
       flowId: `dep-dep_1-${NOW * 1000}`,
@@ -1127,18 +1119,14 @@ describe('deposit sagas', () => {
     expect(storeState.bridgeramp.deposit.pending).toBeNull()
   })
 
-  it('converts a payout that arrived while the app was closed, within the window', async () => {
+  it('detects a payout that arrived while the app was closed, within the window', async () => {
     const { storeState } = await expectSaga(checkDepositSaga)
       .withReducer(
         rootReducer,
         root(readyDeposit({ instructionsShownAt: NOW * 1000 - DEPOSIT_WINDOW_MS + 60_000 }))
       )
-      .provide([
-        wallet,
-        usdcOnChain('105'),
-        [matchers.call.fn(convertBridgeDepositSaga), undefined],
-      ])
-      .call.fn(convertBridgeDepositSaga)
+      .provide([wallet, usdcOnChain('105')])
+      .not.call.fn(convertBridgeDepositSaga)
       .run()
     expect(storeState.bridgeramp.deposit.pending?.usdcAmount).toBe('100000000')
   })
@@ -1167,7 +1155,7 @@ describe('deposit sagas', () => {
     expect(storeState.bridgeramp.deposit.instructionsShownAt).toBe(NOW * 1000)
   })
 
-  it('keeps retrying a conversion that waits for the market', async () => {
+  it('never retries a conversion on its own, even one that waited for the market', async () => {
     const flowId = 'dep-dep_1-1'
     await expectSaga(checkDepositSaga)
       .withReducer(
@@ -1177,9 +1165,135 @@ describe('deposit sagas', () => {
           swap: { ...initialState.swap, status: 'failed', flowId, errorCode: 'market_closed' },
         })
       )
-      .provide([[matchers.call.fn(convertBridgeDepositSaga), undefined]])
+      .not.call.fn(convertBridgeDepositSaga)
+      .run()
+    await expectSaga(checkDepositSaga)
+      .withReducer(
+        rootReducer,
+        root(readyDeposit({ pending: { usdcAmount: '100000000', flowId } }))
+      )
+      .not.call.fn(convertBridgeDepositSaga)
+      .run()
+  })
+
+  it('finishes a conversion that was already broadcast, which only waits for the receipt', async () => {
+    const flowId = 'dep-dep_1-1'
+    await expectSaga(checkDepositSaga)
+      .withReducer(
+        rootReducer,
+        root(readyDeposit({ pending: { usdcAmount: '100000000', flowId } }))
+      )
+      .provide([
+        [matchers.select.selector(findRecordByIndexSelector), { status: 'pending', hash: '0xabc' }],
+        [matchers.call.fn(convertBridgeDepositSaga), undefined],
+      ])
       .call.fn(convertBridgeDepositSaga)
       .run()
+  })
+
+  it('asks for the PIN before converting on the user tap and keeps the deposit when cancelled', async () => {
+    const flowId = 'dep-dep_1-1'
+    const pending = root(readyDeposit({ pending: { usdcAmount: '100000000', flowId } }))
+    const cancelled = await expectSaga(depositWorkerSaga, retryBridgeRampDepositConversion())
+      .withReducer(rootReducer, pending)
+      .provide([wallet, [matchers.call.fn(unlockWallet), false]])
+      .call(unlockWallet, USER)
+      .not.call.fn(convertBridgeDepositSaga)
+      .run()
+    expect(cancelled.storeState.bridgeramp.deposit.pending?.flowId).toBe(flowId)
+
+    await expectSaga(depositWorkerSaga, retryBridgeRampDepositConversion())
+      .withReducer(rootReducer, pending)
+      .provide([
+        wallet,
+        [matchers.call.fn(unlockWallet), true],
+        [matchers.call.fn(convertBridgeDepositSaga), undefined],
+      ])
+      .call.fn(convertBridgeDepositSaga)
+      .run()
+  })
+
+  it('arrival checks never ask for the PIN', async () => {
+    await expectSaga(depositWorkerSaga, checkBridgeRampDeposit())
+      .withReducer(rootReducer, root(readyDeposit()))
+      .provide([wallet, usdcOnChain('105')])
+      .not.call.fn(unlockWallet)
+      .not.call.fn(convertBridgeDepositSaga)
+      .run()
+  })
+
+  it('keeps a deposit in USDC and still detects a second one that landed meanwhile', async () => {
+    const flowId = 'dep-dep_1-1'
+    // 100 USDC pending over a 5 USDC baseline; a second 20 USDC deposit landed.
+    const kept = await expectSaga(depositWorkerSaga, keepBridgeRampDepositInUsdc())
+      .withReducer(
+        rootReducer,
+        root(readyDeposit({ pending: { usdcAmount: '100000000', flowId } }))
+      )
+      .provide([wallet, usdcOnChain('125')])
+      .not.call.fn(unlockWallet)
+      .not.call.fn(convertBridgeDepositSaga)
+      .run()
+    expect(kept.storeState.bridgeramp.deposit).toMatchObject({
+      pending: null,
+      usdcBaseline: '105000000',
+    })
+
+    const next = await expectSaga(checkDepositSaga)
+      .withReducer(rootReducer, root(kept.storeState.bridgeramp))
+      .provide([wallet, usdcOnChain('125')])
+      .run()
+    expect(next.storeState.bridgeramp.deposit.pending?.usdcAmount).toBe('20000000')
+  })
+
+  it('keeps the baseline at the real balance when USDC left the wallet meanwhile', async () => {
+    const flowId = 'dep-dep_1-1'
+    const { storeState } = await expectSaga(depositWorkerSaga, keepBridgeRampDepositInUsdc())
+      .withReducer(
+        rootReducer,
+        root(readyDeposit({ pending: { usdcAmount: '100000000', flowId } }))
+      )
+      .provide([wallet, usdcOnChain('50')])
+      .run()
+    expect(storeState.bridgeramp.deposit).toMatchObject({ pending: null, usdcBaseline: '50000000' })
+  })
+
+  it('does not keep a deposit while its conversion runs', async () => {
+    const flowId = 'dep-dep_1-1'
+    const { storeState } = await expectSaga(depositWorkerSaga, keepBridgeRampDepositInUsdc())
+      .withReducer(
+        rootReducer,
+        root(readyDeposit({ pending: { usdcAmount: '100000000', flowId }, converting: true }))
+      )
+      .provide([wallet, usdcOnChain('105')])
+      .run()
+    expect(storeState.bridgeramp.deposit.pending?.flowId).toBe(flowId)
+  })
+
+  it('detects a second deposit after the first one is converted', async () => {
+    const flowId = 'dep-dep_1-1'
+    // 99 of the 100 USDC were converted (1 paid gas); a second 20 USDC landed.
+    const settled = await expectSaga(retryDepositConversionSaga)
+      .withReducer(
+        rootReducer,
+        root({
+          ...readyDeposit({
+            pending: { usdcAmount: '100000000', flowId, convertAmount: '99000000' },
+          }),
+          swap: confirmedSwap(flowId),
+        })
+      )
+      .provide([wallet, usdcOnChain('26'), [matchers.call.fn(convertBridgeDepositSaga), undefined]])
+      .run()
+    // before + usdcAmount - converted = 5 + 100 - 99
+    expect(settled.storeState.bridgeramp.deposit.usdcBaseline).toBe('6000000')
+
+    jest.spyOn(Date, 'now').mockReturnValue(NOW * 1000 + SETTLE_GUARD_MS + 1)
+    const next = await expectSaga(checkDepositSaga)
+      .withReducer(rootReducer, root(settled.storeState.bridgeramp))
+      .provide([wallet, usdcOnChain('26')])
+      .run()
+    expect(next.storeState.bridgeramp.deposit.pending?.usdcAmount).toBe('20000000')
   })
 
   it('leaves a failed conversion for the user to retry', async () => {
@@ -1263,6 +1377,13 @@ describe('deposit sagas', () => {
         getState: () => state,
         effectMiddlewares: [
           (next: (effect: any) => void) => (effect: any) => {
+            // The convert tap asks for the PIN: the wallet is there and unlocked.
+            if (effect?.type === 'SELECT' && effect.payload.selector === walletAddressSelector) {
+              return next(USER as any)
+            }
+            if (effect?.type === 'CALL' && effect.payload.fn === unlockWallet) {
+              return next(true as any)
+            }
             if (effect?.type === 'CALL' && effect.payload.fn === convertBridgeDepositSaga) {
               converts++
               return next(rawCall(() => gate))
@@ -1278,8 +1399,8 @@ describe('deposit sagas', () => {
         )
       }
     )
-    channel.put(checkBridgeRampDeposit())
-    // The user taps retry and the next tick fires while the first conversion
+    channel.put(retryBridgeRampDepositConversion())
+    // The user taps again and the next tick fires while the first conversion
     // is still quoting.
     channel.put(retryBridgeRampDepositConversion())
     channel.put(checkBridgeRampDeposit())

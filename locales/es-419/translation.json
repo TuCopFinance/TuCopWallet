@@ -4103,7 +4103,62 @@
       "rate": "{{rate}} pesos por dólar"
     },
     "supportCode": "Código para soporte: {{requestId}}",
-    "amountOutOfRangeUsd": "Cada retiro debe estar entre {{min}} y {{max}} (cerca de {{minCop}} a {{maxCop}} pesos)."
+    "amountOutOfRangeUsd": "Cada retiro debe estar entre {{min}} y {{max}} (cerca de {{minCop}} a {{maxCop}} pesos).",
+    "v5": {
+      "receive": {
+        "title": "¿Qué quieres recibir?",
+        "subtitle": "Transfieres pesos desde tu banco.",
+        "pesosBody": "Cuando llegue tu plata, la pasas a Pesos con un toque.",
+        "dollarsBody": "Se quedan en tus Dólares.",
+        "pesosClosed": "El cambio a Pesos abre en horario bancario.",
+        "closedNow": "Cerrado ahora"
+      },
+      "key": {
+        "title": "Transfiere desde tu banco",
+        "subtitle": "Envía pesos por Bre-B, el monto que quieras.",
+        "label": "Tu llave de recarga (Bre-B)",
+        "a11yLabel": "Tu llave de recarga",
+        "receiveIn": "Recibes en",
+        "onlyYours": "Esta llave es solo tuya: úsala en tus próximas recargas.",
+        "errorTitle": "No pudimos traer tu llave de recarga"
+      },
+      "supportCodeLabel": "Código para soporte",
+      "supportCodeCopied": "Código copiado",
+      "waiting": {
+        "header": "Tu recarga",
+        "title": "Esperando tu transferencia",
+        "body": "Puedes salir. Cuando llegue, vuelve a Movimientos y toca \"Recibir mis Pesos\".",
+        "bodyDollars": "Puedes salir. Cuando llegue, la ves en tus Dólares.",
+        "toKey": "A tu llave {{key}}",
+        "tapReceive": "Tocas \"Recibir mis Pesos\"",
+        "atRate": "Al precio del dólar de ese momento",
+        "inWallet": "Pesos en tu billetera",
+        "inDollars": "Dólares en tu billetera",
+        "viewKey": "Ver mi llave de recarga"
+      },
+      "arrived": {
+        "title": "Llegó tu transferencia",
+        "body": "Falta un toque para tenerla en tus Pesos.",
+        "receiveApprox": "Recibes aprox.",
+        "atRateNow": "Al precio del dólar de ahora",
+        "arrived": "Llegó",
+        "inDollarsUntil": "Está en tus Dólares hasta que confirmes",
+        "receivePesos": "Recibir mis Pesos"
+      },
+      "closed": {
+        "title": "Tu plata ya llegó",
+        "body": "Tienes {{usd}} en tus Dólares.",
+        "noticeTitle": "El cambio a Pesos está cerrado ahora",
+        "noticeBody": "Vuelve en horario bancario para cambiarlos a Pesos, o déjalos en Dólares.",
+        "arrivedStep": "Llegó tu transferencia",
+        "convertStep": "Cambio a Pesos",
+        "bankHours": "En horario bancario"
+      },
+      "convertFailed": {
+        "title": "No pudimos cambiar a Pesos",
+        "body": "Tus {{usd}} siguen en tus Dólares. Inténtalo otra vez o déjalos en Dólares."
+      }
+    }
   },
   "transactionSuccess": {
     "swap": {
@@ -4454,6 +4509,11 @@
     "partialError": {
       "direct": "No pudimos cargar tus compras y ventas de TuCOP Ramp.",
       "p2p": "No pudimos cargar tus órdenes P2P."
+    },
+    "v5": {
+      "status": {
+        "inProgress": "En curso"
+      }
     }
   },
   "rampPin": {
@@ -4566,6 +4626,15 @@
       "day": "Te queda hoy",
       "month": "Te queda este mes",
       "viewLevel": "Ver tu nivel y límites"
+    },
+    "fee": "Comisión",
+    "iTransferred": "Ya transferí",
+    "moneyNotMoved": "Tu plata no se movió. Inténtalo otra vez.",
+    "viewActivity": "Ver movimiento",
+    "doneDeposit": {
+      "title": "Recargaste {{amount}}",
+      "titleNoAmount": "Recarga lista",
+      "body": "Ya están en tus Pesos."
     }
   }
 }
