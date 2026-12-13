@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -13,6 +13,7 @@ import {
   retryBridgeRampDepositConversion,
 } from 'src/bridgeramp/saga'
 import { bridgeRampDepositSelector, bridgeRampSwapSelector } from 'src/bridgeramp/selectors'
+import { depositDoneDismissed } from 'src/bridgeramp/slice'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
 import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -30,52 +31,47 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { OrderStatusChip } from 'src/tucopramp/OrderStatusChip'
 import { transactionsSelector } from 'src/transactions/selectors'
+import { getDatetimeDisplayString } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.DepositArrived>
 
 // How often the "Recibes aprox." quote is refreshed while the screen is open.
 const QUOTE_REFRESH_MS = 30_000
 
-interface DoneDeposit {
-  amountOut: string | null // COPm base units
-  txHash: string | null
-}
-
 // The ramp's dollars arrived (redesign v5 s3-17, s3-17b, s3-17c, s3-18). Nothing converts
 // on its own: "Recibir mis Pesos" asks for the PIN and converts at the current rate,
 // "Dejar en Dolares" keeps the dollars and goes home.
 export default function DepositArrived(_props: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const deposit = useSelector(bridgeRampDepositSelector)
   const swap = useSelector(bridgeRampSwapSelector)
   const transactions = useSelector(transactionsSelector)
   const availability = useBridgeRampAvailability(true)
-  const [done, setDone] = useState<DoneDeposit | null>(null)
-  const lastPending = useRef(deposit.pending)
-  if (deposit.pending) lastPending.current = deposit.pending
+  const leaving = useRef(false)
 
   const pending = deposit.pending
-  const flowId = lastPending.current?.flowId ?? null
-  const justDone =
-    !pending && flowId !== null && swap.status === 'confirmed' && swap.flowId === flowId
+  // Stored with the deposit, so the result is still here after an app restart.
+  const done = pending ? null : deposit.done
 
   // A conversion that was broadcast before the app closed only waits for its receipt.
   useEffect(() => {
     dispatch(checkBridgeRampDeposit())
   }, [])
 
+  // Nothing pending and nothing finished: the deposit was kept in dollars (or there
+  // never was one, from a stale link).
   useEffect(() => {
-    if (justDone && !done) {
-      setDone({ amountOut: swap.quotedAmountOut, txHash: swap.swapTxHash })
-    }
-  }, [justDone])
+    if (!pending && !done && !leaving.current) navigateHome()
+  }, [!!pending, !!done])
 
-  // Nothing pending and nothing just converted: the deposit was kept in dollars (or
-  // there never was one, from a stale link).
-  useEffect(() => {
-    if (!pending && !justDone && !done) navigateHome()
-  }, [!!pending, justDone, !!done])
+  const finish = () => {
+    leaving.current = true
+    dispatch(depositDoneDismissed())
+    navigateHome()
+  }
+  const arrivedAtLabel = (at: number | null | undefined) =>
+    at ? t('bridgeramp.v5.arrived.arrivedAt', { date: getDatetimeDisplayString(at, i18n) }) : null
 
   const thisFlow = !!pending && swap.flowId === pending.flowId
   const failed = thisFlow && swap.status === 'failed'
@@ -98,15 +94,18 @@ export default function DepositArrived(_props: Props) {
   )
 
   if (done) {
+    const dollars = done.kind === 'dollars'
+    const usdDone = usdLabel(new BigNumber(done.usdcAmount).shiftedBy(-USDC_DECIMALS))
     const amount =
-      done.amountOut !== null
-        ? copLabel(new BigNumber(done.amountOut).shiftedBy(-COPM_DECIMALS))
+      done.copmAmount !== null
+        ? copLabel(new BigNumber(done.copmAmount).shiftedBy(-COPM_DECIMALS))
         : null
+    const doneTxHash = done.txHash?.toLowerCase()
     const openActivity = () => {
-      const tx = done.txHash
-        ? transactions.find(
-            (item) => item.transactionHash.toLowerCase() === done.txHash!.toLowerCase()
-          )
+      leaving.current = true
+      dispatch(depositDoneDismissed())
+      const tx = doneTxHash
+        ? transactions.find((item) => item.transactionHash.toLowerCase() === doneTxHash)
         : undefined
       if (tx) {
         navigate(Screens.TransactionDetailsScreen, { transaction: tx })
@@ -114,24 +113,29 @@ export default function DepositArrived(_props: Props) {
         navigate(Screens.TabActivity)
       }
     }
+    const title = dollars
+      ? t('bridgeramp.v5.arrivedDollars.title')
+      : amount
+        ? t('rampCommon.doneDeposit.title', { amount })
+        : t('rampCommon.doneDeposit.titleNoAmount')
+    const body = dollars
+      ? t('bridgeramp.v5.arrivedDollars.body', { usd: usdDone })
+      : t('rampCommon.doneDeposit.body')
+    const arrivedAt = arrivedAtLabel(done.arrivedAt)
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
           <StateCard
             variant="success"
-            title={
-              amount
-                ? t('rampCommon.doneDeposit.title', { amount })
-                : t('rampCommon.doneDeposit.titleNoAmount')
-            }
-            subtitle={t('rampCommon.doneDeposit.body')}
+            title={title}
+            subtitle={arrivedAt ? `${body}\n${arrivedAt}` : body}
             testID="deposit-arrived-done"
           />
         </View>
         <StickyCtaBottom>
           <Button
             text={t('done')}
-            onPress={() => navigateHome()}
+            onPress={finish}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
             testID="deposit-arrived-done/Done"
@@ -257,6 +261,11 @@ export default function DepositArrived(_props: Props) {
         </View>
         <Text style={styles.title}>{t('bridgeramp.v5.arrived.title')}</Text>
         <Text style={styles.subtitle}>{t('bridgeramp.v5.arrived.body')}</Text>
+        {pending.detectedAt ? (
+          <Text style={styles.arrivedAt} testID="deposit-arrived-at">
+            {arrivedAtLabel(pending.detectedAt)}
+          </Text>
+        ) : null}
         <AmountRow
           label={t('bridgeramp.v5.arrived.receiveApprox')}
           value={approx ?? '...'}
@@ -318,6 +327,7 @@ const styles = StyleSheet.create({
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   secondary: { marginTop: Spacing.Small12 },
+  arrivedAt: { ...typeScale.bodySmall, color: Colors.gray4 },
   amountRow: {
     flexDirection: 'row',
     alignItems: 'center',

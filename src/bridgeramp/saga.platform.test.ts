@@ -949,6 +949,7 @@ describe('deposit sagas', () => {
     expect(storeState.bridgeramp.deposit.pending).toEqual({
       usdcAmount: '100000000',
       flowId: `dep-dep_1-${NOW * 1000}`,
+      detectedAt: NOW * 1000,
     })
     expect(storeState.bridgeramp.deposit.converting).toBe(false)
   })
@@ -1133,6 +1134,33 @@ describe('deposit sagas', () => {
     expect(storeState.bridgeramp.deposit.pending?.usdcAmount).toBe('100000000')
   })
 
+  it('records when the payout was seen', async () => {
+    const { storeState } = await expectSaga(checkDepositSaga)
+      .withReducer(rootReducer, root(readyDeposit({ instructionsShownAt: NOW * 1000 - 60_000 })))
+      .provide([wallet, usdcOnChain('105')])
+      .run()
+    expect(storeState.bridgeramp.deposit.pending?.detectedAt).toBe(Date.now())
+  })
+
+  it('records dollars that arrived for a Dolares choice as done, with nothing to convert', async () => {
+    const { storeState } = await expectSaga(checkDepositSaga)
+      .withReducer(
+        rootReducer,
+        root(readyDeposit({ instructionsShownAt: NOW * 1000 - 60_000, receive: 'dollars' }))
+      )
+      .provide([wallet, usdcOnChain('105')])
+      .not.call.fn(convertBridgeDepositSaga)
+      .run()
+    expect(storeState.bridgeramp.deposit.pending).toBeNull()
+    expect(storeState.bridgeramp.deposit.usdcBaseline).toBe('105000000')
+    expect(storeState.bridgeramp.deposit.done).toMatchObject({
+      kind: 'dollars',
+      usdcAmount: '100000000',
+      copmAmount: null,
+      arrivedAt: Date.now(),
+    })
+  })
+
   it('re-baselines instead of converting USDC that arrived long after the instructions', async () => {
     const { storeState } = await expectSaga(checkDepositSaga)
       .withReducer(
@@ -1289,6 +1317,13 @@ describe('deposit sagas', () => {
       .run()
     // before + usdcAmount - converted = 5 + 100 - 99
     expect(settled.storeState.bridgeramp.deposit.usdcBaseline).toBe('6000000')
+    // The result is stored so the done screen survives a restart.
+    expect(settled.storeState.bridgeramp.deposit.done).toMatchObject({
+      kind: 'pesos',
+      usdcAmount: '99000000',
+      copmAmount: confirmedSwap(flowId).quotedAmountOut,
+      txHash: confirmedSwap(flowId).swapTxHash,
+    })
 
     jest.spyOn(Date, 'now').mockReturnValue(NOW * 1000 + SETTLE_GUARD_MS + 1)
     const next = await expectSaga(checkDepositSaga)

@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 256,
+          "version": 257,
         },
         "account": {
           "acceptedTerms": false,
@@ -219,10 +219,12 @@ describe('store state', () => {
           "deposit": {
             "account": null,
             "converting": false,
+            "done": null,
             "errorCode": null,
             "errorRequestId": null,
             "instructionsShownAt": null,
             "pending": null,
+            "receive": "pesos",
             "settledAt": null,
             "status": "idle",
             "usdcBaseline": null,

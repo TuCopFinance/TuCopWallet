@@ -49,7 +49,11 @@ function BridgeRampFlow(props: Props) {
 function DepositEntry({ navigation }: Props) {
   const dispatch = useDispatch()
   const party = useSelector(bridgeRampPartySelector)
-  const hasPending = useSelector((state) => !!bridgeRampDepositSelector(state).pending)
+  // A deposit waiting for the user's tap, or one that finished and was not seen yet.
+  const hasPending = useSelector((state) => {
+    const deposit = bridgeRampDepositSelector(state)
+    return !!deposit.pending || !!deposit.done
+  })
   const canTransact = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
 
   useEffect(() => {

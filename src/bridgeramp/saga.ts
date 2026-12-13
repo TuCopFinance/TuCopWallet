@@ -46,6 +46,7 @@ import {
   destinationsLoaded,
   depositBaselineUpdated,
   depositConvertAmountAdjusted,
+  depositArrivedInDollars,
   depositConverting,
   depositCreating,
   depositInstructionsSeen,
@@ -88,6 +89,7 @@ import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import { TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
+import { sleep } from 'src/utils/sleep'
 import { publicClient } from 'src/viem'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
@@ -109,6 +111,7 @@ import {
   fork,
   join,
   put,
+  race,
   select,
   take,
   takeEvery,
@@ -985,10 +988,21 @@ export async function fetchUsdcBalanceOnChain(walletAddress: Address): Promise<b
   }
 }
 
-function* readUsdcBalance() {
+// A stuck RPC must not hold the deposit worker: taps queue behind it.
+export const USDC_BALANCE_READ_TIMEOUT_MS = 10_000
+
+function* readUsdcBalance(): Generator<unknown, bigint | null, any> {
   const walletAddress = yield* select(walletAddressSelector)
   if (!walletAddress) return null
-  return yield* call(fetchUsdcBalanceOnChain, walletAddress as Address)
+  const { balance } = yield* race({
+    balance: call(fetchUsdcBalanceOnChain, walletAddress as Address),
+    timeout: call(sleep, USDC_BALANCE_READ_TIMEOUT_MS),
+  })
+  if (balance === undefined) {
+    Logger.warn(TAG, 'USDC balance read timed out')
+    return null
+  }
+  return balance
 }
 
 // Asks TuCOPRamp for the virtual account the user pays (create or return;
@@ -1001,7 +1015,7 @@ export function* startDepositSaga() {
     yield* put(depositFailed({ code: 'no_wallet' }))
     return
   }
-  const balance = yield* call(readUsdcBalance)
+  const balance = yield* readUsdcBalance()
   try {
     const account = yield* withSession((token) =>
       createDepositAccount(
@@ -1059,9 +1073,20 @@ function* convertPendingDeposit() {
       // above that; gas paid in USDC (or anything that left meanwhile) puts
       // the real balance below it, and then the real balance wins.
       const expected = before + BigInt(usdcAmount) - converted
-      const balance = yield* call(readUsdcBalance)
+      const balance = yield* readUsdcBalance()
       const settled = balance !== null && balance < expected ? balance : expected
-      yield* put(depositSettled({ usdcBaseline: settled.toString(), at: Date.now() }))
+      yield* put(
+        depositSettled({
+          usdcBaseline: settled.toString(),
+          at: Date.now(),
+          done: {
+            usdcAmount: converted.toString(),
+            copmAmount: swap.quotedAmountOut,
+            txHash: swap.swapTxHash,
+            arrivedAt: after.pending?.detectedAt ?? deposit.pending.detectedAt ?? null,
+          },
+        })
+      )
     }
   } finally {
     yield* put(depositConverting({ converting: false }))
@@ -1091,7 +1116,7 @@ export function* checkDepositSaga() {
     }
     return
   }
-  const balance = yield* call(readUsdcBalance)
+  const balance = yield* readUsdcBalance()
   // Never compare against a balance we do not know.
   if (balance === null) return
   const now = Date.now()
@@ -1126,10 +1151,21 @@ export function* checkDepositSaga() {
   const delta = balance - baseline
   if (delta < MIN_DEPOSIT_USDC_BASE_UNITS) return
   Logger.info(TAG, `deposit detected: ${delta.toString()} USDC base units above baseline`)
+  if (deposit.receive === 'dollars') {
+    yield* put(
+      depositArrivedInDollars({
+        usdcAmount: delta.toString(),
+        usdcBaseline: balance.toString(),
+        at: now,
+      })
+    )
+    return
+  }
   yield* put(
     depositDetected({
       usdcAmount: delta.toString(),
       flowId: `dep-${deposit.account?.id ?? 'unknown'}-${now}`,
+      detectedAt: now,
     })
   )
 }
@@ -1155,7 +1191,7 @@ export function* keepDepositInUsdcSaga() {
     return
   }
   const expected = BigInt(deposit.usdcBaseline ?? '0') + BigInt(deposit.pending.usdcAmount)
-  const balance = yield* call(readUsdcBalance)
+  const balance = yield* readUsdcBalance()
   const kept = balance !== null && balance < expected ? balance : expected
   yield* put(depositKept({ usdcBaseline: kept.toString() }))
 }

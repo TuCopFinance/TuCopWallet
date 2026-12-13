@@ -4021,6 +4021,22 @@ export const v256Schema = {
   },
 }
 
+export const v257Schema = {
+  ...v256Schema,
+  _persist: {
+    ...v256Schema._persist,
+    version: 257,
+  },
+  bridgeramp: {
+    ...v256Schema.bridgeramp,
+    deposit: {
+      ...v256Schema.bridgeramp.deposit,
+      receive: 'pesos',
+      done: null,
+    },
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v256Schema as Partial<RootState>
+  return v257Schema as Partial<RootState>
 }

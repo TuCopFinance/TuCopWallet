@@ -150,6 +150,21 @@ export interface BridgeRampWithdrawState {
 // detected from the wallet's own USDC balance against `usdcBaseline`.
 export type BridgeRampDepositStatus = 'idle' | 'creating' | 'ready' | 'failed'
 
+// What the user chose to receive (Recargar > TuCOP Ramp): pesos are converted from the
+// dollars that arrive, dollars stay as they are.
+export type DepositReceive = 'pesos' | 'dollars'
+
+// The last deposit that finished, kept until the user has seen it so the result
+// survives an app restart.
+export interface BridgeRampDepositDone {
+  kind: DepositReceive
+  usdcAmount: string // USDC base units that arrived (pesos: the part converted)
+  copmAmount: string | null // COPm base units quoted for the conversion
+  txHash: string | null // the conversion swap
+  arrivedAt: number | null // when the dollars were seen in the wallet (ms)
+  at: number // when it finished (ms)
+}
+
 export interface BridgeRampDepositState {
   status: BridgeRampDepositStatus
   account: DepositAccount | null
@@ -171,10 +186,17 @@ export interface BridgeRampDepositState {
   // USDC detected and handed to the conversion, until the swap confirms.
   // `convertAmount` is set when the wallet pays gas in USDC and only part of
   // the deposit can be converted.
-  pending: { usdcAmount: string; flowId: string; convertAmount?: string } | null
+  pending: {
+    usdcAmount: string
+    flowId: string
+    convertAmount?: string
+    detectedAt?: number
+  } | null
   // A conversion (quote, pricing, signing or waiting) is running right now.
   // Memory only; the screen hides retry / keep while it is set.
   converting: boolean
+  receive: DepositReceive
+  done: BridgeRampDepositDone | null
 }
 
 // A third-party payment whose USDC may already be on its way. Persisted so a
@@ -273,6 +295,8 @@ const initialDepositState: BridgeRampDepositState = {
   settledAt: null,
   pending: null,
   converting: false,
+  receive: 'pesos',
+  done: null,
 }
 
 export const initialState: State = {
@@ -529,12 +553,51 @@ const slice = createSlice({
       state.deposit.errorRequestId = action.payload.requestId ?? null
     },
     // USDC above the baseline showed up in the wallet: hand it to the swap.
-    depositDetected: (state, action: PayloadAction<{ usdcAmount: string; flowId: string }>) => {
+    depositDetected: (
+      state,
+      action: PayloadAction<{ usdcAmount: string; flowId: string; detectedAt?: number }>
+    ) => {
       state.deposit.pending = action.payload
+    },
+    depositReceiveChosen: (state, action: PayloadAction<{ receive: DepositReceive }>) => {
+      state.deposit.receive = action.payload.receive
+      state.deposit.done = null
+    },
+    // The user asked for dollars and they arrived: nothing to convert. The baseline
+    // moves to the new balance so they are not counted again.
+    depositArrivedInDollars: (
+      state,
+      action: PayloadAction<{ usdcAmount: string; usdcBaseline: string; at: number }>
+    ) => {
+      const { usdcAmount, usdcBaseline, at } = action.payload
+      state.deposit.usdcBaseline = usdcBaseline
+      state.deposit.settledAt = null
+      state.deposit.instructionsShownAt = at
+      state.deposit.done = {
+        kind: 'dollars',
+        usdcAmount,
+        copmAmount: null,
+        txHash: null,
+        arrivedAt: at,
+        at,
+      }
+    },
+    depositDoneDismissed: (state) => {
+      state.deposit.done = null
     },
     // The swap confirmed (or the user gave up on it): the new USDC balance is
     // the baseline for the next deposit.
-    depositSettled: (state, action: PayloadAction<{ usdcBaseline: string; at: number }>) => {
+    depositSettled: (
+      state,
+      action: PayloadAction<{
+        usdcBaseline: string
+        at: number
+        done?: Omit<BridgeRampDepositDone, 'kind' | 'at'>
+      }>
+    ) => {
+      if (action.payload.done) {
+        state.deposit.done = { kind: 'pesos', ...action.payload.done, at: action.payload.at }
+      }
       state.deposit.pending = null
       state.deposit.usdcBaseline = action.payload.usdcBaseline
       state.deposit.settledAt = action.payload.at
@@ -650,6 +713,8 @@ const slice = createSlice({
             instructionsShownAt: persistedDeposit.instructionsShownAt ?? null,
             settledAt: persistedDeposit.settledAt ?? null,
             pending: persistedDeposit.pending ?? null,
+            receive: persistedDeposit.receive === 'dollars' ? 'dollars' : 'pesos',
+            done: validDone(persistedDeposit.done),
           }
         : state.deposit
       const persistedPending = rehydrated?.pendingPayment
@@ -742,6 +807,9 @@ export const {
   depositConvertAmountAdjusted,
   depositFailed,
   depositDetected,
+  depositReceiveChosen,
+  depositArrivedInDollars,
+  depositDoneDismissed,
   depositSettled,
   depositKept,
   depositReset,
@@ -753,3 +821,22 @@ export const {
 } = slice.actions
 
 export default slice.reducer
+
+function validDone(done: any): BridgeRampDepositDone | null {
+  if (
+    !done ||
+    (done.kind !== 'pesos' && done.kind !== 'dollars') ||
+    typeof done.usdcAmount !== 'string' ||
+    typeof done.at !== 'number'
+  ) {
+    return null
+  }
+  return {
+    kind: done.kind,
+    usdcAmount: done.usdcAmount,
+    copmAmount: typeof done.copmAmount === 'string' ? done.copmAmount : null,
+    txHash: typeof done.txHash === 'string' ? done.txHash : null,
+    arrivedAt: typeof done.arrivedAt === 'number' ? done.arrivedAt : null,
+    at: done.at,
+  }
+}

@@ -10,7 +10,7 @@ import {
   keepBridgeRampDepositInUsdc,
   retryBridgeRampDepositConversion,
 } from 'src/bridgeramp/saga'
-import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
+import { initialState as bridgerampInitialState, depositDoneDismissed } from 'src/bridgeramp/slice'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
 import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
@@ -138,36 +138,52 @@ describe('DepositArrived', () => {
     expect(navigateHome).toHaveBeenCalled()
   })
 
-  it('shows the done state with the pesos once the conversion confirms', () => {
-    const store = createMockStore({ bridgeramp: state() })
-    const { getByTestId, rerender } = render(
-      <Provider store={store}>
-        <DepositArrived {...getMockStackScreenProps(Screens.DepositArrived)} />
-      </Provider>
-    )
-    const confirmed = createMockStore({
-      bridgeramp: state(
-        { pending: null },
-        {
-          status: 'confirmed',
-          flowId: FLOW,
-          direction: 'usdcToCopm',
-          quotedAmountOut: '79000000000000000000000',
-          swapTxHash: '0xabc',
-        }
-      ),
-    })
-    rerender(
-      <Provider store={confirmed}>
-        <DepositArrived {...getMockStackScreenProps(Screens.DepositArrived)} />
-      </Provider>
-    )
+  const donePesos = {
+    kind: 'pesos' as const,
+    usdcAmount: '20000000',
+    copmAmount: '79000000000000000000000',
+    txHash: '0xabc',
+    arrivedAt: 1_700_000_000_000,
+    at: 1_700_000_300_000,
+  }
 
+  it('shows the stored done state with the pesos and clears it on Listo', () => {
+    const { getByTestId, store } = renderArrived(state({ pending: null, done: donePesos }))
     expect(getByTestId('deposit-arrived-done')).toHaveTextContent(
       `rampCommon.doneDeposit.title, {"amount":"COP$${new BigNumber(79000).toFormat(0)}"}`
     )
+    expect(getByTestId('deposit-arrived-done')).toHaveTextContent('bridgeramp.v5.arrived.arrivedAt')
     expect(navigateHome).not.toHaveBeenCalled()
+    fireEvent.press(getByTestId('deposit-arrived-done/Done'))
+    expect(store.getActions()).toContainEqual(depositDoneDismissed())
+    expect(navigateHome).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the activity from the done state', () => {
+    const { getByTestId, store } = renderArrived(state({ pending: null, done: donePesos }))
     fireEvent.press(getByTestId('deposit-arrived-done/Activity'))
+    expect(store.getActions()).toContainEqual(depositDoneDismissed())
     expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+  })
+
+  it('shows dollars that arrived for a Dolares choice, with nothing to convert', () => {
+    const { getByTestId, queryByTestId } = renderArrived(
+      state({
+        pending: null,
+        done: { ...donePesos, kind: 'dollars', copmAmount: null, txHash: null },
+      })
+    )
+    expect(getByTestId('deposit-arrived-done')).toHaveTextContent(
+      'bridgeramp.v5.arrivedDollars.title'
+    )
+    expect(queryByTestId('deposit-arrived-convert')).toBeNull()
+    expect(queryByTestId('deposit-arrived-keep')).toBeNull()
+  })
+
+  it('shows when the dollars arrived', () => {
+    const { getByTestId } = renderArrived(
+      state({ pending: { ...pending, detectedAt: 1_700_000_000_000 } })
+    )
+    expect(getByTestId('deposit-arrived-at')).toHaveTextContent('bridgeramp.v5.arrived.arrivedAt')
   })
 })

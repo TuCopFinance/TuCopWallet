@@ -704,6 +704,47 @@
                 }
             ]
         },
+        "BridgeRampDepositDone": {
+            "additionalProperties": false,
+            "properties": {
+                "arrivedAt": {
+                    "type": [
+                        "null",
+                        "number"
+                    ]
+                },
+                "at": {
+                    "type": "number"
+                },
+                "copmAmount": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "kind": {
+                    "$ref": "#/definitions/DepositReceive"
+                },
+                "txHash": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "usdcAmount": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "arrivedAt",
+                "at",
+                "copmAmount",
+                "kind",
+                "txHash",
+                "usdcAmount"
+            ],
+            "type": "object"
+        },
         "BridgeRampDepositState": {
             "additionalProperties": false,
             "properties": {
@@ -719,6 +760,16 @@
                 },
                 "converting": {
                     "type": "boolean"
+                },
+                "done": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/BridgeRampDepositDone"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
                 },
                 "errorCode": {
                     "type": [
@@ -746,6 +797,9 @@
                                 "convertAmount": {
                                     "type": "string"
                                 },
+                                "detectedAt": {
+                                    "type": "number"
+                                },
                                 "flowId": {
                                     "type": "string"
                                 },
@@ -763,6 +817,9 @@
                             "type": "null"
                         }
                     ]
+                },
+                "receive": {
+                    "$ref": "#/definitions/DepositReceive"
                 },
                 "settledAt": {
                     "type": [
@@ -783,10 +840,12 @@
             "required": [
                 "account",
                 "converting",
+                "done",
                 "errorCode",
                 "errorRequestId",
                 "instructionsShownAt",
                 "pending",
+                "receive",
                 "settledAt",
                 "status",
                 "usdcBaseline"
@@ -2091,6 +2150,13 @@
                 "type"
             ],
             "type": "object"
+        },
+        "DepositReceive": {
+            "enum": [
+                "dollars",
+                "pesos"
+            ],
+            "type": "string"
         },
         "Destination": {
             "additionalProperties": false,

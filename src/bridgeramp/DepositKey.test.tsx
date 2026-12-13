@@ -5,7 +5,7 @@ import { Provider } from 'react-redux'
 import DepositKey from 'src/bridgeramp/DepositKey'
 import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import { checkBridgeRampDeposit, startBridgeRampDeposit } from 'src/bridgeramp/saga'
-import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
+import { initialState as bridgerampInitialState, depositReceiveChosen } from 'src/bridgeramp/slice'
 import { refreshAllBalances } from 'src/home/actions'
 import { navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -129,9 +129,10 @@ describe('DepositKey', () => {
     expect(navigateHome).toHaveBeenCalled()
   })
 
-  it('never looks for a payout to convert when the user picked Dolares', async () => {
+  it('stores the Dolares choice and still watches for the dollars to arrive', async () => {
     const { getByTestId, store, getByText } = renderKey('dollars', depositState())
 
+    expect(store.getActions()).toContainEqual(depositReceiveChosen({ receive: 'dollars' }))
     expect(getByText('assets.dollars')).toBeTruthy()
     fireEvent.press(getByTestId('deposit-key-transferred'))
     expect(getByTestId('deposit-key-timeline/1/pending')).toBeTruthy()
@@ -139,7 +140,25 @@ describe('DepositKey', () => {
       jest.advanceTimersByTime(15_000)
     })
     expect(store.getActions()).toContainEqual(refreshAllBalances())
-    expect(typesOf(store)).not.toContain(checkBridgeRampDeposit.type)
+    expect(typesOf(store).filter((type) => type === checkBridgeRampDeposit.type)).toHaveLength(2)
+  })
+
+  it('opens the arrived screen once the dollars arrived (Dolares)', () => {
+    const { navigation } = renderKey(
+      'dollars',
+      depositState({
+        receive: 'dollars',
+        done: {
+          kind: 'dollars',
+          usdcAmount: '20000000',
+          copmAmount: null,
+          txHash: null,
+          arrivedAt: 1,
+          at: 1,
+        },
+      })
+    )
+    expect(navigation.replace).toHaveBeenCalledWith(Screens.DepositArrived)
   })
 
   it('opens the arrived screen once the payout is detected (Pesos)', () => {

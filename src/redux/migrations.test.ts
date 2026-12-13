@@ -67,6 +67,7 @@ import {
   v233Schema,
   v235Schema,
   v255Schema,
+  v256Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -1929,5 +1930,22 @@ describe('Redux persist migrations', () => {
     expect(migratedSchema.bridgeramp).toBeUndefined()
     expect(migratedSchema.send.recentRecipients).toEqual(oldSchema.send.recentRecipients)
     expect(migratedSchema.send.savedRecipients).toEqual([])
+  })
+
+  it('works from 256 to 257: stores the deposit receive choice and last finished deposit', () => {
+    const oldSchema: any = _.cloneDeep(v256Schema)
+    delete oldSchema.bridgeramp.deposit.receive
+    delete oldSchema.bridgeramp.deposit.done
+    const migratedSchema = migrations[257](oldSchema)
+    const expectedSchema: any = _.cloneDeep(oldSchema)
+    expectedSchema.bridgeramp.deposit.receive = 'pesos'
+    expectedSchema.bridgeramp.deposit.done = null
+    expect(migratedSchema).toStrictEqual(expectedSchema)
+  })
+
+  it('works from 256 to 257 without a bridgeramp slice', () => {
+    const oldSchema: any = _.cloneDeep(v256Schema)
+    delete oldSchema.bridgeramp
+    expect(migrations[257](oldSchema)).toStrictEqual(oldSchema)
   })
 })

@@ -3673,15 +3673,6 @@
       "sending": "Sending...",
       "confirm": "Confirm and send"
     },
-    "onramp": {
-      "explainer": "Pay pesos by Bre-B and get dollars in your wallet. They stay as dollars: nothing is converted.",
-      "instructionsTitle": "Pay to this Bre-B key",
-      "keyLabel": "Bre-B key",
-      "holder": "Account holder",
-      "bank": "Bank",
-      "fee": "TuCOP Ramp fee",
-      "arrives": "Your dollars usually arrive in minutes. This key is yours: you can use it again for future deposits."
-    },
     "max": "Max",
     "balance": "Available: {{amount}}",
     "exceedsBalance": "You do not have that many dollars.",
@@ -4033,44 +4024,13 @@
       }
     },
     "deposit": {
-      "payTitle": "Pay by Bre-B to this key",
-      "payBody": "From your bank, send pesos by Bre-B to the key below. The payment arrives as digital dollars in your wallet and the app swaps them to digital pesos automatically.",
-      "breBKey": "Bre-B key",
       "keyCopied": "Key copied",
       "holder": "Account holder",
       "bank": "Bank",
-      "onlyCop": "Send only Colombian pesos over Bre-B, from an account in your own name. Whatever you send to this key arrives here as digital pesos.",
-      "estimateLabel": "How much will you deposit? (optional, for an estimate)",
-      "estimateNote": "Estimate: the amount less TuCOP's fee. What you finally receive depends on the exchange rates when your payment arrives.",
-      "waiting": "Waiting for your Bre-B payment. This screen refreshes on its own.",
-      "lastConverted": "Your last deposit is in your account: {{amount}} digital pesos.",
-      "convertingTitle": "Your digital dollars arrived",
-      "convertingBody": "We received {{usdc}}. Confirm with your PIN to swap them to digital pesos.",
-      "convertFailedTitle": "We could not convert to digital pesos",
-      "retryConvert": "Try again",
-      "keepUsdcHint": "Your {{usdc}} are still in your account. If you prefer, keep them as digital dollars.",
       "keepUsdc": "Keep as digital dollars",
-      "accountError": "We could not prepare your deposit key. Try again.\nSupport code: {{code}}",
-      "fee": "TuCOP fee",
       "wrongWallet": "This deposit account is not yours. Do not use it and write to support@tucop.org.",
       "pausedUntil": "Paused until {{time}}. Do not send money to this account.",
-      "paused": "This account is paused for now. Do not send money to it.",
-      "estimateApprox": "approx. {{amount}}",
-      "marketClosedTitle": "Your dollars arrived",
-      "accountErrors": {
-        "party_not_verified": "Your identity verification is not ready for deposits yet.",
-        "party_restricted": "Your account is restricted and cannot deposit for now. Write to support@tucop.org.",
-        "provider_rejected": "We could not create your deposit account. Try again later.",
-        "provider_unavailable": "TuCOP Ramp is not available right now. Try again in a few minutes.",
-        "rate_limited_consumer": "There is a lot of traffic right now. Wait a minute and try again.",
-        "rate_limited_party_session": "Too many attempts in a row. Wait a few minutes and try again.",
-        "no_wallet": "We could not read your wallet. Close and reopen the app.",
-        "product_not_enabled": "Deposits with TuCOP Ramp are not enabled for your account yet.",
-        "wallet_address_required": "We could not read your wallet. Close and reopen the app.",
-        "deposit_limit_reached": "The service reached its top-up limit for today. Try again later.",
-        "chain_required": "We could not create your deposit account. Update the app and try again."
-      },
-      "boundsNote": "Each top-up must be between {{min}} and {{max}}."
+      "paused": "This account is paused for now. Do not send money to it."
     },
     "units": {
       "digitalPesos": "{{amount}} digital pesos",
@@ -4121,7 +4081,8 @@
         "atRateNow": "At the dollar price right now",
         "arrived": "Arrived",
         "inDollarsUntil": "It is in your Dollars until you confirm",
-        "receivePesos": "Receive my Pesos"
+        "receivePesos": "Receive my Pesos",
+        "arrivedAt": "Arrived {{date}}"
       },
       "closed": {
         "title": "Your money already arrived",
@@ -4135,6 +4096,10 @@
       "convertFailed": {
         "title": "We couldn't change it to Pesos",
         "body": "Your {{usd}} are still in your Dollars. Try again or keep them in Dollars."
+      },
+      "arrivedDollars": {
+        "title": "Your Dollars arrived",
+        "body": "You received {{usd}}. They are in your wallet now."
       }
     }
   },

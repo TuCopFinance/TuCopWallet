@@ -3695,15 +3695,6 @@
       "sending": "Enviando...",
       "confirm": "Confirmar y enviar"
     },
-    "onramp": {
-      "explainer": "Pagas pesos por Bre-B y recibes dólares en tu billetera. Se quedan en dólares: no se convierten.",
-      "instructionsTitle": "Paga a esta llave Bre-B",
-      "keyLabel": "Llave Bre-B",
-      "holder": "Titular",
-      "bank": "Banco",
-      "fee": "Comisión de TuCOP Ramp",
-      "arrives": "Tus dólares suelen llegar en minutos. Esta llave es tuya: puedes usarla de nuevo en próximas recargas."
-    },
     "max": "Máximo",
     "balance": "Disponible: {{amount}}",
     "exceedsBalance": "No tienes esa cantidad de dólares.",
@@ -4055,44 +4046,13 @@
       }
     },
     "deposit": {
-      "payTitle": "Paga por Bre-B a esta llave",
-      "payBody": "Desde tu banco, envía pesos por Bre-B a la llave de abajo. Te llegan como Pesos a tu cuenta.",
-      "breBKey": "Llave Bre-B",
       "keyCopied": "Llave copiada",
       "holder": "Titular",
       "bank": "Banco",
-      "onlyCop": "Envía solo pesos colombianos por Bre-B y desde una cuenta a tu nombre.",
-      "estimateLabel": "¿Cuánto vas a depositar? (opcional, para ver un estimado)",
-      "estimateNote": "Estimado: el monto menos la comisión de TuCOP. Lo que recibes al final depende de las tasas de cambio cuando llegue tu pago.",
-      "waiting": "Esperando tu pago por Bre-B. Esta pantalla se actualiza sola.",
-      "lastConverted": "Tu última recarga ya está en tu cuenta: {{amount}} Pesos.",
-      "convertingTitle": "Llegó tu recarga",
-      "convertingBody": "Recibimos {{usdc}}. Confirma con tu PIN para pasarlos a Pesos.",
-      "convertFailedTitle": "No pudimos pasar tu recarga a Pesos",
-      "retryConvert": "Intentar de nuevo",
-      "keepUsdcHint": "Tus {{usdc}} siguen en tu cuenta. Si prefieres, déjalos en Dólares.",
       "keepUsdc": "Dejar en Dólares",
-      "accountError": "No pudimos preparar tu llave de depósito. Intenta de nuevo.\nCódigo para soporte: {{code}}",
-      "fee": "Comisión TuCOP",
       "wrongWallet": "Esta cuenta de depósito no es la tuya. No la uses y escribe a support@tucop.org.",
       "pausedUntil": "Pausado hasta el {{time}}. No envíes dinero a esta cuenta.",
-      "paused": "Esta cuenta está en pausa por ahora. No envíes dinero a ella.",
-      "estimateApprox": "aprox. {{amount}}",
-      "marketClosedTitle": "Tus dólares ya llegaron",
-      "accountErrors": {
-        "party_not_verified": "Tu verificación de identidad todavía no está lista para depositar.",
-        "party_restricted": "Tu cuenta tiene una restricción y por ahora no puedes depositar. Escríbenos a support@tucop.org.",
-        "provider_rejected": "No pudimos crear tu cuenta de depósito. Intenta de nuevo más tarde.",
-        "provider_unavailable": "TuCOP Ramp no está disponible en este momento. Intenta de nuevo en unos minutos.",
-        "rate_limited_consumer": "Hay mucho tráfico en este momento. Espera un minuto e intenta de nuevo.",
-        "rate_limited_party_session": "Hiciste demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.",
-        "no_wallet": "No pudimos leer tu billetera. Intenta cerrar y abrir la app.",
-        "product_not_enabled": "Los depósitos con TuCOP Ramp todavía no están habilitados para tu cuenta.",
-        "wallet_address_required": "No pudimos leer tu billetera. Intenta cerrar y abrir la app.",
-        "deposit_limit_reached": "El servicio llegó a su tope de recargas por hoy. Intenta más tarde.",
-        "chain_required": "No pudimos crear tu cuenta de depósito. Actualiza la app e intenta de nuevo."
-      },
-      "boundsNote": "Cada recarga debe estar entre {{min}} y {{max}}."
+      "paused": "Esta cuenta está en pausa por ahora. No envíes dinero a ella."
     },
     "units": {
       "digitalPesos": "{{amount}} Pesos",
@@ -4143,7 +4103,8 @@
         "atRateNow": "Al precio del dólar de ahora",
         "arrived": "Llegó",
         "inDollarsUntil": "Está en tus Dólares hasta que confirmes",
-        "receivePesos": "Recibir mis Pesos"
+        "receivePesos": "Recibir mis Pesos",
+        "arrivedAt": "Llegó el {{date}}"
       },
       "closed": {
         "title": "Tu plata ya llegó",
@@ -4157,6 +4118,10 @@
       "convertFailed": {
         "title": "No pudimos cambiar a Pesos",
         "body": "Tus {{usd}} siguen en tus Dólares. Inténtalo otra vez o déjalos en Dólares."
+      },
+      "arrivedDollars": {
+        "title": "Llegaron tus Dólares",
+        "body": "Recibiste {{usd}}. Ya están en tu billetera."
       }
     }
   },

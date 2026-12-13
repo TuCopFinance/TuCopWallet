@@ -2191,4 +2191,20 @@ export const migrations = {
         : {}),
     }
   },
+  257: (state: any) => {
+    // Recargar v5: the receive choice (Pesos or Dolares) and the last finished deposit
+    // are stored with the deposit.
+    if (!state?.bridgeramp?.deposit) return state
+    return {
+      ...state,
+      bridgeramp: {
+        ...state.bridgeramp,
+        deposit: {
+          ...state.bridgeramp.deposit,
+          receive: state.bridgeramp.deposit.receive ?? 'pesos',
+          done: state.bridgeramp.deposit.done ?? null,
+        },
+      },
+    }
+  },
 }

@@ -6,6 +6,9 @@ import reducer, {
   depositReady,
   depositRebaselined,
   depositSettled,
+  depositReceiveChosen,
+  depositArrivedInDollars,
+  depositDoneDismissed,
   initialState,
   MAX_RECORDED_PAYMENTS,
   onboardingFailed,
@@ -194,6 +197,38 @@ describe('bridgeramp deposit', () => {
     expect(state.deposit.instructionsShownAt).toBe(9)
   })
 
+  it('stores the receive choice and the finished deposit until it is seen', () => {
+    let state = reducer(initialState, depositReady({ account, usdcBaseline: '5', at: 1 }))
+    state = reducer(state, depositReceiveChosen({ receive: 'dollars' }))
+    expect(state.deposit.receive).toBe('dollars')
+    state = reducer(state, depositArrivedInDollars({ usdcAmount: '10', usdcBaseline: '15', at: 4 }))
+    expect(state.deposit).toMatchObject({
+      usdcBaseline: '15',
+      done: { kind: 'dollars', usdcAmount: '10', arrivedAt: 4, at: 4 },
+    })
+    state = reducer(state, depositDoneDismissed())
+    expect(state.deposit.done).toBeNull()
+    state = reducer(state, depositDetected({ usdcAmount: '100', flowId: 'f', detectedAt: 6 }))
+    state = reducer(
+      state,
+      depositSettled({
+        usdcBaseline: '15',
+        at: 9,
+        done: { usdcAmount: '100', copmAmount: '400', txHash: '0x1', arrivedAt: 6 },
+      })
+    )
+    expect(state.deposit.done).toEqual({
+      kind: 'pesos',
+      usdcAmount: '100',
+      copmAmount: '400',
+      txHash: '0x1',
+      arrivedAt: 6,
+      at: 9,
+    })
+    state = reducer(state, depositReceiveChosen({ receive: 'pesos' }))
+    expect(state.deposit.done).toBeNull()
+  })
+
   it('records when the baseline was taken and moves it on a re-baseline', () => {
     let state = reducer(initialState, depositReady({ account, usdcBaseline: '5', at: 1 }))
     expect(state.deposit.instructionsShownAt).toBe(1)
@@ -265,6 +300,8 @@ describe('bridgeramp deposit', () => {
       settledAt: null,
       pending: { usdcAmount: '100', flowId: 'f' },
       converting: false,
+      receive: 'pesos',
+      done: null,
     })
   })
 

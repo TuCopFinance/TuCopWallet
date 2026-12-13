@@ -11,6 +11,7 @@ import DepositPausedNotice, { useDepositPause } from 'src/bridgeramp/DepositPaus
 import { ClientLimitsContext } from 'src/bridgeramp/limits'
 import { checkBridgeRampDeposit, startBridgeRampDeposit } from 'src/bridgeramp/saga'
 import { bridgeRampDepositSelector } from 'src/bridgeramp/selectors'
+import { depositReceiveChosen } from 'src/bridgeramp/slice'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import DataFieldWithCopy from 'src/components/DataFieldWithCopy'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
@@ -50,31 +51,33 @@ export default function DepositKey({ route, navigation }: Props) {
   const walletAddress = useSelector(walletAddressSelector)
   const clientLimits = useClientLimits('direct')
   const [waiting, setWaiting] = useState(false)
-  const pesos = receive === 'pesos'
 
   // The account is created once per wallet; ask for it (withPin) when it is not on hand.
+  // The choice is stored with the deposit: dollars that arrive for a Dolares choice are
+  // recorded as done, with nothing to convert.
   useEffect(() => {
+    dispatch(depositReceiveChosen({ receive }))
     if (deposit.status === 'idle' || deposit.status === 'failed') {
       dispatch(startBridgeRampDeposit())
     }
   }, [])
 
-  // While this screen is on top, keep balances fresh and (Pesos) look for the payout.
+  // While this screen is on top, keep balances fresh and look for the payout.
   useEffect(() => {
     if (!focused || deposit.status !== 'ready') return
-    if (pesos) dispatch(checkBridgeRampDeposit())
+    dispatch(checkBridgeRampDeposit())
     const timer = setInterval(() => {
       dispatch(refreshAllBalances())
-      if (pesos) dispatch(checkBridgeRampDeposit())
+      dispatch(checkBridgeRampDeposit())
     }, ARRIVAL_POLL_MS)
     return () => clearInterval(timer)
-  }, [focused, deposit.status, pesos])
+  }, [focused, deposit.status])
 
   useEffect(() => {
-    if (pesos && focused && deposit.pending) {
+    if (focused && (deposit.pending || deposit.done)) {
       navigation.replace(Screens.DepositArrived)
     }
-  }, [pesos, focused, !!deposit.pending])
+  }, [focused, !!deposit.pending, !!deposit.done])
 
   return (
     <ClientLimitsContext.Provider value={clientLimits}>
