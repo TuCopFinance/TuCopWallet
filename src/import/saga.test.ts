@@ -60,7 +60,7 @@ describe('Import wallet saga', () => {
         ],
         [matchers.call.fn(assignAccountFromPrivateKey), mockAccount],
         [call(storeMnemonic, phrase, mockAccount), true],
-        [call(initializeAccountSaga), undefined],
+        [call(initializeAccountSaga), true],
         [select(recoveringFromStoreWipeSelector), false],
         [select(onboardingPropsSelector), mockOnboardingProps],
         [
@@ -123,7 +123,7 @@ describe('Import wallet saga', () => {
           [matchers.call.fn(assignAccountFromPrivateKey), walletAddress],
           [call(storeMnemonic, mockPhraseValid, walletAddress), true],
           [select(recoveringFromStoreWipeSelector), false],
-          [call(initializeAccountSaga), undefined],
+          [call(initializeAccountSaga), true],
           [select(phoneNumberVerifiedSelector), false],
         ])
         .put(setBackupCompleted())

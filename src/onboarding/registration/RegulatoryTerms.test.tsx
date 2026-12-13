@@ -14,6 +14,29 @@ jest.mock('src/onboarding/steps')
 jest.mock('src/statsig')
 jest.mock('src/utils/linking')
 
+const esTerms = require('../../../locales/es-419/translation.json').terms.v5
+const enTerms = require('../../../locales/base/translation.json').terms.v5
+
+describe('RegulatoryTerms legal copy', () => {
+  it('keeps every clause of the old disclaimer in Spanish', () => {
+    expect(esTerms.walletBody).toContain('ni siquiera TuCOP')
+    expect(esTerms.walletBody).toContain('recuperar tu frase')
+    expect(esTerms.walletBody).toContain('cambiar o deshacer transacciones')
+    expect(esTerms.walletBody).toContain('recuperar fondos perdidos')
+    expect(esTerms.riskBody).toContain('puedes perder plata')
+    expect(esTerms.riskBody).toContain('riesgo de pérdida')
+  })
+
+  it('keeps every clause of the old disclaimer in English', () => {
+    expect(enTerms.walletBody).toContain('not even TuCOP')
+    expect(enTerms.walletBody).toContain('recover your phrase')
+    expect(enTerms.walletBody).toContain('change or undo transactions')
+    expect(enTerms.walletBody).toContain('recover lost funds')
+    expect(enTerms.riskBody).toContain('you can lose money')
+    expect(enTerms.riskBody).toContain('risk of financial loss')
+  })
+})
+
 describe('RegulatoryTermsScreen', () => {
   const acceptTerms = jest.fn()
   beforeEach(() => {

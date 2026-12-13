@@ -214,6 +214,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [OnboardingEvents.initialize_account_complete]: `When the wallet has been successfully initialized after onboarding (either by creating a new account or restoring an existing one)`,
   [OnboardingEvents.initialize_account_error]: ``,
   [OnboardingEvents.protect_wallet_use_recovery]: ``,
+  [OnboardingEvents.protect_wallet_later]: `User chose to save the recovery phrase later`,
   [OnboardingEvents.protect_wallet_help]: ``,
   [OnboardingEvents.protect_wallet_help_dismiss]: ``,
   [OnboardingEvents.protect_wallet_copy_phrase]: ``,

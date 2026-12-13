@@ -209,6 +209,7 @@ export enum OnboardingEvents {
   initialize_account_error = 'initialize_account_error',
 
   protect_wallet_use_recovery = 'protect_wallet_use_recovery',
+  protect_wallet_later = 'protect_wallet_later',
   protect_wallet_help = 'protect_wallet_help',
   protect_wallet_help_dismiss = 'protect_wallet_help_dismiss',
   protect_wallet_copy_phrase = 'protect_wallet_copy_phrase',

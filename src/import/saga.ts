@@ -164,7 +164,11 @@ export function* importBackupPhraseSaga({ phrase, useEmptyWallet }: ImportBackup
       AppAnalytics.track(AppEvents.redux_store_recovery_success, { account })
     }
     AppAnalytics.track(OnboardingEvents.wallet_import_success)
-    yield* call(initializeAccountSaga)
+    if (!(yield* call(initializeAccountSaga))) {
+      // Already on AccountSetupFailureScreen; its retry finishes the restore.
+      yield* put(importBackupPhraseFailure())
+      return
+    }
 
     const onboardingProps = yield* select(onboardingPropsSelector)
     yield* call(goToNextOnboardingScreen, {
@@ -364,8 +368,13 @@ export function* importPhraseCommitSaga() {
       AppAnalytics.track(AppEvents.redux_store_recovery_success, { account })
     }
     AppAnalytics.track(OnboardingEvents.wallet_import_success)
-    yield* call(initializeAccountSaga)
+    const initialized = yield* call(initializeAccountSaga)
+    // The phrase is in secure storage now; keep the restored account so the retry on
+    // AccountSetupFailureScreen initializes this same wallet instead of creating a new one.
     pendingImport.clear()
+    if (!initialized) {
+      return
+    }
 
     const onboardingProps = yield* select(onboardingPropsSelector)
     yield* call(goToNextOnboardingScreen, {

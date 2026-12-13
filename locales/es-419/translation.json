@@ -71,6 +71,20 @@
     "recoveryPhrase": {
       "title": "Usar frase de recuperación",
       "subtitle": "Escribe tu frase de recuperación"
+    },
+    "v5": {
+      "title": "Tu frase de recuperación",
+      "body": "Son 12 palabras para recuperar tu plata si pierdes el celular.",
+      "paperTitle": "Busca papel y lápiz ahora",
+      "paperBody": "Vas a anotar 12 palabras en orden.",
+      "privateTitle": "Que nadie vea tu pantalla",
+      "privateBody": "Quien tenga la frase puede sacar tu plata.",
+      "neverAskTitle": "TuCOP nunca te la va a pedir",
+      "neverAskBody": "No la compartas con nadie.",
+      "seePhrase": "Ver mi frase",
+      "later": "Hacerlo después",
+      "resumeTitle": "Sigues donde ibas",
+      "resumeBody": "Tu PIN quedó guardado y tus 12 palabras son las mismas de antes."
     }
   },
   "recoveryPhrase": {
@@ -724,11 +738,11 @@
       "header": "Términos",
       "title": "Antes de empezar",
       "walletTitle": "Tu billetera es solo tuya",
-      "walletBody": "Solo tú tienes tu PIN y tu frase de recuperación (12 palabras). TuCOP no puede recuperarlos.",
+      "walletBody": "Solo tú tienes tu PIN y tu frase de recuperación (12 palabras). Nadie, ni siquiera TuCOP, puede recuperar tu frase, cambiar o deshacer transacciones, ni recuperar fondos perdidos.",
       "dataTitle": "Tus datos",
       "dataBody": "Usamos datos de uso anónimos para mejorar la app.",
       "riskTitle": "Tu plata, tu decisión",
-      "riskBody": "El dólar y el oro cambian de precio.",
+      "riskBody": "El dólar y el oro cambian de precio y puedes perder plata. Los activos digitales son una clase de activo nueva con riesgo de pérdida: piensa en tu situación antes de comprar.",
       "fullTerms": "Términos y condiciones"
     }
   },
@@ -4438,7 +4452,8 @@
     "cta": "Restaurar billetera"
   },
   "createWallet": {
-    "headerV5": "Crear billetera"
+    "headerV5": "Crear billetera",
+    "creatingTitleV5": "Creando tu billetera"
   },
   "accountSetupFailedV5": {
     "title": "No pudimos crear tu billetera",

@@ -23,7 +23,7 @@ import { HeaderTitleWithSubtitle, nuxNavigationOptionsOnboarding } from 'src/nav
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import {
-  getOnboardingStepValues,
+  getRegistrationStep,
   goToNextOnboardingScreen,
   onboardingPropsSelector,
 } from 'src/onboarding/steps'
@@ -69,7 +69,7 @@ export default function EnableBiometry({ navigation }: Props) {
   const supportedBiometryType = useSelector(supportedBiometryTypeSelector)
   const onboardingProps = useSelector(onboardingPropsSelector)
 
-  const { step, totalSteps } = getOnboardingStepValues(Screens.EnableBiometry, onboardingProps)
+  const registrationStep = getRegistrationStep(Screens.EnableBiometry, onboardingProps)
   const copyKey = biometryCopyKey[supportedBiometryType ?? Keychain.BIOMETRY_TYPE.FINGERPRINT]
   const name = t(`enableBiometry.v5.name.${copyKey}`)
   const headerTitle = onboardingProps.choseToRestoreAccount
@@ -118,7 +118,9 @@ export default function EnableBiometry({ navigation }: Props) {
   return (
     <SafeAreaView style={[styles.container, { paddingTop: headerHeight }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <StepProgress step={step} totalSteps={totalSteps} />
+        {registrationStep && (
+          <StepProgress step={registrationStep.step} totalSteps={registrationStep.totalSteps} />
+        )}
         <View style={styles.hero}>
           {supportedBiometryType && (
             <View style={styles.heroCircle} testID="EnableBiometry/Icon">

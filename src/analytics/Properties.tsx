@@ -416,6 +416,7 @@ interface OnboardingEventsProperties {
         position?: number
       }
     | undefined
+  [OnboardingEvents.protect_wallet_later]: undefined
   [OnboardingEvents.protect_wallet_help]: undefined
   [OnboardingEvents.protect_wallet_help_dismiss]: undefined
   [OnboardingEvents.protect_wallet_copy_phrase]: undefined

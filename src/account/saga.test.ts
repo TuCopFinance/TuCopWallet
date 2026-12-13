@@ -24,7 +24,11 @@ import { getKeychainAccounts } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { UnlockResult, getOrCreateAccount, unlockAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { initializeAccountSuccess, saveSignedMessage } from './actions'
+import { initializeAccount, initializeAccountSuccess, saveSignedMessage } from './actions'
+import { navigateClearingStack } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
+import { mockOnboardingProps } from 'test/values'
 
 const loggerErrorSpy = jest.spyOn(Logger, 'error')
 const mockedKeychain = jest.mocked(Keychain)
@@ -202,5 +206,53 @@ describe('initializeAccount', () => {
       .run()
 
     expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('initializeAccountSaga result', () => {
+  const successProviders = [
+    [call(getOrCreateAccount), undefined],
+    [call(generateSignedMessage), undefined],
+    [select(choseToRestoreAccountSelector), false],
+    [select(inviterAddressSelector), null],
+    [select(onboardingPropsSelector), mockOnboardingProps],
+    [matchers.call.fn(goToNextOnboardingScreen), undefined],
+  ] as any
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('returns false after sending the user to the failure screen', async () => {
+    const { returnValue } = await expectSaga(initializeAccountSaga)
+      .provide([[call(getOrCreateAccount), throwError(new Error('network'))]])
+      .not.put(initializeAccountSuccess())
+      .run()
+    expect(returnValue).toBe(false)
+    expect(navigateClearingStack).toHaveBeenCalledWith(Screens.AccountSetupFailureScreen)
+  })
+
+  it('returns true and does not navigate on its own', async () => {
+    const { returnValue } = await expectSaga(initializeAccountSaga, initializeAccount())
+      .provide(successProviders)
+      .put(initializeAccountSuccess())
+      .not.call.fn(goToNextOnboardingScreen)
+      .run()
+    expect(returnValue).toBe(true)
+  })
+
+  it('finishes the restore after a retry from the failure screen', async () => {
+    const { returnValue } = await expectSaga(
+      initializeAccountSaga,
+      initializeAccount({ finishRestore: true })
+    )
+      .provide(successProviders)
+      .put(initializeAccountSuccess())
+      .call(goToNextOnboardingScreen, {
+        firstScreenInCurrentStep: Screens.ImportWallet,
+        onboardingProps: mockOnboardingProps,
+      })
+      .run()
+    expect(returnValue).toBe(true)
   })
 })

@@ -71,6 +71,20 @@
     "recoveryPhrase": {
       "title": "Use Recovery Phrase",
       "subtitle": "Write down your recovery phrase"
+    },
+    "v5": {
+      "title": "Your recovery phrase",
+      "body": "It is 12 words to recover your money if you lose your phone.",
+      "paperTitle": "Get paper and a pen now",
+      "paperBody": "You will write down 12 words in order.",
+      "privateTitle": "Make sure nobody sees your screen",
+      "privateBody": "Anyone with the phrase can take your money.",
+      "neverAskTitle": "TuCOP will never ask for it",
+      "neverAskBody": "Don't share it with anyone.",
+      "seePhrase": "See my phrase",
+      "later": "Do it later",
+      "resumeTitle": "Pick up where you left off",
+      "resumeBody": "Your PIN is saved and your 12 words are the same as before."
     }
   },
   "recoveryPhrase": {
@@ -717,11 +731,11 @@
       "header": "Terms",
       "title": "Before you start",
       "walletTitle": "Your wallet is only yours",
-      "walletBody": "Only you have your PIN and your recovery phrase (12 words). TuCOP cannot recover them.",
+      "walletBody": "Only you have your PIN and your recovery phrase (12 words). No one, not even TuCOP, can recover your phrase, change or undo transactions, or recover lost funds.",
       "dataTitle": "Your data",
       "dataBody": "We use anonymous usage data to improve the app.",
       "riskTitle": "Your money, your decision",
-      "riskBody": "The dollar and gold change in price.",
+      "riskBody": "The dollar and gold change in price and you can lose money. Digital assets are a new asset class with a risk of financial loss: consider your situation before buying.",
       "fullTerms": "Terms and conditions"
     }
   },
@@ -4325,7 +4339,8 @@
     "cta": "Restore wallet"
   },
   "createWallet": {
-    "headerV5": "Create wallet"
+    "headerV5": "Create wallet",
+    "creatingTitleV5": "Creating your wallet"
   },
   "accountSetupFailedV5": {
     "title": "We could not create your wallet",

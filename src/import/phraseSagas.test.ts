@@ -143,7 +143,7 @@ describe('importPhraseCommitSaga', () => {
 
   it('restores the wallet and forgets the phrase', async () => {
     const result = await expectSaga(importPhraseCommitSaga)
-      .provide([...commitProviders(true), [call(initializeAccountSaga), undefined]])
+      .provide([...commitProviders(true), [call(initializeAccountSaga), true]])
       .put(setBackupCompleted())
       .put(importBackupPhraseSuccess())
       .not.put(clearAccount())
@@ -151,6 +151,20 @@ describe('importPhraseCommitSaga', () => {
     notSecret(result.allEffects as Array<{ type?: string }>)
     expect(pendingImport.get()).toBeNull()
     expect(mockKeychainAccounts.removeAccount).not.toHaveBeenCalled()
+  })
+
+  it('stops without a second navigation when the account init fails', async () => {
+    await expectSaga(importPhraseCommitSaga)
+      .provide([...commitProviders(true), [call(initializeAccountSaga), false]])
+      .put(setBackupCompleted())
+      .not.call.fn(goToNextOnboardingScreen)
+      .not.put(importBackupPhraseSuccess())
+      .not.put(importPhraseCommitFailure())
+      .not.put(clearAccount())
+      .run()
+    // The restored wallet stays so the retry initializes it instead of creating a new one.
+    expect(mockKeychainAccounts.removeAccount).not.toHaveBeenCalled()
+    expect(pendingImport.get()).toBeNull()
   })
 
   it('removes only the keychain entry it created when a later step fails', async () => {
@@ -222,7 +236,7 @@ describe('importPhraseCommitSaga', () => {
 
   it('resumes on retry when the keychain already holds the same account', async () => {
     await expectSaga(importPhraseCommitSaga)
-      .provide([...commitProviders(false), [call(initializeAccountSaga), undefined]])
+      .provide([...commitProviders(false), [call(initializeAccountSaga), true]])
       .put(importBackupPhraseSuccess())
       .run()
     expect(mockKeychainAccounts.removeAccount).not.toHaveBeenCalled()

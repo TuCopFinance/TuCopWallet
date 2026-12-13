@@ -40,6 +40,21 @@ describe('AccountSetupFailureScreen', () => {
     expect(navigateClearingStack).toHaveBeenCalledWith(Screens.ProtectWallet)
   })
 
+  it('finishes the restore instead of opening the create flow for a restored wallet', () => {
+    const restoreStore = createMockStore({ account: { choseToRestoreAccount: true } })
+    const { getByText, getByTestId } = render(
+      <Provider store={restoreStore}>
+        <AccountSetupFailureScreen />
+      </Provider>
+    )
+
+    fireEvent.press(getByText('common.retry'))
+
+    expect(restoreStore.getActions()).toEqual([initializeAccount({ finishRestore: true })])
+    expect(navigateClearingStack).not.toHaveBeenCalled()
+    expect(getByTestId('AccountSetupFailure/Retry')).toBeDisabled()
+  })
+
   it('should handle contact support', () => {
     const { getByText } = renderScreen()
 

@@ -3,6 +3,7 @@ import DeviceInfo from 'react-native-device-info'
 import {
   Actions,
   ClearStoredAccountAction,
+  InitializeAccountAction,
   initializeAccountSuccess,
   saveSignedMessage,
 } from 'src/account/actions'
@@ -29,6 +30,7 @@ import {
   retrieveSignedMessage,
   storeSignedMessage,
 } from 'src/pincode/authentication'
+import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { persistor } from 'src/redux/store'
 import { patchUpdateStatsigUser } from 'src/statsig'
 import { restartApp } from 'src/utils/AppRestart'
@@ -61,7 +63,11 @@ function* clearStoredAccountSaga({ account }: ClearStoredAccountAction) {
   }
 }
 
-export function* initializeAccountSaga() {
+/**
+ * Returns false when it failed; it has then already navigated to AccountSetupFailureScreen,
+ * so callers must not navigate again.
+ */
+export function* initializeAccountSaga(action?: InitializeAccountAction) {
   Logger.debug(TAG + '@initializeAccountSaga', 'Creating account')
   try {
     AppAnalytics.track(OnboardingEvents.initialize_account_start)
@@ -79,11 +85,20 @@ export function* initializeAccountSaga() {
     AppAnalytics.track(OnboardingEvents.initialize_account_complete, {
       inviterAddress,
     })
+    if (action?.finishRestore) {
+      const onboardingProps = yield* select(onboardingPropsSelector)
+      yield* call(goToNextOnboardingScreen, {
+        firstScreenInCurrentStep: Screens.ImportWallet,
+        onboardingProps,
+      })
+    }
+    return true
   } catch (err) {
     const error = ensureError(err)
     Logger.error(TAG, 'Failed to initialize account', error)
     AppAnalytics.track(OnboardingEvents.initialize_account_error, { error: error.message })
     navigateClearingStack(Screens.AccountSetupFailureScreen)
+    return false
   }
 }
 

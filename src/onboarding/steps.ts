@@ -124,6 +124,35 @@ export const onboardingPropsSelector = createSelector(
   }
 )
 
+export const QUIZ_ONBOARDING_STEP = 'BackupQuizOnboarding'
+
+type RegistrationStepScreen =
+  | Screens.ImportWallet
+  | Screens.EnableBiometry
+  | Screens.ProtectWallet
+  | Screens.OnboardingRecoveryPhrase
+  | typeof QUIZ_ONBOARDING_STEP
+
+/**
+ * Step shown in the onboarding progress bar. PIN, loading and result screens have no step.
+ */
+export function getRegistrationStep(
+  screen: RegistrationStepScreen,
+  props: Pick<OnboardingProps, 'choseToRestoreAccount' | 'supportedBiometryType'>
+): { step: number; totalSteps: number } | null {
+  const withBiometry = !!props.supportedBiometryType
+  const steps: RegistrationStepScreen[] = props.choseToRestoreAccount
+    ? [Screens.ImportWallet, ...(withBiometry ? [Screens.EnableBiometry as const] : [])]
+    : [
+        ...(withBiometry ? [Screens.EnableBiometry as const] : []),
+        Screens.ProtectWallet,
+        Screens.OnboardingRecoveryPhrase,
+        QUIZ_ONBOARDING_STEP,
+      ]
+  const index = steps.indexOf(screen)
+  return index === -1 ? null : { step: index + 1, totalSteps: steps.length }
+}
+
 /**
  * Traverses through the directed graph of onboarding navigate, navigateClearingStack, and navigateHome calls
  * and count the number of screens until the given screen and the total number

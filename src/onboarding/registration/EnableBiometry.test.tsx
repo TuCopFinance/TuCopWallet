@@ -18,7 +18,7 @@ import { mockOnboardingProps } from 'test/values'
 const mockOnboardingPropsSelector = jest.fn(() => mockOnboardingProps)
 jest.mock('src/onboarding/steps', () => ({
   goToNextOnboardingScreen: jest.fn(),
-  getOnboardingStepValues: () => ({ step: 1, totalSteps: 2 }),
+  getRegistrationStep: () => ({ step: 1, totalSteps: 4 }),
   onboardingPropsSelector: () => mockOnboardingPropsSelector(),
 }))
 
@@ -61,7 +61,7 @@ describe('EnableBiometry', () => {
     expect(getByText('enableBiometry.v5.cta.FaceID')).toBeTruthy()
     expect(getByTestId('FaceIDBiometryIcon')).toBeTruthy()
     expect(getByTestId('StepProgress')).toBeTruthy()
-    expect(getByText('registrationSteps, {"step":1,"totalSteps":2}')).toBeTruthy()
+    expect(getByText('registrationSteps, {"step":1,"totalSteps":4}')).toBeTruthy()
   })
 
   it('should enable biometry', async () => {
