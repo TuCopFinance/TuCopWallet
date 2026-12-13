@@ -4499,7 +4499,10 @@
     "feeForYou": "{{amount}} for you",
     "feeTucopPays": "TuCOP pays {{amount}}",
     "networkFee": "Network fee",
-    "youReceive": "You receive"
+    "youReceive": "You receive",
+    "feePercent": "{{percent}}%",
+    "dollarPrice": "Dollar price",
+    "dollarPriceValue": "US$1 = {{cop}}"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4596,7 +4599,12 @@
       "subtitle": "This cannot be undone.",
       "fromPesos": "From your Pesos",
       "feeApart": "Separate, from your Pesos",
-      "cta": "Withdraw {{amount}}"
+      "cta": "Withdraw {{amount}}",
+      "pesosToDollars": "Your Pesos become Dollars to pay you",
+      "receiveApprox": "You receive approx.",
+      "window": "Between {{min}} and {{max}} minutes",
+      "expiredTitle": "This value expired",
+      "expiredBody": "Update it to see the current value. Your money did not move."
     }
   }
 }

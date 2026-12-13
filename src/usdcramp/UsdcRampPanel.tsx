@@ -17,13 +17,14 @@ import {
   Row,
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
-import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { copLabel, dollarsLabel, pesosLabel, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
   pollBridgeRampWithdrawal,
+  refreshBridgeRampWithdrawQuote,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
 import {
@@ -35,6 +36,12 @@ import {
 import { BridgeRampWithdrawStatus, withdrawReset } from 'src/bridgeramp/slice'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import {
+  formatSecondsLeft,
+  useQuoteDeadline,
+  useSecondsLeft,
+} from 'src/fiatExchanges/quoteDeadline'
+import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
@@ -243,42 +250,84 @@ function UsdcReviewStep() {
   const withdrawal = withdraw.withdrawal!
   const destination = destinations.items.find((d) => d.id === withdrawal.destination_id)
   const amountBase = withdraw.copmAmountIn ?? '0'
+  const amountWhole = new BigNumber(amountBase).shiftedBy(-USDC_DECIMALS)
   const sending = swap.status === 'submitting' || swap.status === 'broadcast'
   const window = withdrawal.settlement_time
+  const quote = withdraw.quote
+  // Same rule as the pesos review: the price is valid for the server's TTL counted on this device
+  // from its arrival, then it is refreshed before the dollars are sent (s3-31b).
+  const deadline = useQuoteDeadline(
+    quote ? { id: quote.id, expiresAt: quote.expires_at, createdAt: quote.created_at } : null
+  )
+  const secondsLeft = useSecondsLeft(deadline)
+  const expired = secondsLeft === 0 && !sending
+  const [refreshing, setRefreshing] = useState(false)
+  useEffect(() => setRefreshing(false), [quote?.id, withdraw.status])
+
+  const onRequote = () => {
+    if (refreshing) return
+    setRefreshing(true)
+    dispatch(
+      refreshBridgeRampWithdrawQuote({
+        usdcMinOut: amountWhole.toFixed(),
+        idempotencyKey: uuidv4(),
+      })
+    )
+  }
 
   return (
     <View testID="usdcramp-review">
-      <Text style={styles.stepTitle}>{t('usdcRamp.offramp.reviewTitle')}</Text>
-      <Row
-        label={t('usdcRamp.offramp.youSend')}
-        value={dollarsLabel(t, new BigNumber(amountBase).shiftedBy(-USDC_DECIMALS))}
-      />
-      <Row
-        label={t('usdcRamp.offramp.youReceive')}
-        value={pesosLabel(t, withdraw.estimatedCop ?? 0)}
-      />
-      {!!destination && <Row label={t('usdcRamp.offramp.toKey')} value={destination.key_masked} />}
-      {withdrawal.fee_bps !== null && (
-        <Row
-          label={t('usdcRamp.offramp.fee')}
-          value={t('usdcRamp.percent', {
-            value: new BigNumber(withdrawal.fee_bps).div(100).toFixed(),
-          })}
+      <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
+      <Text style={styles.reviewSubtitle}>{t('rampWithdraw.review.subtitle')}</Text>
+      {expired && (
+        <InLineNotification
+          variant={NotificationVariant.Warning}
+          title={t('rampWithdraw.review.expiredTitle')}
+          description={t('rampWithdraw.review.expiredBody')}
+          style={styles.reviewNotice}
+          testID="usdcramp-review-expired"
         />
       )}
-      {!!withdraw.quote && (
-        <Row
-          label={t('usdcRamp.offramp.rate')}
-          value={t('bridgeramp.units.rate', {
-            rate: new BigNumber(withdraw.quote.rate.value).toFormat(0),
-          })}
+      <ReviewCard testID="usdcramp-review-rows">
+        <ReviewRow
+          label={t('rampWithdraw.youWithdraw')}
+          value={usdLabel(amountWhole)}
+          muted={expired}
         />
-      )}
-      <Text style={styles.hint}>
-        {window
-          ? t('usdcRamp.offramp.window', { min: window.min_minutes, max: window.max_minutes })
-          : t('usdcRamp.offramp.windowUnknown')}
-      </Text>
+        {!!destination && (
+          <ReviewRow
+            label={t('rampWithdraw.arrivesAt')}
+            value={destination.key_masked}
+            muted={expired}
+            testID="usdcramp-review-destination"
+          />
+        )}
+        {withdrawal.fee_bps !== null && withdrawal.fee_bps !== undefined && (
+          <ReviewRow
+            label={t('rampCommon.fee')}
+            value={t('rampCommon.feePercent', {
+              percent: new BigNumber(withdrawal.fee_bps).div(100).toFormat(),
+            })}
+            muted={expired}
+          />
+        )}
+        <ReviewDivider />
+        <ReviewRow
+          label={t('rampWithdraw.review.receiveApprox')}
+          value={copLabel(withdraw.estimatedCop ?? 0)}
+          sub={
+            window
+              ? t('rampWithdraw.review.window', {
+                  min: window.min_minutes,
+                  max: window.max_minutes,
+                })
+              : null
+          }
+          emphasis
+          muted={expired}
+          testID="usdcramp-review-receive"
+        />
+      </ReviewCard>
       {swap.status === 'failed' && (
         <InLineNotification
           variant={NotificationVariant.Error}
@@ -289,16 +338,41 @@ function UsdcReviewStep() {
           testID="usdcramp-send-error"
         />
       )}
-      <Button
-        text={sending ? t('usdcRamp.offramp.sending') : t('usdcRamp.offramp.confirm')}
-        onPress={() => dispatch(sendUsdcToBridgeWithdrawal({ amount: amountBase }))}
-        disabled={sending}
-        showLoading={sending}
-        type={BtnTypes.PRIMARY}
-        size={BtnSizes.FULL}
-        style={styles.cta}
-        testID="usdcramp-confirm"
-      />
+      {!expired && !sending && secondsLeft !== null && (
+        <Text style={styles.hint} testID="usdcramp-review-countdown">
+          {t('bridgeRampPay.review.expiresIn', { time: formatSecondsLeft(secondsLeft) })}
+        </Text>
+      )}
+      {expired ? (
+        <Button
+          text={t('bridgeRampPay.review.requote')}
+          onPress={onRequote}
+          disabled={refreshing}
+          showLoading={refreshing}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="usdcramp-requote"
+        />
+      ) : (
+        <Button
+          text={
+            sending
+              ? t('usdcRamp.offramp.sending')
+              : t('rampWithdraw.review.cta', { amount: usdLabel(amountWhole) })
+          }
+          onPress={() => {
+            if (expired || refreshing) return
+            dispatch(sendUsdcToBridgeWithdrawal({ amount: amountBase }))
+          }}
+          disabled={sending || refreshing}
+          showLoading={sending}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="usdcramp-confirm"
+        />
+      )}
       {!sending && (
         <Button
           text={t('usdcRamp.back')}
@@ -381,6 +455,8 @@ const styles = StyleSheet.create({
   hint: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   error: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   notice: { marginTop: Spacing.Regular16 },
+  reviewNotice: { marginBottom: Spacing.Regular16 },
+  reviewSubtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   input: {
     ...typeScale.bodyMedium,
     color: Colors.black,

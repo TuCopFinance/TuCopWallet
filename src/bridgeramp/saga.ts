@@ -75,6 +75,7 @@ import {
   withdrawFailed,
   withdrawPollTimedOut,
   withdrawReady,
+  withdrawQuoteRefreshed,
   withdrawPayoutUpdated,
   payoutOutcome,
 } from 'src/bridgeramp/slice'
@@ -434,6 +435,15 @@ export interface StartBridgeRampWithdrawPayload {
 export const startBridgeRampWithdraw = createAction<StartBridgeRampWithdrawPayload>(
   'bridgeramp/startWithdraw'
 )
+export interface RefreshBridgeRampWithdrawQuotePayload {
+  // Whole USDC the swap is guaranteed to deliver now (fresh Mento amountOutMin), or the
+  // dollars sent as they are.
+  usdcMinOut: string
+  idempotencyKey: string
+}
+export const refreshBridgeRampWithdrawQuote = createAction<RefreshBridgeRampWithdrawQuotePayload>(
+  'bridgeramp/refreshWithdrawQuote'
+)
 export const pollBridgeRampWithdrawal = createAction<{ withdrawalId: string }>(
   'bridgeramp/pollWithdrawal'
 )
@@ -693,6 +703,47 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
       attemptId: idempotencyKey,
     })
   )
+}
+
+// Re-prices the withdrawal already on review. Only the quote changes: the address, the
+// attempt and anything already sent stay as they are.
+export function* refreshWithdrawQuoteSaga(
+  action: PayloadAction<RefreshBridgeRampWithdrawQuotePayload>
+) {
+  const { usdcMinOut, idempotencyKey } = action.payload
+  const withdraw = yield* select(bridgeRampWithdrawSelector)
+  const withdrawal = withdraw.withdrawal
+  if (withdraw.status !== 'review' || !withdrawal) return
+  const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
+  const minCop = floorAmount ? new BigNumber(floorAmount) : null
+  let quote
+  try {
+    quote = yield* withSession((token) =>
+      createWithdrawQuote(
+        token,
+        {
+          destination_id: withdrawal.destination_id,
+          amount_cop: {
+            amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
+            asset: 'COP',
+          },
+        },
+        `${idempotencyKey}-quote`
+      )
+    )
+  } catch (err) {
+    Logger.warn(TAG, 'withdraw requote failed', err)
+    yield* put(
+      withdrawFailed({ code: errorCodeOf(err, 'quote_failed'), requestId: requestIdOf(err) })
+    )
+    return
+  }
+  const estimatedCop = estimateWithdrawCop(usdcMinOut, quote.rate.value, withdrawal.fee_bps ?? 0)
+  if (minCop && estimatedCop.isLessThan(minCop)) {
+    yield* put(withdrawFailed({ code: 'amount_below_minimum' }))
+    return
+  }
+  yield* put(withdrawQuoteRefreshed({ quote, estimatedCop: estimatedCop.toFixed(0) }))
 }
 
 // Attempts needed to cover the server-advertised settlement window plus a
@@ -1249,6 +1300,7 @@ export function* bridgeRampSaga() {
   yield* takeLeading(createBridgeRampParty.type, withPin(createPartySaga))
   yield* takeLeading(registerBridgeRampDestination.type, withPin(registerDestinationSaga))
   yield* takeLeading(startBridgeRampWithdraw.type, withPin(startWithdrawSaga))
+  yield* takeLeading(refreshBridgeRampWithdrawQuote.type, withPin(refreshWithdrawQuoteSaga))
   yield* takeLeading(sendUsdcToBridgeWithdrawal.type, withPin(sendUsdcToBridgeWithdrawalSaga))
   yield* takeLatest(pollBridgeRampWithdrawal.type, pollWithdrawalSaga)
   yield* takeEvery(swapConfirmed.type, onSwapConfirmedSaga)

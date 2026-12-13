@@ -40,6 +40,8 @@ import {
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
+import { isPastDeadline, useQuoteDeadline } from 'src/fiatExchanges/quoteDeadline'
+import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { PickerModal } from 'src/tucopramp/PickerModal'
@@ -140,30 +142,6 @@ function isBalanceIssue(code: string | null): code is BalanceIssue {
 
 // Single screen master that drives the full off-ramp flow via conditional
 // rendering on the redux flow status. Keeps navigation shallow.
-function ReviewRow({
-  label,
-  value,
-  sub,
-  emphasis,
-  testID,
-}: {
-  label: string
-  value: string
-  sub?: string | null
-  emphasis?: boolean
-  testID?: string
-}) {
-  return (
-    <View style={styles.breakdownRow} testID={testID}>
-      <View style={styles.reviewLabelBlock}>
-        <Text style={emphasis ? styles.breakdownTotalLabel : styles.breakdownLabel}>{label}</Text>
-        {!!sub && <Text style={styles.reviewSub}>{sub}</Text>}
-      </View>
-      <Text style={emphasis ? styles.breakdownTotalValue : styles.breakdownValue}>{value}</Text>
-    </View>
-  )
-}
-
 function TuCOPRampOfframpFlow({ route }: Props) {
   // Set by Retirar v5 (WithdrawMethod): the amount and payout the user already chose.
   const prefill = route.params?.prefill
@@ -173,6 +151,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const status = useSelector(offrampStatusSelector)
   const banks = useSelector(banksSelector)
   const quote = useSelector(offrampLastQuoteSelector)
+  const quoteDeadlineMs = useQuoteDeadline(
+    quote ? { id: quote.quote_id, expiresAt: quote.expires_at } : null
+  )
   const order = useSelector(offrampCurrentOrderSelector)
   const errorCode = useSelector(offrampErrorCodeSelector)
   const clientLimits = useClientLimits('p2p')
@@ -673,8 +654,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const onSubmitOrder = () => {
     if (!quote || !consentAccepted) return
     // An expired value is refreshed on screen first: the user confirms what they will receive.
-    const expiresAt = Date.parse(quote.expires_at)
-    if (Number.isFinite(expiresAt) && expiresAt <= Date.now()) {
+    if (isPastDeadline(quoteDeadlineMs)) {
       onRequestQuote()
       return
     }
@@ -1204,7 +1184,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               const pesos = (value: number) =>
                 t('tucopramp.amountPesos', { amount: formatCop(value) })
               return (
-                <View style={styles.breakdownCard} testID="tucopramp-offramp-review">
+                <ReviewCard testID="tucopramp-offramp-review">
                   <ReviewRow
                     label={t('rampWithdraw.youWithdraw')}
                     value={pesos(amountNum)}
@@ -1244,7 +1224,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       sub={t('rampWithdraw.review.feeApart')}
                     />
                   )}
-                  <View style={styles.breakdownDivider} />
+                  <ReviewDivider />
                   <ReviewRow
                     label={t('rampCommon.youReceive')}
                     value={pesos(quote.net_amount_to_user_cop)}
@@ -1256,7 +1236,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       {quote.display_text.trim()}
                     </Text>
                   )}
-                </View>
+                </ReviewCard>
               )
             })()}
 
@@ -1885,55 +1865,10 @@ const styles = StyleSheet.create({
     color: Colors.black,
     marginBottom: Spacing.Tiny4,
   },
-  reviewLabelBlock: {
-    flex: 1,
-    marginRight: Spacing.Small12,
-  },
-  reviewSub: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-  },
   confirmSubtitle: {
     ...typeScale.bodyMedium,
     color: Colors.gray4,
     marginBottom: Spacing.Regular16,
-  },
-  breakdownCard: {
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Small12,
-    padding: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
-  },
-  breakdownRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingVertical: Spacing.Smallest8,
-  },
-  breakdownLabel: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    flex: 1,
-    marginRight: Spacing.Small12,
-  },
-  breakdownValue: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.black,
-  },
-  breakdownDivider: {
-    height: 1,
-    backgroundColor: Colors.gray2,
-    marginVertical: Spacing.Smallest8,
-  },
-  breakdownTotalLabel: {
-    ...typeScale.labelSemiBoldMedium,
-    color: Colors.black,
-    flex: 1,
-    marginRight: Spacing.Small12,
-  },
-  breakdownTotalValue: {
-    ...typeScale.labelSemiBoldMedium,
-    color: Colors.primary,
   },
   noFeeNote: {
     ...typeScale.labelSemiBoldSmall,

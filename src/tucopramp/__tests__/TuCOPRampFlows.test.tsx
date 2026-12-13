@@ -412,7 +412,26 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(getByTestId('tucopramp-offramp-confirm')).toBeDisabled()
     })
 
-    it('refreshes an expired value instead of creating the order', () => {
+    it('refreshes a value that expired while on screen instead of creating the order', () => {
+      const arrival = Date.parse('2030-01-01T00:00:00Z')
+      const now = jest.spyOn(Date, 'now').mockReturnValue(arrival)
+      try {
+        const { getByTestId, store } = renderOfframp(
+          reviewState({ ...quote, expires_at: '2030-01-01T00:01:00Z' }),
+          undefined,
+          keyPrefill
+        )
+        fireEvent.press(getByTestId('tucopramp-offramp-consent'))
+        now.mockReturnValue(arrival + 61_000)
+        fireEvent.press(getByTestId('tucopramp-offramp-confirm'))
+        const types = store.getActions().map((a) => a.type)
+        expect(types).not.toContain('tucopramp/submitOfframpOrder')
+      } finally {
+        now.mockRestore()
+      }
+    })
+
+    it('leaves a value that looked expired on arrival to the server (phone clock ahead)', () => {
       const { getByTestId, store } = renderOfframp(
         reviewState({ ...quote, expires_at: '2020-01-01T00:00:00Z' }),
         undefined,
@@ -420,8 +439,7 @@ describe('TuCOPRampOfframpFlow', () => {
       )
       fireEvent.press(getByTestId('tucopramp-offramp-consent'))
       fireEvent.press(getByTestId('tucopramp-offramp-confirm'))
-      const types = store.getActions().map((a) => a.type)
-      expect(types).not.toContain('tucopramp/submitOfframpOrder')
+      expect(store.getActions().map((a) => a.type)).toContain('tucopramp/submitOfframpOrder')
     })
 
     it('creates the order with a value that is still valid', () => {

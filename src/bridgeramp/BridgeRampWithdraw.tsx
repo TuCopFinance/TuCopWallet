@@ -19,12 +19,12 @@ import { Address } from 'viem'
 import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
   PartyBlocker,
+  copLabel,
   digitalPesosLabel,
   dollarsLabel,
   feeUnitLabel,
   formatCop,
   partyBlocker,
-  pesosLabel,
 } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import {
@@ -43,6 +43,7 @@ import {
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
   pollBridgeRampWithdrawal,
+  refreshBridgeRampWithdrawQuote,
   registerBridgeRampDestination,
   startBridgeRampWithdraw,
   withdrawSwapFlowId,
@@ -64,6 +65,12 @@ import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
 import { openUrl } from 'src/app/actions'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import {
+  formatSecondsLeft,
+  useQuoteDeadline,
+  useSecondsLeft,
+} from 'src/fiatExchanges/quoteDeadline'
+import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
@@ -764,7 +771,17 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
+  const destinations = useSelector(bridgeRampDestinationsSelector)
   const quote = withdraw.quote
+  const destination = destinations.items.find((d) => d.id === withdrawal.destination_id)
+  // The price on screen is valid for the server's TTL, counted on this device from when it
+  // arrived (s3-31c); after that it must be refreshed before anything is signed (s3-31b).
+  const deadline = useQuoteDeadline(
+    quote ? { id: quote.id, expiresAt: quote.expires_at, createdAt: quote.created_at } : null
+  )
+  const secondsLeft = useSecondsLeft(deadline)
+  const [refreshing, setRefreshing] = useState(false)
+  useEffect(() => setRefreshing(false), [quote?.id, withdraw.status])
   // Bumped by the retry on the inline notices: re-quote and re-price now.
   const [retryKey, setRetryKey] = useState(0)
 
@@ -851,16 +868,30 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
     ((swap.status === 'failed' && swap.errorCode === 'receipt_unknown' && swap.flowId === flowId) ||
       !!withdraw.swapTxHash)
   const retry = () => setRetryKey((k) => k + 1)
+  const expired = secondsLeft === 0 && !receiptUnknown && !submitting
   // Never sign while a refresh is pricing new calldata: the result on screen
   // belongs to the previous quote.
   const canConfirm = receiptUnknown
     ? !submitting
-    : !!calls &&
+    : !expired &&
+      !refreshing &&
+      !!calls &&
       prepared?.type === 'possible' &&
       !prepare.loading &&
       quoteState.state === 'ready' &&
       !submitting &&
       !oracleStale
+
+  const onRequote = () => {
+    if (minOut === null || refreshing) return
+    setRefreshing(true)
+    dispatch(
+      refreshBridgeRampWithdrawQuote({
+        usdcMinOut: new BigNumber(minOut.toString()).shiftedBy(-USDC_DECIMALS).toFixed(),
+        idempotencyKey: uuidv4(),
+      })
+    )
+  }
 
   const onConfirm = () => {
     if (receiptUnknown) {
@@ -887,34 +918,77 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
 
   return (
     <View testID="bridgeramp-review">
-      <Text style={styles.stepTitle}>{t('bridgeramp.review.title')}</Text>
+      <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
+      <Text style={styles.body}>{t('rampWithdraw.review.subtitle')}</Text>
+      {expired && (
+        <InLineNotification
+          variant={NotificationVariant.Warning}
+          title={t('rampWithdraw.review.expiredTitle')}
+          description={t('rampWithdraw.review.expiredBody')}
+          style={styles.notice}
+          testID="bridgeramp-review-expired"
+        />
+      )}
       {quoteState.state === 'loading' && <ActivityIndicator style={styles.spinner} />}
       {quoteState.state === 'ready' && quote && (
-        <View style={styles.quoteBox}>
-          <Row
-            label={t('bridgeramp.offramp.quoteIn')}
-            value={digitalPesosLabel(t, quoteState.quote.amountInWhole)}
+        <ReviewCard testID="bridgeramp-review-rows">
+          <ReviewRow
+            label={t('rampWithdraw.youWithdraw')}
+            value={copLabel(quoteState.quote.amountInWhole)}
+            sub={t('rampWithdraw.review.fromPesos')}
+            muted={expired}
           />
-          <Row label={t('bridgeramp.review.receive')} value={pesosLabel(t, estimatedCop ?? 0)} />
-          <Row
-            label={t('bridgeramp.review.tucopFee')}
-            value={`${new BigNumber(withdrawal.fee_bps ?? 0).dividedBy(100).toFormat()} %`}
-          />
-          <Row
-            label={t('bridgeramp.review.bridgeRate')}
-            value={t('bridgeramp.units.rate', {
-              rate: new BigNumber(quote.rate.value).toFormat(2),
-            })}
-          />
-          {feeCurrency && estimatedFeeAmount && (
-            <Row
-              label={t('bridgeramp.review.networkFee')}
-              value={`${estimatedFeeAmount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`}
+          {!!destination && (
+            <ReviewRow
+              label={t('rampWithdraw.arrivesAt')}
+              value={destination.key_masked}
+              muted={expired}
+              testID="bridgeramp-review-destination"
             />
           )}
-          <Text style={styles.quoteNote}>{t('bridgeramp.review.note')}</Text>
-        </View>
+          {withdrawal.fee_bps !== null && withdrawal.fee_bps !== undefined && (
+            <ReviewRow
+              label={t('rampCommon.fee')}
+              value={t('rampCommon.feePercent', {
+                percent: new BigNumber(withdrawal.fee_bps).dividedBy(100).toFormat(),
+              })}
+              muted={expired}
+            />
+          )}
+          <ReviewRow
+            label={t('rampCommon.dollarPrice')}
+            value={t('rampCommon.dollarPriceValue', { cop: copLabel(quote.rate.value) })}
+            sub={t('rampWithdraw.review.pesosToDollars')}
+            muted={expired}
+            testID="bridgeramp-review-rate"
+          />
+          {feeCurrency && estimatedFeeAmount && (
+            <ReviewRow
+              label={t('rampCommon.networkFee')}
+              value={`${estimatedFeeAmount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`}
+              sub={t('rampWithdraw.review.feeApart')}
+              muted={expired}
+            />
+          )}
+          <ReviewDivider />
+          <ReviewRow
+            label={t('rampWithdraw.review.receiveApprox')}
+            value={copLabel(estimatedCop ?? 0)}
+            sub={
+              withdrawal.settlement_time
+                ? t('rampWithdraw.review.window', {
+                    min: withdrawal.settlement_time.min_minutes,
+                    max: withdrawal.settlement_time.max_minutes,
+                  })
+                : null
+            }
+            emphasis
+            muted={expired}
+            testID="bridgeramp-review-receive"
+          />
+        </ReviewCard>
       )}
+      <Text style={styles.quoteNote}>{t('bridgeramp.review.note')}</Text>
 
       {quoteState.state === 'oracle-unavailable' && (
         <InLineNotification
@@ -1000,18 +1074,40 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
         />
       )}
 
-      <Button
-        text={
-          receiptUnknown ? t('bridgeramp.review.checkStatusCta') : t('bridgeramp.review.confirmCta')
-        }
-        onPress={onConfirm}
-        disabled={!canConfirm}
-        showLoading={submitting || (!receiptUnknown && prepare.loading)}
-        type={BtnTypes.PRIMARY}
-        size={BtnSizes.FULL}
-        style={styles.cta}
-        testID="bridgeramp-confirm"
-      />
+      {!expired && !receiptUnknown && secondsLeft !== null && (
+        <Text style={styles.countdown} testID="bridgeramp-review-countdown">
+          {t('bridgeRampPay.review.expiresIn', { time: formatSecondsLeft(secondsLeft) })}
+        </Text>
+      )}
+      {expired ? (
+        <Button
+          text={t('bridgeRampPay.review.requote')}
+          onPress={onRequote}
+          disabled={refreshing || minOut === null}
+          showLoading={refreshing}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="bridgeramp-requote"
+        />
+      ) : (
+        <Button
+          text={
+            receiptUnknown
+              ? t('bridgeramp.review.checkStatusCta')
+              : quoteState.state === 'ready'
+                ? t('rampWithdraw.review.cta', { amount: copLabel(quoteState.quote.amountInWhole) })
+                : t('bridgeramp.review.confirmCta')
+          }
+          onPress={onConfirm}
+          disabled={!canConfirm}
+          showLoading={submitting || (!receiptUnknown && prepare.loading)}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="bridgeramp-confirm"
+        />
+      )}
       <Button
         text={t('bridgeramp.review.cancelCta')}
         onPress={() => dispatch(withdrawReset())}
@@ -1161,6 +1257,7 @@ const styles = StyleSheet.create({
   rowLabel: { ...typeScale.bodySmall, color: Colors.gray4 },
   rowValue: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   quoteNote: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
+  countdown: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Regular16 },
   fieldGap: { marginTop: Spacing.Regular16 },
   pickerValue: { ...typeScale.bodyMedium, color: Colors.black },
   consentRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: Spacing.Regular16 },

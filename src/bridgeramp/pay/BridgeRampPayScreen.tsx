@@ -38,6 +38,11 @@ import networkConfig from 'src/web3/networkConfig'
 import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
+import {
+  formatSecondsLeft,
+  useQuoteDeadline,
+  useSecondsLeft,
+} from 'src/fiatExchanges/quoteDeadline'
 import { payStep } from 'src/fiatExchanges/rampSteps'
 
 // Pay someone else's Bre-B key with the user's dollars (USDC on Celo):
@@ -381,18 +386,6 @@ function AmountStep() {
   )
 }
 
-function useSecondsLeft(quote: PayQuote | null): number {
-  const compute = () =>
-    quote ? Math.max(0, Math.floor((new Date(quote.expires_at).getTime() - Date.now()) / 1000)) : 0
-  const [seconds, setSeconds] = useState(compute)
-  useEffect(() => {
-    setSeconds(compute())
-    const timer = setInterval(() => setSeconds(compute()), 1000)
-    return () => clearInterval(timer)
-  }, [quote?.id])
-  return seconds
-}
-
 function sumFees(quote: PayQuote): BigNumber {
   return [quote.fees.tucop, quote.fees.consumer, quote.fees.fx_buffer].reduce(
     (acc, fee) => (fee && fee.asset === 'USDC' ? acc.plus(fee.amount) : acc),
@@ -406,11 +399,16 @@ function ReviewStep() {
   const pay = usePayState()
   const quote = pay.quote!
   const destination = pay.destination!
-  const secondsLeft = useSecondsLeft(quote)
-  const expired = secondsLeft <= 0
+  // Counted on this device from the quote's arrival with the server's TTL, so a phone clock
+  // that runs ahead never shows a fresh quote as expired.
+  const deadline = useQuoteDeadline({
+    id: quote.id,
+    expiresAt: quote.expires_at,
+    createdAt: quote.created_at,
+  })
+  const secondsLeft = useSecondsLeft(deadline)
+  const expired = secondsLeft === 0
   const fees = sumFees(quote)
-  const mm = Math.floor(secondsLeft / 60)
-  const ss = String(secondsLeft % 60).padStart(2, '0')
   const window = quote.settlement_time
 
   return (
@@ -449,7 +447,8 @@ function ReviewStep() {
       >
         {expired
           ? t('bridgeRampPay.review.expired')
-          : t('bridgeRampPay.review.expiresIn', { time: `${mm}:${ss}` })}
+          : secondsLeft !== null &&
+            t('bridgeRampPay.review.expiresIn', { time: formatSecondsLeft(secondsLeft) })}
       </Text>
       <ErrorNotice scopes={['quote', 'payment']} />
       {expired ? (

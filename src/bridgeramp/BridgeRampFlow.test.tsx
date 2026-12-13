@@ -16,6 +16,7 @@ import {
   createBridgeRampParty,
   checkBridgeRampWithdrawSwap,
   executeBridgeRampSwap,
+  refreshBridgeRampWithdrawQuote,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
   pollBridgeRampWithdrawal,
@@ -766,8 +767,11 @@ describe('BridgeRampFlow', () => {
 
       // 246.101626 USDC guaranteed x 3210 COP/USDC, less 1.5 percent, floored
       expect(getByTestId('bridgeramp-review')).toHaveTextContent(/778,136/)
-      expect(getByTestId('bridgeramp-review')).toHaveTextContent('bridgeramp.review.receive')
-      expect(getByTestId('bridgeramp-review')).toHaveTextContent('1.5 %')
+      expect(getByTestId('bridgeramp-review')).toHaveTextContent(
+        'rampWithdraw.review.receiveApprox'
+      )
+      expect(getByTestId('bridgeramp-review')).toHaveTextContent(/rampCommon\.feePercent.*1\.5/)
+      expect(getByTestId('bridgeramp-review-rate')).toHaveTextContent(/3,210/)
       const prepareArgs = mockPrepare.mock.calls[0][0]
       expect(prepareArgs.spendTokenAmount).toBe(withdrawQuote.amountIn)
       expect(prepareArgs.calls[1].to).toBe('0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6')
@@ -788,6 +792,32 @@ describe('BridgeRampFlow', () => {
         recipient: LIQUIDATION,
       })
       expect(exec.payload.serializablePreparedTransactions).toHaveLength(2)
+    })
+
+    it('blocks signing once the value expired and refreshes it with the fresh guaranteed USDC', async () => {
+      mockQuote.mockResolvedValue(withdrawQuote)
+      mockPrepare.mockResolvedValue(possiblePrepare())
+      const state: any = reviewState()
+      state.withdraw.quote = {
+        ...tucopQuote,
+        created_at: '2020-01-01T00:00:00Z',
+        expires_at: '2020-01-01T00:01:00Z',
+      }
+      const { getByTestId, queryByTestId, store } = renderFlow('offramp', state)
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
+      expect(getByTestId('bridgeramp-review-countdown')).toBeTruthy()
+      await act(async () => {
+        jest.advanceTimersByTime(61_000)
+      })
+      expect(getByTestId('bridgeramp-review-expired')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-confirm')).toBeNull()
+      fireEvent.press(getByTestId('bridgeramp-requote'))
+      const refresh = store.getActions().find((a) => a.type === refreshBridgeRampWithdrawQuote.type)
+      expect(refresh?.payload.usdcMinOut).toBe('246.101626')
+      expect(store.getActions().map((a) => a.type)).not.toContain(executeBridgeRampSwap.type)
     })
 
     it('offers to check the status instead of confirming again when the receipt was unknown', async () => {

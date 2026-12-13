@@ -1,10 +1,11 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import {
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
+  refreshBridgeRampWithdrawQuote,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
@@ -185,12 +186,78 @@ describe('UsdcRampPanel', () => {
         },
       })
     )
-    expect(getByText('usdcRamp.offramp.window, {"min":15,"max":30}')).toBeTruthy()
+    expect(getByText('rampWithdraw.review.window, {"min":15,"max":30}')).toBeTruthy()
 
     fireEvent.press(getByTestId('usdcramp-confirm'))
     expect(store.getActions()).toContainEqual(sendUsdcToBridgeWithdrawal({ amount: '10500000' }))
 
     fireEvent.press(getByTestId('usdcramp-back'))
     expect(store.getActions()).toContainEqual(withdrawReset())
+  })
+
+  describe('value validity (s3-31c / s3-31b)', () => {
+    const tucopQuote = {
+      id: 'qte_1',
+      product: 'withdraw' as const,
+      destination_id: 'dst_1',
+      destination_amount: { amount: '33000.00', asset: 'COP' },
+      source_amount: { amount: '10.5', asset: 'USDC' },
+      fees: { tucop: { amount: '0.15', asset: 'USDC' } },
+      rate: {
+        value: '3200',
+        base: 'USDC' as const,
+        quote: 'COP' as const,
+        source: 'x',
+        observed_at: '',
+      },
+      rounding_mode: 'ceil' as const,
+      // Server clock: a 60 s quote issued long ago by this phone's reckoning.
+      created_at: '2020-01-01T00:00:00Z',
+      expires_at: '2020-01-01T00:01:00Z',
+    }
+    const reviewState = () =>
+      readyState({
+        withdraw: {
+          ...bridgerampInitialState.withdraw,
+          status: 'review',
+          copmAmountIn: '10500000',
+          quote: tucopQuote,
+          withdrawal,
+          estimatedCop: '33000',
+          attemptId: 'att-1',
+        },
+      })
+
+    beforeEach(() => {
+      jest.useFakeTimers()
+      jest.setSystemTime(new Date('2030-06-01T12:00:00Z'))
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('counts the server TTL from arrival, whatever the phone clock says', () => {
+      const { store, getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
+      expect(queryByTestId('usdcramp-review-expired')).toBeNull()
+      expect(getByTestId('usdcramp-review-countdown')).toHaveTextContent(/1:00/)
+      fireEvent.press(getByTestId('usdcramp-confirm'))
+      expect(store.getActions()).toContainEqual(sendUsdcToBridgeWithdrawal({ amount: '10500000' }))
+    })
+
+    it('blocks the send once the value expired and refreshes it instead', async () => {
+      const { store, getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(61_000)
+      })
+      expect(getByTestId('usdcramp-review-expired')).toBeTruthy()
+      expect(queryByTestId('usdcramp-confirm')).toBeNull()
+      fireEvent.press(getByTestId('usdcramp-requote'))
+      expect(store.getActions()).toContainEqual(
+        refreshBridgeRampWithdrawQuote({ usdcMinOut: '10.5', idempotencyKey: 'uuid-1' })
+      )
+      expect(store.getActions()).not.toContainEqual(
+        sendUsdcToBridgeWithdrawal({ amount: '10500000' })
+      )
+    })
   })
 })

@@ -458,6 +458,15 @@ const slice = createSlice({
       state.withdraw.knownPayoutIds = action.payload.knownPayoutIds
       state.withdraw.payout = null
     },
+    // Retirar v5 "Actualizar valor": a fresh price for the same withdrawal while on review.
+    withdrawQuoteRefreshed: (
+      state,
+      action: PayloadAction<{ quote: WithdrawQuote; estimatedCop: string }>
+    ) => {
+      if (state.withdraw.status !== 'review') return
+      state.withdraw.quote = action.payload.quote
+      state.withdraw.estimatedCop = action.payload.estimatedCop
+    },
     withdrawAwaitingPayout: (state) => {
       state.withdraw.status = 'awaiting_payout'
     },
@@ -793,6 +802,7 @@ export const {
   destinationRegisterFailed,
   withdrawCreating,
   withdrawReady,
+  withdrawQuoteRefreshed,
   withdrawAwaitingPayout,
   withdrawPayoutUpdated,
   withdrawFailed,

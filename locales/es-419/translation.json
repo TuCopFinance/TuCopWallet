@@ -4610,7 +4610,10 @@
     "feeForYou": "{{amount}} para ti",
     "feeTucopPays": "TuCOP paga {{amount}}",
     "networkFee": "Tarifa de red",
-    "youReceive": "Recibes"
+    "youReceive": "Recibes",
+    "feePercent": "{{percent}}%",
+    "dollarPrice": "Precio del dólar",
+    "dollarPriceValue": "US$1 = {{cop}}"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4707,7 +4710,12 @@
       "subtitle": "Esto no se puede deshacer.",
       "fromPesos": "De tus Pesos",
       "feeApart": "Aparte, de tus Pesos",
-      "cta": "Retirar {{amount}}"
+      "cta": "Retirar {{amount}}",
+      "pesosToDollars": "Tus Pesos pasan a Dólares para pagarte",
+      "receiveApprox": "Recibes aprox.",
+      "window": "Entre {{min}} y {{max}} minutos",
+      "expiredTitle": "Este valor venció",
+      "expiredBody": "Actualízalo para ver el valor de ahora. Tu plata no se movió."
     }
   }
 }

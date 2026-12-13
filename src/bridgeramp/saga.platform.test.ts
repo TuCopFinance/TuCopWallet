@@ -33,6 +33,8 @@ import {
   withdrawalPollMaxAttempts,
   registerBridgeRampDestination,
   registerDestinationSaga,
+  refreshBridgeRampWithdrawQuote,
+  refreshWithdrawQuoteSaga,
   startBridgeRampWithdraw,
   startWithdrawSaga,
 } from 'src/bridgeramp/saga'
@@ -56,6 +58,7 @@ import reducer, {
   withdrawPollTimedOut,
   withdrawReady,
   withdrawPayoutUpdated,
+  withdrawQuoteRefreshed,
 } from 'src/bridgeramp/slice'
 import { TucopRampError } from 'src/tucopramp/types'
 import { sentTransactionLogReducer } from 'src/viem/sentTransactionLog'
@@ -504,6 +507,59 @@ describe('startWithdrawSaga', () => {
       .put(withdrawFailed({ code: 'no_wallet' }))
       .run()
     expect(mockedApi.createWithdrawal).not.toHaveBeenCalled()
+  })
+})
+
+describe('refreshWithdrawQuoteSaga', () => {
+  const onReview = () =>
+    withSession({
+      ...initialState,
+      withdraw: {
+        ...initialState.withdraw,
+        status: 'review',
+        copmAmountIn: '800000000000000000000000',
+        quote: { ...quote, id: 'qte_old' },
+        withdrawal,
+        estimatedCop: '900000',
+        attemptId: 'attempt-1',
+      },
+    })
+  const action = refreshBridgeRampWithdrawQuote({
+    usdcMinOut: '246.101626',
+    idempotencyKey: 'idem2',
+  })
+
+  it('re-prices the withdrawal on review and keeps the address and attempt', async () => {
+    mockedApi.createWithdrawQuote.mockResolvedValue(quote)
+    const { storeState } = await expectSaga(refreshWithdrawQuoteSaga, action)
+      .withReducer(rootReducer, root(onReview()))
+      .put(withdrawQuoteRefreshed({ quote, estimatedCop: '921279' }))
+      .run()
+    expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
+      'tps_live',
+      { destination_id: 'dst_1', amount_cop: { amount: '4000.00', asset: 'COP' } },
+      'idem2-quote'
+    )
+    expect(mockedApi.createWithdrawal).not.toHaveBeenCalled()
+    expect(storeState.bridgeramp.withdraw.quote.id).toBe('qte_1')
+    expect(storeState.bridgeramp.withdraw.attemptId).toBe('attempt-1')
+    expect(storeState.bridgeramp.withdraw.status).toBe('review')
+  })
+
+  it('does nothing outside the review step', async () => {
+    await expectSaga(refreshWithdrawQuoteSaga, action)
+      .withReducer(rootReducer, root(withSession()))
+      .not.put.like({ action: { type: withdrawQuoteRefreshed.type } })
+      .run()
+    expect(mockedApi.createWithdrawQuote).not.toHaveBeenCalled()
+  })
+
+  it('reports a refused quote', async () => {
+    mockedApi.createWithdrawQuote.mockRejectedValue(rampError('quote_failed'))
+    await expectSaga(refreshWithdrawQuoteSaga, action)
+      .withReducer(rootReducer, root(onReview()))
+      .put.like({ action: { type: withdrawFailed.type, payload: { code: 'quote_failed' } } })
+      .run()
   })
 })
 
