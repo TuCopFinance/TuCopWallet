@@ -148,7 +148,7 @@ describe(sendPaymentSaga, () => {
           transactionHash: mockTxHash,
         })
       )
-      .put(sendPaymentSuccess({ amount, tokenId: mockCusdTokenId }))
+      .put(sendPaymentSuccess({ amount, tokenId: mockCusdTokenId, recipient: mockQRCodeRecipient }))
       .run()
 
     expect(navigate).toHaveBeenCalledWith(
@@ -190,7 +190,7 @@ describe(sendPaymentSaga, () => {
           transactionHash: mockTxHash,
         })
       )
-      .put(sendPaymentSuccess({ amount, tokenId: mockCeloTokenId }))
+      .put(sendPaymentSuccess({ amount, tokenId: mockCeloTokenId, recipient: mockQRCodeRecipient }))
       .run()
 
     expect(AppAnalytics.track).toHaveBeenCalledTimes(3)

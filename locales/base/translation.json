@@ -2055,6 +2055,76 @@
       "invite": "Invite"
     }
   },
+  "sendFlow": {
+    "recipient": {
+      "title": "Who are you sending to?",
+      "paste": {
+        "title": "Paste or type an address",
+        "subtitle": "From another wallet. Starts with 0x."
+      },
+      "scan": {
+        "subtitle": "Read the address with the camera."
+      },
+      "pay": {
+        "title": "Pay to a Bre-B key",
+        "subtitle": "With your Dollars. They receive pesos."
+      },
+      "saved": "Saved",
+      "unnamed": "Unnamed address",
+      "lastSent": "You sent {{amount}} on {{date}}",
+      "rowA11y": "{{name}}, address {{address}}",
+      "options": "Options"
+    },
+    "empty": {
+      "title": "You don't have money to send yet",
+      "body": "Top up from your bank or ask someone to send to your address."
+    },
+    "address": {
+      "title": "What's the address?",
+      "body": "Ask the person receiving: it is under \"Receive\" in their wallet.",
+      "placeholder": "0x...",
+      "pasteCopied": "Paste the address you copied",
+      "clear": "Clear",
+      "clearA11y": "Clear address",
+      "errors": {
+        "missingChars_one": "It is missing {{count}} character. It must start with 0x and have 42.",
+        "missingChars_other": "It is missing {{count}} characters. It must start with 0x and have 42.",
+        "tooLong_one": "It has {{count}} extra character. It must start with 0x and have 42.",
+        "tooLong_other": "It has {{count}} extra characters. It must start with 0x and have 42.",
+        "ownAddress": "This is your own address",
+        "invalid": "This is not a valid address. It must start with 0x and have 42 characters."
+      }
+    },
+    "confirmAddress": {
+      "title": "Is the address right?",
+      "body": "This is your first send to it. Compare the start and the end.",
+      "network": "Ask the person receiving if their wallet uses the Celo network (TuCOP does). If it is another network or wrong, we cannot recover your money.",
+      "yes": "Yes, continue",
+      "change": "Change address"
+    },
+    "lookalike": {
+      "title": "Check this address carefully",
+      "body": "It looks like \"{{name}}\", but it is not the same.",
+      "pasted": "The one you pasted",
+      "saved": "{{name}} (saved)",
+      "recent": "{{name}} (recent)",
+      "hint": "They start and end the same. If it is for {{name}}, pick it from your saved ones.",
+      "useSaved": "Send to {{name}}",
+      "useNew": "Use the new address"
+    },
+    "saved": {
+      "rename": "Rename",
+      "remove": "Remove from saved"
+    },
+    "success": {
+      "saveName": "Save with a name"
+    },
+    "saveName": {
+      "label": "Name",
+      "helper": "Only you see it. It stays on this phone.",
+      "address": "Address"
+    }
+  },
   "transactionStatus": {
     "transactionIsCompleted": "Completed",
     "transactionIsPending": "Pending",

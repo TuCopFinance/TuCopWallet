@@ -66,6 +66,7 @@ import {
   v230Schema,
   v233Schema,
   v235Schema,
+  v255Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -1906,5 +1907,27 @@ describe('Redux persist migrations', () => {
     expectedSchema.account.lastOnboardingStepScreen = Screens.TabNavigator
     expectedSchema.identity = _.omit(oldSchema.identity, 'hasSeenVerificationNux')
     expect(migratedSchema).toStrictEqual(expectedSchema)
+  })
+
+  it('works from 255 to 256: adds saved names, last sends and saved payees', () => {
+    const oldSchema: any = _.cloneDeep(v255Schema)
+    delete oldSchema.send.savedRecipients
+    delete oldSchema.send.lastSentByAddress
+    delete oldSchema.bridgeramp.savedPayees
+    const migratedSchema = migrations[256](oldSchema)
+    const expectedSchema: any = _.cloneDeep(oldSchema)
+    expectedSchema.send.savedRecipients = []
+    expectedSchema.send.lastSentByAddress = {}
+    expectedSchema.bridgeramp.savedPayees = []
+    expect(migratedSchema).toStrictEqual(expectedSchema)
+  })
+
+  it('works from 255 to 256 without a bridgeramp slice', () => {
+    const oldSchema: any = _.cloneDeep(v255Schema)
+    delete oldSchema.bridgeramp
+    const migratedSchema = migrations[256](oldSchema)
+    expect(migratedSchema.bridgeramp).toBeUndefined()
+    expect(migratedSchema.send.recentRecipients).toEqual(oldSchema.send.recentRecipients)
+    expect(migratedSchema.send.savedRecipients).toEqual([])
   })
 })

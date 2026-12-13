@@ -962,6 +962,30 @@
             ],
             "type": "object"
         },
+        "BridgeRampSavedPayee": {
+            "additionalProperties": false,
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "lastPaidAt": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "walletAddress": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "key",
+                "lastPaidAt",
+                "name",
+                "walletAddress"
+            ],
+            "type": "object"
+        },
         "BridgeRampSession": {
             "additionalProperties": false,
             "properties": {
@@ -5998,6 +6022,10 @@
             "additionalProperties": false,
             "type": "object"
         },
+        "Record<string,LastSentInfo>": {
+            "additionalProperties": false,
+            "type": "object"
+        },
         "Record<string,RawShortcutTransaction[]>": {
             "additionalProperties": false,
             "type": "object"
@@ -6156,6 +6184,26 @@
             ],
             "type": "object"
         },
+        "SavedRecipient": {
+            "additionalProperties": false,
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "savedAt": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "address",
+                "name",
+                "savedAt"
+            ],
+            "type": "object"
+        },
         "Screens": {
             "enum": [
                 "AccountKeyEducation",
@@ -6217,8 +6265,10 @@
                 "SelectCountry",
                 "SelectLocalCurrency",
                 "SelectRampProvider",
+                "SendConfirmAddress",
                 "SendConfirmation",
                 "SendConfirmationModal",
+                "SendEnterAddress",
                 "SendEnterAmount",
                 "SendSelectRecipient",
                 "SettingsMenu",
@@ -8336,6 +8386,12 @@
                         }
                     ]
                 },
+                "savedPayees": {
+                    "items": {
+                        "$ref": "#/definitions/BridgeRampSavedPayee"
+                    },
+                    "type": "array"
+                },
                 "session": {
                     "anyOf": [
                         {
@@ -8359,6 +8415,7 @@
                 "party",
                 "payments",
                 "pendingPayment",
+                "savedPayees",
                 "session",
                 "swap",
                 "withdraw"
@@ -8536,6 +8593,9 @@
                 "isSending": {
                     "type": "boolean"
                 },
+                "lastSentByAddress": {
+                    "$ref": "#/definitions/Record<string,LastSentInfo>"
+                },
                 "lastUsedTokenId": {
                     "type": "string"
                 },
@@ -8550,6 +8610,12 @@
                         "$ref": "#/definitions/Recipient"
                     },
                     "type": "array"
+                },
+                "savedRecipients": {
+                    "items": {
+                        "$ref": "#/definitions/SavedRecipient"
+                    },
+                    "type": "array"
                 }
             },
             "required": [
@@ -8557,8 +8623,10 @@
                 "inviteRewardsVersion",
                 "isEncryptingComment",
                 "isSending",
+                "lastSentByAddress",
                 "recentPayments",
-                "recentRecipients"
+                "recentRecipients",
+                "savedRecipients"
             ],
             "type": "object"
         },
@@ -8830,8 +8898,10 @@
                         "SelectCountry",
                         "SelectLocalCurrency",
                         "SelectRampProvider",
+                        "SendConfirmAddress",
                         "SendConfirmation",
                         "SendConfirmationModal",
+                        "SendEnterAddress",
                         "SendEnterAmount",
                         "SendSelectRecipient",
                         "SettingsMenu",

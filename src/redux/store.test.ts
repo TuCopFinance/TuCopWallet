@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 255,
+          "version": 256,
         },
         "account": {
           "acceptedTerms": false,
@@ -249,6 +249,7 @@ describe('store state', () => {
           },
           "payments": [],
           "pendingPayment": null,
+          "savedPayees": [],
           "session": null,
           "swap": {
             "amountIn": null,
@@ -455,9 +456,11 @@ describe('store state', () => {
           "inviteRewardsVersion": "none",
           "isEncryptingComment": false,
           "isSending": false,
+          "lastSentByAddress": {},
           "lastUsedTokenId": undefined,
           "recentPayments": [],
           "recentRecipients": [],
+          "savedRecipients": [],
         },
         "sentTransactionLog": {
           "byFlow": {},

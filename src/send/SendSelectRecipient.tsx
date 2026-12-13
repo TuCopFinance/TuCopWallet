@@ -33,6 +33,8 @@ import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { navigateToURI } from 'src/utils/linking'
+import SendRecipientChooser from 'src/send/SendRecipientChooser'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 import variables from 'src/styles/variables'
 import Title from './title.svg'
 
@@ -170,7 +172,7 @@ enum SelectRecipientView {
   Contacts = 'Contacts',
 }
 
-function SendSelectRecipient({ route }: Props) {
+function LegacySendSelectRecipient({ route }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const inviteRewardsActive = useSelector(inviteRewardsActiveSelector)
@@ -381,6 +383,16 @@ function SendSelectRecipient({ route }: Props) {
         />
       )}
     </SafeAreaView>
+  )
+}
+
+// The search box, contacts and invite UI belong to phone sends; with phone
+// verification off the address-only chooser renders instead.
+function SendSelectRecipient(props: Props) {
+  return isPhoneVerificationEnabled() ? (
+    <LegacySendSelectRecipient {...props} />
+  ) : (
+    <SendRecipientChooser {...props} />
   )
 }
 

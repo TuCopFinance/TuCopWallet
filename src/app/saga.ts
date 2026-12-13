@@ -227,6 +227,9 @@ function convertQueryToScreenParams(query: string) {
   return params
 }
 
+// Routes whose params cannot come from a notification deep link.
+const SCREENS_REQUIRING_PARAMS: Screens[] = [Screens.SendConfirmAddress]
+
 export function* handleDeepLink(action: OpenDeepLink) {
   const { deepLink } = action
   const { isSecureOrigin } = action
@@ -296,7 +299,8 @@ export function* handleDeepLink(action: OpenDeepLink) {
         // that is now off lands on the chooser (or home) instead.
         if (
           !Object.values(Screens).includes(params.screen as Screens) ||
-          (PHONE_VERIFICATION_SCREENS.includes(params.screen) && !isPhoneVerificationEnabled())
+          (PHONE_VERIFICATION_SCREENS.includes(params.screen) && !isPhoneVerificationEnabled()) ||
+          SCREENS_REQUIRING_PARAMS.includes(params.screen as Screens)
         ) {
           // A route that no longer exists (e.g. an old notification), or phone
           // verification while it is turned off

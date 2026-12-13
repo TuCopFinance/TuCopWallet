@@ -2171,4 +2171,24 @@ export const migrations = {
     const { buckspay: _buckspay, ...rest } = state
     return rest
   },
+  256: (state: any) => {
+    // Redesign v5 Enviar/Pagar: names saved on this phone, the last send per
+    // address and the Bre-B keys already paid.
+    return {
+      ...state,
+      send: {
+        ...(state.send ?? {}),
+        savedRecipients: state.send?.savedRecipients ?? [],
+        lastSentByAddress: state.send?.lastSentByAddress ?? {},
+      },
+      ...(state.bridgeramp
+        ? {
+            bridgeramp: {
+              ...state.bridgeramp,
+              savedPayees: state.bridgeramp.savedPayees ?? [],
+            },
+          }
+        : {}),
+    }
+  },
 }

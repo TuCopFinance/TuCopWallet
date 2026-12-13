@@ -318,6 +318,12 @@ export enum SendEvents {
   send_select_recipient_invite_press = 'send_select_recipient_invite_press',
   send_select_recipient_send_press = 'send_select_recipient_send_press',
   send_select_recipient_recent_press = 'send_select_recipient_recent_press',
+  send_select_recipient_saved_press = 'send_select_recipient_saved_press',
+  send_select_recipient_paste_press = 'send_select_recipient_paste_press',
+  send_select_recipient_pay_press = 'send_select_recipient_pay_press',
+  send_recipient_saved = 'send_recipient_saved',
+  send_recipient_removed = 'send_recipient_removed',
+  send_lookalike_shown = 'send_lookalike_shown',
 }
 
 export enum QrScreenEvents {

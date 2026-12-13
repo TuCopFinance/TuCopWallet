@@ -625,6 +625,16 @@ interface SendEventsProperties {
   [SendEvents.send_select_recipient_recent_press]: {
     recipientType: RecipientType
   }
+  [SendEvents.send_select_recipient_saved_press]: undefined
+  [SendEvents.send_select_recipient_paste_press]: undefined
+  [SendEvents.send_select_recipient_pay_press]: undefined
+  [SendEvents.send_recipient_saved]: {
+    isRename: boolean
+  }
+  [SendEvents.send_recipient_removed]: undefined
+  [SendEvents.send_lookalike_shown]: {
+    choice: 'saved' | 'new'
+  }
 }
 
 interface FeeEventsProperties {

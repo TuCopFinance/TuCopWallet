@@ -298,6 +298,12 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [SendEvents.send_select_recipient_send_press]: `When the send button is pressed after selecting a recipient`,
   [SendEvents.send_select_recipient_invite_press]: `When the invite button is pressed after selecting a recipient`,
   [SendEvents.send_select_recipient_recent_press]: `When a recent recipient is pressed`,
+  [SendEvents.send_select_recipient_saved_press]: `When a saved recipient is pressed`,
+  [SendEvents.send_select_recipient_paste_press]: `When the paste or type an address row is pressed`,
+  [SendEvents.send_select_recipient_pay_press]: `When the pay to a Bre-B key row is pressed in Send`,
+  [SendEvents.send_recipient_saved]: `When a name is saved or changed for a send address`,
+  [SendEvents.send_recipient_removed]: `When a saved send address is removed`,
+  [SendEvents.send_lookalike_shown]: `When the user leaves the lookalike address warning, with the choice made`,
   // Events for the QR screen redesign
   [QrScreenEvents.qr_screen_copy_address]: ``,
   [QrScreenEvents.qr_scanner_open]: `When unique "QR scanner" button is pressed`,

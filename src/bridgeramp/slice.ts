@@ -198,9 +198,20 @@ export interface BridgeRampRecordedPayment {
 
 export const MAX_RECORDED_PAYMENTS = 50
 
+// A Bre-B key this wallet already paid, so the pay flow can offer it again.
+export interface BridgeRampSavedPayee {
+  key: string
+  name: string
+  walletAddress: string // lower case
+  lastPaidAt: number // ms
+}
+
+export const MAX_SAVED_PAYEES = 20
+
 interface State {
   pendingPayment: BridgeRampPendingPayment | null
   payments: BridgeRampRecordedPayment[]
+  savedPayees: BridgeRampSavedPayee[]
   session: BridgeRampSession | null
   party: BridgeRampPartyState
   destinations: BridgeRampDestinationsState
@@ -267,6 +278,7 @@ const initialDepositState: BridgeRampDepositState = {
 export const initialState: State = {
   pendingPayment: null,
   payments: [],
+  savedPayees: [],
   session: null,
   party: initialPartyState,
   destinations: initialDestinationsState,
@@ -655,10 +667,29 @@ const slice = createSlice({
             }))
             .slice(0, MAX_RECORDED_PAYMENTS)
         : []
+      const savedPayees = Array.isArray(rehydrated?.savedPayees)
+        ? rehydrated.savedPayees
+            .filter(
+              (payee) =>
+                !!payee &&
+                typeof payee.key === 'string' &&
+                typeof payee.name === 'string' &&
+                typeof payee.walletAddress === 'string' &&
+                typeof payee.lastPaidAt === 'number'
+            )
+            .map(({ key, name, walletAddress, lastPaidAt }) => ({
+              key,
+              name,
+              walletAddress: walletAddress.toLowerCase(),
+              lastPaidAt,
+            }))
+            .slice(0, MAX_SAVED_PAYEES)
+        : []
       return {
         ...state,
         pendingPayment,
         payments,
+        savedPayees,
         withdraw: keepWithdraw ? { ...initialWithdrawState, ...persistedWithdraw } : state.withdraw,
         deposit,
       }

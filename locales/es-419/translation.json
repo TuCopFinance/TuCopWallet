@@ -2071,6 +2071,76 @@
       "invite": "Invitar"
     }
   },
+  "sendFlow": {
+    "recipient": {
+      "title": "¿A quién le envías?",
+      "paste": {
+        "title": "Pegar o escribir una dirección",
+        "subtitle": "De otra billetera. Empieza por 0x."
+      },
+      "scan": {
+        "subtitle": "Lee la dirección con la cámara."
+      },
+      "pay": {
+        "title": "Pagar a una llave Bre-B",
+        "subtitle": "Con tus Dólares. Recibe pesos."
+      },
+      "saved": "Guardados",
+      "unnamed": "Dirección sin nombre",
+      "lastSent": "Le enviaste {{amount}} el {{date}}",
+      "rowA11y": "{{name}}, dirección {{address}}",
+      "options": "Opciones"
+    },
+    "empty": {
+      "title": "Todavía no tienes plata para enviar",
+      "body": "Recarga desde tu banco o pide que te envíen a tu dirección."
+    },
+    "address": {
+      "title": "¿Cuál es la dirección?",
+      "body": "Pídesela a quien recibe: está en “Recibir” de su billetera.",
+      "placeholder": "0x...",
+      "pasteCopied": "Pegar la dirección que copiaste",
+      "clear": "Borrar",
+      "clearA11y": "Borrar dirección",
+      "errors": {
+        "missingChars_one": "Le falta {{count}} carácter. Debe empezar por 0x y tener 42.",
+        "missingChars_other": "Le faltan {{count}} caracteres. Debe empezar por 0x y tener 42.",
+        "tooLong_one": "Le sobra {{count}} carácter. Debe empezar por 0x y tener 42.",
+        "tooLong_other": "Le sobran {{count}} caracteres. Debe empezar por 0x y tener 42.",
+        "ownAddress": "Esta es tu propia dirección",
+        "invalid": "No es una dirección válida. Debe empezar por 0x y tener 42 caracteres."
+      }
+    },
+    "confirmAddress": {
+      "title": "¿Es la dirección correcta?",
+      "body": "Es la primera vez que le envías. Compara el inicio y el final.",
+      "network": "Pregúntale a quien recibe si su billetera usa la red Celo (TuCOP la usa). Si es de otra red o está mal, no podemos recuperar tu plata.",
+      "yes": "Sí, continuar",
+      "change": "Cambiar dirección"
+    },
+    "lookalike": {
+      "title": "Revisa bien esta dirección",
+      "body": "Se parece a “{{name}}”, pero no es la misma.",
+      "pasted": "La que pegaste",
+      "saved": "{{name}} (guardada)",
+      "recent": "{{name}} (reciente)",
+      "hint": "Empiezan y terminan igual. Si es para {{name}}, elígela de tus guardados.",
+      "useSaved": "Enviar a {{name}}",
+      "useNew": "Usar la dirección nueva"
+    },
+    "saved": {
+      "rename": "Cambiar nombre",
+      "remove": "Quitar de guardados"
+    },
+    "success": {
+      "saveName": "Guardar con un nombre"
+    },
+    "saveName": {
+      "label": "Nombre",
+      "helper": "Solo tú lo ves. Queda guardado en este celular.",
+      "address": "Dirección"
+    }
+  },
   "transactionStatus": {
     "transactionIsCompleted": "Finalizada",
     "transactionIsPending": "Pendiente",

@@ -47,6 +47,8 @@ export enum Screens {
   SelectCountry = 'SelectCountry',
   SelectLocalCurrency = 'SelectLocalCurrency',
   SendSelectRecipient = 'SendSelectRecipient',
+  SendEnterAddress = 'SendEnterAddress',
+  SendConfirmAddress = 'SendConfirmAddress',
   SendConfirmation = 'SendConfirmation',
   SendConfirmationModal = 'SendConfirmationModal',
   SendEnterAmount = 'SendEnterAmount',

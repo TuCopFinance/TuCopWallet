@@ -452,3 +452,31 @@ describe('bridgeramp dropped payments', () => {
     expect(state.payments.map((p) => p.paymentId)).toEqual(['pay_1'])
   })
 })
+
+describe('bridgeramp savedPayees rehydrate', () => {
+  function rehydrate(bridgeramp: object | undefined) {
+    return reducer(initialState, {
+      type: REHYDRATE,
+      key: 'root',
+      payload: bridgeramp ? { bridgeramp } : {},
+    } as any)
+  }
+
+  it('keeps persisted payees, lower cases the wallet and drops broken rows', () => {
+    const state = rehydrate({
+      savedPayees: [
+        { key: '@ana', name: 'Ana', walletAddress: '0xABC', lastPaidAt: 5 },
+        { key: '@x', name: 'X' },
+        null,
+      ],
+    })
+    expect(state.savedPayees).toEqual([
+      { key: '@ana', name: 'Ana', walletAddress: '0xabc', lastPaidAt: 5 },
+    ])
+  })
+
+  it('starts empty for a store without the field', () => {
+    expect(rehydrate({}).savedPayees).toEqual([])
+    expect(rehydrate(undefined).savedPayees).toEqual([])
+  })
+})

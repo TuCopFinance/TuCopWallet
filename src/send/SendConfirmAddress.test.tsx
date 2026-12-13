@@ -1,0 +1,83 @@
+import { fireEvent, render } from '@testing-library/react-native'
+import * as React from 'react'
+import { Provider } from 'react-redux'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { SendEvents } from 'src/analytics/Events'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { RecipientType } from 'src/recipients/recipient'
+import SendConfirmAddress from 'src/send/SendConfirmAddress'
+import { createMockStore, getMockStackScreenProps } from 'test/utils'
+
+const address = `0x${'ab'.repeat(20)}`
+const known = `0xabab${'1'.repeat(32)}abab`
+
+function renderScreen(params: any) {
+  return render(
+    <Provider store={createMockStore({})}>
+      <SendConfirmAddress
+        {...getMockStackScreenProps(Screens.SendConfirmAddress, {
+          address,
+          isFromScan: false,
+          ...params,
+        })}
+      />
+    </Provider>
+  )
+}
+
+describe('SendConfirmAddress', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('continues with a new address after the check', () => {
+    const { getByTestId } = renderScreen({})
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.check_account_alert_shown)
+    fireEvent.press(getByTestId('SendConfirmAddress/Continue'))
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.SendEnterAmount,
+      expect.objectContaining({
+        recipient: { address, name: undefined, recipientType: RecipientType.Address },
+      })
+    )
+  })
+
+  it('goes back to the address step with it prefilled', () => {
+    const { getByTestId } = renderScreen({})
+    fireEvent.press(getByTestId('SendConfirmAddress/Change'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAddress, {
+      prefillAddress: address,
+      forceTokenId: undefined,
+      defaultTokenIdOverride: undefined,
+    })
+  })
+
+  it('offers the saved address when the new one only looks like it', () => {
+    const { getByTestId, getByText } = renderScreen({
+      lookalike: { address: known, name: 'Mama', source: 'saved' },
+    })
+    expect(getByText('sendFlow.lookalike.title')).toBeTruthy()
+    fireEvent.press(getByTestId('SendConfirmAddress/UseSaved'))
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_lookalike_shown, {
+      choice: 'saved',
+    })
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.SendEnterAmount,
+      expect.objectContaining({
+        recipient: { address: known, name: 'Mama', recipientType: RecipientType.Address },
+      })
+    )
+  })
+
+  it('can still use the new address', () => {
+    const { getByTestId } = renderScreen({
+      lookalike: { address: known, name: null, source: 'recent' },
+    })
+    fireEvent.press(getByTestId('SendConfirmAddress/UseNew'))
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.SendEnterAmount,
+      expect.objectContaining({ recipient: expect.objectContaining({ address }) })
+    )
+  })
+})

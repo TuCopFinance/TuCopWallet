@@ -83,6 +83,8 @@ import ReFiColombiaSubsidiesScreen from 'src/subsidies/ReFiColombiaSubsidiesScre
 import SendConfirmation, { sendConfirmationScreenNavOptions } from 'src/send/SendConfirmation'
 import SendEnterAmount from 'src/send/SendEnterAmount'
 import SendSelectRecipient from 'src/send/SendSelectRecipient'
+import SendEnterAddress from 'src/send/SendEnterAddress'
+import SendConfirmAddress from 'src/send/SendConfirmAddress'
 import ValidateRecipientAccount, {
   validateRecipientAccountScreenNavOptions,
 } from 'src/send/ValidateRecipientAccount'
@@ -213,6 +215,16 @@ const sendScreens = (Navigator: typeof Stack) => (
       name={Screens.SendSelectRecipient}
       component={SendSelectRecipient}
       options={SendSelectRecipient.navigationOptions as NativeStackNavigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.SendEnterAddress}
+      component={SendEnterAddress}
+      options={SendEnterAddress.navigationOptions as NativeStackNavigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.SendConfirmAddress}
+      component={SendConfirmAddress}
+      options={SendConfirmAddress.navigationOptions as NativeStackNavigationOptions}
     />
     <Navigator.Screen
       name={Screens.SendConfirmation}

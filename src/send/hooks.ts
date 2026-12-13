@@ -104,7 +104,11 @@ export function useMergedSearchRecipients(onSearch: (searchQuery: string) => voi
  * to prevent excessive network calls.
  */
 export function useResolvedRecipients(searchQuery: string): Recipient[] {
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery)
+  // With phone sends off the lookup starts empty, so a prefilled query can
+  // never reach resolveId before the effect below clears it.
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(() =>
+    isPhoneVerificationEnabled() ? searchQuery : ''
+  )
   const debounceSearchQuery = useCallback(
     debounce((query: string) => {
       setDebouncedSearchQuery(query)

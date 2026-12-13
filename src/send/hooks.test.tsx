@@ -154,6 +154,26 @@ describe('useResolvedRecipients with phone sends off', () => {
     expect(getByTestId('count-0')).toBeTruthy()
     expect(jest.mocked(resolveId).mock.calls.every(([id]) => id === '')).toBe(true)
   })
+
+  it('starts with an empty lookup when the query is prefilled', async () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    jest.mocked(resolveId).mockClear().mockResolvedValue(null)
+
+    function TestComponent() {
+      const recipients = useResolvedRecipients('3001234567')
+      return <View testID={`count-${recipients.length}`} />
+    }
+
+    const { getByTestId } = render(
+      <Provider store={getStore()}>
+        <TestComponent />
+      </Provider>
+    )
+
+    await waitFor(() => expect(resolveId).toHaveBeenCalled())
+    expect(getByTestId('count-0')).toBeTruthy()
+    expect(jest.mocked(resolveId).mock.calls.every(([id]) => id === '')).toBe(true)
+  })
 })
 
 describe('useSendRecipients', () => {

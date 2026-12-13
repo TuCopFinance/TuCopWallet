@@ -3999,6 +3999,23 @@ export const v255Schema = {
   },
 }
 
+export const v256Schema = {
+  ...v255Schema,
+  _persist: {
+    ...v255Schema._persist,
+    version: 256,
+  },
+  send: {
+    ...v255Schema.send,
+    savedRecipients: [],
+    lastSentByAddress: {},
+  },
+  bridgeramp: {
+    ...v255Schema.bridgeramp,
+    savedPayees: [],
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v255Schema as Partial<RootState>
+  return v256Schema as Partial<RootState>
 }

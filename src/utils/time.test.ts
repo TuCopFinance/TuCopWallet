@@ -2,6 +2,7 @@ import i18n from 'src/i18n'
 import {
   formatDistanceToNow,
   formatFeedDate,
+  formatShortDayMonth,
   formatFeedSectionTitle,
   formatFeedTime,
   formattedDuration,
@@ -34,6 +35,12 @@ describe('utils/time', () => {
       expect(formatFeedTime(wedMarch132019at1050 / 1000, i18n)).toEqual(expectedTime)
     })
   })
+  describe('formatShortDayMonth', () => {
+    it('puts the day first', () => {
+      expect(formatShortDayMonth(wedMarch132019at1050, i18n)).toEqual('13 Mar')
+    })
+  })
+
   describe('formatFeedDate', () => {
     it('returns date formatted as string and is accurate', () => {
       expect(formatFeedDate(wedMarch132019at1050, i18n)).toEqual('Mar 13')

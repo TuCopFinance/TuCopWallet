@@ -11,6 +11,10 @@ export const getRecentPayments = (state: RootState) => {
 
 export const lastUsedTokenIdSelector = (state: RootState) => state.send.lastUsedTokenId
 
+export const savedRecipientsSelector = (state: RootState) => state.send.savedRecipients
+
+export const lastSentByAddressSelector = (state: RootState) => state.send.lastSentByAddress
+
 export const isSendingSelector = (state: RootState) => {
   return state.send.isSending
 }

@@ -16,6 +16,7 @@ import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSeri
 import { ActionRequestProps } from 'src/walletConnect/screens/ActionRequest'
 import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
+import { LookalikeRecipient } from 'src/send/addressValidation'
 
 // Typed nested navigator params
 type NestedNavigatorParams<ParamList> = {
@@ -161,6 +162,20 @@ export type StackParamList = {
   [Screens.SendConfirmation]: SendConfirmationParams
   [Screens.SendConfirmationModal]: SendConfirmationParams
   [Screens.SendEnterAmount]: SendEnterAmountParams
+  [Screens.SendEnterAddress]:
+    | {
+        forceTokenId?: boolean
+        defaultTokenIdOverride?: string
+        prefillAddress?: string
+      }
+    | undefined
+  [Screens.SendConfirmAddress]: {
+    address: string
+    lookalike?: LookalikeRecipient
+    isFromScan: boolean
+    forceTokenId?: boolean
+    defaultTokenIdOverride?: string
+  }
   [Screens.SignInWithEmail]: {
     keylessBackupFlow: KeylessBackupFlow
     origin: KeylessBackupOrigin

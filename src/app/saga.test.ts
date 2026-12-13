@@ -180,6 +180,15 @@ describe('handleDeepLink', () => {
     })
   })
 
+  it('sends openScreen deep links to a screen that needs params home', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.SendConfirmAddress}`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigateHome).toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('Sends openScreen deep links to a removed screen home', async () => {
     const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=FiatExchangeCurrency&flow=CashIn`
     await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
