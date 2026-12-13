@@ -18,7 +18,8 @@ export type BridgeRampAvailability =
   // unavailable so we never let the user start a flow we cannot price.
   | { state: 'error'; error: Error }
 
-export function useBridgeRampAvailability(enabled: boolean): BridgeRampAvailability {
+// A new attempt value restarts the check at once (the retry button).
+export function useBridgeRampAvailability(enabled: boolean, attempt = 0): BridgeRampAvailability {
   const [availability, setAvailability] = useState<BridgeRampAvailability>({ state: 'checking' })
   const mounted = useRef(true)
 
@@ -27,6 +28,7 @@ export function useBridgeRampAvailability(enabled: boolean): BridgeRampAvailabil
     if (!enabled) {
       return
     }
+    if (attempt > 0) setAvailability({ state: 'checking' })
 
     const check = async () => {
       try {
@@ -53,7 +55,7 @@ export function useBridgeRampAvailability(enabled: boolean): BridgeRampAvailabil
       mounted.current = false
       clearInterval(timer)
     }
-  }, [enabled])
+  }, [enabled, attempt])
 
   return availability
 }

@@ -11,7 +11,9 @@ import Screen from 'src/components/Screen'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
+import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
+import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import {
   WithdrawDestinationChoice,
   destinationChoiceKey,
@@ -49,11 +51,20 @@ export default function WithdrawDestination({ route }: Props) {
   const p2pShown = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
   const verified = !!party.value && partyCanTransact(party.value)
   const dollars = draft.currency === 'dollars'
+  // The saved keys are a session-signed read and the user may have stayed on the amount
+  // step past the 600 s unlock.
+  const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
+    'rampProviders.pinReason.withdraw'
+  )
+  const unlocked = unlockStatus === 'unlocked'
 
   useEffect(() => {
-    if (bridgeShown && verified) dispatch(fetchBridgeRampDestinations())
     if (p2pShown) dispatch(fetchBanks())
   }, [])
+
+  useEffect(() => {
+    if (unlocked && bridgeShown && verified) dispatch(fetchBridgeRampDestinations())
+  }, [unlocked])
 
   const saved = useMemo(() => {
     const list = savedWithdrawDestinations({
@@ -75,7 +86,8 @@ export default function WithdrawDestination({ route }: Props) {
   const selected =
     saved.find((choice) => destinationChoiceKey(choice) === selectedKey) ?? saved[0] ?? null
 
-  const loading = bridgeShown && verified && destinations.status === 'loading' && !saved.length
+  const loading =
+    !unlocked || (bridgeShown && verified && destinations.status === 'loading' && !saved.length)
 
   const onContinue = () => {
     if (!selected) return
@@ -84,6 +96,17 @@ export default function WithdrawDestination({ route }: Props) {
 
   const addKey = () => navigate(Screens.WithdrawAddBreBKey, { draft })
   const addAccount = () => navigate(Screens.WithdrawBankAccount, { draft, step: 'bank' })
+
+  if (unlockStatus === 'cancelled') {
+    return (
+      <RampPinCancelled
+        title={t('rampWithdraw.pinCancelled.title')}
+        body={t('rampWithdraw.pinCancelled.body')}
+        onRetry={retryUnlock}
+        testID="WithdrawDestination/PinCancelled"
+      />
+    )
+  }
 
   if (!loading && saved.length === 0) {
     return (

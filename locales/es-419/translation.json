@@ -4631,7 +4631,15 @@
       "p2pBody": "Sin fotos. Si no se puede pagar, tus Pesos vuelven.",
       "directBody": "Una vez, con fotos. Después recibes en tu propia llave.",
       "directHeadlineVerified": "Con tu identidad verificada",
-      "directBodyVerified": "El pago llega a tu propia llave Bre-B."
+      "directBodyVerified": "El pago llega a tu propia llave Bre-B.",
+      "subtitleKey": "{{amount}} a tu llave {{key}}.",
+      "subtitleAccount": "{{amount}} a tu cuenta terminada en {{last4}}.",
+      "directKeysOnly": "Solo paga a llaves Bre-B.",
+      "p2pNoDollars": "Solo retira desde Pesos.",
+      "p2pNeedsFullKey": "Agrega la llave completa otra vez para usar esta opción.",
+      "directNeedsVerifiedKey": "Solo paga a llaves verificadas en TuCOP Ramp.",
+      "outOfLimits": "Tu monto está fuera de sus límites.",
+      "changeAmount": "Cambiar monto"
     },
     "amount": {
       "title": "¿Cuánto quieres retirar?",

@@ -12,6 +12,8 @@ import {
   bridgeRampWithdrawSelector,
 } from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
+import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
+import { DirectWithdrawPrefillContext } from 'src/fiatExchanges/withdrawPrefill'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
@@ -43,7 +45,11 @@ const WITHDRAW_AMOUNT_STEP = new Set(['idle', 'creating', 'start_failed'])
 // moves on to DepositReceiveChoice, or straight to DepositArrived when a payout is already
 // waiting for the user's tap. The off-ramp is the withdraw flow below.
 function BridgeRampFlow(props: Props) {
-  return props.route.params.direction === 'onramp' ? <DepositEntry {...props} /> : <WithdrawFlow />
+  return props.route.params.direction === 'onramp' ? (
+    <DepositEntry {...props} />
+  ) : (
+    <WithdrawFlow prefill={props.route.params.prefill ?? null} />
+  )
 }
 
 function DepositEntry({ navigation }: Props) {
@@ -77,10 +83,12 @@ function DepositEntry({ navigation }: Props) {
 // With SHOW_USDCRAMP_OFFRAMP on, the user can sell dollars instead: UsdcRampPanel settles
 // their own USDC, no swap. The provider card only reaches this screen while the COPm oracle
 // is fresh, and the notice below covers it going stale in-flow.
-function WithdrawFlow() {
+function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   const { t } = useTranslation()
   const usdcEnabled = getFeatureGate(USDC_RAMP_GATES.offramp)
-  const [source, setSource] = useState<FundingSource>('copm')
+  const [source, setSource] = useState<FundingSource>(
+    usdcEnabled && prefill?.currency === 'dollars' ? 'usdc' : 'copm'
+  )
   const withdrawStatus = useSelector((state) => bridgeRampWithdrawSelector(state).status)
   const canSwitch = SOURCE_SWITCHABLE.has(withdrawStatus)
   const clientLimits = useClientLimits('direct')
@@ -139,21 +147,23 @@ function WithdrawFlow() {
       {showLevel && <ClientLevelCard limits={clientLimits} services={['withdraw']} />}
 
       <ClientLimitsContext.Provider value={clientLimits}>
-        {usdc ? (
-          <UsdcRampPanel />
-        ) : (
-          <>
-            {oracleStale && (
-              <InLineNotification
-                variant={NotificationVariant.Warning}
-                description={staleMessage}
-                style={styles.notice}
-                testID="bridgeramp-oracle-stale"
-              />
-            )}
-            <BridgeRampWithdraw oracleStale={oracleStale} />
-          </>
-        )}
+        <DirectWithdrawPrefillContext.Provider value={prefill}>
+          {usdc ? (
+            <UsdcRampPanel />
+          ) : (
+            <>
+              {oracleStale && (
+                <InLineNotification
+                  variant={NotificationVariant.Warning}
+                  description={staleMessage}
+                  style={styles.notice}
+                  testID="bridgeramp-oracle-stale"
+                />
+              )}
+              <BridgeRampWithdraw oracleStale={oracleStale} />
+            </>
+          )}
+        </DirectWithdrawPrefillContext.Provider>
       </ClientLimitsContext.Provider>
     </Screen>
   )

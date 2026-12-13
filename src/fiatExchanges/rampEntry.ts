@@ -51,6 +51,14 @@ function rampScreenGate(screen: string, params: Record<string, unknown>): RampSc
     case Screens.DepositKey:
     case Screens.DepositArrived:
       return { direction: 'onramp', gate: StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP }
+    // Retirar steps carry a draft built on the way: they only open from the Retirar entry,
+    // which asks for the PIN first, so a link to one always lands on the chooser.
+    case Screens.WithdrawEnterAmount:
+    case Screens.WithdrawDestination:
+    case Screens.WithdrawAddBreBKey:
+    case Screens.WithdrawBankAccount:
+    case Screens.WithdrawMethod:
+      return { direction: 'offramp', gate: StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP }
     case Screens.SelectRampProvider:
       return { direction: directionFromParams(params), gate: null }
     default:

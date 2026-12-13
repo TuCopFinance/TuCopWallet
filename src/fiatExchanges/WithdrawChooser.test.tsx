@@ -19,6 +19,14 @@ import { RecursivePartial, createMockStore } from 'test/utils'
 jest.mock('src/statsig')
 jest.mock('src/bridgeramp/mentoOracle')
 jest.mock('src/tucopramp/unlock')
+jest.mock('src/fiatExchanges/WithdrawEnterAmount', () => {
+  const { View } = jest.requireActual('react-native')
+  const { createElement } = jest.requireActual('react')
+  return {
+    __esModule: true,
+    default: () => createElement(View, { testID: 'WithdrawEnterAmount' }),
+  }
+})
 
 const freshOracle = {
   fresh: true,
@@ -159,7 +167,7 @@ describe('WithdrawChooser', () => {
     expect(getByText('rampWithdraw.active.title')).toBeTruthy()
     expect(getByTestId('withdraw-active-order')).toHaveTextContent(/@juan/)
     expect(getByTestId('withdraw-active-order-id')).toHaveTextContent('ord_1')
-    expect(queryByTestId('ramp-provider-tucopramp')).toBeNull()
+    expect(queryByTestId('WithdrawEnterAmount')).toBeNull()
 
     fireEvent.press(getByTestId('withdraw-active-order/View'))
     await flush()
@@ -194,7 +202,7 @@ describe('WithdrawChooser', () => {
     )
     await flush()
     expect(queryByTestId('withdraw-empty')).toBeNull()
-    expect(getByTestId('ramp-provider-tucopramp')).toBeTruthy()
+    expect(getByTestId('WithdrawEnterAmount')).toBeTruthy()
   })
 
   it('counts Dollars only while the dollars withdrawal is on', async () => {
@@ -210,36 +218,15 @@ describe('WithdrawChooser', () => {
     expect(gateOff.getByTestId('withdraw-empty')).toBeTruthy()
   })
 
-  it('opens each service after the PIN check and tracks the choice', async () => {
+  it('goes to the amount step once every check passed', async () => {
     enableGates(OFFRAMP_GATES)
     const { getByTestId, queryByTestId } = renderChooser(balances('100', '0'), checked)
     await flush()
     expect(queryByTestId('withdraw-loading')).toBeNull()
-    expect(queryByTestId('ramp-provider-pay')).toBeNull()
-
-    fireEvent.press(getByTestId('ramp-provider-tucopramp'))
-    await flush()
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
-
-    fireEvent.press(getByTestId('ramp-provider-bridgeramp'))
-    await flush()
-    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'offramp' })
-    expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.ramp_chooser_select, {
-      ramp: 'tucopramp_bridge',
+    expect(getByTestId('WithdrawEnterAmount')).toBeTruthy()
+    expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.ramp_chooser_open, {
       direction: 'offramp',
     })
-  })
-
-  it('marks TuCOP Ramp unavailable when it cannot be checked and retries it', async () => {
-    enableGates(OFFRAMP_GATES)
-    jest.mocked(getCopmOracleStatus).mockRejectedValueOnce(new Error('rpc down'))
-    const { getByTestId } = renderChooser(balances('100', '0'), checked)
-    await flush()
-    expect(getByTestId('ramp-provider-bridgeramp')).toBeDisabled()
-
-    fireEvent.press(getByTestId('ramp-provider-bridgeramp-retry'))
-    await flush()
-    expect(getByTestId('ramp-provider-bridgeramp')).toBeEnabled()
   })
 
   it('never names the payment providers', async () => {

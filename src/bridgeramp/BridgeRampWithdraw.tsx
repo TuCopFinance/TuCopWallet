@@ -64,6 +64,7 @@ import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
 import { openUrl } from 'src/app/actions'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -196,8 +197,15 @@ function AmountStep({ oracleStale }: Props) {
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
 
-  const [amountCop, setAmountCop] = useState('')
-  const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(null)
+  const prefill = useDirectWithdrawPrefill()
+  const [amountCop, setAmountCop] = useState(() =>
+    prefill?.currency === 'pesos'
+      ? new BigNumber(prefill.amount).integerValue(BigNumber.ROUND_DOWN).toFixed(0)
+      : ''
+  )
+  const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(
+    prefill?.currency === 'pesos' ? prefill.destinationId : null
+  )
 
   const amountNum = Number(amountCop.replace(/[^0-9]/g, ''))
   const amountValid = Number.isFinite(amountNum) && amountNum > 0

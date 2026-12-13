@@ -35,6 +35,7 @@ import {
 import { BridgeRampWithdrawStatus, withdrawReset } from 'src/bridgeramp/slice'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -124,8 +125,11 @@ function UsdcAmountStep() {
   const destinations = useSelector(bridgeRampDestinationsSelector)
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const usdc = useTokenInfo(networkConfig.usdcTokenId)
-  const [amount, setAmount] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const prefill = useDirectWithdrawPrefill()
+  const [amount, setAmount] = useState(prefill?.currency === 'dollars' ? prefill.amount : '')
+  const [selectedId, setSelectedId] = useState<string | null>(
+    prefill?.currency === 'dollars' ? prefill.destinationId : null
+  )
 
   const verified = destinations.items.filter(
     (d) => d.ownership === 'first_party' && d.status === 'verified'

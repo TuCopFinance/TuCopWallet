@@ -263,6 +263,19 @@ describe('handleDeepLink', () => {
       }
     )
 
+    it.each([
+      Screens.WithdrawEnterAmount,
+      Screens.WithdrawDestination,
+      Screens.WithdrawAddBreBKey,
+      Screens.WithdrawBankAccount,
+      Screens.WithdrawMethod,
+    ])('routes %s deep links to the withdraw chooser', async (screen) => {
+      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+      await openScreen(`screen=${screen}&step=bank`)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
+    })
+
     it('opens the chooser itself as requested', async () => {
       enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
       await openScreen(`screen=${Screens.SelectRampProvider}&direction=onramp`)

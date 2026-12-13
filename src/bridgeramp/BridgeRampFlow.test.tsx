@@ -22,6 +22,7 @@ import {
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
+import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -150,7 +151,8 @@ function readyState(overrides: RecursivePartial<RootState['bridgeramp']> = {}) {
 
 function renderFlow(
   direction: 'offramp' | 'onramp',
-  bridgeramp: RootState['bridgeramp'] = bridgerampInitialState
+  bridgeramp: RootState['bridgeramp'] = bridgerampInitialState,
+  prefill?: DirectWithdrawPrefill
 ) {
   const store = createMockStore({
     web3: { account: USER },
@@ -176,7 +178,9 @@ function renderFlow(
   })
   const utils = render(
     <Provider store={store}>
-      <BridgeRampFlow {...getMockStackScreenProps(Screens.BridgeRampFlow, { direction })} />
+      <BridgeRampFlow
+        {...getMockStackScreenProps(Screens.BridgeRampFlow, { direction, prefill })}
+      />
     </Provider>
   )
   return { ...utils, store }
@@ -284,6 +288,42 @@ describe('BridgeRampFlow', () => {
   })
 
   describe('withdraw: amount step', () => {
+    it('starts with the amount and key chosen in Retirar', () => {
+      const prefill: DirectWithdrawPrefill = {
+        currency: 'pesos',
+        amount: '150000',
+        destinationId: 'dst_1',
+      }
+      const { getByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          destinations: {
+            status: 'loaded',
+            items: [destination, { ...destination, id: 'dst_2' }],
+            errorCode: null,
+            registering: { destinationId: null, status: 'idle' },
+          },
+        }),
+        prefill
+      )
+      expect(getByTestId('bridgeramp-amount').props.value).toBe('150000')
+      expect(getByTestId('bridgeramp-destination-dst_1')).toHaveProp('accessibilityState', {
+        selected: true,
+      })
+    })
+
+    it('opens the dollars withdraw with its amount when Retirar chose Dolares', () => {
+      jest
+        .mocked(getFeatureGate)
+        .mockImplementation((g) => g === StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
+      const { getByTestId } = renderFlow('offramp', readyState(), {
+        currency: 'dollars',
+        amount: '60',
+        destinationId: 'dst_1',
+      })
+      expect(getByTestId('usdcramp-amount-input').props.value).toBe('60')
+    })
+
     it('loads the party on mount and leaves destinations until the party is ready', () => {
       const { store } = renderFlow('offramp')
       expect(store.getActions()).toEqual(expect.arrayContaining([fetchBridgeRampParty()]))

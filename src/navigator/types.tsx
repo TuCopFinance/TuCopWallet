@@ -18,6 +18,8 @@ import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
 import { LookalikeRecipient } from 'src/send/addressValidation'
 import {
+  DirectWithdrawPrefill,
+  P2POfframpPrefill,
   WithdrawDestinationChoice,
   WithdrawDraft,
   WithdrawDraftWithDestination,
@@ -281,12 +283,12 @@ export type StackParamList = {
     walletAddress: string
   }
   [Screens.SelectRampProvider]: { direction: RampDirection }
-  [Screens.BridgeRampFlow]: { direction: RampDirection }
+  [Screens.BridgeRampFlow]: { direction: RampDirection; prefill?: DirectWithdrawPrefill }
   [Screens.DepositArrived]: undefined
   [Screens.DepositKey]: { receive: 'pesos' | 'dollars' }
   [Screens.DepositReceiveChoice]: undefined
   [Screens.BridgeRampPay]: undefined
-  [Screens.TuCOPRampOfframpFlow]: undefined
+  [Screens.TuCOPRampOfframpFlow]: { prefill?: P2POfframpPrefill } | undefined
   [Screens.WithdrawEnterAmount]: undefined
   [Screens.WithdrawDestination]: { draft: WithdrawDraft; added?: WithdrawDestinationChoice }
   [Screens.WithdrawAddBreBKey]: { draft: WithdrawDraft }

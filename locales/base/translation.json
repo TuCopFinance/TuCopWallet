@@ -4520,7 +4520,15 @@
       "p2pBody": "No photos. If the payment cannot be made, your Pesos come back.",
       "directBody": "Once, with photos. Then you receive on your own key.",
       "directHeadlineVerified": "With your verified identity",
-      "directBodyVerified": "The payment goes to your own Bre-B key."
+      "directBodyVerified": "The payment goes to your own Bre-B key.",
+      "subtitleKey": "{{amount}} to your key {{key}}.",
+      "subtitleAccount": "{{amount}} to your account ending in {{last4}}.",
+      "directKeysOnly": "Only pays to Bre-B keys.",
+      "p2pNoDollars": "Only withdraws from Pesos.",
+      "p2pNeedsFullKey": "Add the whole key again to use this option.",
+      "directNeedsVerifiedKey": "Only pays to keys verified in TuCOP Ramp.",
+      "outOfLimits": "Your amount is outside its limits.",
+      "changeAmount": "Change amount"
     },
     "amount": {
       "title": "How much do you want to withdraw?",

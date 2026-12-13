@@ -185,3 +185,66 @@ export function maskBreBKey(key: string): string {
   if (trimmed.length <= 8) return `${trimmed.slice(0, 2)}***${trimmed.slice(-1)}`
   return `${trimmed.slice(0, 3)}***${trimmed.slice(-2)}`
 }
+
+// ---------- Step 3: hand-off to the service ----------
+
+export type P2POfframpPayoutPrefill =
+  | { method: 'bre_b_key'; breBKey: string }
+  | { method: 'bank_account'; bankCode: string; accountType: string | null; accountNumber: string }
+
+// Opens the TuCOP Ramp P2P withdrawal with the amount and payout already chosen.
+export interface P2POfframpPrefill {
+  amountCop: string
+  payout: P2POfframpPayoutPrefill
+}
+
+// Opens the TuCOP Ramp withdrawal with the currency, amount and verified key already chosen.
+export interface DirectWithdrawPrefill {
+  currency: WithdrawCurrency
+  amount: string
+  destinationId: string
+}
+
+export function p2pPrefill(draft: WithdrawDraftWithDestination): P2POfframpPrefill | null {
+  if (draft.currency !== 'pesos') return null
+  const destination = draft.destination
+  switch (destination.kind) {
+    case 'p2p_key':
+      return { amountCop: draft.amount, payout: { method: 'bre_b_key', breBKey: destination.key } }
+    case 'p2p_account':
+      return {
+        amountCop: draft.amount,
+        payout: {
+          method: 'bank_account',
+          bankCode: destination.bankCode,
+          accountType: destination.accountType,
+          accountNumber: destination.accountNumber,
+        },
+      }
+    case 'direct_key':
+      // Only the masked key is known: P2P needs the whole key.
+      return null
+  }
+}
+
+export function directPrefill(draft: WithdrawDraftWithDestination): DirectWithdrawPrefill | null {
+  if (draft.destination.kind !== 'direct_key') return null
+  return {
+    currency: draft.currency,
+    amount: draft.amount,
+    destinationId: draft.destination.destinationId,
+  }
+}
+
+// Whether the amount is outside the known limits of one service (null limits: unknown).
+export function outsideServiceLimits(
+  amount: BigNumber,
+  currency: WithdrawCurrency,
+  limits: ClientServiceLimits | undefined
+): boolean {
+  if (!limits || !limits.available) return false
+  if (limits.currency !== (currency === 'pesos' ? 'COP' : 'USDC')) return false
+  const min = limits.min_per_operation
+  const max = limits.max_per_operation
+  return (min !== null && amount.lt(min)) || (max !== null && amount.gt(max))
+}

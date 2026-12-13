@@ -139,7 +139,9 @@ function isBalanceIssue(code: string | null): code is BalanceIssue {
 
 // Single screen master that drives the full off-ramp flow via conditional
 // rendering on the redux flow status. Keeps navigation shallow.
-function TuCOPRampOfframpFlow(_props: Props) {
+function TuCOPRampOfframpFlow({ route }: Props) {
+  // Set by Retirar v5 (WithdrawMethod): the amount and payout the user already chose.
+  const prefill = route.params?.prefill
   const { t } = useTranslation()
   const dispatch = useDispatch()
 
@@ -153,12 +155,23 @@ function TuCOPRampOfframpFlow(_props: Props) {
   const proofUrlLoading = useSelector(offrampProofUrlLoadingSelector)
   const proofUrlErrorCode = useSelector(offrampProofUrlErrorCodeSelector)
 
-  const [amount, setAmount] = useState('')
-  const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>('bank_account')
-  const [bankCode, setBankCode] = useState<string>('')
-  const [bankAccountType, setBankAccountType] = useState<BankAccountType>('savings')
-  const [bankAccountNumber, setBankAccountNumber] = useState<string>('')
-  const [breBKey, setBreBKey] = useState<string>('')
+  const prefillAccount = prefill?.payout.method === 'bank_account' ? prefill.payout : null
+  const [amount, setAmount] = useState(() =>
+    prefill ? sanitizeAmountDigits(prefill.amountCop.split('.')[0]) : ''
+  )
+  const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>(
+    prefill?.payout.method ?? 'bank_account'
+  )
+  const [bankCode, setBankCode] = useState<string>(prefillAccount?.bankCode ?? '')
+  const [bankAccountType, setBankAccountType] = useState<BankAccountType>(
+    (prefillAccount?.accountType as BankAccountType | null) ?? 'savings'
+  )
+  const [bankAccountNumber, setBankAccountNumber] = useState<string>(
+    prefillAccount?.accountNumber ?? ''
+  )
+  const [breBKey, setBreBKey] = useState<string>(
+    prefill?.payout.method === 'bre_b_key' ? prefill.payout.breBKey : ''
+  )
   const [documentType, setDocumentType] = useState<DocumentType>('CC')
   const [cedula, setCedula] = useState<string>('')
   const [email, setEmail] = useState<string>('')
@@ -248,7 +261,8 @@ function TuCOPRampOfframpFlow(_props: Props) {
   // server returns only last_4 for privacy - so bank_account_number always
   // starts empty for the user to re-enter.
   useEffect(() => {
-    if (!lastPayout) return
+    // The user already chose where the money goes (Retirar v5).
+    if (!lastPayout || prefill) return
     if (lastPayout.method === 'bre_b_key') {
       if (!breBKey && lastPayout.bre_b_key) {
         setBreBKey(lastPayout.bre_b_key)

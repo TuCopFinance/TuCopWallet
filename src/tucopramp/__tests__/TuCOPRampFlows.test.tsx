@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
 import { NetworkId } from 'src/transactions/types'
@@ -119,12 +120,13 @@ function makeStore(
 
 function renderOfframp(
   state: RootState['tucopramp'],
-  sentTransactionLog?: RootState['sentTransactionLog']
+  sentTransactionLog?: RootState['sentTransactionLog'],
+  params?: StackParamList[Screens.TuCOPRampOfframpFlow]
 ) {
   const store = makeStore(state, sentTransactionLog)
   const utils = render(
     <Provider store={store}>
-      <TuCOPRampOfframpFlow {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow)} />
+      <TuCOPRampOfframpFlow {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow, params)} />
     </Provider>
   )
   return { ...utils, store }
@@ -146,6 +148,42 @@ beforeEach(() => {
 })
 
 describe('TuCOPRampOfframpFlow', () => {
+  it('starts with the amount and bank account chosen in Retirar', () => {
+    const { getByTestId } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.activeCheckStatus = 'done'
+        s.banks = [
+          { code: '007', display_name: 'Banco Siete', supported_account_types: ['savings'] },
+        ] as any
+        s.offramp.lastPayout = { method: 'bre_b_key', bre_b_key: '@otra' } as any
+      }),
+      undefined,
+      {
+        prefill: {
+          amountCop: '150000',
+          payout: {
+            method: 'bank_account',
+            bankCode: '007',
+            accountType: 'savings',
+            accountNumber: '1234567890',
+          },
+        },
+      }
+    )
+    expect(getByTestId('tucopramp-offramp-amount').props.value).toBe('150.000')
+    expect(getByTestId('tucopramp-offramp-bank')).toHaveTextContent('Banco Siete')
+    expect(getByTestId('tucopramp-offramp-account-number').props.value).toBe('1234567890')
+  })
+
+  it('starts with the Bre-B key chosen in Retirar', () => {
+    const { getByTestId } = renderOfframp(
+      tucopramp((s) => (s.offramp.activeCheckStatus = 'done')),
+      undefined,
+      { prefill: { amountCop: '150000', payout: { method: 'bre_b_key', breBKey: '@juanaperez' } } }
+    )
+    expect(getByTestId('tucopramp-offramp-brebkey').props.value).toBe('@juanaperez')
+  })
+
   it('formats the amount with es-CO dots and accepts a pasted "100.000"', () => {
     const { getByTestId } = renderOfframp(tucopramp((s) => (s.offramp.activeCheckStatus = 'done')))
     const input = getByTestId('tucopramp-offramp-amount')

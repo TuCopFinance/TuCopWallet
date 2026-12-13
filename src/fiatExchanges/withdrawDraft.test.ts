@@ -2,7 +2,10 @@ import BigNumber from 'bignumber.js'
 import { Destination } from 'src/bridgeramp/api'
 import {
   destinationChoiceKey,
+  directPrefill,
   maskBreBKey,
+  outsideServiceLimits,
+  p2pPrefill,
   savedWithdrawDestinations,
   withdrawLimitIssue,
 } from 'src/fiatExchanges/withdrawDraft'
@@ -165,5 +168,50 @@ describe('maskBreBKey', () => {
     expect(maskBreBKey('@juanaperez')).toBe('@ju***ez')
     expect(maskBreBKey('3001234')).toBe('30***4')
     expect(maskBreBKey('@ab')).toBe('@***')
+  })
+})
+
+describe('service hand-off', () => {
+  const key = { kind: 'p2p_key' as const, key: '@juanaperez', bankName: null }
+  const verified = {
+    kind: 'direct_key' as const,
+    destinationId: 'dst_1',
+    keyMasked: '@ju***ez',
+    bankName: null,
+  }
+
+  it('gives P2P only pesos with a whole key or account', () => {
+    expect(p2pPrefill({ currency: 'pesos', amount: '150000', destination: key })).toEqual({
+      amountCop: '150000',
+      payout: { method: 'bre_b_key', breBKey: '@juanaperez' },
+    })
+    expect(p2pPrefill({ currency: 'dollars', amount: '60', destination: key })).toBeNull()
+    expect(p2pPrefill({ currency: 'pesos', amount: '150000', destination: verified })).toBeNull()
+  })
+
+  it('gives TuCOP Ramp only a verified key', () => {
+    expect(directPrefill({ currency: 'dollars', amount: '60', destination: verified })).toEqual({
+      currency: 'dollars',
+      amount: '60',
+      destinationId: 'dst_1',
+    })
+    expect(directPrefill({ currency: 'pesos', amount: '150000', destination: key })).toBeNull()
+  })
+
+  it('checks the limits only in their own currency', () => {
+    const usdc = {
+      currency: 'USDC',
+      available: true,
+      min_per_operation: '50',
+      max_per_operation: '2000',
+      day: null,
+      month: null,
+      open_operations: null,
+    } as unknown as ClientServiceLimits
+    expect(outsideServiceLimits(new BigNumber(10), 'dollars', usdc)).toBe(true)
+    expect(outsideServiceLimits(new BigNumber(3000), 'dollars', usdc)).toBe(true)
+    expect(outsideServiceLimits(new BigNumber(60), 'dollars', usdc)).toBe(false)
+    expect(outsideServiceLimits(new BigNumber(10), 'pesos', usdc)).toBe(false)
+    expect(outsideServiceLimits(new BigNumber(10), 'dollars', undefined)).toBe(false)
   })
 })

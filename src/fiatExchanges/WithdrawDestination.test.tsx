@@ -3,8 +3,9 @@ import * as React from 'react'
 import { Provider } from 'react-redux'
 import { fetchBridgeRampDestinations } from 'src/bridgeramp/saga'
 import WithdrawDestination from 'src/fiatExchanges/WithdrawDestination'
+import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { WithdrawDestinationChoice, WithdrawDraft } from 'src/fiatExchanges/withdrawDraft'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -12,6 +13,21 @@ import { fetchBanks } from 'src/tucopramp/saga'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/statsig')
+jest.mock('src/fiatExchanges/useRampUnlock')
+
+const retryUnlock = jest.fn()
+function setUnlock(status: 'checking' | 'unlocked' | 'cancelled') {
+  jest.mocked(useRampUnlock).mockReturnValue({ status, retry: retryUnlock })
+}
+
+const verifiedParty = {
+  id: 'pty_1',
+  type: 'individual',
+  status: { kyc: 'approved', tos: 'accepted', endorsements: [{ name: 'cop', status: 'approved' }] },
+  restricted: false,
+  created_at: '',
+  updated_at: '',
+}
 
 const pesos: WithdrawDraft = { currency: 'pesos', amount: '150000' }
 const dollars: WithdrawDraft = { currency: 'dollars', amount: '60' }
@@ -43,9 +59,11 @@ function enableGates(gates: StatsigFeatureGates[]) {
 
 function renderScreen(
   params: { draft: WithdrawDraft; added?: WithdrawDestinationChoice },
-  profiles: any[] = []
+  profiles: any[] = [],
+  party: any = null
 ) {
   const store = createMockStore({
+    bridgeramp: { party: { value: party } },
     tucopramp: {
       banks: [{ code: '007', display_name: 'Banco Siete', supported_account_types: ['savings'] }],
       offramp: { savedPayoutProfiles: profiles },
@@ -63,6 +81,7 @@ function renderScreen(
 describe('WithdrawDestination', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    setUnlock('unlocked')
     enableGates([
       StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
       StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
@@ -80,6 +99,24 @@ describe('WithdrawDestination', () => {
       draft: pesos,
       step: 'bank',
     })
+  })
+
+  it('reads the saved keys only after the PIN check', () => {
+    setUnlock('checking')
+    const { store } = renderScreen({ draft: pesos }, [], verifiedParty)
+    expect(store.getActions()).not.toContainEqual(fetchBridgeRampDestinations())
+    setUnlock('unlocked')
+    const second = renderScreen({ draft: pesos }, [], verifiedParty)
+    expect(second.store.getActions()).toContainEqual(fetchBridgeRampDestinations())
+  })
+
+  it('shows the cancelled PIN state, asks again or goes home', () => {
+    setUnlock('cancelled')
+    const { getByTestId } = renderScreen({ draft: pesos })
+    fireEvent.press(getByTestId('WithdrawDestination/PinCancelled/EnterPin'))
+    expect(retryUnlock).toHaveBeenCalled()
+    fireEvent.press(getByTestId('WithdrawDestination/PinCancelled/Home'))
+    expect(navigateHome).toHaveBeenCalled()
   })
 
   it('pays dollars only to keys', () => {
