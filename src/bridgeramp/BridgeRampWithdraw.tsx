@@ -781,7 +781,8 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
   )
   const secondsLeft = useSecondsLeft(deadline)
   const [refreshing, setRefreshing] = useState(false)
-  useEffect(() => setRefreshing(false), [quote?.id, withdraw.status])
+  useEffect(() => setRefreshing(false), [quote?.id, withdraw.status, withdraw.errorCode])
+  const refreshFailed = withdraw.status === 'review' && !!withdraw.errorCode
   // Bumped by the retry on the inline notices: re-quote and re-price now.
   const [retryKey, setRetryKey] = useState(0)
 
@@ -927,6 +928,14 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
           description={t('rampWithdraw.review.expiredBody')}
           style={styles.notice}
           testID="bridgeramp-review-expired"
+        />
+      )}
+      {expired && refreshFailed && !refreshing && (
+        <InLineNotification
+          variant={NotificationVariant.Error}
+          description={t('rampWithdraw.review.refreshFailed')}
+          style={styles.notice}
+          testID="bridgeramp-review-refresh-failed"
         />
       )}
       {quoteState.state === 'loading' && <ActivityIndicator style={styles.spinner} />}

@@ -262,7 +262,8 @@ function UsdcReviewStep() {
   const secondsLeft = useSecondsLeft(deadline)
   const expired = secondsLeft === 0 && !sending
   const [refreshing, setRefreshing] = useState(false)
-  useEffect(() => setRefreshing(false), [quote?.id, withdraw.status])
+  useEffect(() => setRefreshing(false), [quote?.id, withdraw.status, withdraw.errorCode])
+  const refreshFailed = withdraw.status === 'review' && !!withdraw.errorCode
 
   const onRequote = () => {
     if (refreshing) return
@@ -286,6 +287,14 @@ function UsdcReviewStep() {
           description={t('rampWithdraw.review.expiredBody')}
           style={styles.reviewNotice}
           testID="usdcramp-review-expired"
+        />
+      )}
+      {expired && refreshFailed && !refreshing && (
+        <InLineNotification
+          variant={NotificationVariant.Error}
+          description={t('rampWithdraw.review.refreshFailed')}
+          style={styles.reviewNotice}
+          testID="usdcramp-review-refresh-failed"
         />
       )}
       <ReviewCard testID="usdcramp-review-rows">

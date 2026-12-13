@@ -221,8 +221,9 @@ describe('TuCOPRampOfframpFlow', () => {
       })
     )
     expect(getByTestId('tucopramp-offramp-status-heading')).toHaveTextContent(
-      'tucopramp.processingHeading'
+      'rampWithdraw.progress.title'
     )
+    expect(getByTestId('tucopramp-offramp-timeline/2/current')).toBeTruthy()
     expect(store.getActions()).toContainEqual(
       expect.objectContaining({
         type: 'tucopramp/pollOfframpOrder',
@@ -242,8 +243,10 @@ describe('TuCOPRampOfframpFlow', () => {
       })
     )
     expect(getByTestId('tucopramp-offramp-status-heading')).toHaveTextContent(
-      'tucopramp.depositSubmittedHeading'
+      'rampWithdraw.progress.title'
     )
+    expect(getByTestId('tucopramp-offramp-timeline/0/done')).toBeTruthy()
+    expect(getByTestId('tucopramp-offramp-timeline/1/current')).toBeTruthy()
     expect(queryByTestId('tucopramp-offramp-cancel-order-button')).toBeNull()
   })
 
@@ -258,7 +261,10 @@ describe('TuCOPRampOfframpFlow', () => {
       })
     )
     expect(getByTestId('tucopramp-offramp-status-heading')).toHaveTextContent(
-      'tucopramp.depositFailedHeading'
+      'rampWithdraw.sendFailed.titlePesos'
+    )
+    expect(getByTestId('tucopramp-offramp-status-heading')).toHaveTextContent(
+      'rampCommon.moneyNotMoved'
     )
     expect(getByTestId('tucopramp-offramp-cancel-order-button')).toBeTruthy()
     fireEvent.press(getByTestId('tucopramp-offramp-retry-deposit'))
@@ -383,6 +389,72 @@ describe('TuCOPRampOfframpFlow', () => {
     const shown = renderOfframp(state)
     expect(shown.getByTestId('client-level-card-p2p_offramp')).toBeTruthy()
     jest.mocked(useClientLimits).mockReturnValue(null)
+  })
+
+  describe('status (Retirar v5)', () => {
+    it('shows the sending state while the Pesos are not out yet', () => {
+      const { getByTestId, queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'awaiting-deposit'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.currentOrder = offrampOrder
+          s.offramp.depositTxStatus = 'submitting'
+        })
+      )
+      expect(getByTestId('tucopramp-offramp-status-heading')).toHaveTextContent(
+        /rampWithdraw\.sending\.title/
+      )
+      expect(queryByTestId('tucopramp-offramp-timeline')).toBeNull()
+    })
+
+    it('refreshes the order from the progress screen', () => {
+      const { getByTestId, store } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'processing'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.activeOrderId = processingDetail.id
+          s.offramp.activeOrderDetail = processingDetail
+        })
+      )
+      fireEvent.press(getByTestId('tucopramp-offramp-progress-refresh'))
+      expect(
+        store.getActions().filter((a) => a.type === 'tucopramp/pollOfframpOrder').length
+      ).toBeGreaterThanOrEqual(1)
+    })
+
+    it('says how much arrived and where when the withdrawal is done', () => {
+      const { getByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'completed'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.activeOrderId = processingDetail.id
+          s.offramp.activeOrderDetail = {
+            ...processingDetail,
+            status: 'COMPLETED',
+            net_amount_to_user_cop: 195_000,
+            payout: { method: 'bre_b_key', bre_b_key: '@juanaperez' },
+          } as any
+        })
+      )
+      const card = getByTestId('tucopramp-offramp-terminal')
+      expect(card).toHaveTextContent(/rampWithdraw\.done\.title/)
+      expect(card).toHaveTextContent(/rampWithdraw\.done\.bodyKey/)
+      expect(card).toHaveTextContent(/@ju\*\*\*ez/)
+      expect(card).toHaveTextContent(/195,000/)
+    })
+
+    it('says the Pesos came back when the order was refunded', () => {
+      const { getByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'refunded'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.currentOrder = offrampOrder
+        })
+      )
+      const card = getByTestId('tucopramp-offramp-terminal')
+      expect(card).toHaveTextContent(/rampWithdraw\.failed\.title/)
+      expect(card).toHaveTextContent(/rampWithdraw\.failed\.bodyPesos/)
+    })
   })
 
   describe('review (Retirar v5)', () => {

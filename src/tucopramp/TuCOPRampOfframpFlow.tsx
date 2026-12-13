@@ -42,6 +42,9 @@ import {
 } from 'src/tucopramp/limits'
 import { isPastDeadline, useQuoteDeadline } from 'src/fiatExchanges/quoteDeadline'
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
+import StateCard from 'src/components/StateCard'
+import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
+import { copLabel } from 'src/bridgeramp/display'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { PickerModal } from 'src/tucopramp/PickerModal'
@@ -142,6 +145,34 @@ function isBalanceIssue(code: string | null): code is BalanceIssue {
 
 // Single screen master that drives the full off-ramp flow via conditional
 // rendering on the redux flow status. Keeps navigation shallow.
+// s3-34 steps for a P2P withdrawal whose Pesos were sent.
+export function offrampTimeline({
+  t,
+  status,
+  amount,
+  receive,
+  payingTitle,
+}: {
+  t: (key: string, options?: Record<string, unknown>) => string
+  status: string
+  amount: string
+  receive: string | null
+  payingTitle: string
+}): StatusTimelineStep[] {
+  const received = status === 'deposit-confirmed' || status === 'processing'
+  const paying = status === 'processing'
+  return [
+    { title: t('rampWithdraw.tl.sent', { amount }), state: 'done' },
+    { title: t('rampWithdraw.tl.received'), state: received ? 'done' : 'current' },
+    { title: payingTitle, state: paying ? 'current' : 'pending' },
+    {
+      title: t('rampOrders.status.paid'),
+      subtitle: receive ? t('rampWithdraw.tl.youReceive', { amount: receive }) : null,
+      state: 'pending',
+    },
+  ]
+}
+
 function TuCOPRampOfframpFlow({ route }: Props) {
   // Set by Retirar v5 (WithdrawMethod): the amount and payout the user already chose.
   const prefill = route.params?.prefill
@@ -618,6 +649,37 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         )
       : null
   const progressAmountCopm = order?.gross_amount_copm ?? activeOrderDetail?.gross_amount_copm ?? 0
+  const progressGrossCop =
+    activeOrderDetail?.gross_amount_cop ?? (amountNum > 0 ? amountNum : progressAmountCopm)
+  const progressNetCop =
+    activeOrderDetail?.net_amount_to_user_cop ?? quote?.net_amount_to_user_cop ?? null
+  // Where the payout goes: the server's copy of the order first, else what this screen sent.
+  const progressKey =
+    activeOrderDetail?.payout?.bre_b_key ??
+    (payoutMethod === 'bre_b_key' && breBKey.trim() ? breBKey.trim() : null)
+  const progressLast4 =
+    !progressKey && payoutMethod === 'bank_account' && bankAccountNumber.length >= 4
+      ? bankAccountNumber.slice(-4)
+      : null
+  const progressPayingTitle = progressKey
+    ? t('rampWithdraw.tl.payingKey', { key: maskBreBKey(progressKey) })
+    : progressLast4
+      ? t('rampWithdraw.tl.payingAccount', { last4: progressLast4 })
+      : t('rampOrders.status.paying')
+  const progressDoneBody =
+    progressNetCop === null
+      ? null
+      : progressKey
+        ? t('rampWithdraw.done.bodyKey', {
+            received: copLabel(progressNetCop),
+            key: maskBreBKey(progressKey),
+          })
+        : progressLast4
+          ? t('rampWithdraw.done.bodyAccount', {
+              received: copLabel(progressNetCop),
+              last4: progressLast4,
+            })
+          : null
   // Waiting / processing view: from the local order, or (resumed past
   // AWAITING_DEPOSIT without a local copy) from the server detail.
   const showOrderProgress =
@@ -1308,34 +1370,52 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
         {showOrderProgress && (
           <View>
-            <Text style={styles.statusHeading} testID="tucopramp-offramp-status-heading">
-              {status !== 'awaiting-deposit'
-                ? t('tucopramp.processingHeading')
-                : depositFailed
-                  ? t('tucopramp.depositFailedHeading')
-                  : depositTxStatus === 'submitting'
-                    ? t('tucopramp.sendingDepositHeading')
-                    : depositTxHash
-                      ? t('tucopramp.depositSubmittedHeading')
-                      : t('tucopramp.preparingDepositHeading')}
-            </Text>
-            <Text style={styles.body} testID="tucopramp-offramp-status-body">
-              {status !== 'awaiting-deposit'
-                ? t('tucopramp.processingBody')
-                : depositFailed
-                  ? t('tucopramp.depositFailedBody')
-                  : depositTxStatus === 'submitting'
-                    ? t('tucopramp.sendingDepositBody', {
-                        amount: formatCop(progressAmountCopm),
-                      })
-                    : depositTxHash
-                      ? t('tucopramp.depositSubmittedBody')
-                      : t('tucopramp.preparingDepositBody', {
-                          amount: formatCop(progressAmountCopm),
-                        })}
-            </Text>
-            {!depositFailed && autoSendError !== 'chain_mismatch' && (
-              <ActivityIndicator style={styles.spinner} />
+            {status === 'awaiting-deposit' &&
+            (depositFailed || autoSendError === 'chain_mismatch') ? (
+              // s3-33b: the Pesos never left the wallet.
+              <StateCard
+                variant="error"
+                title={t('rampWithdraw.sendFailed.titlePesos')}
+                subtitle={t('rampCommon.moneyNotMoved')}
+                testID="tucopramp-offramp-status-heading"
+              />
+            ) : status === 'awaiting-deposit' && !depositTxHash ? (
+              // s3-33: preparing or signing the transfer of the Pesos.
+              <StateCard
+                variant="loading"
+                title={t('rampWithdraw.sending.title', { amount: copLabel(progressAmountCopm) })}
+                subtitle={t('rampWithdraw.sending.body')}
+                testID="tucopramp-offramp-status-heading"
+              />
+            ) : (
+              // s3-34: the Pesos were sent; the timeline follows the order.
+              <View>
+                <Text style={styles.statusHeader}>{t('rampWithdraw.header')}</Text>
+                <Text style={styles.statusHeading} testID="tucopramp-offramp-status-heading">
+                  {t('rampWithdraw.progress.title')}
+                </Text>
+                <Text style={styles.body} testID="tucopramp-offramp-status-body">
+                  {t('rampWithdraw.progress.body')}
+                </Text>
+                <StatusTimeline
+                  steps={offrampTimeline({
+                    t,
+                    status,
+                    amount: copLabel(progressAmountCopm),
+                    receive: progressNetCop !== null ? copLabel(progressNetCop) : null,
+                    payingTitle: progressPayingTitle,
+                  })}
+                  testID="tucopramp-offramp-timeline"
+                />
+                <Button
+                  text={t('tucopramp.pollTimeout.refreshCta')}
+                  onPress={onRefreshOrder}
+                  type={BtnTypes.TERTIARY}
+                  size={BtnSizes.FULL}
+                  style={styles.cancelOrderButton}
+                  testID="tucopramp-offramp-progress-refresh"
+                />
+              </View>
             )}
             {!!depositTxHash && (
               <TouchableOpacity
@@ -1417,31 +1497,41 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           status === 'refunded' ||
           status === 'refund-owed') && (
           <View style={styles.centered}>
-            <Text style={styles.statusHeading}>
-              {status === 'completed'
-                ? t('tucopramp.completed')
-                : status === 'refunded'
-                  ? t('tucopramp.refunded')
-                  : status === 'refund-owed'
-                    ? t('tucopramp.refundOwed')
-                    : status === 'expired'
-                      ? t('tucopramp.expired')
-                      : t('tucopramp.cancelled')}
-            </Text>
-
-            {/* Terminal-state body explains what just happened and what the
-                user can do next. Kept per-state because "cancelaste" reads
-                very different from "se vencio" or "recibiras reembolso". */}
-            {status !== 'completed' && (
-              <Text style={styles.terminalBody}>
-                {status === 'refunded'
-                  ? t('tucopramp.refundedBody')
-                  : status === 'refund-owed'
-                    ? t('tucopramp.refundOwedBody')
-                    : status === 'expired'
-                      ? t('tucopramp.expiredBody')
-                      : t('tucopramp.cancelledBody')}
-              </Text>
+            {status === 'completed' ? (
+              // s3-35
+              <StateCard
+                variant="success"
+                title={t('rampWithdraw.done.title', { amount: copLabel(progressGrossCop) })}
+                subtitle={progressDoneBody ?? undefined}
+                testID="tucopramp-offramp-terminal"
+              />
+            ) : status === 'refunded' || status === 'refund-owed' ? (
+              // s3-35b
+              <StateCard
+                variant="error"
+                title={
+                  status === 'refunded'
+                    ? t('rampWithdraw.failed.title')
+                    : t('rampWithdraw.failed.refundingTitle', {
+                        amount: copLabel(progressAmountCopm),
+                      })
+                }
+                subtitle={
+                  status === 'refunded'
+                    ? t('rampWithdraw.failed.bodyPesos', { amount: copLabel(progressAmountCopm) })
+                    : t('tucopramp.refundOwedBody')
+                }
+                testID="tucopramp-offramp-terminal"
+              />
+            ) : (
+              <StateCard
+                variant="info"
+                title={status === 'expired' ? t('tucopramp.expired') : t('tucopramp.cancelled')}
+                subtitle={
+                  status === 'expired' ? t('tucopramp.expiredBody') : t('tucopramp.cancelledBody')
+                }
+                testID="tucopramp-offramp-terminal"
+              />
             )}
 
             {status === 'completed' && (
@@ -1856,6 +1946,11 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     marginTop: Spacing.Tiny4,
     textDecorationLine: 'underline',
+  },
+  statusHeader: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.gray4,
+    marginBottom: Spacing.Smallest8,
   },
   confirmView: {
     marginTop: Spacing.Thick24,

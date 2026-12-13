@@ -466,6 +466,17 @@ const slice = createSlice({
       if (state.withdraw.status !== 'review') return
       state.withdraw.quote = action.payload.quote
       state.withdraw.estimatedCop = action.payload.estimatedCop
+      state.withdraw.errorCode = null
+      state.withdraw.errorRequestId = null
+    },
+    // The refresh could not reach the server: the review stays, with a retry.
+    withdrawQuoteRefreshFailed: (
+      state,
+      action: PayloadAction<{ code: string; requestId?: string }>
+    ) => {
+      if (state.withdraw.status !== 'review') return
+      state.withdraw.errorCode = action.payload.code
+      state.withdraw.errorRequestId = action.payload.requestId ?? null
     },
     withdrawAwaitingPayout: (state) => {
       state.withdraw.status = 'awaiting_payout'
@@ -803,6 +814,7 @@ export const {
   withdrawCreating,
   withdrawReady,
   withdrawQuoteRefreshed,
+  withdrawQuoteRefreshFailed,
   withdrawAwaitingPayout,
   withdrawPayoutUpdated,
   withdrawFailed,

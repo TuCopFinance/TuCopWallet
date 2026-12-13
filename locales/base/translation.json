@@ -4604,7 +4604,40 @@
       "receiveApprox": "You receive approx.",
       "window": "Between {{min}} and {{max}} minutes",
       "expiredTitle": "This value expired",
-      "expiredBody": "Update it to see the current value. Your money did not move."
+      "expiredBody": "Update it to see the current value. Your money did not move.",
+      "refreshFailed": "We couldn't update the value. Try again."
+    },
+    "header": "Your withdrawal",
+    "progress": {
+      "title": "Your withdrawal is in progress",
+      "body": "You can leave: it stays in Activity. If the payment can't be made, your Pesos go back to your wallet.",
+      "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet."
+    },
+    "tl": {
+      "sent": "You sent {{amount}}",
+      "received": "TuCOP received your Pesos",
+      "payingKey": "Paying to your key {{key}}",
+      "payingAccount": "Paying to your account ending in {{last4}}",
+      "youReceive": "You receive {{amount}}"
+    },
+    "sending": {
+      "title": "Sending your {{amount}}...",
+      "body": "Don't close the app."
+    },
+    "sendFailed": {
+      "titlePesos": "We couldn't send your Pesos",
+      "titleDollars": "We couldn't send your Dollars"
+    },
+    "done": {
+      "title": "You withdrew {{amount}}",
+      "bodyKey": "We transferred {{received}} to your key {{key}}.",
+      "bodyAccount": "We transferred {{received}} to your account ending in {{last4}}."
+    },
+    "failed": {
+      "title": "We couldn't complete your withdrawal",
+      "bodyPesos": "The payment to your key couldn't be made. Your {{amount}} are back in your Pesos.",
+      "bodyDollars": "The payment to your key couldn't be made. Your {{amount}} are back in your Dollars.",
+      "refundingTitle": "We're returning {{amount}} to you"
     }
   }
 }

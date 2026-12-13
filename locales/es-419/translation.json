@@ -4715,7 +4715,40 @@
       "receiveApprox": "Recibes aprox.",
       "window": "Entre {{min}} y {{max}} minutos",
       "expiredTitle": "Este valor venció",
-      "expiredBody": "Actualízalo para ver el valor de ahora. Tu plata no se movió."
+      "expiredBody": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
+      "refreshFailed": "No pudimos actualizar el valor. Inténtalo otra vez."
+    },
+    "header": "Tu retiro",
+    "progress": {
+      "title": "Tu retiro sigue en curso",
+      "body": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Pesos vuelven a tu billetera.",
+      "bodyDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Dólares vuelven a tu billetera."
+    },
+    "tl": {
+      "sent": "Enviaste {{amount}}",
+      "received": "TuCOP recibió tus Pesos",
+      "payingKey": "Pagando a tu llave {{key}}",
+      "payingAccount": "Pagando a tu cuenta terminada en {{last4}}",
+      "youReceive": "Recibes {{amount}}"
+    },
+    "sending": {
+      "title": "Enviando tus {{amount}}...",
+      "body": "No cierres la app."
+    },
+    "sendFailed": {
+      "titlePesos": "No pudimos enviar tus Pesos",
+      "titleDollars": "No pudimos enviar tus Dólares"
+    },
+    "done": {
+      "title": "Retiraste {{amount}}",
+      "bodyKey": "Te transferimos {{received}} a tu llave {{key}}.",
+      "bodyAccount": "Te transferimos {{received}} a tu cuenta terminada en {{last4}}."
+    },
+    "failed": {
+      "title": "No pudimos completar tu retiro",
+      "bodyPesos": "No se pudo hacer el pago a tu llave. Tus {{amount}} ya volvieron a tus Pesos.",
+      "bodyDollars": "No se pudo hacer el pago a tu llave. Tus {{amount}} ya volvieron a tus Dólares.",
+      "refundingTitle": "Te estamos devolviendo {{amount}}"
     }
   }
 }

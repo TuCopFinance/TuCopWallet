@@ -76,6 +76,7 @@ import {
   withdrawPollTimedOut,
   withdrawReady,
   withdrawQuoteRefreshed,
+  withdrawQuoteRefreshFailed,
   withdrawPayoutUpdated,
   payoutOutcome,
 } from 'src/bridgeramp/slice'
@@ -478,6 +479,13 @@ function isClientLimitRefusal(err: unknown): boolean {
   return err instanceof TucopRampError && err.code === CLIENT_LIMIT_EXCEEDED
 }
 
+function isQuoteRefusal(err: unknown): boolean {
+  if (isClientLimitRefusal(err)) return true
+  if (!(err instanceof TucopRampError) || isSessionError(err)) return false
+  const status = err.httpStatus
+  return status >= 400 && status < 500 && status !== 408 && status !== 429
+}
+
 function isSessionError(err: unknown): boolean {
   return (
     err instanceof TucopRampError &&
@@ -733,9 +741,10 @@ export function* refreshWithdrawQuoteSaga(
     )
   } catch (err) {
     Logger.warn(TAG, 'withdraw requote failed', err)
-    yield* put(
-      withdrawFailed({ code: errorCodeOf(err, 'quote_failed'), requestId: requestIdOf(err) })
-    )
+    // A refusal (the person's limit, or the server rejecting the request) ends this withdrawal;
+    // a network or server failure keeps the review on screen with a retry.
+    const failed = { code: errorCodeOf(err, 'quote_failed'), requestId: requestIdOf(err) }
+    yield* put(isQuoteRefusal(err) ? withdrawFailed(failed) : withdrawQuoteRefreshFailed(failed))
     return
   }
   const estimatedCop = estimateWithdrawCop(usdcMinOut, quote.rate.value, withdrawal.fee_bps ?? 0)

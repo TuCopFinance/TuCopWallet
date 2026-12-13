@@ -59,6 +59,7 @@ import reducer, {
   withdrawReady,
   withdrawPayoutUpdated,
   withdrawQuoteRefreshed,
+  withdrawQuoteRefreshFailed,
 } from 'src/bridgeramp/slice'
 import { TucopRampError } from 'src/tucopramp/types'
 import { sentTransactionLogReducer } from 'src/viem/sentTransactionLog'
@@ -554,11 +555,24 @@ describe('refreshWithdrawQuoteSaga', () => {
     expect(mockedApi.createWithdrawQuote).not.toHaveBeenCalled()
   })
 
-  it('reports a refused quote', async () => {
-    mockedApi.createWithdrawQuote.mockRejectedValue(rampError('quote_failed'))
+  it('keeps the review with a retry when the refresh fails', async () => {
+    mockedApi.createWithdrawQuote.mockRejectedValue(rampError('quote_failed', 502))
+    const { storeState } = await expectSaga(refreshWithdrawQuoteSaga, action)
+      .withReducer(rootReducer, root(onReview()))
+      .put.like({
+        action: { type: withdrawQuoteRefreshFailed.type, payload: { code: 'quote_failed' } },
+      })
+      .not.put.like({ action: { type: withdrawFailed.type } })
+      .run()
+    expect(storeState.bridgeramp.withdraw.status).toBe('review')
+    expect(storeState.bridgeramp.withdraw.errorCode).toBe('quote_failed')
+  })
+
+  it('ends the withdrawal when a limit refuses the new quote', async () => {
+    mockedApi.createWithdrawQuote.mockRejectedValue(rampError('client_limit_exceeded', 409))
     await expectSaga(refreshWithdrawQuoteSaga, action)
       .withReducer(rootReducer, root(onReview()))
-      .put.like({ action: { type: withdrawFailed.type, payload: { code: 'quote_failed' } } })
+      .put.like({ action: { type: withdrawFailed.type } })
       .run()
   })
 })
