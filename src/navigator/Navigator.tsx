@@ -27,6 +27,7 @@ import BackupIntroduction from 'src/backup/BackupIntroduction'
 import BackupPhrase, { navOptionsForBackupPhrase } from 'src/backup/BackupPhrase'
 import BackupQuiz, { navOptionsForQuiz } from 'src/backup/BackupQuiz'
 import EarnConfirmationScreen from 'src/earn/EarnConfirmationScreen'
+import EarnBeforeDepositScreen from 'src/earn/EarnBeforeDepositScreen'
 import EarnEnterAmount from 'src/earn/EarnEnterAmount'
 import EarnHome from 'src/earn/EarnHome'
 import GoldBuyConfirmation from 'src/gold/GoldBuyConfirmation'
@@ -40,6 +41,7 @@ import MarranitoStaking from 'src/earn/marranitos/MarranitoStaking'
 import EarnPoolInfoScreen from 'src/earn/poolInfoScreen/EarnPoolInfoScreen'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
 import NeeruVaultDetailScreen from 'src/earn/neeru/NeeruVaultDetailScreen'
+import NeeruWithdrawChooseScreen from 'src/earn/neeru/NeeruWithdrawChooseScreen'
 import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
 import { currentLanguageSelector } from 'src/i18n/selectors'
 import ImportWallet from 'src/import/ImportWallet'
@@ -461,6 +463,16 @@ const earnScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.NeeruManagePosition}
       component={NeeruManagePositionScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.NeeruWithdrawChoose}
+      component={NeeruWithdrawChooseScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.EarnBeforeDeposit}
+      component={EarnBeforeDepositScreen}
       options={headerWithBackButton}
     />
   </>

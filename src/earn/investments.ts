@@ -79,6 +79,24 @@ export function usdToCop(
   return new BigNumber(usd).div(price)
 }
 
+// Approximate earnings of `amount` over `days` at an effective annual rate.
+// Always shown labelled "aprox."; null when there is no rate.
+export function estimateEarnings(
+  amount: BigNumber.Value,
+  annualPercent: number | null,
+  days: number
+): BigNumber | null {
+  if (annualPercent === null || !Number.isFinite(annualPercent) || annualPercent <= 0) return null
+  const factor = Math.pow(1 + annualPercent / 100, days / 365) - 1
+  return new BigNumber(amount).times(factor)
+}
+
+export function termDays(secs: string | number | null | undefined): number | null {
+  const n = Number(secs)
+  if (!Number.isFinite(n) || n <= 0) return null
+  return Math.round(n / 86400)
+}
+
 export function daysUntil(endTs: number, nowSeconds: number) {
   return Math.max(0, Math.ceil((endTs - nowSeconds) / 86400))
 }

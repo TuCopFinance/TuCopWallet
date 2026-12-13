@@ -1,246 +1,429 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import * as React from 'react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { EarnEvents } from 'src/analytics/Events'
+import { copLabel } from 'src/bridgeramp/display'
+import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import Screen from 'src/components/Screen'
-import { formatValueToDisplay } from 'src/components/TokenDisplay'
+import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import TextButton from 'src/components/TextButton'
+import TokenIcon from 'src/components/TokenIcon'
+import InvestmentRow from 'src/earn/components/InvestmentRow'
+import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
+import RulesSteps from 'src/earn/components/RulesSteps'
+import {
+  FLEXIBLE_CATEGORY,
+  estimateEarnings,
+  formatRate,
+  nextExit,
+  positionValue,
+  sumPositions,
+  termDays,
+  termLabel,
+  termRateEa,
+} from 'src/earn/investments'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
-import { NEERU_CATEGORY_LABEL_KEYS, categoryIdFromPositionId } from 'src/earn/neeru/constants'
-import NeeruPositionRow from 'src/earn/neeru/NeeruPositionRow'
-import { effectiveAnnualPercentFromMonthly } from 'src/earn/neeru/rateConversion'
+import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import {
   neeruFetchStatusSelector,
   neeruPositionsByCategorySelector,
 } from 'src/earn/neeru/selectors'
 import { fetchPositionsStart } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
-import { getTotalYieldRate } from 'src/earn/utils'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
+import { EarnPosition } from 'src/positions/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { useCOPm, useDollarUsdBalance } from 'src/tokens/hooks'
+import { formatDayMonthYear } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.NeeruVaultDetail>
 
-const DESCRIPTION_KEY_BY_CATEGORY: Record<number, string> = {
-  0: 'neeruVaults.detail.descriptionByCategory.flexible',
-  1: 'neeruVaults.detail.descriptionByCategory.thirtyDays',
-  2: 'neeruVaults.detail.descriptionByCategory.sixtyDays',
-  3: 'neeruVaults.detail.descriptionByCategory.ninetyDays',
-  4: 'neeruVaults.detail.descriptionByCategory.oneEightyDays',
-  5: 'neeruVaults.detail.descriptionByCategory.threeSixtyFiveDays',
+// Example amount of the intro ("Si pones COP$100.000 hoy..."). Copy, not a limit.
+const EXAMPLE_AMOUNT = 100000
+// Days the Flexible example and estimate use, as the design says.
+const FLEXIBLE_EXAMPLE_DAYS = 30
+
+export function useStartDeposit(pool: EarnPosition) {
+  const copm = useCOPm()
+  const dollarUsd = useDollarUsdBalance()
+  return (step: { current: number; total: number }) => {
+    const hasPesos = !!copm?.balance?.gt(0)
+    AppAnalytics.track(EarnEvents.earn_pool_info_tap_deposit, {
+      poolId: pool.positionId,
+      providerId: pool.appId,
+      networkId: pool.networkId,
+      depositTokenId: pool.dataProps.depositTokenId,
+      hasDepositToken: hasPesos,
+      hasTokensOnSameNetwork: dollarUsd.gt(0),
+      hasTokensOnOtherNetworks: false,
+    })
+    if (hasPesos) {
+      navigate(Screens.EarnEnterAmount, { pool, mode: 'deposit', step })
+    } else {
+      navigate(Screens.EarnBeforeDeposit, { pool })
+    }
+  }
 }
 
-export default function NeeruVaultDetailScreen({ route }: Props) {
+export function PositionRows({
+  positions,
+  pool,
+  onPress,
+}: {
+  positions: NeeruIndividualPosition[]
+  pool: EarnPosition
+  onPress: (position: NeeruIndividualPosition) => void
+}) {
+  const { t, i18n } = useTranslation()
+  const copm = useCOPm()
+  const icon = copm ? <TokenIcon token={copm} /> : null
+  return (
+    <View>
+      {positions.map((position) => {
+        const date = formatDayMonthYear(position.startTs * 1000, i18n)
+        const total = copLabel(positionValue(position))
+        const interest = new BigNumber(position.accruedInterest || 0)
+        return (
+          <InvestmentRow
+            key={position.positionId}
+            variant="holding"
+            icon={icon}
+            title={date}
+            amount={total}
+            detail={t('earnFlow.holding.investedAmount', {
+              amount: copLabel(position.amount || 0),
+            })}
+            earned={interest.gt(0) ? `+${copLabel(interest)}` : undefined}
+            onPress={() => onPress(position)}
+            accessibilityLabel={`${date}, ${total}`}
+            testID={`NeeruVaultDetail/Position/${position.positionId}`}
+          />
+        )
+      })}
+    </View>
+  )
+}
+
+export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
   const { pool } = route.params
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const fetchStatus = useSelector(neeruFetchStatusSelector)
   const byCategory = useSelector(neeruPositionsByCategorySelector)
-
   const categoryId = categoryIdFromPositionId(pool.positionId)
+  const catalogueCategory = useSelector((state) =>
+    categoryId !== null ? neeruCatalogueCategoryByIdSelector(state, categoryId) : null
+  )
+  const startDeposit = useStartDeposit(pool)
+  const rulesRef = useRef<BottomSheetModalRefType>(null)
 
   useEffect(() => {
     dispatch(fetchPositionsStart())
   }, [dispatch])
 
-  // Backend catalogue is the source of truth for both rates (retunes without
-  // a contract upgrade would otherwise leave stale numbers on the empty
-  // state hero). Falls back to the pool's yield rate + monthly->annual
-  // conversion when the catalogue is not loaded yet, so a cold boot still
-  // surfaces a reasonable E.A.
-  const catalogueCategory = useSelector((state) =>
-    categoryId !== null ? neeruCatalogueCategoryByIdSelector(state, categoryId) : null
+  const positions = useMemo(
+    () =>
+      categoryId === null
+        ? []
+        : [...(byCategory[categoryId] ?? [])]
+            .filter((p) => !p.optimistic)
+            .sort((a, b) => a.startTs - b.startTs),
+    [byCategory, categoryId]
   )
-  const monthlyRate = useMemo(() => {
-    if (catalogueCategory) return catalogueCategory.monthlyRatePercentage
-    return getTotalYieldRate(pool).toNumber()
-  }, [catalogueCategory, pool])
-  const annualRate = useMemo(() => {
-    if (catalogueCategory) return catalogueCategory.annualEffectivePercentage
-    return effectiveAnnualPercentFromMonthly(monthlyRate)
-  }, [catalogueCategory, monthlyRate])
+  const label = categoryId === null ? '' : termLabel(t, categoryId, pool)
+  const hasPositions = positions.length > 0
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: hasPositions ? label : t('earnFlow.intro.title'),
+    })
+  }, [navigation, hasPositions, label, t])
 
   if (categoryId === null) {
     return null
   }
 
-  const positions = byCategory[categoryId] ?? []
-  // Falls back to pool.displayProps for categories the wallet doesn't ship
-  // hardcoded copy for (Neeru extended to 180 / 365 dias on 2026-08-25 with
-  // no wallet release), so a new term is still labelled + described.
-  const labelKey = NEERU_CATEGORY_LABEL_KEYS[categoryId]
-  const categoryLabel = labelKey ? t(labelKey) : (pool.displayProps?.title ?? '')
-  const descriptionKey = DESCRIPTION_KEY_BY_CATEGORY[categoryId]
-  const description = descriptionKey ? t(descriptionKey) : (pool.displayProps?.description ?? '')
-  const total = formatValueToDisplay(
-    positions.reduce((acc, p) => acc.plus(p.currentPayoutIfClosed.total), new BigNumber(0))
-  )
-  const isEmpty = positions.length === 0
-  const withdrawStepKey =
-    categoryId === 0
-      ? 'neeruVaults.detail.emptyState.step3Flexible'
-      : 'neeruVaults.detail.emptyState.step3Fixed'
+  const isFlexible = categoryId === FLEXIBLE_CATEGORY
+  const rate = termRateEa(catalogueCategory, pool)
+  const rateText =
+    rate !== null ? t('earnFlow.poolCard.percentageEa', { percentage: formatRate(rate) }) : '--'
+  const days = isFlexible ? FLEXIBLE_EXAMPLE_DAYS : termDays(catalogueCategory?.secs)
+  const exitTs = days !== null ? Date.now() + days * 86400 * 1000 : null
+  const exitDate = exitTs !== null ? formatDayMonthYear(exitTs, i18n) : '--'
+  const failed = fetchStatus === 'error' && !hasPositions
 
-  // Manage goes to the full-screen NeeruManagePosition. Was a bottom sheet
-  // originally, but @gorhom/bottom-sheet couldn't reliably rise from a
-  // virtualized item context (the sheet snapped to 0 height), so we use a
-  // plain navigation instead.
-  const handleManagePress = (pos: NeeruIndividualPosition) => {
-    navigate(Screens.NeeruManagePosition, { position: pos, pool })
+  const openRules = () => rulesRef.current?.snapToIndex(0)
+  const refresh = () => dispatch(fetchPositionsStart())
+
+  let body: React.ReactNode
+  let footer: React.ReactNode
+  if (failed) {
+    body = (
+      <>
+        <Text style={styles.heading}>
+          {isFlexible
+            ? t('neeruVaults.myPoolsSections.flexible')
+            : t('earnFlow.holding.titleTerm', { term: label })}
+        </Text>
+        <ReviewBox
+          rows={[
+            { label: t('earnFlow.intro.rateLabel'), value: rateText },
+            {
+              label: t('neeruVaults.positionCard.maturity'),
+              value: isFlexible ? t('earnFlow.holding.anytime') : label,
+            },
+          ]}
+        />
+        <InLineNotification
+          variant={NotificationVariant.Error}
+          title={t('earnFlow.holding.loadErrorTitle')}
+          description={t('earnFlow.home.errorDescription')}
+          ctaLabel={t('statusStep.retry')}
+          onPressCta={refresh}
+          testID="NeeruVaultDetail/LoadError"
+        />
+      </>
+    )
+    footer = (
+      <Button
+        text={t('earnFlow.hub.investMore')}
+        onPress={() => startDeposit({ current: 1, total: 2 })}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        testID="NeeruVaultDetail.DepositCta"
+      />
+    )
+  } else if (hasPositions) {
+    const { total, earned } = sumPositions(positions)
+    const invested = positions.reduce((acc, p) => acc.plus(p.amount || 0), new BigNumber(0))
+    const next = isFlexible ? null : nextExit(positions, Math.floor(Date.now() / 1000))
+    const rows: ReviewBoxRow[] = [
+      {
+        label: t('earnFlow.holding.haveHere'),
+        value: copLabel(total),
+        strong: true,
+        testID: 'NeeruVaultDetail/Total',
+      },
+      { label: t('earnFlow.holding.invested'), value: copLabel(invested) },
+      {
+        label: t('earnFlow.holding.earned'),
+        value: `+${copLabel(earned)}`,
+        valueColor: Colors.successDark,
+      },
+    ]
+    if (isFlexible) {
+      rows.push(
+        { label: t('earnFlow.intro.rateLabel'), value: rateText, dividerBefore: true },
+        { label: t('neeruVaults.positionCard.maturity'), value: t('earnFlow.holding.anytime') }
+      )
+    } else if (next) {
+      rows.push({
+        label: t('earnFlow.hub.nextExit'),
+        value: formatDayMonthYear(next.endTs * 1000, i18n),
+        dividerBefore: true,
+      })
+    }
+    const openPosition = (position: NeeruIndividualPosition) =>
+      navigate(Screens.NeeruManagePosition, { position, pool })
+    body = (
+      <>
+        <View>
+          <Text style={styles.heading}>
+            {isFlexible
+              ? t('neeruVaults.myPoolsSections.flexible')
+              : t('earnFlow.holding.titleTerm', { term: label })}
+          </Text>
+          {isFlexible && (
+            <Text style={styles.subheading}>{t('earnFlow.holding.flexSubtitle')}</Text>
+          )}
+        </View>
+        <ReviewBox rows={rows} testID="NeeruVaultDetail/Holdings" />
+        <View>
+          <Text style={styles.sectionLabel}>
+            {t('earnFlow.holding.listTitleTerm', { term: label })}
+          </Text>
+          <PositionRows positions={positions} pool={pool} onPress={openPosition} />
+        </View>
+        <TextButton onPress={openRules} style={styles.textButton} testID="NeeruVaultDetail/Rules">
+          {t('earnFlow.intro.seeRules')}
+        </TextButton>
+      </>
+    )
+    footer = isFlexible ? (
+      <>
+        <Button
+          text={t('earnFlow.holding.withdraw')}
+          onPress={() =>
+            positions.length === 1
+              ? openPosition(positions[0])
+              : navigate(Screens.NeeruWithdrawChoose, { pool })
+          }
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="NeeruVaultDetail/Withdraw"
+        />
+        <Button
+          text={t('earnFlow.hub.investMore')}
+          onPress={() => startDeposit({ current: 1, total: 2 })}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          testID="NeeruVaultDetail.DepositCta"
+        />
+      </>
+    ) : (
+      <Button
+        text={t('earnFlow.hub.investMore')}
+        onPress={() => startDeposit({ current: 1, total: 2 })}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        testID="NeeruVaultDetail.DepositCta"
+      />
+    )
+  } else {
+    const estimate = days !== null ? estimateEarnings(EXAMPLE_AMOUNT, rate, days) : null
+    const exampleTotal = estimate ? copLabel(estimate.plus(EXAMPLE_AMOUNT)) : null
+    const rules = isFlexible
+      ? [
+          t('neeruVaults.detail.emptyState.step3Flexible'),
+          t('earnFlow.intro.ruleFlex24h'),
+          t('earnFlow.intro.ruleEstimated'),
+        ]
+      : [
+          t('earnFlow.intro.ruleTermWindow', { date: exitDate, term: label }),
+          t('earnFlow.intro.ruleTermEarly', { date: exitDate }),
+          t('earnFlow.intro.ruleEstimated'),
+        ]
+    body = (
+      <View testID="NeeruVaultDetail.EmptyState" style={styles.section}>
+        <StepProgress step={1} totalSteps={3} />
+        <Text style={styles.heading}>
+          {isFlexible
+            ? t('earnFlow.intro.questionFlex')
+            : t('earnFlow.intro.questionTerm', { term: label })}
+        </Text>
+        <View style={styles.rateBox}>
+          <Text style={styles.rateLabel}>{t('earnFlow.intro.rateLabel')}</Text>
+          <Text style={styles.rateValue} testID="NeeruVaultDetail/Rate">
+            {rateText}
+          </Text>
+          {exampleTotal !== null && (
+            <>
+              <View style={styles.divider} />
+              <Text style={styles.example} testID="NeeruVaultDetail/Example">
+                {isFlexible
+                  ? t('earnFlow.intro.exampleFlex', {
+                      amount: copLabel(EXAMPLE_AMOUNT),
+                      total: exampleTotal,
+                    })
+                  : t('earnFlow.intro.exampleTerm', {
+                      amount: copLabel(EXAMPLE_AMOUNT),
+                      date: exitDate,
+                      total: exampleTotal,
+                    })}
+              </Text>
+            </>
+          )}
+        </View>
+        <RulesSteps rules={rules} />
+      </View>
+    )
+    footer = (
+      <>
+        <Button
+          text={
+            isFlexible ? t('earnFlow.intro.ctaFlex') : t('earnFlow.intro.ctaTerm', { term: label })
+          }
+          onPress={() => startDeposit({ current: 2, total: 3 })}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="NeeruVaultDetail.DepositCta"
+        />
+        <Button
+          text={t('earnFlow.intro.seeRules')}
+          onPress={openRules}
+          type={BtnTypes.TERTIARY}
+          size={BtnSizes.FULL}
+          testID="NeeruVaultDetail/Rules"
+        />
+      </>
+    )
   }
 
+  const termDaysCount = termDays(catalogueCategory?.secs)
+  const rulesList = isFlexible
+    ? [t('earnFlow.rules.flex1'), t('earnFlow.rules.flex2'), t('earnFlow.rules.flex3')]
+    : [
+        t('earnFlow.rules.term1', { term: label }),
+        t('earnFlow.rules.term2', { term: label }),
+        t('earnFlow.rules.term3', { term: label }),
+        t('earnFlow.rules.term4', { days: termDaysCount ?? '--' }),
+        t('earnFlow.rules.term5'),
+      ]
+
   return (
-    <Screen
-      edges={['bottom']}
-      scroll
-      padding={0}
-      contentContainerStyle={styles.scroll}
-      refreshControl={
-        <RefreshControl
-          refreshing={fetchStatus === 'loading'}
-          onRefresh={() => dispatch(fetchPositionsStart())}
-        />
-      }
-    >
-      <Text style={styles.header}>{t('neeruVaults.detail.header', { categoryLabel })}</Text>
-      <Text style={styles.description}>{description}</Text>
-
-      {isEmpty ? (
-        // Rich empty state: rate hero + how-it-works + trust footer.
-        // Replaces the previous sparse "Total en X: 0.00 Pesos" + one-line
-        // "Todavia no tienes depositos" that read as if the page were broken.
-        // Redundant total row is suppressed here (0 balance is implied).
-        <View testID="NeeruVaultDetail.EmptyState" style={styles.emptyCard}>
-          <Text style={styles.emptyRateEyebrow}>
-            {t('neeruVaults.detail.emptyState.rateEyebrow')}
-          </Text>
-          <Text style={styles.emptyRateValue}>
-            {t('neeruVaults.detail.emptyState.rateValueEa', {
-              percentage: annualRate.toFixed(2),
-            })}
-          </Text>
-          <Text style={styles.emptyRateSubtitle}>
-            {t('neeruVaults.detail.emptyState.rateEquivalentMv', {
-              percentage: monthlyRate.toFixed(2),
-            })}
-          </Text>
-
-          <View style={styles.emptyDivider} />
-
-          <Text style={styles.emptyStepsHeader}>
-            {t('neeruVaults.detail.emptyState.howItWorksHeader')}
-          </Text>
-          <View style={styles.emptyStep}>
-            <Text style={styles.emptyStepNumber}>1</Text>
-            <Text style={styles.emptyStepText}>{t('neeruVaults.detail.emptyState.step1')}</Text>
-          </View>
-          <View style={styles.emptyStep}>
-            <Text style={styles.emptyStepNumber}>2</Text>
-            <Text style={styles.emptyStepText}>{t('neeruVaults.detail.emptyState.step2')}</Text>
-          </View>
-          <View style={styles.emptyStep}>
-            <Text style={styles.emptyStepNumber}>3</Text>
-            <Text style={styles.emptyStepText}>{t(withdrawStepKey)}</Text>
-          </View>
-
-          <Text style={styles.emptyTrustNote}>{t('neeruVaults.detail.emptyState.trustNote')}</Text>
+    <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={fetchStatus === 'loading'} onRefresh={refresh} />
+        }
+      >
+        {body}
+      </ScrollView>
+      <StickyCtaBottom>{footer}</StickyCtaBottom>
+      <BottomSheet
+        forwardedRef={rulesRef}
+        title={
+          isFlexible
+            ? t('earnFlow.rules.flexTitle')
+            : t('earnFlow.rules.titleTerm', { term: label })
+        }
+        titleStyle={styles.sheetTitle}
+        testId="NeeruVaultDetail/RulesSheet"
+      >
+        <View style={styles.section}>
+          <RulesSteps rules={rulesList} />
+          <Button
+            text={t('earnFlow.poolInfoScreen.infoBottomSheet.gotIt')}
+            onPress={() => rulesRef.current?.close()}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            testID="NeeruVaultDetail/RulesSheet/GotIt"
+          />
         </View>
-      ) : (
-        <>
-          <Text style={styles.total}>
-            {t('neeruVaults.detail.aggregateBalance', { categoryLabel, amount: total })}
-          </Text>
-          <View style={styles.positionsList}>
-            {positions.map((p) => (
-              <NeeruPositionRow key={p.positionId} position={p} onManagePress={handleManagePress} />
-            ))}
-          </View>
-        </>
-      )}
-
-      <Button
-        size={BtnSizes.FULL}
-        type={BtnTypes.PRIMARY}
-        text={t('neeruVaults.detail.depositCta')}
-        onPress={() => navigate(Screens.EarnEnterAmount, { pool, mode: 'deposit' })}
-        testID="NeeruVaultDetail.DepositCta"
-        style={styles.cta}
-      />
-    </Screen>
+      </BottomSheet>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: Spacing.Regular16, gap: Spacing.Regular16 },
-  header: { ...typeScale.titleMedium, color: Colors.black },
-  description: { ...typeScale.bodyMedium, color: Colors.gray3 },
-  total: { ...typeScale.bodyLarge, color: Colors.black },
-  positionsList: { gap: Spacing.Smallest8 },
-  cta: { marginTop: Spacing.Large32 },
-  emptyCard: {
+  container: { flex: 1, backgroundColor: Colors.white },
+  content: { padding: Spacing.Regular16, gap: Spacing.Thick24, flexGrow: 1 },
+  section: { gap: Spacing.Thick24 },
+  heading: { ...typeScale.titleSmall, color: Colors.black },
+  subheading: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
+  sectionLabel: { ...typeScale.labelSmall, color: Colors.gray4 },
+  rateBox: {
     backgroundColor: Colors.gray1,
     borderRadius: 16,
-    padding: Spacing.Thick24,
-    marginTop: Spacing.Smallest8,
-    gap: Spacing.Smallest8,
+    padding: Spacing.Regular16,
+    gap: Spacing.Tiny4,
   },
-  emptyRateEyebrow: {
-    ...typeScale.labelSmall,
-    color: Colors.gray4,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  emptyRateValue: {
-    ...typeScale.titleLarge,
-    color: Colors.accent,
-  },
-  emptyRateSubtitle: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-  },
-  emptyDivider: {
-    height: 1,
-    backgroundColor: Colors.gray2,
-    marginVertical: Spacing.Regular16,
-  },
-  emptyStepsHeader: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.black,
-    marginBottom: Spacing.Smallest8,
-  },
-  emptyStep: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.Small12,
-    marginBottom: Spacing.Smallest8,
-  },
-  emptyStepNumber: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.white,
-    backgroundColor: Colors.accent,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    textAlign: 'center',
-    lineHeight: 24,
-    overflow: 'hidden',
-  },
-  emptyStepText: {
-    ...typeScale.bodyMedium,
-    color: Colors.black,
-    flex: 1,
-  },
-  emptyTrustNote: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    marginTop: Spacing.Regular16,
-    fontStyle: 'italic',
-  },
+  rateLabel: { ...typeScale.bodySmall, color: Colors.gray4 },
+  rateValue: { ...typeScale.titleMedium, color: Colors.primary },
+  divider: { height: 1, backgroundColor: Colors.gray2, marginVertical: Spacing.Smallest8 },
+  example: { ...typeScale.bodySmall, color: Colors.black },
+  textButton: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
+  sheetTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
 })

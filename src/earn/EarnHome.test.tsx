@@ -43,6 +43,7 @@ const termPool = {
 
 const dollarPool = {
   ...mockEarnPositions[0],
+  balance: '0',
   positionId: 'celo-mainnet:0x1111111111111111111111111111111111111111',
   address: '0x1111111111111111111111111111111111111111',
   networkId: NetworkId['celo-mainnet'],
@@ -201,6 +202,17 @@ describe('EarnHome', () => {
       position: held,
       pool: termPool,
     })
+  })
+
+  it('shows -- for the total when dollars are held but the Pesos price is unknown', async () => {
+    const { getByTestId } = renderHome(
+      getStore({ pools: [termPool, { ...dollarPool, balance: '10' }], positions: [position()] }),
+      EarnTabType.MyPools
+    )
+    await waitFor(() => expect(getByTestId('EarnHome/Holdings')).toBeTruthy())
+    const total = within(getByTestId('EarnHome/Total'))
+    expect(total.getByText('--')).toBeTruthy()
+    expect(total.getByText('earnFlow.hub.totalEarned, {"amount":"--"}')).toBeTruthy()
   })
 
   it('groups several positions of one term and opens the term detail', async () => {

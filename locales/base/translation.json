@@ -2939,6 +2939,59 @@
     "marranito": {
       "rowTitle": "Marranito",
       "canWithdraw": "You can withdraw now"
+    },
+    "intro": {
+      "title": "Invest",
+      "questionTerm": "Do you want to invest for {{term}}?",
+      "rateLabel": "Estimated return",
+      "exampleTerm": "If you put in {{amount}} today, on {{date}} you get about {{total}}.",
+      "ruleTermWindow": "From {{date}} you have 7 days to withdraw everything at no cost. Otherwise it renews for another {{term}}.",
+      "ruleTermEarly": "Before {{date}} you lose 20% of what you earned, never what you invested.",
+      "ruleEstimated": "Starts earning 24 hours later. The return is estimated, not guaranteed.",
+      "ctaTerm": "Invest for {{term}}",
+      "seeRules": "See all the rules",
+      "questionFlex": "Do you want to invest in Flexible?",
+      "exampleFlex": "If you put in {{amount}} and leave it 30 days, you get about {{total}}.",
+      "ruleFlex24h": "If you withdraw before 24 hours, you get what you invested, without earnings.",
+      "ctaFlex": "Invest in Flexible"
+    },
+    "rules": {
+      "titleTerm": "Rules of the {{term}} term",
+      "term1": "Your Pesos stay saved for {{term}}. Earnings add up every day.",
+      "term2": "When the {{term}} are up you have 7 days to withdraw everything at no cost. During those 7 days it no longer earns.",
+      "term3": "If you don't withdraw in those 7 days, it renews by itself for another {{term}}, earnings included.",
+      "term4": "If you withdraw before day {{days}}, 20% of the earnings is charged. What you invested is never touched.",
+      "term5": "The return is estimated. Sometimes the fund can't pay the earnings for a while: you can wait or take out only what you invested.",
+      "flexTitle": "Flexible rules",
+      "flex1": "Withdraw everything whenever you want, at no cost.",
+      "flex2": "If you withdraw before 24 hours, you get what you invested, without earnings.",
+      "flex3": "The return is estimated. Sometimes the fund can't pay the earnings for a while: you can wait or take out only what you invested."
+    },
+    "holding": {
+      "flexSubtitle": "Your money earns every day and you take it out whenever you want.",
+      "haveHere": "You have here",
+      "invested": "You invested",
+      "earned": "You have earned",
+      "anytime": "Whenever you want",
+      "listTitleTerm": "Your investments in {{term}}",
+      "investedAmount": "You invested {{amount}}",
+      "withdraw": "Withdraw",
+      "loadErrorTitle": "We couldn't load your investments",
+      "titleTerm": "Pesos for {{term}}"
+    },
+    "noBalance": {
+      "title": "You don't have Pesos to invest yet",
+      "subtitle": "This term is in Pesos and your Pesos balance is {{amount}}.",
+      "swapDeposit": "Invest with your Dollars",
+      "swapDepositSub": "They are changed to Pesos and invested",
+      "swapSub": "You have {{amount}} in Dollars",
+      "rechargeSub": "Move pesos from your bank",
+      "receiveSub": "From another wallet or an exchange"
+    },
+    "withdrawStep": {
+      "title": "Withdraw",
+      "whichQuestion": "Which one do you want to withdraw?",
+      "whichSub": "Each one is withdrawn in full, with its earnings."
     }
   },
   "neeruVaults": {
@@ -3005,7 +3058,7 @@
         "howItWorksHeader": "How it works",
         "step1": "Deposit your Pesos from your wallet.",
         "step2": "Starts earning interest 24 hours after the deposit.",
-        "step3Flexible": "Withdraw whenever you want, no fee.",
+        "step3Flexible": "Withdraw everything whenever you want, at no cost.",
         "step3Fixed": "Withdraw at the end of the lock period. Early withdrawal available with a fee on the interest.",
         "trustNote": "No banks or middlemen. Only you control your deposit."
       }
@@ -4632,5 +4685,8 @@
     "withdraw": "You are about to withdraw {{amount}}",
     "donate": "You are about to donate {{amount}}",
     "convert": "You are about to convert {{amount}} to Pesos"
+  },
+  "statusStep": {
+    "retry": "Try again"
   }
 }

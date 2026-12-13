@@ -228,7 +228,16 @@ function convertQueryToScreenParams(query: string) {
 }
 
 // Routes whose params cannot come from a notification deep link.
-const SCREENS_REQUIRING_PARAMS: Screens[] = [Screens.SendConfirmAddress]
+const SCREENS_REQUIRING_PARAMS: Screens[] = [
+  Screens.SendConfirmAddress,
+  Screens.EarnBeforeDeposit,
+  Screens.EarnEnterAmount,
+  Screens.EarnConfirmationScreen,
+  Screens.EarnPoolInfoScreen,
+  Screens.NeeruVaultDetail,
+  Screens.NeeruManagePosition,
+  Screens.NeeruWithdrawChoose,
+]
 
 // Onboarding steps that only make sense inside onboarding.
 const ONBOARDING_ONLY_SCREENS: Screens[] = [

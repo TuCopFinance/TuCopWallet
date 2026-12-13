@@ -600,10 +600,13 @@ function DollarHoldingRow({ fund }: { fund: DollarFund }) {
 function dollarsInPesos(funds: DollarFund[], copm: ReturnType<typeof useCOPm>) {
   const balance = funds.reduce((acc, f) => acc.plus(f.balanceUsd), new BigNumber(0))
   const earned = funds.reduce((acc, f) => acc.plus(f.earnedUsd ?? 0), new BigNumber(0))
-  return {
-    balance: usdToCop(balance, copm) ?? new BigNumber(0),
-    earned: usdToCop(earned, copm) ?? new BigNumber(0),
-  }
+  // Null when there are dollars but no Pesos price: the totals then show
+  // "--" rather than a sum that silently leaves the dollars out.
+  if (funds.length === 0) return { balance: new BigNumber(0), earned: new BigNumber(0) }
+  const balanceCop = usdToCop(balance, copm)
+  const earnedCop = usdToCop(earned, copm)
+  if (!balanceCop || !earnedCop) return null
+  return { balance: balanceCop, earned: earnedCop }
 }
 
 function HoldingsTab({
@@ -641,8 +644,8 @@ function HoldingsTab({
     (acc, stake) => acc.plus(formatEther(stake.amount)),
     new BigNumber(0)
   )
-  const total = pesosTotal.plus(dollars.balance).plus(stakesTotal)
-  const earned = pesosEarned.plus(dollars.earned)
+  const total = dollars ? pesosTotal.plus(dollars.balance).plus(stakesTotal) : null
+  const earned = dollars ? pesosEarned.plus(dollars.earned) : null
 
   const allHeld = heldTerms.flatMap((term) => term.positions)
   const next = nextExit(allHeld, nowSeconds)
@@ -651,7 +654,7 @@ function HoldingsTab({
   let totalSubLine: string
   if (pendingDeposits.length > 0) totalSubLine = t('earnFlow.hub.excludingPendingDeposit')
   else if (closingPosition) totalSubLine = t('earnFlow.hub.excludingPendingWithdraw')
-  else totalSubLine = t('earnFlow.hub.totalEarned', { amount: copLabel(earned) })
+  else totalSubLine = t('earnFlow.hub.totalEarned', { amount: earned ? copLabel(earned) : '--' })
 
   const refresh = () => dispatch(fetchNeeruPositionsStart())
   const closingTerm = closingPosition
@@ -664,7 +667,7 @@ function HoldingsTab({
       <View style={styles.totalCard} testID="EarnHome/Total">
         <Text style={styles.totalLabel}>{t('earnFlow.hub.totalInvested')}</Text>
         <Text style={styles.totalAmount} numberOfLines={1} adjustsFontSizeToFit>
-          {copLabel(total)}
+          {total ? copLabel(total) : '--'}
         </Text>
         <Text
           style={

@@ -67,9 +67,11 @@ export type StackParamList = {
   [Screens.BackupPhrase]: { isAccountRemoval?: boolean } | undefined
   [Screens.BackupQuiz]: { isAccountRemoval?: boolean; origin?: 'onboarding' } | undefined
   [Screens.ChooseYourAdventure]: undefined
+  [Screens.EarnBeforeDeposit]: { pool: EarnPosition }
   [Screens.EarnEnterAmount]: {
     pool: EarnPosition
     mode?: Extract<EarnActiveMode, 'deposit' | 'swap-deposit' | 'withdraw'>
+    step?: { current: number; total: number }
   }
   [Screens.EarnConfirmationScreen]: {
     pool: EarnPosition
@@ -81,6 +83,7 @@ export type StackParamList = {
   [Screens.EarnPoolInfoScreen]: { pool: EarnPosition }
   [Screens.NeeruVaultDetail]: { pool: EarnPosition }
   [Screens.NeeruManagePosition]: { position: NeeruIndividualPosition; pool: EarnPosition }
+  [Screens.NeeruWithdrawChoose]: { pool: EarnPosition }
   [Screens.ErrorScreen]: {
     errorMessage?: string
   }

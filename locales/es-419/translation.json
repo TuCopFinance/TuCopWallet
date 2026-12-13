@@ -2958,6 +2958,59 @@
     "marranito": {
       "rowTitle": "Marranito",
       "canWithdraw": "Ya puedes retirar"
+    },
+    "intro": {
+      "title": "Invertir",
+      "questionTerm": "¿Quieres invertir a {{term}}?",
+      "rateLabel": "Rendimiento estimado",
+      "exampleTerm": "Si pones {{amount}} hoy, el {{date}} recibes aprox. {{total}}.",
+      "ruleTermWindow": "Desde el {{date}} tienes 7 días para retirar todo sin costo. Si no, se renueva otros {{term}}.",
+      "ruleTermEarly": "Antes del {{date}} pierdes el 20% de lo ganado, nunca lo invertido.",
+      "ruleEstimated": "Gana desde 24 horas después. El rendimiento es estimado, no garantizado.",
+      "ctaTerm": "Invertir a {{term}}",
+      "seeRules": "Ver todas las reglas",
+      "questionFlex": "¿Quieres invertir en Flexible?",
+      "exampleFlex": "Si pones {{amount}} y los dejas 30 días, recibes aprox. {{total}}.",
+      "ruleFlex24h": "Si retiras antes de 24 horas, recibes lo que invertiste, sin ganancias.",
+      "ctaFlex": "Invertir en Flexible"
+    },
+    "rules": {
+      "titleTerm": "Reglas del plazo de {{term}}",
+      "term1": "Tus Pesos quedan guardados {{term}}. Lo ganado se suma cada día.",
+      "term2": "Al cumplir los {{term}} tienes 7 días para retirar todo sin costo. En esos 7 días ya no gana.",
+      "term3": "Si no retiras en esos 7 días, se renueva solo por otros {{term}}, con lo ganado incluido.",
+      "term4": "Si retiras antes del día {{days}}, se cobra el 20% de lo ganado. Lo que invertiste nunca se toca.",
+      "term5": "El rendimiento es estimado. A veces el fondo no puede pagar lo ganado por un tiempo: puedes esperar o sacar solo lo que invertiste.",
+      "flexTitle": "Reglas de Flexible",
+      "flex1": "Retiras todo cuando quieras, sin costo.",
+      "flex2": "Si retiras antes de 24 horas, recibes lo que invertiste, sin ganancias.",
+      "flex3": "El rendimiento es estimado. A veces el fondo no puede pagar lo ganado por un tiempo: puedes esperar o sacar solo lo que invertiste."
+    },
+    "holding": {
+      "flexSubtitle": "Tu plata gana cada día y la sacas cuando quieras.",
+      "haveHere": "Tienes aquí",
+      "invested": "Invertiste",
+      "earned": "Has ganado",
+      "anytime": "Cuando quieras",
+      "listTitleTerm": "Tus inversiones en {{term}}",
+      "investedAmount": "Invertiste {{amount}}",
+      "withdraw": "Retirar",
+      "loadErrorTitle": "No pudimos cargar tus inversiones",
+      "titleTerm": "Pesos a {{term}}"
+    },
+    "noBalance": {
+      "title": "Todavía no tienes Pesos para invertir",
+      "subtitle": "Este plazo es en Pesos y tu saldo en Pesos es {{amount}}.",
+      "swapDeposit": "Invertir con tus Dólares",
+      "swapDepositSub": "Se cambian a Pesos y se invierten",
+      "swapSub": "Tienes {{amount}} en Dólares",
+      "rechargeSub": "Pasa pesos desde tu banco",
+      "receiveSub": "Desde otra billetera o un exchange"
+    },
+    "withdrawStep": {
+      "title": "Retirar",
+      "whichQuestion": "¿Cuál quieres retirar?",
+      "whichSub": "Cada una se retira completa, con lo ganado."
     }
   },
   "neeruVaults": {
@@ -3024,7 +3077,7 @@
         "howItWorksHeader": "Cómo funciona",
         "step1": "Depositas tus Pesos desde tu billetera.",
         "step2": "Empieza a generar intereses 24 horas después del depósito.",
-        "step3Flexible": "Retiras cuando quieras, sin costo.",
+        "step3Flexible": "Retiras todo cuando quieras, sin costo.",
         "step3Fixed": "Retiras al vencimiento del plazo. Retiro anticipado disponible con penalidad sobre los intereses.",
         "trustNote": "Sin bancos ni empresas de por medio. Sólo tú controlas tu depósito."
       }
@@ -4743,5 +4796,8 @@
     "withdraw": "Vas a retirar {{amount}}",
     "donate": "Vas a donar {{amount}}",
     "convert": "Vas a convertir {{amount}} a Pesos"
+  },
+  "statusStep": {
+    "retry": "Reintentar"
   }
 }

@@ -1,12 +1,14 @@
 import BigNumber from 'bignumber.js'
 import {
   daysUntil,
+  estimateEarnings,
   formatRate,
   isPesosTermPool,
   nextExit,
   positionValue,
   sumPositions,
   termLabel,
+  termDays,
   termRateEa,
   usdToCop,
 } from 'src/earn/investments'
@@ -67,6 +69,18 @@ describe('investments', () => {
     ).toBe('20000')
     expect(usdToCop(10, { priceUsd: null, lastKnownPriceUsd: null })).toBeNull()
     expect(usdToCop(10, undefined)).toBeNull()
+  })
+
+  it('estimates earnings with compound E.A. and none without a rate', () => {
+    expect(estimateEarnings(100000, 10, 365)?.toFixed(0)).toBe('10000')
+    expect(estimateEarnings(100000, null, 30)).toBeNull()
+    expect(estimateEarnings(100000, 0, 30)).toBeNull()
+  })
+
+  it('turns catalogue seconds into days', () => {
+    expect(termDays('7776000')).toBe(90)
+    expect(termDays(null)).toBeNull()
+    expect(termDays('0')).toBeNull()
   })
 
   it('counts whole days left, never negative', () => {
