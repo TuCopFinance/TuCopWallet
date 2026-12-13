@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -19,31 +19,28 @@ import InvestmentRow from 'src/earn/components/InvestmentRow'
 import RulesSteps from 'src/earn/components/RulesSteps'
 import {
   FLEXIBLE_CATEGORY,
-  PESOS_TERM_ORDER,
   daysUntil,
   formatRate,
-  isPesosTermPool,
   nextExit,
   positionValue,
-  sumPositions,
-  termLabel,
-  termRateEa,
   usdToCop,
 } from 'src/earn/investments'
-import MarranitosContract, { Stake } from 'src/earn/marranitos/MarranitosContract'
 import { useMarranitoWithdraw } from 'src/earn/marranitos/useMarranitoWithdraw'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
-import { neeruCatalogueSelector } from 'src/earn/neeru/configSelectors'
-import { NeeruCategoryId, categoryIdFromPositionId } from 'src/earn/neeru/constants'
-import {
-  neeruCloseStatusSelector,
-  neeruClosingPositionIdSelector,
-  neeruPositionsSelector,
-} from 'src/earn/neeru/selectors'
 import { fetchPositionsStart as fetchNeeruPositionsStart } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { EarnTabType } from 'src/earn/types'
-import { getEarnPositionBalanceValues, getTotalYieldRate } from 'src/earn/utils'
+import {
+  DollarFund,
+  MarranitoStake,
+  PesosTerm,
+  investmentTotals,
+  useDollarFunds,
+  useEarnPools,
+  useMarranitoStakes,
+  useNeeruHoldings,
+  usePesosTerms,
+} from 'src/earn/useInvestments'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { refreshAllBalances } from 'src/home/actions'
 import Grow from 'src/icons/tab-home/Grow'
@@ -51,48 +48,22 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { refreshPositions } from 'src/positions/actions'
-import { earnPositionsSelector, positionsStatusSelector } from 'src/positions/selectors'
+import { positionsStatusSelector } from 'src/positions/selectors'
 import { EarnPosition } from 'src/positions/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
-import { getFeatureGate } from 'src/statsig'
-import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { useCOPm, useDollarUsdBalance } from 'src/tokens/hooks'
 import { tokensByIdSelector } from 'src/tokens/selectors'
-import { getSupportedNetworkIdsForTokenBalances, getTokenDisplayName } from 'src/tokens/utils'
 import { openUrl } from 'src/app/actions'
 import { blockExplorerUrls } from 'src/web3/networkConfig'
 import { NetworkId } from 'src/transactions/types'
 import { formatDayMonthYear } from 'src/utils/time'
-import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { Address, formatEther } from 'viem'
-
-const TAG = 'earn/EarnHome'
+import { formatEther } from 'viem'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.EarnHome>
-
-interface PesosTerm {
-  categoryId: NeeruCategoryId
-  pool: EarnPosition
-  label: string
-  rate: number | null
-  positions: NeeruIndividualPosition[]
-  total: BigNumber
-  earned: BigNumber
-}
-
-interface DollarFund {
-  pool: EarnPosition
-  label: string
-  rate: number
-  balanceUsd: BigNumber
-  earnedUsd: BigNumber | null
-}
-
-type MarranitoStake = Stake & { index: number }
 
 function openPesosTerm(term: PesosTerm) {
   AppAnalytics.track(EarnEvents.earn_pool_card_press, {
@@ -118,82 +89,6 @@ function openDollarFund(fund: DollarFund) {
     providerId: fund.pool.appId,
   })
   navigate(Screens.EarnPoolInfoScreen, { pool: fund.pool })
-}
-
-function usePesosTerms(pools: EarnPosition[], positions: NeeruIndividualPosition[]): PesosTerm[] {
-  const { t } = useTranslation()
-  const { catalogue } = useSelector(neeruCatalogueSelector)
-  return useMemo(() => {
-    const byCategory = new Map<NeeruCategoryId, EarnPosition>()
-    for (const pool of pools) {
-      if (!isPesosTermPool(pool)) continue
-      const id = categoryIdFromPositionId(pool.positionId)
-      if (id !== null) byCategory.set(id, pool)
-    }
-    const order = [
-      ...PESOS_TERM_ORDER,
-      ...[...byCategory.keys()].filter((id) => !PESOS_TERM_ORDER.includes(id)).sort(),
-    ]
-    return order.flatMap((categoryId) => {
-      const pool = byCategory.get(categoryId)
-      if (!pool) return []
-      const catalogueCategory = catalogue?.categories.find((c) => c.id === categoryId) ?? null
-      const termPositions = positions
-        .filter((p) => p.category === categoryId)
-        .sort((a, b) => a.endTs - b.endTs)
-      const { total, earned } = sumPositions(termPositions)
-      return [
-        {
-          categoryId,
-          pool,
-          label: termLabel(t, categoryId, pool),
-          rate: termRateEa(catalogueCategory, pool),
-          positions: termPositions,
-          total,
-          earned,
-        },
-      ]
-    })
-  }, [pools, positions, catalogue, t])
-}
-
-function useDollarFunds(pools: EarnPosition[]): DollarFund[] {
-  const { t } = useTranslation()
-  const tokens = useSelector((state) =>
-    tokensByIdSelector(state, getSupportedNetworkIdsForTokenBalances())
-  )
-  return useMemo(() => {
-    const funds = pools.filter((p) => !isPesosTermPool(p))
-    return funds.map((pool) => {
-      const { poolBalanceInUsd } = getEarnPositionBalanceValues({ pool })
-      const itemUsd = (item: EarnPosition['dataProps']['earningItems'][number]) =>
-        new BigNumber(item.amount).times(tokens[item.tokenId]?.priceUsd ?? 0)
-      // Same split as the pool info cards: items not in the pool balance are
-      // still the user's money, so they count toward what the user has.
-      const unclaimedUsd = pool.dataProps.earningItems
-        .filter((item) => !item.includedInPoolBalance)
-        .reduce((acc, item) => acc.plus(itemUsd(item)), new BigNumber(0))
-      const earnedUsd = pool.dataProps.cantSeparateCompoundedInterest
-        ? null
-        : pool.dataProps.earningItems.reduce(
-            (acc, item) => acc.plus(itemUsd(item)),
-            new BigNumber(0)
-          )
-      const depositToken = tokens[pool.dataProps.depositTokenId]
-      const flexible = t('neeruVaults.categories.flexible')
-      const label =
-        funds.length > 1 && depositToken
-          ? `${flexible} ${getTokenDisplayName(depositToken.symbol)}`
-          : flexible
-      return {
-        pool,
-        label,
-        rate: getTotalYieldRate(pool).toNumber(),
-        balanceUsd: poolBalanceInUsd.plus(unclaimedUsd),
-        earnedUsd,
-      }
-    })
-  }, [pools, tokens, t])
 }
 
 function SkeletonRows({ label }: { label: string }) {
@@ -235,34 +130,10 @@ export default function EarnHome({ navigation, route }: Props) {
     navigation.setOptions({ headerTitle: t('earnFlow.hub.title') })
   }, [navigation, t])
 
-  const allPools = useSelector(earnPositionsSelector)
-  const neeruEnabled = getFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
-  const pools = useMemo(
-    () => (neeruEnabled ? allPools : allPools.filter((p) => !isPesosTermPool(p))),
-    [allPools, neeruEnabled]
-  )
+  const pools = useEarnPools()
   const positionsStatus = useSelector(positionsStatusSelector)
 
-  const allNeeruPositions = useSelector(neeruPositionsSelector)
-  const closeStatus = useSelector(neeruCloseStatusSelector)
-  const closingPositionId = useSelector(neeruClosingPositionIdSelector)
-  const closingPosition =
-    closeStatus === 'loading' && closingPositionId
-      ? allNeeruPositions.find((p) => p.positionId === closingPositionId)
-      : undefined
-  const pendingDeposits = useMemo(
-    () => (neeruEnabled ? allNeeruPositions.filter((p) => p.optimistic) : []),
-    [allNeeruPositions, neeruEnabled]
-  )
-  const settledPositions = useMemo(
-    () =>
-      neeruEnabled
-        ? allNeeruPositions.filter(
-            (p) => !p.optimistic && p.positionId !== closingPosition?.positionId
-          )
-        : [],
-    [allNeeruPositions, closingPosition, neeruEnabled]
-  )
+  const { pendingDeposits, settledPositions, closingPosition } = useNeeruHoldings()
 
   const pesosTerms = usePesosTerms(pools, settledPositions)
   const dollarFunds = useDollarFunds(pools)
@@ -272,33 +143,16 @@ export default function EarnHome({ navigation, route }: Props) {
   const walletEmpty = !copm?.balance?.gt(0) && !dollarBalanceUsd.gt(0)
 
   const walletAddress = useSelector(walletAddressSelector)
-  const [stakes, setStakes] = useState<MarranitoStake[]>([])
-  const [stakesError, setStakesError] = useState(false)
-
-  const loadStakes = useCallback(() => {
-    if (!walletAddress) return
-    MarranitosContract.getUserStakes(walletAddress as Address)
-      .then((userStakes) => {
-        setStakesError(false)
-        setStakes(
-          userStakes.map((stake, index) => ({ ...stake, index })).filter((stake) => !stake.claimed)
-        )
-      })
-      .catch((error) => {
-        Logger.warn(TAG, 'Could not load Marranito stakes', error)
-        setStakesError(true)
-      })
-  }, [walletAddress])
+  const { stakes, stakesError, loadStakes } = useMarranitoStakes()
 
   const { withdraw: withdrawStake } = useMarranitoWithdraw(loadStakes)
 
   useEffect(() => {
     if (walletAddress) {
-      loadStakes()
       dispatch(fetchNeeruPositionsStart())
     }
     dispatch(fetchCatalogueStart())
-  }, [walletAddress, dispatch, loadStakes])
+  }, [walletAddress, dispatch])
 
   const [refreshing, setRefreshing] = useState(false)
   const onRefresh = useCallback(() => {
@@ -597,18 +451,6 @@ function DollarHoldingRow({ fund }: { fund: DollarFund }) {
   )
 }
 
-function dollarsInPesos(funds: DollarFund[], copm: ReturnType<typeof useCOPm>) {
-  const balance = funds.reduce((acc, f) => acc.plus(f.balanceUsd), new BigNumber(0))
-  const earned = funds.reduce((acc, f) => acc.plus(f.earnedUsd ?? 0), new BigNumber(0))
-  // Null when there are dollars but no Pesos price: the totals then show
-  // "--" rather than a sum that silently leaves the dollars out.
-  if (funds.length === 0) return { balance: new BigNumber(0), earned: new BigNumber(0) }
-  const balanceCop = usdToCop(balance, copm)
-  const earnedCop = usdToCop(earned, copm)
-  if (!balanceCop || !earnedCop) return null
-  return { balance: balanceCop, earned: earnedCop }
-}
-
 function HoldingsTab({
   pesosTerms,
   dollarFunds,
@@ -636,16 +478,7 @@ function HoldingsTab({
 
   const heldTerms = pesosTerms.filter((term) => term.positions.length > 0)
   const heldFunds = dollarFunds.filter((fund) => fund.balanceUsd.gt(0))
-  const dollars = dollarsInPesos(heldFunds, copm)
-
-  const pesosTotal = heldTerms.reduce((acc, term) => acc.plus(term.total), new BigNumber(0))
-  const pesosEarned = heldTerms.reduce((acc, term) => acc.plus(term.earned), new BigNumber(0))
-  const stakesTotal = stakes.reduce(
-    (acc, stake) => acc.plus(formatEther(stake.amount)),
-    new BigNumber(0)
-  )
-  const total = dollars ? pesosTotal.plus(dollars.balance).plus(stakesTotal) : null
-  const earned = dollars ? pesosEarned.plus(dollars.earned) : null
+  const { total, earned } = investmentTotals({ pesosTerms, dollarFunds, stakes, copm })
 
   const allHeld = heldTerms.flatMap((term) => term.positions)
   const next = nextExit(allHeld, nowSeconds)
