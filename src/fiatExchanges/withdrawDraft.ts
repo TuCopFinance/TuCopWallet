@@ -1,0 +1,187 @@
+import BigNumber from 'bignumber.js'
+import { Destination } from 'src/bridgeramp/api'
+import { ClientLimitsHalf, ClientServiceLimits } from 'src/tucopramp/clientLimits'
+import { ClientLimitService } from 'src/tucopramp/clientLimitErrors'
+import { SavedPayoutProfile } from 'src/tucopramp/slice'
+import { Bank } from 'src/tucopramp/types'
+
+// Retirar v5 (s3-26 to s3-30) collects what the user wants before picking the service: the
+// draft travels in the route params until the service's own review screen takes over.
+export type WithdrawCurrency = 'pesos' | 'dollars'
+
+export interface WithdrawDraft {
+  currency: WithdrawCurrency
+  // Token units as a plain decimal string ("150000", "25.5").
+  amount: string
+  destination?: WithdrawDestinationChoice
+}
+
+export interface WithdrawLimitIssue {
+  kind: 'min' | 'max'
+  value: BigNumber
+  service: ClientLimitService
+}
+
+interface ServiceCandidate {
+  service: ClientLimitService
+  limits: ClientServiceLimits
+}
+
+function candidates(
+  currency: WithdrawCurrency,
+  p2p: ClientLimitsHalf | null,
+  direct: ClientLimitsHalf | null
+): ServiceCandidate[] {
+  const wanted = currency === 'pesos' ? 'COP' : 'USDC'
+  const list: ServiceCandidate[] = []
+  const p2pOfframp = p2p?.services.p2p_offramp
+  if (p2pOfframp) list.push({ service: 'p2p_offramp', limits: p2pOfframp })
+  const withdraw = direct?.services.withdraw
+  if (withdraw) list.push({ service: 'withdraw', limits: withdraw })
+  return list.filter(({ limits }) => limits.available && limits.currency === wanted)
+}
+
+// s3-26g: the amount is refused here only when it is below the minimum of EVERY service that
+// takes this currency (or above the maximum of every one). Services without limits, or in
+// another currency, are checked later by the service itself.
+export function withdrawLimitIssue(
+  amount: BigNumber,
+  currency: WithdrawCurrency,
+  p2p: ClientLimitsHalf | null,
+  direct: ClientLimitsHalf | null
+): WithdrawLimitIssue | null {
+  if (!amount.isFinite() || amount.lte(0)) return null
+  const list = candidates(currency, p2p, direct)
+  if (list.length === 0) return null
+
+  let lowestMin: ServiceCandidate | null = null
+  let highestMax: ServiceCandidate | null = null
+  let fitsOne = false
+  for (const candidate of list) {
+    const min = candidate.limits.min_per_operation
+    const max = candidate.limits.max_per_operation
+    const belowMin = min !== null && amount.lt(min)
+    const aboveMax = max !== null && amount.gt(max)
+    if (!belowMin && !aboveMax) fitsOne = true
+    if (
+      min !== null &&
+      (!lowestMin || new BigNumber(min).lt(lowestMin.limits.min_per_operation!))
+    ) {
+      lowestMin = candidate
+    }
+    if (
+      max !== null &&
+      (!highestMax || new BigNumber(max).gt(highestMax.limits.max_per_operation!))
+    ) {
+      highestMax = candidate
+    }
+  }
+  if (fitsOne) return null
+  if (lowestMin && amount.lt(lowestMin.limits.min_per_operation!)) {
+    return {
+      kind: 'min',
+      value: new BigNumber(lowestMin.limits.min_per_operation!),
+      service: lowestMin.service,
+    }
+  }
+  if (highestMax && amount.gt(highestMax.limits.max_per_operation!)) {
+    return {
+      kind: 'max',
+      value: new BigNumber(highestMax.limits.max_per_operation!),
+      service: highestMax.service,
+    }
+  }
+  // Below one service's minimum and above another's maximum: no single value to suggest.
+  return null
+}
+
+// ---------- Step 2: where the money arrives ----------
+
+export type WithdrawDestinationChoice =
+  // A key already verified by TuCOP Ramp for the user's own party (only its masked form).
+  | { kind: 'direct_key'; destinationId: string; keyMasked: string; bankName: string | null }
+  // A key used before with TuCOP Ramp P2P, or just typed, not checked with the bank.
+  | { kind: 'p2p_key'; key: string; bankName: string | null }
+  | {
+      kind: 'p2p_account'
+      bankCode: string
+      bankName: string | null
+      accountType: string | null
+      accountNumber: string
+    }
+
+export interface WithdrawDraftWithDestination extends WithdrawDraft {
+  destination: WithdrawDestinationChoice
+}
+
+export function destinationChoiceKey(choice: WithdrawDestinationChoice): string {
+  switch (choice.kind) {
+    case 'direct_key':
+      return `direct:${choice.destinationId}`
+    case 'p2p_key':
+      return `key:${choice.key.trim().toLowerCase()}`
+    case 'p2p_account':
+      return `account:${choice.bankCode}:${choice.accountNumber}`
+  }
+}
+
+interface SavedSources {
+  directItems: Destination[]
+  p2pProfiles: SavedPayoutProfile[]
+  banks: Bank[]
+}
+
+// s3-27: verified first-party keys first (newest first, as TuCOP Ramp lists them), then the
+// P2P payout profiles by last use. Duplicates within each source are dropped; a TuCOP Ramp
+// key only comes masked, so it cannot be matched against a P2P key.
+export function savedWithdrawDestinations({
+  directItems,
+  p2pProfiles,
+  banks,
+}: SavedSources): WithdrawDestinationChoice[] {
+  const bankName = (code: string | null) =>
+    (code && banks.find((bank) => bank.code === code)?.display_name) || null
+  const direct: WithdrawDestinationChoice[] = directItems
+    .filter((d) => d.status === 'verified' && d.ownership === 'first_party')
+    .map((d) => ({
+      kind: 'direct_key',
+      destinationId: d.id,
+      keyMasked: d.key_masked,
+      bankName: d.holder?.bank ?? null,
+    }))
+  const p2p: WithdrawDestinationChoice[] = [...p2pProfiles]
+    .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
+    .flatMap((profile): WithdrawDestinationChoice[] => {
+      if (profile.method === 'bre_b_key' && profile.bre_b_key) {
+        return [{ kind: 'p2p_key', key: profile.bre_b_key, bankName: null }]
+      }
+      if (profile.method === 'bank_account' && profile.bank_code && profile.bank_account_number) {
+        return [
+          {
+            kind: 'p2p_account',
+            bankCode: profile.bank_code,
+            bankName: bankName(profile.bank_code),
+            accountType: profile.bank_account_type,
+            accountNumber: profile.bank_account_number,
+          },
+        ]
+      }
+      return []
+    })
+  const seen = new Set<string>()
+  return [...direct, ...p2p].filter((choice) => {
+    const key = destinationChoiceKey(choice)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+// Saved keys are listed masked, like the keys TuCOP Ramp returns: enough to recognise one's
+// own key without showing it whole on screen.
+export function maskBreBKey(key: string): string {
+  const trimmed = key.trim()
+  if (trimmed.length <= 4) return `${trimmed.slice(0, 1)}***`
+  if (trimmed.length <= 8) return `${trimmed.slice(0, 2)}***${trimmed.slice(-1)}`
+  return `${trimmed.slice(0, 3)}***${trimmed.slice(-2)}`
+}

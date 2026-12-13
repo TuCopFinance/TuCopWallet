@@ -3990,7 +3990,7 @@
       "stale_quote": "La cotización venció. Intenta de nuevo.",
       "invalid_recipient": "La operación no coincide con el retiro. Nos detuvimos antes de mover nada.",
       "generic": "La conversión falló. Intenta de nuevo.",
-      "receipt_unknown": "Enviamos la transacción, pero todavía no tenemos la confirmación. Si reintentas, consultamos su estado sin enviarla dos veces.",
+      "receipt_unknown": "Todavía confirmando: enviamos la transacción y la red aún no la confirma. Consulta el estado; nunca la enviamos dos veces.",
       "market_closed": "Convertiremos tus dólares cuando abra el mercado. Siguen seguros en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
       "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tus dólares siguen en tu billetera."
     },
@@ -4600,7 +4600,13 @@
       "titleNoAmount": "Recarga lista",
       "body": "Ya están en tus Pesos."
     },
-    "backHome": "Volver al inicio"
+    "backHome": "Volver al inicio",
+    "networkFeeApprox": "Tarifa de red ≈ {{amount}}",
+    "minIs": "El mínimo es {{amount}}.",
+    "maxIs": "El máximo es {{amount}}.",
+    "viewLimits": "Ver límites",
+    "useMin": "Usar mínimo",
+    "useMax": "Usar máximo"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4626,6 +4632,63 @@
       "directBody": "Una vez, con fotos. Después recibes en tu propia llave.",
       "directHeadlineVerified": "Con tu identidad verificada",
       "directBodyVerified": "El pago llega a tu propia llave Bre-B."
+    },
+    "amount": {
+      "title": "¿Cuánto quieres retirar?",
+      "available": "Disponible: {{amount}}",
+      "fromPesos": "Sale de tus Pesos",
+      "fromDollars": "Sale de tus Dólares",
+      "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
+      "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares."
+    },
+    "currencySheet": {
+      "title": "Elige la moneda",
+      "noDollars": "Todavía no tienes Dólares para retirar."
+    },
+    "dest": {
+      "title": "¿A dónde quieres recibir?",
+      "subtitleSaved": "Solo a una llave o cuenta a tu nombre.",
+      "subtitleFirst": "Debe estar a tu nombre. Queda guardada para la próxima.",
+      "keySub": "Llave Bre-B · {{bank}}",
+      "keySubNoBank": "Llave Bre-B",
+      "accountTitle": "{{type}} terminada en {{last4}}",
+      "accountSub": "Cuenta bancaria · {{bank}}",
+      "addAnother": "Agregar otra llave",
+      "addAccount": "Agregar una cuenta bancaria",
+      "savingsShort": "Ahorros",
+      "checkingShort": "Corriente",
+      "myKey": "Mi llave Bre-B",
+      "myKeyBody": "Recibes por Bre-B.",
+      "myAccount": "Mi cuenta bancaria",
+      "myAccountBody": "Recibes por transferencia bancaria.",
+      "dollarsKeyOnly": "Desde Dólares solo puedes recibir en una llave Bre-B."
+    },
+    "key": {
+      "title": "¿Cuál es tu llave Bre-B?",
+      "subtitle": "La que registraste en tu banco, a tu nombre.",
+      "label": "Tu llave Bre-B",
+      "helper": "Como la registraste en tu banco: @alias, correo, documento o celular.",
+      "paste": "Pegar",
+      "verify": "Verificar llave",
+      "save": "Guardar llave",
+      "unverifiedWarning": "La guardamos sin consultarla con tu banco: revísala bien.",
+      "verifyingTitle": "Verificando tu llave…",
+      "verifyingBody": "Tu banco confirma que está a tu nombre. Tu plata no se movió.",
+      "notYoursNamed": "Revisa que esté bien escrita. Debe estar a nombre de {{name}}.",
+      "notYours": "Revisa que esté bien escrita. Debe estar a tu nombre."
+    },
+    "bank": {
+      "title": "¿En qué banco tienes la cuenta?",
+      "placeholder": "Nombre del banco",
+      "loadError": "No pudimos cargar los bancos"
+    },
+    "accountType": {
+      "title": "¿Qué tipo de cuenta es?"
+    },
+    "accountNumber": {
+      "title": "¿Cuál es el número de la cuenta?",
+      "helper": "Solo números, sin puntos ni espacios.",
+      "save": "Guardar cuenta"
     }
   }
 }

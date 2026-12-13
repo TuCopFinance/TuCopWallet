@@ -112,7 +112,12 @@ import DepositArrived from 'src/bridgeramp/DepositArrived'
 import DepositKey from 'src/bridgeramp/DepositKey'
 import DepositReceiveChoice from 'src/bridgeramp/DepositReceiveChoice'
 import BridgeRampPayScreen from 'src/bridgeramp/pay/BridgeRampPayScreen'
+import i18n from 'src/i18n'
 import TuCOPRampOfframpFlow from 'src/tucopramp/TuCOPRampOfframpFlow'
+import WithdrawAddBreBKey from 'src/fiatExchanges/WithdrawAddBreBKey'
+import WithdrawBankAccount from 'src/fiatExchanges/WithdrawBankAccount'
+import WithdrawDestination from 'src/fiatExchanges/WithdrawDestination'
+import WithdrawEnterAmount from 'src/fiatExchanges/WithdrawEnterAmount'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
 import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen'
 import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
@@ -122,6 +127,12 @@ import WebViewScreen from 'src/webview/WebViewScreen'
 const TAG = 'Navigator'
 
 const Stack = createNativeStackNavigator<StackParamList>()
+
+// Retirar v5 steps share the header title.
+const withdrawHeader = (): NativeStackNavigationOptions => ({
+  ...headerWithBackButton,
+  headerTitle: i18n.t('tokenDetails.actions.withdraw') ?? '',
+})
 const ModalStack = createNativeStackNavigator<StackParamList>()
 const RootStack = createBottomSheetNavigator<StackParamList>()
 
@@ -516,6 +527,26 @@ const rampScreens = (Navigator: typeof Stack) => (
       name={Screens.TuCOPRampOfframpFlow}
       component={TuCOPRampOfframpFlow}
       options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.WithdrawEnterAmount}
+      component={WithdrawEnterAmount}
+      options={withdrawHeader}
+    />
+    <Navigator.Screen
+      name={Screens.WithdrawDestination}
+      component={WithdrawDestination}
+      options={withdrawHeader}
+    />
+    <Navigator.Screen
+      name={Screens.WithdrawAddBreBKey}
+      component={WithdrawAddBreBKey}
+      options={withdrawHeader}
+    />
+    <Navigator.Screen
+      name={Screens.WithdrawBankAccount}
+      component={WithdrawBankAccount}
+      options={withdrawHeader}
     />
     <Navigator.Screen
       name={Screens.TuCOPRampOnrampFlow}

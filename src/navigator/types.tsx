@@ -17,6 +17,11 @@ import { ActionRequestProps } from 'src/walletConnect/screens/ActionRequest'
 import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
 import { LookalikeRecipient } from 'src/send/addressValidation'
+import {
+  WithdrawDestinationChoice,
+  WithdrawDraft,
+  WithdrawDraftWithDestination,
+} from 'src/fiatExchanges/withdrawDraft'
 
 // Typed nested navigator params
 type NestedNavigatorParams<ParamList> = {
@@ -282,6 +287,17 @@ export type StackParamList = {
   [Screens.DepositReceiveChoice]: undefined
   [Screens.BridgeRampPay]: undefined
   [Screens.TuCOPRampOfframpFlow]: undefined
+  [Screens.WithdrawEnterAmount]: undefined
+  [Screens.WithdrawDestination]: { draft: WithdrawDraft; added?: WithdrawDestinationChoice }
+  [Screens.WithdrawAddBreBKey]: { draft: WithdrawDraft }
+  [Screens.WithdrawBankAccount]: {
+    draft: WithdrawDraft
+    step: 'bank' | 'type' | 'number'
+    bankCode?: string
+    bankName?: string
+    accountType?: 'savings' | 'checking'
+  }
+  [Screens.WithdrawMethod]: { draft: WithdrawDraftWithDestination }
   [Screens.TuCOPRampOnrampFlow]: undefined
   [Screens.TuCOPRampUpdateCedulaScreen]: undefined
   [Screens.TuCOPRampOrdersScreen]: undefined

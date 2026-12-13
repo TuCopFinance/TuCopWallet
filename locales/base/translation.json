@@ -3968,7 +3968,7 @@
       "stale_quote": "The quote expired. Try again.",
       "invalid_recipient": "The operation does not match the withdrawal. We stopped before moving anything.",
       "generic": "The conversion failed. Try again.",
-      "receipt_unknown": "We sent the transaction but have no confirmation yet. Retrying checks its status without sending it twice.",
+      "receipt_unknown": "Still confirming: we sent the transaction and the network has not confirmed it yet. Check its status; we never send it twice.",
       "market_closed": "We will convert your dollars when the market opens. They are safe in your account; keep this screen open or come back later.",
       "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your dollars are still in your account."
     },
@@ -4489,7 +4489,13 @@
       "titleNoAmount": "Top-up done",
       "body": "It is already in your Pesos."
     },
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "networkFeeApprox": "Network fee ≈ {{amount}}",
+    "minIs": "The minimum is {{amount}}.",
+    "maxIs": "The maximum is {{amount}}.",
+    "viewLimits": "See limits",
+    "useMin": "Use minimum",
+    "useMax": "Use maximum"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4515,6 +4521,63 @@
       "directBody": "Once, with photos. Then you receive on your own key.",
       "directHeadlineVerified": "With your verified identity",
       "directBodyVerified": "The payment goes to your own Bre-B key."
+    },
+    "amount": {
+      "title": "How much do you want to withdraw?",
+      "available": "Available: {{amount}}",
+      "fromPesos": "From your Pesos",
+      "fromDollars": "From your Dollars",
+      "notEnough": "Not enough: you have {{balance}} in Pesos.",
+      "notEnoughDollars": "Not enough: you have {{balance}} in Dollars."
+    },
+    "currencySheet": {
+      "title": "Choose the currency",
+      "noDollars": "You have no Dollars to withdraw yet."
+    },
+    "dest": {
+      "title": "Where do you want to receive it?",
+      "subtitleSaved": "Only to a key or account in your name.",
+      "subtitleFirst": "It must be in your name. We keep it for next time.",
+      "keySub": "Bre-B key · {{bank}}",
+      "keySubNoBank": "Bre-B key",
+      "accountTitle": "{{type}} ending in {{last4}}",
+      "accountSub": "Bank account · {{bank}}",
+      "addAnother": "Add another key",
+      "addAccount": "Add a bank account",
+      "savingsShort": "Savings",
+      "checkingShort": "Checking",
+      "myKey": "My Bre-B key",
+      "myKeyBody": "You receive by Bre-B.",
+      "myAccount": "My bank account",
+      "myAccountBody": "You receive by bank transfer.",
+      "dollarsKeyOnly": "From Dollars you can only receive to a Bre-B key."
+    },
+    "key": {
+      "title": "What is your Bre-B key?",
+      "subtitle": "The one you registered at your bank, in your name.",
+      "label": "Your Bre-B key",
+      "helper": "As registered at your bank: @alias, email, ID or mobile.",
+      "paste": "Paste",
+      "verify": "Verify key",
+      "save": "Save key",
+      "unverifiedWarning": "We save it without checking with your bank: check it well.",
+      "verifyingTitle": "Verifying your key…",
+      "verifyingBody": "Your bank confirms it is in your name. Your money did not move.",
+      "notYoursNamed": "Check it is spelled right. It must be in the name of {{name}}.",
+      "notYours": "Check it is spelled right. It must be in your name."
+    },
+    "bank": {
+      "title": "Which bank is the account in?",
+      "placeholder": "Bank name",
+      "loadError": "We could not load the banks"
+    },
+    "accountType": {
+      "title": "What type of account is it?"
+    },
+    "accountNumber": {
+      "title": "What is the account number?",
+      "helper": "Numbers only, no dots or spaces.",
+      "save": "Save account"
     }
   }
 }

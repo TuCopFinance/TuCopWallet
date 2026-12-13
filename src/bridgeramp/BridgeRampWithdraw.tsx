@@ -918,7 +918,7 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
           testID="bridgeramp-review-market-closed"
         />
       )}
-      {quoteState.state === 'error' && (
+      {quoteState.state === 'error' && !receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Error}
           description={t('bridgeramp.review.quoteFailed')}
@@ -928,7 +928,7 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
           testID="bridgeramp-review-quote-error"
         />
       )}
-      {!!prepare.error && !prepare.loading && (
+      {!!prepare.error && !prepare.loading && !receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Error}
           description={t('bridgeramp.review.prepareFailed')}
@@ -963,7 +963,7 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
           testID="bridgeramp-rate-moved"
         />
       )}
-      {prepared && prepared.type !== 'possible' && (
+      {prepared && prepared.type !== 'possible' && !receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Error}
           description={t('bridgeramp.review.notEnoughForGas')}
@@ -971,7 +971,9 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
           testID="bridgeramp-no-gas"
         />
       )}
-      {swap.status === 'failed' && (
+      {/* Sent but not confirmed yet is in progress, not a failure: the CTA
+          only checks the same transaction and never signs again. */}
+      {swap.status === 'failed' && !receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Error}
           description={t(`bridgeramp.swapError.${swap.errorCode}`, {
@@ -981,7 +983,7 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
           testID="bridgeramp-swap-failed"
         />
       )}
-      {receiptUnknown && swap.status !== 'failed' && (
+      {receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Warning}
           description={t('bridgeramp.swapError.receipt_unknown')}

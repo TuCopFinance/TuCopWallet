@@ -16,7 +16,13 @@ import variables from 'src/styles/variables'
 // Flow tag emitted on the "percentage_chip_tap" UX signal so we can tell
 // which screen a user tapped from in Sentry (send vs gold_buy vs earn, etc).
 // Keep values stable, they become Sentry tags and fingerprint segments.
-export type EnterAmountOptionsFlow = 'send' | 'gold_buy' | 'gold_sell' | 'earn' | 'swap'
+export type EnterAmountOptionsFlow =
+  | 'send'
+  | 'gold_buy'
+  | 'gold_sell'
+  | 'earn'
+  | 'swap'
+  | 'withdraw'
 
 export default function EnterAmountOptions({
   onPressAmount,

@@ -6384,7 +6384,12 @@
                 "WalletRestored",
                 "WalletSecurityPrimer",
                 "WebViewScreen",
-                "Welcome"
+                "Welcome",
+                "WithdrawAddBreBKey",
+                "WithdrawBankAccount",
+                "WithdrawDestination",
+                "WithdrawEnterAmount",
+                "WithdrawMethod"
             ],
             "type": "string"
         },
@@ -9033,7 +9038,12 @@
                         "WalletRestored",
                         "WalletSecurityPrimer",
                         "WebViewScreen",
-                        "Welcome"
+                        "Welcome",
+                        "WithdrawAddBreBKey",
+                        "WithdrawBankAccount",
+                        "WithdrawDestination",
+                        "WithdrawEnterAmount",
+                        "WithdrawMethod"
                     ],
                     "type": "string"
                 },

@@ -753,7 +753,7 @@ describe('BridgeRampFlow', () => {
     it('offers to check the status instead of confirming again when the receipt was unknown', async () => {
       mockQuote.mockResolvedValue(withdrawQuote)
       mockPrepare.mockResolvedValue(possiblePrepare())
-      const { getByTestId } = renderFlow(
+      const { getByTestId, queryByTestId } = renderFlow(
         'offramp',
         readyState({
           ...reviewState(),
@@ -768,9 +768,10 @@ describe('BridgeRampFlow', () => {
       await act(async () => {
         jest.advanceTimersByTime(500)
       })
-      expect(getByTestId('bridgeramp-swap-failed')).toHaveTextContent(
+      expect(getByTestId('bridgeramp-swap-unconfirmed')).toHaveTextContent(
         'bridgeramp.swapError.receipt_unknown'
       )
+      expect(queryByTestId('bridgeramp-swap-failed')).toBeNull()
       expect(getByTestId('bridgeramp-confirm')).toHaveTextContent(
         'bridgeramp.review.checkStatusCta'
       )
@@ -780,7 +781,7 @@ describe('BridgeRampFlow', () => {
       // The swap landed and the COPm left: pricing a new one fails.
       mockQuote.mockResolvedValue(withdrawQuote)
       mockPrepare.mockRejectedValue(new Error('insufficient balance'))
-      const { getByTestId, store } = renderFlow(
+      const { getByTestId, queryByTestId, store } = renderFlow(
         'offramp',
         readyState({
           ...reviewState(),
@@ -796,6 +797,10 @@ describe('BridgeRampFlow', () => {
       await act(async () => {
         jest.advanceTimersByTime(500)
       })
+      // Pricing fails once the COPm left: still shown as in progress only.
+      expect(getByTestId('bridgeramp-swap-unconfirmed')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-swap-failed')).toBeNull()
+      expect(queryByTestId('bridgeramp-review-prepare-error')).toBeNull()
       expect(getByTestId('bridgeramp-confirm')).toBeEnabled()
       expect(getByTestId('bridgeramp-cancel')).toBeDisabled()
       fireEvent.press(getByTestId('bridgeramp-confirm'))
