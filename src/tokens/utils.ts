@@ -336,11 +336,19 @@ export function foldForSearch(text: string): string {
   return folded.replace(/[áéíóúüñ]/g, (c) => SPANISH_ACCENT_FALLBACK[c] ?? c)
 }
 
+// Keyboard suggestions (Android) leave a trailing space; an all-space term is empty.
+export function normalizeSearchTerm(searchTerm: string): string {
+  return searchTerm.trim().replace(/\s+/g, ' ')
+}
+
 export function tokenMatchesSearch(
   token: { symbol: string; name: string },
   searchTerm: string
 ): boolean {
-  const term = foldForSearch(searchTerm)
+  const term = foldForSearch(normalizeSearchTerm(searchTerm))
+  if (!term) {
+    return true
+  }
   return [token.symbol, token.name, getTokenDisplayName(token.symbol)].some((value) =>
     foldForSearch(value).includes(term)
   )

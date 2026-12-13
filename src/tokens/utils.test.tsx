@@ -372,6 +372,14 @@ describe('tokenMatchesSearch', () => {
     expect(tokenMatchesSearch(gold, 'xaut')).toBe(true)
     expect(tokenMatchesSearch(usdc, 'pesos')).toBe(false)
   })
+
+  it('ignores spaces around the term and treats only spaces as no search', () => {
+    expect(tokenMatchesSearch(virtualDolares, 'Dolares ')).toBe(true)
+    expect(tokenMatchesSearch(gold, ' oro')).toBe(true)
+    expect(tokenMatchesSearch(usdc, '   ')).toBe(true)
+    expect(tokenMatchesSearch(usdc, 'usd   coin ')).toBe(true)
+    expect(tokenMatchesSearch(usdc, ' pesos ')).toBe(false)
+  })
 })
 
 describe('foldForSearch when normalize is unavailable', () => {

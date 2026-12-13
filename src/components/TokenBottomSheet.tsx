@@ -29,7 +29,7 @@ import { Spacing } from 'src/styles/styles'
 import { TokenBalanceItem } from 'src/tokens/TokenBalanceItem'
 import { sortDollarTokensForPicker } from 'src/tokens/dollarGroup'
 import { TokenBalance } from 'src/tokens/slice'
-import { tokenMatchesSearch } from 'src/tokens/utils'
+import { normalizeSearchTerm, tokenMatchesSearch } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
 
 export enum TokenPickerOrigin {
@@ -226,7 +226,7 @@ function TokenBottomSheet({
       }
 
       // Exclude the token if it does not match the search term
-      if (searchTerm && !tokenMatchesSearch(token, searchTerm)) {
+      if (normalizeSearchTerm(searchTerm) && !tokenMatchesSearch(token, searchTerm)) {
         return false
       }
 
