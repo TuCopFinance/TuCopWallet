@@ -3827,6 +3827,10 @@
       "deposit": "To see your top-up options and limits",
       "withdraw": "To see your limits and saved destinations",
       "pay": "To pay a Bre-B key"
+    },
+    "pinCancelled": {
+      "title": "We need your PIN to continue",
+      "body": "We use it to see your limits and your top-ups. Your money did not move."
     }
   },
   "bridgeramp": {

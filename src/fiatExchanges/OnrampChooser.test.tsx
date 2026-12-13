@@ -115,19 +115,30 @@ describe('OnrampChooser', () => {
     jest.mocked(useDirectHistory).mockReturnValue({ items: [], status: 'loaded' } as any)
   })
 
-  it('asks for the PIN with the deposit reason and goes home when it is cancelled', async () => {
+  it('asks for the PIN with the deposit reason and shows the enter PIN state when cancelled', async () => {
     enableGates(ONRAMP_GATES)
     jest.mocked(unlockWallet).mockResolvedValue(false)
 
     const { getByTestId } = renderChooser()
 
     expect(getByTestId('ramp-provider-loading')).toBeTruthy()
-    await waitFor(() => expect(navigateHome).toHaveBeenCalled())
+    await waitFor(() => expect(getByTestId('deposit-pin-cancelled')).toBeTruthy())
+    expect(getByTestId('deposit-pin-cancelled')).toHaveTextContent(
+      /rampProviders\.pinCancelled\.title/
+    )
     expect(jest.mocked(unlockWallet).mock.calls[0][1]).toBe('rampProviders.pinReason.deposit')
+    expect(navigateHome).not.toHaveBeenCalled()
     expect(AppAnalytics.track).not.toHaveBeenCalledWith(
       FiatExchangeEvents.ramp_chooser_open,
       expect.anything()
     )
+
+    fireEvent.press(getByTestId('deposit-pin-cancelled/Home'))
+    expect(navigateHome).toHaveBeenCalledTimes(1)
+
+    jest.mocked(unlockWallet).mockResolvedValue(true)
+    fireEvent.press(getByTestId('deposit-pin-cancelled/EnterPin'))
+    await waitFor(() => expect(unlockWallet).toHaveBeenCalledTimes(2))
   })
 
   it('holds the signed reads until the wallet is unlocked', async () => {

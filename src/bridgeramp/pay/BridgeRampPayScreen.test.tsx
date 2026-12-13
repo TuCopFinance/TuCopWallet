@@ -238,6 +238,7 @@ describe('BridgeRampPayScreen PIN on entry', () => {
     expect(types.some((type) => /fetch.*party/i.test(type))).toBe(false)
     fireEvent.press(getByTestId('bridgeramppay-pin-cancelled/EnterPin'))
     expect(retry).toHaveBeenCalledTimes(1)
+    expect(getByTestId('bridgeramppay-pin-cancelled/Home')).toBeTruthy()
   })
 
   it('loads the party and resumes the payment once unlocked', () => {
@@ -245,5 +246,24 @@ describe('BridgeRampPayScreen PIN on entry', () => {
     const types = actionTypes(store)
     expect(types).toContain('bridgeRampPay/resume')
     expect(types.some((type) => /fetch.*party/i.test(type))).toBe(true)
+  })
+})
+
+describe('BridgeRampPayScreen leaving', () => {
+  it('drops the flow when leaving unlocked', () => {
+    const { store, unmount } = renderPay()
+    unmount()
+    expect(store.getActions().map((a: { type: string }) => a.type)).toContain(
+      'bridgeRampPay/abandon'
+    )
+  })
+
+  it('signs nothing when leaving with the PIN cancelled', () => {
+    jest.mocked(useRampUnlock).mockReturnValue({ status: 'cancelled', retry: jest.fn() })
+    const { store, unmount } = renderPay()
+    unmount()
+    expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
+      'bridgeRampPay/abandon'
+    )
   })
 })

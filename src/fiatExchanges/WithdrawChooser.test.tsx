@@ -175,6 +175,28 @@ describe('WithdrawChooser', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
   })
 
+  it('waits for the balances instead of showing the empty state', async () => {
+    enableGates(OFFRAMP_GATES)
+    const { getByTestId, queryByTestId } = renderChooser(
+      { tokens: { tokenBalances: {}, error: false } },
+      checked
+    )
+    await flush()
+    expect(getByTestId('withdraw-loading')).toBeTruthy()
+    expect(queryByTestId('withdraw-empty')).toBeNull()
+  })
+
+  it('shows the options when the balances could not be loaded', async () => {
+    enableGates(OFFRAMP_GATES)
+    const { getByTestId, queryByTestId } = renderChooser(
+      { tokens: { tokenBalances: {}, error: true } },
+      checked
+    )
+    await flush()
+    expect(queryByTestId('withdraw-empty')).toBeNull()
+    expect(getByTestId('ramp-provider-tucopramp')).toBeTruthy()
+  })
+
   it('counts Dollars only while the dollars withdrawal is on', async () => {
     enableGates([...OFFRAMP_GATES, StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP])
     const withDollars = renderChooser(balances('0', '5'), checked)

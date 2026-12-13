@@ -23,12 +23,13 @@ import { mergeHistory, p2pItem } from 'src/fiatExchanges/rampHistory'
 import RampWhichOneSheet from 'src/fiatExchanges/RampWhichOneSheet'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
+import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import QRCode from 'src/icons/features/QRCode'
 import Help from 'src/icons/settings/Help'
 import Clipboard from 'src/icons/ui/Clipboard'
 import User from 'src/icons/user/User'
-import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
@@ -54,10 +55,12 @@ function BridgeAvailability({
 }
 
 // Recargar (redesign v5, s3-02 to s3-03a). The wallet is unlocked on entry (s3-14) because
-// the limits and the order history read here are signed; a cancelled PIN goes home.
+// the limits and the order history read here are signed; nothing signed runs before that.
 export default function OnrampChooser() {
   const { t } = useTranslation()
-  const { status: unlockStatus } = useRampUnlock('rampProviders.pinReason.deposit')
+  const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
+    'rampProviders.pinReason.deposit'
+  )
   const unlocked = unlockStatus === 'unlocked'
   const walletAddress = useSelector(walletAddressSelector)
   const party = useSelector(bridgeRampPartySelector)
@@ -81,7 +84,6 @@ export default function OnrampChooser() {
   const hasActiveP2POfframp = useHasActiveP2POfframp(unlocked)
 
   useEffect(() => {
-    if (unlockStatus === 'cancelled') navigateHome()
     if (unlocked) AppAnalytics.track(FiatExchangeEvents.ramp_chooser_open, { direction: 'onramp' })
   }, [unlockStatus])
 
@@ -130,6 +132,17 @@ export default function OnrampChooser() {
   const openSheet = () => {
     AppAnalytics.track(FiatExchangeEvents.ramp_which_one_open, { direction: 'onramp' })
     sheetRef.current?.snapToIndex(0)
+  }
+
+  if (unlockStatus === 'cancelled') {
+    return (
+      <RampPinCancelled
+        title={t('rampProviders.pinCancelled.title')}
+        body={t('rampProviders.pinCancelled.body')}
+        onRetry={retryUnlock}
+        testID="deposit-pin-cancelled"
+      />
+    )
   }
 
   const p2pUnreachable = p2pLimits.status === 'unreachable'

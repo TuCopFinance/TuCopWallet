@@ -3849,6 +3849,10 @@
       "deposit": "Para ver tus opciones y límites de recarga",
       "withdraw": "Para ver tus límites y tus destinos guardados",
       "pay": "Para pagar a una llave Bre-B"
+    },
+    "pinCancelled": {
+      "title": "Necesitamos tu PIN para seguir",
+      "body": "Con él vemos tus límites y tus recargas. Tu plata no se movió."
     }
   },
   "bridgeramp": {

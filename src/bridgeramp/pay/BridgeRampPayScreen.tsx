@@ -36,8 +36,8 @@ import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import networkConfig from 'src/web3/networkConfig'
 import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
-import { navigateBack } from 'src/navigator/NavigationService'
 import { payStep } from 'src/fiatExchanges/rampSteps'
 
 // Pay someone else's Bre-B key with the user's dollars (USDC on Celo):
@@ -60,6 +60,8 @@ function BridgeRampPayScreen() {
   const unlocked = unlockStatus === 'unlocked'
   const clientLimits = useClientLimitsState('direct', enabled && unlocked).limits
   const started = useRef(false)
+  const unlockedRef = useRef(false)
+  unlockedRef.current = unlocked
 
   useEffect(() => {
     // With the pay gate off nothing is fetched, polled or resumed.
@@ -74,10 +76,11 @@ function BridgeRampPayScreen() {
   }, [unlocked])
 
   // Leaving before anything was sent drops the flow (and cancels an unfunded
-  // payment); a payment on its way keeps its state.
+  // payment); a payment on its way keeps its state. Leaving while locked (PIN
+  // cancelled) signs nothing: an unfunded payment expires upstream.
   useEffect(
     () => () => {
-      dispatch(payAbandon())
+      if (unlockedRef.current) dispatch(payAbandon())
     },
     []
   )
@@ -91,30 +94,6 @@ function BridgeRampPayScreen() {
         description={t('bridgeRampPay.unavailable.body')}
         testID="bridgeramppay-unavailable"
       />
-    )
-  } else if (unlockStatus === 'cancelled') {
-    content = (
-      <View style={styles.pinCancelled} testID="bridgeramppay-pin-cancelled">
-        <InLineNotification
-          variant={NotificationVariant.Info}
-          title={t('bridgeRampPay.pinCancelled.title')}
-          description={t('bridgeRampPay.pinCancelled.body')}
-        />
-        <Button
-          text={t('rampOrders.pinRequired.cta')}
-          onPress={retryUnlock}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          testID="bridgeramppay-pin-cancelled/EnterPin"
-        />
-        <Button
-          text={t('goBack')}
-          onPress={navigateBack}
-          type={BtnTypes.SECONDARY}
-          size={BtnSizes.FULL}
-          testID="bridgeramppay-pin-cancelled/Back"
-        />
-      </View>
     )
   } else if (!unlocked) {
     content = (
@@ -140,6 +119,17 @@ function BridgeRampPayScreen() {
       default:
         content = <StatusStep />
     }
+  }
+
+  if (enabled && !pay.unavailable && unlockStatus === 'cancelled') {
+    return (
+      <RampPinCancelled
+        title={t('bridgeRampPay.pinCancelled.title')}
+        body={t('bridgeRampPay.pinCancelled.body')}
+        onRetry={retryUnlock}
+        testID="bridgeramppay-pin-cancelled"
+      />
+    )
   }
 
   return (
@@ -577,7 +567,6 @@ function StatusStep() {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
-  pinCancelled: { gap: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },

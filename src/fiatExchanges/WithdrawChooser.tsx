@@ -20,10 +20,11 @@ import Touchable from 'src/components/Touchable'
 import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
+import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import Clipboard from 'src/icons/ui/Clipboard'
 import User from 'src/icons/user/User'
-import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
@@ -32,6 +33,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { useTokenInfo } from 'src/tokens/hooks'
+import { tokenFetchErrorSelector } from 'src/tokens/selectors'
 import {
   offrampActiveCheckStatusSelector,
   offrampActiveOrderDetailSelector,
@@ -75,6 +77,7 @@ export default function WithdrawChooser() {
   const activeOrder = useSelector(offrampActiveOrderDetailSelector)
   const copm = useTokenInfo(networkConfig.copmTokenId)
   const usdc = useTokenInfo(networkConfig.usdcTokenId)
+  const tokenFetchError = useSelector(tokenFetchErrorSelector)
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const opening = useRef(false)
 
@@ -121,32 +124,12 @@ export default function WithdrawChooser() {
 
   if (unlockStatus === 'cancelled') {
     return (
-      <StateScreen>
-        <View style={styles.stateContent}>
-          <StateCard
-            variant="info"
-            title={t('rampWithdraw.pinCancelled.title')}
-            subtitle={t('rampWithdraw.pinCancelled.body')}
-            testID="withdraw-pin-cancelled"
-          />
-        </View>
-        <StickyCtaBottom>
-          <Button
-            text={t('rampOrders.pinRequired.cta')}
-            onPress={retryUnlock}
-            type={BtnTypes.PRIMARY}
-            size={BtnSizes.FULL}
-            testID="withdraw-pin-cancelled/EnterPin"
-          />
-          <Button
-            text={t('rampCommon.backHome')}
-            onPress={navigateHome}
-            type={BtnTypes.SECONDARY}
-            size={BtnSizes.FULL}
-            testID="withdraw-pin-cancelled/Home"
-          />
-        </StickyCtaBottom>
-      </StateScreen>
+      <RampPinCancelled
+        title={t('rampWithdraw.pinCancelled.title')}
+        body={t('rampWithdraw.pinCancelled.body')}
+        onRetry={retryUnlock}
+        testID="withdraw-pin-cancelled"
+      />
     )
   }
 
@@ -212,8 +195,12 @@ export default function WithdrawChooser() {
     )
   }
 
-  const pesosEmpty = !copm?.balance || copm.balance.lte(0)
-  const dollarsEmpty = !dollarsShown || !usdc?.balance || usdc.balance.lte(0)
+  // A token without a known balance is missing from the list (cold start, store wipe): wait
+  // for the fetch instead of saying there is nothing to withdraw. A failed fetch shows the
+  // options; each flow checks the balance again.
+  const balancesLoading = !copm && !tokenFetchError
+  const pesosEmpty = !!copm && copm.balance.lte(0)
+  const dollarsEmpty = !dollarsShown || (!!usdc && usdc.balance.lte(0))
   if (unlocked && !checkingActive && pesosEmpty && dollarsEmpty) {
     return (
       <StateScreen>
@@ -251,7 +238,10 @@ export default function WithdrawChooser() {
         const bridgeUnreachable =
           availability.state === 'unavailable' || availability.state === 'error'
         const loading =
-          !unlocked || checkingActive || (bridgeShown && availability.state === 'checking')
+          !unlocked ||
+          checkingActive ||
+          balancesLoading ||
+          (bridgeShown && availability.state === 'checking')
         return (
           <Screen edges={['bottom']} padding={0}>
             <View style={styles.content}>
