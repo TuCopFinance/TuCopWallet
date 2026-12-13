@@ -4127,7 +4127,7 @@
       "waiting": {
         "header": "Tu recarga",
         "title": "Esperando tu transferencia",
-        "body": "Puedes salir. Cuando llegue, vuelve a Movimientos y toca \"Recibir mis Pesos\".",
+        "body": "Puedes salir. Cuando llegue, entra a Recargar > TuCOP Ramp y toca \"Recibir mis Pesos\".",
         "bodyDollars": "Puedes salir. Cuando llegue, la ves en tus Dólares.",
         "toKey": "A tu llave {{key}}",
         "tapReceive": "Tocas \"Recibir mis Pesos\"",

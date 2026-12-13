@@ -4105,7 +4105,7 @@
       "waiting": {
         "header": "Your top-up",
         "title": "Waiting for your transfer",
-        "body": "You can leave. When it arrives, come back to Activity and tap \"Receive my Pesos\".",
+        "body": "You can leave. When it arrives, open Add Pesos > TuCOP Ramp and tap \"Receive my Pesos\".",
         "bodyDollars": "You can leave. When it arrives, you will see it in your Dollars.",
         "toKey": "To your key {{key}}",
         "tapReceive": "You tap \"Receive my Pesos\"",
