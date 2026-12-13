@@ -68,6 +68,7 @@ export type StackParamList = {
   [Screens.BackupQuiz]: { isAccountRemoval?: boolean; origin?: 'onboarding' } | undefined
   [Screens.ChooseYourAdventure]: undefined
   [Screens.EarnBeforeDeposit]: { pool: EarnPosition }
+  [Screens.EarnWithdrawChoose]: { pool: EarnPosition }
   [Screens.EarnEnterAmount]: {
     pool: EarnPosition
     mode?: Extract<EarnActiveMode, 'deposit' | 'swap-deposit' | 'withdraw'>

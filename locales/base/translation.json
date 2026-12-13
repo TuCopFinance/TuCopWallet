@@ -2953,7 +2953,13 @@
       "questionFlex": "Do you want to invest in Flexible?",
       "exampleFlex": "If you put in {{amount}} and leave it 30 days, you get about {{total}}.",
       "ruleFlex24h": "If you withdraw before 24 hours, you get what you invested, without earnings.",
-      "ctaFlex": "Invest in Flexible"
+      "ctaFlex": "Invest in Flexible",
+      "questionDollars": "Do you want to invest your Dollars?",
+      "exampleDollars": "If you put in {{amount}} and leave it 1 year, you get about {{total}}.",
+      "dollars1": "You invest your Dollars from your wallet.",
+      "dollars2": "You withdraw part or all of it whenever you want.",
+      "dollars3": "The return changes every day: it can go up or down.",
+      "ctaDollars": "Invest in Dollars"
     },
     "rules": {
       "titleTerm": "Rules of the {{term}} term",
@@ -2988,7 +2994,9 @@
       "noCost": "No cost",
       "available": "Available",
       "estimatedReturn": "Estimated return",
-      "withdrawEarly": "Withdraw early"
+      "withdrawEarly": "Withdraw early",
+      "dollarsHeader": "Dollars",
+      "dollarsSubtitle": "Your Dollars earn every day and you take them out whenever you want."
     },
     "noBalance": {
       "title": "You don't have Pesos to invest yet",
@@ -2997,12 +3005,23 @@
       "swapDepositSub": "They are changed to Pesos and invested",
       "swapSub": "You have {{amount}} in Dollars",
       "rechargeSub": "Move pesos from your bank",
-      "receiveSub": "From another wallet or an exchange"
+      "receiveSub": "From another wallet or an exchange",
+      "titleDollars": "You don't have Dollars to invest yet",
+      "subtitleDollars": "This fund is in Dollars and your Dollars balance is {{amount}}.",
+      "swapSubDollars": "Swap your Pesos for Dollars"
     },
     "withdrawStep": {
       "title": "Withdraw",
       "whichQuestion": "Which one do you want to withdraw?",
-      "whichSub": "Each one is withdrawn in full, with its earnings."
+      "whichSub": "Each one is withdrawn in full, with its earnings.",
+      "whatQuestion": "What do you want to withdraw?",
+      "whatSub": "You have {{amount}} in Dollars Flexible.",
+      "part": "A part",
+      "partSub": "You choose how much",
+      "earnings": "Only the earnings",
+      "earningsSub": "{{amount}} · what you invested stays",
+      "all": "All",
+      "allSub": "{{amount}} · invested and earnings"
     },
     "amountStep": {
       "question": "How much do you want to invest?",
@@ -3065,7 +3084,12 @@
       "notYet24h": "It hasn't been 24 hours yet",
       "youLose": "You lose",
       "yourEarnings": "Your earnings",
-      "loseWarning": "If you withdraw now you lose {{amount}} and it can't be undone. If you wait, you keep them."
+      "loseWarning": "If you withdraw now you lose {{amount}} and it can't be undone. If you wait, you keep them.",
+      "youWithdraw": "You withdraw",
+      "earnings": "Earnings",
+      "toDollars": "To your Dollars",
+      "remaining": "Still invested",
+      "preparingWithdraw": "Preparing your withdrawal..."
     },
     "result": {
       "investing": "Investing {{amount}}",
@@ -3085,7 +3109,22 @@
       "withdrawFailPesosBody": "Your money didn't move. It's still invested and still earning.",
       "withdrawPendingTitle": "Your withdrawal is still in process",
       "withdrawPendingBody": "We sent it but don't have the confirmation yet. Check Activity in a few minutes before trying again.",
-      "alreadyWithdrawnBody": "The money is already in your Pesos."
+      "alreadyWithdrawnBody": "The money is already in your Pesos.",
+      "withdrewDollarsBody": "It is already in your Dollars.",
+      "withdrawFailDollarsBody": "Your money did not move. It is still invested and still earning."
+    },
+    "fund": {
+      "moreDetails": "More fund details",
+      "total": "Total in the fund",
+      "totalSub": "From everyone",
+      "safety": "Safety",
+      "safetyLow": "Low",
+      "safetyMedium": "Medium",
+      "safetyHigh": "High",
+      "safetySub": "Fund score",
+      "age": "Age",
+      "dailyYield": "Daily return",
+      "viewSite": "See the fund on its site"
     }
   },
   "neeruVaults": {

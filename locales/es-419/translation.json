@@ -2972,7 +2972,13 @@
       "questionFlex": "¿Quieres invertir en Flexible?",
       "exampleFlex": "Si pones {{amount}} y los dejas 30 días, recibes aprox. {{total}}.",
       "ruleFlex24h": "Si retiras antes de 24 horas, recibes lo que invertiste, sin ganancias.",
-      "ctaFlex": "Invertir en Flexible"
+      "ctaFlex": "Invertir en Flexible",
+      "questionDollars": "¿Quieres invertir tus Dólares?",
+      "exampleDollars": "Si pones {{amount}} y los dejas 1 año, recibes aprox. {{total}}.",
+      "dollars1": "Inviertes tus Dólares desde tu billetera.",
+      "dollars2": "Retiras una parte o todo cuando quieras.",
+      "dollars3": "El rendimiento cambia cada día: puede subir o bajar.",
+      "ctaDollars": "Invertir en Dólares"
     },
     "rules": {
       "titleTerm": "Reglas del plazo de {{term}}",
@@ -3007,7 +3013,9 @@
       "noCost": "Sin costo",
       "available": "Disponible",
       "estimatedReturn": "Rendimiento estimado",
-      "withdrawEarly": "Retirar antes de tiempo"
+      "withdrawEarly": "Retirar antes de tiempo",
+      "dollarsHeader": "Dólares",
+      "dollarsSubtitle": "Tus Dólares ganan cada día y los sacas cuando quieras."
     },
     "noBalance": {
       "title": "Todavía no tienes Pesos para invertir",
@@ -3016,12 +3024,23 @@
       "swapDepositSub": "Se cambian a Pesos y se invierten",
       "swapSub": "Tienes {{amount}} en Dólares",
       "rechargeSub": "Pasa pesos desde tu banco",
-      "receiveSub": "Desde otra billetera o un exchange"
+      "receiveSub": "Desde otra billetera o un exchange",
+      "titleDollars": "Todavía no tienes Dólares para invertir",
+      "subtitleDollars": "Este fondo es en Dólares y tu saldo en Dólares es {{amount}}.",
+      "swapSubDollars": "Cambia tus Pesos por Dólares"
     },
     "withdrawStep": {
       "title": "Retirar",
       "whichQuestion": "¿Cuál quieres retirar?",
-      "whichSub": "Cada una se retira completa, con lo ganado."
+      "whichSub": "Cada una se retira completa, con lo ganado.",
+      "whatQuestion": "¿Qué quieres retirar?",
+      "whatSub": "Tienes {{amount}} en Dólares Flexible.",
+      "part": "Una parte",
+      "partSub": "Tú eliges cuánto",
+      "earnings": "Solo las ganancias",
+      "earningsSub": "{{amount}} · lo invertido sigue ahí",
+      "all": "Todo",
+      "allSub": "{{amount}} · lo invertido y las ganancias"
     },
     "amountStep": {
       "question": "¿Cuánto quieres invertir?",
@@ -3084,7 +3103,12 @@
       "notYet24h": "Todavía no cumple 24 horas",
       "youLose": "Pierdes",
       "yourEarnings": "Tus ganancias",
-      "loseWarning": "Si retiras ahora pierdes {{amount}} y no se puede deshacer. Si esperas, las conservas."
+      "loseWarning": "Si retiras ahora pierdes {{amount}} y no se puede deshacer. Si esperas, las conservas.",
+      "youWithdraw": "Retiras",
+      "earnings": "Ganancias",
+      "toDollars": "En tus Dólares",
+      "remaining": "Te queda invertido",
+      "preparingWithdraw": "Preparando tu retiro..."
     },
     "result": {
       "investing": "Invirtiendo {{amount}}",
@@ -3104,7 +3128,22 @@
       "withdrawFailPesosBody": "Tu plata no se movió. Sigue invertida y sigue ganando.",
       "withdrawPendingTitle": "Tu retiro sigue en proceso",
       "withdrawPendingBody": "Lo enviamos, pero aún no tenemos la confirmación. Revisa Actividad en unos minutos antes de intentar de nuevo.",
-      "alreadyWithdrawnBody": "La plata ya está en tus Pesos."
+      "alreadyWithdrawnBody": "La plata ya está en tus Pesos.",
+      "withdrewDollarsBody": "Ya está en tus Dólares.",
+      "withdrawFailDollarsBody": "Tu plata no se movió. Sigue invertida y sigue ganando."
+    },
+    "fund": {
+      "moreDetails": "Más detalles del fondo",
+      "total": "Total en el fondo",
+      "totalSub": "De todas las personas",
+      "safety": "Seguridad",
+      "safetyLow": "Baja",
+      "safetyMedium": "Media",
+      "safetyHigh": "Alta",
+      "safetySub": "Puntuación del fondo",
+      "age": "Antigüedad",
+      "dailyYield": "Rendimiento diario",
+      "viewSite": "Ver el fondo en su sitio"
     }
   },
   "neeruVaults": {

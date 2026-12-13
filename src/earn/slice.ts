@@ -7,10 +7,12 @@ export type Status = 'idle' | 'loading' | 'success' | 'error'
 // 'pending': the deposit was broadcast but its receipt never came back, so
 // the outcome is unknown and the app must not offer a blind retry.
 export type DepositStatus = Status | 'pending'
+// Same for a withdrawal: sent, outcome unknown.
+export type WithdrawStatus = Status | 'pending'
 
 interface State {
   depositStatus: DepositStatus
-  withdrawStatus: Status
+  withdrawStatus: WithdrawStatus
   poolInfoFetchStatus: Status
   poolInfo?: PoolInfo
 }
@@ -52,6 +54,9 @@ export const slice = createSlice({
     withdrawCancel: (state) => {
       state.withdrawStatus = 'idle'
     },
+    withdrawPending: (state) => {
+      state.withdrawStatus = 'pending'
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(REHYDRATE, (state, action: RehydrateAction) => ({
@@ -75,6 +80,7 @@ export const {
   withdrawSuccess,
   withdrawError,
   withdrawCancel,
+  withdrawPending,
 } = slice.actions
 
 export default slice.reducer

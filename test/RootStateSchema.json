@@ -6315,6 +6315,7 @@
                 "EarnEnterAmount",
                 "EarnHome",
                 "EarnPoolInfoScreen",
+                "EarnWithdrawChoose",
                 "EarthquakeDonationSuccessScreen",
                 "EnableBiometry",
                 "ErrorScreen",
@@ -8306,7 +8307,7 @@
                     "$ref": "#/definitions/Status_1"
                 },
                 "withdrawStatus": {
-                    "$ref": "#/definitions/Status_1"
+                    "$ref": "#/definitions/WithdrawStatus"
                 }
             },
             "required": [
@@ -8974,6 +8975,7 @@
                         "EarnEnterAmount",
                         "EarnHome",
                         "EarnPoolInfoScreen",
+                        "EarnWithdrawChoose",
                         "EarthquakeDonationSuccessScreen",
                         "EnableBiometry",
                         "ErrorScreen",
@@ -9908,6 +9910,16 @@
                 "source_amount"
             ],
             "type": "object"
+        },
+        "WithdrawStatus": {
+            "enum": [
+                "error",
+                "idle",
+                "loading",
+                "pending",
+                "success"
+            ],
+            "type": "string"
         },
         "Withdrawal": {
             "additionalProperties": false,

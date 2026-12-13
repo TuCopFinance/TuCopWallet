@@ -231,6 +231,7 @@ function convertQueryToScreenParams(query: string) {
 const SCREENS_REQUIRING_PARAMS: Screens[] = [
   Screens.SendConfirmAddress,
   Screens.EarnBeforeDeposit,
+  Screens.EarnWithdrawChoose,
   Screens.EarnEnterAmount,
   Screens.EarnConfirmationScreen,
   Screens.EarnPoolInfoScreen,

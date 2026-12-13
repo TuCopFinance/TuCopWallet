@@ -59,7 +59,10 @@ function BridgeRampPayScreen() {
   const party = useSelector(bridgeRampPartySelector)
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const pay = usePayState()
-  useMoneyFlowLeaving({ sending: pay.step === 'sending' })
+  useMoneyFlowLeaving({
+    sending: pay.step === 'sending',
+    moved: pay.step === 'tracking' || pay.step === 'done',
+  })
   const pending = useSelector(bridgeRampPendingPaymentSelector)
   // Every entry (Enviar, Mis ordenes, deep links) lands here: the wallet is unlocked before
   // any signed read (party, limits, resume, poll).

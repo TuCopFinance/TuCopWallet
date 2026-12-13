@@ -102,6 +102,8 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
     moved:
       withdrawStatus === 'awaiting_payout' ||
       withdrawStatus === 'completed' ||
+      // Only a payout update sets 'failed': the funds already left the wallet.
+      withdrawStatus === 'failed' ||
       (inReview && swap.status === 'failed' && swap.errorCode === 'receipt_unknown'),
   })
   const clientLimits = useClientLimits('direct')

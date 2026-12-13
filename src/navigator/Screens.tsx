@@ -7,6 +7,7 @@ export enum Screens {
   BackupQuiz = 'BackupQuiz',
   ChooseYourAdventure = 'ChooseYourAdventure',
   EarnBeforeDeposit = 'EarnBeforeDeposit',
+  EarnWithdrawChoose = 'EarnWithdrawChoose',
   EarnEnterAmount = 'EarnEnterAmount',
   EarnConfirmationScreen = 'EarnConfirmationScreen',
   EarnHome = 'EarnHome',

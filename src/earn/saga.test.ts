@@ -14,12 +14,12 @@ import {
   depositSuccess,
   withdrawCancel,
   withdrawError,
+  withdrawPending,
   withdrawStart,
   withdrawSuccess,
 } from 'src/earn/slice'
 import { isGasSubsidizedForNetwork } from 'src/earn/utils'
 import { navigate } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
 import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
 import { EarnPosition } from 'src/positions/types'
 import { Network, NetworkId, TokenTransactionTypeV2 } from 'src/transactions/types'
@@ -866,7 +866,7 @@ describe('withdrawSubmitSaga', () => {
     jest.mocked(isGasSubsidizedForNetwork).mockReturnValue(false)
   })
 
-  it('sends withdraw and claim transactions, navigates home and dispatches the success action (gas subsidy off)', async () => {
+  it('sends withdraw and claim transactions, dispatches the success action (gas subsidy off)', async () => {
     await expectSaga(withdrawSubmitSaga, {
       type: withdrawStart.type,
       payload: {
@@ -884,10 +884,7 @@ describe('withdrawSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .run()
 
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnWithdraw' })
-    )
+    expect(navigate).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(2)
     expect(mockStandbyHandler).toHaveBeenNthCalledWith(1, expectedWithdrawStandbyTx)
     expect(mockStandbyHandler).toHaveBeenNthCalledWith(2, expectedClaimRewardTx)
@@ -903,7 +900,7 @@ describe('withdrawSubmitSaga', () => {
     expect(mockIsGasSubsidizedCheck).not.toHaveBeenCalledWith(true)
   })
 
-  it('sends withdraw and claim transactions, navigates home and dispatches the success action (amount set & gas subsidy off)', async () => {
+  it('sends withdraw and claim transactions, dispatches the success action (amount set & gas subsidy off)', async () => {
     await expectSaga(withdrawSubmitSaga, {
       type: withdrawStart.type,
       payload: {
@@ -922,10 +919,7 @@ describe('withdrawSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
       .run()
 
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnWithdraw' })
-    )
+    expect(navigate).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(2)
     expect(mockStandbyHandler).toHaveBeenNthCalledWith(1, {
       ...expectedWithdrawStandbyTx,
@@ -963,10 +957,7 @@ describe('withdrawSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' })
       .run()
 
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnWithdraw' })
-    )
+    expect(navigate).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(1)
     expect(mockStandbyHandler).toHaveBeenNthCalledWith(1, expectedWithdrawStandbyTx)
     expect(AppAnalytics.track).toHaveBeenCalledWith(
@@ -1005,10 +996,7 @@ describe('withdrawSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' })
       .run()
 
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnWithdraw' })
-    )
+    expect(navigate).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(1)
     expect(mockStandbyHandler).toHaveBeenNthCalledWith(1, {
       ...expectedWithdrawStandbyTx,
@@ -1094,7 +1082,7 @@ describe('withdrawSubmitSaga', () => {
     { txType: 'withdraw', receipt: mockTxReceipt1, hash: '0x1', num: 1 },
     { txType: 'claim reward', receipt: mockTxReceipt2, hash: '0x2', num: 2 },
   ])(
-    'dispatches error action and navigates home if $txType transaction status is reverted',
+    'dispatches pending, not error, if only the $txType transaction reverted',
     async ({ receipt, hash, num }) => {
       await expectSaga(withdrawSubmitSaga, {
         type: withdrawStart.type,
@@ -1113,7 +1101,8 @@ describe('withdrawSubmitSaga', () => {
           ],
           ...sagaProviders,
         ])
-        .put(withdrawError())
+        .put(withdrawPending())
+        .not.put(withdrawError())
         .call.like({ fn: sendPreparedTransactions })
         .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' })
         .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' })
@@ -1133,7 +1122,91 @@ describe('withdrawSubmitSaga', () => {
     }
   )
 
-  it('sends claim transaction, navigates home and dispatches the success action (gas subsidy off)', async () => {
+  it('dispatches error when every transaction reverted', async () => {
+    await expectSaga(withdrawSubmitSaga, {
+      type: withdrawStart.type,
+      payload: {
+        pool: mockPool,
+        preparedTransactions: [serializableWithdrawTx, serializableClaimRewardTx],
+        rewardsTokens: mockRewardsPositions[1].tokens,
+        mode: 'withdraw',
+      },
+    })
+      .withState(createMockStore({ tokens: { tokenBalances: mockTokenBalances } }).getState())
+      .provide([
+        [
+          call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' }),
+          { ...mockTxReceipt1, status: 'reverted' },
+        ],
+        [
+          call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          { ...mockTxReceipt2, status: 'reverted' },
+        ],
+        ...sagaProviders,
+      ])
+      .put(withdrawError())
+      .not.put(withdrawPending())
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('dispatches pending when the withdrawal was sent but a receipt never came', async () => {
+    await expectSaga(withdrawSubmitSaga, {
+      type: withdrawStart.type,
+      payload: {
+        pool: mockPool,
+        preparedTransactions: [serializableWithdrawTx, serializableClaimRewardTx],
+        rewardsTokens: mockRewardsPositions[1].tokens,
+        mode: 'withdraw',
+      },
+    })
+      .withState(createMockStore({ tokens: { tokenBalances: mockTokenBalances } }).getState())
+      .provide([
+        [
+          call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x2' }),
+          throwError(new Error('Timed out while waiting for transaction')),
+        ],
+        ...sagaProviders,
+      ])
+      .put(withdrawPending())
+      .not.put(withdrawError())
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('dispatches pending when the send threw after a withdraw tx was broadcast', async () => {
+    const state = createMockStore({ tokens: { tokenBalances: mockTokenBalances } }).getState()
+    await expectSaga(withdrawSubmitSaga, {
+      type: withdrawStart.type,
+      payload: {
+        pool: mockPool,
+        preparedTransactions: [serializableWithdrawTx, serializableClaimRewardTx],
+        rewardsTokens: mockRewardsPositions[1].tokens,
+        mode: 'withdraw',
+      },
+    })
+      .withState(state)
+      .provide([
+        [
+          matchers.call.fn(sendPreparedTransactions),
+          dynamic((effect) => {
+            const flowId = effect.args[4] as string
+            ;(state as any).sentTransactionLog = {
+              byFlow: {
+                [flowId]: [{ flowId, index: 0, nonce: 1, hash: '0x1', status: 'pending' }],
+              },
+            }
+            throw new Error('send failed')
+          }),
+        ],
+        ...sagaProviders,
+      ])
+      .put(withdrawPending())
+      .not.put(withdrawError())
+      .run()
+  })
+
+  it('sends claim transaction, dispatches the success action (gas subsidy off)', async () => {
     await expectSaga(withdrawSubmitSaga, {
       type: withdrawStart.type,
       payload: {
@@ -1150,10 +1223,7 @@ describe('withdrawSubmitSaga', () => {
       .call([publicClient[Network.Arbitrum], 'waitForTransactionReceipt'], { hash: '0x1' })
       .run()
 
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.TransactionSuccessScreen,
-      expect.objectContaining({ type: 'earnClaim' })
-    )
+    expect(navigate).not.toHaveBeenCalled()
     expect(mockStandbyHandler).toHaveBeenCalledTimes(1)
     expect(mockStandbyHandler).toHaveBeenCalledWith({
       ...expectedClaimRewardTx,

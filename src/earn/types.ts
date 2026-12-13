@@ -1,5 +1,4 @@
 import { EarnPosition, Token } from 'src/positions/types'
-import Colors from 'src/styles/colors'
 import { NetworkId } from 'src/transactions/types'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import { Hash } from 'viem'
@@ -47,21 +46,5 @@ export type BeforeDepositActionName =
   | 'SwapAndDeposit'
   | 'CrossChainSwap'
   | 'Swap'
-
-export interface BeforeDepositAction {
-  name: BeforeDepositActionName
-  title: string
-  details: string
-  iconComponent: React.MemoExoticComponent<({ color }: { color: Colors }) => JSX.Element>
-  onPress: () => void
-}
-
-export interface WithdrawAction {
-  name: Extract<EarnActiveMode, 'withdraw' | 'claim-rewards' | 'exit'>
-  title: string
-  details: string
-  iconComponent: React.MemoExoticComponent<({ color }: { color: Colors }) => JSX.Element>
-  onPress: () => void
-}
 
 export type EarnActiveMode = 'withdraw' | 'claim-rewards' | 'deposit' | 'swap-deposit' | 'exit'

@@ -1,4 +1,5 @@
-import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
+import BigNumber from 'bignumber.js'
+import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -7,680 +8,157 @@ import EarnPoolInfoScreen from 'src/earn/poolInfoScreen/EarnPoolInfoScreen'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { EarnPosition } from 'src/positions/types'
-import { getFeatureGate, getMultichainFeatures } from 'src/statsig'
+import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
-import { NetworkId } from 'src/transactions/types'
+import { useDollarUsdBalance } from 'src/tokens/hooks'
 import { navigateToURI } from 'src/utils/linking'
 import MockedNavigator from 'test/MockedNavigator'
-import { createMockStore, getMockStackScreenProps } from 'test/utils'
+import { createMockStore } from 'test/utils'
 import {
-  mockArbEthTokenId,
   mockArbUsdcTokenId,
-  mockCusdTokenId,
   mockEarnPositions,
   mockPositions,
-  mockRewardsPositions,
   mockTokenBalances,
 } from 'test/values'
 
 jest.mock('src/statsig', () => ({
   ...jest.requireActual('src/statsig/__mocks__/index'),
-  getMultichainFeatures: jest.fn(),
   getFeatureGate: jest.fn(),
 }))
+jest.mock('src/tokens/hooks', () => ({
+  ...jest.requireActual('src/tokens/hooks'),
+  useDollarUsdBalance: jest.fn(),
+}))
 
-const mockPoolTokenId = mockEarnPositions[0].dataProps.depositTokenId
+const pool = mockEarnPositions[0]
+const depositTokenId = pool.dataProps.depositTokenId
 
-function getStore({
-  balance = '0',
-  includeSameChainToken = false,
-  includeOtherChainToken = false,
-  includeRewardPositions = true,
-}: {
-  balance?: string
-  includeSameChainToken?: boolean
-  includeOtherChainToken?: boolean
-  includeRewardPositions?: boolean
-} = {}) {
-  const sameChainToken = includeSameChainToken
-    ? { [mockArbEthTokenId]: { ...mockTokenBalances[mockArbEthTokenId], balance: '1' } }
-    : {}
-  const otherChainToken = includeOtherChainToken
-    ? { [mockCusdTokenId]: { ...mockTokenBalances[mockCusdTokenId], balance: '10' } }
-    : {}
-  return createMockStore({
+function renderScreen(p: EarnPosition, depositBalance = '0') {
+  const store = createMockStore({
     tokens: {
       tokenBalances: {
-        ...sameChainToken,
-        ...otherChainToken,
-        [mockPoolTokenId]: {
-          ...mockTokenBalances[mockArbUsdcTokenId],
-          balance,
-          isCashInEligible: true,
-        },
+        [depositTokenId]: { ...mockTokenBalances[mockArbUsdcTokenId], balance: depositBalance },
       },
     },
-    positions: {
-      positions: includeRewardPositions ? [...mockPositions, ...mockRewardsPositions] : [],
-    },
-    app: { showSwapMenuInDrawerMenu: true },
+    positions: { positions: mockPositions },
   })
-}
-
-const renderEarnPoolInfoScreen = (pool: EarnPosition) =>
-  render(
-    <Provider store={getStore()}>
-      <MockedNavigator component={EarnPoolInfoScreen} params={{ pool }} />
+  return render(
+    <Provider store={store}>
+      <MockedNavigator component={EarnPoolInfoScreen} params={{ pool: p }} />
     </Provider>
   )
+}
 
 describe('EarnPoolInfoScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.mocked(getMultichainFeatures).mockReturnValue({
-      showCico: [NetworkId['arbitrum-one']],
-      showSwap: [NetworkId['celo-mainnet'], NetworkId['arbitrum-one']],
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    jest.mocked(useDollarUsdBalance).mockReturnValue(new BigNumber(0))
+  })
+
+  describe('without a balance (intro)', () => {
+    it('shows the intro with rate, example and rules', () => {
+      const { getByTestId, queryByTestId, getByText } = renderScreen(pool)
+      expect(getByTestId('EarnPoolInfo/Intro')).toBeTruthy()
+      expect(queryByTestId('EarnPoolInfo/Holdings')).toBeNull()
+      expect(getByText('earnFlow.intro.questionDollars')).toBeTruthy()
+      expect(getByTestId('EarnPoolInfo/Example')).toBeTruthy()
+      expect(getByText('earnFlow.intro.dollars1')).toBeTruthy()
+      expect(getByText('earnFlow.intro.dollars3')).toBeTruthy()
     })
-    jest
-      .mocked(getFeatureGate)
-      .mockImplementation(
-        (gate) =>
-          gate === StatsigFeatureGates.ALLOW_CROSS_CHAIN_SWAPS ||
-          gate === StatsigFeatureGates.SHOW_SWAP_AND_DEPOSIT
+
+    it('goes to the amount step when the user holds the deposit token', () => {
+      const { getByTestId } = renderScreen(pool, '5')
+      fireEvent.press(getByTestId('DepositButton'))
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnEnterAmount, {
+        pool,
+        mode: 'deposit',
+        step: { current: 2, total: 3 },
+      })
+      expect(AppAnalytics.track).toHaveBeenCalledWith(
+        EarnEvents.earn_pool_info_tap_deposit,
+        expect.objectContaining({ poolId: pool.positionId, hasDepositToken: true })
       )
-    jest.useFakeTimers({
-      now: new Date('2024-08-15T00:00:00.000Z'),
     })
-  })
 
-  it('renders correctly when not deposited in pool', () => {
-    const { getByTestId, queryByTestId } = renderEarnPoolInfoScreen(mockEarnPositions[0])
+    it('offers swap and deposit when the gate is on and the user has other dollars', () => {
+      jest
+        .mocked(getFeatureGate)
+        .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_SWAP_AND_DEPOSIT)
+      jest.mocked(useDollarUsdBalance).mockReturnValue(new BigNumber(3))
+      const { getByTestId } = renderScreen(pool)
+      fireEvent.press(getByTestId('DepositButton'))
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnEnterAmount, {
+        pool,
+        mode: 'swap-deposit',
+        step: { current: 2, total: 3 },
+      })
+    })
 
-    expect(queryByTestId('DepositAndEarningsCard')).toBeFalsy()
+    it('goes to the before-deposit options when the user has nothing to invest', () => {
+      const { getByTestId } = renderScreen(pool)
+      fireEvent.press(getByTestId('DepositButton'))
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnBeforeDeposit, { pool })
+    })
 
-    expect(
-      within(getByTestId('TitleSection')).getByText('earnFlow.poolInfoScreen.chainName')
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('TitleSection')).getByText('earnFlow.poolInfoScreen.protocolName')
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('YieldCard')).getAllByText(
-        'earnFlow.poolInfoScreen.ratePercent, {"rate":"1.92"}'
+    it('disables the CTA when the pool has no deposit shortcut', () => {
+      const { getByTestId } = renderScreen({ ...pool, availableShortcutIds: ['withdraw'] }, '5')
+      fireEvent.press(getByTestId('DepositButton'))
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('shows the fund details and opens the fund site', () => {
+      const { getByTestId } = renderScreen(pool)
+      fireEvent.press(getByTestId('EarnPoolInfo/Details'))
+      expect(getByTestId('EarnPoolInfo/DetailsSheet/Tvl')).toBeTruthy()
+      expect(getByTestId('EarnPoolInfo/DetailsSheet/Age')).toBeTruthy()
+      fireEvent.press(getByTestId('EarnPoolInfo/DetailsSheet/ViewSite'))
+      expect(navigateToURI).toHaveBeenCalledWith(pool.dataProps.manageUrl)
+      expect(AppAnalytics.track).toHaveBeenCalledWith(
+        EarnEvents.earn_pool_info_view_pool,
+        expect.objectContaining({ poolId: pool.positionId })
       )
-    ).toBeTruthy()
-    expect(within(getByTestId('TvlCard')).getByText('earnFlow.poolInfoScreen.tvl')).toBeTruthy()
-    expect(within(getByTestId('TvlCard')).getByText('COP$1,808,800.00')).toBeTruthy()
-    expect(
-      within(getByTestId('AgeCard')).getByText('duration, {"context":"month","count":5}')
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('ActionButtons')).queryByText('earnFlow.poolInfoScreen.withdraw')
-    ).toBeFalsy()
-    expect(
-      within(getByTestId('ActionButtons')).getByText('earnFlow.poolInfoScreen.deposit')
-    ).toBeTruthy()
-  })
-
-  it('renders deposit and earnings card when user has deposited in pool', () => {
-    const mockPool = {
-      ...mockEarnPositions[0],
-      balance: '100',
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        earningItems: [
-          { amount: '15', label: 'Earnings', tokenId: mockArbUsdcTokenId },
-          {
-            amount: '1',
-            label: 'Reward',
-            tokenId: mockArbUsdcTokenId,
-            includedInPoolBalance: false,
-          },
-        ],
-      },
-    }
-
-    const { getByTestId, getAllByTestId } = renderEarnPoolInfoScreen(mockPool)
-
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.totalDepositAndEarnings'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        ' earnFlow.poolInfoScreen.titleLocalAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"180.88"}'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"146.30","cryptoAmount":"110.00","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-    expect(getAllByTestId('EarningItemLineItem')).toHaveLength(2)
-    expect(
-      within(getAllByTestId('EarningItemLineItem')[0]).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"19.95","cryptoAmount":"15.00","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getAllByTestId('EarningItemLineItem')[1]).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"1.33","cryptoAmount":"1.00","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-  })
-
-  it('renders correctly when compounded interest cannot be separated', () => {
-    const mockPool = {
-      ...mockEarnPositions[0],
-      balance: '100',
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        cantSeparateCompoundedInterest: true,
-      },
-    }
-
-    const { getByTestId } = renderEarnPoolInfoScreen(mockPool)
-
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.depositAndEarnings'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        ' earnFlow.poolInfoScreen.titleLocalAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"159.60"}'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"146.30","cryptoAmount":"110.00","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-  })
-
-  it('renders correctly when includedInPoolBalance is true for an earning item', () => {
-    const mockPool = {
-      ...mockEarnPositions[0],
-      balance: '100',
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        earningItems: [
-          { amount: '15', label: 'Earnings', tokenId: mockArbUsdcTokenId },
-          {
-            amount: '1',
-            label: 'Reward',
-            tokenId: mockArbUsdcTokenId,
-            includedInPoolBalance: true,
-          },
-        ],
-      },
-    }
-
-    const { getByTestId, getAllByTestId } = renderEarnPoolInfoScreen(mockPool)
-
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.totalDepositAndEarnings'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.titleLocalAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"179.55"}'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"144.97","cryptoAmount":"109.00","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-    expect(getAllByTestId('EarningItemLineItem')).toHaveLength(2)
-    expect(
-      within(getAllByTestId('EarningItemLineItem')[0]).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"19.95","cryptoAmount":"15.00","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-  })
-
-  it('renders correctly when includedInPoolBalance is true for an earning item and earning item is a different token', () => {
-    const mockPool = {
-      ...mockEarnPositions[0],
-      balance: '100',
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        earningItems: [
-          { amount: '15', label: 'Earnings', tokenId: mockArbUsdcTokenId },
-          {
-            amount: '0.001',
-            label: 'Reward',
-            tokenId: mockArbEthTokenId,
-            includedInPoolBalance: true,
-          },
-        ],
-      },
-    }
-
-    const { getByTestId, getAllByTestId } = render(
-      <Provider store={getStore({ includeSameChainToken: true })}>
-        <MockedNavigator component={EarnPoolInfoScreen} params={{ pool: mockPool }} />
-      </Provider>
-    )
-
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.totalDepositAndEarnings'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.titleLocalAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"179.55"}'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getByTestId('DepositAndEarningsCard')).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"144.31","cryptoAmount":"108.50","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-    expect(getAllByTestId('EarningItemLineItem')).toHaveLength(2)
-    expect(
-      within(getAllByTestId('EarningItemLineItem')[0]).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"19.95","cryptoAmount":"15.00","cryptoSymbol":"USDC"}'
-      )
-    ).toBeTruthy()
-    expect(
-      within(getAllByTestId('EarningItemLineItem')[1]).getByText(
-        'earnFlow.poolInfoScreen.lineItemAmountDisplay, {"localCurrencySymbol":"COP$","localCurrencyAmount":"2.00","cryptoAmount":"0.001","cryptoSymbol":"ETH"}'
-      )
-    ).toBeTruthy()
-  })
-
-  it('renders safety card when safety is provided', () => {
-    const mockPool = {
-      ...mockEarnPositions[0],
-      balance: '100',
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        safety: {
-          level: 'high' as const,
-          risks: [
-            { isPositive: false, title: 'Risk 1', category: 'Category 1' },
-            { isPositive: true, title: 'Risk 2', category: 'Category 2' },
-          ],
-        },
-      },
-    }
-
-    const { getByTestId } = renderEarnPoolInfoScreen(mockPool)
-
-    expect(getByTestId('SafetyCard')).toBeTruthy()
-  })
-
-  it('navigates to external URI when "View Pool on Provider" is tapped', () => {
-    const { getByText } = renderEarnPoolInfoScreen(mockEarnPositions[0])
-
-    fireEvent.press(
-      getByText('earnFlow.poolInfoScreen.learnMoreOnProvider, {"providerName":"Aave"}')
-    )
-
-    expect(navigateToURI).toHaveBeenCalledWith('https://app.aave.com/?marketName=proto_arbitrum_v3')
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_pool_info_view_pool, {
-      providerId: 'aave',
-      poolId: 'arbitrum-one:0x460b97bd498e1157530aeb3086301d5225b91216',
-      networkId: 'arbitrum-one',
-      depositTokenId: mockEarnPositions[0].dataProps.depositTokenId,
     })
   })
 
-  it.each([
-    {
-      testId: 'DepositInfoBottomSheet',
-      infoIconTestId: 'DepositInfoIcon',
-      type: 'deposit',
-    },
-    {
-      testId: 'TvlInfoBottomSheet',
-      infoIconTestId: 'TvlInfoIcon',
-      type: 'tvl',
-    },
-    {
-      testId: 'AgeInfoBottomSheet',
-      infoIconTestId: 'AgeInfoIcon',
-      type: 'age',
-    },
-    {
-      testId: 'YieldRateInfoBottomSheet',
-      infoIconTestId: 'YieldRateInfoIcon',
-      type: 'yieldRate',
-    },
-    {
-      testId: 'SafetyScoreInfoBottomSheet',
-      infoIconTestId: 'SafetyCardInfoIcon',
-      type: 'safetyScore',
-    },
-  ])('opens $testId and track analytics event', async ({ testId, infoIconTestId, type }) => {
-    const mockPool = {
-      ...mockEarnPositions[0],
-      balance: '100',
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        earningItems: [
-          { amount: '15', label: 'Earnings', tokenId: mockArbUsdcTokenId },
-          {
-            amount: '1',
-            label: 'Reward',
-            tokenId: mockArbUsdcTokenId,
-            includedInPoolBalance: false,
-          },
-        ],
-        safety: {
-          level: 'high' as const,
-          risks: [
-            { isPositive: false, title: 'Risk 1', category: 'Category 1' },
-            { isPositive: true, title: 'Risk 2', category: 'Category 2' },
-          ],
-        },
-      },
-    }
+  describe('with a balance (holdings)', () => {
+    const funded = { ...pool, balance: '10' }
 
-    const { getByTestId } = renderEarnPoolInfoScreen(mockPool)
-    fireEvent.press(getByTestId(infoIconTestId))
-    await waitFor(() => expect(getByTestId(testId)).toBeVisible())
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_pool_info_tap_info_icon, {
-      providerId: 'aave',
-      poolId: 'arbitrum-one:0x460b97bd498e1157530aeb3086301d5225b91216',
-      type,
-      networkId: 'arbitrum-one',
-      depositTokenId: mockEarnPositions[0].dataProps.depositTokenId,
+    it('shows what the user has and the rate', () => {
+      const { getByTestId, queryByTestId } = renderScreen(funded)
+      expect(getByTestId('EarnPoolInfo/Holdings')).toBeTruthy()
+      expect(queryByTestId('EarnPoolInfo/Intro')).toBeNull()
+      expect(getByTestId('EarnPoolInfo/Total')).toBeTruthy()
+      expect(getByTestId('EarnPoolInfo/Rate')).toBeTruthy()
     })
-  })
 
-  it('navigate to EarnEnterAmount when Deposit button is tapped and depositTokenId has a balance', () => {
-    const { getByText } = render(
-      <Provider store={getStore({ balance: '1' })}>
-        <MockedNavigator component={EarnPoolInfoScreen} params={{ pool: mockEarnPositions[0] }} />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_pool_info_tap_deposit, {
-      providerId: 'aave',
-      poolId: 'arbitrum-one:0x460b97bd498e1157530aeb3086301d5225b91216',
-      networkId: 'arbitrum-one',
-      depositTokenId: mockEarnPositions[0].dataProps.depositTokenId,
-      hasDepositToken: true,
-      hasTokensOnSameNetwork: false,
-      hasTokensOnOtherNetworks: false,
+    it('hides the invested/earned split when interest cannot be separated', () => {
+      const { queryByTestId } = renderScreen({
+        ...funded,
+        dataProps: { ...funded.dataProps, cantSeparateCompoundedInterest: true },
+      })
+      expect(queryByTestId('EarnPoolInfo/Invested')).toBeNull()
+      expect(queryByTestId('EarnPoolInfo/Earned')).toBeNull()
     })
-    expect(navigate).toHaveBeenCalledWith(Screens.EarnEnterAmount, {
-      pool: mockEarnPositions[0],
-    })
-  })
 
-  it('show bottom sheet correctly when Deposit button is tapped and depositTokenId does not have balance, can same and cross chain swap', () => {
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore({ includeSameChainToken: true, includeOtherChainToken: true })}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: mockEarnPositions[0],
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_pool_info_tap_deposit, {
-      providerId: 'aave',
-      poolId: 'arbitrum-one:0x460b97bd498e1157530aeb3086301d5225b91216',
-      networkId: 'arbitrum-one',
-      depositTokenId: mockEarnPositions[0].dataProps.depositTokenId,
-      hasDepositToken: false,
-      hasTokensOnSameNetwork: true,
-      hasTokensOnOtherNetworks: true,
-    })
-    expect(getByTestId('Earn/BeforeDepositBottomSheet')).toBeVisible()
-    expect(getByTestId('Earn/ActionCard/SwapAndDeposit')).toBeTruthy()
-    expect(getByTestId('Earn/ActionCard/CrossChainSwap')).toBeTruthy()
-    expect(getByTestId('Earn/ActionCard/Add')).toBeTruthy()
-  })
-
-  it('navigates correctly when swap and deposit action item is tapped', () => {
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore({ includeSameChainToken: true, includeOtherChainToken: true })}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: mockEarnPositions[0],
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(getByTestId('Earn/ActionCard/SwapAndDeposit')).toBeTruthy()
-    fireEvent.press(getByTestId('Earn/ActionCard/SwapAndDeposit'))
-    expect(navigate).toHaveBeenCalledWith(Screens.EarnEnterAmount, {
-      pool: mockEarnPositions[0],
-      mode: 'swap-deposit',
-    })
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
-  })
-
-  it('navigates correctly when cross chain swap action item is tapped', () => {
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore({ includeSameChainToken: true, includeOtherChainToken: true })}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: mockEarnPositions[0],
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(getByTestId('Earn/ActionCard/CrossChainSwap')).toBeTruthy()
-    fireEvent.press(getByTestId('Earn/ActionCard/CrossChainSwap'))
-    expect(navigate).toHaveBeenCalledWith(Screens.SwapScreenWithBack, {
-      toTokenId: mockEarnPositions[0].dataProps.depositTokenId,
-    })
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
-  })
-
-  it('navigates correctly when add action item is tapped', () => {
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore({ includeSameChainToken: true, includeOtherChainToken: true })}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: mockEarnPositions[0],
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(getByTestId('Earn/ActionCard/Add')).toBeTruthy()
-    fireEvent.press(getByTestId('Earn/ActionCard/Add'))
-    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
-  })
-
-  it('show bottom sheet correctly when Deposit button is tapped and depositTokenId does not have balance, can cross chain swap', () => {
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore({ includeOtherChainToken: true })}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: mockEarnPositions[0],
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_pool_info_tap_deposit, {
-      providerId: 'aave',
-      poolId: 'arbitrum-one:0x460b97bd498e1157530aeb3086301d5225b91216',
-      networkId: 'arbitrum-one',
-      depositTokenId: mockEarnPositions[0].dataProps.depositTokenId,
-      hasDepositToken: false,
-      hasTokensOnSameNetwork: false,
-      hasTokensOnOtherNetworks: true,
-    })
-    expect(getByTestId('Earn/BeforeDepositBottomSheet')).toBeVisible()
-    expect(getByTestId('Earn/ActionCard/Swap')).toBeTruthy()
-    expect(getByTestId('Earn/ActionCard/Add')).toBeTruthy()
-    expect(getByTestId('Earn/ActionCard/Transfer')).toBeTruthy()
-  })
-
-  it('navigates correctly when swap action item is tapped', () => {
-    jest
-      .mocked(getFeatureGate)
-      .mockImplementation((gate) => gate === StatsigFeatureGates.ALLOW_CROSS_CHAIN_SWAPS) // Swap and deposit feature gate turned off
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore({ includeSameChainToken: true, includeOtherChainToken: true })}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: mockEarnPositions[0],
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(getByTestId('Earn/ActionCard/Swap')).toBeTruthy()
-    fireEvent.press(getByTestId('Earn/ActionCard/Swap'))
-    expect(navigate).toHaveBeenCalledWith(Screens.SwapScreenWithBack, {
-      toTokenId: mockEarnPositions[0].dataProps.depositTokenId,
-    })
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
-  })
-
-  it('navigates correctly when transfer action item is tapped', () => {
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore({ includeSameChainToken: true, includeOtherChainToken: true })}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: { ...mockEarnPositions[0], availableShortcutIds: ['deposit', 'withdraw'] },
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(getByTestId('Earn/ActionCard/Transfer')).toBeTruthy()
-    fireEvent.press(getByTestId('Earn/ActionCard/Transfer'))
-    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
-  })
-
-  it('show bottom sheet correctly when Deposit button is tapped and depositTokenId does not have balance, no tokens', () => {
-    const { getByText, getByTestId } = render(
-      <Provider store={getStore()}>
-        <MockedNavigator
-          component={() => {
-            return (
-              <EarnPoolInfoScreen
-                {...getMockStackScreenProps(Screens.EarnPoolInfoScreen, {
-                  pool: mockEarnPositions[0],
-                })}
-              />
-            )
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByText('earnFlow.poolInfoScreen.deposit'))
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_pool_info_tap_deposit, {
-      providerId: 'aave',
-      poolId: 'arbitrum-one:0x460b97bd498e1157530aeb3086301d5225b91216',
-      networkId: 'arbitrum-one',
-      depositTokenId: mockEarnPositions[0].dataProps.depositTokenId,
-      hasDepositToken: false,
-      hasTokensOnSameNetwork: false,
-      hasTokensOnOtherNetworks: false,
-    })
-    expect(getByTestId('Earn/BeforeDepositBottomSheet')).toBeVisible()
-    expect(getByTestId('Earn/ActionCard/Add')).toBeTruthy()
-    expect(getByTestId('Earn/ActionCard/Transfer')).toBeTruthy()
-  })
-
-  it('open WithdrawBottomSheet when Withdraw button pressed, check that expected options exist', () => {
-    jest
-      .mocked(getFeatureGate)
-      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_POSITIONS)
-    const { getByTestId } = render(
-      <Provider store={getStore()}>
-        <MockedNavigator
-          component={EarnPoolInfoScreen}
-          params={{
-            pool: {
-              ...mockEarnPositions[0],
-              balance: '100',
-            },
-          }}
-        />
-      </Provider>
-    )
-    fireEvent.press(getByTestId('WithdrawButton'))
-    expect(getByTestId('Earn/WithdrawBottomSheet')).toBeVisible()
-    expect(getByTestId('Earn/ActionCard/withdraw')).toBeTruthy()
-    expect(getByTestId('Earn/ActionCard/claim-rewards')).toBeTruthy()
-    expect(getByTestId('Earn/ActionCard/exit')).toBeTruthy()
-  })
-
-  it('shows the daily yield rate when it is available', () => {
-    const { getByTestId } = renderEarnPoolInfoScreen({
-      ...mockEarnPositions[0],
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        dailyYieldRatePercentage: 0.0452483,
-      },
-    })
-    expect(
-      within(getByTestId('DailyYieldRateCard')).getAllByText(
-        'earnFlow.poolInfoScreen.ratePercent, {"rate":"0.0452"}'
+    it('opens the withdraw choice', () => {
+      const { getByTestId } = renderScreen(funded)
+      fireEvent.press(getByTestId('WithdrawButton'))
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnWithdrawChoose, { pool: funded })
+      expect(AppAnalytics.track).toHaveBeenCalledWith(
+        EarnEvents.earn_pool_info_tap_withdraw,
+        expect.objectContaining({ poolId: funded.positionId, poolAmount: '10' })
       )
-    ).toBeTruthy()
-  })
-  it.each([0, undefined])('does not show the daily yield rate when it is %s', (dailyYieldRate) => {
-    const { queryByTestId } = renderEarnPoolInfoScreen({
-      ...mockEarnPositions[0],
-      dataProps: {
-        ...mockEarnPositions[0].dataProps,
-        dailyYieldRatePercentage: dailyYieldRate,
-      },
     })
-    expect(queryByTestId('DailyYieldRateCard')).toBeFalsy()
+
+    it('invests more in two steps', () => {
+      const { getByTestId } = renderScreen(funded, '5')
+      fireEvent.press(getByTestId('DepositButton'))
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnEnterAmount, {
+        pool: funded,
+        mode: 'deposit',
+        step: { current: 1, total: 2 },
+      })
+    })
   })
 })

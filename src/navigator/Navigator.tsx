@@ -28,6 +28,7 @@ import BackupPhrase, { navOptionsForBackupPhrase } from 'src/backup/BackupPhrase
 import BackupQuiz, { navOptionsForQuiz } from 'src/backup/BackupQuiz'
 import EarnConfirmationScreen from 'src/earn/EarnConfirmationScreen'
 import EarnBeforeDepositScreen from 'src/earn/EarnBeforeDepositScreen'
+import EarnWithdrawChooseScreen from 'src/earn/EarnWithdrawChooseScreen'
 import EarnEnterAmount from 'src/earn/EarnEnterAmount'
 import EarnHome from 'src/earn/EarnHome'
 import GoldBuyConfirmation from 'src/gold/GoldBuyConfirmation'
@@ -479,6 +480,11 @@ const earnScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.EarnBeforeDeposit}
       component={EarnBeforeDepositScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.EarnWithdrawChoose}
+      component={EarnWithdrawChooseScreen}
       options={headerWithBackButton}
     />
   </>

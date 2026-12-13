@@ -12,7 +12,12 @@ import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
 import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { createMockStore } from 'test/utils'
+import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
+jest.mock('src/navigator/useMoneyFlowLeaving', () => {
+  const actual = jest.requireActual('src/navigator/useMoneyFlowLeaving')
+  return { __esModule: true, default: jest.fn(actual.default) }
+})
 jest.mock('src/statsig')
 jest.mock('src/fiatExchanges/useRampUnlock', () => ({
   useRampUnlock: jest.fn(() => ({ status: 'unlocked', retry: jest.fn() })),
@@ -176,6 +181,31 @@ describe('BridgeRampPayScreen completed payment', () => {
     updatePayState({ step: 'tracking', payment: { ...payment, status: 'processing' } })
     const { queryByTestId } = renderPay()
     expect(queryByTestId('bridgeramppay-share')).toBeNull()
+  })
+})
+
+describe('BridgeRampPayScreen back while paying', () => {
+  const lastLeaving = () => {
+    const calls = jest.mocked(useMoneyFlowLeaving).mock.calls
+    return calls[calls.length - 1][0]
+  }
+
+  it('blocks back while sending', () => {
+    updatePayState({ step: 'sending' })
+    renderPay()
+    expect(lastLeaving()).toEqual({ sending: true, moved: false })
+  })
+
+  it.each(['tracking', 'done'] as const)('treats %s as money moved', (step) => {
+    updatePayState({ step, payment: { id: 'pay_1', status: 'processing' } as Payment })
+    renderPay()
+    expect(lastLeaving()).toEqual({ sending: false, moved: true })
+  })
+
+  it('lets back work before anything is sent', () => {
+    updatePayState({ step: 'amount', payment: null })
+    renderPay()
+    expect(lastLeaving()).toEqual({ sending: false, moved: false })
   })
 })
 

@@ -500,11 +500,8 @@ function EarnEnterAmount({ route }: Props) {
       mode,
       inputAmount: tokenAmount.toString(),
       useMax: selectedPercentage === 1,
-      ...(!isWithdrawal && {
-        inputTokenId: inputToken.tokenId,
-        step: { current: Math.min(step.current + 1, step.total), total: step.total },
-        returnTo,
-      }),
+      step: { current: Math.min(step.current + 1, step.total), total: step.total },
+      ...(!isWithdrawal && { inputTokenId: inputToken.tokenId, returnTo }),
     })
   }
 

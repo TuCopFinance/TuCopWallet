@@ -13,6 +13,7 @@ import {
   depositSuccess,
   withdrawCancel,
   withdrawError,
+  withdrawPending,
   withdrawStart,
   withdrawSuccess,
 } from 'src/earn/slice'
@@ -31,8 +32,6 @@ import {
   inFlightFail,
   inFlightStart,
 } from 'src/lib/useTransactionInFlight/actions'
-import { navigate } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
 import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
 import { vibrateError, vibrateSuccess } from 'src/styles/hapticFeedback'
 import { getTokenInfo } from 'src/tokens/saga'
@@ -407,6 +406,7 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
 
   const networkId = tokenInfo.networkId
   let submitted = false
+  let reverted = false
   const commonAnalyticsProps = {
     depositTokenId: tokenId,
     networkId,
@@ -475,7 +475,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
       serializablePreparedTransactions,
       networkId,
       transactionHandlers,
-      isGasSubsidizedForNetwork(networkId)
+      isGasSubsidizedForNetwork(networkId),
+      flowId
     )
 
     Logger.debug(
@@ -503,6 +504,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
       )
     })
 
+    // Only a clean revert of every tx means nothing moved; a mix is unknown.
+    reverted = txReceipts.every((receipt) => receipt.status !== 'success')
     txReceipts.forEach((receipt, index) => {
       if (receipt.status !== 'success') {
         throw new Error(`Transaction ${index + 1} reverted: ${receipt?.transactionHash}`)
@@ -513,27 +516,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
     yield* put(inFlightAdvance({ flowId, toStatus: 'succeeded' }))
     AppAnalytics.track(EarnEvents.earn_withdraw_submit_success, commonAnalyticsProps)
 
-    // Show success vibration and navigate to success screen
+    // The review screen that dispatched withdrawStart shows the result in place.
     vibrateSuccess()
-    const successType =
-      mode === 'claim-rewards' ? ('earnClaim' as const) : ('earnWithdraw' as const)
-
-    // For claim-rewards, show the rewards token. For withdraw/exit, show the withdraw token
-    const toTokenId =
-      mode === 'claim-rewards'
-        ? rewardsTokens?.[0]?.tokenId || pool.dataProps.withdrawTokenId
-        : pool.dataProps.withdrawTokenId
-
-    navigate(Screens.TransactionSuccessScreen, {
-      fromTokenId: tokenId,
-      toTokenId,
-      fromAmount: amount || '0',
-      toAmount: amount || '0',
-      transactionHash: txHashes[txHashes.length - 1],
-      networkId,
-      type: successType,
-      poolName: pool.appName,
-    })
   } catch (err) {
     if (err === CANCELLED_PIN_INPUT) {
       Logger.info(`${TAG}/withdrawSubmitSaga/${mode}`, 'Transaction(s) cancelled by user')
@@ -545,7 +529,11 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
 
     const error = ensureError(err)
     Logger.error(`${TAG}/withdrawSubmitSaga/${mode}`, `Error sending ${mode} transaction(s)`, error)
-    yield* put(withdrawError())
+    // Any tx broadcast and not every one cleanly reverted: the money may have
+    // moved, so the screen must not say it didn't.
+    const broadcast =
+      submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
+    yield* put(broadcast && !reverted ? withdrawPending() : withdrawError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
     AppAnalytics.track(EarnEvents.earn_withdraw_submit_error, {
       ...commonAnalyticsProps,

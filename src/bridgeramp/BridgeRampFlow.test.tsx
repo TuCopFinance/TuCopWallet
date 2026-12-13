@@ -33,8 +33,13 @@ import { NetworkId } from 'src/transactions/types'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { RecursivePartial, createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
+import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 jest.mock('src/bridgeramp/mentoOracle')
+jest.mock('src/navigator/useMoneyFlowLeaving', () => {
+  const actual = jest.requireActual('src/navigator/useMoneyFlowLeaving')
+  return { __esModule: true, default: jest.fn(actual.default) }
+})
 jest.mock('src/statsig')
 jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
@@ -1117,6 +1122,15 @@ describe('BridgeRampFlow', () => {
       fireEvent.press(getByTestId('bridgeramp-swap-hash-toggle'))
       expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent(hash)
     })
+
+    it.each(['awaiting_payout', 'completed', 'failed'] as const)(
+      'treats %s as money moved, so back leaves the flow',
+      (status) => {
+        renderFlow('offramp', progressState({ status, payout: null }))
+        const calls = jest.mocked(useMoneyFlowLeaving).mock.calls
+        expect(calls[calls.length - 1][0]).toEqual({ sending: false, moved: true })
+      }
+    )
 
     it('says the dollars went back to the wallet when Bridge refunded the payout', () => {
       const { getByTestId } = renderFlow(

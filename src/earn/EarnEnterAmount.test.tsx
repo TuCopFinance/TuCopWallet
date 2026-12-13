@@ -607,6 +607,7 @@ describe('EarnEnterAmount', () => {
         mode: 'withdraw',
         inputAmount: '8',
         useMax: false,
+        step: { current: 3, total: 3 },
       })
     })
 

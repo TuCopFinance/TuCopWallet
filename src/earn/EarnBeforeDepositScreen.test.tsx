@@ -12,7 +12,7 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { NetworkId } from 'src/transactions/types'
 import { createMockStore } from 'test/utils'
-import { mockEarnPositions } from 'test/values'
+import { mockArbUsdcTokenId, mockEarnPositions, mockTokenBalances } from 'test/values'
 
 jest.mock('src/statsig')
 jest.mock('src/fiatExchanges/rampEntry', () => ({ navigateToDeposit: jest.fn() }))
@@ -41,11 +41,14 @@ const pool = {
   availableShortcutIds: ['deposit', 'swap-deposit'],
 }
 
-function renderScreen() {
+function renderScreen(screenPool: typeof pool = pool, store = createMockStore({})) {
   const navigation = { setOptions: jest.fn(), replace: jest.fn() }
   const tree = render(
-    <Provider store={createMockStore({})}>
-      <EarnBeforeDepositScreen route={{ params: { pool } } as any} navigation={navigation as any} />
+    <Provider store={store}>
+      <EarnBeforeDepositScreen
+        route={{ params: { pool: screenPool } } as any}
+        navigation={navigation as any}
+      />
     </Provider>
   )
   return { ...tree, navigation }
@@ -113,6 +116,46 @@ describe('EarnBeforeDepositScreen', () => {
       pool,
       mode: 'deposit',
       step: { current: 2, total: 3 },
+    })
+  })
+  describe('dollar fund', () => {
+    const dollarPool = {
+      ...mockEarnPositions[0],
+      availableShortcutIds: ['deposit', 'swap-deposit'],
+    }
+    const storeWithUsdc = (balance: string) =>
+      createMockStore({
+        tokens: {
+          tokenBalances: {
+            [mockArbUsdcTokenId]: { ...mockTokenBalances[mockArbUsdcTokenId], balance },
+          },
+        },
+      })
+
+    it('uses the dollar copy and never offers the pesos swap-deposit', () => {
+      mockDollars = new BigNumber(20)
+      jest.mocked(getFeatureGate).mockReturnValue(true)
+      const { getByText, queryByTestId, getByTestId } = renderScreen(
+        dollarPool as any,
+        storeWithUsdc('0')
+      )
+      expect(getByText('earnFlow.noBalance.titleDollars')).toBeTruthy()
+      expect(queryByTestId('EarnBeforeDeposit/SwapAndDeposit')).toBeNull()
+      expect(getByTestId('EarnBeforeDeposit/Swap')).toHaveTextContent(
+        /earnFlow.noBalance.swapSubDollars/
+      )
+    })
+
+    it('moves on once the deposit token arrives, not on Pesos', () => {
+      mockCopmBalance = new BigNumber(1000)
+      const { navigation } = renderScreen(dollarPool as any, storeWithUsdc('0'))
+      expect(navigation.replace).not.toHaveBeenCalled()
+      const funded = renderScreen(dollarPool as any, storeWithUsdc('5'))
+      expect(funded.navigation.replace).toHaveBeenCalledWith(Screens.EarnEnterAmount, {
+        pool: dollarPool,
+        mode: 'deposit',
+        step: { current: 2, total: 3 },
+      })
     })
   })
 })

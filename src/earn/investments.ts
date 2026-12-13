@@ -4,7 +4,7 @@ import { NEERU_APP_ID, NEERU_CATEGORY_LABEL_KEYS, NeeruCategoryId } from 'src/ea
 import { effectiveAnnualPercentFromMonthly } from 'src/earn/neeru/rateConversion'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { getTotalYieldRate } from 'src/earn/utils'
-import { EarnPosition } from 'src/positions/types'
+import { EarnPosition, Position } from 'src/positions/types'
 
 // Pesos terms in the order the Invertir lists show them: Flexible first, then
 // by length. A category the backend adds later still shows, after these.
@@ -89,6 +89,17 @@ export function estimateEarnings(
   if (annualPercent === null || !Number.isFinite(annualPercent) || annualPercent <= 0) return null
   const factor = Math.pow(1 + annualPercent / 100, days / 365) - 1
   return new BigNumber(amount).times(factor)
+}
+
+// Claimable rewards of a pool, in USD: every token of its rewards positions.
+export function rewardsUsd(positions: Position[], pool: EarnPosition): BigNumber {
+  return positions
+    .filter((position) => pool.dataProps.rewardsPositionIds?.includes(position.positionId))
+    .flatMap((position) => position.tokens)
+    .reduce(
+      (sum, token) => sum.plus(new BigNumber(token.balance).times(token.priceUsd ?? 0)),
+      new BigNumber(0)
+    )
 }
 
 export function termDays(secs: string | number | null | undefined): number | null {

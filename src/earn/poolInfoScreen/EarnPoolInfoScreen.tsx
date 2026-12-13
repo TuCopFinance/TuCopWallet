@@ -1,616 +1,373 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import React, { useMemo, useRef, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
-import {
-  LayoutChangeEvent,
-  Platform,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native'
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { intervalToDuration } from 'date-fns'
+import React, { useLayoutEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import { EarnCommonProperties } from 'src/analytics/Properties'
-import { openUrl } from 'src/app/actions'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import { IconSize } from 'src/components/TokenIcon'
+import { LabelValueRow } from 'src/components/Row'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
-import { useDepositEntrypointInfo } from 'src/earn/hooks'
-import BeforeDepositBottomSheet from 'src/earn/poolInfoScreen/BeforeDepositBottomSheet'
-import {
-  AgeCard,
-  DailyYieldRateCard,
-  DepositAndEarningsCard,
-  TvlCard,
-  YieldCard,
-} from 'src/earn/poolInfoScreen/Cards'
-import { SafetyCard } from 'src/earn/poolInfoScreen/SafetyCard'
-import TokenIcons from 'src/earn/poolInfoScreen/TokenIcons'
-import WithdrawBottomSheet from 'src/earn/poolInfoScreen/WithdrawBottomSheet'
+import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
+import RulesSteps from 'src/earn/components/RulesSteps'
+import { estimateEarnings, formatRate, usdToCop } from 'src/earn/investments'
+import { useDollarFunds } from 'src/earn/useInvestments'
+import { getTotalYieldRate } from 'src/earn/utils'
 import OpenLinkIcon from 'src/icons/actions/OpenLinkIcon'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
-import useScrollAwareHeader from 'src/navigator/ScrollAwareHeader'
 import { StackParamList } from 'src/navigator/types'
-import { positionsWithBalanceSelector } from 'src/positions/selectors'
 import { EarnPosition } from 'src/positions/types'
-import { useDispatch, useSelector } from 'src/redux/hooks'
-import { NETWORK_NAMES } from 'src/shared/conts'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import variables from 'src/styles/variables'
-import { tokensByIdSelector } from 'src/tokens/selectors'
-import { TokenBalance } from 'src/tokens/slice'
+import { useCOPm, useDollarUsdBalance, useTokenInfo } from 'src/tokens/hooks'
 import { navigateToURI } from 'src/utils/linking'
-
-function HeaderTitleSection({
-  earnPosition,
-  tokensInfo,
-}: {
-  earnPosition: EarnPosition
-  tokensInfo: TokenBalance[]
-}) {
-  return (
-    <View style={styles.headerTitle}>
-      {/* View wrapper is needed to prevent token icons from overlapping title text */}
-      <View>
-        <TokenIcons tokensInfo={tokensInfo} size={IconSize.SMALL} />
-      </View>
-      <Text style={styles.headerTitleText}>{earnPosition.displayProps.title}</Text>
-    </View>
-  )
-}
-
-function TitleSection({
-  title,
-  tokensInfo,
-  providerName,
-  networkName,
-  onLayout,
-}: {
-  title: string
-  tokensInfo: TokenBalance[]
-  providerName: string
-  networkName: string
-  onLayout?: (event: LayoutChangeEvent) => void
-}) {
-  return (
-    <View testID="TitleSection" onLayout={onLayout} style={styles.titleContainer}>
-      <View style={styles.titleTokenContainer}>
-        {/* View wrapper is needed to prevent TokenIcons from taking up the whole line */}
-        <View>
-          <TokenIcons tokensInfo={tokensInfo} />
-        </View>
-        <Text style={styles.title}>{title}</Text>
-      </View>
-      <View style={styles.subtitleContainer}>
-        <Text style={styles.subtitleLabel}>
-          <Trans i18nKey="earnFlow.poolInfoScreen.chainName" values={{ networkName }}>
-            <Text style={styles.subtitleInfo}></Text>
-          </Trans>
-        </Text>
-        <Text style={styles.subtitleLabel}>
-          <Trans i18nKey="earnFlow.poolInfoScreen.protocolName" values={{ providerName }}>
-            <Text style={styles.subtitleInfo}></Text>
-          </Trans>
-        </Text>
-      </View>
-    </View>
-  )
-}
-
-function LearnMoreTouchable({
-  url,
-  providerName,
-  commonAnalyticsProps,
-}: {
-  url: string
-  providerName: string
-  commonAnalyticsProps: EarnCommonProperties
-}) {
-  const { t } = useTranslation()
-  return (
-    <View style={styles.learnMoreContainer}>
-      <Touchable
-        borderRadius={8}
-        onPress={() => {
-          AppAnalytics.track(EarnEvents.earn_pool_info_view_pool, commonAnalyticsProps)
-          navigateToURI(url)
-        }}
-      >
-        <View style={styles.learnMoreView}>
-          <Text style={styles.learnMoreText}>
-            {t('earnFlow.poolInfoScreen.learnMoreOnProvider', { providerName })}
-          </Text>
-          <OpenLinkIcon color={Colors.black} size={16} />
-        </View>
-      </Touchable>
-    </View>
-  )
-}
-
-function ActionButtons({
-  earnPosition,
-  onPressDeposit,
-  onPressWithdraw,
-}: {
-  earnPosition: EarnPosition
-  onPressDeposit: () => void
-  onPressWithdraw: () => void
-}) {
-  const insetsStyle = {
-    marginTop: 40,
-  }
-  const { t } = useTranslation()
-  const { availableShortcutIds } = earnPosition
-  const deposit = availableShortcutIds.includes('deposit')
-  const withdraw =
-    availableShortcutIds.includes('withdraw') && new BigNumber(earnPosition.balance).gt(0)
-  const { width: screenWidth } = useWindowDimensions()
-  const actionsContainerWidth = screenWidth - 150
-
-  return (
-    <View
-      testID="ActionButtons"
-      style={[
-        styles.buttonContainer,
-        insetsStyle,
-        {
-          width: actionsContainerWidth,
-          maxWidth: actionsContainerWidth,
-        },
-      ]}
-    >
-      {withdraw && (
-        <Button
-          text={t('earnFlow.poolInfoScreen.withdraw')}
-          onPress={onPressWithdraw}
-          size={BtnSizes.FULL}
-          testID="WithdrawButton"
-        />
-      )}
-      {deposit && (
-        <Button
-          text={t('earnFlow.poolInfoScreen.deposit')}
-          onPress={onPressDeposit}
-          size={BtnSizes.FULL}
-          testID="DepositButton"
-        />
-      )}
-    </View>
-  )
-}
+import { formattedDuration } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.EarnPoolInfoScreen>
 
-export default function EarnPoolInfoScreen({ route, navigation }: Props) {
-  const { pool } = route.params
-  const { networkId, tokens, displayProps, appName, dataProps, appId, positionId, balance } = pool
-  const allTokens = useSelector((state) => tokensByIdSelector(state, [networkId]))
-  const tokensInfo = useMemo(() => {
-    return tokens
-      .map((token) => allTokens[token.tokenId])
-      .filter((token): token is TokenBalance => !!token)
-  }, [tokens, allTokens])
+const EXAMPLE_AMOUNT_USD = 20
 
-  const depositToken = allTokens[dataProps.depositTokenId]
-  if (!depositToken) {
-    // This should never happen
-    throw new Error(`Token ${dataProps.depositTokenId} not found`)
-  }
+// Dolares Flexible (redesign v5): intro and invest step 1 of 3 with no balance
+// (s6-37), "Tu inversion" with a balance (s6-47), and the fund details sheet (s6-38).
+export default function EarnPoolInfoScreen({ navigation, route }: Props) {
+  const { pool } = route.params
+  const { t } = useTranslation()
+  const copm = useCOPm()
+  const depositToken = useTokenInfo(pool.dataProps.depositTokenId)
+  const dollarUsd = useDollarUsdBalance()
+  const [fund] = useDollarFunds([pool])
+  const detailsRef = useRef<BottomSheetModalRefType>(null)
+
+  const hasBalance = new BigNumber(pool.balance).gt(0)
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: hasBalance ? t('earnFlow.holding.dollarsHeader') : t('earnFlow.intro.title'),
+    })
+  }, [navigation, hasBalance, t])
 
   const commonAnalyticsProps: EarnCommonProperties = {
-    providerId: appId,
-    poolId: positionId,
-    networkId,
-    depositTokenId: dataProps.depositTokenId,
+    providerId: pool.appId,
+    poolId: pool.positionId,
+    networkId: pool.networkId,
+    depositTokenId: pool.dataProps.depositTokenId,
   }
 
-  const {
-    hasDepositToken,
-    hasTokensOnSameNetwork,
-    hasTokensOnOtherNetworks,
-    canCashIn,
-    exchanges,
-  } = useDepositEntrypointInfo({ allTokens, pool })
+  const rate = getTotalYieldRate(pool).toNumber()
+  const rateText =
+    Number.isFinite(rate) && rate > 0
+      ? t('earnFlow.poolCard.percentageEa', { percentage: formatRate(rate) })
+      : '--'
 
-  const allPositionsWithBalance = useSelector(positionsWithBalanceSelector)
+  const hasDepositToken = !!depositToken?.balance?.gt(0)
+  const canSwapDeposit =
+    getFeatureGate(StatsigFeatureGates.SHOW_SWAP_AND_DEPOSIT) &&
+    pool.availableShortcutIds.includes('swap-deposit') &&
+    dollarUsd.gt(0)
 
-  const hasRewards = useMemo(() => {
-    const rewardsPositions = allPositionsWithBalance.filter((position) =>
-      pool.dataProps.rewardsPositionIds?.includes(position.positionId)
-    )
-    return rewardsPositions.length > 0
-  }, [allPositionsWithBalance])
-
-  const onPressWithdraw = () => {
-    AppAnalytics.track(EarnEvents.earn_pool_info_tap_withdraw, {
-      poolId: positionId,
-      providerId: appId,
-      poolAmount: balance,
-      networkId,
-      depositTokenId: dataProps.depositTokenId,
-    })
-    // Always open the withdraw bottom sheet so the user gets the partial-
-    // withdraw option (with 25/50/75/100 percent buttons in EarnEnterAmount)
-    // instead of being pushed straight to "Retirar todo". The previous
-    // Statsig-gated path defaulted to false for new clients and confused
-    // every Allbridge pool user (BUG-005 in KNOWN_ISSUES).
-    withdrawBottomSheetRef.current?.snapToIndex(0)
-  }
-
-  const onPressDeposit = () => {
+  const startDeposit = (step: { current: number; total: number }) => {
     AppAnalytics.track(EarnEvents.earn_pool_info_tap_deposit, {
       ...commonAnalyticsProps,
       hasDepositToken,
-      hasTokensOnSameNetwork,
-      hasTokensOnOtherNetworks,
+      hasTokensOnSameNetwork: dollarUsd.gt(0),
+      hasTokensOnOtherNetworks: false,
     })
     if (hasDepositToken) {
-      navigate(Screens.EarnEnterAmount, { pool })
+      navigate(Screens.EarnEnterAmount, { pool, mode: 'deposit', step })
+    } else if (canSwapDeposit) {
+      navigate(Screens.EarnEnterAmount, { pool, mode: 'swap-deposit', step })
     } else {
-      beforeDepositBottomSheetRef.current?.snapToIndex(0)
+      navigate(Screens.EarnBeforeDeposit, { pool })
     }
   }
 
-  const beforeDepositBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const depositInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const tvlInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const ageInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const yieldRateInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const withdrawBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const dailyYieldRateInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const safetyScoreInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-
-  // Scroll Aware Header
-  const scrollPosition = useSharedValue(0)
-  const [titleHeight, setTitleHeight] = useState(0)
-  const handleMeasureTitleHeight = (event: LayoutChangeEvent) => {
-    setTitleHeight(event.nativeEvent.layout.height)
+  const onPressWithdraw = () => {
+    AppAnalytics.track(EarnEvents.earn_pool_info_tap_withdraw, {
+      poolId: pool.positionId,
+      providerId: pool.appId,
+      poolAmount: pool.balance,
+      networkId: pool.networkId,
+      depositTokenId: pool.dataProps.depositTokenId,
+    })
+    navigate(Screens.EarnWithdrawChoose, { pool })
   }
-  const handleScroll = useAnimatedScrollHandler((event) => {
-    scrollPosition.value = event.contentOffset.y
-  })
-  useScrollAwareHeader({
-    navigation,
-    title: <HeaderTitleSection earnPosition={pool} tokensInfo={tokensInfo} />,
-    scrollPosition,
-    // Numbers selected through trial and error
-    startFadeInPosition: titleHeight * 0.1,
-    animationDistance: titleHeight * 0.66,
-  })
+
+  const openDetails = () => detailsRef.current?.snapToIndex(0)
+
+  let body: React.ReactNode
+  let footer: React.ReactNode
+  if (hasBalance) {
+    const balanceUsd = fund?.balanceUsd ?? new BigNumber(0)
+    const earnedUsd = fund?.earnedUsd ?? null
+    const cop = usdToCop(balanceUsd, copm)
+    const rows: ReviewBoxRow[] = [
+      {
+        label: t('earnFlow.holding.haveHere'),
+        value: usdLabel(balanceUsd),
+        strong: true,
+        sub: cop ? `≈ ${copLabel(cop)}` : undefined,
+        testID: 'EarnPoolInfo/Total',
+      },
+    ]
+    if (earnedUsd) {
+      rows.push(
+        {
+          label: t('earnFlow.holding.invested'),
+          value: usdLabel(BigNumber.max(balanceUsd.minus(earnedUsd), 0)),
+          testID: 'EarnPoolInfo/Invested',
+        },
+        {
+          label: t('earnFlow.holding.earned'),
+          value: `+${usdLabel(earnedUsd)}`,
+          valueColor: Colors.successDark,
+          testID: 'EarnPoolInfo/Earned',
+        }
+      )
+    }
+    rows.push(
+      {
+        label: t('earnFlow.intro.rateLabel'),
+        value: rateText,
+        sub: t('earnFlow.review.changesDaily'),
+        dividerBefore: true,
+        testID: 'EarnPoolInfo/Rate',
+      },
+      { label: t('neeruVaults.positionCard.maturity'), value: t('earnFlow.holding.anytime') }
+    )
+    const canWithdraw = pool.availableShortcutIds.includes('withdraw')
+    body = (
+      <>
+        <View>
+          <Text style={styles.heading}>{t('earnFlow.review.dollarsFlexible')}</Text>
+          <Text style={styles.subheading}>{t('earnFlow.holding.dollarsSubtitle')}</Text>
+        </View>
+        <ReviewBox rows={rows} testID="EarnPoolInfo/Holdings" />
+        <TextButton onPress={openDetails} style={styles.textButton} testID="EarnPoolInfo/Details">
+          {t('earnFlow.fund.moreDetails')}
+        </TextButton>
+      </>
+    )
+    footer = (
+      <>
+        {canWithdraw && (
+          <Button
+            text={t('earnFlow.holding.withdraw')}
+            onPress={onPressWithdraw}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="WithdrawButton"
+          />
+        )}
+        {pool.availableShortcutIds.includes('deposit') && (
+          <Button
+            text={t('earnFlow.hub.investMore')}
+            onPress={() => startDeposit({ current: 1, total: 2 })}
+            type={canWithdraw ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="DepositButton"
+          />
+        )}
+      </>
+    )
+  } else {
+    const earned = estimateEarnings(EXAMPLE_AMOUNT_USD, rate, 365)
+    body = (
+      <View style={styles.section} testID="EarnPoolInfo/Intro">
+        <StepProgress step={1} totalSteps={3} />
+        <Text style={styles.heading}>{t('earnFlow.intro.questionDollars')}</Text>
+        <View style={styles.rateBox}>
+          <Text style={styles.rateLabel}>{t('earnFlow.intro.rateLabel')}</Text>
+          <Text style={styles.rateValue} testID="EarnPoolInfo/Rate">
+            {rateText}
+          </Text>
+          {earned && (
+            <>
+              <View style={styles.divider} />
+              <Text style={styles.example} testID="EarnPoolInfo/Example">
+                {t('earnFlow.intro.exampleDollars', {
+                  amount: usdLabel(EXAMPLE_AMOUNT_USD),
+                  total: usdLabel(earned.plus(EXAMPLE_AMOUNT_USD)),
+                })}
+              </Text>
+            </>
+          )}
+        </View>
+        <RulesSteps
+          rules={[
+            t('earnFlow.intro.dollars1'),
+            t('earnFlow.intro.dollars2'),
+            t('earnFlow.intro.dollars3'),
+          ]}
+        />
+      </View>
+    )
+    footer = (
+      <>
+        <Button
+          text={t('earnFlow.intro.ctaDollars')}
+          onPress={() => startDeposit({ current: 2, total: 3 })}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          disabled={!pool.availableShortcutIds.includes('deposit')}
+          testID="DepositButton"
+        />
+        <Button
+          text={t('earnFlow.fund.moreDetails')}
+          onPress={openDetails}
+          type={BtnTypes.TERTIARY}
+          size={BtnSizes.FULL}
+          testID="EarnPoolInfo/Details"
+        />
+      </>
+    )
+  }
 
   return (
-    <SafeAreaView style={styles.flex} edges={[]}>
-      <Animated.ScrollView contentContainerStyle={styles.scrollContainer} onScroll={handleScroll}>
-        <TitleSection
-          title={displayProps.title}
-          tokensInfo={tokensInfo}
-          providerName={appName}
-          networkName={NETWORK_NAMES[networkId]}
-          onLayout={handleMeasureTitleHeight}
-        />
-        <View style={{ height: Spacing.Thick24 }} />
-        <View style={styles.contentContainer}>
-          {new BigNumber(balance).gt(0) && (
-            <DepositAndEarningsCard
-              earnPosition={pool}
-              onInfoIconPress={() => {
-                AppAnalytics.track(EarnEvents.earn_pool_info_tap_info_icon, {
-                  type: 'deposit',
-                  ...commonAnalyticsProps,
-                })
-                depositInfoBottomSheetRef.current?.snapToIndex(0)
-              }}
-            />
-          )}
-          <YieldCard
-            onInfoIconPress={() => {
-              AppAnalytics.track(EarnEvents.earn_pool_info_tap_info_icon, {
-                type: 'yieldRate',
-                ...commonAnalyticsProps,
-              })
-              yieldRateInfoBottomSheetRef.current?.snapToIndex(0)
-            }}
-            tokensInfo={tokensInfo}
-            earnPosition={pool}
-          />
-          {!!dataProps.dailyYieldRatePercentage && dataProps.dailyYieldRatePercentage > 0 && (
-            <DailyYieldRateCard
-              dailyYieldRate={dataProps.dailyYieldRatePercentage}
-              onInfoIconPress={() => {
-                AppAnalytics.track(EarnEvents.earn_pool_info_tap_info_icon, {
-                  type: 'dailyYieldRate',
-                  ...commonAnalyticsProps,
-                })
-                dailyYieldRateInfoBottomSheetRef.current?.snapToIndex(0)
-              }}
-            />
-          )}
-          {!!dataProps.safety && (
-            <SafetyCard
-              safety={dataProps.safety}
-              commonAnalyticsProps={commonAnalyticsProps}
-              onInfoIconPress={() => {
-                AppAnalytics.track(EarnEvents.earn_pool_info_tap_info_icon, {
-                  type: 'safetyScore',
-                  ...commonAnalyticsProps,
-                })
-                safetyScoreInfoBottomSheetRef.current?.snapToIndex(0)
-              }}
-            />
-          )}
-          <TvlCard
-            earnPosition={pool}
-            onInfoIconPress={() => {
-              AppAnalytics.track(EarnEvents.earn_pool_info_tap_info_icon, {
-                type: 'tvl',
-                ...commonAnalyticsProps,
-              })
-              tvlInfoBottomSheetRef.current?.snapToIndex(0)
-            }}
-          />
-          {dataProps.contractCreatedAt ? (
-            <AgeCard
-              ageOfPool={new Date(dataProps.contractCreatedAt)}
-              onInfoIconPress={() => {
-                AppAnalytics.track(EarnEvents.earn_pool_info_tap_info_icon, {
-                  type: 'age',
-                  ...commonAnalyticsProps,
-                })
-                ageInfoBottomSheetRef.current?.snapToIndex(0)
-              }}
-            />
-          ) : null}
-          {dataProps.manageUrl && appName ? (
-            <LearnMoreTouchable
-              url={dataProps.manageUrl}
-              providerName={appName}
-              commonAnalyticsProps={commonAnalyticsProps}
-            />
-          ) : null}
-        </View>
-        <ActionButtons
-          earnPosition={pool}
-          onPressDeposit={onPressDeposit}
-          onPressWithdraw={onPressWithdraw}
-        />
-      </Animated.ScrollView>
-      <InfoBottomSheet
-        infoBottomSheetRef={depositInfoBottomSheetRef}
-        titleKey="earnFlow.poolInfoScreen.depositAndEarnings"
-        descriptionKey={
-          dataProps.cantSeparateCompoundedInterest
-            ? 'earnFlow.poolInfoScreen.infoBottomSheet.depositNoBreakdownDescription'
-            : 'earnFlow.poolInfoScreen.infoBottomSheet.depositDescription'
-        }
-        providerName={appName}
-        testId="DepositInfoBottomSheet"
-      />
-      <InfoBottomSheet
-        infoBottomSheetRef={tvlInfoBottomSheetRef}
-        titleKey="earnFlow.poolInfoScreen.infoBottomSheet.tvlTitle"
-        descriptionKey="earnFlow.poolInfoScreen.infoBottomSheet.tvlDescription"
-        providerName={appName}
-        testId="TvlInfoBottomSheet"
-      />
-      <InfoBottomSheet
-        infoBottomSheetRef={ageInfoBottomSheetRef}
-        titleKey="earnFlow.poolInfoScreen.infoBottomSheet.ageTitle"
-        descriptionKey="earnFlow.poolInfoScreen.infoBottomSheet.ageDescription"
-        providerName={appName}
-        testId="AgeInfoBottomSheet"
-      />
-      <InfoBottomSheet
-        infoBottomSheetRef={yieldRateInfoBottomSheetRef}
-        titleKey="earnFlow.poolInfoScreen.infoBottomSheet.yieldRateTitle"
-        descriptionKey="earnFlow.poolInfoScreen.infoBottomSheet.yieldRateDescription"
-        descriptionUrl={dataProps.manageUrl}
-        providerName={appName}
-        testId="YieldRateInfoBottomSheet"
-      />
-      <InfoBottomSheet
-        infoBottomSheetRef={dailyYieldRateInfoBottomSheetRef}
-        titleKey="earnFlow.poolInfoScreen.infoBottomSheet.dailyYieldRateTitle"
-        descriptionKey="earnFlow.poolInfoScreen.infoBottomSheet.dailyYieldRateDescription"
-        descriptionUrl={dataProps.manageUrl}
-        providerName={appName}
-        linkKey="earnFlow.poolInfoScreen.infoBottomSheet.dailyYieldRateLink"
-        linkUrl={dataProps.manageUrl}
-        testId="DailyYieldRateInfoBottomSheet"
-      />
-      <InfoBottomSheet
-        infoBottomSheetRef={safetyScoreInfoBottomSheetRef}
-        titleKey="earnFlow.poolInfoScreen.infoBottomSheet.safetyScoreTitle"
-        descriptionKey="earnFlow.poolInfoScreen.infoBottomSheet.safetyScoreDescription"
-        providerName={appName}
-        linkKey="earnFlow.poolInfoScreen.infoBottomSheet.safetyScoreRateLink"
-        linkUrl={dataProps.manageUrl}
-        testId="SafetyScoreInfoBottomSheet"
-      />
-      <BeforeDepositBottomSheet
-        forwardedRef={beforeDepositBottomSheetRef}
-        token={depositToken}
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>{body}</ScrollView>
+      <StickyCtaBottom>{footer}</StickyCtaBottom>
+      <FundDetailsSheet
+        forwardedRef={detailsRef}
         pool={pool}
-        hasTokensOnSameNetwork={hasTokensOnSameNetwork}
-        hasTokensOnOtherNetworks={hasTokensOnOtherNetworks}
-        canAdd={canCashIn}
-        exchanges={exchanges}
+        commonAnalyticsProps={commonAnalyticsProps}
       />
-      <WithdrawBottomSheet
-        forwardedRef={withdrawBottomSheetRef}
-        pool={pool}
-        canClaim={hasRewards}
-      />
-    </SafeAreaView>
+    </View>
   )
 }
 
-function InfoBottomSheet({
-  infoBottomSheetRef,
-  titleKey,
-  descriptionKey,
-  descriptionUrl,
-  providerName,
-  testId,
-  linkUrl,
-  linkKey,
+function FundDetailsSheet({
+  forwardedRef,
+  pool,
+  commonAnalyticsProps,
 }: {
-  infoBottomSheetRef: React.RefObject<BottomSheetModalRefType>
-  titleKey: string
-  descriptionKey: string
-  descriptionUrl?: string
-  providerName: string
-  testId: string
-  linkUrl?: string
-  linkKey?: string
+  forwardedRef: React.RefObject<BottomSheetModalRefType>
+  pool: EarnPosition
+  commonAnalyticsProps: EarnCommonProperties
 }) {
   const { t } = useTranslation()
-  const dispatch = useDispatch()
+  const { tvl, safety, contractCreatedAt, dailyYieldRatePercentage, manageUrl } = pool.dataProps
 
-  const onPressDismiss = () => {
-    infoBottomSheetRef.current?.close()
-  }
-
-  const onPressUrl = () => {
-    descriptionUrl && dispatch(openUrl(descriptionUrl, true))
-  }
+  const safetyLabel = safety
+    ? {
+        low: t('earnFlow.fund.safetyLow'),
+        medium: t('earnFlow.fund.safetyMedium'),
+        high: t('earnFlow.fund.safetyHigh'),
+      }[safety.level]
+    : null
 
   return (
     <BottomSheet
-      forwardedRef={infoBottomSheetRef}
-      title={t(titleKey)}
-      testId={testId}
-      titleStyle={styles.infoBottomSheetTitle}
+      forwardedRef={forwardedRef}
+      title={t('earnFlow.fund.moreDetails')}
+      titleStyle={styles.sheetTitle}
+      testId="EarnPoolInfo/DetailsSheet"
     >
-      {descriptionUrl ? (
-        <Text style={styles.infoBottomSheetText}>
-          <Trans i18nKey={descriptionKey} tOptions={{ providerName }}>
-            <Text onPress={onPressUrl} style={styles.linkText} />
-          </Trans>
-        </Text>
-      ) : (
-        <Text style={styles.infoBottomSheetText}>{t(descriptionKey, { providerName })}</Text>
-      )}
-      {!!linkUrl && !!linkKey && (
-        <View style={styles.learnMoreContainer}>
+      <View style={styles.section}>
+        <View style={styles.sheetBox}>
+          {!!tvl && (
+            <LabelValueRow
+              label={t('earnFlow.fund.total')}
+              value={usdLabel(new BigNumber(tvl).integerValue())}
+              testID="EarnPoolInfo/DetailsSheet/Tvl"
+            />
+          )}
+          {!!tvl && <Text style={styles.rowSub}>{t('earnFlow.fund.totalSub')}</Text>}
+          {!!safetyLabel && (
+            <LabelValueRow
+              label={t('earnFlow.fund.safety')}
+              value={safetyLabel}
+              testID="EarnPoolInfo/DetailsSheet/Safety"
+            />
+          )}
+          {!!safetyLabel && <Text style={styles.rowSub}>{t('earnFlow.fund.safetySub')}</Text>}
+          {!!contractCreatedAt && (
+            <LabelValueRow
+              label={t('earnFlow.fund.age')}
+              value={formattedDuration(
+                intervalToDuration({ start: new Date(contractCreatedAt), end: new Date() })
+              )}
+              testID="EarnPoolInfo/DetailsSheet/Age"
+            />
+          )}
+          {!!dailyYieldRatePercentage && dailyYieldRatePercentage > 0 && (
+            <LabelValueRow
+              label={t('earnFlow.fund.dailyYield')}
+              value={t('earnFlow.poolInfoScreen.ratePercent', {
+                rate: dailyYieldRatePercentage.toFixed(4),
+              })}
+              testID="EarnPoolInfo/DetailsSheet/DailyYield"
+            />
+          )}
+        </View>
+        {!!manageUrl && (
           <Touchable
             borderRadius={8}
             onPress={() => {
-              navigateToURI(linkUrl)
+              AppAnalytics.track(EarnEvents.earn_pool_info_view_pool, commonAnalyticsProps)
+              navigateToURI(manageUrl)
             }}
+            testID="EarnPoolInfo/DetailsSheet/ViewSite"
           >
-            <View style={styles.learnMoreView}>
-              <Text style={styles.learnMoreText}>
-                <Trans i18nKey={linkKey} tOptions={{ providerName }} />
-              </Text>
+            <View style={styles.siteLink}>
+              <Text style={styles.siteLinkText}>{t('earnFlow.fund.viewSite')}</Text>
               <OpenLinkIcon color={Colors.black} size={16} />
             </View>
           </Touchable>
-        </View>
-      )}
-      <Button
-        onPress={onPressDismiss}
-        text={t('earnFlow.poolInfoScreen.infoBottomSheet.gotIt')}
-        size={BtnSizes.FULL}
-        type={BtnTypes.SECONDARY}
-      />
+        )}
+        <Button
+          text={t('earnFlow.poolInfoScreen.infoBottomSheet.gotIt')}
+          onPress={() => forwardedRef.current?.close()}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          testID="EarnPoolInfo/DetailsSheet/GotIt"
+        />
+      </View>
     </BottomSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  headerTitle: {
-    flexDirection: 'row',
-    gap: Spacing.Smallest8,
-  },
-  headerTitleText: {
-    ...typeScale.labelSemiBoldMedium,
-    color: Colors.black,
-  },
-  scrollContainer: {
-    paddingHorizontal: Spacing.Thick24,
-    ...(Platform.OS === 'android' && {
-      minHeight: variables.height - 500,
-    }),
-  },
-  title: {
-    ...typeScale.titleMedium,
-    color: Colors.black,
-  },
-  subtitleLabel: {
-    ...typeScale.bodyMedium,
-    color: Colors.gray3,
-  },
-  subtitleInfo: {
-    ...typeScale.labelMedium,
-    color: Colors.black,
-  },
-  titleContainer: {
-    gap: Spacing.Smallest8,
-  },
-  titleTokenContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.Smallest8,
-  },
-  subtitleContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    gap: Spacing.Thick24,
-    rowGap: 0, // Set to Zero to prevent gap between rows when flexWrap is set to wrap
-    flexWrap: 'wrap',
-  },
-  contentContainer: {
-    gap: Spacing.Regular16,
-  },
-  learnMoreContainer: {
-    flexShrink: 1,
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  learnMoreView: {
-    flex: 1,
+  container: { flex: 1, backgroundColor: Colors.white },
+  content: { padding: Spacing.Regular16, gap: Spacing.Thick24, flexGrow: 1 },
+  section: { gap: Spacing.Thick24 },
+  heading: { ...typeScale.titleSmall, color: Colors.black },
+  subheading: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
+  rateBox: {
+    backgroundColor: Colors.gray1,
+    borderRadius: 16,
+    padding: Spacing.Regular16,
     gap: Spacing.Tiny4,
+  },
+  rateLabel: { ...typeScale.bodySmall, color: Colors.gray4 },
+  rateValue: { ...typeScale.titleMedium, color: Colors.primary },
+  divider: { height: 1, backgroundColor: Colors.gray2, marginVertical: Spacing.Smallest8 },
+  example: { ...typeScale.bodySmall, color: Colors.black },
+  textButton: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
+  sheetTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
+  sheetBox: {
+    backgroundColor: Colors.gray1,
+    borderRadius: 16,
+    padding: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  rowSub: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: -Spacing.Tiny4 },
+  siteLink: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: Spacing.Thick24,
+    gap: Spacing.Tiny4,
+    minHeight: 44,
   },
-  learnMoreText: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.black,
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    margin: Spacing.XLarge48,
-    gap: Spacing.Smallest8,
-    justifyContent: 'center',
-  },
-  flex: {
-    flex: 1,
-    marginHorizontal: Spacing.Tiny4,
-  },
-  infoBottomSheetTitle: {
-    ...typeScale.titleSmall,
-    color: Colors.black,
-  },
-  infoBottomSheetText: {
-    ...typeScale.bodySmall,
-    marginBottom: Spacing.Thick24,
-    color: Colors.black,
-  },
-  linkText: {
-    textDecorationLine: 'underline',
-  },
+  siteLinkText: { ...typeScale.labelSemiBoldSmall, color: Colors.black },
 })
