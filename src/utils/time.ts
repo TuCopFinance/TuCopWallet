@@ -2,6 +2,7 @@ import { Duration } from 'date-fns'
 import { differenceInYears } from 'date-fns/differenceInYears'
 import { format } from 'date-fns/format'
 import { formatDistanceToNow as dateFnsFormatDistanceToNow } from 'date-fns/formatDistanceToNow'
+import { formatRelative } from 'date-fns/formatRelative'
 import { getYear } from 'date-fns/getYear'
 import { i18n as i18nType } from 'i18next'
 import locales from 'locales'
@@ -23,6 +24,11 @@ export const formatShortDayMonth = (timestamp: number, i18next: i18nType) => {
 
 export const formatDayMonthYear = (timestamp: number, i18next: i18nType) => {
   return quickFormat(timestamp, i18next, 'd MMM yyyy')
+}
+
+// "ayer a las 2:40 p. m." style, relative to now.
+export const formatRelativeToNow = (timestamp: number, i18next: i18nType) => {
+  return formatRelative(millisecondsSinceEpoch(timestamp), Date.now(), { locale: locale(i18next) })
 }
 
 export const formatFeedSectionTitle = (timestamp: number, i18next: i18nType) => {

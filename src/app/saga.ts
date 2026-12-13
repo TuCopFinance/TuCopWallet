@@ -237,6 +237,7 @@ const SCREENS_REQUIRING_PARAMS: Screens[] = [
   Screens.NeeruVaultDetail,
   Screens.NeeruManagePosition,
   Screens.NeeruWithdrawChoose,
+  Screens.NeeruWithdrawReview,
 ]
 
 // Onboarding steps that only make sense inside onboarding.

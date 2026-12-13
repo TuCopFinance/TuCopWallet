@@ -59,6 +59,7 @@ import { sendPreparedTransactions } from 'src/viem/saga'
 import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { Actions as AccountActions } from 'src/account/actions'
 import { clearMarranitoStakesCache } from 'src/earn/marranitos/stakesCache'
+import { sentLogByFlowSelector } from 'src/viem/sentTransactionLog/selectors'
 import { all, call, fork, put, select, takeEvery, takeLeading } from 'typed-redux-saga'
 import { decodeFunctionData, erc20Abi } from 'viem'
 
@@ -271,7 +272,8 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
       serializablePreparedTransactions,
       networkId,
       createDepositStandbyTxHandlers,
-      isGasSubsidizedForNetwork(networkId)
+      isGasSubsidizedForNetwork(networkId),
+      flowId
     )
     txHashes.forEach((txHash, i) => {
       trackedTxs[i].txHash = txHash
@@ -343,9 +345,12 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
 
     const error = ensureError(err)
     Logger.error(`${TAG}/depositSubmitSaga`, 'Error sending deposit transaction', error)
-    // Broadcast but no receipt: the money may have moved, so the screen must
-    // not say it didn't.
-    yield* put(submitted && !reverted ? depositPending() : depositError())
+    // Any tx broadcast (an approve included) and no clean revert: the money
+    // may have moved, so the screen must not say it didn't. The send log
+    // knows a hash even when sendPreparedTransactions threw after it.
+    const broadcast =
+      submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
+    yield* put(broadcast && !reverted ? depositPending() : depositError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
     AppAnalytics.track(EarnEvents.earn_deposit_submit_error, {
       ...commonAnalyticsProps,

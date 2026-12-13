@@ -2996,7 +2996,18 @@
       "investedAmount": "Invertiste {{amount}}",
       "withdraw": "Retirar",
       "loadErrorTitle": "No pudimos cargar tus inversiones",
-      "titleTerm": "Pesos a {{term}}"
+      "titleTerm": "Pesos a {{term}}",
+      "positionTitleTerm": "Tu inversión a {{term}}",
+      "positionTitleFlex": "Tu inversión en Flexible",
+      "openedOn": "La abriste el {{date}}.",
+      "maturedOn": "Cumplió el plazo el {{date}}.",
+      "startsIn_one": "Empieza en {{count}} día",
+      "startsIn_other": "Empieza en {{count}} días",
+      "withEarnings": "Con lo ganado incluido",
+      "noCost": "Sin costo",
+      "available": "Disponible",
+      "estimatedReturn": "Rendimiento estimado",
+      "withdrawEarly": "Retirar antes de tiempo"
     },
     "noBalance": {
       "title": "Todavía no tienes Pesos para invertir",
@@ -3057,7 +3068,23 @@
       "feeShortReview": "Tu saldo no alcanza para el monto y la tarifa de red. Vuelve y baja el monto.",
       "preparing": "Preparando tu inversión...",
       "terms": "Términos y condiciones",
-      "addFunds": "Recargar"
+      "addFunds": "Recargar",
+      "titleWithdraw": "Revisa tu retiro",
+      "withdrawWholeSub": "Se retira completa, con lo ganado. Esto no se puede deshacer.",
+      "titleWithdrawEarly": "Revisa tu retiro antes de tiempo",
+      "earlySub": "Tu inversión sale el {{date}}. Esto no se puede deshacer.",
+      "earlyCharge": "Cobro por retirar antes",
+      "earlyChargeSub": "{{percentage}}% de lo ganado",
+      "youGet": "Recibes",
+      "toPesos": "En tus Pesos",
+      "freeFrom": "Desde el {{date}} retiras sin cobro.",
+      "notYet": "No retirar todavía",
+      "ctaWithdraw": "Retirar {{amount}}",
+      "openedWhen": "La abriste {{when}}. Esto no se puede deshacer.",
+      "notYet24h": "Todavía no cumple 24 horas",
+      "youLose": "Pierdes",
+      "yourEarnings": "Tus ganancias",
+      "loseWarning": "Si retiras ahora pierdes {{amount}} y no se puede deshacer. Si esperas, las conservas."
     },
     "result": {
       "investing": "Invirtiendo {{amount}}",
@@ -3069,7 +3096,15 @@
       "investFailTitle": "No pudimos hacer tu inversión",
       "investFailBody": "Tu plata no se movió. Tus {{amount}} siguen en tu billetera.",
       "investPendingTitle": "Tu inversión sigue en proceso",
-      "investPendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Invertir en unos minutos antes de intentar de nuevo."
+      "investPendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Invertir en unos minutos antes de intentar de nuevo.",
+      "withdrawing": "Retirando {{amount}}",
+      "withdrewTitle": "Retiraste {{amount}}",
+      "withdrewPesosBody": "Ya está en tus Pesos.",
+      "withdrawFailTitle": "No pudimos hacer tu retiro",
+      "withdrawFailPesosBody": "Tu plata no se movió. Sigue invertida y sigue ganando.",
+      "withdrawPendingTitle": "Tu retiro sigue en proceso",
+      "withdrawPendingBody": "Lo enviamos pero todavía no tenemos la confirmación. Revisa tus movimientos antes de intentar de nuevo.",
+      "alreadyWithdrawnBody": "La plata ya está en tus Pesos."
     }
   },
   "neeruVaults": {
@@ -3181,19 +3216,19 @@
       "penaltyLabel": "Comisión por retiro temprano ({{percentage}}% sobre los intereses)",
       "totalLabel": "Total",
       "earlyWarning": "Estás retirando antes del {{date}}. La comisión se aplica sólo al interés, nunca al depósito.",
-      "flexUnder24hWarning_one": "Si retiras ahora no ganas intereses (el fondo Flexible paga por días completos). Espera aproximadamente {{count}} hora más para completar tu primer día.",
-      "flexUnder24hWarning_other": "Si retiras ahora no ganas intereses (el fondo Flexible paga por días completos). Espera aproximadamente {{count}} horas más para completar tu primer día.",
+      "flexUnder24hWarning_one": "Si esperas una hora más, completas tu primer día y empiezas a ganar.",
+      "flexUnder24hWarning_other": "Si esperas unas {{count}} horas más, completas tu primer día y empiezas a ganar.",
       "confirmCta": "Confirmar retiro",
       "amountOnlyCta": "Retirar sólo mi depósito (sin intereses)",
       "depositMoreCta": "Haz otro depósito"
     },
     "emergencyCloseSheet": {
-      "title": "Retiro de emergencia",
-      "subtitle": "El fondo no puede pagar intereses en este momento",
+      "title": "Ahora solo sale lo que invertiste",
+      "subtitle": "En este momento el fondo no puede pagar lo ganado.",
       "explanation": "Puedes recuperar tu depósito de {{amount}} Pesos ahora, pero perderás los {{interest}} Pesos de interés que generaste. Esta acción no se puede revertir.",
       "alternative": "Si puedes esperar, el fondo se recupera generalmente en unas horas.",
       "primaryCta": "Esperar e intentar después",
-      "secondaryCta": "Retirar sólo el depósito",
+      "secondaryCta": "Retirar solo {{amount}}",
       "confirmAgain": "Toca de nuevo para confirmar"
     },
     "errors": {
@@ -3208,7 +3243,7 @@
       "categoryCapExceeded": "Este plazo está lleno por ahora.",
       "rateNotSet": "Este plazo no recibe plata por ahora.",
       "positionStale": "Actualiza tus depósitos y reintenta.",
-      "positionAlreadyClosed": "Este depósito ya fue cerrado.",
+      "positionAlreadyClosed": "Esta inversión ya fue retirada",
       "serviceUnavailable": "Este plazo no recibe plata por ahora."
     }
   },
@@ -4870,6 +4905,7 @@
   "reviewStep": {
     "cannotUndo": "Esto no se puede deshacer.",
     "networkFee": "Tarifa de red",
-    "feeApprox": "≈ {{amount}}"
+    "feeApprox": "≈ {{amount}}",
+    "feeApart": "Aparte, de tus Pesos"
   }
 }

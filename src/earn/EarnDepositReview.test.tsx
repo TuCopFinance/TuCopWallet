@@ -6,9 +6,10 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import EarnDepositReview, { EarnDepositReviewParams } from 'src/earn/EarnDepositReview'
 import { usePrepareEnterAmountTransactionsCallback } from 'src/earn/hooks'
+import useBackHandler from 'src/utils/useBackHandler'
 import { depositCancel, depositStart } from 'src/earn/slice'
 import { EarnTabType } from 'src/earn/types'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, popToScreen } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -28,6 +29,7 @@ import {
 } from 'test/values'
 
 jest.mock('src/earn/hooks')
+jest.mock('src/utils/useBackHandler')
 jest.mock('src/statsig')
 jest
   .mocked(getFeatureGate)
@@ -131,11 +133,12 @@ const dollarParams: EarnDepositReviewParams = {
 }
 
 const mockRefresh = jest.fn()
+const mockClear = jest.fn()
 const prepareReturn = (overrides: Record<string, unknown>) =>
   jest.mocked(usePrepareEnterAmountTransactionsCallback).mockReturnValue({
     prepareTransactionsResult: undefined,
     refreshPreparedTransactions: mockRefresh,
-    clearPreparedTransactions: jest.fn(),
+    clearPreparedTransactions: mockClear,
     prepareTransactionError: undefined,
     isPreparingTransactions: false,
     ...overrides,
@@ -323,11 +326,45 @@ describe('EarnDepositReview', () => {
         /earnFlow.result.investedTermBody/
       )
       fireEvent.press(getByTestId('EarnDepositReview/Done'))
+      expect(popToScreen).toHaveBeenCalledWith(Screens.EarnHome)
       expect(navigate).toHaveBeenCalledWith(Screens.EarnHome, {
         activeEarnTab: EarnTabType.MyPools,
       })
       fireEvent.press(getByTestId('EarnDepositReview/ViewActivity'))
       expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+    })
+
+    const pressAndroidBack = () => {
+      const calls = jest.mocked(useBackHandler).mock.calls
+      return calls[calls.length - 1][0]()
+    }
+
+    it('ignores Android back while the deposit is sending', () => {
+      submitThen('loading')
+      expect(pressAndroidBack()).toBe(true)
+      expect(navigate).not.toHaveBeenCalled()
+      expect(popToScreen).not.toHaveBeenCalled()
+    })
+
+    it.each(['success', 'pending'] as const)(
+      'Android back after %s goes to the investments, not the review',
+      (status) => {
+        submitThen(status)
+        expect(mockNavigation.setOptions).toHaveBeenLastCalledWith({
+          headerShown: false,
+          gestureEnabled: false,
+        })
+        expect(pressAndroidBack()).toBe(true)
+        expect(popToScreen).toHaveBeenCalledWith(Screens.EarnHome)
+        expect(navigate).toHaveBeenCalledWith(Screens.EarnHome, {
+          activeEarnTab: EarnTabType.MyPools,
+        })
+      }
+    )
+
+    it('lets Android back leave after a failure', () => {
+      submitThen('error')
+      expect(pressAndroidBack()).toBe(false)
     })
 
     it('goes back to the term detail when the flow started there', () => {
@@ -347,6 +384,32 @@ describe('EarnDepositReview', () => {
       mockRefresh.mockClear()
       fireEvent.press(getByTestId('EarnDepositReview/Retry'))
       expect(mockRefresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('retry sends only a freshly prepared deposit', () => {
+      const { getByTestId, rerender } = submitThen('error')
+      // Like the real hook: clearing drops the old result, then it prepares.
+      mockClear.mockImplementationOnce(() => prepareReturn({ isPreparingTransactions: true }))
+      fireEvent.press(getByTestId('EarnDepositReview/Retry'))
+      expect(mockClear).toHaveBeenCalled()
+
+      // Preparing, then no result yet: nothing is sent from the old result.
+      const waiting = storeWith('idle')
+      rerender(tree(pesosParams(1), waiting))
+      prepareReturn({})
+      rerender(tree(pesosParams(1), waiting))
+      expect(waiting.getActions().map((a) => a.type)).not.toContain(depositStart.type)
+
+      prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
+      const fresh = storeWith('idle')
+      rerender(tree(pesosParams(1), fresh))
+      expect(fresh.getActions().map((a) => a.type)).toContain(depositStart.type)
+    })
+
+    it('does not send while another deposit is running', () => {
+      prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
+      const { getByTestId } = render(tree(pesosParams(1), storeWith('loading')))
+      expect(getByTestId('EarnDepositReview/Invest/CTA')).toBeDisabled()
     })
 
     it('does not offer retry when the outcome is unknown', () => {

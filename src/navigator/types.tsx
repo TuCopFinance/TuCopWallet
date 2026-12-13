@@ -89,6 +89,11 @@ export type StackParamList = {
   [Screens.NeeruVaultDetail]: { pool: EarnPosition }
   [Screens.NeeruManagePosition]: { position: NeeruIndividualPosition; pool: EarnPosition }
   [Screens.NeeruWithdrawChoose]: { pool: EarnPosition }
+  [Screens.NeeruWithdrawReview]: {
+    position: NeeruIndividualPosition
+    pool: EarnPosition
+    amountOnly?: boolean
+  }
   [Screens.ErrorScreen]: {
     errorMessage?: string
   }

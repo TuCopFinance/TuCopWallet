@@ -691,6 +691,63 @@ describe('depositSubmitSaga', () => {
       .run()
     expect(navigate).not.toHaveBeenCalled()
   })
+
+  it('dispatches pending when the send threw after a tx was broadcast', async () => {
+    const state = createMockStore({ tokens: { tokenBalances: mockTokenBalances } }).getState()
+    await expectSaga(depositSubmitSaga, {
+      type: depositStart.type,
+      payload: {
+        amount: '100',
+        pool: mockEarnPositions[0],
+        preparedTransactions: [serializableApproveTx, serializableDepositTx],
+        mode: 'deposit',
+        fromTokenAmount: '100',
+        fromTokenId: mockArbUsdcTokenId,
+      },
+    })
+      .withState(state)
+      .provide([
+        [
+          matchers.call.fn(sendPreparedTransactions),
+          dynamic((effect) => {
+            // The approve went out, then the deposit send failed.
+            const flowId = effect.args[4] as string
+            ;(state as any).sentTransactionLog = {
+              byFlow: {
+                [flowId]: [{ flowId, index: 0, nonce: 1, hash: '0x1', status: 'pending' }],
+              },
+            }
+            throw new Error('send failed')
+          }),
+        ],
+        ...sagaProviders,
+      ])
+      .put(depositPending())
+      .not.put(depositError())
+      .run()
+  })
+
+  it('dispatches error when the send failed before anything was broadcast', async () => {
+    await expectSaga(depositSubmitSaga, {
+      type: depositStart.type,
+      payload: {
+        amount: '100',
+        pool: mockEarnPositions[0],
+        preparedTransactions: [serializableApproveTx, serializableDepositTx],
+        mode: 'deposit',
+        fromTokenAmount: '100',
+        fromTokenId: mockArbUsdcTokenId,
+      },
+    })
+      .withState(createMockStore({ tokens: { tokenBalances: mockTokenBalances } }).getState())
+      .provide([
+        [matchers.call.fn(sendPreparedTransactions), throwError(new Error('send failed'))],
+        ...sagaProviders,
+      ])
+      .put(depositError())
+      .not.put(depositPending())
+      .run()
+  })
 })
 
 describe('withdrawSubmitSaga', () => {

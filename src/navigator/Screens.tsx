@@ -14,6 +14,7 @@ export enum Screens {
   NeeruVaultDetail = 'NeeruVaultDetail',
   NeeruManagePosition = 'NeeruManagePosition',
   NeeruWithdrawChoose = 'NeeruWithdrawChoose',
+  NeeruWithdrawReview = 'NeeruWithdrawReview',
   EnableBiometry = 'EnableBiometry',
   ErrorScreen = 'ErrorScreen',
   ImportSelect = 'ImportSelect',

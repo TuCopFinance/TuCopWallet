@@ -44,20 +44,16 @@ import {
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
 import { vibrateSuccess } from 'src/styles/hapticFeedback'
-import { navigate } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
-import networkConfig, { COPM_TOKEN_ID_MAINNET, networkIdToNetwork } from 'src/web3/networkConfig'
+import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { withPin } from 'src/tucopramp/pinSaga'
 import {
   closePositionPinReason,
   emergencyClosePinReason,
   undoClosePositionStart,
 } from 'src/earn/pinReasons'
-import {
-  neeruEmergencyFallbackByIdSelector,
-  neeruPositionsSelector,
-} from 'src/earn/neeru/selectors'
+import { neeruEmergencyFallbackByIdSelector } from 'src/earn/neeru/selectors'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { sentLogByFlowSelector } from 'src/viem/sentTransactionLog/selectors'
 import { call, delay, put, race, select, spawn, takeLeading } from 'typed-redux-saga'
 
 const TAG = 'earn/neeru/saga'
@@ -71,6 +67,10 @@ export const NEERU_LOW_POOL_ERROR = 'neeru:low-pool' as const
 export const NEERU_ALREADY_CLOSED_ERROR = 'neeru:already-closed' as const
 export const NEERU_NOT_OWNER_ERROR = 'neeru:not-owner' as const
 export const NEERU_UNKNOWN_REVERT_ERROR = 'neeru:unknown-revert' as const
+// A tx went out but its result is unknown (no receipt, or the send threw
+// after a broadcast). The screen must not say the money stayed put.
+export const NEERU_OUTCOME_UNKNOWN_ERROR = 'neeru:outcome-unknown' as const
+const ON_CHAIN_REVERT_PREFIX = 'tx reverted on-chain'
 
 // Envelope handed back by the hooks-api triggerShortcut. The
 // simulationRevert + fallback keys land in `dataProps` when the backend
@@ -220,6 +220,11 @@ export function resolveRevert(
 // confidence tag so callers can branch UX. Selector-matching helpers
 // (isLowPoolError, classifySimulationRevert) still work because cause.data
 // carries the raw hex selector byte-for-byte.
+function* wasBroadcastWithoutRevert(flowId: string, error: Error) {
+  if (error.message.startsWith(ON_CHAIN_REVERT_PREFIX)) return false
+  return yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0)
+}
+
 export function* enforceReceiptsOrThrow({
   txHashes,
   baseTransactions,
@@ -261,7 +266,7 @@ export function* enforceReceiptsOrThrow({
     const resolved = resolveRevert(walletSelector, backendStatus)
 
     const err = new Error(
-      `tx reverted on-chain (${resolved.selector ?? 'no revert data'}, confidence=${resolved.confidence})`
+      `${ON_CHAIN_REVERT_PREFIX} (${resolved.selector ?? 'no revert data'}, confidence=${resolved.confidence})`
     )
     ;(
       err as {
@@ -316,6 +321,7 @@ export function* watchFetchNeeruPositions() {
 }
 
 export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionStart>) {
+  const flowId = `neeru-close-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
   const { positionId } = action.payload
   const walletAddress = yield* select(walletAddressSelector)
   if (!walletAddress) {
@@ -384,7 +390,9 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
       sendPreparedTransactions,
       serialized,
       NetworkId['celo-mainnet'],
-      serialized.map(() => () => null)
+      serialized.map(() => () => null),
+      false,
+      flowId
     )
     // sendPreparedTransactions only confirms the tx made it to the mempool; if
     // the on-chain execution reverts, the promise still resolves. Wait for the
@@ -396,22 +404,10 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
       walletAddress,
       networkId: NetworkId['celo-mainnet'],
     })
-    const positions = yield* select(neeruPositionsSelector)
-    const closed = positions.find((p) => p.positionId === positionId)
-    const withdrawAmount = closed?.currentPayoutIfClosed.total ?? '0'
+    // The review screen shows the result in place.
     yield* put(closePositionSuccess({ positionId }))
     yield* put(fetchPositionsStart())
     vibrateSuccess()
-    navigate(Screens.TransactionSuccessScreen, {
-      fromTokenId: COPM_TOKEN_ID_MAINNET,
-      toTokenId: COPM_TOKEN_ID_MAINNET,
-      fromAmount: withdrawAmount,
-      toAmount: withdrawAmount,
-      transactionHash: txHashes[txHashes.length - 1],
-      networkId: NetworkId['celo-mainnet'],
-      type: 'earnWithdraw' as const,
-      poolName: 'Neeru Vaults',
-    })
   } catch (e) {
     const error = ensureError(e)
     if (isLowPoolError(error, meta.errorSelectors.e1)) {
@@ -420,6 +416,11 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
         payload: { positionId },
       })
       yield* put(closePositionFailure({ positionId, error: NEERU_LOW_POOL_ERROR }))
+      return
+    }
+    if (yield* wasBroadcastWithoutRevert(flowId, error)) {
+      Logger.error(TAG, 'close sent, outcome unknown', error)
+      yield* put(closePositionFailure({ positionId, error: NEERU_OUTCOME_UNKNOWN_ERROR }))
       return
     }
     Logger.error(TAG, 'close failed', error)
@@ -447,6 +448,7 @@ export function* watchCloseNeeruPosition() {
 }
 
 export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emergencyCloseStart>) {
+  const flowId = `neeru-emergency-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
   const { positionId } = action.payload
   const walletAddress = yield* select(walletAddressSelector)
   if (!walletAddress) {
@@ -499,7 +501,9 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
       sendPreparedTransactions,
       serialized,
       NetworkId['celo-mainnet'],
-      serialized.map(() => () => null)
+      serialized.map(() => () => null),
+      false,
+      flowId
     )
     yield* enforceReceiptsOrThrow({
       txHashes,
@@ -507,26 +511,16 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
       walletAddress,
       networkId: NetworkId['celo-mainnet'],
     })
-    const positions = yield* select(neeruPositionsSelector)
-    const closed = positions.find((p) => p.positionId === positionId)
-    // Emergency returns only the principal (no interest paid because the pool
-    // was low). Match the amount the user just saw in the sheet.
-    const returnedAmount = closed?.amount ?? '0'
     yield* put(closePositionSuccess({ positionId }))
     yield* put(fetchPositionsStart())
     vibrateSuccess()
-    navigate(Screens.TransactionSuccessScreen, {
-      fromTokenId: COPM_TOKEN_ID_MAINNET,
-      toTokenId: COPM_TOKEN_ID_MAINNET,
-      fromAmount: returnedAmount,
-      toAmount: returnedAmount,
-      transactionHash: txHashes[txHashes.length - 1],
-      networkId: NetworkId['celo-mainnet'],
-      type: 'earnWithdraw' as const,
-      poolName: 'Neeru Vaults',
-    })
   } catch (e) {
     const error = ensureError(e)
+    if (yield* wasBroadcastWithoutRevert(flowId, error)) {
+      Logger.error(TAG, 'emergency close sent, outcome unknown', error)
+      yield* put(closePositionFailure({ positionId, error: NEERU_OUTCOME_UNKNOWN_ERROR }))
+      return
+    }
     Logger.error(TAG, 'emergency close failed', error)
     captureBusinessError(error, {
       feature: 'earn',

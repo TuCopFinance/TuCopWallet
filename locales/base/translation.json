@@ -2977,7 +2977,18 @@
       "investedAmount": "You invested {{amount}}",
       "withdraw": "Withdraw",
       "loadErrorTitle": "We couldn't load your investments",
-      "titleTerm": "Pesos for {{term}}"
+      "titleTerm": "Pesos for {{term}}",
+      "positionTitleTerm": "Your investment for {{term}}",
+      "positionTitleFlex": "Your investment in Flexible",
+      "openedOn": "You opened it on {{date}}.",
+      "maturedOn": "Its term ended on {{date}}.",
+      "startsIn_one": "Starts in {{count}} day",
+      "startsIn_other": "Starts in {{count}} days",
+      "withEarnings": "Earnings included",
+      "noCost": "No cost",
+      "available": "Available",
+      "estimatedReturn": "Estimated return",
+      "withdrawEarly": "Withdraw early"
     },
     "noBalance": {
       "title": "You don't have Pesos to invest yet",
@@ -3038,7 +3049,23 @@
       "feeShortReview": "Your balance doesn't cover the amount and the network fee. Go back and lower the amount.",
       "preparing": "Preparing your investment...",
       "terms": "Terms and conditions",
-      "addFunds": "Add money"
+      "addFunds": "Add money",
+      "titleWithdraw": "Review your withdrawal",
+      "withdrawWholeSub": "It comes out whole, with what you earned. This can't be undone.",
+      "titleWithdrawEarly": "Review your early withdrawal",
+      "earlySub": "Your investment matures on {{date}}. This can't be undone.",
+      "earlyCharge": "Early withdrawal charge",
+      "earlyChargeSub": "{{percentage}}% of what you earned",
+      "youGet": "You get",
+      "toPesos": "In your Pesos",
+      "freeFrom": "From {{date}} you withdraw at no charge.",
+      "notYet": "Don't withdraw yet",
+      "ctaWithdraw": "Withdraw {{amount}}",
+      "openedWhen": "You opened it {{when}}. This can't be undone.",
+      "notYet24h": "It hasn't been 24 hours yet",
+      "youLose": "You lose",
+      "yourEarnings": "Your earnings",
+      "loseWarning": "If you withdraw now you lose {{amount}} and it can't be undone. If you wait, you keep them."
     },
     "result": {
       "investing": "Investing {{amount}}",
@@ -3050,7 +3077,15 @@
       "investFailTitle": "We couldn't make your investment",
       "investFailBody": "Your money didn't move. Your {{amount}} are still in your wallet.",
       "investPendingTitle": "Your investment is still processing",
-      "investPendingBody": "We sent it but don't have the confirmation yet. Check Invest in a few minutes before trying again."
+      "investPendingBody": "We sent it but don't have the confirmation yet. Check Invest in a few minutes before trying again.",
+      "withdrawing": "Withdrawing {{amount}}",
+      "withdrewTitle": "You withdrew {{amount}}",
+      "withdrewPesosBody": "It's already in your Pesos.",
+      "withdrawFailTitle": "We couldn't make your withdrawal",
+      "withdrawFailPesosBody": "Your money didn't move. It's still invested and still earning.",
+      "withdrawPendingTitle": "Your withdrawal is still in process",
+      "withdrawPendingBody": "We sent it but don't have the confirmation yet. Check Activity before trying again.",
+      "alreadyWithdrawnBody": "The money is already in your Pesos."
     }
   },
   "neeruVaults": {
@@ -3162,19 +3197,19 @@
       "penaltyLabel": "Early withdrawal fee ({{percentage}}% of interest)",
       "totalLabel": "Total",
       "earlyWarning": "You are withdrawing before {{date}}. The fee applies only to the interest, never to your deposit.",
-      "flexUnder24hWarning_one": "If you withdraw now you will not earn interest (the Flexible fund pays by complete days). Wait about {{count}} more hour to complete your first day.",
-      "flexUnder24hWarning_other": "If you withdraw now you will not earn interest (the Flexible fund pays by complete days). Wait about {{count}} more hours to complete your first day.",
+      "flexUnder24hWarning_one": "If you wait one more hour, you complete your first day and start earning.",
+      "flexUnder24hWarning_other": "If you wait about {{count}} more hours, you complete your first day and start earning.",
       "confirmCta": "Confirm withdrawal",
       "amountOnlyCta": "Withdraw only my deposit (no interest)",
       "depositMoreCta": "Make another deposit"
     },
     "emergencyCloseSheet": {
-      "title": "Emergency withdrawal",
-      "subtitle": "The fund cannot pay interest right now",
+      "title": "Right now only what you invested comes out",
+      "subtitle": "Right now the fund can't pay what you earned.",
       "explanation": "You can recover your deposit of {{amount}} Pesos now, but you will forfeit the {{interest}} Pesos of interest you earned. This is irreversible.",
       "alternative": "If you can wait, the fund usually recovers within a few hours.",
       "primaryCta": "Wait and try again later",
-      "secondaryCta": "Withdraw deposit only",
+      "secondaryCta": "Withdraw only {{amount}}",
       "confirmAgain": "Tap again to confirm"
     },
     "errors": {
@@ -3189,7 +3224,7 @@
       "categoryCapExceeded": "This term is full for now.",
       "rateNotSet": "This term isn't taking money for now.",
       "positionStale": "Refresh your positions and try again.",
-      "positionAlreadyClosed": "This position is already closed.",
+      "positionAlreadyClosed": "This investment was already withdrawn",
       "serviceUnavailable": "This term isn't taking money for now."
     }
   },
@@ -4759,6 +4794,7 @@
   "reviewStep": {
     "cannotUndo": "This can't be undone.",
     "networkFee": "Network fee",
-    "feeApprox": "≈ {{amount}}"
+    "feeApprox": "≈ {{amount}}",
+    "feeApart": "Separate, from your Pesos"
   }
 }

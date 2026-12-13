@@ -34,9 +34,9 @@ import {
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import { extractNeeruErrorCode, mapNeeruErrorToI18nKey } from 'src/earn/neeru/errorMapping'
+import { goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { depositStatusSelector } from 'src/earn/selectors'
 import { depositCancel, depositStart } from 'src/earn/slice'
-import { EarnTabType } from 'src/earn/types'
 import { getSwapToAmountInDecimals, getTotalYieldRate } from 'src/earn/utils'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
@@ -109,6 +109,7 @@ export default function EarnDepositReview({
   const {
     prepareTransactionsResult: { prepareTransactionsResult, swapTransaction } = {},
     refreshPreparedTransactions,
+    clearPreparedTransactions,
     prepareTransactionError,
     isPreparingTransactions,
   } = usePrepareEnterAmountTransactionsCallback(mode)
@@ -122,7 +123,7 @@ export default function EarnDepositReview({
   const prepare = () => {
     if (!inputToken || !walletAddress || !isAddress(walletAddress) || !inputAmount.gt(0)) {
       Logger.error(TAG, 'Cannot prepare the deposit: missing token, wallet or amount')
-      return
+      return false
     }
     void refreshPreparedTransactions({
       amount: inputAmount.toString(),
@@ -134,6 +135,7 @@ export default function EarnDepositReview({
       shortcutId: mode,
       useMax,
     })
+    return true
   }
 
   // Prices (the swap quote above all) are taken fresh here, never from the
@@ -190,12 +192,18 @@ export default function EarnDepositReview({
     )
   }
 
-  // Reintentar: re-prepare first, then send the same amount again.
+  // Reintentar: the old prepared txs (and swap quote) are cleared first, so
+  // only a fresh prepare result can be sent.
   useEffect(() => {
     if (!retrying || isPreparingTransactions) return
+    if (prepareTransactionError) {
+      setRetrying(false)
+      return
+    }
+    if (!prepareTransactionsResult) return
     setRetrying(false)
     if (isPossible) submit()
-  }, [retrying, isPreparingTransactions, isPossible])
+  }, [retrying, isPreparingTransactions, prepareTransactionsResult, prepareTransactionError])
 
   const showResult =
     submittedHere &&
@@ -204,10 +212,15 @@ export default function EarnDepositReview({
       depositStatus === 'error' ||
       depositStatus === 'pending')
   const inProgress = submittedHere && depositStatus === 'loading'
+  // Money moved, or may have: back must not return to a filled-in review.
+  const finished = submittedHere && (depositStatus === 'success' || depositStatus === 'pending')
+  // Another deposit is still running: never send a second one from here, and
+  // never show its result as this one's.
+  const otherDepositRunning = !submittedHere && depositStatus === 'loading'
 
   useLayoutEffect(() => {
-    navigation.setOptions({ headerShown: false, gestureEnabled: !inProgress })
-  }, [navigation, inProgress])
+    navigation.setOptions({ headerShown: false, gestureEnabled: !inProgress && !finished })
+  }, [navigation, inProgress, finished])
 
   // Fee in COP$ when the Pesos price is known, else in US$.
   const fee = useMemo(() => {
@@ -376,19 +389,23 @@ export default function EarnDepositReview({
     pool.dataProps.termsUrl && dispatch(openUrl(pool.dataProps.termsUrl, true))
   }
 
-  const onPressDone = () => {
-    if (returnTo === 'detail') {
-      navigation.popTo(Screens.NeeruVaultDetail, { pool })
-    } else {
-      navigate(Screens.EarnHome, { activeEarnTab: EarnTabType.MyPools })
-    }
-  }
+  const onPressDone = useResultBackGuard({
+    inProgress,
+    finished,
+    onLeave: () => {
+      if (returnTo === 'detail') {
+        navigation.popTo(Screens.NeeruVaultDetail, { pool })
+      } else {
+        goToMyInvestments()
+      }
+    },
+  })
 
   const onPressRetry = () => {
     dispatch(depositCancel())
     setSubmittedHere(false)
-    setRetrying(true)
-    prepare()
+    clearPreparedTransactions()
+    if (prepare()) setRetrying(true)
   }
 
   const onPressResultCancel = () => {
@@ -545,7 +562,7 @@ export default function EarnDepositReview({
             text={t('earnFlow.review.ctaInvest', { amount: inputLabel })}
             onPress={onPressInvest}
             size={BtnSizes.FULL}
-            disabled={!isPossible || isPreparingTransactions}
+            disabled={!isPossible || isPreparingTransactions || otherDepositRunning}
             showLoading={isPreparingTransactions}
             testID="EarnDepositReview/Invest/CTA"
           />

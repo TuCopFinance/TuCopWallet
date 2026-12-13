@@ -42,6 +42,7 @@ import EarnPoolInfoScreen from 'src/earn/poolInfoScreen/EarnPoolInfoScreen'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
 import NeeruVaultDetailScreen from 'src/earn/neeru/NeeruVaultDetailScreen'
 import NeeruWithdrawChooseScreen from 'src/earn/neeru/NeeruWithdrawChooseScreen'
+import NeeruWithdrawReviewScreen from 'src/earn/neeru/NeeruWithdrawReviewScreen'
 import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
 import { currentLanguageSelector } from 'src/i18n/selectors'
 import ImportWallet from 'src/import/ImportWallet'
@@ -463,7 +464,12 @@ const earnScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.NeeruManagePosition}
       component={NeeruManagePositionScreen}
-      options={headerWithBackButton}
+      options={noHeader}
+    />
+    <Navigator.Screen
+      name={Screens.NeeruWithdrawReview}
+      component={NeeruWithdrawReviewScreen}
+      options={noHeader}
     />
     <Navigator.Screen
       name={Screens.NeeruWithdrawChoose}
