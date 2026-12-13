@@ -44,6 +44,7 @@ import { isPastDeadline, useQuoteDeadline } from 'src/fiatExchanges/quoteDeadlin
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import StateCard from 'src/components/StateCard'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
+import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
 import { copLabel } from 'src/bridgeramp/display'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
@@ -231,6 +232,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const depositTxErrorCode = useSelector(offrampDepositTxErrorCodeSelector)
   const activeCheckStatus = useSelector(offrampActiveCheckStatusSelector)
   const activeOrderId = useSelector(offrampActiveOrderIdSelector)
+  const openActivity = useOpenActivity()
   const activeOrderMissingMultisig = useSelector(offrampActiveOrderMissingMultisigSelector)
   const activeOrderDetail = useSelector(offrampActiveOrderDetailSelector)
   const lastPayout = useSelector(offrampLastPayoutSelector)
@@ -776,6 +778,23 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     dispatch(stopOfframpPolling())
     dispatch(offrampReset())
     navigateBack()
+  }
+
+  // s3-35: the outgoing transfer of the Pesos in Movimientos.
+  const onViewActivity = () => {
+    const hash = depositTxHash
+    dispatch(stopOfframpPolling())
+    dispatch(offrampReset())
+    openActivity(hash)
+  }
+
+  // s3-35b: back to the form, which keeps the amount and payout of the refunded order. The
+  // server check clears the old order's idempotency key, so the next submit is a new order that
+  // still needs its own review and confirmation.
+  const onRetryNewOrder = () => {
+    dispatch(stopOfframpPolling())
+    dispatch(offrampReset())
+    dispatch(checkActiveOfframpOrder())
   }
 
   const bankOptions = useMemo(
@@ -1418,24 +1437,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
             )}
             {!!depositTxHash && (
-              <TouchableOpacity
-                onPress={() =>
-                  Linking.openURL(`https://celoscan.io/tx/${depositTxHash}`).catch(() => {
-                    Logger.warn(
-                      'tucopramp/deposit-hash-link',
-                      `Failed to open Celoscan for ${depositTxHash}`
-                    )
-                  })
-                }
-                style={styles.txHashRow}
-                testID="tucopramp-offramp-deposit-tx-hash"
-              >
-                <Text style={styles.txHashLabel}>{t('tucopramp.depositTxLabel')}</Text>
-                <Text style={styles.txHashValue} numberOfLines={1} ellipsizeMode="middle">
-                  {depositTxHash}
-                </Text>
-                <Text style={styles.txHashLink}>{t('tucopramp.viewOnCeloscan')}</Text>
-              </TouchableOpacity>
+              <TechDetail txHash={depositTxHash} testID="tucopramp-offramp-deposit-tx-hash" />
             )}
             {status === 'awaiting-deposit' && autoSendError === 'chain_mismatch' && (
               <InLineNotification
@@ -1588,13 +1590,53 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
             )}
 
+            {(status === 'refunded' || status === 'refund-owed') && !!trackedOrderId && (
+              <View style={styles.orderIdBlock}>
+                <Text style={styles.txHashLabel}>{t('rampCommon.orderId')}</Text>
+                <Text style={styles.orderIdValue} selectable testID="tucopramp-offramp-order-id">
+                  {trackedOrderId}
+                </Text>
+              </View>
+            )}
+
+            {status === 'refunded' && (
+              <Button
+                text={t('common.retry')}
+                onPress={onRetryNewOrder}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                style={styles.terminalCta}
+                testID="tucopramp-offramp-retry"
+              />
+            )}
             <Button
               text={t('tucopramp.closeCta')}
               onPress={onCloseAndExit}
               size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
+              type={status === 'refunded' ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
+              style={styles.terminalCta}
               testID="tucopramp-offramp-close"
             />
+            {status === 'completed' && (
+              <Button
+                text={t('rampCommon.viewActivity')}
+                onPress={onViewActivity}
+                size={BtnSizes.FULL}
+                type={BtnTypes.SECONDARY}
+                style={styles.terminalCta}
+                testID="tucopramp-offramp-view-activity"
+              />
+            )}
+            {(status === 'refunded' || status === 'refund-owed') && (
+              <Button
+                text={t('help')}
+                onPress={() => openRampHelp(t, trackedOrderId)}
+                size={BtnSizes.FULL}
+                type={BtnTypes.TERTIARY}
+                style={styles.terminalCta}
+                testID="tucopramp-offramp-help"
+              />
+            )}
           </View>
         )}
 
@@ -1834,20 +1876,9 @@ const styles = StyleSheet.create({
   ctaSpacer: { marginTop: Spacing.Thick24 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   cancelOrderButton: { marginTop: Spacing.Thick24 },
-  txHashRow: {
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Small12,
-    padding: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
-  },
   txHashLabel: {
     ...typeScale.bodySmall,
     color: Colors.gray4,
-    marginBottom: Spacing.Tiny4,
-  },
-  txHashValue: {
-    ...typeScale.bodySmall,
-    color: Colors.black,
     marginBottom: Spacing.Tiny4,
   },
   txHashLink: {
@@ -1947,6 +1978,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing.Tiny4,
     textDecorationLine: 'underline',
   },
+  orderIdBlock: { alignSelf: 'stretch', marginTop: Spacing.Regular16 },
+  orderIdValue: { ...typeScale.bodySmall, color: Colors.black, fontFamily: MONO_FONT },
+  terminalCta: { marginTop: Spacing.Small12, alignSelf: 'stretch' },
   statusHeader: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.gray4,

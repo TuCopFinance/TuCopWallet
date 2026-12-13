@@ -24,6 +24,7 @@ import {
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
 import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -1041,6 +1042,7 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('rampWithdraw.done.title')
       expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('800,000')
       expect(getByTestId('bridgeramp-progress-completed')).toHaveTextContent('790,000')
+      fireEvent.press(getByTestId('bridgeramp-swap-hash-toggle'))
       expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent(
         '0x4f6b7608c83f8de10f4fabbb4c4708efa55fdf73f599de6c4d8f9d995710d16a'
       )
@@ -1061,7 +1063,9 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-status-heading')).toHaveTextContent(
         'rampWithdraw.progress.title'
       )
-      expect(getByTestId('bridgeramp-status-body')).toHaveTextContent('rampWithdraw.progress.body')
+      expect(getByTestId('bridgeramp-status-body')).toHaveTextContent(
+        'rampWithdraw.progress.bodyPesosToDollars'
+      )
       expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('rampWithdraw.review.window')
       expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('15')
       expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('30')
@@ -1110,16 +1114,17 @@ describe('BridgeRampFlow', () => {
       expect(store.getActions()).toEqual(
         expect.arrayContaining([pollBridgeRampWithdrawal({ withdrawalId: 'wdr_1' })])
       )
+      fireEvent.press(getByTestId('bridgeramp-swap-hash-toggle'))
       expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent(hash)
     })
 
-    it('says the dollars went back to the wallet when Bridge returned the payout', () => {
+    it('says the dollars went back to the wallet when Bridge refunded the payout', () => {
       const { getByTestId } = renderFlow(
         'offramp',
         progressState({
           status: 'failed',
-          errorCode: 'payout_returned',
-          payout: { ...payoutProcessed, status: 'returned' },
+          errorCode: 'payout_refunded',
+          payout: { ...payoutProcessed, status: 'refunded' },
         })
       )
       expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('rampWithdraw.failed.title')
@@ -1127,6 +1132,44 @@ describe('BridgeRampFlow', () => {
         'rampWithdraw.failed.bodyDollars'
       )
       expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('246.20')
+    })
+
+    it('offers a new withdrawal and help after a failed payout', () => {
+      const { getByTestId, store } = renderFlow(
+        'offramp',
+        progressState({
+          status: 'failed',
+          errorCode: 'payout_refunded',
+          payout: { ...payoutProcessed, status: 'refunded' },
+        })
+      )
+      fireEvent.press(getByTestId('bridgeramp-help'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, {
+        prefilledText: expect.stringContaining('drn_1'),
+      })
+      store.clearActions()
+      fireEvent.press(getByTestId('bridgeramp-retry'))
+      expect(store.getActions()).toEqual([withdrawReset()])
+    })
+
+    it('opens Movimientos from a finished withdrawal', () => {
+      const { getByTestId } = renderFlow('offramp', progressState())
+      fireEvent.press(getByTestId('bridgeramp-view-activity'))
+      expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+    })
+
+    it('drops the amount when the payout carries none and no key is known', () => {
+      const { getByTestId } = renderFlow(
+        'offramp',
+        progressState({
+          estimatedCop: null,
+          payout: { ...payoutProcessed, destination_amount: null },
+        })
+      )
+      expect(getByTestId('bridgeramp-terminal')).not.toHaveTextContent(/\$0(?![\d,.])/)
+      expect(getByTestId('bridgeramp-terminal')).not.toHaveTextContent(
+        'bridgeramp.progress.completedBody'
+      )
     })
 
     it('keeps the support copy when the payout failed without a refund', () => {

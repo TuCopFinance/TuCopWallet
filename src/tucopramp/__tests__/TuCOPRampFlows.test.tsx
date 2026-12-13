@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { RootState } from 'src/redux/reducers'
@@ -454,6 +455,52 @@ describe('TuCOPRampOfframpFlow', () => {
       const card = getByTestId('tucopramp-offramp-terminal')
       expect(card).toHaveTextContent(/rampWithdraw\.failed\.title/)
       expect(card).toHaveTextContent(/rampWithdraw\.failed\.bodyPesos/)
+    })
+
+    it('offers a new order and help with the order id after a refund', () => {
+      const { getByTestId, store } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'refunded'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.currentOrder = offrampOrder
+        })
+      )
+      expect(getByTestId('tucopramp-offramp-order-id')).toHaveTextContent(offrampOrder.order_id)
+      fireEvent.press(getByTestId('tucopramp-offramp-help'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, {
+        prefilledText: expect.stringContaining(offrampOrder.order_id),
+      })
+      store.clearActions()
+      fireEvent.press(getByTestId('tucopramp-offramp-retry'))
+      expect(store.getActions().map((a) => a.type)).toEqual([
+        'tucopramp/stopOfframpPolling',
+        'tucopramp/offrampReset',
+        'tucopramp/checkActiveOfframpOrder',
+      ])
+    })
+
+    it('does not offer a new order while the refund is still owed', () => {
+      const { getByTestId, queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'refund-owed'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.currentOrder = offrampOrder
+        })
+      )
+      expect(queryByTestId('tucopramp-offramp-retry')).toBeNull()
+      expect(getByTestId('tucopramp-offramp-help')).toBeTruthy()
+    })
+
+    it('opens Movimientos from a finished withdrawal', () => {
+      const { getByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'completed'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.currentOrder = offrampOrder
+        })
+      )
+      fireEvent.press(getByTestId('tucopramp-offramp-view-activity'))
+      expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
     })
   })
 

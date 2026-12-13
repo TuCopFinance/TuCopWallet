@@ -3338,9 +3338,6 @@
     "onrampRefundOwedBody": "No pudimos completar tu recarga. Te vamos a devolver los pesos a tu cuenta bancaria. Puede tomar unas horas.",
     "onrampRefunded": "Devolución completada",
     "onrampRefundedBody": "Te devolvimos los pesos a tu cuenta bancaria.",
-    "providerName": "TuCOP Ramp P2P",
-    "offrampTitle": "Retirar a tu banco",
-    "onrampTitle": "Recargar Pesos",
     "amountLabel": "Monto (Pesos)",
     "amountPlaceholder": "Ingresa el monto",
     "amountRange": "Monto entre {{min}} y {{max}} pesos.",
@@ -3395,11 +3392,8 @@
     "getQuoteCta": "Ver cotización",
     "quoteReceivedLabel": "Recibirás",
     "quoteFee": "Comisión: {{fee}} pesos",
-    "confirmSendCta": "Confirmar y enviar",
     "confirmCreateOrderCta": "Confirmar",
     "creatingOrder": "Preparando tu orden...",
-    "processingHeading": "Procesando",
-    "processingBody": "Recibimos tus Pesos. La plata llega a tu banco en hasta 24 horas.",
     "awaitingProofHeading": "Transfiere tus pesos por Bre-B",
     "transferToLabel": "Transfiere a",
     "transferAmountLabel": "Monto a transferir",
@@ -3419,9 +3413,6 @@
     "cancelledBody": "Cancelamos tu orden y liberamos tu cupo. Puedes crear una nueva cuando quieras.",
     "expired": "Orden vencida",
     "expiredBody": "Esta orden se venció antes de completarse. Puedes crear una nueva cuando quieras.",
-    "refunded": "Devolución completada",
-    "refundedBody": "Te devolvimos tus Pesos.",
-    "refundOwed": "Devolución en proceso",
     "refundOwedBody": "Te vamos a devolver tus Pesos. Puede tardar unas horas.",
     "errorHeading": "Algo salió mal",
     "errors": {
@@ -3523,13 +3514,8 @@
     "proofRejectedForRetryBody": "El operador no pudo verificar tu comprobante. Sube uno nuevo con la transferencia clara y completa.",
     "amountBelowMin": "El monto mínimo es {{min}} pesos.",
     "amountAboveMax": "El monto máximo es {{max}} pesos.",
-    "confirmSubtitle": "Revisa los detalles antes de confirmar la venta.",
     "breakdown": {
-      "amountToSend": "Monto a enviar",
-      "offrampCommission": "Comisión de retiro ({{percent}}%)",
-      "assumedByTuCop": "Asumido por TuCOP",
-      "networkFee": "Comisión de red",
-      "youReceive": "Recibirás"
+      "offrampCommission": "Comisión de retiro ({{percent}}%)"
     },
     "checkingActiveOrder": "Revisando tus órdenes abiertas...",
     "activeOrderExistsHeading": "Ya tienes una orden activa",
@@ -3548,10 +3534,7 @@
       "referenceCopy": "Copiar id de referencia",
       "referenceCopied": "Copiado"
     },
-    "preparingDepositHeading": "Preparando la transferencia",
-    "sendingDepositHeading": "Enviando tus Pesos",
     "depositSubmittedHeading": "Depósito en camino",
-    "sendingDepositBody": "Enviando {{amount}} Pesos desde tu cuenta. Toma unos segundos.",
     "autoSendError": "No pudimos preparar la transferencia. Intenta de nuevo o cancela la orden.",
     "depositTxLabel": "Transacción en cadena",
     "viewOnCeloscan": "Ver detalle en la red",
@@ -3569,10 +3552,7 @@
       "needDecreaseForGas": "Tu saldo no alcanza para el monto más la comisión de red. Reduce el monto e intenta de nuevo.",
       "notEnoughForGas": "No tienes saldo suficiente para pagar la comisión de red."
     },
-    "preparingDepositBody": "Vamos a enviar {{amount}} Pesos desde tu cuenta.",
     "depositSubmittedBody": "Tus Pesos van en camino. Cuando lleguen, te enviamos la plata a tu banco; puede tardar hasta 24 horas.",
-    "depositFailedHeading": "No pudimos enviar tus Pesos",
-    "depositFailedBody": "Tus Pesos siguen en tu cuenta. Puedes intentar de nuevo o cancelar la orden.",
     "retryDepositCta": "Intentar de nuevo",
     "pollTimeout": {
       "heading": "Tu orden sigue en proceso",
@@ -3684,16 +3664,7 @@
     "offramp": {
       "explainer": "Tus Dólares salen de tu cuenta y recibes pesos en tu llave Bre-B. Funciona a cualquier hora.",
       "amountLabel": "Dólares a vender",
-      "reviewTitle": "Revisa tu venta",
-      "youSend": "Envías",
-      "youReceive": "Recibes (estimado)",
-      "toKey": "A tu llave Bre-B",
-      "fee": "Comisión de TuCOP Ramp",
-      "rate": "Tasa",
-      "window": "Los pesos suelen llegar entre {{min}} y {{max}} minutos después de que llegan tus dólares.",
-      "windowUnknown": "Los pesos suelen llegar pocos minutos después de que llegan tus dólares.",
-      "sending": "Enviando...",
-      "confirm": "Confirmar y enviar"
+      "sending": "Enviando..."
     },
     "max": "Máximo",
     "balance": "Disponible: {{amount}}",
@@ -3717,19 +3688,8 @@
     },
     "continue": "Continuar",
     "back": "Volver",
-    "done": "Listo",
     "copy": "Copiar llave",
-    "copied": "Copiada",
     "percent": "{{value}}%",
-    "progress": {
-      "payingTitle": "Pagando tus pesos",
-      "payingBody": "Tus dólares llegaron. Estamos enviando cerca de {{amount}} a tu llave.",
-      "completedTitle": "Venta pagada",
-      "completedBody": "Se enviaron {{amount}} a tu llave Bre-B.",
-      "failedTitle": "No se pudo pagar la venta",
-      "tx": "Transferencia",
-      "operationId": "Operación"
-    },
     "outOfRange": "Cada retiro debe estar entre {{min}} y {{max}}."
   },
   "rampProviders": {
@@ -3857,16 +3817,9 @@
   },
   "bridgeramp": {
     "offramp": {
-      "title": "TuCOP Ramp",
       "explainer": "Recibes pesos en tu llave Bre-B. Si algo falla, tus Pesos no se mueven.",
       "quoteIn": "Envías",
       "quoteOut": "Dólares a retirar"
-    },
-    "onramp": {
-      "title": "TuCOP Ramp",
-      "explainer": "Transfieres pesos por Bre-B y te llegan como Pesos a tu cuenta.",
-      "quoteIn": "Pagas",
-      "quoteOut": "Recibirás"
     },
     "amountLabel": "Monto (Pesos)",
     "amountPlaceholder": "Ingresa el monto",
@@ -3966,11 +3919,6 @@
       }
     },
     "review": {
-      "title": "Revisa tu venta",
-      "receive": "Recibirás aprox.",
-      "tucopFee": "Comisión TuCOP",
-      "bridgeRate": "Tasa del pago",
-      "networkFee": "Comisión de red estimada",
       "note": "Si algo falla en el camino, tus Pesos no se mueven.",
       "badDeposit": "No pudimos preparar este retiro y no se movió nada. Intenta de nuevo o escribe a soporte.",
       "rateMoved": "La tasa cambió y con este monto ya no alcanzas el pago mínimo de {{min}} pesos. Vuelve a empezar con un monto mayor.",
@@ -3995,13 +3943,7 @@
       "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tus dólares siguen en tu billetera."
     },
     "progress": {
-      "payingTitle": "Pagando a tu llave",
-      "payingBody": "Ya estamos pagando a tu llave Bre-B. Toma unos minutos.",
-      "payingBodyWindow": "Ya estamos pagando a tu llave Bre-B. Suele tomar entre {{min}} y {{max}} minutos.",
-      "completedTitle": "Venta completada",
       "completedBody": "Se pagaron {{amount}} pesos a tu llave Bre-B.",
-      "failedTitle": "La venta no se completó",
-      "swapTx": "Transacción",
       "operationId": "Operación",
       "pollTimeout": "Seguimos esperando la confirmación del pago. Puedes refrescar o volver más tarde.",
       "refresh": "Refrescar",
@@ -4009,7 +3951,6 @@
     },
     "payoutError": {
       "generic": "No se pudo completar el pago. TuCOP revisará la operación.\nCódigo para soporte: {{code}}",
-      "payout_returned": "No se pudo pagar a tu llave Bre-B y los dólares volvieron a tu billetera.",
       "payout_refunded": "El pago se reembolsó: los dólares volvieron a tu billetera."
     },
     "onboarding": {
@@ -4613,7 +4554,10 @@
     "youReceive": "Recibes",
     "feePercent": "{{percent}}%",
     "dollarPrice": "Precio del dólar",
-    "dollarPriceValue": "US$1 = {{cop}}"
+    "dollarPriceValue": "US$1 = {{cop}}",
+    "techDetail": "Ver detalle técnico",
+    "helpPrefill": "Necesito ayuda con mi orden {{id}}.",
+    "orderId": "Número de orden"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4722,7 +4666,8 @@
     "progress": {
       "title": "Tu retiro sigue en curso",
       "body": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Pesos vuelven a tu billetera.",
-      "bodyDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Dólares vuelven a tu billetera."
+      "bodyDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Dólares vuelven a tu billetera.",
+      "bodyPesosToDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, el dinero vuelve a tu billetera como Dólares."
     },
     "tl": {
       "sent": "Enviaste {{amount}}",
@@ -4737,13 +4682,13 @@
       "body": "No cierres la app."
     },
     "sendFailed": {
-      "titlePesos": "No pudimos enviar tus Pesos",
-      "titleDollars": "No pudimos enviar tus Dólares"
+      "titlePesos": "No pudimos enviar tus Pesos"
     },
     "done": {
       "title": "Retiraste {{amount}}",
       "bodyKey": "Te transferimos {{received}} a tu llave {{key}}.",
-      "bodyAccount": "Te transferimos {{received}} a tu cuenta terminada en {{last4}}."
+      "bodyAccount": "Te transferimos {{received}} a tu cuenta terminada en {{last4}}.",
+      "bodyKeyNoAmount": "Te transferimos el dinero a tu llave {{key}}."
     },
     "failed": {
       "title": "No pudimos completar tu retiro",

@@ -17,6 +17,8 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import StateCard from 'src/components/StateCard'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
+import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
+import { navigateHome } from 'src/navigator/NavigationService'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -27,7 +29,7 @@ export type DirectWithdrawCurrency = 'pesos' | 'dollars'
 const FUNDS_AT_TUCOP = new Set<WithdrawalPayoutStatus>(['funds_received', 'payment_submitted'])
 // Only these mean the USDC are already back in the wallet; the other failures are reviewed by
 // TuCOP first, so the screen keeps the support copy for them.
-const MONEY_BACK = new Set(['payout_returned', 'payout_refunded'])
+const MONEY_BACK = new Set(['payout_refunded'])
 
 export function directWithdrawTimeline({
   t,
@@ -84,6 +86,7 @@ export default function DirectWithdrawStatus({
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
+  const openActivity = useOpenActivity()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const swap = useSelector(bridgeRampSwapSelector)
   const destinations = useSelector(bridgeRampDestinationsSelector)
@@ -99,27 +102,8 @@ export default function DirectWithdrawStatus({
   const receivedCop = withdraw.payout?.destination_amount?.amount ?? withdraw.estimatedCop
   const receive = receivedCop ? copLabel(receivedCop) : null
 
-  const doneButton = (
-    <Button
-      text={t('bridgeramp.progress.doneCta')}
-      onPress={() => dispatch(withdrawReset())}
-      type={BtnTypes.PRIMARY}
-      size={BtnSizes.FULL}
-      style={styles.cta}
-      testID={`${testIDPrefix}-done`}
-    />
-  )
-
   const techDetail = (
     <>
-      {!!txHash && (
-        <View style={styles.hashBlock}>
-          <Text style={styles.label}>{t('bridgeramp.progress.swapTx')}</Text>
-          <Text style={styles.hash} selectable testID={`${testIDPrefix}-swap-hash`}>
-            {txHash}
-          </Text>
-        </View>
-      )}
       {/* Bridge's payout id identifies this withdrawal; the address id is shared by every
           withdrawal to the same key. */}
       {!!withdraw.payout && (
@@ -130,6 +114,7 @@ export default function DirectWithdrawStatus({
           </Text>
         </View>
       )}
+      {!!txHash && <TechDetail txHash={txHash} testID={`${testIDPrefix}-swap-hash`} />}
     </>
   )
 
@@ -140,14 +125,39 @@ export default function DirectWithdrawStatus({
           variant="success"
           title={t('rampWithdraw.done.title', { amount: sent })}
           subtitle={
-            keyMasked
-              ? t('rampWithdraw.done.bodyKey', { received: receive ?? '', key: keyMasked })
-              : t('bridgeramp.progress.completedBody', { amount: formatCop(receivedCop ?? 0) })
+            keyMasked && receive
+              ? t('rampWithdraw.done.bodyKey', { received: receive, key: keyMasked })
+              : keyMasked
+                ? t('rampWithdraw.done.bodyKeyNoAmount', { key: keyMasked })
+                : receivedCop
+                  ? t('bridgeramp.progress.completedBody', { amount: formatCop(receivedCop) })
+                  : undefined
           }
           testID={`${testIDPrefix}-terminal`}
         />
         {techDetail}
-        {doneButton}
+        <Button
+          text={t('bridgeramp.progress.doneCta')}
+          onPress={() => {
+            dispatch(withdrawReset())
+            navigateHome()
+          }}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID={`${testIDPrefix}-done`}
+        />
+        <Button
+          text={t('rampCommon.viewActivity')}
+          onPress={() => {
+            dispatch(withdrawReset())
+            openActivity(txHash)
+          }}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondary}
+          testID={`${testIDPrefix}-view-activity`}
+        />
       </View>
     )
   }
@@ -170,7 +180,24 @@ export default function DirectWithdrawStatus({
           testID={`${testIDPrefix}-terminal`}
         />
         {techDetail}
-        {doneButton}
+        {/* Back to the amount step: when Retirar opened this flow, its amount and key are
+            filled in again. Nothing is sent until the user reviews and confirms. */}
+        <Button
+          text={t('common.retry')}
+          onPress={() => dispatch(withdrawReset())}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID={`${testIDPrefix}-retry`}
+        />
+        <Button
+          text={t('help')}
+          onPress={() => openRampHelp(t, withdraw.payout?.id ?? withdrawal?.id)}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondary}
+          testID={`${testIDPrefix}-help`}
+        />
       </View>
     )
   }
@@ -183,9 +210,11 @@ export default function DirectWithdrawStatus({
         {t('rampWithdraw.progress.title')}
       </Text>
       <Text style={styles.body} testID={`${testIDPrefix}-status-body`}>
+        {/* A payout that cannot be made is refunded in USDC, also when the user started from
+            Pesos, so this flow never promises Pesos back. */}
         {currency === 'dollars'
           ? t('rampWithdraw.progress.bodyDollars')
-          : t('rampWithdraw.progress.body')}
+          : t('rampWithdraw.progress.bodyPesosToDollars')}
       </Text>
       <StatusTimeline
         steps={directWithdrawTimeline({
@@ -234,4 +263,5 @@ const styles = StyleSheet.create({
   hash: { ...typeScale.bodySmall, color: Colors.black },
   notice: { marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
+  secondary: { marginTop: Spacing.Small12 },
 })

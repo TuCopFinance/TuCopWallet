@@ -3316,9 +3316,6 @@
     "onrampRefundOwedBody": "We could not complete your top-up. We will send the pesos back to your bank account. It can take a few hours.",
     "onrampRefunded": "Refund completed",
     "onrampRefundedBody": "We sent the pesos back to your bank account.",
-    "providerName": "TuCOP Ramp P2P",
-    "offrampTitle": "Withdraw to your bank",
-    "onrampTitle": "Get digital pesos",
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
     "amountRange": "Amount between {{min}} and {{max}} pesos.",
@@ -3373,11 +3370,8 @@
     "getQuoteCta": "See quote",
     "quoteReceivedLabel": "You will receive",
     "quoteFee": "Fee: {{fee}} pesos",
-    "confirmSendCta": "Confirm and send",
     "confirmCreateOrderCta": "Confirm",
     "creatingOrder": "Preparing your order...",
-    "processingHeading": "Processing",
-    "processingBody": "We received your digital pesos. The money arrives in your account within 24 hours.",
     "awaitingProofHeading": "Transfer your pesos via Bre-B",
     "transferToLabel": "Transfer to",
     "transferAmountLabel": "Amount to transfer",
@@ -3397,9 +3391,6 @@
     "cancelledBody": "We cancelled your order and released your limit. You can create a new one whenever you want.",
     "expired": "Order expired",
     "expiredBody": "This order expired before it was completed. You can create a new one whenever you want.",
-    "refunded": "Refund completed",
-    "refundedBody": "We returned the digital pesos to your wallet.",
-    "refundOwed": "Refund in progress",
     "refundOwedBody": "You will get the digital pesos back in your wallet. It may take a few hours.",
     "errorHeading": "Something went wrong",
     "errors": {
@@ -3501,13 +3492,8 @@
     "proofRejectedForRetryBody": "The operator could not verify your receipt. Upload a new one with the transfer clearly visible.",
     "amountBelowMin": "The minimum amount is {{min}} pesos.",
     "amountAboveMax": "The maximum amount is {{max}} pesos.",
-    "confirmSubtitle": "Check the details before confirming the sale.",
     "breakdown": {
-      "amountToSend": "Amount to send",
-      "offrampCommission": "Withdrawal commission ({{percent}}%)",
-      "assumedByTuCop": "Covered by TuCOP",
-      "networkFee": "Network fee",
-      "youReceive": "You receive"
+      "offrampCommission": "Withdrawal commission ({{percent}}%)"
     },
     "checkingActiveOrder": "Checking your open orders...",
     "activeOrderExistsHeading": "You already have an active order",
@@ -3526,10 +3512,7 @@
       "referenceCopy": "Copy reference id",
       "referenceCopied": "Copied"
     },
-    "preparingDepositHeading": "Preparing the transfer",
-    "sendingDepositHeading": "Sending your digital pesos",
     "depositSubmittedHeading": "Deposit on the way",
-    "sendingDepositBody": "Sending {{amount}} digital pesos from your wallet. This takes a few seconds.",
     "autoSendError": "Could not prepare the transfer. Try again or cancel the order.",
     "depositTxLabel": "On-chain transaction",
     "viewOnCeloscan": "View on Celoscan",
@@ -3547,10 +3530,7 @@
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "preparingDepositBody": "We are about to send {{amount}} digital pesos from your wallet.",
     "depositSubmittedBody": "Your digital pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
-    "depositFailedHeading": "We could not send your digital pesos",
-    "depositFailedBody": "Your digital pesos are still in your wallet. You can try again or cancel the order.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
@@ -3662,16 +3642,7 @@
     "offramp": {
       "explainer": "Your dollars leave your wallet and you get pesos on your own Bre-B key. No conversion to digital pesos, so it works at any hour.",
       "amountLabel": "Dollars to sell",
-      "reviewTitle": "Review your sale",
-      "youSend": "You send",
-      "youReceive": "You receive (estimate)",
-      "toKey": "To your Bre-B key",
-      "fee": "TuCOP Ramp fee",
-      "rate": "Rate",
-      "window": "The pesos usually arrive {{min}} to {{max}} minutes after your dollars do.",
-      "windowUnknown": "The pesos usually arrive within minutes after your dollars do.",
-      "sending": "Sending...",
-      "confirm": "Confirm and send"
+      "sending": "Sending..."
     },
     "max": "Max",
     "balance": "Available: {{amount}}",
@@ -3695,19 +3666,8 @@
     },
     "continue": "Continue",
     "back": "Back",
-    "done": "Done",
     "copy": "Copy key",
-    "copied": "Copied",
     "percent": "{{value}}%",
-    "progress": {
-      "payingTitle": "Paying your pesos",
-      "payingBody": "Your dollars arrived. We are sending about {{amount}} to your key.",
-      "completedTitle": "Sale paid",
-      "completedBody": "{{amount}} were sent to your Bre-B key.",
-      "failedTitle": "The sale could not be paid",
-      "tx": "Transfer",
-      "operationId": "Operation"
-    },
     "outOfRange": "Each withdrawal must be between {{min}} and {{max}}."
   },
   "rampProviders": {
@@ -3835,16 +3795,9 @@
   },
   "bridgeramp": {
     "offramp": {
-      "title": "TuCOP Ramp",
       "explainer": "Your digital pesos are converted and you get pesos on your Bre-B key. It is a single transaction: if anything fails, your digital pesos do not move.",
       "quoteIn": "You send",
       "quoteOut": "Digital dollars to liquidate"
-    },
-    "onramp": {
-      "title": "TuCOP Ramp",
-      "explainer": "You transfer pesos via Bre-B, get digital dollars in your wallet and the app converts them to digital pesos.",
-      "quoteIn": "You pay",
-      "quoteOut": "You will receive"
     },
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
@@ -3944,11 +3897,6 @@
       }
     },
     "review": {
-      "title": "Review your sale",
-      "receive": "You receive approx.",
-      "tucopFee": "TuCOP fee",
-      "bridgeRate": "Payout rate",
-      "networkFee": "Estimated network fee",
       "note": "You sign one transaction: your digital pesos are converted to digital dollars, which pay your Bre-B key. If the conversion fails, your digital pesos do not move.",
       "badDeposit": "The account TuCOP returned is not valid for digital dollars. We stopped before moving anything.",
       "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}} pesos. Start over with a larger amount.",
@@ -3973,13 +3921,7 @@
       "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your dollars are still in your account."
     },
     "progress": {
-      "payingTitle": "Paying your key",
-      "payingBody": "Your digital dollars arrived. The payout to your Bre-B key takes a few minutes.",
-      "payingBodyWindow": "Your digital dollars arrived. The payout to your Bre-B key usually takes {{min}} to {{max}} minutes.",
-      "completedTitle": "Sale completed",
       "completedBody": "{{amount}} pesos were paid to your Bre-B key.",
-      "failedTitle": "The sale did not complete",
-      "swapTx": "Transaction",
       "operationId": "Operation",
       "pollTimeout": "Still waiting for the payout to confirm. Refresh or come back later.",
       "refresh": "Refresh",
@@ -3987,7 +3929,6 @@
     },
     "payoutError": {
       "generic": "The payout could not be completed. TuCOP will review the operation.\nSupport code: {{code}}",
-      "payout_returned": "Your Bre-B key could not be paid and the dollars went back to your wallet.",
       "payout_refunded": "The payout was refunded: the dollars are back in your wallet."
     },
     "onboarding": {
@@ -4502,7 +4443,10 @@
     "youReceive": "You receive",
     "feePercent": "{{percent}}%",
     "dollarPrice": "Dollar price",
-    "dollarPriceValue": "US$1 = {{cop}}"
+    "dollarPriceValue": "US$1 = {{cop}}",
+    "techDetail": "See technical detail",
+    "helpPrefill": "I need help with my order {{id}}.",
+    "orderId": "Order number"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -4611,7 +4555,8 @@
     "progress": {
       "title": "Your withdrawal is in progress",
       "body": "You can leave: it stays in Activity. If the payment can't be made, your Pesos go back to your wallet.",
-      "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet."
+      "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet.",
+      "bodyPesosToDollars": "You can leave: it stays in Activity. If the payment can't be made, the money comes back to your wallet as Dollars."
     },
     "tl": {
       "sent": "You sent {{amount}}",
@@ -4626,13 +4571,13 @@
       "body": "Don't close the app."
     },
     "sendFailed": {
-      "titlePesos": "We couldn't send your Pesos",
-      "titleDollars": "We couldn't send your Dollars"
+      "titlePesos": "We couldn't send your Pesos"
     },
     "done": {
       "title": "You withdrew {{amount}}",
       "bodyKey": "We transferred {{received}} to your key {{key}}.",
-      "bodyAccount": "We transferred {{received}} to your account ending in {{last4}}."
+      "bodyAccount": "We transferred {{received}} to your account ending in {{last4}}.",
+      "bodyKeyNoAmount": "We transferred the money to your key {{key}}."
     },
     "failed": {
       "title": "We couldn't complete your withdrawal",
