@@ -143,7 +143,7 @@ export default function EarnHome({ navigation, route }: Props) {
   const walletEmpty = !copm?.balance?.gt(0) && !dollarBalanceUsd.gt(0)
 
   const walletAddress = useSelector(walletAddressSelector)
-  const { stakes, stakesError, loadStakes } = useMarranitoStakes()
+  const { stakes, stakesError, stakesKnown, loadStakes } = useMarranitoStakes()
 
   const { withdraw: withdrawStake } = useMarranitoWithdraw(loadStakes)
 
@@ -255,6 +255,7 @@ export default function EarnHome({ navigation, route }: Props) {
         dollarFunds={dollarFunds}
         stakes={stakes}
         stakesError={stakesError}
+        stakesKnown={stakesKnown}
         pendingDeposits={pendingDeposits}
         closingPosition={closingPosition}
         onWithdrawStake={(index) => void withdrawStake(index)}
@@ -456,6 +457,7 @@ function HoldingsTab({
   dollarFunds,
   stakes,
   stakesError,
+  stakesKnown,
   pendingDeposits,
   closingPosition,
   onWithdrawStake,
@@ -466,6 +468,7 @@ function HoldingsTab({
   dollarFunds: DollarFund[]
   stakes: MarranitoStake[]
   stakesError: boolean
+  stakesKnown: boolean
   pendingDeposits: NeeruIndividualPosition[]
   closingPosition?: NeeruIndividualPosition
   onWithdrawStake: (index: number) => void
@@ -478,7 +481,13 @@ function HoldingsTab({
 
   const heldTerms = pesosTerms.filter((term) => term.positions.length > 0)
   const heldFunds = dollarFunds.filter((fund) => fund.balanceUsd.gt(0))
-  const { total, earned } = investmentTotals({ pesosTerms, dollarFunds, stakes, copm })
+  const { total, earned } = investmentTotals({
+    pesosTerms,
+    dollarFunds,
+    stakes,
+    stakesKnown,
+    copm,
+  })
 
   const allHeld = heldTerms.flatMap((term) => term.positions)
   const next = nextExit(allHeld, nowSeconds)

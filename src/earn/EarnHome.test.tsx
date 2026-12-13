@@ -10,6 +10,7 @@ import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
 import { fetchPositionsStart, initialState as initialNeeruState } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { EarnTabType } from 'src/earn/types'
+import { clearMarranitoStakesCache } from 'src/earn/useInvestments'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { refreshPositions } from 'src/positions/actions'
@@ -113,6 +114,7 @@ describe('EarnHome', () => {
       .mocked(getFeatureGate)
       .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_NEERU_VAULTS)
     jest.mocked(MarranitosContract.getUserStakes).mockResolvedValue([])
+    clearMarranitoStakesCache()
     mockDollarBalance = new BigNumber(100)
   })
 
