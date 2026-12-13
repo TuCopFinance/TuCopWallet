@@ -50,7 +50,7 @@ describe('NavigatorWrapper', () => {
     expect(Linking.addEventListener).toHaveBeenCalled()
     expect(CleverTap.getInitialUrl).toHaveBeenCalled()
     expect(Linking.getInitialURL).toHaveBeenCalled()
-    expect(queryByText('appUpdateAvailable')).toBeFalsy()
+    expect(queryByText('upgradeV5.title')).toBeFalsy()
   })
 
   it('shows the upgrade screen if the version is below the minimum (release builds only)', () => {
@@ -74,7 +74,7 @@ describe('NavigatorWrapper', () => {
         </Provider>
       )
 
-      expect(getByText('appUpdateAvailable')).toBeTruthy()
+      expect(getByText('upgradeV5.title')).toBeTruthy()
     } finally {
       ;(globalThis as unknown as { __DEV__: boolean }).__DEV__ = originalDev
     }
@@ -100,7 +100,7 @@ describe('NavigatorWrapper', () => {
         </Provider>
       )
 
-      expect(queryByText('appUpdateAvailable')).toBeFalsy()
+      expect(queryByText('upgradeV5.title')).toBeFalsy()
     } finally {
       ;(globalThis as unknown as { __DEV__: boolean }).__DEV__ = originalDev
     }
