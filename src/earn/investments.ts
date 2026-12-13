@@ -67,6 +67,18 @@ export function nextExit(
   return next
 }
 
+// Invertir always shows pesos as COP$, whatever local currency the phone
+// uses, so dollars are converted with the Pesos token's own price instead of
+// the local-currency rate.
+export function usdToCop(
+  usd: BigNumber.Value,
+  copm?: { priceUsd: BigNumber | null; lastKnownPriceUsd: BigNumber | null } | null
+): BigNumber | null {
+  const price = copm?.priceUsd ?? copm?.lastKnownPriceUsd
+  if (!price || !price.gt(0)) return null
+  return new BigNumber(usd).div(price)
+}
+
 export function daysUntil(endTs: number, nowSeconds: number) {
   return Math.max(0, Math.ceil((endTs - nowSeconds) / 86400))
 }

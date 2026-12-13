@@ -28,6 +28,7 @@ import {
   sumPositions,
   termLabel,
   termRateEa,
+  usdToCop,
 } from 'src/earn/investments'
 import MarranitosContract, { Stake } from 'src/earn/marranitos/MarranitosContract'
 import { useMarranitoWithdraw } from 'src/earn/marranitos/useMarranitoWithdraw'
@@ -46,7 +47,6 @@ import { getEarnPositionBalanceValues, getTotalYieldRate } from 'src/earn/utils'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { refreshAllBalances } from 'src/home/actions'
 import Grow from 'src/icons/tab-home/Grow'
-import { useDollarsToLocalAmount } from 'src/localCurrency/hooks'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -59,7 +59,7 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { useCOPm, useDollarBalance } from 'src/tokens/hooks'
+import { useCOPm, useDollarUsdBalance } from 'src/tokens/hooks'
 import { tokensByIdSelector } from 'src/tokens/selectors'
 import { getSupportedNetworkIdsForTokenBalances, getTokenDisplayName } from 'src/tokens/utils'
 import { openUrl } from 'src/app/actions'
@@ -268,8 +268,8 @@ export default function EarnHome({ navigation, route }: Props) {
   const dollarFunds = useDollarFunds(pools)
 
   const copm = useCOPm()
-  const dollarBalance = useDollarBalance()
-  const walletEmpty = !copm?.balance?.gt(0) && !dollarBalance.gt(0)
+  const dollarBalanceUsd = useDollarUsdBalance()
+  const walletEmpty = !copm?.balance?.gt(0) && !dollarBalanceUsd.gt(0)
 
   const walletAddress = useSelector(walletAddressSelector)
   const [stakes, setStakes] = useState<MarranitoStake[]>([])
@@ -362,7 +362,9 @@ export default function EarnHome({ navigation, route }: Props) {
         pesosTerms={pesosTerms}
         dollarFunds={dollarFunds}
         walletEmpty={walletEmpty}
-        walletBalance={copLabel(new BigNumber(copm?.balance ?? 0).plus(dollarBalance))}
+        walletBalance={copLabel(
+          new BigNumber(copm?.balance ?? 0).plus(usdToCop(dollarBalanceUsd, copm) ?? 0)
+        )}
         onPressLearnMore={onPressLearnMore}
       />
     )
@@ -578,7 +580,8 @@ function DollarIcon({ pool }: { pool: EarnPosition }) {
 }
 
 function DollarHoldingRow({ fund }: { fund: DollarFund }) {
-  const local = useDollarsToLocalAmount(fund.balanceUsd)
+  const copm = useCOPm()
+  const local = usdToCop(fund.balanceUsd, copm)
   return (
     <InvestmentRow
       variant="holding"
@@ -594,12 +597,12 @@ function DollarHoldingRow({ fund }: { fund: DollarFund }) {
   )
 }
 
-function useDollarsInPesos(funds: DollarFund[]) {
+function dollarsInPesos(funds: DollarFund[], copm: ReturnType<typeof useCOPm>) {
   const balance = funds.reduce((acc, f) => acc.plus(f.balanceUsd), new BigNumber(0))
   const earned = funds.reduce((acc, f) => acc.plus(f.earnedUsd ?? 0), new BigNumber(0))
   return {
-    balance: useDollarsToLocalAmount(balance) ?? new BigNumber(0),
-    earned: useDollarsToLocalAmount(earned) ?? new BigNumber(0),
+    balance: usdToCop(balance, copm) ?? new BigNumber(0),
+    earned: usdToCop(earned, copm) ?? new BigNumber(0),
   }
 }
 
@@ -630,7 +633,7 @@ function HoldingsTab({
 
   const heldTerms = pesosTerms.filter((term) => term.positions.length > 0)
   const heldFunds = dollarFunds.filter((fund) => fund.balanceUsd.gt(0))
-  const dollars = useDollarsInPesos(heldFunds)
+  const dollars = dollarsInPesos(heldFunds, copm)
 
   const pesosTotal = heldTerms.reduce((acc, term) => acc.plus(term.total), new BigNumber(0))
   const pesosEarned = heldTerms.reduce((acc, term) => acc.plus(term.earned), new BigNumber(0))

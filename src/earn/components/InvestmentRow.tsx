@@ -45,7 +45,7 @@ export default function InvestmentRow(props: Props) {
             {props.title}
           </Text>
           {!!props.rate && (
-            <Text style={styles.rate} testID={testID && `${testID}/rate`}>
+            <Text style={styles.rate} testID={testID ? `${testID}/rate` : undefined}>
               {props.rate}
             </Text>
           )}
@@ -53,7 +53,7 @@ export default function InvestmentRow(props: Props) {
         {!!props.holdingAmount && (
           <View style={styles.right}>
             <Text style={styles.holdingLabel}>{props.holdingLabel}</Text>
-            <Text style={styles.holdingAmount} testID={testID && `${testID}/holding`}>
+            <Text style={styles.holdingAmount} testID={testID ? `${testID}/holding` : undefined}>
               {props.holdingAmount}
             </Text>
           </View>
@@ -67,7 +67,11 @@ export default function InvestmentRow(props: Props) {
             <Text style={[styles.title, styles.shrink]} numberOfLines={1}>
               {props.title}
             </Text>
-            <Text style={styles.amount} numberOfLines={1} testID={testID && `${testID}/amount`}>
+            <Text
+              style={styles.amount}
+              numberOfLines={1}
+              testID={testID ? `${testID}/amount` : undefined}
+            >
               {props.amount}
             </Text>
           </View>
@@ -79,12 +83,12 @@ export default function InvestmentRow(props: Props) {
                 </Text>
               )}
               {!!props.pill && (
-                <View style={styles.pill} testID={testID && `${testID}/pill`}>
+                <View style={styles.pill} testID={testID ? `${testID}/pill` : undefined}>
                   <Text style={styles.pillText}>{props.pill}</Text>
                 </View>
               )}
               {!props.pill && !!props.earned && (
-                <Text style={styles.earned} testID={testID && `${testID}/earned`}>
+                <Text style={styles.earned} testID={testID ? `${testID}/earned` : undefined}>
                   {props.earned}
                 </Text>
               )}

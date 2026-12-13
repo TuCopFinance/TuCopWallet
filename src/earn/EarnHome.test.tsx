@@ -24,7 +24,7 @@ jest.mock('src/statsig')
 let mockDollarBalance = new BigNumber(100)
 jest.mock('src/tokens/hooks', () => ({
   ...jest.requireActual('src/tokens/hooks'),
-  useDollarBalance: () => mockDollarBalance,
+  useDollarUsdBalance: () => mockDollarBalance,
 }))
 jest.mock('src/earn/marranitos/MarranitosContract', () => ({
   __esModule: true,

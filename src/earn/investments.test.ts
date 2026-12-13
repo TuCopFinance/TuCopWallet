@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js'
 import {
   daysUntil,
   formatRate,
@@ -7,6 +8,7 @@ import {
   sumPositions,
   termLabel,
   termRateEa,
+  usdToCop,
 } from 'src/earn/investments'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { mockEarnPositions } from 'test/values'
@@ -55,6 +57,16 @@ describe('investments', () => {
     const sooner = p({ endTs: 2000 })
     expect(nextExit([flexible, past, later, sooner], 1000)).toBe(sooner)
     expect(nextExit([flexible, past], 1000)).toBeNull()
+  })
+
+  it('converts dollars to pesos with the Pesos token price, not the local rate', () => {
+    const copm = { priceUsd: new BigNumber(0.00025), lastKnownPriceUsd: null }
+    expect(usdToCop(10, copm)?.toString()).toBe('40000')
+    expect(
+      usdToCop(10, { priceUsd: null, lastKnownPriceUsd: new BigNumber(0.0005) })?.toString()
+    ).toBe('20000')
+    expect(usdToCop(10, { priceUsd: null, lastKnownPriceUsd: null })).toBeNull()
+    expect(usdToCop(10, undefined)).toBeNull()
   })
 
   it('counts whole days left, never negative', () => {
