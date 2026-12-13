@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit'
 import { runSaga, stdChannel } from 'redux-saga'
-import { call as rawCall, takeLeading as rawTakeLeading } from 'redux-saga/effects'
+import { call as rawCall } from 'redux-saga/effects'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
 import { dynamic, throwError } from 'redux-saga-test-plan/providers'
@@ -12,8 +12,10 @@ import {
   DEPOSIT_WINDOW_MS,
   SETTLE_GUARD_MS,
   checkBridgeRampDeposit,
+  depositQueueSaga,
   depositWorkerSaga,
   checkDepositSaga,
+  keepDepositInUsdcSaga,
   keepBridgeRampDepositInUsdc,
   fetchUsdcBalanceOnChain,
   retryBridgeRampDepositConversion,
@@ -1392,12 +1394,7 @@ describe('deposit sagas', () => {
           },
         ],
       },
-      function* () {
-        yield rawTakeLeading(
-          [checkBridgeRampDeposit.type, retryBridgeRampDepositConversion.type],
-          depositWorkerSaga
-        )
-      }
+      depositQueueSaga
     )
     channel.put(retryBridgeRampDepositConversion())
     // The user taps again and the next tick fires while the first conversion
@@ -1410,6 +1407,49 @@ describe('deposit sagas', () => {
     await Promise.resolve()
     task.cancel()
     expect(converts).toBe(1)
+  })
+
+  it('runs a keep tap that lands during an arrival check once the check ends', async () => {
+    let state: any = root(readyDeposit({ pending: { usdcAmount: '100000000', flowId: 'f' } }))
+    const channel = stdChannel()
+    const order: string[] = []
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const task = runSaga(
+      {
+        channel,
+        dispatch: (action: any) => {
+          state = rootReducer(state, action)
+          channel.put(action)
+        },
+        getState: () => state,
+        effectMiddlewares: [
+          (next: (effect: any) => void) => (effect: any) => {
+            if (effect?.type === 'CALL' && effect.payload.fn === checkDepositSaga) {
+              order.push('check')
+              return next(rawCall(() => gate.then(() => order.push('check done'))))
+            }
+            if (effect?.type === 'CALL' && effect.payload.fn === keepDepositInUsdcSaga) {
+              order.push('keep')
+              return next(rawCall(() => undefined))
+            }
+            return next(effect)
+          },
+        ],
+      },
+      depositQueueSaga
+    )
+    channel.put(checkBridgeRampDeposit())
+    channel.put(keepBridgeRampDepositInUsdc())
+    // A double tap and a tick while the first tap waits are dropped.
+    channel.put(keepBridgeRampDepositInUsdc())
+    channel.put(checkBridgeRampDeposit())
+    expect(order).toEqual(['check'])
+    release()
+    await gate
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    task.cancel()
+    expect(order).toEqual(['check', 'check done', 'keep'])
   })
 })
 

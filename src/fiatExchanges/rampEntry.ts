@@ -59,10 +59,12 @@ function rampScreenGate(screen: string, params: Record<string, unknown>): RampSc
 }
 
 // Guards deep links (e.g. push notifications through /openScreen) that point
-// at a ramp screen. Returns true when it took care of the navigation because
-// the target ramp is gated off: the user lands on the chooser if another ramp
-// is still on for that direction, or on home otherwise. Returns false when
-// the caller should navigate to the requested screen as usual.
+// at a ramp screen. Every ramp flow opens through the chooser, which unlocks the
+// wallet (PIN) before any signed read: a deep link into a flow lands on the
+// chooser for its direction when that direction has a ramp on, or on home
+// otherwise. Returns true when it took care of the navigation; false when the
+// target is not a ramp flow (or is the chooser itself) and the caller should
+// navigate as usual.
 export function redirectGatedRampDeepLink(
   screen: string,
   params: Record<string, unknown>
@@ -74,10 +76,10 @@ export function redirectGatedRampDeepLink(
   const allowed = target.gate
     ? getFeatureGate(target.gate)
     : isRampDirectionEnabled(target.direction)
-  if (allowed) {
+  if (allowed && !target.gate) {
     return false
   }
-  if (target.gate && isRampDirectionEnabled(target.direction)) {
+  if (isRampDirectionEnabled(target.direction)) {
     navigate(Screens.SelectRampProvider, { direction: target.direction })
   } else {
     navigateHome()

@@ -246,12 +246,29 @@ describe('handleDeepLink', () => {
       jest.mocked(getFeatureGate).mockReset()
     })
 
-    it('opens the TuCOP Ramp P2P withdraw flow when its gate is on', async () => {
+    it('routes a ramp flow deep link through the chooser (PIN first) when its gate is on', async () => {
       enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
       await openScreen(`screen=${Screens.TuCOPRampOfframpFlow}`)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
+    })
+
+    it.each([Screens.BridgeRampFlow, Screens.DepositKey, Screens.DepositArrived])(
+      'routes %s deep links to the deposit chooser',
+      async (screen) => {
+        enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
+        await openScreen(`screen=${screen}&direction=onramp&receive=pesos`)
+        expect(navigate).toHaveBeenCalledTimes(1)
+        expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
+      }
+    )
+
+    it('opens the chooser itself as requested', async () => {
+      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
+      await openScreen(`screen=${Screens.SelectRampProvider}&direction=onramp`)
       expect(navigate).toHaveBeenCalledWith(
-        Screens.TuCOPRampOfframpFlow,
-        expect.objectContaining({ screen: Screens.TuCOPRampOfframpFlow })
+        Screens.SelectRampProvider,
+        expect.objectContaining({ direction: 'onramp' })
       )
     })
 

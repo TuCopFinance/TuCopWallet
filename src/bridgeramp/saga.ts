@@ -102,7 +102,19 @@ import { KeychainAccounts } from 'src/web3/KeychainAccounts'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withPin } from 'src/tucopramp/pinSaga'
-import { call, delay, put, select, takeEvery, takeLatest, takeLeading } from 'typed-redux-saga'
+import { Task } from '@redux-saga/types'
+import {
+  call,
+  delay,
+  fork,
+  join,
+  put,
+  select,
+  take,
+  takeEvery,
+  takeLatest,
+  takeLeading,
+} from 'typed-redux-saga'
 
 const TAG = 'bridgeramp/saga'
 
@@ -1165,16 +1177,31 @@ export function* depositWorkerSaga(action: { type: string }) {
   }
 }
 
-export function* bridgeRampSaga() {
-  yield* takeLeading(startBridgeRampDeposit.type, withPin(startDepositSaga))
-  yield* takeLeading(
-    [
+// One deposit job at a time. A user tap (convert, keep) that lands while a background
+// arrival check runs waits for that check and then runs: it is never dropped. A tap during
+// another tap, or a check while anything runs, is dropped (double taps, periodic ticks).
+export function* depositQueueSaga() {
+  let task: Task | undefined
+  let taskIsUserTap = false
+  while (true) {
+    const action = yield* take([
       checkBridgeRampDeposit.type,
       retryBridgeRampDepositConversion.type,
       keepBridgeRampDepositInUsdc.type,
-    ],
-    depositWorkerSaga
-  )
+    ])
+    const userTap = action.type !== checkBridgeRampDeposit.type
+    if (task?.isRunning()) {
+      if (!userTap || taskIsUserTap) continue
+      yield* join(task)
+    }
+    task = yield* fork(depositWorkerSaga, action)
+    taskIsUserTap = userTap
+  }
+}
+
+export function* bridgeRampSaga() {
+  yield* takeLeading(startBridgeRampDeposit.type, withPin(startDepositSaga))
+  yield* fork(depositQueueSaga)
   yield* takeLeading(executeBridgeRampSwap.type, withPin(executeBridgeRampSwapSaga))
   yield* takeLeading(checkBridgeRampWithdrawSwap.type, checkWithdrawSwapSaga)
   yield* takeLatest(fetchBridgeRampParty.type, fetchPartySaga)
