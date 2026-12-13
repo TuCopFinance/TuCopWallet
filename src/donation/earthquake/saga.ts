@@ -13,6 +13,9 @@ import { newTransactionContext, TokenTransactionTypeV2 } from 'src/transactions/
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { safely } from 'src/utils/safely'
+import { withPin } from 'src/tucopramp/pinSaga'
+import { copLabel } from 'src/bridgeramp/display'
+import i18n from 'src/i18n'
 import { publicClient } from 'src/viem'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
@@ -38,6 +41,10 @@ export interface ExecuteEarthquakeDonationPayload {
 export const executeEarthquakeDonation = createAction<ExecuteEarthquakeDonationPayload>(
   'donation/earthquake/execute'
 )
+
+export function donationPinReason(action: PayloadAction<ExecuteEarthquakeDonationPayload>) {
+  return i18n.t('pinReason.donate', { amount: copLabel(action.payload.amountWhole) })
+}
 
 export function* executeEarthquakeDonationSaga(
   action: PayloadAction<ExecuteEarthquakeDonationPayload>
@@ -210,7 +217,10 @@ export function* executeEarthquakeDonationSaga(
 }
 
 export function* donationSaga() {
-  yield* takeLeading(executeEarthquakeDonation.type, safely(executeEarthquakeDonationSaga))
+  yield* takeLeading(
+    executeEarthquakeDonation.type,
+    safely(withPin(executeEarthquakeDonationSaga, { reason: donationPinReason }))
+  )
 }
 
 // Test-only helper so the unit tests can drive the saga directly.

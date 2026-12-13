@@ -15,6 +15,12 @@ import {
   withdrawStart,
   withdrawSuccess,
 } from 'src/earn/slice'
+import {
+  depositPinReason,
+  undoDepositStart,
+  undoWithdrawStart,
+  withdrawPinReason,
+} from 'src/earn/pinReasons'
 import { DepositInfo, WithdrawInfo } from 'src/earn/types'
 import { isGasSubsidizedForNetwork } from 'src/earn/utils'
 import { classifyError } from 'src/lib/errors'
@@ -31,6 +37,7 @@ import { vibrateError, vibrateSuccess } from 'src/styles/hapticFeedback'
 import { getTokenInfo } from 'src/tokens/saga'
 import { tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalances } from 'src/tokens/slice'
+import { withPin } from 'src/tucopramp/pinSaga'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import {
   NetworkId,
@@ -550,6 +557,12 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
 }
 
 export function* earnSaga() {
-  yield* takeLeading(depositStart.type, safely(depositSubmitSaga))
-  yield* takeLeading(withdrawStart.type, safely(withdrawSubmitSaga))
+  yield* takeLeading(
+    depositStart.type,
+    safely(withPin(depositSubmitSaga, { reason: depositPinReason, onCancel: undoDepositStart }))
+  )
+  yield* takeLeading(
+    withdrawStart.type,
+    safely(withPin(withdrawSubmitSaga, { reason: withdrawPinReason, onCancel: undoWithdrawStart }))
+  )
 }

@@ -24,7 +24,7 @@ import {
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
 import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -1172,8 +1172,8 @@ describe('BridgeRampFlow', () => {
       )
     })
 
-    it('keeps the support copy and only offers help when the payout failed without a refund', () => {
-      const { getByTestId, queryByTestId } = renderFlow(
+    it('keeps the support copy and only offers help or leaving when the payout failed without a refund', () => {
+      const { getByTestId, queryByTestId, store } = renderFlow(
         'offramp',
         progressState({
           status: 'failed',
@@ -1190,6 +1190,10 @@ describe('BridgeRampFlow', () => {
       expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, {
         prefilledText: expect.stringContaining('drn_1'),
       })
+      store.clearActions()
+      fireEvent.press(getByTestId('bridgeramp-failed-done'))
+      expect(store.getActions()).toEqual(expect.arrayContaining([withdrawReset()]))
+      expect(navigateHome).toHaveBeenCalled()
     })
 
     it('resets the withdrawal when the user is done or leaves the result', () => {

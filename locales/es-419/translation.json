@@ -4696,5 +4696,10 @@
       "bodyDollars": "No se pudo hacer el pago. Tus {{amount}} ya volvieron a tus Dólares.",
       "refundingTitle": "Te estamos devolviendo {{amount}}"
     }
+  },
+  "pinReason": {
+    "invest": "Vas a invertir {{amount}}",
+    "withdraw": "Vas a retirar {{amount}}",
+    "donate": "Vas a donar {{amount}}"
   }
 }

@@ -28,7 +28,36 @@ describe('withPin', () => {
       .put({ type: 'test/ran', payload: action.payload })
       .not.put(showMessage('rampPin.needed'))
       .run()
-    expect(unlockWallet).toHaveBeenCalledWith(WALLET)
+    expect(unlockWallet).toHaveBeenCalledWith(WALLET, undefined)
+  })
+
+  it('passes the reason to the PIN screen and undoes the start when cancelled', async () => {
+    jest.mocked(unlockWallet).mockResolvedValue(false)
+    const reason = (a: typeof action) => `invest ${a.payload.amount}`
+    function* onCancel() {
+      yield* put({ type: 'test/undo' })
+    }
+
+    await expectSaga(withPin(worker, { reason, onCancel }), action)
+      .provide([[select(walletAddressSelector), WALLET]])
+      .put({ type: 'test/undo' })
+      .put(showMessage('rampPin.needed'))
+      .not.put.like({ action: { type: 'test/ran' } })
+      .run()
+    expect(unlockWallet).toHaveBeenCalledWith(WALLET, 'invest 150000')
+  })
+
+  it('does not undo anything when the wallet unlocks', async () => {
+    jest.mocked(unlockWallet).mockResolvedValue(true)
+    function* onCancel() {
+      yield* put({ type: 'test/undo' })
+    }
+
+    await expectSaga(withPin(worker, { onCancel }), action)
+      .provide([[select(walletAddressSelector), WALLET]])
+      .put({ type: 'test/ran', payload: action.payload })
+      .not.put({ type: 'test/undo' })
+      .run()
   })
 
   it('does not run the saga and shows a notice when the PIN is cancelled', async () => {

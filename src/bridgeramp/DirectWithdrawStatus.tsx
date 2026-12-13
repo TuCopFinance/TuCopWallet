@@ -202,6 +202,19 @@ export default function DirectWithdrawStatus({
           style={refunded ? styles.secondary : styles.cta}
           testID={`${testIDPrefix}-help`}
         />
+        {!refunded && (
+          <Button
+            text={t('bridgeramp.progress.doneCta')}
+            onPress={() => {
+              dispatch(withdrawReset())
+              navigateHome()
+            }}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            style={styles.secondary}
+            testID={`${testIDPrefix}-failed-done`}
+          />
+        )}
       </View>
     )
   }

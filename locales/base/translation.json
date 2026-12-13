@@ -4585,5 +4585,10 @@
       "bodyDollars": "The payment couldn't be made. Your {{amount}} are back in your Dollars.",
       "refundingTitle": "We're returning {{amount}} to you"
     }
+  },
+  "pinReason": {
+    "invest": "You are about to invest {{amount}}",
+    "withdraw": "You are about to withdraw {{amount}}",
+    "donate": "You are about to donate {{amount}}"
   }
 }

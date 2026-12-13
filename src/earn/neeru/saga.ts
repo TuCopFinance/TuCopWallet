@@ -47,6 +47,12 @@ import { vibrateSuccess } from 'src/styles/hapticFeedback'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import networkConfig, { COPM_TOKEN_ID_MAINNET, networkIdToNetwork } from 'src/web3/networkConfig'
+import { withPin } from 'src/tucopramp/pinSaga'
+import {
+  closePositionPinReason,
+  emergencyClosePinReason,
+  undoClosePositionStart,
+} from 'src/earn/pinReasons'
 import {
   neeruEmergencyFallbackByIdSelector,
   neeruPositionsSelector,
@@ -431,7 +437,13 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
 }
 
 export function* watchCloseNeeruPosition() {
-  yield* takeLeading(closePositionStart.type, closeNeeruPositionSaga)
+  yield* takeLeading(
+    closePositionStart.type,
+    withPin(closeNeeruPositionSaga, {
+      reason: closePositionPinReason,
+      onCancel: undoClosePositionStart,
+    })
+  )
 }
 
 export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emergencyCloseStart>) {
@@ -527,7 +539,13 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
 }
 
 export function* watchEmergencyCloseNeeruPosition() {
-  yield* takeLeading(emergencyCloseStart.type, emergencyCloseNeeruPositionSaga)
+  yield* takeLeading(
+    emergencyCloseStart.type,
+    withPin(emergencyCloseNeeruPositionSaga, {
+      reason: emergencyClosePinReason,
+      onCancel: undoClosePositionStart,
+    })
+  )
 }
 
 function buildOptimisticPosition({
