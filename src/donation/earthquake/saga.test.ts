@@ -126,29 +126,18 @@ describe('executeEarthquakeDonationSaga', () => {
       .run()
   })
 
-  it('lowers the amount when the full balance leaves no room for the fee', async () => {
+  it('never changes the confirmed amount: if the fee grew it stops before signing', async () => {
     const providers = baseProviders({ status: 'success' })
-    let calls = 0
-    providers[2] = {
-      call: (effect: any, next: any) => {
-        if (effect.fn !== prepareERC20TransferTransaction) return next()
-        calls++
-        return calls === 1
-          ? {
-              type: 'need-decrease-spend-amount-for-gas',
-              decreasedSpendAmount: new BigNumber(19990),
-            }
-          : possible
-      },
-    }
+    providers[2] = [
+      matchers.call.fn(prepareERC20TransferTransaction),
+      { type: 'need-decrease-spend-amount-for-gas', decreasedSpendAmount: new BigNumber(19990) },
+    ]
     await expectSaga(executeEarthquakeDonationSaga, action)
       .provide(providers)
-      .put(inFlightAdvance({ flowId: FLOW, toStatus: 'succeeded' }))
+      .put.like({ action: { type: inFlightFail.type, payload: { flowId: FLOW } } })
+      .not.call.fn(signAndBroadcast)
       .run()
-    expect(navigate).toHaveBeenCalledWith(
-      Screens.EarthquakeDonationSuccessScreen,
-      expect.objectContaining({ amountWhole: '19990' })
-    )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('fails the flow when there is no wallet', async () => {

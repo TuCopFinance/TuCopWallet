@@ -45,7 +45,7 @@ export function matchFor(amount: BigNumber, matchPercentage: number) {
 
 // Prepares the same COPm transfer the donation saga sends, so the amount and
 // review steps show its network fee and whether it has to be lowered for gas.
-export function useDonationPrepare(amount: BigNumber | null) {
+export function useDonationPrepare(amount: BigNumber | null, refreshKey = 0) {
   const walletAddress = useSelector(walletAddressSelector)
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, networkConfig.defaultNetworkId)
@@ -94,7 +94,7 @@ export function useDonationPrepare(amount: BigNumber | null) {
       live = false
       clearTimeout(timer)
     }
-  }, [key, walletAddress, feeCurrencies, destinationAddress])
+  }, [key, refreshKey, walletAddress, feeCurrencies, destinationAddress])
 
   const feeLabel = useMemo(() => {
     const { maxFeeAmount, feeCurrency } = getFeeCurrencyAndAmounts(result ?? undefined)

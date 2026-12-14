@@ -119,7 +119,7 @@ export function* executeEarthquakeDonationSaga(
       throw new Error('COPm token not present in feeCurrencies')
     }
 
-    let prepared = yield* call(prepareERC20TransferTransaction, {
+    const prepared = yield* call(prepareERC20TransferTransaction, {
       fromWalletAddress: walletAddress,
       toWalletAddress: destinationAddress,
       sendToken: copmToken as any,
@@ -127,34 +127,10 @@ export function* executeEarthquakeDonationSaga(
       feeCurrencies,
     })
 
-    // When the user tries to donate their full COPm balance, prepare returns
-    // `need-decrease-spend-amount-for-gas` because the fee (paid in the same
-    // token via CIP-64) wouldn't leave room. Re-prepare with the reduced
-    // amount so the donation still goes through, just slightly smaller. The
-    // success screen shows the actual amount sent so the user sees the
-    // adjusted value on the receipt. Prior version threw generic "Prepared
-    // transactions not possible" and the sheet dead-ended with an error
-    // toast, dropping donations (TUCOPWALLET-11).
-    let effectiveAmountBn = amountBn
-    let effectiveAmountWei = amountWei
-    if (prepared.type === 'need-decrease-spend-amount-for-gas') {
-      effectiveAmountBn = prepared.decreasedSpendAmount
-      effectiveAmountWei = BigInt(
-        effectiveAmountBn.shiftedBy(18).integerValue(BigNumber.ROUND_DOWN).toFixed(0)
-      )
-      Logger.info(
-        TAG,
-        `Adjusted donation amount to leave room for gas: ${amountWhole} -> ${effectiveAmountBn.toString()} COPm`
-      )
-      prepared = yield* call(prepareERC20TransferTransaction, {
-        fromWalletAddress: walletAddress,
-        toWalletAddress: destinationAddress,
-        sendToken: copmToken as any,
-        amount: effectiveAmountWei,
-        feeCurrencies,
-      })
-    }
-
+    // The review shows the amount the fee leaves room for and the PIN prompt
+    // names it, so the amount is never changed here: if the fee grew since the
+    // review, stop before anything is signed and let the review show the new one.
+    const effectiveAmountBn = amountBn
     if (prepared.type !== 'possible') {
       throw new Error(`Prepared transactions not possible: ${prepared.type}`)
     }

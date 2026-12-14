@@ -187,6 +187,23 @@ describe('EarthquakeDonationReviewScreen', () => {
     })
   })
 
+  it('when the fee leaves no room, shows and sends the lowered amount', () => {
+    mockPrepare = {
+      result: {
+        type: 'need-decrease-spend-amount-for-gas',
+        decreasedSpendAmount: new BigNumber('19990.7'),
+      },
+      loading: false,
+      failed: false,
+    }
+    const { getByTestId, store } = renderWithStore(<EarthquakeDonationReviewScreen {...props()} />)
+    expect(getByTestId('EarthquakeDonationReview/Amount')).toHaveTextContent(/COP\$19,990/)
+    expect(getByTestId('EarthquakeDonationReview/Lowered')).toBeTruthy()
+    expect(getByTestId('EarthquakeDonationReview/Donate')).toHaveTextContent(/COP\$19,990/)
+    fireEvent.press(getByTestId('EarthquakeDonationReview/Donate'))
+    expect(store.getActions()[0].payload.amountWhole).toBe('19990')
+  })
+
   it('a failed attempt offers retry with the same amount', () => {
     mockPrepare = { result: { type: 'possible' }, loading: false, failed: false }
     const { getByTestId, store, rerender } = renderWithStore(

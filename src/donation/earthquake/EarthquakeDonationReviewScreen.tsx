@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -43,15 +43,27 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
   const insets = useSafeAreaInsets()
   const dispatch = useDispatch()
   const config = useDonationConfig()
-  const amount = new BigNumber(amountWhole)
+  const typedAmount = useMemo(() => new BigNumber(amountWhole), [amountWhole])
+  // Bumped after a failed attempt so the fee is checked again before a retry.
+  const [prepareRound, setPrepareRound] = useState(0)
+  const { result, loading, feeLabel } = useDonationPrepare(typedAmount, prepareRound)
+  // When the fee leaves no room for the whole amount, the review shows and
+  // sends the lowered whole-peso amount, so the PIN prompt and the receipt match.
+  const lowered = result?.type === 'need-decrease-spend-amount-for-gas'
+  const amount = lowered
+    ? result.decreasedSpendAmount.integerValue(BigNumber.ROUND_DOWN)
+    : typedAmount
+  const canDonate = result?.type === 'possible' || (lowered && amount.gt(0))
   const amountLabel = copLabel(amount)
   const match = matchFor(amount, config.matchPercentage)
-  const { result, loading, feeLabel } = useDonationPrepare(amount)
   // One flow id per attempt; the saga records its progress under it.
   const [flowId, setFlowId] = useState<string | null>(null)
   const flow = useSelector((state) => (flowId ? inFlightByIdSelector(state, flowId) : undefined))
 
   const failed = flow?.status === 'failed'
+  useEffect(() => {
+    if (failed) setPrepareRound((round) => round + 1)
+  }, [failed])
   // Sent but not confirmed in time: never offer a retry (it would donate twice).
   const unconfirmed = flow?.status === 'pending-confirmation'
   const sending = !!flow && !failed && !unconfirmed
@@ -63,7 +75,7 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
   useResultBackGuard({ inProgress: sending, finished: unconfirmed, onLeave: navigateHome })
 
   const donate = () => {
-    if (sending) return
+    if (sending || !canDonate || loading) return
     AppAnalytics.track(EarthquakeDonationEvents.earthquake_donation_donate_press, {
       amountUsd: amount.toFixed(0),
       source: 'card',
@@ -135,6 +147,8 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
                 text={t('statusStep.retry')}
                 onPress={donate}
                 size={BtnSizes.FULL}
+                disabled={!canDonate}
+                showLoading={loading}
                 testID="EarthquakeDonationReview/Retry"
               />
               <Button
@@ -192,6 +206,11 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
             },
           ]}
         />
+        {lowered && (
+          <Text style={styles.lowered} testID="EarthquakeDonationReview/Lowered">
+            {t('earthquakeDonation.review.lowered', { amount: copLabel(typedAmount) })}
+          </Text>
+        )}
         <View style={styles.toBox} testID="EarthquakeDonationReview/To">
           <Text style={styles.toLabel}>{t('earthquakeDonation.review.to')}</Text>
           {/* Full address on one line, never cut: the one deliberate exception to 12 px. */}
@@ -212,7 +231,7 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
             text={t('earthquakeDonation.review.cta', { amount: amountLabel })}
             onPress={donate}
             size={BtnSizes.FULL}
-            disabled={result?.type !== 'possible'}
+            disabled={!canDonate}
             showLoading={loading}
             testID="EarthquakeDonationReview/Donate"
           />
@@ -243,6 +262,7 @@ const styles = StyleSheet.create({
     gap: Spacing.Tiny4,
   },
   toLabel: { ...typeScale.bodySmall, color: Colors.gray4 },
+  lowered: { ...typeScale.bodySmall, color: Colors.gray4 },
   address: { ...typeScale.bodySmall, color: Colors.black },
   secondButton: { marginTop: Spacing.Smallest8 },
 })

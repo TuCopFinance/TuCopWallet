@@ -4894,7 +4894,8 @@
       "match": "ReFi Colombia's contribution",
       "total": "Total that arrives",
       "to": "To the ReFi Colombia fund",
-      "cta": "Donate {{amount}}"
+      "cta": "Donate {{amount}}",
+      "lowered": "We lowered it from {{amount}} so the network fee fits in your balance."
     },
     "result": {
       "sending": "Sending your donation",

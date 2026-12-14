@@ -3392,7 +3392,8 @@
       "match": "Aporte de ReFi Colombia",
       "total": "Llegan en total",
       "to": "Para el fondo de ReFi Colombia",
-      "cta": "Donar {{amount}}"
+      "cta": "Donar {{amount}}",
+      "lowered": "Lo bajamos de {{amount}} para que la tarifa de red alcance con tu saldo."
     },
     "result": {
       "sending": "Enviando tu donación",
