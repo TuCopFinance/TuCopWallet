@@ -305,7 +305,6 @@ function LegacySendSelectRecipient({ route }: Props) {
   return (
     <SafeAreaView style={styles.body} edges={['top', 'bottom']}>
       <CustomHeader
-        titleBetweenButtons
         style={{ paddingHorizontal: variables.contentPadding }}
         left={customTabHeader.headerLeft()}
         right={customTabHeader.headerRight()}

@@ -1,27 +1,41 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Text } from 'react-native'
 import CustomHeader from 'src/components/header/CustomHeader'
 
+const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 40, x: 0, y: 0 } } })
+
 describe('CustomHeader', () => {
-  it('centers the title over the whole header by default', () => {
-    const { getByTestId, queryByTestId } = render(
+  it('keeps the title on one line in the space between the buttons', () => {
+    const { getByTestId } = render(
       <CustomHeader title="Enviar" left={<Text>left</Text>} right={<Text>right</Text>} />
     )
     expect(getByTestId('CustomHeaderTitle')).toHaveTextContent('Enviar')
-    expect(queryByTestId('CustomHeaderTitleInRow')).toBeNull()
+    expect(getByTestId('CustomHeaderTitle').props.numberOfLines).toBe(1)
+    expect(getByTestId('CustomHeaderTitleInRow')).toHaveStyle({ flex: 1, minWidth: 0 })
   })
 
-  it('keeps the title on one line between the buttons when asked to', () => {
+  it('gives both sides the width of the wider button group so the title stays centered', () => {
     const { getByTestId } = render(
-      <CustomHeader
-        titleBetweenButtons
-        title="Enviar"
-        left={<Text>left</Text>}
-        right={<Text>right</Text>}
-      />
+      <CustomHeader title="Recargar" left={<Text>back</Text>} right={<Text>qr gear</Text>} />
     )
-    expect(getByTestId('CustomHeaderTitleInRow')).toHaveStyle({ flex: 1, minWidth: 0 })
-    expect(getByTestId('CustomHeaderTitle').props.numberOfLines).toBe(1)
+    const left = getByTestId('CustomHeaderLeft')
+    const right = getByTestId('CustomHeaderRight')
+    fireEvent(getByTestId('CustomHeaderLeftContent'), 'layout', layout(56))
+    fireEvent(getByTestId('CustomHeaderRightContent'), 'layout', layout(98))
+    expect(left).toHaveStyle({ width: 98 })
+    expect(right).toHaveStyle({ width: 98 })
+  })
+
+  it('with only a back button both sides match it', () => {
+    const { getByTestId } = render(<CustomHeader title="Enviar" left={<Text>back</Text>} />)
+    fireEvent(getByTestId('CustomHeaderLeftContent'), 'layout', layout(56))
+    expect(getByTestId('CustomHeaderRight')).toHaveStyle({ width: 56 })
+  })
+
+  it('renders a custom title element as given', () => {
+    const { getByText, queryByTestId } = render(<CustomHeader title={<Text>custom</Text>} />)
+    expect(getByText('custom')).toBeTruthy()
+    expect(queryByTestId('CustomHeaderTitle')).toBeNull()
   })
 })

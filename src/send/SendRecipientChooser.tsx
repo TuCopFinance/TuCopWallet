@@ -146,7 +146,6 @@ export default function SendRecipientChooser({ route }: Props) {
   const header = (withStep: boolean) => (
     <>
       <CustomHeader
-        titleBetweenButtons
         style={{ paddingHorizontal: variables.contentPadding }}
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}

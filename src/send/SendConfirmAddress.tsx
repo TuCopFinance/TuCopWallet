@@ -49,7 +49,6 @@ export default function SendConfirmAddress({ route }: Props) {
   return (
     <SafeAreaView style={styles.body} edges={['top', 'bottom']}>
       <CustomHeader
-        titleBetweenButtons
         style={{ paddingHorizontal: variables.contentPadding }}
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
