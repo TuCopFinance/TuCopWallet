@@ -14,6 +14,7 @@ import { actions, addStandbyTransaction } from 'src/transactions/slice'
 import { Network, NetworkId, TokenTransactionTypeV2 } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
+import { lookupBroadcastTransaction, readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
 import { ViemWallet } from 'src/viem/getLockableWallet'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { getViemWallet } from 'src/web3/contracts'
@@ -320,6 +321,8 @@ describe(swapSubmitSaga, () => {
       { call: provideCallEffect },
       [matchers.call(getViemWallet, networkConfig.viemChain[network], false), mockViemWallet],
       [matchers.call.fn(getConnectedUnlockedAccount), mockAccount],
+      [matchers.call.fn(readLiveFeeCurrencyBalances), dynamic(({ args }: any) => args[1])],
+      [matchers.call.fn(lookupBroadcastTransaction), 'not-found'],
       [
         matchers.call.fn(publicClient[network].waitForTransactionReceipt),
         dynamic(() => {

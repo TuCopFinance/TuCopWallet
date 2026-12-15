@@ -68,6 +68,19 @@ jest.mock('src/web3/networkConfig', () => ({
     networkToNetworkId: { celo: 'celo-mainnet' },
     defaultNetworkId: 'celo-mainnet',
   },
+  networkIdToNetwork: { 'celo-mainnet': 'celo' },
+}))
+
+// The live fee currency check has its own tests. Here it stands in as one
+// local sign + broadcast with the pending nonce (the signAndBroadcast mock),
+// so the claim flow assertions stay readable.
+jest.mock('src/viem/feeCurrencyAtSend', () => ({
+  sendWithLiveFeeCurrency: jest.fn(async ({ wallet, tx }: any) => {
+    const { publicClient } = jest.requireMock('src/viem')
+    const { signAndBroadcast } = jest.requireMock('src/viem/signAndBroadcast')
+    const sent = { ...tx, nonce: await publicClient.celo.getTransactionCount() }
+    return { hash: await signAndBroadcast(wallet, publicClient.celo, sent), tx: sent, attempts: 1 }
+  }),
 }))
 
 const mockWalletAddress: Address = '0x0000000000000000000000000000000000000abc'
@@ -143,6 +156,14 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
     const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)
 
     expect(prepareTransactions).toHaveBeenCalledTimes(1)
+    const { sendWithLiveFeeCurrency } = jest.requireMock('src/viem/feeCurrencyAtSend')
+    expect(sendWithLiveFeeCurrency).toHaveBeenCalledWith(
+      expect.objectContaining({
+        wallet: mockWallet,
+        network: 'celo',
+        report: { feature: 'reficolombia', provider: 'refi-colombia' },
+      })
+    )
     expect(signAndBroadcast).toHaveBeenCalledWith(
       mockWallet,
       expect.anything(),

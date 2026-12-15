@@ -263,6 +263,8 @@ const preparedTransactions: SerializableTransactionRequest[] = [
     // The swap (second) tx has no fresh estimateGas call in this fixture so
     // _estimatedGasUse stays undefined, matching the actual saga output.
     _estimatedGasUse: undefined,
+    // Preset gas from the quote, kept so a send-time reprice never compounds.
+    _nativeGas: '1800000',
     maxFeePerGas: '12000000000',
     maxPriorityFeePerGas: '2000000000',
     _baseFeePerGas: '6000000000',

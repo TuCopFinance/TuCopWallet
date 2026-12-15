@@ -1,7 +1,12 @@
 import BigNumber from 'bignumber.js'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
-import { EffectProviders, StaticProvider, throwError } from 'redux-saga-test-plan/providers'
+import {
+  EffectProviders,
+  StaticProvider,
+  dynamic,
+  throwError,
+} from 'redux-saga-test-plan/providers'
 import { call } from 'redux-saga/effects'
 import { showError } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -19,6 +24,7 @@ import { sendPaymentSaga } from 'src/send/saga'
 import { addStandbyTransaction, transactionConfirmed } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2 } from 'src/transactions/types'
 import { publicClient } from 'src/viem'
+import { lookupBroadcastTransaction, readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
 import { ViemWallet } from 'src/viem/getLockableWallet'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
@@ -105,6 +111,8 @@ describe(sendPaymentSaga, () => {
       [matchers.call.fn(getViemWallet), mockViemWallet],
       [matchers.call.fn(getTransactionCount), 10],
       [matchers.call.fn(waitForMempoolCommit), undefined],
+      [matchers.call.fn(readLiveFeeCurrencyBalances), dynamic(({ args }: any) => args[1])],
+      [matchers.call.fn(lookupBroadcastTransaction), 'not-found'],
       [matchers.call.fn(mockViemWallet.signTransaction), '0xsomeSerialisedTransaction'],
       [matchers.call.fn(mockViemWallet.sendRawTransaction), mockTxHash],
       [matchers.call.fn(publicClient.celo.waitForTransactionReceipt), mockTxReceipt],

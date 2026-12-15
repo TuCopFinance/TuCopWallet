@@ -6,11 +6,11 @@ import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
+import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
 import getLockableViemWallet from 'src/viem/getLockableWallet'
 import { PreparedTransactionsResult, prepareTransactions } from 'src/viem/prepareTransactions'
-import { signAndBroadcast } from 'src/viem/signAndBroadcast'
 import { getKeychainAccounts } from 'src/web3/contracts'
-import networkConfig from 'src/web3/networkConfig'
+import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { Address, encodeFunctionData, formatEther, Hash, parseEventLogs } from 'viem'
 
 import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
@@ -296,15 +296,17 @@ export class ReFiColombiaSubsidiesContract {
         networkId: NetworkId['celo-mainnet'],
       })
 
-      const nonce = await this.client.getTransactionCount({
-        address: walletAddress,
-        blockTag: 'pending',
+      // Balances in the store can be stale (e.g. CELO spent minutes ago), so
+      // the fee currency is checked on chain right before signing. Signs once
+      // per nonce and returns the hash unless the node says it never got it.
+      const sent = await sendWithLiveFeeCurrency({
+        wallet,
+        network: networkIdToNetwork[NetworkId['celo-mainnet']],
+        tx: prepared.transactions[0],
+        feeCurrencies,
+        report: { feature: 'reficolombia', provider: 'refi-colombia' },
       })
-      // Throws only when the node does not have the transaction.
-      txHash = await signAndBroadcast(wallet as any, this.client as any, {
-        ...prepared.transactions[0],
-        nonce,
-      })
+      txHash = sent.hash
       Logger.debug(TAG, `Claim transaction submitted: ${txHash}`)
 
       const receipt = await this.client
