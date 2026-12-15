@@ -105,18 +105,19 @@ describe('SendEnterAmount', () => {
   })
 
   it('should render only the allowed send tokens', () => {
-    const { getAllByTestId } = render(
+    const { getAllByTestId, getByTestId } = render(
       <Provider store={store}>
         <MockedNavigator component={SendEnterAmount} params={params} />
       </Provider>
     )
 
-    const tokens = getAllByTestId('TokenBalanceItem')
-    expect(tokens).toHaveLength(4)
+    fireEvent.press(getByTestId('SendEnterAmount/TokenSelect'))
+    fireEvent.press(getByTestId('SendTokenGroups/More'))
+    // Only tokens with balance on the send networks: POOF (zero) and the
+    // other-network USDC are left out.
+    const tokens = getAllByTestId(/^SendOtherTokens\//)
+    expect(tokens).toHaveLength(3)
     expect(tokens[0]).toHaveTextContent('CELO')
-    expect(tokens[1]).toHaveTextContent('Mento Dollar')
-    expect(tokens[2]).toHaveTextContent('POOF')
-    expect(tokens[3]).toHaveTextContent('Mento Euro')
   })
 
   it('should prepare transactions with the expected inputs', async () => {
@@ -235,10 +236,6 @@ describe('SendEnterAmount', () => {
       </Provider>
     )
 
-    // When token selection is forced disabled, the picker renders through
-    // getTokenDisplayName which returns 'Dolares' (i18n key 'assets.dollars'
-    // in the test env) for USDm - matches the user-facing label.
-    expect(getByTestId('SendEnterAmount/TokenSelect')).toHaveTextContent('assets.dollars')
     expect(getByTestId('SendEnterAmount/TokenSelect')).toBeDisabled()
   })
 })

@@ -230,6 +230,7 @@ function convertQueryToScreenParams(query: string) {
 // Routes whose params cannot come from a notification deep link.
 const SCREENS_REQUIRING_PARAMS: Screens[] = [
   Screens.SendConfirmAddress,
+  Screens.SendSelectToken,
   Screens.EarnBeforeDeposit,
   Screens.EarnWithdrawChoose,
   Screens.EarnEnterAmount,

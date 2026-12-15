@@ -2253,6 +2253,31 @@
       "label": "Nombre",
       "helper": "Solo tú lo ves. Queda guardado en este celular.",
       "address": "Dirección"
+    },
+    "token": {
+      "title": "¿Qué quieres enviar?",
+      "for": "Para {{name}}.",
+      "pesos": "Pesos",
+      "dollars": "Dólares",
+      "gold": "Oro",
+      "goldOz": "{{amount}} oz",
+      "more": "Ver otras monedas",
+      "sheetTitle": "Elige la moneda",
+      "dollarsOf": "Dólares {{symbol}}",
+      "noBalance": "Sin saldo",
+      "getIt": "No tienes {{symbol}}. Para enviarlos, primero <0>cambia Pesos a {{symbol}}</0>."
+    },
+    "amount": {
+      "title": "¿Cuánto le envías a {{name}}?",
+      "titleNoName": "¿Cuánto envías?",
+      "available": "Disponible: {{amount}}",
+      "for": "Para {{name}}",
+      "feeApprox": "Tarifa de red ≈ {{amount}}",
+      "overBalance": "No te alcanza: tienes {{amount}} en {{coin}}.",
+      "useMax": "Usar máximo",
+      "missingFee": "Te faltan {{amount}} en {{coin}} para la tarifa de red",
+      "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
+      "useAmount": "Usar {{amount}}"
     }
   },
   "transactionStatus": {

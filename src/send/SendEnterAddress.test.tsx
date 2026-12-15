@@ -75,7 +75,7 @@ describe('SendEnterAddress', () => {
     fireEvent.changeText(getByTestId('SendEnterAddress/Input'), mockAccount2)
     fireEvent.press(getByTestId('SendEnterAddress/Continue'))
     expect(navigate).toHaveBeenCalledWith(
-      Screens.SendEnterAmount,
+      Screens.SendSelectToken,
       expect.objectContaining({
         recipient: { address: saved, name: 'Mama', recipientType: RecipientType.Address },
       })

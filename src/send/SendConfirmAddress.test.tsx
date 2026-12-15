@@ -36,7 +36,7 @@ describe('SendConfirmAddress', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.check_account_alert_shown)
     fireEvent.press(getByTestId('SendConfirmAddress/Continue'))
     expect(navigate).toHaveBeenCalledWith(
-      Screens.SendEnterAmount,
+      Screens.SendSelectToken,
       expect.objectContaining({
         recipient: { address, name: undefined, recipientType: RecipientType.Address },
       })
@@ -63,7 +63,7 @@ describe('SendConfirmAddress', () => {
       choice: 'saved',
     })
     expect(navigate).toHaveBeenCalledWith(
-      Screens.SendEnterAmount,
+      Screens.SendSelectToken,
       expect.objectContaining({
         recipient: { address: known, name: 'Mama', recipientType: RecipientType.Address },
       })
@@ -84,7 +84,7 @@ describe('SendConfirmAddress', () => {
       choice: 'recent',
     })
     expect(navigate).toHaveBeenCalledWith(
-      Screens.SendEnterAmount,
+      Screens.SendSelectToken,
       expect.objectContaining({
         recipient: expect.objectContaining({ address: known }),
       })
@@ -97,7 +97,7 @@ describe('SendConfirmAddress', () => {
     })
     fireEvent.press(getByTestId('SendConfirmAddress/UseNew'))
     expect(navigate).toHaveBeenCalledWith(
-      Screens.SendEnterAmount,
+      Screens.SendSelectToken,
       expect.objectContaining({ recipient: expect.objectContaining({ address }) })
     )
   })

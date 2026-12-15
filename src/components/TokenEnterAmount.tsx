@@ -292,6 +292,7 @@ export default function TokenEnterAmount({
   availableLabel,
   showSoftInputOnFocus,
   showExchangeAmount = true,
+  tokenName,
 }: {
   token?: TokenBalance
   inputValue: string
@@ -318,6 +319,8 @@ export default function TokenEnterAmount({
   showSoftInputOnFocus?: boolean
   // Hide the converted amount when the token already is the local currency.
   showExchangeAmount?: boolean
+  // Replaces the generic name ("Dolares") when the screen names the exact token.
+  tokenName?: string
 }) {
   const { t } = useTranslation()
   // the startPosition and inputRef variables exist to ensure TextInput
@@ -377,7 +380,7 @@ export default function TokenEnterAmount({
 
                 <View style={styles.tokenNameAndAvailable}>
                   <Text style={styles.tokenName} testID={`${testID}/TokenName`}>
-                    {getTokenDisplayName(token.symbol)}
+                    {tokenName ?? getTokenDisplayName(token.symbol)}
                   </Text>
                   <Text style={styles.tokenBalance} testID={`${testID}/TokenBalance`}>
                     {availableLabel ?? (

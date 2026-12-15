@@ -93,6 +93,7 @@ import SendEnterAmount from 'src/send/SendEnterAmount'
 import SendSelectRecipient from 'src/send/SendSelectRecipient'
 import SendEnterAddress from 'src/send/SendEnterAddress'
 import SendConfirmAddress from 'src/send/SendConfirmAddress'
+import SendSelectToken from 'src/send/SendSelectToken'
 import ValidateRecipientAccount, {
   validateRecipientAccountScreenNavOptions,
 } from 'src/send/ValidateRecipientAccount'
@@ -261,6 +262,11 @@ const sendScreens = (Navigator: typeof Stack) => (
       name={Screens.SendConfirmAddress}
       component={SendConfirmAddress}
       options={SendConfirmAddress.navigationOptions as NativeStackNavigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.SendSelectToken}
+      component={SendSelectToken}
+      options={SendSelectToken.navigationOptions as NativeStackNavigationOptions}
     />
     <Navigator.Screen
       name={Screens.SendConfirmation}

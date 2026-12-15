@@ -2231,6 +2231,31 @@
       "label": "Name",
       "helper": "Only you see it. It stays on this phone.",
       "address": "Address"
+    },
+    "token": {
+      "title": "What do you want to send?",
+      "for": "To {{name}}.",
+      "pesos": "Pesos",
+      "dollars": "Dollars",
+      "gold": "Gold",
+      "goldOz": "{{amount}} oz",
+      "more": "See other currencies",
+      "sheetTitle": "Choose the currency",
+      "dollarsOf": "Dollars {{symbol}}",
+      "noBalance": "No balance",
+      "getIt": "You have no {{symbol}}. To send it, first <0>exchange Pesos for {{symbol}}</0>."
+    },
+    "amount": {
+      "title": "How much do you send to {{name}}?",
+      "titleNoName": "How much do you send?",
+      "available": "Available: {{amount}}",
+      "for": "To {{name}}",
+      "feeApprox": "Network fee ≈ {{amount}}",
+      "overBalance": "Not enough: you have {{amount}} in {{coin}}.",
+      "useMax": "Use maximum",
+      "missingFee": "You need {{amount}} more in {{coin}} for the network fee",
+      "noFeeBalance": "You need a balance in {{coin}} for the network fee",
+      "useAmount": "Use {{amount}}"
     }
   },
   "transactionStatus": {

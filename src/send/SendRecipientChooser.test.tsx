@@ -96,7 +96,7 @@ describe('SendRecipientChooser (phone sends off)', () => {
   it('goes on to the amount with the saved name', () => {
     const { getByTestId } = renderChooser()
     fireEvent.press(getByTestId(`SendRecipientChooser/Saved/${saved}`))
-    expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
+    expect(navigate).toHaveBeenCalledWith(Screens.SendSelectToken, {
       isFromScan: false,
       forceTokenId: undefined,
       defaultTokenIdOverride: undefined,

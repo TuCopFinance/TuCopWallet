@@ -195,6 +195,7 @@ export type StackParamList = {
         prefillAddress?: string
       }
     | undefined
+  [Screens.SendSelectToken]: SendEnterAmountParams
   [Screens.SendConfirmAddress]: {
     address: string
     lookalike?: LookalikeRecipient

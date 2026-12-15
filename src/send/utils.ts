@@ -12,6 +12,7 @@ import { Screens } from 'src/navigator/Screens'
 import { UriData, uriDataFromUrl } from 'src/qrcode/schema'
 import { AddressRecipient, Recipient, RecipientType } from 'src/recipients/recipient'
 import { updateAppRecipientCache } from 'src/recipients/reducer'
+import { navigateToSendTokenOrAmount } from 'src/send/sendFlowNavigation'
 import { TransactionDataInput } from 'src/send/types'
 import { tokensListSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
@@ -67,7 +68,7 @@ export function* handleSendPaymentData({
   const tokenInfo = tokens.find((token) => token?.symbol === requestedSymbol)
 
   if (!tokenInfo?.priceUsd) {
-    navigate(Screens.SendEnterAmount, {
+    navigateToSendTokenOrAmount({
       recipient,
       isFromScan,
       origin: SendOrigin.AppSendFlow,
@@ -110,7 +111,7 @@ export function* handleSendPaymentData({
       origin: SendOrigin.AppSendFlow,
     })
   } else {
-    navigate(Screens.SendEnterAmount, {
+    navigateToSendTokenOrAmount({
       recipient,
       isFromScan,
       origin: SendOrigin.AppSendFlow,
