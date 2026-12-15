@@ -47,12 +47,12 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { publicClient } from 'src/viem'
 import { getPreparedTransactions } from 'src/viem/preparedTransactionSerialization'
-import { sendPreparedTransactions } from 'src/viem/saga'
+import { SendPreparedTransactionsOptions, sendPreparedTransactions } from 'src/viem/saga'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, put, select, takeEvery } from 'typed-redux-saga'
-import { Address, decodeFunctionData, erc20Abi } from 'viem'
+import { Address, Hash, decodeFunctionData, erc20Abi } from 'viem'
 
 const TAG = 'swap/saga'
 
@@ -408,11 +408,20 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
       }
     }
 
-    const txHashes = yield* call(
+    const sendOptions: SendPreparedTransactionsOptions = {
+      feature: 'swap',
+      provider: 'squid',
+      spend: { tokenId: fromToken.tokenId, amount: new BigNumber(swapAmount[Field.FROM]) },
+    }
+    const txHashes: Hash[] = yield* call(
       sendPreparedTransactions,
       serializablePreparedTransactions,
       networkId,
-      createSwapStandbyTxHandlers
+      createSwapStandbyTxHandlers,
+      false,
+      undefined,
+      // @ts-ignore typed-redux-saga call overloads stop at 6 arguments
+      sendOptions
     )
     txHashes.forEach((txHash, i) => {
       trackedTxs[i].txHash = txHash

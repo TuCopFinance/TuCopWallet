@@ -58,12 +58,13 @@ import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
 import { safely } from 'src/utils/safely'
 import { publicClient } from 'src/viem'
 import { extractRevertReason } from 'src/viem/extractRevertSelector'
+import { readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareTransactions, PreparedTransactionsResult } from 'src/viem/prepareTransactions'
 import {
   getPreparedTransactions,
   getSerializablePreparedTransactions,
 } from 'src/viem/preparedTransactionSerialization'
-import { sendPreparedTransactions } from 'src/viem/saga'
+import { SendPreparedTransactionsOptions, sendPreparedTransactions } from 'src/viem/saga'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
@@ -292,6 +293,11 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
       throw new Error('no account found in the wallet')
     }
     const userAddress = wallet.account.address
+    const swapSendOptions: SendPreparedTransactionsOptions = {
+      feature: 'swap',
+      provider: 'uniswap-v4',
+      spend: { tokenId: fromToken.tokenId, amount: new BigNumber(swapAmount[Field.FROM]) },
+    }
 
     // Phase A: submit approve (if any). Reuse the standby handler
     // machinery so the tx card renders exactly like a Squid approve.
@@ -313,7 +319,10 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
         sendPreparedTransactions,
         serializablePreparedTransactions,
         networkId,
-        [createApprovalStandbyTx]
+        [createApprovalStandbyTx],
+        false,
+        undefined,
+        swapSendOptions
       )
       for (const hash of approveHashes) {
         trackedTxs.push({ tx: preparedTransactions[0], txHash: hash, txReceipt: undefined })
@@ -346,7 +355,16 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
     // Branch B2: permit2 — undelegated EOA, wallet signs the Permit2
     // PermitSingle typedData, POSTs /build-tx to receive the real
     // UniversalRouter calldata, and submits that. Same as before.
-    const feeCurrencies = yield* select((state) => feeCurrenciesSelector(state, networkId))
+    // On-chain balances, not the cache: the approve above may have just spent
+    // the CELO the cache still shows, and the follower would then be priced
+    // in CELO and rejected by the node for insufficient funds.
+    const cachedFeeCurrencies = yield* select((state) => feeCurrenciesSelector(state, networkId))
+    const feeCurrencies: TokenBalance[] = yield* call(
+      readLiveFeeCurrencyBalances,
+      network,
+      cachedFeeCurrencies,
+      userAddress
+    )
 
     let followerBaseTxs: { from: Address; to: Address; data: Hex; value: bigint }[]
 
@@ -473,7 +491,10 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
       sendPreparedTransactions,
       followerSerializable,
       networkId,
-      standbyHandlers
+      standbyHandlers,
+      false,
+      undefined,
+      swapSendOptions
     )
     submitted = true
 
