@@ -115,6 +115,64 @@ describe('fetchNeeruPositions', () => {
     expect(adapted.currentPayoutIfClosed.amount).toBe('111')
   })
 
+  const baseWire = {
+    positionId: 'earn:category-1',
+    category: 1 as const,
+    categoryLabel: 'ninetyDays',
+    amount: '1000',
+    accruedInterest: '5',
+    rateValue: '1000000000000000000000000000',
+    monthlyRatePercentage: 1,
+    startTs: 1700000000,
+    endTs: 1707776000,
+    depositBlock: 0,
+    depositTxHash: '0x0',
+    renewedFromPositionId: null,
+    currentPayoutIfClosed: {
+      amount: '1000',
+      interest: '5',
+      penaltyBps: 0,
+      interestAfterPenalty: '5',
+      total: '1005',
+      isEarly: false,
+    },
+  }
+
+  it('adaptNeeruPosition keeps the plazo renewal fields when sent', () => {
+    const adapted = adaptNeeruPosition({
+      ...baseWire,
+      renewedFromPositionId: 'earn:category-1:old',
+      freeUntilTs: 1708380800,
+      status: 'claimable',
+      previousAmount: '950.00',
+      renewalInterestAdded: '50',
+    })
+    expect(adapted.freeUntilTs).toBe(1708380800)
+    expect(adapted.status).toBe('claimable')
+    expect(adapted.previousAmount).toBe('950')
+    expect(adapted.renewalInterestAdded).toBe('50')
+  })
+
+  it('adaptNeeruPosition leaves the plazo fields out when absent or unknown', () => {
+    const absent = adaptNeeruPosition(baseWire)
+    expect(absent).not.toHaveProperty('freeUntilTs')
+    expect(absent).not.toHaveProperty('status')
+    expect(absent).not.toHaveProperty('previousAmount')
+    expect(absent).not.toHaveProperty('renewalInterestAdded')
+
+    const odd = adaptNeeruPosition({
+      ...baseWire,
+      freeUntilTs: null,
+      status: 'renewed',
+      previousAmount: null,
+      renewalInterestAdded: 'abc',
+    })
+    expect(odd).not.toHaveProperty('freeUntilTs')
+    expect(odd).not.toHaveProperty('status')
+    expect(odd.previousAmount).toBeNull()
+    expect(odd.renewalInterestAdded).toBeNull()
+  })
+
   it('throws on non-2xx', async () => {
     // 503 is treated as transient by fetchWithTimeout, so it retries 3 times
     mockFetch

@@ -33,6 +33,8 @@ import {
   emergencyCloseStart,
   fetchPositionsStart,
 } from 'src/earn/neeru/slice'
+import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
+import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruCloseFee } from 'src/earn/neeru/useCloseFee'
 import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
@@ -87,7 +89,9 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const payout = position.currentPayoutIfClosed
   const isFlexible = position.category === FLEXIBLE_CATEGORY
   const isEarly = !isFlexible && payout.isEarly
-  const elapsedSecs = Math.floor(Date.now() / 1000) - position.startTs
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  const plazo = plazoState(position, nowSeconds)
+  const elapsedSecs = nowSeconds - position.startTs
   const isFlexUnder24h = isFlexible && elapsedSecs >= 0 && elapsedSecs < DAY_SECONDS
   const flexHoursRemaining = isFlexUnder24h
     ? Math.max(1, Math.ceil((DAY_SECONDS - elapsedSecs) / 3600))
@@ -326,11 +330,33 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
         <Text style={styles.subtitle}>{subtitle}</Text>
         <ReviewBox rows={rows} testID="NeeruWithdrawReview/Box" />
         {isEarly && !amountOnly && (
-          <Text style={styles.note} testID="NeeruWithdrawReview/FreeFrom">
-            {t('earnFlow.review.freeFrom', {
-              date: formatDayMonthYear(position.endTs * 1000, i18n),
-            })}
-          </Text>
+          <View style={styles.plazoCard} testID="NeeruWithdrawReview/Plazo">
+            <Text style={styles.plazoDays}>
+              {t('earnFlow.plazo.daysLeft', { count: plazo.daysToEnd })}
+            </Text>
+            <Text style={styles.note} testID="NeeruWithdrawReview/FreeFrom">
+              {t('earnFlow.plazo.waitFree', {
+                date: formatDayMonthYear(position.endTs * 1000, i18n),
+              })}
+            </Text>
+            <PlazoBar state={plazo} size="small" />
+          </View>
+        )}
+        {!isEarly && !amountOnly && (plazo.phase === 'free' || plazo.phase === 'renewing') && (
+          <View style={styles.plazoCard} testID="NeeruWithdrawReview/Plazo">
+            <View style={styles.plazoRow}>
+              <MaturedPill label={t('earnFlow.plazo.matured')} />
+              <Text style={styles.noCost}>{t('earnFlow.holding.noCost')}</Text>
+            </View>
+            <Text style={styles.note} testID="NeeruWithdrawReview/FreeLeft">
+              {plazo.phase === 'free'
+                ? t('earnFlow.plazo.freeLeft', {
+                    count: plazo.daysToRenew,
+                    date: formatDayMonthYear(plazo.freeUntilTs * 1000, i18n),
+                  })
+                : t('earnFlow.plazo.renewingSub')}
+            </Text>
+          </View>
         )}
         {isFlexUnder24h && !amountOnly && (
           <InLineNotification
@@ -429,5 +455,25 @@ const styles = StyleSheet.create({
   },
   secondButton: {
     marginTop: Spacing.Smallest8,
+  },
+  plazoCard: {
+    borderWidth: 1,
+    borderColor: Colors.gray2,
+    borderRadius: 12,
+    padding: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  plazoDays: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.primary,
+  },
+  plazoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
+  },
+  noCost: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.successDark,
   },
 })

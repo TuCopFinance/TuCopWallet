@@ -199,6 +199,9 @@ describe('EarnHome', () => {
     expect(total.getByText('earnFlow.hub.totalEarned, {"amount":"COP$83"}')).toBeTruthy()
     expect(getByTestId('EarnHome/NextExit')).toBeTruthy()
     expect(getByText('earnFlow.hub.investMore')).toBeTruthy()
+    expect(getByTestId('EarnHome/Holding/Term/1/plazo')).toHaveTextContent(
+      /earnFlow\.plazo\.rowRunning/
+    )
 
     fireEvent.press(getByTestId('EarnHome/Holding/Term/1'))
     expect(navigate).toHaveBeenCalledWith(Screens.NeeruManagePosition, {

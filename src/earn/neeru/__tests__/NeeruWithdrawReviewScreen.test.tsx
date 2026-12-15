@@ -154,6 +154,40 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(navigateBack).toHaveBeenCalled()
   })
 
+  it('shows how long is left before a free withdraw on an early withdraw', () => {
+    const p = position({
+      currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: true },
+    })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruWithdrawReview/Plazo')).toHaveTextContent(
+      /earnFlow\.plazo\.daysLeft, \{"count":10\}/
+    )
+    expect(getByTestId('NeeruWithdrawReview/FreeFrom')).toHaveTextContent(
+      /earnFlow\.plazo\.waitFree/
+    )
+  })
+
+  it('shows the free window days left on a matured withdraw', () => {
+    const p = position({
+      status: 'claimable',
+      endTs: NOW_SECONDS - 2 * 86400,
+      freeUntilTs: NOW_SECONDS + 5 * 86400,
+    })
+    const { getByTestId, queryByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruWithdrawReview/FreeLeft')).toHaveTextContent(
+      /earnFlow\.plazo\.freeLeft, \{"count":5/
+    )
+    expect(queryByTestId('NeeruWithdrawReview/EarlyCharge')).toBeNull()
+  })
+
+  it('says the withdraw stays free while the renewal is pending', () => {
+    const p = position({ status: 'pending', endTs: NOW_SECONDS - 8 * 86400 })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruWithdrawReview/FreeLeft')).toHaveTextContent(
+      /earnFlow\.plazo\.renewingSub/
+    )
+  })
+
   it('warns about the first day on a Flexible position under 24 hours', () => {
     const p = position({ category: 0, startTs: NOW_SECONDS - 3600 })
     const { getByTestId } = renderScreen(p)

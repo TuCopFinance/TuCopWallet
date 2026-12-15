@@ -28,7 +28,9 @@ import {
   termLabel,
   termRateEa,
 } from 'src/earn/investments'
+import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
+import { plazoState } from 'src/earn/neeru/plazoState'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import {
   neeruFetchStatusSelector,
@@ -88,6 +90,7 @@ export function PositionRows({
   const { t, i18n } = useTranslation()
   const copm = useCOPm()
   const icon = copm ? <TokenIcon token={copm} /> : null
+  const nowSeconds = Math.floor(Date.now() / 1000)
   return (
     <View>
       {positions.map((position) => {
@@ -104,7 +107,19 @@ export function PositionRows({
             detail={t('earnFlow.holding.investedAmount', {
               amount: copLabel(position.amount || 0),
             })}
-            earned={interest.gt(0) ? `+${copLabel(interest)}` : undefined}
+            earned={
+              interest.gt(0)
+                ? t('earnFlow.plazo.earned', { amount: copLabel(interest) })
+                : undefined
+            }
+            footer={
+              position.category === FLEXIBLE_CATEGORY ? undefined : (
+                <PlazoRowStatus
+                  state={plazoState(position, nowSeconds)}
+                  testID={`NeeruVaultDetail/Position/${position.positionId}/plazo`}
+                />
+              )
+            }
             onPress={() => onPress(position)}
             accessibilityLabel={`${date}, ${total}`}
             testID={`NeeruVaultDetail/Position/${position.positionId}`}

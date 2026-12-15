@@ -6,6 +6,7 @@ import {
   NeeruMeta,
   NeeruPositionPayout,
   NeeruPositionsResponse,
+  NeeruPositionStatus,
 } from 'src/earn/neeru/types'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
 
@@ -55,6 +56,10 @@ interface RawPosition {
   depositTxHash: string
   renewedFromPositionId: string | null
   currentPayoutIfClosed: RawPayout
+  freeUntilTs?: number | null
+  status?: string | null
+  previousAmount?: string | null
+  renewalInterestAdded?: string | null
   optimistic?: boolean
   staleOptimistic?: boolean
 }
@@ -64,6 +69,19 @@ interface RawResponse {
   positions: RawPosition[]
   lastSyncedBlock: number
   lastSyncedAt: string
+}
+
+const POSITION_STATUSES: readonly NeeruPositionStatus[] = ['active', 'claimable', 'pending']
+
+function adaptStatus(raw: string | null | undefined): NeeruPositionStatus | undefined {
+  return POSITION_STATUSES.find((status) => status === raw)
+}
+
+function adaptOptionalAmount(raw: string | null | undefined): string | null | undefined {
+  if (raw === undefined) return undefined
+  if (raw === null) return null
+  const value = new BigNumber(raw)
+  return value.isFinite() ? value.toFixed() : null
 }
 
 function adaptPayout(raw: RawPayout): NeeruPositionPayout {
@@ -78,6 +96,9 @@ function adaptPayout(raw: RawPayout): NeeruPositionPayout {
 }
 
 export function adaptNeeruPosition(raw: RawPosition): NeeruIndividualPosition {
+  const status = adaptStatus(raw.status)
+  const previousAmount = adaptOptionalAmount(raw.previousAmount)
+  const renewalInterestAdded = adaptOptionalAmount(raw.renewalInterestAdded)
   return {
     positionId: raw.positionId,
     category: raw.category,
@@ -92,6 +113,11 @@ export function adaptNeeruPosition(raw: RawPosition): NeeruIndividualPosition {
     depositTxHash: raw.depositTxHash,
     renewedFromPositionId: raw.renewedFromPositionId,
     currentPayoutIfClosed: adaptPayout(raw.currentPayoutIfClosed),
+    ...(typeof raw.freeUntilTs === 'number' &&
+      Number.isFinite(raw.freeUntilTs) && { freeUntilTs: raw.freeUntilTs }),
+    ...(status !== undefined && { status }),
+    ...(previousAmount !== undefined && { previousAmount }),
+    ...(renewalInterestAdded !== undefined && { renewalInterestAdded }),
     ...(raw.optimistic !== undefined && { optimistic: raw.optimistic }),
     ...(raw.staleOptimistic !== undefined && { staleOptimistic: raw.staleOptimistic }),
   }

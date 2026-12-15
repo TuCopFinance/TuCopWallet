@@ -26,6 +26,11 @@ export const formatDayMonthYear = (timestamp: number, i18next: i18nType) => {
   return quickFormat(timestamp, i18next, 'd MMM yyyy')
 }
 
+// "9:12 a. m.": hour and minute only.
+export const formatHourMinute = (timestamp: number, i18next: i18nType) => {
+  return quickFormat(timestamp, i18next, 'h:mm a')
+}
+
 // "Mié 16 dic, 9:12 a. m.": weekday, day, short month and time.
 export const formatWeekdayDayMonthTime = (timestamp: number, i18next: i18nType) => {
   const text = quickFormat(timestamp, i18next, 'EEE d MMM, h:mm a')

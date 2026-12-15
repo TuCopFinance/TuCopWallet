@@ -26,6 +26,8 @@ import {
   usdToCop,
 } from 'src/earn/investments'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
+import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
+import { plazoState } from 'src/earn/neeru/plazoState'
 import { fetchPositionsStart as fetchNeeruPositionsStart } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { EarnTabType } from 'src/earn/types'
@@ -624,13 +626,19 @@ function HoldingsTab({
             </View>
           )}
           {heldTerms.map((term) => {
-            let detail: string
+            let detail: string | undefined
+            let footer: React.ReactNode
             if (term.positions.length > 1) {
               detail = t('earnFlow.hub.countInvestments', { count: term.positions.length })
             } else if (term.categoryId === FLEXIBLE_CATEGORY) {
-              detail = t('earnFlow.hub.exitsAnytime')
+              detail = t('earnFlow.plazo.flexRow')
             } else {
-              detail = t('earnFlow.hub.exitsOn', { date: formatDate(term.positions[0].endTs) })
+              footer = (
+                <PlazoRowStatus
+                  state={plazoState(term.positions[0], nowSeconds)}
+                  testID={`EarnHome/Holding/Term/${term.categoryId}/plazo`}
+                />
+              )
             }
             return (
               <InvestmentRow
@@ -640,9 +648,16 @@ function HoldingsTab({
                 title={term.label}
                 amount={copLabel(term.total)}
                 detail={detail}
-                earned={term.earned.gt(0) ? `+${copLabel(term.earned)}` : undefined}
+                earned={
+                  term.earned.gt(0)
+                    ? t('earnFlow.plazo.earned', { amount: copLabel(term.earned) })
+                    : undefined
+                }
+                footer={footer}
                 onPress={() => openPesosTerm(term)}
-                accessibilityLabel={`${term.label}, ${copLabel(term.total)}, ${detail}`}
+                accessibilityLabel={[term.label, copLabel(term.total), detail]
+                  .filter(Boolean)
+                  .join(', ')}
                 testID={`EarnHome/Holding/Term/${term.categoryId}`}
               />
             )

@@ -24,6 +24,8 @@ interface HoldingProps {
   detail?: string
   earned?: string
   pill?: string
+  // Extra content under the lines (term progress of a Pesos term).
+  footer?: ReactNode
 }
 
 type Props = (ProductProps | HoldingProps) & {
@@ -94,6 +96,7 @@ export default function InvestmentRow(props: Props) {
               )}
             </View>
           )}
+          {props.footer}
         </View>
       </>
     )

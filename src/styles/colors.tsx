@@ -59,6 +59,9 @@ enum Colors {
   balanceCardGreenStart = '#26A17B',
   balanceCardGreenMid = '#1A6F55',
   balanceCardGreenEnd = '#0F4733',
+  // text on the blue term card (plazo)
+  plazoCardLabel = '#C9D2FF',
+  plazoCardEarned = '#7CE07A',
 
   // gold accents (Oro feature: chart loaders, sell borders, currency
   // display highlights). Was `goldBrand` — kept the value, renamed to

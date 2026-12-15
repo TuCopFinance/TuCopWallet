@@ -3,6 +3,7 @@ import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import LinearGradient from 'react-native-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { copLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
@@ -11,33 +12,26 @@ import Screen from 'src/components/Screen'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
-import {
-  FLEXIBLE_CATEGORY,
-  daysUntil,
-  formatRate,
-  positionValue,
-  termLabel,
-  termRateEa,
-} from 'src/earn/investments'
+import { formatRate, positionValue, termLabel, termRateEa } from 'src/earn/investments'
+import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
+import { FREE_WINDOW_DAYS, plazoState } from 'src/earn/neeru/plazoState'
 import { neeruPositionsSelector } from 'src/earn/neeru/selectors'
 import i18n from 'src/i18n'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { formatDayMonthYear } from 'src/utils/time'
+import { formatDayMonthYear, formatHourMinute } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.NeeruManagePosition>
 
-// Fixed terms open a free-withdrawal window of this many days once the term ends.
-const FREE_WINDOW_DAYS = 7
-
-// "Tu inversion": one Pesos position with its value and what happens next.
-// The withdraw itself is reviewed on NeeruWithdrawReview.
+// "Tu inversion": one Pesos position with its value, where its term stands
+// and what happens next. The withdraw itself is reviewed on NeeruWithdrawReview.
+// Amounts come from the backend; the device clock only drives the countdown.
 export default function NeeruManagePositionScreen({ route }: Props) {
   const { pool } = route.params
   const { t } = useTranslation()
@@ -52,86 +46,29 @@ export default function NeeruManagePositionScreen({ route }: Props) {
     neeruCatalogueCategoryByIdSelector(state, position.category)
   )
 
-  const isFlexible = position.category === FLEXIBLE_CATEGORY
   const nowSeconds = Math.floor(Date.now() / 1000)
-  const isEarly = !isFlexible && position.currentPayoutIfClosed.isEarly
-  const matured = !isFlexible && !isEarly && position.endTs <= nowSeconds
+  const state = plazoState(position, nowSeconds)
+  const { phase } = state
+  const isFlexible = phase === 'flexible'
+  const matured = phase === 'free' || phase === 'renewing'
   const termName = termLabel(t, position.category, pool)
   const rate = termRateEa(catalogueCategory, pool)
-  const rateValue = rate !== null ? t('earnFlow.review.rateEa', { rate: formatRate(rate) }) : '--'
+  const rateText = rate !== null ? t('earnFlow.review.rateEa', { rate: formatRate(rate) }) : null
+  const date = (secs: number) => formatDayMonthYear(secs * 1000, i18n)
+  const time = (secs: number) => formatHourMinute(secs * 1000, i18n)
+  const earned = new BigNumber(position.accruedInterest || 0)
+  const payoutTotal = new BigNumber(position.currentPayoutIfClosed.total || 0)
 
   const title = isFlexible
     ? t('earnFlow.holding.positionTitleFlex')
     : t('earnFlow.holding.positionTitleTerm', { term: termName })
-  const dateLine = matured
-    ? t('earnFlow.holding.maturedOn', {
-        date: formatDayMonthYear(position.endTs * 1000, i18n),
-      })
-    : t('earnFlow.holding.openedOn', {
-        date: formatDayMonthYear(position.startTs * 1000, i18n),
-      })
-
-  const rows: ReviewBoxRow[] = [
-    {
-      label: t('earnFlow.holding.haveHere'),
-      value: copLabel(positionValue(position)),
-      strong: true,
-      testID: 'NeeruManagePosition/HaveHere',
-    },
-    {
-      label: t('earnFlow.holding.invested'),
-      value: copLabel(new BigNumber(position.amount || 0)),
-      testID: 'NeeruManagePosition/Invested',
-    },
-    {
-      label: t('earnFlow.holding.earned'),
-      value: copLabel(new BigNumber(position.accruedInterest || 0)),
-      valueColor: Colors.successDark,
-      testID: 'NeeruManagePosition/Earned',
-    },
-  ]
-  if (isFlexible) {
-    rows.push(
-      {
-        label: t('earnFlow.holding.available'),
-        value: t('earnFlow.holding.anytime'),
-        sub: t('earnFlow.holding.noCost'),
-        dividerBefore: true,
-        testID: 'NeeruManagePosition/Available',
-      },
-      {
-        label: t('earnFlow.holding.estimatedReturn'),
-        value: rateValue,
-        testID: 'NeeruManagePosition/Rate',
-      }
-    )
+  let dateLine: string
+  if (matured) {
+    dateLine = t('earnFlow.holding.maturedOn', { date: date(position.endTs) })
+  } else if (state.renewed) {
+    dateLine = t('earnFlow.plazo.renewedOn', { date: date(position.startTs) })
   } else {
-    const startsIn = daysUntil(position.endTs, nowSeconds)
-    rows.push(
-      {
-        label: t('earnFlow.review.freeWithdraw'),
-        value: t('earnFlow.review.freeWithdrawValue', {
-          days: FREE_WINDOW_DAYS,
-          date: formatDayMonthYear(position.endTs * 1000, i18n),
-        }),
-        sub: isEarly ? t('earnFlow.holding.startsIn', { count: startsIn }) : undefined,
-        dividerBefore: true,
-        testID: 'NeeruManagePosition/FreeWindow',
-      },
-      {
-        label: t('earnFlow.review.ifNotWithdrawn'),
-        value: t('earnFlow.review.renews', { term: termName }),
-        sub: matured ? t('earnFlow.holding.withEarnings') : undefined,
-        testID: 'NeeruManagePosition/Renews',
-      }
-    )
-    if (!matured) {
-      rows.push({
-        label: t('earnFlow.holding.estimatedReturn'),
-        value: rateValue,
-        testID: 'NeeruManagePosition/Rate',
-      })
-    }
+    dateLine = t('earnFlow.holding.openedOn', { date: date(position.startTs) })
   }
 
   const investMore = () =>
@@ -142,6 +79,20 @@ export default function NeeruManagePositionScreen({ route }: Props) {
     })
   const withdraw = () => navigate(Screens.NeeruWithdrawReview, { position, pool })
 
+  const flexRows: ReviewBoxRow[] = [
+    {
+      label: t('earnFlow.holding.available'),
+      value: t('earnFlow.holding.anytime'),
+      sub: t('earnFlow.holding.noCost'),
+      testID: 'NeeruManagePosition/Available',
+    },
+    {
+      label: t('earnFlow.holding.estimatedReturn'),
+      value: rateText ?? '--',
+      testID: 'NeeruManagePosition/Rate',
+    },
+  ]
+
   return (
     <Screen padding={0}>
       <CustomHeader
@@ -150,15 +101,91 @@ export default function NeeruManagePositionScreen({ route }: Props) {
         title={termName}
       />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle} testID="NeeruManagePosition/DateLine">
-          {dateLine}
-        </Text>
-        <ReviewBox rows={rows} testID="NeeruManagePosition/Box" />
+        <View>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.subtitle} testID="NeeruManagePosition/DateLine">
+            {dateLine}
+          </Text>
+        </View>
+        <LinearGradient
+          colors={[
+            Colors.balanceCardBlueStart,
+            Colors.balanceCardBlueMid,
+            Colors.balanceCardBlueEnd,
+          ]}
+          locations={[0, 0.55, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.card}
+        >
+          <Text style={styles.cardLabel}>{t('earnFlow.holding.haveHere')}</Text>
+          <Text style={styles.cardAmount} testID="NeeruManagePosition/HaveHere">
+            {copLabel(positionValue(position))}
+          </Text>
+          <View style={styles.cardRow}>
+            <Text style={styles.cardLabel} testID="NeeruManagePosition/Invested">
+              {t('earnFlow.holding.investedAmount', {
+                amount: copLabel(new BigNumber(position.amount || 0)),
+              })}
+            </Text>
+            <Text style={styles.cardEarned} testID="NeeruManagePosition/Earned">
+              {t('earnFlow.plazo.earned', { amount: copLabel(earned) })}
+            </Text>
+            {!matured && !!rateText && (
+              <Text style={styles.cardLabel} testID="NeeruManagePosition/CardRate">
+                {rateText}
+              </Text>
+            )}
+          </View>
+        </LinearGradient>
+
+        {isFlexible ? (
+          <ReviewBox rows={flexRows} testID="NeeruManagePosition/Box" />
+        ) : (
+          <View style={styles.plazo} testID={`NeeruManagePosition/Phase/${phase}`}>
+            <StateHeadline state={state} endTs={position.endTs} date={date} time={time} />
+            <PlazoBar state={state} size="big" testID="NeeruManagePosition/Bar" />
+            <View style={styles.dates}>
+              <DateColumn
+                label={
+                  state.renewed ? t('earnFlow.plazo.datesRenewed') : t('earnFlow.plazo.datesOpened')
+                }
+                value={date(position.startTs)}
+              />
+              <DateColumn
+                label={matured ? t('earnFlow.plazo.datesEnded') : t('earnFlow.plazo.datesEnds')}
+                value={date(position.endTs)}
+                color={matured ? Colors.successDark : undefined}
+                align="center"
+              />
+              <DateColumn
+                label={t('earnFlow.plazo.datesRenews')}
+                value={date(state.freeUntilTs)}
+                align="right"
+              />
+            </View>
+            <Text style={styles.note} testID="NeeruManagePosition/Note">
+              {phase === 'running' && state.renewed && state.previousAmount
+                ? position.renewalInterestAdded
+                  ? t('earnFlow.plazo.noteRenewed', {
+                      previous: copLabel(state.previousAmount),
+                      earned: copLabel(new BigNumber(position.renewalInterestAdded)),
+                    })
+                  : t('earnFlow.plazo.noteRenewedNoEarned', {
+                      previous: copLabel(state.previousAmount),
+                    })
+                : phase === 'running'
+                  ? t('earnFlow.plazo.noteRunning', { days: FREE_WINDOW_DAYS, term: termName })
+                  : phase === 'free'
+                    ? t('earnFlow.plazo.noteFree', { term: termName })
+                    : t('earnFlow.plazo.renewingSub')}
+            </Text>
+          </View>
+        )}
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
-          {isEarly ? (
+          {phase === 'running' ? (
             <>
               <Button
                 text={t('earnFlow.hub.investMore')}
@@ -178,24 +205,116 @@ export default function NeeruManagePositionScreen({ route }: Props) {
           ) : (
             <>
               <Button
-                text={t('earnFlow.holding.withdraw')}
+                text={
+                  isFlexible
+                    ? t('earnFlow.holding.withdraw')
+                    : t('earnFlow.review.ctaWithdraw', { amount: copLabel(payoutTotal) })
+                }
                 onPress={withdraw}
                 size={BtnSizes.FULL}
                 testID="NeeruManagePosition/Withdraw"
               />
-              <Button
-                text={t('earnFlow.hub.investMore')}
-                onPress={investMore}
-                type={BtnTypes.SECONDARY}
-                size={BtnSizes.FULL}
-                style={styles.secondButton}
-                testID="NeeruManagePosition/InvestMore"
-              />
+              {phase === 'free' && state.lastDay ? (
+                <Button
+                  text={t('earnFlow.plazo.letRenew')}
+                  onPress={navigateBack}
+                  type={BtnTypes.SECONDARY}
+                  size={BtnSizes.FULL}
+                  style={styles.secondButton}
+                  testID="NeeruManagePosition/LetRenew"
+                />
+              ) : (
+                <Button
+                  text={t('earnFlow.hub.investMore')}
+                  onPress={investMore}
+                  type={BtnTypes.SECONDARY}
+                  size={BtnSizes.FULL}
+                  style={styles.secondButton}
+                  testID="NeeruManagePosition/InvestMore"
+                />
+              )}
             </>
           )}
         </StickyCtaBottom>
       </View>
     </Screen>
+  )
+}
+
+function StateHeadline({
+  state,
+  endTs,
+  date,
+  time,
+}: {
+  state: ReturnType<typeof plazoState>
+  endTs: number
+  date: (secs: number) => string
+  time: (secs: number) => string
+}) {
+  const { t } = useTranslation()
+  if (state.phase === 'free') {
+    return (
+      <View testID="NeeruManagePosition/Headline">
+        <View style={styles.headlineRow}>
+          <MaturedPill label={t('earnFlow.plazo.matured')} />
+          <Text style={styles.renews}>
+            {state.lastDay
+              ? t('earnFlow.plazo.renewsToday')
+              : t('earnFlow.plazo.renewsIn', { count: state.daysToRenew })}
+          </Text>
+        </View>
+        <Text style={styles.headlineSub}>
+          {state.lastDay
+            ? t('earnFlow.plazo.lastDaySub', { time: time(state.freeUntilTs) })
+            : t('earnFlow.plazo.freeUntil', {
+                date: date(state.freeUntilTs),
+                time: time(state.freeUntilTs),
+              })}
+        </Text>
+      </View>
+    )
+  }
+  if (state.phase === 'renewing') {
+    return (
+      <View testID="NeeruManagePosition/Headline">
+        <Text style={styles.renews}>{t('earnFlow.plazo.renewing')}</Text>
+      </View>
+    )
+  }
+  return (
+    <View testID="NeeruManagePosition/Headline">
+      {state.renewed && (
+        <View style={styles.renewedPill} testID="NeeruManagePosition/Renewed">
+          <Text style={styles.renewedPillText}>{t('earnFlow.plazo.renewed')}</Text>
+        </View>
+      )}
+      <Text style={styles.daysLeft}>
+        {t('earnFlow.plazo.daysLeft', { count: state.daysToEnd })}
+      </Text>
+      <Text style={styles.headlineSub}>{t('earnFlow.plazo.untilEnd', { date: date(endTs) })}</Text>
+    </View>
+  )
+}
+
+function DateColumn({
+  label,
+  value,
+  color,
+  align = 'left',
+}: {
+  label: string
+  value: string
+  color?: string
+  align?: 'left' | 'center' | 'right'
+}) {
+  return (
+    <View style={styles.dateColumn}>
+      <Text style={[styles.dateLabel, { textAlign: align }]}>{label}</Text>
+      <Text style={[styles.dateValue, { textAlign: align }, color ? { color } : null]}>
+        {value}
+      </Text>
+    </View>
   )
 }
 
@@ -212,7 +331,86 @@ const styles = StyleSheet.create({
   subtitle: {
     ...typeScale.bodySmall,
     color: Colors.gray4,
-    marginTop: -Spacing.Smallest8,
+    marginTop: Spacing.Tiny4,
+  },
+  card: {
+    borderRadius: 16,
+    padding: Spacing.Regular16,
+    gap: Spacing.Tiny4,
+  },
+  cardLabel: {
+    ...typeScale.bodySmall,
+    color: Colors.plazoCardLabel,
+  },
+  cardAmount: {
+    ...typeScale.titleLarge,
+    fontWeight: '700',
+    color: Colors.white,
+  },
+  cardRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: Spacing.Small12,
+    rowGap: Spacing.Tiny4,
+    marginTop: Spacing.Tiny4,
+  },
+  cardEarned: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.plazoCardEarned,
+  },
+  plazo: {
+    gap: Spacing.Regular16,
+  },
+  headlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.Smallest8,
+  },
+  daysLeft: {
+    ...typeScale.titleSmall,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  renews: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.warningDark,
+  },
+  headlineSub: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    marginTop: Spacing.Tiny4,
+  },
+  renewedPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.primary10,
+    borderRadius: 100,
+    paddingHorizontal: Spacing.Smallest8,
+    paddingVertical: 2,
+    marginBottom: Spacing.Tiny4,
+  },
+  renewedPillText: {
+    ...typeScale.labelSemiBoldXSmall,
+    color: Colors.primary,
+  },
+  dates: {
+    flexDirection: 'row',
+    gap: Spacing.Smallest8,
+  },
+  dateColumn: {
+    flex: 1,
+  },
+  dateLabel: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+  },
+  dateValue: {
+    ...typeScale.labelSemiBoldXSmall,
+    color: Colors.black,
+  },
+  note: {
+    ...typeScale.bodySmall,
+    color: Colors.black,
   },
   secondButton: {
     marginTop: Spacing.Smallest8,

@@ -3624,6 +3624,9 @@
                 "endTs": {
                     "type": "number"
                 },
+                "freeUntilTs": {
+                    "type": "number"
+                },
                 "monthlyRatePercentage": {
                     "type": "number"
                 },
@@ -3633,8 +3636,20 @@
                 "positionId": {
                     "type": "string"
                 },
+                "previousAmount": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "rateValue": {
                     "type": "string"
+                },
+                "renewalInterestAdded": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "renewedFromPositionId": {
                     "type": [
@@ -3647,6 +3662,14 @@
                 },
                 "startTs": {
                     "type": "number"
+                },
+                "status": {
+                    "enum": [
+                        "active",
+                        "claimable",
+                        "pending"
+                    ],
+                    "type": "string"
                 }
             },
             "required": [

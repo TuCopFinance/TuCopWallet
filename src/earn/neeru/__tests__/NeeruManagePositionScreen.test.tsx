@@ -4,13 +4,16 @@ import { Provider } from 'react-redux'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
 import { initialState as initialNeeruState } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { NetworkId } from 'src/transactions/types'
 import { createMockStore } from 'test/utils'
 import { mockEarnPositions, mockTokenBalances } from 'test/values'
 
-jest.mock('src/navigator/NavigationService', () => ({ navigate: jest.fn() }))
+jest.mock('src/navigator/NavigationService', () => ({
+  navigate: jest.fn(),
+  navigateBack: jest.fn(),
+}))
 
 const NOW_SECONDS = Math.floor(Date.now() / 1000)
 
@@ -72,11 +75,17 @@ beforeEach(() => jest.clearAllMocks())
 describe('NeeruManagePositionScreen', () => {
   it('shows a running fixed term with invest more first and early withdraw', () => {
     const p = position()
-    const { getByTestId, getByText } = renderScreen(p)
-    expect(getByTestId('NeeruManagePosition/HaveHere/value')).toHaveTextContent('COP$10,083')
-    expect(getByTestId('NeeruManagePosition/FreeWindow')).toHaveTextContent(
-      /earnFlow\.holding\.startsIn, \{"count":10\}/
+    const { getByTestId, getByText, queryByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('COP$10,083')
+    expect(getByTestId('NeeruManagePosition/Phase/running')).toBeTruthy()
+    expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
+      /earnFlow\.plazo\.daysLeft, \{"count":10\}/
     )
+    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
+      /earnFlow\.plazo\.noteRunning/
+    )
+    expect(getByTestId('NeeruManagePosition/CardRate')).toBeTruthy()
+    expect(queryByTestId('NeeruManagePosition/Renewed')).toBeNull()
     expect(getByText('earnFlow.holding.withdrawEarly')).toBeTruthy()
     fireEvent.press(getByTestId('NeeruManagePosition/InvestMore'))
     expect(navigate).toHaveBeenCalledWith(Screens.EarnEnterAmount, {
@@ -88,30 +97,95 @@ describe('NeeruManagePositionScreen', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.NeeruWithdrawReview, { position: p, pool })
   })
 
-  it('shows a matured term with withdraw first and no rate row', () => {
+  it('without backend status, a matured term is in its free window', () => {
     const p = position({
       endTs: NOW_SECONDS - 86400,
       currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: false },
     })
-    const { getByTestId, queryByTestId, getByText } = renderScreen(p)
+    const { getByTestId, queryByTestId } = renderScreen(p)
     expect(getByTestId('NeeruManagePosition/DateLine')).toHaveTextContent(
       /earnFlow\.holding\.maturedOn/
     )
-    expect(queryByTestId('NeeruManagePosition/Rate')).toBeNull()
-    expect(getByText('earnFlow.holding.withdraw')).toBeTruthy()
+    expect(getByTestId('NeeruManagePosition/Phase/free')).toBeTruthy()
+    expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
+      /earnFlow\.plazo\.renewsIn, \{"count":6\}/
+    )
+    expect(queryByTestId('NeeruManagePosition/CardRate')).toBeNull()
+    expect(getByTestId('NeeruManagePosition/Withdraw')).toHaveTextContent(
+      /earnFlow\.review\.ctaWithdraw, \{"amount":"COP\$10,066"\}/
+    )
+    expect(getByTestId('NeeruManagePosition/InvestMore')).toBeTruthy()
+  })
+
+  it('on the last free day offers to let it renew', () => {
+    const p = position({
+      status: 'claimable',
+      endTs: NOW_SECONDS - 6 * 86400,
+      freeUntilTs: NOW_SECONDS + 3600,
+      currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: false },
+    })
+    const { getByTestId, queryByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
+      /earnFlow\.plazo\.renewsToday/
+    )
+    expect(queryByTestId('NeeruManagePosition/InvestMore')).toBeNull()
+    fireEvent.press(getByTestId('NeeruManagePosition/LetRenew'))
+    expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('backend pending status shows the renewal in progress with withdraw first', () => {
+    const p = position({
+      status: 'pending',
+      endTs: NOW_SECONDS - 8 * 86400,
+      currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: false },
+    })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Phase/renewing')).toBeTruthy()
+    expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
+      /earnFlow\.plazo\.renewing/
+    )
+    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
+      /earnFlow\.plazo\.renewingSub/
+    )
+    expect(getByTestId('NeeruManagePosition/Withdraw')).toHaveTextContent(
+      /earnFlow\.review\.ctaWithdraw/
+    )
+  })
+
+  it('a renewed term shows the pill and what it had before', () => {
+    const p = position({
+      status: 'active',
+      renewedFromPositionId: 'pos-0',
+      previousAmount: '9000',
+      renewalInterestAdded: '450',
+    })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Renewed')).toBeTruthy()
+    expect(getByTestId('NeeruManagePosition/DateLine')).toHaveTextContent(
+      /earnFlow\.plazo\.renewedOn/
+    )
+    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
+      /earnFlow\.plazo\.noteRenewed, \{"previous":"COP\$9,000","earned":"COP\$450"\}/
+    )
+  })
+
+  it('no renewed pill without the previous amount', () => {
+    const { queryByTestId } = renderScreen(position({ renewedFromPositionId: 'pos-0' }))
+    expect(queryByTestId('NeeruManagePosition/Renewed')).toBeNull()
   })
 
   it('shows a Flexible position as available any time', () => {
-    const { getByTestId } = renderScreen(position({ category: 0 }))
+    const { getByTestId, queryByTestId } = renderScreen(position({ category: 0 }))
     expect(getByTestId('NeeruManagePosition/Available')).toBeTruthy()
     expect(getByTestId('NeeruManagePosition/Rate/value')).toHaveTextContent(
       'earnFlow.review.rateEa, {"rate":"9.52"}'
     )
+    expect(queryByTestId('NeeruManagePosition/Bar')).toBeNull()
   })
 
   it('uses the latest fetched values for the position', () => {
     const fresh = position({ accruedInterest: '100' })
     const { getByTestId } = renderScreen(position(), [fresh])
-    expect(getByTestId('NeeruManagePosition/Earned/value')).toHaveTextContent('COP$100')
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(/COP\$100/)
   })
 })
