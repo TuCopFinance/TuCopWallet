@@ -29,7 +29,7 @@ import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { safely } from 'src/utils/safely'
 import { publicClient } from 'src/viem'
-import { sendPreparedTransactions } from 'src/viem/saga'
+import { SendPreparedTransactionsOptions, sendPreparedTransactions } from 'src/viem/saga'
 import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { call, put, spawn, take, takeEvery, takeLeading } from 'typed-redux-saga'
 
@@ -115,11 +115,20 @@ export function* sendPaymentSaga({
 
     yield* put(inFlightAdvance({ flowId, toStatus: 'submitting' }))
 
+    // The sent token can only pay the fee when amount + fee fit in it.
+    const sendOptions: SendPreparedTransactionsOptions = {
+      feature: 'send',
+      provider: 'internal',
+      spend: { tokenId, amount },
+    }
     const [hash] = yield* call(
       sendPreparedTransactions,
       [serializablePreparedTransaction],
       tokenInfo.networkId,
-      [createStandbyTransaction]
+      [createStandbyTransaction],
+      false,
+      undefined,
+      sendOptions
     )
 
     yield* put(inFlightAdvance({ flowId, toStatus: 'pending-confirmation' }))

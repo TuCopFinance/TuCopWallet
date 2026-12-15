@@ -1,11 +1,31 @@
 import { endTransactional, pinTransactional } from 'src/pincode/PasswordCache'
-import { addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
-import { nativeFeeCurrencySelector, tokensByIdSelector } from 'src/tokens/selectors'
+import { addFeeCurrencyBreadcrumb, addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
+import {
+  BusinessFeature,
+  BusinessProvider,
+  captureBusinessError,
+} from 'src/sentry/captureBusinessError'
+import {
+  feeCurrenciesSelector,
+  nativeFeeCurrencySelector,
+  tokensByIdSelector,
+} from 'src/tokens/selectors'
+import { TokenBalance } from 'src/tokens/slice'
 import { BaseStandbyTransaction, addStandbyTransaction } from 'src/transactions/slice'
-import { NetworkId } from 'src/transactions/types'
+import { Network, NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
-import { getFeeCurrencyToken } from 'src/viem/prepareTransactions'
+import {
+  SpendInfo,
+  describeFeeCandidates,
+  feeCurrencyOfTransaction,
+  hashOfSignedTransaction,
+  isInsufficientFundsError,
+  lookupBroadcastTransaction,
+  pickFeeCurrencyForSend,
+  readLiveFeeCurrencyBalances,
+} from 'src/viem/feeCurrencyAtSend'
+import { TransactionRequest, getFeeCurrencyToken } from 'src/viem/prepareTransactions'
 import {
   SerializableTransactionRequest,
   getPreparedTransactions,
@@ -21,7 +41,7 @@ import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, delay, put, select } from 'typed-redux-saga'
-import { Hash } from 'viem'
+import { Address, Hash } from 'viem'
 import { getTransactionCount } from 'viem/actions'
 
 const TAG = 'viem/saga'
@@ -65,6 +85,156 @@ export function* waitForMempoolCommit(wallet: any, address: `0x${string}`, submi
   )
 }
 
+export interface SendPreparedTransactionsOptions {
+  // Sentry tags for the gas failure report. Defaults: transactions/internal.
+  feature?: BusinessFeature
+  provider?: BusinessProvider
+  // Token amount the flow spends, so the spent token is only used as fee
+  // currency when amount + gas fit in its balance.
+  spend?: SpendInfo
+}
+
+function* readLiveFeeCurrencies(networkId: NetworkId, network: Network, address: Address) {
+  const cached: TokenBalance[] = yield* select(feeCurrenciesSelector, networkId)
+  if (cached.length === 0) return cached
+  const live: TokenBalance[] = yield* call(readLiveFeeCurrencyBalances, network, cached, address)
+  return live
+}
+
+// Signs and broadcasts one prepared transaction. Right before signing, the
+// fee currency is checked against on-chain balances (the cached ones go stale
+// inside a multi-tx flow, e.g. the CELO an approve just spent). When the node
+// still rejects the send for insufficient funds, the signed hash is looked up
+// first: only when the node does not know it is the tx rebuilt with the next
+// fee currency (same nonce, so at most one version can ever land).
+export function* sendWithFeeCurrencyFallback({
+  wallet,
+  network,
+  networkId,
+  preparedTransaction,
+  nonce,
+  isGasSubsidized,
+  options,
+}: {
+  wallet: any
+  network: Network
+  networkId: NetworkId
+  preparedTransaction: TransactionRequest
+  nonce: number
+  isGasSubsidized: boolean
+  options: SendPreparedTransactionsOptions
+}) {
+  const address = wallet.account.address as Address
+  let tx = preparedTransaction
+  let feeCurrencies: TokenBalance[] = []
+  const tried: string[] = []
+
+  if (!isGasSubsidized) {
+    feeCurrencies = yield* call(readLiveFeeCurrencies, networkId, network, address)
+    let picked: { tx: TransactionRequest; feeCurrency: TokenBalance } | null = null
+    if (feeCurrencies.length > 0) {
+      try {
+        picked = yield* call(pickFeeCurrencyForSend, {
+          tx,
+          liveFeeCurrencies: feeCurrencies,
+          spend: options.spend,
+          exclude: [],
+        })
+      } catch (error) {
+        // The check is a safety net: when it cannot run, send as prepared.
+        Logger.warn(`${TAG}/sendTransactionsSaga`, 'Fee currency check at send failed', error)
+      }
+      if (picked && picked.tx !== tx) {
+        const from = feeCurrencyOfTransaction(tx, feeCurrencies)?.symbol ?? 'unknown'
+        Logger.warn(
+          `${TAG}/sendTransactionsSaga`,
+          `Fee currency switched at send from ${from} to ${picked.feeCurrency.symbol}`
+        )
+        // A breadcrumb, not an event: when many users run low on CELO this
+        // would otherwise raise one Sentry event per transaction.
+        addFeeCurrencyBreadcrumb(picked.feeCurrency, {
+          origin: `${options.feature ?? 'transactions'}:switch_at_send_from_${from}`,
+          stage: 'sent',
+        })
+        tx = picked.tx
+      }
+    }
+  }
+
+  const maxAttempts = feeCurrencies.length + 1
+  for (let attempt = 0; ; attempt++) {
+    const signedTx = (yield* call([wallet, 'signTransaction'], {
+      ...tx,
+      nonce,
+    } as any)) as `0x${string}`
+    try {
+      const hash = (yield* call([wallet, 'sendRawTransaction'], {
+        serializedTransaction: signedTx,
+      })) as Hash
+      return { hash, tx }
+    } catch (error) {
+      const hash = hashOfSignedTransaction(signedTx)
+      const lookup = hash
+        ? yield* call(lookupBroadcastTransaction, network, hash)
+        : ('unknown' as const)
+      const insufficientFunds = !isGasSubsidized && isInsufficientFundsError(error)
+      const used = feeCurrencyOfTransaction(tx, feeCurrencies)
+      if (insufficientFunds && lookup !== 'found') {
+        captureBusinessError(error, {
+          feature: options.feature ?? 'transactions',
+          provider: options.provider ?? 'internal',
+          action: 'send_insufficient_gas',
+          errorCode: 'insufficient_funds_for_gas',
+          extra: {
+            txHash: hash ?? 'unknown',
+            feeCurrencyTried: used?.symbol ?? 'unknown',
+            broadcastLookup: lookup,
+            attempt,
+            ...describeFeeCandidates(tx, feeCurrencies),
+          },
+        })
+      }
+      // Only a not-found answer means nothing left the phone. When the node
+      // has the tx, or cannot be asked, the receipt wait decides between
+      // success and pending, so the user is never invited to send it twice.
+      if (hash && lookup !== 'not-found') {
+        Logger.warn(
+          `${TAG}/sendTransactionsSaga`,
+          lookup === 'found'
+            ? 'Broadcast call failed but the node has the transaction'
+            : 'Broadcast failed and the node could not be asked; treating as pending',
+          hash
+        )
+        return { hash, tx }
+      }
+      if (!insufficientFunds || attempt + 1 >= maxAttempts) {
+        throw error
+      }
+      if (used) tried.push(used.tokenId)
+      feeCurrencies = yield* call(readLiveFeeCurrencies, networkId, network, address)
+      let next: { tx: TransactionRequest; feeCurrency: TokenBalance } | null = null
+      try {
+        next = yield* call(pickFeeCurrencyForSend, {
+          tx,
+          liveFeeCurrencies: feeCurrencies,
+          spend: options.spend,
+          exclude: tried,
+        })
+      } catch (pickError) {
+        Logger.warn(`${TAG}/sendTransactionsSaga`, 'Fee currency retry pick failed', pickError)
+      }
+      if (!next) {
+        throw error
+      }
+      Logger.warn(
+        `${TAG}/sendTransactionsSaga`,
+        `Retrying send with fee currency ${next.feeCurrency.symbol} after insufficient funds`
+      )
+      tx = next.tx
+    }
+  }
+}
+
 /**
  * Sends prepared transactions and adds standby transactions to the store.
  * Returns the hashes of the sent transactions. Throws if the transactions fail
@@ -101,7 +271,8 @@ export function* sendPreparedTransactions(
     feeCurrencyId?: string
   ) => BaseStandbyTransaction | null)[],
   isGasSubsidized: boolean = false,
-  flowId: string = `viem-${Date.now()}-${Math.random()}`
+  flowId: string = `viem-${Date.now()}-${Math.random()}`,
+  options: SendPreparedTransactionsOptions = {}
 ) {
   if (serializablePreparedTransactions.length !== createBaseStandbyTransactions.length) {
     throw new Error('Mismatch in number of prepared transactions and standby transaction creators')
@@ -183,12 +354,14 @@ export function* sendPreparedTransactions(
       // existing.status === 'failed' falls through to a fresh attempt below.
 
       const txNonce = nonce++
-      const signedTx = yield* call([wallet, 'signTransaction'], {
-        ...preparedTransaction,
+      const { hash, tx: sentTransaction } = yield* call(sendWithFeeCurrencyFallback, {
+        wallet,
+        network,
+        networkId,
+        preparedTransaction,
         nonce: txNonce,
-      } as any)
-      const hash = yield* call([wallet, 'sendRawTransaction'], {
-        serializedTransaction: signedTx,
+        isGasSubsidized,
+        options,
       })
 
       // Persist the submission BEFORE moving on, so a crash on the next
@@ -217,7 +390,7 @@ export function* sendPreparedTransactions(
         nativeFeeCurrencySelector(state, networkId)
       )
       const feeCurrencyId = getFeeCurrencyToken(
-        [preparedTransaction],
+        [sentTransaction],
         networkId,
         tokensById,
         nativeFeeCurrency

@@ -450,6 +450,7 @@ describe('prepareTransactions module', () => {
             _estimatedGasUse: BigInt(50),
             from: '0xfrom',
             gas: BigInt(15_000),
+            _nativeGas: BigInt(15_000),
             maxFeePerGas: BigInt(1),
             maxPriorityFeePerGas: BigInt(2),
             to: '0xto',
@@ -552,6 +553,7 @@ describe('prepareTransactions module', () => {
             data: '0xdata',
 
             gas: BigInt(100),
+            _nativeGas: BigInt(100),
             maxFeePerGas: BigInt(1),
             maxPriorityFeePerGas: BigInt(2),
             _baseFeePerGas: BigInt(1),
@@ -616,6 +618,7 @@ describe('prepareTransactions module', () => {
             data: '0xdata',
 
             gas: BigInt(50_125),
+            _nativeGas: BigInt(100),
             maxFeePerGas: BigInt(1),
             maxPriorityFeePerGas: BigInt(2),
             feeCurrency: mockFeeCurrencies[1].address,
@@ -679,6 +682,7 @@ describe('prepareTransactions module', () => {
             data: '0xdata',
 
             gas: BigInt(100),
+            _nativeGas: BigInt(100),
             maxFeePerGas: BigInt(1),
             maxPriorityFeePerGas: BigInt(2),
             _baseFeePerGas: BigInt(1),
@@ -737,6 +741,7 @@ describe('prepareTransactions module', () => {
             data: '0xdata',
 
             gas: BigInt(100),
+            _nativeGas: BigInt(100),
             maxFeePerGas: BigInt(1),
             maxPriorityFeePerGas: BigInt(2),
             _baseFeePerGas: BigInt(1),
@@ -958,6 +963,7 @@ describe('prepareTransactions module', () => {
         {
           from: '0x123',
           gas: BigInt(456),
+          _nativeGas: BigInt(456),
           maxFeePerGas: BigInt(10),
           maxPriorityFeePerGas: BigInt(2),
           _baseFeePerGas: BigInt(5),
@@ -1011,6 +1017,7 @@ describe('prepareTransactions module', () => {
           feeCurrency: mockFeeCurrencies[1].address,
           // 260_000 + 50_000 static padding + 65_000 (25% of 260k) shortcut buffer
           gas: BigInt(375_000),
+          _nativeGas: BigInt(260_000),
           _estimatedGasUse: BigInt(375_000),
           maxFeePerGas: BigInt(10),
           maxPriorityFeePerGas: BigInt(2),
@@ -1032,6 +1039,7 @@ describe('prepareTransactions module', () => {
         {
           from: '0x123',
           gas: BigInt(260_000),
+          _nativeGas: BigInt(260_000),
           _estimatedGasUse: BigInt(260_000),
           maxFeePerGas: BigInt(10),
           maxPriorityFeePerGas: BigInt(2),

@@ -9,10 +9,11 @@ import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
+import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
 import getLockableViemWallet from 'src/viem/getLockableWallet'
 import { PreparedTransactionsResult, prepareTransactions } from 'src/viem/prepareTransactions'
 import { getKeychainAccounts } from 'src/web3/contracts'
-import networkConfig from 'src/web3/networkConfig'
+import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { Address, encodeFunctionData, parseEventLogs } from 'viem'
 
 import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
@@ -342,7 +343,15 @@ export class ReFiColombiaSubsidiesContract {
         networkId: NetworkId['celo-mainnet'],
       })
 
-      const claimTx = await wallet.sendTransaction(prepared.transactions[0] as any)
+      // Balances in the store can be stale (e.g. CELO spent minutes ago), so
+      // the fee currency is checked on chain right before signing.
+      const { hash: claimTx } = await sendWithLiveFeeCurrency({
+        wallet,
+        network: networkIdToNetwork[NetworkId['celo-mainnet']],
+        tx: prepared.transactions[0],
+        feeCurrencies,
+        report: { feature: 'reficolombia', provider: 'refi-colombia' },
+      })
 
       Logger.debug(TAG, `Claim transaction submitted: ${claimTx}`)
 

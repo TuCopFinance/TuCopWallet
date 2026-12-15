@@ -40,7 +40,20 @@ export type TransactionRequest = (TransactionRequestCIP64 | TransactionRequestEI
   // and only intended for internal use
   _estimatedGasUse?: bigint
   _baseFeePerGas?: bigint
+  // Gas the caller supplied before the non-native padding and buffer were
+  // added. Lets a send-time reprice rebuild the limit without compounding.
+  _nativeGas?: bigint
 }
+
+// Extra buffer when the shortcut pre-supplied `gas` and we are paying with a
+// non-native fee currency (CIP-64). The hooks API cannot know the exact
+// CIP-64 overhead nor real-world state variance, and STATIC_GAS_PADDING
+// alone (~50k) has been observed to leave complex calls (Neeru deposit
+// 2026-07-14) inches from the limit and OOG. This adds 25% of the
+// shortcut's own gas on top so calls with pre-set gas retain a real
+// safety margin. Wallet-estimated txs get Forno's binary-search LIMIT and
+// are unaffected.
+export const SHORTCUT_NON_NATIVE_BUFFER_BPS = BigInt(2500)
 
 export interface PreparedTransactionsPossible {
   type: 'possible'
@@ -334,16 +347,6 @@ export async function tryEstimateTransactions(
   // wallet still respects any smaller gas the RPC would have set for the
   // actual submission, so this is not an over-charge risk.
   const POST_APPROVE_FALLBACK_GAS = BigInt(300_000)
-  // Extra buffer when the shortcut pre-supplied `gas` and we are paying with a
-  // non-native fee currency (CIP-64). The hooks API cannot know the exact
-  // CIP-64 overhead nor real-world state variance, and STATIC_GAS_PADDING
-  // alone (~50k) has been observed to leave complex calls (Neeru deposit
-  // 2026-07-14) inches from the limit and OOG. This adds 25% of the
-  // shortcut's own gas on top so calls with pre-set gas retain a real
-  // safety margin. Wallet-estimated txs (`else` branch below) already get
-  // Forno's binary-search LIMIT plus STATIC_GAS_PADDING, so they are
-  // unaffected.
-  const SHORTCUT_NON_NATIVE_BUFFER_BPS = BigInt(2500)
 
   for (let i = 0; i < baseTransactions.length; i++) {
     const baseTx = baseTransactions[i]
@@ -369,6 +372,7 @@ export async function tryEstimateTransactions(
           ? baseTx._estimatedGasUse + staticPadding + shortcutBuffer
           : undefined,
         _baseFeePerGas: baseFeePerGas,
+        _nativeGas: baseTx.gas,
       })
     } else {
       const tx = await tryEstimateTransaction({

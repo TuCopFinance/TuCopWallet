@@ -1,11 +1,17 @@
 import BigNumber from 'bignumber.js'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
-import { EffectProviders, StaticProvider, throwError } from 'redux-saga-test-plan/providers'
+import {
+  EffectProviders,
+  StaticProvider,
+  dynamic,
+  throwError,
+} from 'redux-saga-test-plan/providers'
 import { call } from 'redux-saga/effects'
 import { BaseStandbyTransaction, addStandbyTransaction } from 'src/transactions/slice'
 import { Network, NetworkId, TokenTransactionTypeV2 } from 'src/transactions/types'
 import { publicClient } from 'src/viem'
+import { readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
 import { ViemWallet } from 'src/viem/getLockableWallet'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
@@ -118,6 +124,8 @@ describe('sendPreparedTransactions', () => {
       { call: provideCallEffect },
       [call(getConnectedUnlockedAccount), mockAccount],
       [matchers.call.fn(getViemWallet), mockViemWallet],
+      // Live balances equal the cached ones: the prepared fee currency stays.
+      [matchers.call.fn(readLiveFeeCurrencyBalances), dynamic(({ args }: any) => args[1])],
     ]
     return defaultProviders
   }

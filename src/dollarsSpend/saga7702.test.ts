@@ -15,6 +15,8 @@ import { SpendStep } from 'src/dollarsSpend/types'
 import { getFeatureGate } from 'src/statsig'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
+import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
+import { tryEstimateTransactions } from 'src/viem/prepareTransactions'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
@@ -117,6 +119,29 @@ const mockQuoteResult = {
   sellAmount: '30000000',
   swapType: 'same-chain' as const,
 }
+
+jest.mock('src/viem/prepareTransactions', () => ({
+  ...jest.requireActual('src/viem/prepareTransactions'),
+  tryEstimateTransactions: jest.fn(async ([tx]: any[], fc: any) => [
+    {
+      ...tx,
+      gas: BigInt(500000),
+      ...(fc.symbol !== 'CELO' && { feeCurrency: fc.feeCurrencyAdapterAddress ?? fc.address }),
+    },
+  ]),
+}))
+
+// The live fee currency check and its retry have their own tests in
+// src/viem/feeCurrencyAtSend.test.ts. Here the prepared tx goes straight to
+// wallet.sendTransaction so the batch assertions stay readable.
+jest.mock('src/viem/feeCurrencyAtSend', () => ({
+  sendWithLiveFeeCurrency: jest.fn(async ({ wallet, tx, feeCurrencies }: any) => ({
+    hash: await wallet.sendTransaction(tx),
+    tx,
+    feeCurrency: feeCurrencies[0],
+    attempts: 1,
+  })),
+}))
 
 const MOCK_TX_HASH = '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890'
 
@@ -281,30 +306,28 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
     expect(sendArg.feeCurrency).toBeUndefined()
   })
 
-  it('cascades to the next alternative when sendTransaction reverts with a fee-currency error', async () => {
-    // First attempt (CELO native, picked first per new policy) reverts with
-    // "insufficient funds for gas" — a fee-currency-shaped failure. The
-    // cascade re-tries with the next alternative (USDm stable). Second
-    // attempt succeeds.
+  const mockUsdm = {
+    tokenId: 'celo-mainnet:usdm',
+    networkId: 'celo-mainnet',
+    symbol: 'USDm',
+    decimals: 18,
+    balance: new BigNumber(5),
+    priceUsd: new BigNumber(1),
+    address: '0x765de816845861e75a25fca122bb6898b8b1282a',
+    isFeeCurrency: true,
+  } as any
+
+  it('sends through the live fee currency check with the picker order', async () => {
     jest.mocked(getFeatureGate).mockReturnValue(true)
     jest.mocked(fetchSwapQuoteForExecution).mockResolvedValue(mockQuoteResult as any)
-    const sendTx = jest
-      .fn()
-      .mockRejectedValueOnce(new Error('insufficient funds for gas in feeCurrency'))
-      .mockResolvedValueOnce(MOCK_TX_HASH)
-    const wallet = mockWallet({ sendTx })
+    const wallet = mockWallet()
     jest.mocked(getViemWallet as any).mockReturnValue(wallet)
-
-    const mockUsdm = {
-      tokenId: 'celo-mainnet:usdm',
-      networkId: 'celo-mainnet',
-      symbol: 'USDm',
-      decimals: 18,
-      balance: new BigNumber(5),
-      priceUsd: new BigNumber(1),
-      address: '0x765de816845861e75a25fca122bb6898b8b1282a',
-      isFeeCurrency: true,
-    } as any
+    jest.mocked(sendWithLiveFeeCurrency).mockResolvedValueOnce({
+      hash: MOCK_TX_HASH,
+      tx: {} as any,
+      feeCurrency: mockUsdm,
+      attempts: 2,
+    })
 
     await expectSaga(
       executeDollarsSpend7702Saga,
@@ -321,11 +344,42 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
       .put(multiSwapCompleted())
       .silentRun()
 
-    // sendTransaction called twice: once with CELO native (undefined
-    // feeCurrency), once with USDm as the cascade alternative.
-    expect(sendTx).toHaveBeenCalledTimes(2)
-    expect(sendTx.mock.calls[0][0].feeCurrency).toBeUndefined()
-    expect(sendTx.mock.calls[1][0].feeCurrency).toBe(mockUsdm.address)
+    expect(sendWithLiveFeeCurrency).toHaveBeenCalledTimes(1)
+    const args = jest.mocked(sendWithLiveFeeCurrency).mock.calls[0][0]
+    expect(args.feeCurrencies.map((fc) => fc.symbol)).toEqual(['CELO', 'USDm'])
+    expect(args.report).toEqual({ feature: 'dollars_spend', provider: 'internal' })
+    expect(args.tx).toEqual(
+      expect.objectContaining({ from: MOCK_WALLET, to: MOCK_WALLET, gas: BigInt(500000) })
+    )
+    expect((args.tx as any).feeCurrency).toBeUndefined()
+  })
+
+  it('prepares in the next candidate when the gas estimate fails in the chosen one', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+    jest.mocked(fetchSwapQuoteForExecution).mockResolvedValue(mockQuoteResult as any)
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+    jest.mocked(tryEstimateTransactions).mockResolvedValueOnce(null)
+
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.select.selector(tokensByIdSelector), mockTokensById],
+        [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative, mockUsdm]],
+        [matchers.call.fn(fetchSwapQuoteForExecution), mockQuoteResult],
+        [matchers.call.fn(getViemWallet), dynamic(() => wallet)],
+        [matchers.call.fn(getConnectedUnlockedAccount), MOCK_WALLET],
+      ])
+      .put(multiSwapCompleted())
+      .silentRun()
+
+    const args = jest.mocked(sendWithLiveFeeCurrency).mock.calls[0][0]
+    expect(args.feeCurrencies.map((fc) => fc.symbol)).toEqual(['USDm', 'CELO'])
+    expect((args.tx as any).feeCurrency).toBe(mockUsdm.address)
+    expect(wallet.sendTransaction).toHaveBeenCalledTimes(1)
   })
 
   it('does not cascade on non-fee-currency errors (user-rejected, slippage, RPC)', async () => {

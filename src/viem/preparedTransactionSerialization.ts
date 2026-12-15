@@ -9,6 +9,7 @@ const bigIntProps = [
   'maxPriorityFeePerGas',
   '_estimatedGasUse',
   '_baseFeePerGas',
+  '_nativeGas',
 ] as const
 
 export type BigIntProps = (typeof bigIntProps)[number]
