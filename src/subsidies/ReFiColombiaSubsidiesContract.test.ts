@@ -64,6 +64,17 @@ jest.mock('src/web3/networkConfig', () => ({
     networkToNetworkId: { celo: 'celo-mainnet' },
     defaultNetworkId: 'celo-mainnet',
   },
+  networkIdToNetwork: { 'celo-mainnet': 'celo' },
+}))
+
+// The live fee currency check has its own tests; here it hands the prepared
+// tx straight to the wallet so the claim flow assertions stay readable.
+jest.mock('src/viem/feeCurrencyAtSend', () => ({
+  sendWithLiveFeeCurrency: jest.fn(async ({ wallet, tx }: any) => ({
+    hash: await wallet.sendTransaction(tx),
+    tx,
+    attempts: 1,
+  })),
 }))
 
 const mockWalletAddress: Address = '0x0000000000000000000000000000000000000abc'
@@ -144,6 +155,14 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
     const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress, 'pass')
 
     expect(prepareTransactions).toHaveBeenCalledTimes(1)
+    const { sendWithLiveFeeCurrency } = jest.requireMock('src/viem/feeCurrencyAtSend')
+    expect(sendWithLiveFeeCurrency).toHaveBeenCalledWith(
+      expect.objectContaining({
+        wallet: mockWallet,
+        network: 'celo',
+        report: { feature: 'reficolombia', provider: 'refi-colombia' },
+      })
+    )
     expect(mockWallet.sendTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
         to: REFI_COLOMBIA_SUBSIDIES_ADDRESS,

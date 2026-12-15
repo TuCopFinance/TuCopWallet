@@ -1,5 +1,5 @@
 import { endTransactional, pinTransactional } from 'src/pincode/PasswordCache'
-import { addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
+import { addFeeCurrencyBreadcrumb, addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
 import {
   BusinessFeature,
   BusinessProvider,
@@ -150,17 +150,11 @@ export function* sendWithFeeCurrencyFallback({
           `${TAG}/sendTransactionsSaga`,
           `Fee currency switched at send from ${from} to ${picked.feeCurrency.symbol}`
         )
-        captureBusinessError(new Error('fee_currency_switched_at_send'), {
-          feature: 'fee_currency',
-          provider: 'internal',
-          action: 'switch_at_send',
-          errorCode: 'stale_fee_currency_balance',
-          extra: {
-            sourceFeature: options.feature ?? 'transactions',
-            from,
-            to: picked.feeCurrency.symbol,
-            ...describeFeeCandidates(tx, feeCurrencies),
-          },
+        // A breadcrumb, not an event: when many users run low on CELO this
+        // would otherwise raise one Sentry event per transaction.
+        addFeeCurrencyBreadcrumb(picked.feeCurrency, {
+          origin: `${options.feature ?? 'transactions'}:switch_at_send_from_${from}`,
+          stage: 'sent',
         })
         tx = picked.tx
       }
@@ -183,32 +177,37 @@ export function* sendWithFeeCurrencyFallback({
       const lookup = hash
         ? yield* call(lookupBroadcastTransaction, network, hash)
         : ('unknown' as const)
-      if (hash && lookup === 'found') {
+      const insufficientFunds = !isGasSubsidized && isInsufficientFundsError(error)
+      const used = feeCurrencyOfTransaction(tx, feeCurrencies)
+      if (insufficientFunds && lookup !== 'found') {
+        captureBusinessError(error, {
+          feature: options.feature ?? 'transactions',
+          provider: options.provider ?? 'internal',
+          action: 'send_insufficient_gas',
+          errorCode: 'insufficient_funds_for_gas',
+          extra: {
+            txHash: hash ?? 'unknown',
+            feeCurrencyTried: used?.symbol ?? 'unknown',
+            broadcastLookup: lookup,
+            attempt,
+            ...describeFeeCandidates(tx, feeCurrencies),
+          },
+        })
+      }
+      // Only a not-found answer means nothing left the phone. When the node
+      // has the tx, or cannot be asked, the receipt wait decides between
+      // success and pending, so the user is never invited to send it twice.
+      if (hash && lookup !== 'not-found') {
         Logger.warn(
           `${TAG}/sendTransactionsSaga`,
-          'Broadcast call failed but the node has the transaction',
+          lookup === 'found'
+            ? 'Broadcast call failed but the node has the transaction'
+            : 'Broadcast failed and the node could not be asked; treating as pending',
           hash
         )
         return { hash, tx }
       }
-      if (isGasSubsidized || !isInsufficientFundsError(error)) {
-        throw error
-      }
-      const used = feeCurrencyOfTransaction(tx, feeCurrencies)
-      captureBusinessError(error, {
-        feature: options.feature ?? 'transactions',
-        provider: options.provider ?? 'internal',
-        action: 'send_insufficient_gas',
-        errorCode: 'insufficient_funds_for_gas',
-        extra: {
-          txHash: hash ?? 'unknown',
-          feeCurrencyTried: used?.symbol ?? 'unknown',
-          broadcastLookup: lookup,
-          attempt,
-          ...describeFeeCandidates(tx, feeCurrencies),
-        },
-      })
-      if (lookup !== 'not-found' || attempt + 1 >= maxAttempts) {
+      if (!insufficientFunds || attempt + 1 >= maxAttempts) {
         throw error
       }
       if (used) tried.push(used.tokenId)

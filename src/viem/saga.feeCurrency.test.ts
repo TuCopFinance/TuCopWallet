@@ -3,6 +3,7 @@ import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
 import { dynamic } from 'redux-saga-test-plan/providers'
 import { STATIC_GAS_PADDING } from 'src/config'
+import { addFeeCurrencyBreadcrumb } from 'src/sentry/breadcrumbs'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
@@ -20,6 +21,10 @@ import { getTransactionCount } from 'viem/actions'
 
 jest.mock('src/sentry/captureBusinessError', () => ({
   captureBusinessError: jest.fn(),
+}))
+jest.mock('src/sentry/breadcrumbs', () => ({
+  addFeeCurrencyBreadcrumb: jest.fn(),
+  addTxSubmittedBreadcrumb: jest.fn(),
 }))
 
 const MAX_FEE_PER_GAS = BigInt(10_000_000_000)
@@ -110,13 +115,17 @@ const swapTx: TransactionRequest = {
   value: BigInt(0),
   data: '0x3593564c',
   gas: BigInt(400_000),
+  // Swap gas comes preset from the quote, so prepareTransactions tags it.
+  _nativeGas: BigInt(400_000),
   maxFeePerGas: MAX_FEE_PER_GAS,
   maxPriorityFeePerGas: BigInt(1_000_000_000),
   _baseFeePerGas: BigInt(5_000_000_000),
 }
 // CELO needed for the swap at its max fee: 400k * 10 gwei = 0.004 CELO.
 
-// Non-native repricing keeps the gas limit and adds padding + 25% buffer.
+// Repricing preset gas into a non-native currency adds padding + 25% buffer
+// to the native gas (the prepareTransactions rule), never on top of a
+// previous reprice.
 const nonNativeGas = (gas: bigint) =>
   gas + BigInt(STATIC_GAS_PADDING) + (gas * BigInt(25)) / BigInt(100)
 
@@ -224,14 +233,12 @@ describe('sendPreparedTransactions fee currency at send time', () => {
     expect(signed[1].feeCurrency).toBe(COPM)
     expect(signed[1].gas).toBe(nonNativeGas(swapTx.gas!))
     expect(signed[1].nonce).toBe(8)
-    expect(captureBusinessError).toHaveBeenCalledWith(
-      expect.any(Error),
-      expect.objectContaining({
-        feature: 'fee_currency',
-        action: 'switch_at_send',
-        extra: expect.objectContaining({ sourceFeature: 'swap', from: 'CELO', to: 'COPm' }),
-      })
+    // A switch is a breadcrumb, not a Sentry event.
+    expect(addFeeCurrencyBreadcrumb).toHaveBeenCalledWith(
+      expect.objectContaining({ symbol: 'COPm' }),
+      { origin: 'swap:switch_at_send_from_CELO', stage: 'sent' }
     )
+    expect(captureBusinessError).not.toHaveBeenCalled()
   })
 
   it('skips Pesos as fee when the swap spends almost all Pesos', async () => {
@@ -301,14 +308,14 @@ describe('sendPreparedTransactions fee currency at send time', () => {
     expect(result.returnValue).toEqual([keccak256('0x0001')])
   })
 
-  it('does not re-sign when the node cannot say whether it has the transaction', async () => {
+  it('treats the tx as pending when the node cannot say whether it has it', async () => {
     liveReads = [feeCurrencies({ CELO: 1, COPm: 100 })]
     sendResults = [insufficientFunds()]
     lookups = ['unknown']
 
-    await expect(run([swapTx], { feature: 'swap', provider: 'squid' })).rejects.toThrow(
-      'insufficient funds'
-    )
+    const result = await run([swapTx], { feature: 'swap', provider: 'squid' })
+
+    expect(result.returnValue).toEqual([keccak256('0x0001')])
     expect(signed).toHaveLength(1)
     expect(captureBusinessError).toHaveBeenCalledWith(
       expect.any(Error),

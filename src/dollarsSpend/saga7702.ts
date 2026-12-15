@@ -37,6 +37,8 @@ import type { TokenBalance } from 'src/tokens/slice'
 import { Network, NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
+import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
+import { TransactionRequest, tryEstimateTransactions } from 'src/viem/prepareTransactions'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
@@ -617,58 +619,57 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
       return candidate.address as Hex
     }
 
-    // Cascade-on-revert: try the picker's chosen currency first; if
-    // sendTransaction reverts with a fee-currency-related error (insufficient
-    // funds, fee currency not supported, gas issues), fall through to
-    // alternatives[0], [1], ... until one succeeds or the list is exhausted.
-    // Non-fee-currency errors (user rejected, slippage, RPC timeout) bubble
-    // immediately so the cascade doesn't mask unrelated failures.
+    // Prepare the batch tx in the picker's order (chosen first, then the
+    // alternatives), then send it through the live fee currency check: the
+    // balances above come from the store and can be stale, so right before
+    // signing the on-chain balances decide. On an insufficient-funds
+    // rejection the signed hash is looked up first and the tx is only rebuilt
+    // with the next candidate (same nonce) when the node does not know it,
+    // so the batch can never execute twice.
     const cascadeCandidates: TokenBalance[] = [choice.chosen, ...choice.alternatives]
-    let hash: Hex | undefined
-    let finalCandidate: TokenBalance = choice.chosen
-    let cascadeAttempts = 0
-    let lastError: unknown
-    for (let attempt = 0; attempt < cascadeCandidates.length; attempt++) {
-      const candidate = cascadeCandidates[attempt]
-      const feeCurrencyArg = toFeeCurrencyArg(candidate)
-      Logger.info(
-        TAG,
-        `sendTransaction attempt ${attempt + 1}/${cascadeCandidates.length} with feeCurrency=${candidate.symbol} (${feeCurrencyArg ?? 'native CELO'})`
+    const baseTx: TransactionRequest = {
+      from: walletAddress as Address,
+      to: walletAddress as Address,
+      data: calldata,
+    }
+    let preparedTx: TransactionRequest | undefined
+    let preparedIndex = 0
+    for (let i = 0; i < cascadeCandidates.length; i++) {
+      const estimated: TransactionRequest[] | null = yield* call(
+        tryEstimateTransactions,
+        [baseTx],
+        cascadeCandidates[i]
       )
-      const sendArgs = {
-        account,
-        to: walletAddress as Address,
-        data: calldata,
-        ...(feeCurrencyArg && { feeCurrency: feeCurrencyArg }),
-      } as unknown as Parameters<typeof wallet.sendTransaction>[0]
-      try {
-        hash = yield* call(() => wallet.sendTransaction(sendArgs))
-        finalCandidate = candidate
-        cascadeAttempts = attempt
+      if (estimated?.[0]) {
+        preparedTx = estimated[0]
+        preparedIndex = i
         break
-      } catch (err) {
-        lastError = err
-        const message = err instanceof Error ? err.message : String(err)
-        // Only cascade on errors that suggest a different currency might help.
-        // Treat everything else (user-rejected, slippage, RPC) as terminal.
-        const looksLikeFeeCurrencyIssue =
-          /insufficient funds|fee currency|gas.{0,30}(too low|insufficient)|cip.?64/i.test(message)
-        const hasMoreAlternatives = attempt < cascadeCandidates.length - 1
-        if (!looksLikeFeeCurrencyIssue || !hasMoreAlternatives) {
-          throw err
-        }
-        Logger.warn(
-          TAG,
-          `feeCurrency=${candidate.symbol} attempt failed (${message}); cascading to next alternative`
-        )
       }
+      Logger.warn(
+        TAG,
+        `gas estimate failed with feeCurrency=${cascadeCandidates[i].symbol}; trying next candidate`
+      )
     }
-    if (hash === undefined) {
-      // Defensive: the loop above either breaks with a hash or throws. This
-      // branch is only reachable if the candidate list was empty, which
-      // pickFeeCurrency already guards against (returns null instead).
-      throw lastError ?? new Error('No fee currency succeeded')
+    if (!preparedTx) {
+      throw new Error('7702 batch gas estimation failed in every fee currency')
     }
+    const sendCandidates = [
+      cascadeCandidates[preparedIndex],
+      ...cascadeCandidates.filter((_, i) => i !== preparedIndex),
+    ]
+    const sendArgs: Parameters<typeof sendWithLiveFeeCurrency>[0] = {
+      wallet,
+      network: Network.Celo,
+      tx: preparedTx,
+      feeCurrencies: sendCandidates,
+      report: { feature: 'dollars_spend', provider: 'internal' },
+    }
+    const sent = (yield* call(sendWithLiveFeeCurrency, sendArgs)) as Awaited<
+      ReturnType<typeof sendWithLiveFeeCurrency>
+    >
+    const hash: Hex = sent.hash
+    const finalCandidate: TokenBalance = sent.feeCurrency ?? cascadeCandidates[preparedIndex]
+    const cascadeAttempts = preparedIndex + sent.attempts - 1
 
     // Reason reflects the FINAL choice after any cascade fallback: a cascade
     // that landed on a stable still counts as preferred-stable; one that

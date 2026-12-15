@@ -1,17 +1,25 @@
 import BigNumber from 'bignumber.js'
 import { STATIC_GAS_PADDING } from 'src/config'
+import { addFeeCurrencyBreadcrumb } from 'src/sentry/breadcrumbs'
+import {
+  BusinessFeature,
+  BusinessProvider,
+  captureBusinessError,
+} from 'src/sentry/captureBusinessError'
 import { TokenBalance } from 'src/tokens/slice'
 import { Network } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { sleep } from 'src/utils/sleep'
 import { publicClient } from 'src/viem'
+import { estimateFeesPerGas } from 'src/viem/estimateFeesPerGas'
 import {
+  SHORTCUT_NON_NATIVE_BUFFER_BPS,
   TransactionRequest,
   getFeeCurrencyAddress,
   getFeeDecimals,
   getMaxGasFee,
-  tryEstimateTransactions,
 } from 'src/viem/prepareTransactions'
+import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { Address, Hash, TransactionNotFoundError, erc20Abi, keccak256 } from 'viem'
 
 const TAG = 'viem/feeCurrencyAtSend'
@@ -84,43 +92,79 @@ export function feeCurrencyCovers(
   spend?: SpendInfo
 ): boolean {
   let needed = maxFeeInTokenUnits(tx, feeCurrency)
-  if (feeCurrency.isNative && tx.value) {
-    needed = needed.plus(new BigNumber(tx.value.toString()).shiftedBy(-feeCurrency.decimals))
-  }
   if (spend && spend.tokenId === feeCurrency.tokenId) {
+    // For a native send the spend is also the tx value: count it once.
     needed = needed.plus(spend.amount)
+  } else if (feeCurrency.isNative && tx.value) {
+    needed = needed.plus(new BigNumber(tx.value.toString()).shiftedBy(-feeCurrency.decimals))
   }
   return feeCurrency.balance.isGreaterThanOrEqualTo(needed)
 }
 
 // Prices an already prepared transaction in another fee currency. The gas
 // limit is kept (no new simulation: a tx that follows an approve cannot be
-// simulated before the approve lands); only the non-native padding is
-// removed or added.
+// simulated before the approve lands). The limit is rebuilt from the native
+// gas every time, so repricing twice gives the same gas:
+// - caller-supplied gas (_nativeGas set): native, or native + padding + 25%
+//   for a non-native target, the same rule prepareTransactions applies;
+// - wallet-estimated gas: the limit minus the non-native padding, plus the
+//   padding again for a non-native target.
+export function nativeGasOf(tx: TransactionRequest): bigint | undefined {
+  if (!tx.gas) return undefined
+  if (tx._nativeGas) return tx._nativeGas
+  const wasNonNative = 'feeCurrency' in tx && !!tx.feeCurrency
+  const padding = BigInt(wasNonNative ? STATIC_GAS_PADDING : 0)
+  return tx.gas > padding ? tx.gas - padding : tx.gas
+}
+
+export function gasLimitForFeeCurrency(
+  tx: TransactionRequest,
+  feeCurrency: TokenBalance
+): bigint | undefined {
+  const nativeGas = nativeGasOf(tx)
+  if (nativeGas === undefined) return undefined
+  if (feeCurrency.isNative) return nativeGas
+  const buffer = tx._nativeGas
+    ? (nativeGas * SHORTCUT_NON_NATIVE_BUFFER_BPS) / BigInt(10_000)
+    : BigInt(0)
+  return nativeGas + BigInt(STATIC_GAS_PADDING) + buffer
+}
+
 export async function repriceForFeeCurrency(
   tx: TransactionRequest,
   feeCurrency: TokenBalance
 ): Promise<TransactionRequest | null> {
-  if (!tx.gas) return null
-  const wasNonNative = 'feeCurrency' in tx && !!tx.feeCurrency
-  const padding = BigInt(wasNonNative ? STATIC_GAS_PADDING : 0)
+  const nativeGas = nativeGasOf(tx)
+  const gas = gasLimitForFeeCurrency(tx, feeCurrency)
+  if (!tx.gas || nativeGas === undefined || gas === undefined) return null
+  const feeCurrencyAddress = getFeeCurrencyAddress(feeCurrency)
+  const { maxFeePerGas, maxPriorityFeePerGas, baseFeePerGas } = await estimateFeesPerGas(
+    publicClient[networkIdToNetwork[feeCurrency.networkId]],
+    feeCurrencyAddress
+  )
   const {
     feeCurrency: _feeCurrency,
     maxFeePerGas: _maxFeePerGas,
     maxPriorityFeePerGas: _maxPriorityFeePerGas,
     _baseFeePerGas,
+    _estimatedGasUse,
     ...rest
   } = tx as TransactionRequest & { feeCurrency?: Address }
-  const baseGas = tx.gas > padding ? tx.gas - padding : tx.gas
-  const baseEstimated =
-    tx._estimatedGasUse && tx._estimatedGasUse > padding
-      ? tx._estimatedGasUse - padding
-      : tx._estimatedGasUse
-  const repriced = await tryEstimateTransactions(
-    [{ ...rest, gas: baseGas, _estimatedGasUse: baseEstimated } as TransactionRequest],
-    feeCurrency
-  )
-  return repriced?.[0] ?? null
+  let estimated: bigint | undefined
+  if (_estimatedGasUse) {
+    const added = tx.gas - nativeGas
+    const nativeEstimated = _estimatedGasUse > added ? _estimatedGasUse - added : _estimatedGasUse
+    estimated = nativeEstimated + (gas - nativeGas)
+  }
+  return {
+    ...rest,
+    gas,
+    _estimatedGasUse: estimated,
+    maxFeePerGas,
+    maxPriorityFeePerGas,
+    _baseFeePerGas: baseFeePerGas,
+    ...(feeCurrencyAddress && { feeCurrency: feeCurrencyAddress }),
+  } as TransactionRequest
 }
 
 // Keeps the prepared fee currency when its live balance covers the max fee.
@@ -216,4 +260,132 @@ export function describeFeeCandidates(
     }
   }
   return out
+}
+
+// Same send-time check and retry as sendWithFeeCurrencyFallback in
+// src/viem/saga.ts, for flows that sign outside a saga (subsidy claim) or
+// that build their own transaction (dollarsSpend 7702). The candidates are
+// tried in the order given; the first one is the prepared fee currency.
+export async function sendWithLiveFeeCurrency({
+  wallet,
+  network,
+  tx: preparedTransaction,
+  feeCurrencies: candidates,
+  spend,
+  report,
+  nonce,
+}: {
+  wallet: any
+  network: Network
+  tx: TransactionRequest
+  feeCurrencies: TokenBalance[]
+  spend?: SpendInfo
+  report: { feature: BusinessFeature; provider: BusinessProvider }
+  nonce?: number
+}): Promise<{
+  hash: Hash
+  tx: TransactionRequest
+  feeCurrency: TokenBalance | undefined
+  attempts: number
+}> {
+  const address = wallet.account.address as Address
+  const txNonce =
+    nonce ?? (await publicClient[network].getTransactionCount({ address, blockTag: 'pending' }))
+  let tx = preparedTransaction
+  let feeCurrencies =
+    candidates.length > 0 ? await readLiveFeeCurrencyBalances(network, candidates, address) : []
+  const tried: string[] = []
+
+  if (feeCurrencies.length > 0) {
+    let picked: { tx: TransactionRequest; feeCurrency: TokenBalance } | null = null
+    try {
+      picked = await pickFeeCurrencyForSend({
+        tx,
+        liveFeeCurrencies: feeCurrencies,
+        spend,
+        exclude: [],
+      })
+    } catch (error) {
+      Logger.warn(TAG, 'Fee currency check at send failed', error)
+    }
+    if (picked && picked.tx !== tx) {
+      const from = feeCurrencyOfTransaction(tx, feeCurrencies)?.symbol ?? 'unknown'
+      Logger.warn(TAG, `Fee currency switched at send from ${from} to ${picked.feeCurrency.symbol}`)
+      addFeeCurrencyBreadcrumb(picked.feeCurrency, {
+        origin: `${report.feature}:switch_at_send_from_${from}`,
+        stage: 'sent',
+      })
+      tx = picked.tx
+    }
+  }
+
+  const maxAttempts = feeCurrencies.length + 1
+  for (let attempt = 0; ; attempt++) {
+    const signedTx = (await wallet.signTransaction({ ...tx, nonce: txNonce })) as `0x${string}`
+    try {
+      const hash = (await wallet.sendRawTransaction({ serializedTransaction: signedTx })) as Hash
+      return {
+        hash,
+        tx,
+        feeCurrency: feeCurrencyOfTransaction(tx, feeCurrencies),
+        attempts: attempt + 1,
+      }
+    } catch (error) {
+      const hash = hashOfSignedTransaction(signedTx)
+      const lookup = hash ? await lookupBroadcastTransaction(network, hash) : ('unknown' as const)
+      const insufficientFunds = isInsufficientFundsError(error)
+      const used = feeCurrencyOfTransaction(tx, feeCurrencies)
+      if (insufficientFunds && lookup !== 'found') {
+        captureBusinessError(error, {
+          feature: report.feature,
+          provider: report.provider,
+          action: 'send_insufficient_gas',
+          errorCode: 'insufficient_funds_for_gas',
+          extra: {
+            txHash: hash ?? 'unknown',
+            feeCurrencyTried: used?.symbol ?? 'unknown',
+            broadcastLookup: lookup,
+            attempt,
+            ...describeFeeCandidates(tx, feeCurrencies),
+          },
+        })
+      }
+      // Only a not-found answer means nothing left the phone; otherwise the
+      // caller's receipt wait decides between success and pending.
+      if (hash && lookup !== 'not-found') {
+        Logger.warn(
+          TAG,
+          lookup === 'found'
+            ? 'Broadcast call failed but the node has the transaction'
+            : 'Broadcast failed and the node could not be asked; treating as pending',
+          hash
+        )
+        return { hash, tx, feeCurrency: used, attempts: attempt + 1 }
+      }
+      if (!insufficientFunds || attempt + 1 >= maxAttempts) {
+        throw error
+      }
+      if (used) tried.push(used.tokenId)
+      feeCurrencies = await readLiveFeeCurrencyBalances(network, candidates, address)
+      let next: { tx: TransactionRequest; feeCurrency: TokenBalance } | null = null
+      try {
+        next = await pickFeeCurrencyForSend({
+          tx,
+          liveFeeCurrencies: feeCurrencies,
+          spend,
+          exclude: tried,
+        })
+      } catch (pickError) {
+        Logger.warn(TAG, 'Fee currency retry pick failed', pickError)
+      }
+      if (!next) {
+        throw error
+      }
+      Logger.warn(
+        TAG,
+        `Retrying send with fee currency ${next.feeCurrency.symbol} after insufficient funds`
+      )
+      tx = next.tx
+    }
+  }
 }
