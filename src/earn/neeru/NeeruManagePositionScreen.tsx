@@ -17,6 +17,7 @@ import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
 import { FREE_WINDOW_DAYS, plazoState } from 'src/earn/neeru/plazoState'
 import { neeruPositionsSelector } from 'src/earn/neeru/selectors'
+import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
 import i18n from 'src/i18n'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -32,7 +33,7 @@ type Props = NativeStackScreenProps<StackParamList, Screens.NeeruManagePosition>
 // "Tu inversion": one Pesos position with its value, where its term stands
 // and what happens next. The withdraw itself is reviewed on NeeruWithdrawReview.
 // Amounts come from the backend; the device clock only drives the countdown.
-export default function NeeruManagePositionScreen({ route }: Props) {
+export default function NeeruManagePositionScreen({ route, navigation }: Props) {
   const { pool } = route.params
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
@@ -46,7 +47,7 @@ export default function NeeruManagePositionScreen({ route }: Props) {
     neeruCatalogueCategoryByIdSelector(state, position.category)
   )
 
-  const nowSeconds = Math.floor(Date.now() / 1000)
+  const nowSeconds = useNowSeconds(navigation)
   const state = plazoState(position, nowSeconds)
   const { phase } = state
   const isFlexible = phase === 'flexible'
@@ -170,9 +171,11 @@ export default function NeeruManagePositionScreen({ route }: Props) {
                   ? t('earnFlow.plazo.noteRenewed', {
                       previous: copLabel(state.previousAmount),
                       earned: copLabel(new BigNumber(position.renewalInterestAdded)),
+                      date: date(position.startTs),
                     })
                   : t('earnFlow.plazo.noteRenewedNoEarned', {
                       previous: copLabel(state.previousAmount),
+                      date: date(position.startTs),
                     })
                 : phase === 'running'
                   ? t('earnFlow.plazo.noteRunning', { days: FREE_WINDOW_DAYS, term: termName })

@@ -24,6 +24,7 @@ import {
 import {
   neeruCloseStatusSelector,
   neeruClosingPositionIdSelector,
+  neeruFetchStatusSelector,
   neeruLastErrorSelector,
   neeruPositionsSelector,
 } from 'src/earn/neeru/selectors'
@@ -36,6 +37,7 @@ import {
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruCloseFee } from 'src/earn/neeru/useCloseFee'
+import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
 import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
@@ -89,8 +91,28 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const payout = position.currentPayoutIfClosed
   const isFlexible = position.category === FLEXIBLE_CATEGORY
   const isEarly = !isFlexible && payout.isEarly
-  const nowSeconds = Math.floor(Date.now() / 1000)
+  const nowSeconds = useNowSeconds(navigation)
   const plazo = plazoState(position, nowSeconds)
+  const fetchStatus = useSelector(neeruFetchStatusSelector)
+  // While a renewal is pending it can land on chain before the list shows
+  // it; closing the old position id then reverts and costs gas. Refresh the
+  // list on entry and block the withdraw until it confirms the id is open.
+  const [renewalCheck, setRenewalCheck] = useState<'idle' | 'requested' | 'loading' | 'done'>(
+    plazo.phase === 'renewing' ? 'requested' : 'idle'
+  )
+  useEffect(() => {
+    if (renewalCheck === 'requested') {
+      dispatch(fetchPositionsStart())
+      setRenewalCheck('loading')
+    } else if (renewalCheck === 'loading' && fetchStatus !== 'loading') {
+      setRenewalCheck('done')
+    }
+  }, [renewalCheck, fetchStatus])
+  const renewalChecking = renewalCheck === 'requested' || renewalCheck === 'loading'
+  const renewedAlready =
+    renewalCheck === 'done' &&
+    fetchStatus === 'success' &&
+    !positions.some((p) => p.positionId === position.positionId)
   const elapsedSecs = nowSeconds - position.startTs
   const isFlexUnder24h = isFlexible && elapsedSecs >= 0 && elapsedSecs < DAY_SECONDS
   const flexHoursRemaining = isFlexUnder24h
@@ -312,7 +334,8 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     testID: 'NeeruWithdrawReview/Fee',
   })
 
-  const ctaDisabled = noFeeBalance || closeFee.loading || otherCloseRunning
+  const ctaDisabled =
+    noFeeBalance || closeFee.loading || otherCloseRunning || renewalChecking || renewedAlready
   const dangerCta = amountOnly || isEarly
   const ctaText = amountOnly
     ? t('neeruVaults.emergencyCloseSheet.secondaryCta', { amount: receiveLabel })
@@ -329,7 +352,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
         <Text style={styles.title}>{heading}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
         <ReviewBox rows={rows} testID="NeeruWithdrawReview/Box" />
-        {isEarly && !amountOnly && (
+        {isEarly && !amountOnly && plazo.phase === 'running' && (
           <View style={styles.plazoCard} testID="NeeruWithdrawReview/Plazo">
             <Text style={styles.plazoDays}>
               {t('earnFlow.plazo.daysLeft', { count: plazo.daysToEnd })}
@@ -372,6 +395,13 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
             variant={NotificationVariant.Error}
             description={t('earnFlow.review.loseWarning', { amount: copLabel(lostEarnings) })}
             testID="NeeruWithdrawReview/LoseWarning"
+          />
+        )}
+        {renewedAlready && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            description={t('earnFlow.plazo.renewedAlready')}
+            testID="NeeruWithdrawReview/RenewedAlready"
           />
         )}
         {noFeeBalance && (

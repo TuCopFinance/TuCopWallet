@@ -188,6 +188,26 @@ describe('NeeruWithdrawReviewScreen', () => {
     )
   })
 
+  it('refreshes a pending renewal and blocks the withdraw when the position is gone', () => {
+    const p = position({ status: 'pending', endTs: NOW_SECONDS - 8 * 86400 })
+    const { getByTestId, store } = renderScreen(p, { fetchStatus: 'success', positions: [] })
+    expect(store.getActions().map((action: { type: string }) => action.type)).toContain(
+      fetchPositionsStart().type
+    )
+    expect(getByTestId('NeeruWithdrawReview/RenewedAlready')).toBeTruthy()
+    expect(getByTestId('NeeruWithdrawReview/Confirm')).toBeDisabled()
+  })
+
+  it('lets a pending renewal withdraw once the refresh still lists the position', () => {
+    const p = position({ status: 'pending', endTs: NOW_SECONDS - 8 * 86400 })
+    const { queryByTestId, getByTestId } = renderScreen(p, {
+      fetchStatus: 'success',
+      positions: [p],
+    })
+    expect(queryByTestId('NeeruWithdrawReview/RenewedAlready')).toBeNull()
+    expect(getByTestId('NeeruWithdrawReview/Confirm')).not.toBeDisabled()
+  })
+
   it('warns about the first day on a Flexible position under 24 hours', () => {
     const p = position({ category: 0, startTs: NOW_SECONDS - 3600 })
     const { getByTestId } = renderScreen(p)

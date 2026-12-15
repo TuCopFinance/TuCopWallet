@@ -165,7 +165,7 @@ describe('NeeruManagePositionScreen', () => {
       /earnFlow\.plazo\.renewedOn/
     )
     expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.noteRenewed, \{"previous":"COP\$9,000","earned":"COP\$450"\}/
+      /earnFlow\.plazo\.noteRenewed, \{"previous":"COP\$9,000","earned":"COP\$450"/
     )
   })
 
