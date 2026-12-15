@@ -113,6 +113,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     renewalCheck === 'done' &&
     fetchStatus === 'success' &&
     !positions.some((p) => p.positionId === position.positionId)
+  const renewalCheckFailed = renewalCheck === 'done' && fetchStatus === 'error'
   const elapsedSecs = nowSeconds - position.startTs
   const isFlexUnder24h = isFlexible && elapsedSecs >= 0 && elapsedSecs < DAY_SECONDS
   const flexHoursRemaining = isFlexUnder24h
@@ -335,7 +336,12 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   })
 
   const ctaDisabled =
-    noFeeBalance || closeFee.loading || otherCloseRunning || renewalChecking || renewedAlready
+    noFeeBalance ||
+    closeFee.loading ||
+    otherCloseRunning ||
+    renewalChecking ||
+    renewedAlready ||
+    renewalCheckFailed
   const dangerCta = amountOnly || isEarly
   const ctaText = amountOnly
     ? t('neeruVaults.emergencyCloseSheet.secondaryCta', { amount: receiveLabel })
@@ -402,6 +408,15 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
             variant={NotificationVariant.Info}
             description={t('earnFlow.plazo.renewedAlready')}
             testID="NeeruWithdrawReview/RenewedAlready"
+          />
+        )}
+        {renewalCheckFailed && (
+          <InLineNotification
+            variant={NotificationVariant.Warning}
+            description={t('earnFlow.plazo.renewalCheckFailed')}
+            ctaLabel={t('earnFlow.plazo.retry')}
+            onPressCta={() => setRenewalCheck('requested')}
+            testID="NeeruWithdrawReview/RenewalCheckFailed"
           />
         )}
         {noFeeBalance && (

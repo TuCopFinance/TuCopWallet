@@ -3174,6 +3174,8 @@
       "lastDaySub": "Desde las {{time}} se puede renovar. Antes, retiras sin costo.",
       "renewing": "Se está renovando",
       "renewedAlready": "Esta inversión ya se renovó. Vuelve a Tus inversiones para verla.",
+      "renewalCheckFailed": "No pudimos revisar si esta inversión ya se renovó. Intenta de nuevo antes de retirar.",
+      "retry": "Reintentar",
       "renewingSub": "Puedes retirar sin costo hasta que se complete.",
       "renewed": "Renovada",
       "renewedOn": "Se renovó el {{date}}.",

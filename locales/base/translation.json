@@ -3155,6 +3155,8 @@
       "lastDaySub": "From {{time}} it can renew. Until then, you withdraw at no cost.",
       "renewing": "Renewing",
       "renewedAlready": "This investment already renewed. Go back to your investments to see it.",
+      "renewalCheckFailed": "We could not check if this investment already renewed. Try again before withdrawing.",
+      "retry": "Try again",
       "renewingSub": "You can withdraw at no cost until it is done.",
       "renewed": "Renewed",
       "renewedOn": "It renewed on {{date}}.",

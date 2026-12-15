@@ -208,6 +208,25 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(getByTestId('NeeruWithdrawReview/Confirm')).not.toBeDisabled()
   })
 
+  it('keeps a pending renewal withdraw blocked when the refresh fails and lets the user retry', () => {
+    const p = position({ status: 'pending', endTs: NOW_SECONDS - 8 * 86400 })
+    const { getByTestId, getByText, queryByTestId, store } = renderScreen(p, {
+      fetchStatus: 'error',
+      positions: [p],
+    })
+    expect(queryByTestId('NeeruWithdrawReview/RenewedAlready')).toBeNull()
+    expect(getByTestId('NeeruWithdrawReview/RenewalCheckFailed')).toBeTruthy()
+    expect(getByTestId('NeeruWithdrawReview/Confirm')).toBeDisabled()
+    const fetches = () =>
+      store
+        .getActions()
+        .filter((action: { type: string }) => action.type === fetchPositionsStart().type).length
+    expect(fetches()).toBe(1)
+    fireEvent.press(getByText('earnFlow.plazo.retry'))
+    expect(fetches()).toBe(2)
+    expect(getByTestId('NeeruWithdrawReview/Confirm')).toBeDisabled()
+  })
+
   it('warns about the first day on a Flexible position under 24 hours', () => {
     const p = position({ category: 0, startTs: NOW_SECONDS - 3600 })
     const { getByTestId } = renderScreen(p)
