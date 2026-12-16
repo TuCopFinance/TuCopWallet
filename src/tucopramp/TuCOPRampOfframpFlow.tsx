@@ -29,6 +29,7 @@ import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { formatCop, formatPercent } from 'src/tucopramp/format'
+import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import {
   DOCUMENT_TYPES,
   DocumentType,
@@ -169,6 +170,9 @@ function TuCOPRampOfframpFlow(_props: Props) {
   const errorRemainingDaily = useSelector(offrampErrorRemainingDailySelector)
   const errorRemainingMonthly = useSelector(offrampErrorRemainingMonthlySelector)
   const limits = useSelector(effectiveLimitsSelector)
+  // Payout to a Bre-B key is off unless its gate is on: the form then asks
+  // for a bank account only.
+  const breBKeyPayoutEnabled = isBreBKeyPayoutEnabled()
 
   const walletAddress = useSelector(walletAddressSelector)
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
@@ -249,7 +253,8 @@ function TuCOPRampOfframpFlow(_props: Props) {
   useEffect(() => {
     if (!lastPayout) return
     if (lastPayout.method === 'bre_b_key') {
-      if (!breBKey && lastPayout.bre_b_key) {
+      // With that payout off, the last key is not offered again.
+      if (breBKeyPayoutEnabled && !breBKey && lastPayout.bre_b_key) {
         setBreBKey(lastPayout.bre_b_key)
         setPayoutMethod('bre_b_key')
       }
@@ -264,7 +269,14 @@ function TuCOPRampOfframpFlow(_props: Props) {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastPayout?.method, lastPayout?.bank_code, lastPayout?.bre_b_key])
+  }, [lastPayout?.method, lastPayout?.bank_code, lastPayout?.bre_b_key, breBKeyPayoutEnabled])
+
+  // A Bre-B key cannot stay selected while that payout is off.
+  useEffect(() => {
+    if (!breBKeyPayoutEnabled && payoutMethod === 'bre_b_key') {
+      setPayoutMethod('bank_account')
+    }
+  }, [breBKeyPayoutEnabled, payoutMethod])
 
   // Prefill personal info from the /me endpoint. Server persists the user's
   // full_name and primary_email so the second order onwards autofills them.
@@ -537,14 +549,22 @@ function TuCOPRampOfframpFlow(_props: Props) {
 
   const payoutFieldsValid = useMemo(() => {
     if (payoutMethod === 'bre_b_key') {
-      return isValidBreBKey(breBKey)
+      return breBKeyPayoutEnabled && isValidBreBKey(breBKey)
     }
     return (
       bankCode.length > 0 &&
       isValidBankAccountNumber(bankAccountNumber) &&
       (selectedBank?.supported_account_types ?? []).includes(bankAccountType)
     )
-  }, [payoutMethod, breBKey, bankCode, bankAccountNumber, bankAccountType, selectedBank])
+  }, [
+    payoutMethod,
+    breBKey,
+    bankCode,
+    bankAccountNumber,
+    bankAccountType,
+    selectedBank,
+    breBKeyPayoutEnabled,
+  ])
 
   const firstNameValid = firstName.trim().length > 0
   const lastNameValid = lastName.trim().length > 0
@@ -935,25 +955,31 @@ function TuCOPRampOfframpFlow(_props: Props) {
             ) : null}
 
             <Text style={styles.label}>{t('tucopramp.payoutMethodLabel')}</Text>
-            <View style={styles.segmentRow}>
-              <Button
-                text={t('tucopramp.payoutMethod_bank_account')}
-                onPress={() => setPayoutMethod('bank_account')}
-                type={payoutMethod === 'bank_account' ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
-                size={BtnSizes.SMALL}
-                disabled={status !== 'idle'}
-                testID="tucopramp-offramp-payout-bank"
-              />
-              <View style={styles.segmentSpacer} />
-              <Button
-                text={t('tucopramp.payoutMethod_bre_b_key')}
-                onPress={() => setPayoutMethod('bre_b_key')}
-                type={payoutMethod === 'bre_b_key' ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
-                size={BtnSizes.SMALL}
-                disabled={status !== 'idle'}
-                testID="tucopramp-offramp-payout-breb"
-              />
-            </View>
+            {breBKeyPayoutEnabled ? (
+              <View style={styles.segmentRow}>
+                <Button
+                  text={t('tucopramp.payoutMethod_bank_account')}
+                  onPress={() => setPayoutMethod('bank_account')}
+                  type={payoutMethod === 'bank_account' ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
+                  size={BtnSizes.SMALL}
+                  disabled={status !== 'idle'}
+                  testID="tucopramp-offramp-payout-bank"
+                />
+                <View style={styles.segmentSpacer} />
+                <Button
+                  text={t('tucopramp.payoutMethod_bre_b_key')}
+                  onPress={() => setPayoutMethod('bre_b_key')}
+                  type={payoutMethod === 'bre_b_key' ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
+                  size={BtnSizes.SMALL}
+                  disabled={status !== 'idle'}
+                  testID="tucopramp-offramp-payout-breb"
+                />
+              </View>
+            ) : (
+              <Text style={styles.helper} testID="tucopramp-offramp-payout-bank-only">
+                {t('tucopramp.payoutBankOnlyNotice')}
+              </Text>
+            )}
             <Text style={styles.helper}>
               {payoutMethod === 'bre_b_key'
                 ? t('tucopramp.payoutEta_bre_b_key')
@@ -1015,7 +1041,7 @@ function TuCOPRampOfframpFlow(_props: Props) {
               </View>
             )}
 
-            {payoutMethod === 'bre_b_key' && (
+            {breBKeyPayoutEnabled && payoutMethod === 'bre_b_key' && (
               <View>
                 <Text style={styles.label}>{t('tucopramp.breBKeyLabel')}</Text>
                 <TextInput

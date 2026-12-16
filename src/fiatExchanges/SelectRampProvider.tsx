@@ -23,6 +23,7 @@ import { getFeatureGate } from 'src/statsig'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import { checkActiveOfframpOrder } from 'src/tucopramp/saga'
 import {
   offrampActiveCheckStatusSelector,
@@ -210,7 +211,11 @@ function ProviderCard({
             {t(`${provider.i18nKey}.by`)}
           </Text>
           <Text style={styles.providerSubtitle}>
-            {t(`${provider.i18nKey}.${direction}.tagline`)}
+            {t(
+              provider.id === 'tucopramp' && direction === 'offramp' && !isBreBKeyPayoutEnabled()
+                ? `${provider.i18nKey}.offramp.taglineBankOnly`
+                : `${provider.i18nKey}.${direction}.tagline`
+            )}
           </Text>
         </View>
         {checking && (
