@@ -3414,6 +3414,7 @@
     "payoutMethod_bre_b_key": "Llave Bre-B",
     "payoutEta_bank_account": "Enviamos el dinero desde nuestra cuenta bancaria. Llega a tu cuenta en un plazo de hasta 24 horas.",
     "payoutEta_bre_b_key": "Enviamos el dinero a tu llave Bre-B desde nuestra cuenta bancaria. Llega en un plazo de hasta 24 horas.",
+    "payoutBankOnlyNotice": "Por ahora pagamos los retiros solo a cuenta bancaria. El pago a llave Bre-B está apagado temporalmente.",
     "breBKeyLabel": "Llave Bre-B",
     "breBKeyPlaceholder": "Cédula, celular, correo o alias @",
     "breBKeyHelp": "Ingresa la llave Bre-B que registraste en tu banco (cédula, celular, correo o alias personalizado que empieza con @).",
@@ -3531,7 +3532,8 @@
       "invalid_query": "No pudimos procesar la solicitud. Intenta de nuevo.",
       "invalid_json": "No pudimos procesar la solicitud. Intenta de nuevo.",
       "http_409": "La solicitud chocó con otra en curso. Intenta de nuevo en un momento.",
-      "http_5xx": "El servicio no está disponible en este momento. Intenta de nuevo en unos minutos."
+      "http_5xx": "El servicio no está disponible en este momento. Intenta de nuevo en unos minutos.",
+      "service_paused": "Este servicio está en pausa por ahora. Intenta de nuevo más tarde."
     },
     "settings": {
       "updateCedula": {
@@ -3668,7 +3670,8 @@
       "timing": "Hasta 24 horas",
       "cost": "Sin comisión",
       "offramp": {
-        "tagline": "Envías tus pesos digitales y TuCOP te paga a tu cuenta bancaria o llave Bre-B."
+        "tagline": "Envías tus pesos digitales y TuCOP te paga a tu cuenta bancaria o llave Bre-B.",
+        "taglineBankOnly": "Envías tus pesos digitales y TuCOP te paga a tu cuenta bancaria."
       },
       "onramp": {
         "tagline": "Transfieres por Bre-B y TuCOP te envía tus pesos digitales."

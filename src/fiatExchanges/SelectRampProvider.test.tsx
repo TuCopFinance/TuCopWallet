@@ -70,6 +70,27 @@ describe('SelectRampProvider', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
   })
 
+  it('names only the bank account on the P2P off-ramp card while payout to a Bre-B key is off', () => {
+    enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
+
+    const { getByText, queryByText } = renderScreen('offramp')
+
+    expect(getByText('rampProviders.tucopramp.offramp.taglineBankOnly')).toBeTruthy()
+    expect(queryByText('rampProviders.tucopramp.offramp.tagline')).toBeNull()
+  })
+
+  it('names the Bre-B key on the P2P off-ramp card when its gate is on', () => {
+    enableGates([
+      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP_BREB_KEY,
+    ])
+
+    const { getByText, queryByText } = renderScreen('offramp')
+
+    expect(getByText('rampProviders.tucopramp.offramp.tagline')).toBeTruthy()
+    expect(queryByText('rampProviders.tucopramp.offramp.taglineBankOnly')).toBeNull()
+  })
+
   it('opens the TuCOP Ramp on-ramp flow for deposits', () => {
     enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP])
 

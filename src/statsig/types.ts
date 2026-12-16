@@ -101,6 +101,11 @@ export enum StatsigFeatureGates {
   // on-ramp entry point. Default OFF; independent of the off-ramp flag so
   // we can ramp scopes separately.
   SHOW_TUCOPRAMP_ONRAMP = 'show_tucopramp_onramp',
+  // Offers payout to a Bre-B key in the TuCOP Ramp P2P off-ramp, next to the
+  // bank account. Default OFF: TuCOP Ramp has that payout method paused
+  // (its service p2p_offramp_bre_b_key), so the wallet only offers a bank
+  // account. Turn it on when the service is back, without a release.
+  SHOW_TUCOPRAMP_OFFRAMP_BREB_KEY = 'show_tucopramp_offramp_breb_key',
   // Surfaces the TuCOP Ramp (Bridge) card (COPm -> USDC on Mento -> COP via Bridge
   // to the user's own Bre-B key) next to TuCOP Ramp in SelectRampProvider.
   // Default OFF until TuCOPRamp ships /v1/withdraw for the wallet consumer.

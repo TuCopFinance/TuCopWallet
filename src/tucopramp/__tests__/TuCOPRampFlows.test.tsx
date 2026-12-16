@@ -4,6 +4,7 @@ import { Provider } from 'react-redux'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { NetworkId } from 'src/transactions/types'
 import TuCOPRampOfframpFlow from 'src/tucopramp/TuCOPRampOfframpFlow'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
@@ -302,6 +303,73 @@ describe('TuCOPRampOfframpFlow', () => {
     const types = store.getActions().map((a: { type: string }) => a.type)
     expect(types).toContain(stopOfframpPolling.type)
     expect(types).toContain(offrampReset.type)
+  })
+})
+
+describe('TuCOPRampOfframpFlow payout methods', () => {
+  const idleForm = (mutate: (s: State) => void = () => undefined) =>
+    tucopramp((s) => {
+      s.offramp.activeCheckStatus = 'done'
+      mutate(s)
+    })
+
+  function turnOffBreBKeyPayout() {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) => gate !== StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP_BREB_KEY)
+  }
+
+  it('asks for a bank account only while payout to a Bre-B key is off', () => {
+    turnOffBreBKeyPayout()
+    const { getByTestId, queryByTestId } = renderOfframp(idleForm())
+    expect(getByTestId('tucopramp-offramp-payout-bank-only')).toHaveTextContent(
+      'tucopramp.payoutBankOnlyNotice'
+    )
+    expect(getByTestId('tucopramp-offramp-account-number')).toBeTruthy()
+    expect(queryByTestId('tucopramp-offramp-payout-bank')).toBeNull()
+    expect(queryByTestId('tucopramp-offramp-payout-breb')).toBeNull()
+    expect(queryByTestId('tucopramp-offramp-brebkey')).toBeNull()
+  })
+
+  it('does not bring back the Bre-B key of the last payout while that payout is off', () => {
+    turnOffBreBKeyPayout()
+    const { getByTestId, queryByTestId } = renderOfframp(
+      idleForm((s) => {
+        s.offramp.lastPayout = {
+          method: 'bre_b_key',
+          bank_code: null,
+          bank_account_type: null,
+          bank_account_number_last_4: null,
+          bre_b_key: '@juan',
+        }
+      })
+    )
+    expect(queryByTestId('tucopramp-offramp-brebkey')).toBeNull()
+    expect(getByTestId('tucopramp-offramp-account-number')).toBeTruthy()
+  })
+
+  it('offers the bank account and the Bre-B key when the gate is on', () => {
+    const { getByTestId, queryByTestId } = renderOfframp(idleForm())
+    expect(queryByTestId('tucopramp-offramp-payout-bank-only')).toBeNull()
+    expect(getByTestId('tucopramp-offramp-payout-bank')).toBeTruthy()
+    fireEvent.press(getByTestId('tucopramp-offramp-payout-breb'))
+    expect(getByTestId('tucopramp-offramp-brebkey')).toBeTruthy()
+    expect(queryByTestId('tucopramp-offramp-account-number')).toBeNull()
+  })
+
+  it('prefills the Bre-B key of the last payout when the gate is on', () => {
+    const { getByTestId } = renderOfframp(
+      idleForm((s) => {
+        s.offramp.lastPayout = {
+          method: 'bre_b_key',
+          bank_code: null,
+          bank_account_type: null,
+          bank_account_number_last_4: null,
+          bre_b_key: '@juan',
+        }
+      })
+    )
+    expect(getByTestId('tucopramp-offramp-brebkey').props.value).toBe('@juan')
   })
 })
 

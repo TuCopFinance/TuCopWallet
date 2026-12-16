@@ -3400,6 +3400,7 @@
     "payoutMethod_bre_b_key": "Bre-B key",
     "payoutEta_bank_account": "We send the money from our bank account. It arrives in your account within 24 hours.",
     "payoutEta_bre_b_key": "We send the money to your Bre-B key from our bank account. It arrives within 24 hours.",
+    "payoutBankOnlyNotice": "For now withdrawals are paid out to a bank account only. Payout to a Bre-B key is temporarily off.",
     "breBKeyLabel": "Bre-B key",
     "breBKeyPlaceholder": "ID, mobile, email or @ alias",
     "breBKeyHelp": "Enter the Bre-B key you registered with your bank (ID, mobile, email or a custom alias starting with @).",
@@ -3517,7 +3518,8 @@
       "invalid_query": "We could not process the request. Try again.",
       "invalid_json": "We could not process the request. Try again.",
       "http_409": "The request clashed with another one in progress. Try again in a moment.",
-      "http_5xx": "The service is not available right now. Try again in a few minutes."
+      "http_5xx": "The service is not available right now. Try again in a few minutes.",
+      "service_paused": "This service is paused for now. Try again later."
     },
     "settings": {
       "updateCedula": {
@@ -3654,7 +3656,8 @@
       "timing": "Up to 24 hours",
       "cost": "Zero fees",
       "offramp": {
-        "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key."
+        "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key.",
+        "taglineBankOnly": "You send your digital pesos and TuCOP pays your bank account."
       },
       "onramp": {
         "tagline": "You transfer via Bre-B and TuCOP sends your digital pesos."
