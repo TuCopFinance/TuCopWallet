@@ -625,7 +625,10 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     quote = yield* withSession((token) =>
       createWithdrawQuote(
         token,
-        { destination_id: destinationId, amount_cop: { amount: minCop.toFixed(2), asset: 'COP' } },
+        {
+          destination_id: destinationId,
+          destination_amount: { amount: minCop.toFixed(2), asset: 'COP' },
+        },
         `${idempotencyKey}-quote`
       )
     )
