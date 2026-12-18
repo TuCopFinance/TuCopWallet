@@ -91,9 +91,16 @@ function SendStatus({ route, navigation }: Props) {
   }, [pending, flowStartedAt, timeoutMs])
 
   const aborted = !flow && seenFlow.current
+  // A broadcast send can only fail by revert; any other end state with a hash
+  // is unknown, so it must never offer Reintentar.
+  const broadcast = !!flow?.pollContext?.hash
   let view: StatusView = 'sending'
-  if (flow?.status === 'failed' || (!flow && !seenFlow.current && !isSending)) {
+  if (flow?.status === 'failed' && (!broadcast || flow.lastErrorClass?.kind === 'revert')) {
     view = 'failed'
+  } else if (!flow && !seenFlow.current && !isSending) {
+    view = 'failed'
+  } else if (flow?.status === 'failed' || flow?.pollContext?.receiptWaitFailed) {
+    view = 'stuck'
   } else if (pending && flowStartedAt !== undefined && now - flowStartedAt >= timeoutMs) {
     view = 'stuck'
   }

@@ -154,4 +154,52 @@ describe('SendStatus', () => {
       initialScreen: Screens.TabActivity,
     })
   })
+
+  it('shows stuck with no retry as soon as the receipt wait fails after broadcast', () => {
+    const { getByTestId, queryByTestId } = renderScreen({
+      isSending: false,
+      flows: [
+        flow({
+          status: 'pending-confirmation',
+          pollContext: { hash: '0xabc', receiptWaitFailed: true },
+        }),
+      ],
+    })
+    expect(getByTestId('SendStatus/Stuck')).toBeTruthy()
+    expect(queryByTestId('SendStatus/Retry')).toBeFalsy()
+    expect(queryByTestId('SendStatus/Failed')).toBeFalsy()
+  })
+
+  it.each(['connectivity', 'rpc-timeout', 'unknown'] as const)(
+    'never offers retry for a broadcast send that ended with %s',
+    (kind) => {
+      const { getByTestId, queryByTestId } = renderScreen({
+        isSending: false,
+        flows: [
+          flow({
+            status: 'failed',
+            pollContext: { hash: '0xabc' },
+            lastErrorClass: { kind, message: 'x', retryable: true },
+          }),
+        ],
+      })
+      expect(getByTestId('SendStatus/Stuck')).toBeTruthy()
+      expect(queryByTestId('SendStatus/Retry')).toBeFalsy()
+    }
+  )
+
+  it('shows the failure with retry for a reverted broadcast send', () => {
+    const { getByTestId } = renderScreen({
+      isSending: false,
+      flows: [
+        flow({
+          status: 'failed',
+          pollContext: { hash: '0xabc' },
+          lastErrorClass: { kind: 'revert', message: 'x', retryable: false },
+        }),
+      ],
+    })
+    expect(getByTestId('SendStatus/Failed')).toHaveTextContent(/sendFlow.failed.bodyReverted$/)
+    expect(getByTestId('SendStatus/Retry')).toBeTruthy()
+  })
 })

@@ -11,6 +11,7 @@ import { call } from 'redux-saga/effects'
 import { Actions as AlertActions } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { CeloExchangeEvents, SendEvents } from 'src/analytics/Events'
+import { inFlightAdvance, inFlightFail } from 'src/lib/useTransactionInFlight/actions'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import {
@@ -248,5 +249,54 @@ describe(sendPaymentSaga, () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_tx_error, {
       error: 'tx failed',
     })
+  })
+
+  it('keeps a broadcast send pending when the receipt wait fails', async () => {
+    await expectSaga(sendPaymentSaga, sendAction)
+      .withState(createMockStore({}).getState())
+      .provide([
+        [
+          matchers.call.fn(publicClient.celo.waitForTransactionReceipt),
+          throwError(new Error('Timed out while waiting for transaction')),
+        ],
+        ...createDefaultProviders(),
+      ])
+      .put.like({
+        action: {
+          type: inFlightAdvance.type,
+          payload: {
+            toStatus: 'pending-confirmation',
+            patch: { pollContext: { hash: mockTxHash, receiptWaitFailed: true } },
+          },
+        },
+      })
+      .put(sendPaymentFailure())
+      .not.put.actionType(inFlightFail.type)
+      .not.put.actionType(AlertActions.SHOW)
+      .not.put.actionType(Actions.SEND_PAYMENT_SUCCESS)
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_tx_error, {
+      error: 'receipt_wait_failed',
+    })
+  })
+
+  it('fails a broadcast send as reverted when the receipt is reverted', async () => {
+    await expectSaga(sendPaymentSaga, sendAction)
+      .withState(createMockStore({}).getState())
+      .provide([
+        [
+          matchers.call.fn(publicClient.celo.waitForTransactionReceipt),
+          { ...mockTxReceipt, status: 'reverted' },
+        ],
+        ...createDefaultProviders(),
+      ])
+      .put(sendPaymentFailure())
+      .put.like({
+        action: { type: inFlightFail.type, payload: { errorClass: { kind: 'revert' } } },
+      })
+      .not.put.actionType(Actions.SEND_PAYMENT_SUCCESS)
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
   })
 })

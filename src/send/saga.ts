@@ -34,6 +34,13 @@ import { call, put, spawn, take, takeEvery, takeLeading } from 'typed-redux-saga
 
 export const TAG = 'send/saga'
 
+class SendRevertedError extends Error {
+  constructor(hash: string) {
+    super(`Send transaction reverted: ${hash}`)
+    this.name = 'SendRevertedError'
+  }
+}
+
 function* watchQrCodeShare() {
   while (true) {
     const action = (yield* take(Actions.QRCODE_SHARE)) as ShareQRCodeAction
@@ -130,15 +137,39 @@ export function* sendPaymentSaga({
       sendOptions
     )
 
-    yield* put(inFlightAdvance({ flowId, toStatus: 'pending-confirmation' }))
-
-    const receipt = yield* call(
-      [publicClient[networkIdToNetwork[tokenInfo.networkId]], 'waitForTransactionReceipt'],
-      { hash }
+    yield* put(
+      inFlightAdvance({
+        flowId,
+        toStatus: 'pending-confirmation',
+        patch: { pollContext: { hash } },
+      })
     )
+
+    // Once broadcast, only a reverted receipt fails the send. A receipt wait
+    // error (timeout, RPC, offline) says nothing about the tx, so the flow
+    // stays pending and the screen never offers to send it again.
+    let receipt
+    try {
+      receipt = yield* call(
+        [publicClient[networkIdToNetwork[tokenInfo.networkId]], 'waitForTransactionReceipt'],
+        { hash }
+      )
+    } catch (receiptError) {
+      Logger.warn(`${TAG}/sendPaymentSaga`, 'Receipt wait failed after broadcast', receiptError)
+      AppAnalytics.track(SendEvents.send_tx_error, { error: 'receipt_wait_failed' })
+      yield* put(
+        inFlightAdvance({
+          flowId,
+          toStatus: 'pending-confirmation',
+          patch: { pollContext: { hash, receiptWaitFailed: true } },
+        })
+      )
+      yield* put(sendPaymentFailure()) // resets isSending state
+      return
+    }
     Logger.debug(`${TAG}/sendPaymentSaga`, 'Got send transaction receipt', receipt)
     if (receipt.status === 'reverted') {
-      throw new Error(`Send transaction reverted: ${hash}`)
+      throw new SendRevertedError(hash)
     }
 
     AppAnalytics.track(SendEvents.send_tx_complete, {
@@ -197,7 +228,16 @@ export function* sendPaymentSaga({
       action: 'send_payment',
       errorCode: classifyHttpError(error),
     })
-    yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
+    const errorClass = classifyError(error)
+    yield* put(
+      inFlightFail({
+        flowId,
+        errorClass:
+          error instanceof SendRevertedError
+            ? { ...errorClass, kind: 'revert', retryable: false }
+            : errorClass,
+      })
+    )
   }
 }
 
