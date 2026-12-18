@@ -30,8 +30,15 @@ const TAG = 'SendEnterAmount'
 
 function SendEnterAmount({ route }: Props) {
   const { t } = useTranslation()
-  const { defaultTokenIdOverride, origin, recipient, isFromScan, forceTokenId, tokenStepShown } =
-    route.params
+  const {
+    defaultTokenIdOverride,
+    origin,
+    recipient,
+    isFromScan,
+    forceTokenId,
+    tokenStepShown,
+    initialAmount,
+  } = route.params
   const supportedNetworkIds = getSupportedNetworkIdsForTokenBalances()
   // explicitly allow zero state tokens to be shown for exploration purposes for
   // new users with no balance
@@ -135,6 +142,7 @@ function SendEnterAmount({ route }: Props) {
     <EnterAmount
       tokens={tokens}
       defaultToken={defaultToken}
+      initialAmount={initialAmount}
       prepareTransactionsResult={prepareTransactionsResult}
       prepareTransactionsLoading={prepareTransactionLoading}
       onClearPreparedTransactions={clearPreparedTransactions}

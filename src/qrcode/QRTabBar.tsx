@@ -3,7 +3,7 @@ import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dimensions, StyleSheet, Text, View } from 'react-native'
 import Animated, { Extrapolation, interpolate } from 'react-native-reanimated'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import SegmentedControl from 'src/components/SegmentedControl'
 import BackChevron from 'src/icons/navigation/BackChevron'
 import Share from 'src/icons/actions/Share'
@@ -14,6 +14,10 @@ import { shareQRCode, SVG } from 'src/send/actions'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+
+// Height of the floating bar below the safe-area top; content under it pads
+// by this much.
+export const QR_TAB_BAR_HEIGHT = 64
 
 type Props = MaterialTopTabBarProps & {
   qrSvgRef: React.MutableRefObject<SVG>
@@ -31,7 +35,7 @@ export default function QRTabBar({
 }: Props) {
   const dispatch = useDispatch()
   const { t } = useTranslation()
-  const topOffset = 140
+  const topOffset = useSafeAreaInsets().top
   const values = useMemo(
     () =>
       state.routes.map((route) => {
@@ -78,6 +82,8 @@ export default function QRTabBar({
         <TopBarIconButton
           icon={leftIcon === 'times' ? <Times color={color} /> : <BackChevron color={color} />}
           onPress={onPressClose}
+          accessibilityLabel={leftIcon === 'times' ? t('close') : t('goBack')}
+          testID="QRTabBar/Close"
         />
       </View>
       {canSwitch ? (

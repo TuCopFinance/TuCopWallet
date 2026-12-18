@@ -90,6 +90,7 @@ interface Props {
   // Position in the send flow: 3 of 4 after the currency step, 2 of 3 without it.
   step?: number
   totalSteps?: number
+  initialAmount?: string
 }
 
 export const SendProceed = ({
@@ -170,6 +171,7 @@ export default function EnterAmount({
   recipientName,
   step = 3,
   totalSteps = 4,
+  initialAmount,
 }: Props) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
@@ -201,6 +203,12 @@ export default function EnterAmount({
       setSelectedPercentage(null)
     },
   })
+
+  useEffect(() => {
+    if (initialAmount) {
+      replaceAmount(initialAmount)
+    }
+  }, [])
 
   useEffect(() => {
     onClearPreparedTransactions()

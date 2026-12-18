@@ -58,6 +58,8 @@ function SendConfirmation(props: Props) {
   const {
     origin,
     totalSteps = 4,
+    amountFromCode = false,
+    isFromScan,
     transactionData: { recipient, tokenAmount, tokenAddress, tokenId },
   } = props.route.params
 
@@ -210,7 +212,19 @@ function SendConfirmation(props: Props) {
     })
   }
 
-  const name = recipient.name || t('sendFlow.recipient.unnamed')
+  // From a code, an unsaved recipient is shown by address only.
+  const name = recipient.name || (amountFromCode ? null : t('sendFlow.recipient.unnamed'))
+
+  const onChangeAmount = () => {
+    navigate(Screens.SendEnterAmount, {
+      recipient,
+      isFromScan,
+      origin,
+      defaultTokenIdOverride: tokenId,
+      forceTokenId: true,
+      initialAmount: tokenAmount.toString(),
+    })
+  }
 
   return (
     <Screen
@@ -226,11 +240,13 @@ function SendConfirmation(props: Props) {
         left={<BackButton eventName={SendEvents.send_confirm_back} disabled={isSending} />}
         title={t('review')}
       />
-      <StepLabel step={totalSteps} total={totalSteps} />
+      {!amountFromCode && <StepLabel step={totalSteps} total={totalSteps} />}
       <DisconnectBanner />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('sendFlow.review.title')}</Text>
-        <Text style={styles.body}>{t('sendFlow.review.irreversible')}</Text>
+        <Text style={styles.body}>
+          {amountFromCode ? t('sendFlow.review.fromCode') : t('sendFlow.review.irreversible')}
+        </Text>
 
         <View style={styles.card}>
           <View style={styles.row}>
@@ -244,15 +260,28 @@ function SendConfirmation(props: Props) {
                   {amountLocalLabel}
                 </Text>
               )}
+              {amountFromCode && (
+                <Touchable
+                  onPress={onChangeAmount}
+                  disabled={isSending}
+                  style={styles.changeAmount}
+                  testID="SendConfirmation/ChangeAmount"
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.link}>{t('sendFlow.review.changeAmount')}</Text>
+                </Touchable>
+              )}
             </View>
           </View>
 
           <View style={styles.recipient}>
             <View style={styles.row}>
               <Text style={styles.label}>{t('sendFlow.review.to')}</Text>
-              <Text style={styles.value} testID="SendConfirmation/RecipientName">
-                {name}
-              </Text>
+              {!!name && (
+                <Text style={styles.value} testID="SendConfirmation/RecipientName">
+                  {name}
+                </Text>
+              )}
             </View>
             <FullAddress
               address={recipient.address}
@@ -452,6 +481,15 @@ const styles = StyleSheet.create({
   address: {
     ...typeScale.bodySmall,
     color: colors.black,
+  },
+  changeAmount: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  link: {
+    ...typeScale.labelSemiBoldMedium,
+    color: colors.primary,
+    textDecorationLine: 'underline',
   },
   coin: {
     flexDirection: 'row',

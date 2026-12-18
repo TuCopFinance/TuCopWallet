@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { notifyInvalidQrCode } from 'src/qrcode/invalidQrCode'
 import * as RNFS from 'react-native-fs'
 import Share from 'react-native-share'
 import { showError, showMessage } from 'src/alert/actions'
@@ -137,8 +138,11 @@ function* extractQRAddressData(qrCode: QrCode) {
   try {
     qrData = uriDataFromUrl(qrCode.data)
   } catch (e) {
-    yield* put(showError(ErrorMessages.QR_FAILED_INVALID_ADDRESS))
-    Logger.error(TAG, 'qr scan failed', e)
+    const shownInScanner = yield* call(notifyInvalidQrCode)
+    if (!shownInScanner) {
+      yield* put(showError(ErrorMessages.QR_FAILED_INVALID_ADDRESS))
+    }
+    Logger.warn(TAG, 'qr scan failed', e)
     qrData = null
   }
   return qrData
@@ -181,6 +185,7 @@ export function* handleQRCodeDefault({
     isFromScan: true,
     cachedRecipient,
     defaultTokenIdOverride,
+    replaceScanner: true,
   })
 }
 

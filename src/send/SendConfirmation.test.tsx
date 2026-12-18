@@ -276,4 +276,48 @@ describe('SendConfirmation', () => {
     const calls = jest.mocked(useBackHandler).mock.calls
     expect(calls[calls.length - 1][0]()).toBe(false)
   })
+
+  describe('amount from a scanned code', () => {
+    const fromCodeProps = (name?: string) =>
+      getMockStackScreenProps(Screens.SendConfirmation, {
+        transactionData: {
+          ...mockTokenTransactionData,
+          recipient: { ...mockAddressRecipient, name },
+        },
+        origin: SendOrigin.AppSendFlow,
+        isFromScan: true,
+        amountFromCode: true,
+      })
+
+    it('shows no step label, the code body and only the address for an unsaved recipient', () => {
+      const { getByText, queryByText, queryByTestId, getByTestId } = renderScreen(
+        {},
+        fromCodeProps()
+      )
+      expect(getByText('sendFlow.review.fromCode')).toBeTruthy()
+      expect(queryByText('sendFlow.review.irreversible')).toBeFalsy()
+      expect(queryByText(/rampProviders.badge.step/)).toBeFalsy()
+      expect(queryByTestId('SendConfirmation/RecipientName')).toBeFalsy()
+      expect(getByTestId('SendConfirmation/Address')).toBeTruthy()
+    })
+
+    it('opens the amount step prefilled from "Cambiar monto"', () => {
+      const { getByTestId } = renderScreen({}, fromCodeProps('Mama'))
+      expect(getByTestId('SendConfirmation/RecipientName')).toHaveTextContent('Mama')
+      fireEvent.press(getByTestId('SendConfirmation/ChangeAmount'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
+        recipient: { ...mockAddressRecipient, name: 'Mama' },
+        isFromScan: true,
+        origin: SendOrigin.AppSendFlow,
+        defaultTokenIdOverride: mockTokenTransactionData.tokenId,
+        forceTokenId: true,
+        initialAmount: mockTokenTransactionData.tokenAmount.toString(),
+      })
+    })
+
+    it('has no "Cambiar monto" on a normal review', () => {
+      const { queryByTestId } = renderScreen()
+      expect(queryByTestId('SendConfirmation/ChangeAmount')).toBeFalsy()
+    })
+  })
 })

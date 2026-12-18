@@ -1,20 +1,23 @@
 import { BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { MaterialTopTabBarProps } from '@react-navigation/material-top-tabs'
 import { useIsFocused } from '@react-navigation/native'
-import { NativeStackHeaderProps, NativeStackScreenProps } from '@react-navigation/native-stack'
+import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useRef, useState } from 'react'
 import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
-import { Platform, StatusBar, StyleSheet, View } from 'react-native'
+import { AppState, Platform, StatusBar, StyleSheet, View } from 'react-native'
 import { PERMISSIONS, RESULTS, check } from 'react-native-permissions'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { QrScreenEvents } from 'src/analytics/Events'
-import { noHeader, tabHeader } from 'src/navigator/Headers'
+import { navigate } from 'src/navigator/NavigationService'
+import { noHeader } from 'src/navigator/Headers'
 import { Screens } from 'src/navigator/Screens'
 import { QRTabParamList, StackParamList } from 'src/navigator/types'
 import QRCode from 'src/qrcode/QRCode'
 import QRScanner from 'src/qrcode/QRScanner'
-import QRTabBar from 'src/qrcode/QRTabBar'
+import QRTabBar, { QR_TAB_BAR_HEIGHT } from 'src/qrcode/QRTabBar'
+import { onInvalidQrCode } from 'src/qrcode/invalidQrCode'
 import { useDispatch } from 'src/redux/hooks'
 import { SVG, handleQRCodeDetected } from 'src/send/actions'
 import { QrCode } from 'src/send/types'
@@ -25,20 +28,31 @@ import Logger from 'src/utils/Logger'
 
 const Tab = createBottomTabNavigator()
 
+const INVALID_NOTICE_MS = 4000
+
+const CAMERA_PERMISSION = Platform.select({
+  ios: PERMISSIONS.IOS.CAMERA,
+  default: PERMISSIONS.ANDROID.CAMERA,
+})
+
 export type QRCodeProps = NativeStackScreenProps<QRTabParamList, Screens.QRCode> & {
   qrSvgRef: React.MutableRefObject<SVG>
 }
 
 export function QRCodePicker({ route, qrSvgRef, ...props }: QRCodeProps) {
+  const insets = useSafeAreaInsets()
   const onPressCopy = () => {
     AppAnalytics.track(QrScreenEvents.qr_screen_copy_address)
   }
-  return <QRCode {...props} qrSvgRef={qrSvgRef} onPressCopy={onPressCopy} />
+  return (
+    <View style={[styles.codeContainer, { paddingTop: insets.top + QR_TAB_BAR_HEIGHT }]}>
+      <QRCode {...props} qrSvgRef={qrSvgRef} onPressCopy={onPressCopy} />
+    </View>
+  )
 }
 
 type ScannerSceneProps = NativeStackScreenProps<QRTabParamList, Screens.QRScanner>
 
-// Component doing our custom transition for the QR scanner
 function ScannerScene({ route }: ScannerSceneProps) {
   const lastScannedQR = useRef('')
   const dispatch = useDispatch()
@@ -49,15 +63,16 @@ function ScannerScene({ route }: ScannerSceneProps) {
         defaultTokenIdOverride: route?.params?.defaultTokenIdOverride,
       })
     )
-  const { onQRCodeDetected: onQRCodeDetectedParam = defaultOnQRCodeDetected } = route.params || {}
+  const customOnQRCodeDetected = route.params?.onQRCodeDetected
+  const onQRCodeDetectedParam = customOnQRCodeDetected ?? defaultOnQRCodeDetected
   const isFocused = useIsFocused()
   const [wasFocused, setWasFocused] = useState(isFocused)
-  const cameraPermission = useAsync(check, [
-    Platform.select({ ios: PERMISSIONS.IOS.CAMERA, default: PERMISSIONS.ANDROID.CAMERA }),
-  ])
+  const cameraPermission = useAsync(check, [CAMERA_PERMISSION])
   // DENIED means the permission has not been requested / is denied but requestable
   const hasAskedCameraPermission =
     cameraPermission.result !== undefined && cameraPermission.result !== RESULTS.DENIED
+  const [cameraKey, setCameraKey] = useState(0)
+  const [invalidCode, setInvalidCode] = useState(false)
 
   useEffect(() => {
     if (isFocused && !wasFocused) {
@@ -65,12 +80,47 @@ function ScannerScene({ route }: ScannerSceneProps) {
     }
   }, [isFocused])
 
-  // This only enables the camera when necessary.
-  // There a special treatment for when we haven't asked the user for camera permission yet.
-  // In that case we want to wait for the screen to be fully focused before enabling the camera so the
-  // prompt doesn't show up in the middle of the slide animation.
-  // Indeed, enabling the camera directly triggers the permission prompt with the current version of
-  // react-native-camera.
+  // Back from the phone settings: check again and remount the camera so a
+  // permission granted there takes effect without leaving the screen.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
+        return
+      }
+      const granted =
+        cameraPermission.result === RESULTS.GRANTED || cameraPermission.result === RESULTS.LIMITED
+      if (!granted) {
+        void cameraPermission.execute(CAMERA_PERMISSION)
+        setCameraKey((key) => key + 1)
+      }
+    })
+    return () => subscription.remove()
+  }, [cameraPermission.result])
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const unsubscribe = onInvalidQrCode(() => {
+      setInvalidCode(true)
+      if (timer) {
+        clearTimeout(timer)
+      }
+      timer = setTimeout(() => {
+        setInvalidCode(false)
+        // Let the same bad code show the notice again when read again.
+        lastScannedQR.current = ''
+      }, INVALID_NOTICE_MS)
+    })
+    return () => {
+      unsubscribe()
+      if (timer) {
+        clearTimeout(timer)
+      }
+    }
+  }, [])
+
+  // Only enable the camera when necessary. When camera permission has not
+  // been asked yet, wait for the screen to be focused so the prompt does not
+  // show up in the middle of the slide animation.
   const enableCamera = isFocused || hasAskedCameraPermission || wasFocused
 
   const onQRCodeDetectedWrapper = (qrCode: QrCode) => {
@@ -78,14 +128,30 @@ function ScannerScene({ route }: ScannerSceneProps) {
       return
     }
     Logger.debug('QRScanner', 'Bar code detected')
+    setInvalidCode(false)
     onQRCodeDetectedParam(qrCode)
     lastScannedQR.current = qrCode.data
   }
 
+  // Only the plain send scanner offers typing an address instead.
+  const onPasteAddress = customOnQRCodeDetected
+    ? undefined
+    : () =>
+        navigate(Screens.SendEnterAddress, {
+          defaultTokenIdOverride: route.params?.defaultTokenIdOverride,
+        })
+
   return (
     <View style={styles.viewContainer}>
       {isFocused && <StatusBar barStyle="light-content" />}
-      {enableCamera && <QRScanner onQRCodeDetected={onQRCodeDetectedWrapper} />}
+      {enableCamera && (
+        <QRScanner
+          key={cameraKey}
+          onQRCodeDetected={onQRCodeDetectedWrapper}
+          invalidCode={invalidCode}
+          onPasteAddress={onPasteAddress}
+        />
+      )}
     </View>
   )
 }
@@ -98,8 +164,7 @@ export default function QRNavigator({ route }: Props) {
 
   return (
     <Tab.Navigator
-      //tabBar={tabBar}
-      // Trick to position the tabs floating on top
+      // The tab bar floats over the top of both tabs (no Inicio header here).
       tabBar={(props: BottomTabBarProps) => (
         <QRTabBar
           {...(props as unknown as MaterialTopTabBarProps)}
@@ -109,34 +174,13 @@ export default function QRNavigator({ route }: Props) {
         />
       )}
       screenOptions={{
-        // Use the exact same tabHeader as home + wallet so all three
-        // surfaces render an identical top strip (HeaderQuickActions
-        // on the left + Send/QR/Settings on the right). Home and QR
-        // modal both go through the same React Navigation headerLeft
-        // + headerRight slot system, so no per-navigator drift.
-        headerShown: true,
-        headerShadowVisible: true,
-        headerTitleAllowFontScaling: false,
-        headerTransparent: false,
+        headerShown: false,
         tabBarActiveTintColor: Colors.black,
         tabBarInactiveTintColor: Colors.gray3,
         tabBarLabelStyle: styles.label,
         tabBarItemStyle: styles.tabBarItem,
         tabBarAllowFontScaling: false,
         tabBarLabelPosition: 'beside-icon',
-        ...(tabHeader as NativeStackHeaderProps),
-        // HeaderQuickActions' paddingTop:Thick24 + icon + label stack is
-        // taller than React Navigation's default iOS header (safe-area
-        // top + 44). Home does not notice because tab content is
-        // white and label overflow is invisible; QR Escanear tab has
-        // a dark camera preview so the overflowing labels show up as
-        // faded text on dark. Explicit height covers the whole stack
-        // plus breathing room so labels stay INSIDE the white header
-        // strip and no longer bleed into the tab content below.
-        headerStyle: {
-          backgroundColor: Colors.white,
-          height: 140,
-        } as any,
       }}
     >
       <Tab.Screen name={Screens.QRCode} options={{ title: t('myCode') ?? undefined }}>
@@ -170,15 +214,13 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.Smallest8,
     margin: 20,
   },
+  codeContainer: {
+    flex: 1,
+    backgroundColor: Colors.white,
+  },
   viewContainer: {
-    // MUST NOT center the child. RNCamera has flex:1 and expects a
-    // parent that lets it stretch to the full available area. When
-    // this container had justifyContent:center + alignItems:center
-    // the camera preview collapsed into a small dark rectangle in
-    // the middle of the screen (visible on the simulator, but the
-    // same behavior surfaces on real devices as a shrunken viewfinder
-    // that misses QRs at the edges). Plain flex:1 lets the camera
-    // fill the modal.
+    // MUST NOT center the child: the camera has flex:1 and needs a parent
+    // that lets it stretch to the full area.
     flex: 1,
   },
 })

@@ -38,6 +38,8 @@ interface SendConfirmationParams {
   isFromScan: boolean
   // Steps in this send: 4 with the currency step, 3 without it.
   totalSteps?: number
+  // The amount came inside a scanned code or link (s2-34): no step label.
+  amountFromCode?: boolean
 }
 
 type SendEnterAmountParams = {
@@ -49,6 +51,8 @@ type SendEnterAmountParams = {
   // True when the user picked the currency on its own step, so the amount
   // step shows "3 de 4" instead of "2 de 3".
   tokenStepShown?: boolean
+  // Token amount to prefill ("Cambiar monto" from a code with an amount).
+  initialAmount?: string
 }
 
 interface ValidateRecipientParams {

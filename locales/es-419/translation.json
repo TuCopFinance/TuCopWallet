@@ -1159,8 +1159,8 @@
   "enterQRCode": "Ingresar código QR",
   "writeStorageNeededForQrDownload": "Se necesita permiso de escritura de almacenamiento para descargar el código QR",
   "cameraScanInfo": "Centra el código QR en el cuadro",
-  "cameraNotAuthorizedTitle": "Habilitar cámara",
-  "cameraNotAuthorizedDescription": "Habilita la cámara en la configuración de tu teléfono. Lo necesitarás para escanear códigos QR.",
+  "cameraNotAuthorizedTitle": "Activa la cámara",
+  "cameraNotAuthorizedDescription": "Actívala en los ajustes de tu celular para leer códigos QR.",
   "cameraSettings": "Configuración",
   "toSentOrRequestPayment": "para enviar o solicitar pagos",
   "reminderSent": "Recordatorio enviado",
@@ -2197,7 +2197,9 @@
       "network": "Red",
       "networkCelo": "Celo",
       "feeUnknown": "Sin calcular",
-      "feeError": "No pudimos calcular la tarifa de red. Tu plata no se movió."
+      "feeError": "No pudimos calcular la tarifa de red. Tu plata no se movió.",
+      "fromCode": "El código ya traía el monto. Esto no se puede deshacer.",
+      "changeAmount": "Cambiar monto"
     },
     "feeSheet": {
       "body": "Es lo que cobra la red Celo por procesar tu envío. TuCOP no cobra comisión por enviar a una dirección.",
@@ -2326,6 +2328,12 @@
       "title": "Tu envío sigue en curso",
       "body": "{{amount}} para {{name}}. La red aún no lo confirma. Puedes salir: lo ves en Movimientos como “En curso”.",
       "dontResend": "No lo envíes otra vez."
+    },
+    "scan": {
+      "pasteAddress": "Pegar una dirección",
+      "invalidTitle": "Este código no sirve",
+      "invalidBody": "Pide el que sale en “Recibir” de la otra billetera.",
+      "openSettings": "Abrir ajustes"
     }
   },
   "transactionStatus": {

@@ -1148,8 +1148,8 @@
   "enterQRCode": "Enter QR Code",
   "writeStorageNeededForQrDownload": "Storage write permission is needed for downloading the QR code",
   "cameraScanInfo": "Center code in the box above",
-  "cameraNotAuthorizedTitle": "Enable Camera",
-  "cameraNotAuthorizedDescription": "Please enable the Camera in your phone's Settings. You'll need it to scan QR codes.",
+  "cameraNotAuthorizedTitle": "Turn on the camera",
+  "cameraNotAuthorizedDescription": "Turn it on in your phone's settings to read QR codes.",
   "cameraSettings": "Settings",
   "toSentOrRequestPayment": "to send or request payment",
   "reminderSent": "Reminder Sent",
@@ -2175,7 +2175,9 @@
       "network": "Network",
       "networkCelo": "Celo",
       "feeUnknown": "Not calculated",
-      "feeError": "We could not calculate the network fee. Your money did not move."
+      "feeError": "We could not calculate the network fee. Your money did not move.",
+      "fromCode": "The code already had the amount. This cannot be undone.",
+      "changeAmount": "Change amount"
     },
     "feeSheet": {
       "body": "It is what the Celo network charges to process your transfer. TuCOP charges no fee to send to an address.",
@@ -2304,6 +2306,12 @@
       "title": "Your transfer is still in progress",
       "body": "{{amount}} to {{name}}. The network hasn't confirmed it yet. You can leave: you'll see it in Activity as “In progress”.",
       "dontResend": "Don't send it again."
+    },
+    "scan": {
+      "pasteAddress": "Paste an address",
+      "invalidTitle": "This code doesn't work",
+      "invalidBody": "Ask for the one shown under “Receive” in the other wallet.",
+      "openSettings": "Open settings"
     }
   },
   "transactionStatus": {
