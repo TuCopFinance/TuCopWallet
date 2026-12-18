@@ -2,107 +2,83 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { QrScreenEvents } from 'src/analytics/Events'
+import { showToast } from 'src/components/showToast'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import QRCode from 'src/qrcode/QRCode'
+import { Actions } from 'src/send/actions'
 import { createMockStore } from 'test/utils'
-import { mockExchanges } from 'test/values'
 
-const mockStore = createMockStore({
-  web3: {
-    account: '0x0000',
-  },
-  account: {
-    name: 'username',
-  },
-})
+jest.mock('src/components/showToast')
+jest.mock('src/fiatExchanges/rampEntry')
 
-function getProps() {
-  return {
-    qrSvgRef: jest.fn() as any,
-    exchanges: mockExchanges,
-    onCloseBottomSheet: jest.fn(),
-    onPressCopy: jest.fn(),
-    onPressInfo: jest.fn(),
-    onPressExchange: jest.fn(),
-  }
+const ADDRESS = '0x0000000000000000000000000000000000007e57'
+
+function renderQR(name: string | undefined = 'username') {
+  const store = createMockStore({
+    web3: { account: ADDRESS },
+    account: { name },
+  })
+  store.dispatch = jest.fn()
+  const onPressCopy = jest.fn()
+  const qrSvgRef = { current: 'svg' } as any
+  const tree = render(
+    <Provider store={store}>
+      <QRCode qrSvgRef={qrSvgRef} onPressCopy={onPressCopy} />
+    </Provider>
+  )
+  return { store, onPressCopy, ...tree }
 }
 
-describe('ExchangeQR', () => {
+describe('QRCode (Recibir)', () => {
   beforeEach(() => {
-    mockStore.dispatch = jest.fn()
     jest.clearAllMocks()
   })
 
-  it('displays QR code, name, and address', () => {
-    const { queryByTestId } = render(
-      <Provider store={mockStore}>
-        <QRCode {...getProps()} />
-      </Provider>
-    )
-    expect(queryByTestId('styledQRCode')).toBeTruthy()
-    expect(queryByTestId('displayName')).toBeTruthy()
-    expect(queryByTestId('address')).toBeTruthy()
+  it('shows the QR, the name and the full address', () => {
+    const { getByTestId, getByText } = renderQR()
+    expect(getByTestId('styledQRCode')).toBeTruthy()
+    expect(getByTestId('displayName')).toHaveTextContent('username')
+    expect(getByTestId('address')).toHaveTextContent(ADDRESS)
+    expect(getByText('receiveFlow.addressLabel')).toBeTruthy()
+    expect(getByText('receiveFlow.whoCanSend')).toBeTruthy()
   })
 
-  it('does not display name when it has not been set', () => {
-    const store = createMockStore({
-      web3: {
-        account: '0x000',
-      },
-      account: {
-        name: undefined,
-      },
-    })
-    store.dispatch = jest.fn()
-    const { queryByTestId } = render(
-      <Provider store={store}>
-        <QRCode {...getProps()} />
-      </Provider>
-    )
+  it('hides the name when it has not been set', () => {
+    const { queryByTestId } = renderQR('')
     expect(queryByTestId('displayName')).toBeFalsy()
   })
-  it('displays inline notification instead of exchange info when exchanges is not set', () => {
-    const store = createMockStore({
-      web3: {
-        account: '0x000',
-      },
-      account: {
-        name: undefined,
-      },
+
+  it('copies the address and shows the copied toast', () => {
+    const { getByTestId, onPressCopy } = renderQR()
+    fireEvent.press(getByTestId('copyButton'))
+    expect(onPressCopy).toHaveBeenCalled()
+    expect(Clipboard.setString).toHaveBeenCalledWith(ADDRESS)
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'receiveFlow.copiedTitle',
+      message: 'receiveFlow.copiedBody',
     })
-    store.dispatch = jest.fn()
-    const { queryByTestId } = render(
-      <Provider store={store}>
-        <QRCode {...{ ...getProps(), exchanges: undefined }} />
-      </Provider>
-    )
-    expect(queryByTestId('supportedNetworksNotification')).toBeTruthy()
   })
 
-  it('copies address when copy button pressed', async () => {
-    const props = getProps()
-    const { queryByTestId, getByTestId } = render(
-      <Provider store={mockStore}>
-        <QRCode {...props} />
-      </Provider>
-    )
-
-    expect(queryByTestId('copyButton')).toBeTruthy()
-    await fireEvent.press(getByTestId('copyButton'))
-    expect(props.onPressCopy).toHaveBeenCalledTimes(1)
-    expect(Clipboard.setString).toHaveBeenCalledWith('0x0000')
+  it('shares the QR with the address as text', () => {
+    const { getByTestId, store } = renderQR()
+    fireEvent.press(getByTestId('QRCode/Share'))
+    expect(AppAnalytics.track).toHaveBeenCalledWith(QrScreenEvents.qr_screen_share_address)
+    expect(store.dispatch).toHaveBeenCalledWith({
+      type: Actions.QRCODE_SHARE,
+      qrCodeSvg: 'svg',
+      message: `receiveFlow.shareMessage, {"address":"${ADDRESS}"}`,
+    })
   })
 
-  it('renders QRCode component with exchanges', async () => {
-    const props = getProps()
-    const { queryByTestId } = render(
-      <Provider store={mockStore}>
-        <QRCode {...props} />
-      </Provider>
-    )
-
-    // QRCode component should be rendered with exchange information
-    expect(queryByTestId('QRCode')).toBeTruthy()
-    expect(queryByTestId('copyButton')).toBeTruthy()
-    expect(queryByTestId('address')).toBeTruthy()
+  it('links to receiving from an exchange and to Recargar', () => {
+    const { getByTestId } = renderQR()
+    fireEvent.press(getByTestId('QRCode/FromExchange'))
+    expect(navigate).toHaveBeenCalledWith(Screens.ReceiveFromExchange)
+    fireEvent.press(getByTestId('QRCode/Recargar'))
+    expect(navigateToDeposit).toHaveBeenCalled()
   })
 })

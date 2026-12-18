@@ -47,6 +47,8 @@ export enum Screens {
   QRCode = 'QRCode',
   QRNavigator = 'QRNavigator',
   QRScanner = 'QRScanner',
+  ReceiveFromExchange = 'ReceiveFromExchange',
+  ReceiveTokens = 'ReceiveTokens',
   RegulatoryTerms = 'RegulatoryTerms',
   ReFiColombiaSubsidies = 'ReFiColombiaSubsidies',
   SanctionedCountryErrorScreen = 'SanctionedCountryErrorScreen',

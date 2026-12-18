@@ -2,15 +2,11 @@ import { MaterialTopTabBarProps } from '@react-navigation/material-top-tabs'
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dimensions, StyleSheet, Text, View } from 'react-native'
-import Animated, { Extrapolation, interpolate } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import SegmentedControl from 'src/components/SegmentedControl'
 import BackChevron from 'src/icons/navigation/BackChevron'
-import Share from 'src/icons/actions/Share'
 import Times from 'src/icons/navigation/Times'
 import { TopBarIconButton } from 'src/navigator/TopBarButton'
-import { useDispatch } from 'src/redux/hooks'
-import { shareQRCode, SVG } from 'src/send/actions'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -20,7 +16,6 @@ import { Spacing } from 'src/styles/styles'
 export const QR_TAB_BAR_HEIGHT = 64
 
 type Props = MaterialTopTabBarProps & {
-  qrSvgRef: React.MutableRefObject<SVG>
   leftIcon: 'times' | 'back'
   canSwitch: boolean
 }
@@ -29,11 +24,9 @@ export default function QRTabBar({
   state,
   descriptors,
   navigation,
-  qrSvgRef,
   leftIcon = 'times',
   canSwitch = true,
 }: Props) {
-  const dispatch = useDispatch()
   const { t } = useTranslation()
   const topOffset = useSafeAreaInsets().top
   const values = useMemo(
@@ -47,14 +40,9 @@ export default function QRTabBar({
   )
 
   const color = state.index === 0 ? colors.primary : colors.white
-  const shareOpacity = interpolate(state.index, [0, 0.1], [1, 0], Extrapolation.CLAMP)
 
   const onPressClose = () => {
     navigation.getParent()?.goBack()
-  }
-
-  const onPressShare = () => {
-    dispatch(shareQRCode(qrSvgRef.current))
   }
 
   const getParams = (route: string) => {
@@ -103,15 +91,7 @@ export default function QRTabBar({
           </Text>
         </View>
       )}
-      <Animated.View
-        style={[styles.rightContainer, { opacity: shareOpacity }]}
-        pointerEvents={state.index > 0 ? 'none' : undefined}
-      >
-        <TopBarIconButton
-          icon={<Share color={colors.primary} size={18} />}
-          onPress={onPressShare}
-        />
-      </Animated.View>
+      <View style={styles.rightContainer} />
     </SafeAreaView>
   )
 }

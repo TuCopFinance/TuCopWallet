@@ -5030,5 +5030,34 @@
   "earthquakeDonationSuccess": {
     "title": "You donated {{amount}}",
     "subtitle": "Thank you! With ReFi Colombia's contribution, {{total}} reach the affected families."
+  },
+  "receiveFlow": {
+    "addressLabel": "Your wallet address",
+    "whoCanSend": "Share it with whoever sends to you from another wallet or an exchange, on the Celo network.",
+    "notFromBank": "From a bank or Nequi it doesn't arrive here: use <0>Top up</0>.",
+    "fromExchangeLink": "Sending from an exchange?",
+    "share": "Share address",
+    "shareShort": "Share",
+    "copyShort": "Copy",
+    "shareMessage": "My TuCOP address (Celo network): {{address}}",
+    "copiedTitle": "Address copied",
+    "copiedBody": "Paste it in the chat of whoever will send to you. When it arrives, you'll see it in Activity.",
+    "exchange": {
+      "title": "Receive from an exchange",
+      "body": "Do this in the exchange app.",
+      "step1": "Choose Withdraw and the coin.",
+      "step2": "Choose the Celo network.",
+      "step3": "Paste your address.",
+      "wrongNetwork": "If you pick another network, the money is lost.",
+      "whereToSee": "When it arrives, you’ll see it in Activity as “Received”.",
+      "seeCoins": "See which coins you can receive"
+    },
+    "tokens": {
+      "title": "Which coins you can receive",
+      "body": "This is how they are called on the exchange. Always on the Celo network. Each one shows its contract so you can compare it.",
+      "warning": "A coin with another contract or from another network is lost when sent.",
+      "copyContract": "Copy {{symbol}} contract",
+      "copied": "Contract copied"
+    }
   }
 }

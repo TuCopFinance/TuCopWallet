@@ -5121,5 +5121,34 @@
     "networkFee": "Tarifa de red",
     "feeApprox": "≈ {{amount}}",
     "feeApart": "Aparte, de tus Pesos"
+  },
+  "receiveFlow": {
+    "addressLabel": "Dirección de tu billetera",
+    "whoCanSend": "Compártela con quien te envía desde otra billetera o un exchange, por la red Celo.",
+    "notFromBank": "Desde un banco o Nequi no llega aquí: usa <0>Recargar</0>.",
+    "fromExchangeLink": "¿Te envían desde un exchange?",
+    "share": "Compartir dirección",
+    "shareShort": "Compartir",
+    "copyShort": "Copiar",
+    "shareMessage": "Mi dirección de TuCOP (red Celo): {{address}}",
+    "copiedTitle": "Dirección copiada",
+    "copiedBody": "Pégala en el chat de quien te va a enviar. Cuando llegue, la ves en Movimientos.",
+    "exchange": {
+      "title": "Recibir desde un exchange",
+      "body": "Haz esto en la app del exchange.",
+      "step1": "Elige Retirar y la moneda.",
+      "step2": "Elige la red Celo.",
+      "step3": "Pega tu dirección.",
+      "wrongNetwork": "Si eliges otra red, la plata se pierde.",
+      "whereToSee": "Cuando llegue, la ves en Movimientos como “Recibiste”.",
+      "seeCoins": "Ver qué monedas puedes recibir"
+    },
+    "tokens": {
+      "title": "Qué monedas puedes recibir",
+      "body": "Así se llaman en el exchange. Siempre por la red Celo. Debajo de cada una va su contrato, para compararlo.",
+      "warning": "Una moneda con otro contrato o de otra red se pierde al enviar.",
+      "copyContract": "Copiar contrato de {{symbol}}",
+      "copied": "Contrato copiado"
+    }
   }
 }

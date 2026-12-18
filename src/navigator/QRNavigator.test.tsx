@@ -39,7 +39,7 @@ describe('QRNavigator', () => {
         </Provider>
       )
       expect(queryByTestId('styledQRCode')).toBeTruthy()
-      expect(queryByTestId('supportedNetworksNotification')).toBeTruthy()
+      expect(queryByTestId('copyButton')).toBeTruthy()
     })
   })
   describe('QRNavigator component', () => {

@@ -67,6 +67,8 @@ import {
   nuxNavigationOptions,
 } from 'src/navigator/Headers'
 import QRNavigator from 'src/navigator/QRNavigator'
+import ReceiveFromExchange from 'src/qrcode/ReceiveFromExchange'
+import ReceiveTokens from 'src/qrcode/ReceiveTokens'
 import { Screens } from 'src/navigator/Screens'
 import SettingsMenu from 'src/navigator/SettingsMenu'
 import TabNavigator from 'src/navigator/TabNavigator'
@@ -170,6 +172,16 @@ const commonScreens = (Navigator: typeof Stack) => {
         name={Screens.QRNavigator}
         component={QRNavigator}
         options={QRNavigator.navigationOptions}
+      />
+      <Navigator.Screen
+        name={Screens.ReceiveFromExchange}
+        component={ReceiveFromExchange}
+        options={ReceiveFromExchange.navigationOptions}
+      />
+      <Navigator.Screen
+        name={Screens.ReceiveTokens}
+        component={ReceiveTokens}
+        options={ReceiveTokens.navigationOptions}
       />
     </>
   )

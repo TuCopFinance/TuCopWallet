@@ -317,10 +317,12 @@ describe(settleBroadcastSendFlows, () => {
     receiptWaitFailed = true,
     standbyStatus,
     feedStatus,
+    feedHash = hash,
   }: {
     receiptWaitFailed?: boolean
     standbyStatus?: TransactionStatus
     feedStatus?: TransactionStatus
+    feedHash?: string
   }) {
     return createMockStore({
       transactionInFlight: {
@@ -357,7 +359,7 @@ describe(settleBroadcastSendFlows, () => {
                 {
                   networkId: NetworkId['celo-mainnet'],
                   type: TokenTransactionTypeV2.Sent,
-                  transactionHash: hash,
+                  transactionHash: feedHash,
                   status: feedStatus,
                 } as any,
               ],
@@ -386,6 +388,17 @@ describe(settleBroadcastSendFlows, () => {
   it('resolves the flow as succeeded when the tx shows up complete in the feed', async () => {
     await expectSaga(settleBroadcastSendFlows)
       .withState(stateWith({ feedStatus: TransactionStatus.Complete }))
+      .put.like({
+        action: { type: inFlightAdvance.type, payload: { toStatus: 'succeeded' } },
+      })
+      .run()
+  })
+
+  it('matches the feed hash regardless of letter case', async () => {
+    await expectSaga(settleBroadcastSendFlows)
+      .withState(
+        stateWith({ feedStatus: TransactionStatus.Complete, feedHash: hash.toUpperCase() })
+      )
       .put.like({
         action: { type: inFlightAdvance.type, payload: { toStatus: 'succeeded' } },
       })

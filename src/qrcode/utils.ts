@@ -62,7 +62,7 @@ export function useQRContent(data: {
   return useMemo(() => data.address, [data.address, data.displayName, data.e164PhoneNumber, data])
 }
 
-export async function shareSVGImage(svg: SVG) {
+export async function shareSVGImage(svg: SVG, message?: string) {
   if (!svg) {
     return
   }
@@ -82,6 +82,7 @@ export async function shareSVGImage(svg: SVG) {
   return Share.open({
     url: 'file://' + path,
     type: 'image/png',
+    ...(message ? { message } : {}),
     failOnCancel: false, // don't throw if user cancels share
   })
 }

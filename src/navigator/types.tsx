@@ -179,6 +179,8 @@ export type StackParamList = {
   [Screens.SecuritySubmenu]: { promptConfirmRemovalModal?: boolean } | undefined
   [Screens.SettingsMenu]: undefined
   [Screens.QRNavigator]: NestedNavigatorParams<QRTabParamList> | undefined
+  [Screens.ReceiveFromExchange]: undefined
+  [Screens.ReceiveTokens]: undefined
   [Screens.RegulatoryTerms]: undefined
   [Screens.ReFiColombiaSubsidies]: undefined
   [Screens.SanctionedCountryErrorScreen]: undefined

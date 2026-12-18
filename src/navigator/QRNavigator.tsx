@@ -168,7 +168,6 @@ export default function QRNavigator({ route }: Props) {
       tabBar={(props: BottomTabBarProps) => (
         <QRTabBar
           {...(props as unknown as MaterialTopTabBarProps)}
-          qrSvgRef={qrSvgRef}
           canSwitch={!route.params?.params?.showSecureSendStyling}
           leftIcon={route.params?.params?.showSecureSendStyling ? 'back' : 'times'}
         />

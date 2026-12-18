@@ -56,7 +56,7 @@ function* watchQrCodeShare() {
   while (true) {
     const action = (yield* take(Actions.QRCODE_SHARE)) as ShareQRCodeAction
     try {
-      const result = yield* call(shareSVGImage, action.qrCodeSvg)
+      const result = yield* call(shareSVGImage, action.qrCodeSvg, action.message)
       // Note: when user cancels the share sheet, result contains {"dismissedAction":true}
       Logger.info(TAG, 'Share done', result)
     } catch (error) {
@@ -265,7 +265,7 @@ function settledStatusForHash(
   ]
   for (const tx of candidates) {
     if (
-      tx.transactionHash === hash &&
+      tx.transactionHash?.toLowerCase() === hash.toLowerCase() &&
       (tx.status === TransactionStatus.Complete || tx.status === TransactionStatus.Failed)
     ) {
       return tx.status
