@@ -2183,6 +2183,11 @@
     }
   },
   "sendFlow": {
+    "balancesError": {
+      "title": "No pudimos cargar tus saldos",
+      "body": "Revisa tu conexión e intenta de nuevo.",
+      "retry": "Reintentar"
+    },
     "recipient": {
       "title": "¿A quién le envías?",
       "paste": {

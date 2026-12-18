@@ -3,6 +3,7 @@ import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { SendOrigin } from 'src/analytics/types'
+import { refreshAllBalances } from 'src/home/actions'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RecipientType } from 'src/recipients/recipient'
@@ -54,12 +55,13 @@ function renderScreen(tokens: TokenBalance[], storeOverrides: object = loadedSto
   jest.mocked(COPmFirstTokensListSelector).mockReturnValue(tokens)
   const base = getMockStackScreenProps(Screens.SendSelectToken, baseParams)
   const props = { ...base, navigation: { ...base.navigation, replace: jest.fn() } }
+  const store = createMockStore(storeOverrides)
   const tree = render(
-    <Provider store={createMockStore(storeOverrides)}>
+    <Provider store={store}>
       <SendSelectToken {...props} />
     </Provider>
   )
-  return { ...tree, props }
+  return { ...tree, props, store }
 }
 
 describe('SendSelectToken', () => {
@@ -151,5 +153,15 @@ describe('SendSelectToken', () => {
     fireEvent.press(getByTestId('SendTokenGroups/More'))
     expect(getByTestId('SendOtherTokens/USDT')).toBeDisabled()
     expect(getByTestId('SendOtherTokens/Missing')).toBeTruthy()
+  })
+
+  it('offers a retry when the first balance load failed', () => {
+    const { getByTestId, queryByTestId, store } = renderScreen([], {
+      tokens: { tokenBalances: {}, error: true },
+    })
+    expect(getByTestId('SendSelectToken/Loading/Error')).toBeTruthy()
+    expect(queryByTestId('SendSelectToken/Loading')).toBeNull()
+    fireEvent.press(getByTestId('SendSelectToken/Loading/Retry'))
+    expect(store.getActions()).toEqual([refreshAllBalances()])
   })
 })

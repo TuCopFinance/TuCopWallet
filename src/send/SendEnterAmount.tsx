@@ -1,7 +1,8 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useMemo } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
@@ -9,13 +10,13 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
+import BalancesLoading from 'src/send/BalancesLoading'
 import EnterAmount, { ProceedArgs, SendProceed } from 'src/send/EnterAmount'
 import { lastUsedTokenIdSelector } from 'src/send/selectors'
 import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
 import { COPmFirstTokensListSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
-import Colors from 'src/styles/colors'
 import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -113,9 +114,9 @@ function SendEnterAmount({ route }: Props) {
   // amount for until it arrives.
   if (!defaultToken) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={Colors.primary} testID="SendEnterAmount/Loading" />
-      </View>
+      <SafeAreaView style={styles.loading} edges={['top', 'bottom']}>
+        <BalancesLoading testID="SendEnterAmount/Loading" />
+      </SafeAreaView>
     )
   }
 
@@ -141,8 +142,6 @@ function SendEnterAmount({ route }: Props) {
 const styles = StyleSheet.create({
   loading: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 })
 

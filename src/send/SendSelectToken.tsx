@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -15,6 +15,7 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
+import BalancesLoading from 'src/send/BalancesLoading'
 import { SendOtherTokens, SendTokenGroups, trackSendTokenSelected } from 'src/send/SendTokenChoices'
 import { getSendTokenOptions } from 'src/send/sendTokenOptions'
 import Colors from 'src/styles/colors'
@@ -83,9 +84,7 @@ export default function SendSelectToken({ route, navigation }: Props) {
     return (
       <SafeAreaView style={styles.body} edges={['top', 'bottom']}>
         {header(true)}
-        <View style={styles.loading}>
-          <ActivityIndicator color={Colors.primary} testID="SendSelectToken/Loading" />
-        </View>
+        <BalancesLoading testID="SendSelectToken/Loading" />
       </SafeAreaView>
     )
   }
@@ -181,11 +180,6 @@ const styles = StyleSheet.create({
   content: {
     padding: Spacing.Regular16,
     gap: Spacing.Smallest8,
-  },
-  loading: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   emptyButtons: {
     gap: Spacing.Smallest8,

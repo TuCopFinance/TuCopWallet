@@ -2161,6 +2161,11 @@
     }
   },
   "sendFlow": {
+    "balancesError": {
+      "title": "We could not load your balances",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    },
     "recipient": {
       "title": "Who are you sending to?",
       "paste": {
