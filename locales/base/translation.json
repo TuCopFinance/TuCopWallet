@@ -2161,6 +2161,29 @@
     }
   },
   "sendFlow": {
+    "networkFee": "Network fee",
+    "retry": "Try again",
+    "review": {
+      "title": "Review your transfer",
+      "irreversible": "This cannot be undone.",
+      "youSend": "You send",
+      "to": "To",
+      "total": "Comes out of your {{coin}}",
+      "totalDetail": "{{amount}} + network fee",
+      "cta": "Send {{amount}}",
+      "coin": "Currency",
+      "network": "Network",
+      "networkCelo": "Celo",
+      "feeUnknown": "Not calculated",
+      "feeError": "We could not calculate the network fee. Your money did not move."
+    },
+    "feeSheet": {
+      "body": "It is what the Celo network charges to process your transfer. TuCOP charges no fee to send to an address.",
+      "paidFrom": "Comes out of your {{coin}}"
+    },
+    "pin": {
+      "context": "You are about to send {{amount}}"
+    },
     "balancesError": {
       "title": "We could not load your balances",
       "body": "Check your connection and try again.",

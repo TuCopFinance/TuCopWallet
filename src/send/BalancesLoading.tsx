@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import Button, { BtnSizes } from 'src/components/Button'
@@ -11,12 +11,28 @@ import { tokenFetchErrorSelector } from 'src/tokens/selectors'
 
 // Shown while no balance has been stored yet. If the first fetch fails (for
 // example offline on a fresh install) it offers a retry instead of spinning.
+// tokens.error is only cleared on success, so a retry shows the spinner for a
+// short while; otherwise a quick second failure would look like nothing happened.
+const RETRY_SPINNER_MS = 3000
+
 export default function BalancesLoading({ testID }: { testID: string }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const failed = useSelector(tokenFetchErrorSelector)
+  const [retrying, setRetrying] = useState(false)
 
-  if (failed) {
+  useEffect(() => {
+    if (!retrying) return
+    const timer = setTimeout(() => setRetrying(false), RETRY_SPINNER_MS)
+    return () => clearTimeout(timer)
+  }, [retrying])
+
+  const onRetry = () => {
+    setRetrying(true)
+    dispatch(refreshAllBalances())
+  }
+
+  if (failed && !retrying) {
     return (
       <View style={styles.error}>
         <StateCard
@@ -27,7 +43,7 @@ export default function BalancesLoading({ testID }: { testID: string }) {
         />
         <Button
           text={t('sendFlow.balancesError.retry')}
-          onPress={() => dispatch(refreshAllBalances())}
+          onPress={onRetry}
           size={BtnSizes.FULL}
           testID={`${testID}/Retry`}
         />

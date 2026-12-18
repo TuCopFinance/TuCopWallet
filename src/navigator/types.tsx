@@ -36,6 +36,8 @@ interface SendConfirmationParams {
   origin: SendOrigin
   transactionData: TransactionDataInput
   isFromScan: boolean
+  // Steps in this send: 4 with the currency step, 3 without it.
+  totalSteps?: number
 }
 
 type SendEnterAmountParams = {

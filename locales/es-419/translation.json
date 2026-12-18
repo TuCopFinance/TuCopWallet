@@ -2183,6 +2183,29 @@
     }
   },
   "sendFlow": {
+    "networkFee": "Tarifa de red",
+    "retry": "Reintentar",
+    "review": {
+      "title": "Revisa tu envío",
+      "irreversible": "Esto no se puede deshacer.",
+      "youSend": "Envías",
+      "to": "Para",
+      "total": "Sale de tus {{coin}}",
+      "totalDetail": "{{amount}} + tarifa de red",
+      "cta": "Enviar {{amount}}",
+      "coin": "Moneda",
+      "network": "Red",
+      "networkCelo": "Celo",
+      "feeUnknown": "Sin calcular",
+      "feeError": "No pudimos calcular la tarifa de red. Tu plata no se movió."
+    },
+    "feeSheet": {
+      "body": "Es lo que cobra la red Celo por procesar tu envío. TuCOP no cobra comisión por enviar a una dirección.",
+      "paidFrom": "Sale de tus {{coin}}"
+    },
+    "pin": {
+      "context": "Vas a enviar {{amount}}"
+    },
     "balancesError": {
       "title": "No pudimos cargar tus saldos",
       "body": "Revisa tu conexión e intenta de nuevo.",
