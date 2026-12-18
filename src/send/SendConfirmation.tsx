@@ -19,7 +19,7 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import InfoIcon from 'src/icons/status/InfoIcon'
 import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { noHeader } from 'src/navigator/Headers'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { setNextPinPrompt } from 'src/pincode/pinPrompt'
@@ -191,6 +191,7 @@ function SendConfirmation(props: Props) {
     })
 
     setNextPinPrompt({ subtitle: t('sendFlow.pin.context', { amount: amountLabel }) })
+    const startedAt = Date.now()
     dispatch(
       sendPayment(
         tokenAmount,
@@ -201,6 +202,12 @@ function SendConfirmation(props: Props) {
         getSerializablePreparedTransaction(preparedTransaction)
       )
     )
+    navigate(Screens.SendStatus, {
+      tokenId,
+      amount: tokenAmount.toString(),
+      recipientName: recipient.name || undefined,
+      startedAt,
+    })
   }
 
   const name = recipient.name || t('sendFlow.recipient.unnamed')

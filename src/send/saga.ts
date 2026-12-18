@@ -1,4 +1,3 @@
-import { showErrorOrFallback } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { CeloExchangeEvents, SendEvents } from 'src/analytics/Events'
 import { ErrorMessages } from 'src/app/ErrorMessages'
@@ -176,9 +175,7 @@ export function* sendPaymentSaga({
       recipientName: recipient.name || undefined,
     })
   } catch (err) {
-    // for pin cancelled, this will show the pin input canceled message, for any
-    // other error, will fallback to payment failed
-    yield* put(showErrorOrFallback(err, ErrorMessages.SEND_PAYMENT_FAILED))
+    // SendStatus shows the failure; no top banner.
     yield* put(sendPaymentFailure()) // resets isSending state
     const error = ensureError(err)
     if (error.message === ErrorMessages.PIN_INPUT_CANCELED) {

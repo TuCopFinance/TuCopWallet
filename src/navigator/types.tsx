@@ -192,6 +192,13 @@ export type StackParamList = {
     | undefined
   [Screens.SendConfirmation]: SendConfirmationParams
   [Screens.SendConfirmationModal]: SendConfirmationParams
+  [Screens.SendStatus]: {
+    tokenId: string
+    amount: string
+    recipientName?: string
+    // Set right before the send is dispatched; picks this send's in-flight flow.
+    startedAt: number
+  }
   [Screens.SendEnterAmount]: SendEnterAmountParams
   [Screens.SendEnterAddress]:
     | {

@@ -56,6 +56,7 @@ export enum Screens {
   SendEnterAddress = 'SendEnterAddress',
   SendConfirmAddress = 'SendConfirmAddress',
   SendSelectToken = 'SendSelectToken',
+  SendStatus = 'SendStatus',
   SendConfirmation = 'SendConfirmation',
   SendConfirmationModal = 'SendConfirmationModal',
   SendEnterAmount = 'SendEnterAmount',

@@ -2253,7 +2253,8 @@
       "remove": "Remove from saved"
     },
     "success": {
-      "saveName": "Save with a name"
+      "saveName": "Save with a name",
+      "viewTx": "View transaction"
     },
     "saveName": {
       "label": "Name",
@@ -2284,6 +2285,22 @@
       "missingFee": "For the network fee you need {{amount}} more in {{coin}}",
       "noFeeBalance": "You need a balance in {{coin}} for the network fee",
       "useAmount": "Use {{amount}}"
+    },
+    "status": {
+      "sending": "Sending {{amount}} to {{name}}",
+      "sendingNoName": "Sending {{amount}}",
+      "dontClose": "Don't close the app."
+    },
+    "failed": {
+      "title": "We couldn't send it",
+      "body": "Your money didn't move. Try again.",
+      "bodyOffline": "No connection. Check your internet and try again. Your money didn't move.",
+      "bodyReverted": "Only the network fee was charged. Try again."
+    },
+    "pending": {
+      "title": "Your transfer is still in progress",
+      "body": "{{amount}} to {{name}}. The network hasn't confirmed it yet. You can leave: you'll see it in Activity as “In progress”.",
+      "dontResend": "Don't send it again."
     }
   },
   "transactionStatus": {

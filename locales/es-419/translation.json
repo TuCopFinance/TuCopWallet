@@ -2275,7 +2275,8 @@
       "remove": "Quitar de guardados"
     },
     "success": {
-      "saveName": "Guardar con un nombre"
+      "saveName": "Guardar con un nombre",
+      "viewTx": "Ver movimiento"
     },
     "saveName": {
       "label": "Nombre",
@@ -2306,6 +2307,22 @@
       "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
       "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
       "useAmount": "Usar {{amount}}"
+    },
+    "status": {
+      "sending": "Enviando {{amount}} a {{name}}",
+      "sendingNoName": "Enviando {{amount}}",
+      "dontClose": "No cierres la app."
+    },
+    "failed": {
+      "title": "No pudimos enviar",
+      "body": "Tu plata no se movió. Intenta de nuevo.",
+      "bodyOffline": "Sin conexión. Revisa tu internet e intenta de nuevo. Tu plata no se movió.",
+      "bodyReverted": "Solo se cobró la tarifa de red. Intenta de nuevo."
+    },
+    "pending": {
+      "title": "Tu envío sigue en curso",
+      "body": "{{amount}} para {{name}}. La red aún no lo confirma. Puedes salir: lo ves en Movimientos como “En curso”.",
+      "dontResend": "No lo envíes otra vez."
     }
   },
   "transactionStatus": {

@@ -6,7 +6,7 @@ import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { SendOrigin } from 'src/analytics/types'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { consumePinPrompt, setNextPinPrompt } from 'src/pincode/pinPrompt'
@@ -237,6 +237,12 @@ describe('SendConfirmation', () => {
       expect.objectContaining({ tokenId })
     )
     expect(consumePinPrompt()?.subtitle).toMatch(/sendFlow.pin.context/)
+    expect(navigate).toHaveBeenCalledWith(Screens.SendStatus, {
+      tokenId,
+      amount: inputAmount.toString(),
+      recipientName: recipient.name || undefined,
+      startedAt: expect.any(Number),
+    })
   })
 
   it('drops a stale PIN context when not sending', () => {

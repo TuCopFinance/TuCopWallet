@@ -8,10 +8,9 @@ import {
   throwError,
 } from 'redux-saga-test-plan/providers'
 import { call } from 'redux-saga/effects'
-import { showError } from 'src/alert/actions'
+import { Actions as AlertActions } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { CeloExchangeEvents, SendEvents } from 'src/analytics/Events'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import {
@@ -226,12 +225,10 @@ describe(sendPaymentSaga, () => {
         [call(getConnectedAccount), account],
         [matchers.call.fn(unlockAccount), UnlockResult.CANCELED],
       ])
-      .put(showError(ErrorMessages.PIN_INPUT_CANCELED))
       .put(sendPaymentFailure())
+      .not.put.actionType(AlertActions.SHOW)
       .run()
-    // 1 call for start of send transaction plus 2 calls from showError, one
-    // with the error handler and one with the assertion above
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(3)
+    expect(AppAnalytics.track).toHaveBeenCalledTimes(1)
   })
 
   it('fails if sendRawTransaction throws', async () => {
@@ -243,7 +240,7 @@ describe(sendPaymentSaga, () => {
       ])
       .call(getViemWallet, networkConfig.viemChain.celo, false)
       .put(sendPaymentFailure())
-      .put(showError(ErrorMessages.SEND_PAYMENT_FAILED))
+      .not.put.actionType(AlertActions.SHOW)
       .not.put.actionType(addStandbyTransaction.type)
       .not.put.actionType(transactionConfirmed.type)
       .run()
