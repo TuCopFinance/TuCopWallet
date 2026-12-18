@@ -1,11 +1,15 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import StateCard from 'src/components/StateCard'
 import StepLabel from 'src/components/StepLabel'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { customTabHeader, noHeader } from 'src/navigator/Headers'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -31,26 +35,92 @@ export default function SendSelectToken({ route, navigation }: Props) {
   const tokens = useSelector((state) => COPmFirstTokensListSelector(state, supportedNetworkIds))
   const options = useMemo(() => getSendTokenOptions(tokens), [tokens])
   const sheetRef = useRef<BottomSheetModalRefType>(null)
-  // Nothing to choose with one sendable token (or none): go to the amount.
-  const skip = options.withBalance.length <= 1
+  const [dollarsOnly, setDollarsOnly] = useState(false)
+  // No balances stored yet means the first load is still running.
+  const balancesLoaded = useSelector((state) => Object.keys(state.tokens.tokenBalances).length > 0)
+  // Decided once, on the first render with balances: a later refresh must not
+  // pull the user out of a list they are already looking at.
+  const [decision, setDecision] = useState<'skip' | 'show' | null>(null)
+  const current =
+    decision ?? (balancesLoaded ? (options.withBalance.length === 1 ? 'skip' : 'show') : null)
 
-  const goToAmount = (token: TokenBalance | undefined, replace = false) => {
-    const next = { ...params, defaultTokenIdOverride: token?.tokenId }
+  const goToAmount = (token: TokenBalance, replace = false) => {
+    const next = { ...params, defaultTokenIdOverride: token.tokenId }
     if (replace) {
       navigation.replace(Screens.SendEnterAmount, next)
     } else {
-      navigate(Screens.SendEnterAmount, next)
+      navigate(Screens.SendEnterAmount, { ...next, tokenStepShown: true })
     }
   }
 
   useEffect(() => {
-    if (skip) {
+    if (decision !== null || current === null) {
+      return
+    }
+    setDecision(current)
+    // Nothing to choose with one sendable token: go straight to the amount.
+    if (current === 'skip') {
       goToAmount(options.withBalance[0], true)
     }
-  }, [])
+  }, [current])
 
-  if (skip) {
+  if (current === 'skip') {
     return null
+  }
+
+  const header = (withStep: boolean) => (
+    <>
+      <CustomHeader
+        style={{ paddingHorizontal: variables.contentPadding }}
+        left={customTabHeader.headerLeft()}
+        title={t('sendSelectRecipient.header')}
+      />
+      {withStep && <StepLabel step={2} total={4} />}
+    </>
+  )
+
+  if (current === null) {
+    return (
+      <SafeAreaView style={styles.body} edges={['top', 'bottom']}>
+        {header(true)}
+        <View style={styles.loading}>
+          <ActivityIndicator color={Colors.primary} testID="SendSelectToken/Loading" />
+        </View>
+      </SafeAreaView>
+    )
+  }
+
+  if (options.withBalance.length === 0) {
+    return (
+      <SafeAreaView style={styles.body} edges={['top', 'bottom']}>
+        {header(false)}
+        <ScrollView contentContainerStyle={styles.content}>
+          <StateCard
+            variant="info"
+            title={t('sendFlow.empty.title')}
+            subtitle={t('sendFlow.empty.body')}
+            testID="SendSelectToken/Empty"
+          />
+        </ScrollView>
+        <StickyCtaBottom>
+          <View style={styles.emptyButtons}>
+            <Button
+              text={t('tabHome.addCOPm')}
+              onPress={navigateToDeposit}
+              size={BtnSizes.FULL}
+              testID="SendSelectToken/Deposit"
+            />
+            <Button
+              text={t('homeActions.receive')}
+              onPress={() => navigate(Screens.QRNavigator, { screen: Screens.QRCode })}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              testID="SendSelectToken/Receive"
+            />
+          </View>
+        </StickyCtaBottom>
+      </SafeAreaView>
+    )
   }
 
   const onSelect = (token: TokenBalance, index: number) => {
@@ -63,6 +133,7 @@ export default function SendSelectToken({ route, navigation }: Props) {
     if (options.dollars.length === 1) {
       onSelect(options.dollars[0], 1)
     } else {
+      setDollarsOnly(true)
       sheetRef.current?.snapToIndex(0)
     }
   }
@@ -71,12 +142,7 @@ export default function SendSelectToken({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.body} edges={['top', 'bottom']}>
-      <CustomHeader
-        style={{ paddingHorizontal: variables.contentPadding }}
-        left={customTabHeader.headerLeft()}
-        title={t('sendSelectRecipient.header')}
-      />
-      <StepLabel step={2} total={4} />
+      {header(true)}
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('sendFlow.token.title')}</Text>
         <Text style={styles.subtitle}>{t('sendFlow.token.for', { name })}</Text>
@@ -84,7 +150,10 @@ export default function SendSelectToken({ route, navigation }: Props) {
           options={options}
           onSelect={onSelect}
           onPressDollars={onPressDollars}
-          onPressMore={() => sheetRef.current?.snapToIndex(0)}
+          onPressMore={() => {
+            setDollarsOnly(false)
+            sheetRef.current?.snapToIndex(0)
+          }}
         />
       </ScrollView>
       <BottomSheet
@@ -96,6 +165,7 @@ export default function SendSelectToken({ route, navigation }: Props) {
           options={options}
           onSelect={onSelect}
           onNavigateAway={() => sheetRef.current?.close()}
+          dollarsOnly={dollarsOnly}
         />
       </BottomSheet>
     </SafeAreaView>
@@ -110,6 +180,14 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyButtons: {
     gap: Spacing.Smallest8,
   },
   title: {

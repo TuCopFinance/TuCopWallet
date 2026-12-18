@@ -2275,7 +2275,7 @@
       "feeApprox": "Tarifa de red ≈ {{amount}}",
       "overBalance": "No te alcanza: tienes {{amount}} en {{coin}}.",
       "useMax": "Usar máximo",
-      "missingFee": "Te faltan {{amount}} en {{coin}} para la tarifa de red",
+      "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
       "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
       "useAmount": "Usar {{amount}}"
     }

@@ -2253,7 +2253,7 @@
       "feeApprox": "Network fee ≈ {{amount}}",
       "overBalance": "Not enough: you have {{amount}} in {{coin}}.",
       "useMax": "Use maximum",
-      "missingFee": "You need {{amount}} more in {{coin}} for the network fee",
+      "missingFee": "For the network fee you need {{amount}} more in {{coin}}",
       "noFeeBalance": "You need a balance in {{coin}} for the network fee",
       "useAmount": "Use {{amount}}"
     }

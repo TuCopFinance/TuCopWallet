@@ -188,21 +188,25 @@ export function SendOtherTokens({
   selectedTokenId,
   onSelect,
   onNavigateAway,
+  dollarsOnly = false,
 }: {
   options: SendTokenOptions
   selectedTokenId?: string
   onSelect(token: TokenBalance, index: number): void
   onNavigateAway?(): void
+  // From the Dolares row: only the dollar tokens the user can send.
+  dollarsOnly?: boolean
 }) {
   const { t } = useTranslation()
   const localValue = useLocalValue()
   const tokenName = useSendTokenName()
-  const missing = options.firstMissingDollar
+  const missing = dollarsOnly ? undefined : options.firstMissingDollar
+  const rows = dollarsOnly ? options.dollars : options.sheet
   const pesosId = networkConfig.copmTokenId
 
   return (
     <View style={styles.list}>
-      {options.sheet.map((token, index) => {
+      {rows.map((token, index) => {
         const enabled = hasSendableBalance(token)
         const isDollar = DOLLAR_IDS().has(token.tokenId)
         const local = localValue(token)

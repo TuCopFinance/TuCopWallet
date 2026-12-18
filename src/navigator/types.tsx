@@ -44,6 +44,9 @@ type SendEnterAmountParams = {
   origin: SendOrigin
   forceTokenId?: boolean
   defaultTokenIdOverride?: string
+  // True when the user picked the currency on its own step, so the amount
+  // step shows "3 de 4" instead of "2 de 3".
+  tokenStepShown?: boolean
 }
 
 interface ValidateRecipientParams {

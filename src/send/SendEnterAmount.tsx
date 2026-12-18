@@ -1,6 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useMemo } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
@@ -14,6 +15,7 @@ import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
 import { COPmFirstTokensListSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
+import Colors from 'src/styles/colors'
 import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -22,7 +24,8 @@ type Props = NativeStackScreenProps<StackParamList, Screens.SendEnterAmount>
 const TAG = 'SendEnterAmount'
 
 function SendEnterAmount({ route }: Props) {
-  const { defaultTokenIdOverride, origin, recipient, isFromScan, forceTokenId } = route.params
+  const { defaultTokenIdOverride, origin, recipient, isFromScan, forceTokenId, tokenStepShown } =
+    route.params
   const supportedNetworkIds = getSupportedNetworkIdsForTokenBalances()
   // explicitly allow zero state tokens to be shown for exploration purposes for
   // new users with no balance
@@ -106,6 +109,16 @@ function SendEnterAmount({ route }: Props) {
     })
   }
 
+  // Token list not loaded yet (cold start deep link): nothing to enter an
+  // amount for until it arrives.
+  if (!defaultToken) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={Colors.primary} testID="SendEnterAmount/Loading" />
+      </View>
+    )
+  }
+
   return (
     <EnterAmount
       tokens={tokens}
@@ -119,8 +132,18 @@ function SendEnterAmount({ route }: Props) {
       onPressProceed={handleReviewSend}
       ProceedComponent={SendProceed}
       recipientName={recipient.name}
+      step={tokenStepShown ? 3 : 2}
+      totalSteps={tokenStepShown ? 4 : 3}
     />
   )
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})
 
 export default SendEnterAmount

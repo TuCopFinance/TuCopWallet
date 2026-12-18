@@ -87,6 +87,9 @@ interface Props {
   ProceedComponent: ComponentType<ProceedComponentProps>
   disableBalanceCheck?: boolean
   recipientName?: string | null
+  // Position in the send flow: 3 of 4 after the currency step, 2 of 3 without it.
+  step?: number
+  totalSteps?: number
 }
 
 export const SendProceed = ({
@@ -165,6 +168,8 @@ export default function EnterAmount({
   ProceedComponent,
   disableBalanceCheck = false,
   recipientName,
+  step = 3,
+  totalSteps = 4,
 }: Props) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
@@ -180,7 +185,7 @@ export default function EnterAmount({
 
   const inputRef = useRef<RNTextInput>(null)
   const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const [showOtherTokens, setShowOtherTokens] = useState(false)
+  const [sheetList, setSheetList] = useState<'groups' | 'dollars' | 'all'>('groups')
 
   const {
     amount,
@@ -214,7 +219,7 @@ export default function EnterAmount({
   }, [processedAmounts.token.bignum?.toString(), token])
 
   const onOpenTokenPicker = () => {
-    setShowOtherTokens(false)
+    setSheetList('groups')
     tokenBottomSheetRef.current?.snapToIndex(0)
     AppAnalytics.track(SendEvents.token_dropdown_opened, {
       currentTokenId: token.tokenId,
@@ -235,7 +240,7 @@ export default function EnterAmount({
     if (tokenOptions.dollars.length === 1) {
       onSelectToken(tokenOptions.dollars[0], 1)
     } else {
-      setShowOtherTokens(true)
+      setSheetList('dollars')
     }
   }
 
@@ -321,7 +326,7 @@ export default function EnterAmount({
         left={<BackButton />}
         title={t('sendSelectRecipient.header')}
       />
-      <StepLabel step={3} total={4} />
+      <StepLabel step={step} total={totalSteps} />
       <ScrollView
         contentContainerStyle={[
           styles.contentContainer,
@@ -457,12 +462,13 @@ export default function EnterAmount({
         title={t('sendFlow.token.sheetTitle')}
         testId="SendEnterAmount/TokenSheet"
       >
-        {showOtherTokens ? (
+        {sheetList !== 'groups' ? (
           <SendOtherTokens
             options={tokenOptions}
             selectedTokenId={token.tokenId}
             onSelect={onSelectToken}
             onNavigateAway={() => tokenBottomSheetRef.current?.close()}
+            dollarsOnly={sheetList === 'dollars'}
           />
         ) : (
           <SendTokenGroups
@@ -470,7 +476,7 @@ export default function EnterAmount({
             selectedTokenId={token.tokenId}
             onSelect={onSelectToken}
             onPressDollars={onPressDollars}
-            onPressMore={() => setShowOtherTokens(true)}
+            onPressMore={() => setSheetList('all')}
           />
         )}
       </BottomSheet>

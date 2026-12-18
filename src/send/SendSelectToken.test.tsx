@@ -46,12 +46,16 @@ const recipient = {
 }
 const baseParams = { recipient, isFromScan: false, origin: SendOrigin.AppSendFlow }
 
-function renderScreen(tokens: TokenBalance[]) {
+// The token list itself comes from the mocked selector; the store only needs
+// some stored balances so the screen treats the first load as done.
+const loadedStore = { tokens: { tokenBalances: { [networkConfig.copmTokenId]: {} } } }
+
+function renderScreen(tokens: TokenBalance[], storeOverrides: object = loadedStore) {
   jest.mocked(COPmFirstTokensListSelector).mockReturnValue(tokens)
   const base = getMockStackScreenProps(Screens.SendSelectToken, baseParams)
   const props = { ...base, navigation: { ...base.navigation, replace: jest.fn() } }
   const tree = render(
-    <Provider store={createMockStore({})}>
+    <Provider store={createMockStore(storeOverrides)}>
       <SendSelectToken {...props} />
     </Provider>
   )
@@ -78,6 +82,7 @@ describe('SendSelectToken', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
       ...baseParams,
       defaultTokenIdOverride: networkConfig.copmTokenId,
+      tokenStepShown: true,
     })
   })
 
@@ -87,19 +92,24 @@ describe('SendSelectToken', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
       ...baseParams,
       defaultTokenIdOverride: networkConfig.usdcTokenId,
+      tokenStepShown: true,
     })
   })
 
   it('opens the dollar list when several dollar tokens have balance', () => {
-    const { getByTestId } = renderScreen([pesos, usdc, usdm, usdt])
+    const { getByTestId, queryByTestId } = renderScreen([pesos, usdc, usdm, usdt, gold])
     fireEvent.press(getByTestId('SendTokenGroups/Dollars'))
     expect(navigate).not.toHaveBeenCalled()
     expect(getByTestId('SendOtherTokens/USDC')).toBeTruthy()
-    expect(getByTestId('SendOtherTokens/USDT')).toBeDisabled()
+    // Only funded dollar tokens from the Dolares row.
+    expect(queryByTestId('SendOtherTokens/USDT')).toBeNull()
+    expect(queryByTestId('SendOtherTokens/XAUt0')).toBeNull()
+    expect(queryByTestId('SendOtherTokens/Missing')).toBeNull()
     fireEvent.press(getByTestId('SendOtherTokens/USDm'))
     expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
       ...baseParams,
       defaultTokenIdOverride: networkConfig.usdmTokenId,
+      tokenStepShown: true,
     })
   })
 
@@ -119,5 +129,27 @@ describe('SendSelectToken', () => {
       ...baseParams,
       defaultTokenIdOverride: networkConfig.copmTokenId,
     })
+  })
+
+  it('waits for the first balance load before deciding to skip', () => {
+    const { props, getByTestId } = renderScreen([pesos, usdt], { tokens: { tokenBalances: {} } })
+    expect(getByTestId('SendSelectToken/Loading')).toBeTruthy()
+    expect(props.navigation.replace).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows the empty state when no token has balance', () => {
+    const { props, getByTestId } = renderScreen([{ ...pesos, balance: new BigNumber(0) }, usdt])
+    expect(getByTestId('SendSelectToken/Empty')).toBeTruthy()
+    expect(props.navigation.replace).not.toHaveBeenCalled()
+    fireEvent.press(getByTestId('SendSelectToken/Receive'))
+    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
+  })
+
+  it('lists every currency from the other currencies row', () => {
+    const { getByTestId } = renderScreen([pesos, usdc, usdm, usdt, gold])
+    fireEvent.press(getByTestId('SendTokenGroups/More'))
+    expect(getByTestId('SendOtherTokens/USDT')).toBeDisabled()
+    expect(getByTestId('SendOtherTokens/Missing')).toBeTruthy()
   })
 })
