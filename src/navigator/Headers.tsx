@@ -284,14 +284,13 @@ export const tabHeader: NativeStackNavigationOptions = {
 
 export const customTabHeader = {
   headerLeft: () => (
-    <View style={[styles.topElementsContainer, { marginLeft: Spacing.Regular16 }]}>
+    <View style={styles.topElementsContainer}>
       <BackButton color={Colors.primary80} />
     </View>
   ),
   headerRight: () => {
     return (
       <View style={[styles.topElementsContainer, { marginRight: Spacing.Tiny4 }]}>
-        <SendButton testID="TabHeader/SendButton" />
         <QrScanButton testID="TabHeader/QRScanButton" />
         {/* <ShopTokensButton testID="TabHeader/ShopTokenButton" /> */}
         <SettingsGearButton testID="TabHeader/SettingsGearButton" />

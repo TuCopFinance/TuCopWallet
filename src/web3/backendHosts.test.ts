@@ -97,8 +97,21 @@ describe('toBackendFallbackUrl', () => {
   })
 
   it('re-roots a primary URL at the fallback host, keeping path and query', () => {
-    expect(toBackendFallbackUrl(`${DEFAULT_BACKEND_PRIMARY}/api/tucopramp/p2p/banks?x=1`)).toBe(
-      `${DEFAULT_BACKEND_FALLBACK}/api/tucopramp/p2p/banks?x=1`
+    expect(toBackendFallbackUrl(`${DEFAULT_BACKEND_PRIMARY}/api/swap/quote?x=1`)).toBe(
+      `${DEFAULT_BACKEND_FALLBACK}/api/swap/quote?x=1`
+    )
+  })
+
+  it('keeps the ramp routes on the primary', () => {
+    expect(toBackendFallbackUrl(`${DEFAULT_BACKEND_PRIMARY}/api/tucopramp/p2p/banks`)).toBeNull()
+    expect(
+      toBackendFallbackUrl(`${DEFAULT_BACKEND_PRIMARY}/api/tucopramp/direct/deposits`)
+    ).toBeNull()
+    expect(
+      toBackendFallbackUrl(`${DEFAULT_BACKEND_PRIMARY}/api/tucopramp/client-limits`)
+    ).toBeNull()
+    expect(toBackendFallbackUrl(`${DEFAULT_BACKEND_PRIMARY}/api/tucopramps`)).toBe(
+      `${DEFAULT_BACKEND_FALLBACK}/api/tucopramps`
     )
   })
 

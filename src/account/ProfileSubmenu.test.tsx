@@ -14,8 +14,13 @@ const mockFetch = fetch as FetchMock
 const mockedKeychain = jest.mocked(Keychain)
 import { NotificationVariant } from 'src/components/InLineNotification'
 import { showToast } from 'src/components/showToast'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 jest.mock('src/components/showToast')
+jest.mock('src/verify/phoneVerificationEnabled', () => ({
+  ...jest.requireActual('src/verify/phoneVerificationEnabled'),
+  isPhoneVerificationEnabled: jest.fn(() => true),
+}))
 
 mockedKeychain.getGenericPassword.mockResolvedValue({
   username: 'some username',
@@ -38,6 +43,18 @@ describe('ProfileSubmenu', () => {
     )
     expect(getByTestId('ProfileSubmenu/EditProfile')).toBeTruthy()
     expect(getByTestId('ProfileSubmenu/Verify')).toBeTruthy()
+  })
+  it('hides the confirm number row when phone verification is off', () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValueOnce(false)
+    const store = createMockStore()
+    const { getByTestId, queryByTestId } = render(
+      <Provider store={store}>
+        <MockedNavigator component={ProfileSubmenu}></MockedNavigator>
+      </Provider>
+    )
+    expect(getByTestId('ProfileSubmenu/EditProfile')).toBeTruthy()
+    expect(queryByTestId('ProfileSubmenu/Verify')).toBeNull()
+    expect(queryByTestId('ProfileSubmenu/Revoke')).toBeNull()
   })
   it('can revoke the phone number successfully', async () => {
     mockFetch.mockResponseOnce(JSON.stringify({ message: 'OK' }), {

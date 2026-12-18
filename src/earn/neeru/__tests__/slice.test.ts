@@ -2,6 +2,7 @@ import { REHYDRATE } from 'redux-persist'
 import reducer, {
   addOptimisticPosition,
   clearOptimisticPositions,
+  closePositionCancel,
   closePositionFailure,
   closePositionStart,
   closePositionSuccess,
@@ -172,5 +173,25 @@ describe('neeru slice', () => {
       expect(state.positions).toEqual([fixturePosition])
       expect(state.optimisticPositions).toEqual([])
     })
+
+    it('REHYDRATE drops a close that was in flight when the app stopped', () => {
+      const rehydrate = {
+        type: REHYDRATE,
+        key: 'root',
+        payload: {
+          neeru: { ...initialState, closeStatus: 'loading', closingPositionId: '1234' },
+        },
+      }
+      const state = reducer(initialState, rehydrate as any)
+      expect(state.closeStatus).toBe('idle')
+      expect(state.closingPositionId).toBeNull()
+    })
+  })
+
+  it('closePositionCancel undoes closePositionStart (PIN cancelled)', () => {
+    const started = reducer(initialState, closePositionStart({ positionId: '1234' }))
+    const state = reducer(started, closePositionCancel())
+    expect(state.closeStatus).toBe('idle')
+    expect(state.closingPositionId).toBeNull()
   })
 })

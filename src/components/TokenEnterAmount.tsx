@@ -289,6 +289,10 @@ export default function TokenEnterAmount({
   toggleAmountType,
   onOpenTokenPicker,
   hasError = false,
+  availableLabel,
+  showSoftInputOnFocus,
+  showExchangeAmount = true,
+  tokenName,
 }: {
   token?: TokenBalance
   inputValue: string
@@ -308,6 +312,15 @@ export default function TokenEnterAmount({
   // red so the user sees the problem before submit — the inline warning
   // below explains what happened.
   hasError?: boolean
+  // Replaces the default "Available: <token amount>" line, for screens that
+  // show the balance in their own unit (Pesos, invested amount).
+  availableLabel?: string
+  // false when the screen draws its own NumberKeypad.
+  showSoftInputOnFocus?: boolean
+  // Hide the converted amount when the token already is the local currency.
+  showExchangeAmount?: boolean
+  // Replaces the generic name ("Dolares") when the screen names the exact token.
+  tokenName?: string
 }) {
   const { t } = useTranslation()
   // the startPosition and inputRef variables exist to ensure TextInput
@@ -367,16 +380,18 @@ export default function TokenEnterAmount({
 
                 <View style={styles.tokenNameAndAvailable}>
                   <Text style={styles.tokenName} testID={`${testID}/TokenName`}>
-                    {getTokenDisplayName(token.symbol)}
+                    {tokenName ?? getTokenDisplayName(token.symbol)}
                   </Text>
                   <Text style={styles.tokenBalance} testID={`${testID}/TokenBalance`}>
-                    <Trans i18nKey="tokenEnterAmount.availableBalance">
-                      <TokenDisplay
-                        tokenId={token.tokenId}
-                        amount={token.balance}
-                        showLocalAmount={false}
-                      />
-                    </Trans>
+                    {availableLabel ?? (
+                      <Trans i18nKey="tokenEnterAmount.availableBalance">
+                        <TokenDisplay
+                          tokenId={token.tokenId}
+                          amount={token.balance}
+                          showLocalAmount={false}
+                        />
+                      </Trans>
+                    )}
                   </Text>
                 </View>
               </>
@@ -434,11 +449,12 @@ export default function TokenEnterAmount({
                 : undefined
             }
             showClearButton={false}
+            showSoftInputOnFocus={showSoftInputOnFocus}
             editable={editable}
             testID={`${testID}/TokenAmountInput`}
           />
 
-          {token.priceUsd ? (
+          {!showExchangeAmount ? null : token.priceUsd ? (
             <>
               {toggleAmountType && (
                 <Touchable

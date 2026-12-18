@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect } from 'react'
+import React, { useEffect, useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import Screen from 'src/components/Screen'
@@ -34,6 +34,7 @@ import { useAmountAsUsd, useTokenInfo, useTokenToLocalAmount } from 'src/tokens/
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransaction } from 'src/viem/preparedTransactionSerialization'
+import useBackHandler from 'src/utils/useBackHandler'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 type OwnProps = NativeStackScreenProps<
@@ -62,6 +63,12 @@ function SendConfirmation(props: Props) {
 
   const tokenInfo = useTokenInfo(tokenId)
   const isSending = useSelector(isSendingSelector)
+  // While the payment is being sent, leaving would let the review be opened
+  // and sent again.
+  useBackHandler(() => isSending, [isSending])
+  useLayoutEffect(() => {
+    props.navigation.setOptions({ gestureEnabled: !isSending })
+  }, [props.navigation, isSending])
   const fromModal = props.route.name === Screens.SendConfirmationModal
   const localCurrencyCode = useSelector(getLocalCurrencyCode)
   const localAmount = useTokenToLocalAmount(tokenAmount, tokenId)
@@ -183,7 +190,7 @@ function SendConfirmation(props: Props) {
     >
       <CustomHeader
         style={{ paddingHorizontal: Spacing.Smallest8 }}
-        left={<BackButton eventName={SendEvents.send_confirm_back} />}
+        left={<BackButton eventName={SendEvents.send_confirm_back} disabled={isSending} />}
         title={t('reviewPayment')}
       />
       <DisconnectBanner />

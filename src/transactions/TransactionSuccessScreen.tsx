@@ -15,7 +15,7 @@ import TokenDisplay from 'src/components/TokenDisplay'
 import Touchable from 'src/components/Touchable'
 import ArrowRightThick from 'src/icons/navigation/ArrowRightThick'
 import { noHeaderGestureDisabled } from 'src/navigator/Headers'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
@@ -27,6 +27,7 @@ import { useTokenInfo } from 'src/tokens/hooks'
 import { nativeFeeCurrencySelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TxFeeDetailsBottomSheet } from 'src/transactions/TxFeeDetailsBottomSheet'
 import Logger from 'src/utils/Logger'
+import useBackHandler from 'src/utils/useBackHandler'
 import { publicClient } from 'src/viem'
 import { blockExplorerUrls, networkIdToNetwork } from 'src/web3/networkConfig'
 
@@ -181,9 +182,16 @@ function TransactionSuccessScreen({ route }: Props) {
     }
   }
 
+  // The screens of the flow that sent this transaction are dropped, so back
+  // can never return to a review that would send it again.
   const handleContinue = () => {
-    navigate(Screens.TabActivity)
+    navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabActivity })
   }
+
+  useBackHandler(() => {
+    handleContinue()
+    return true
+  }, [])
 
   const titleKey = `transactionSuccess.${type}.title`
   const subtitleKey = `transactionSuccess.${type}.subtitle`

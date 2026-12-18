@@ -17,6 +17,9 @@ export enum StatsigDynamicConfigs {
   // config flip instead of an app release. Values are validated against a
   // compiled host allowlist in src/web3/backendHosts.ts before use.
   BACKEND_HOSTS = 'backend_hosts',
+  // Per-operation dollar range of our TuCOP Ramp integrator tier (withdraw,
+  // deposit, pay), so a tier change needs no store release.
+  RAMP_USDC_LIMITS = 'ramp_usdc_limits',
 }
 
 // Separating into different enum from StatsigDynamicConfigs to allow for more strict typing
@@ -30,8 +33,6 @@ export enum StatsigFeatureGates {
   ALLOW_HOOKS_PREVIEW = 'allow_hooks_preview',
   APP_REVIEW = 'app_review',
   SHOW_IMPORT_TOKENS_FLOW = 'show_import_tokens_flow',
-  SAVE_CONTACTS = 'save_contacts',
-  SHOW_GET_STARTED = 'show_get_started',
   CLEVERTAP_INBOX = 'clevertap_inbox',
   SHOW_SWAP_TOKEN_FILTERS = 'show_swap_token_filters',
   SHUFFLE_SWAP_TOKENS_ORDER = 'shuffle_swap_tokens_order',
@@ -39,14 +40,10 @@ export enum StatsigFeatureGates {
   SHOW_NFT_REWARD = 'show_nft_reward',
   SHOW_POINTS = 'show_points',
   SUBSIDIZE_STABLECOIN_EARN_GAS_FEES = 'subsidize_stablecoin_earn_gas_fees',
-  SHOW_CASH_IN_TOKEN_FILTERS = 'show_cash_in_token_filters',
   ALLOW_CROSS_CHAIN_SWAPS = 'allow_cross_chain_swaps',
   SHOW_ONBOARDING_PHONE_VERIFICATION = 'show_onboarding_phone_verification',
-  SHOW_APPLE_IN_CAB = 'show_apple_in_cab',
   SHOW_SWAP_AND_DEPOSIT = 'show_swap_and_deposit',
   SHOW_UK_COMPLIANT_VARIANT = 'show_uk_compliant_variant',
-  ALLOW_EARN_PARTIAL_WITHDRAWAL = 'allow_earn_partial_withdrawal',
-  SHOW_ZERION_TRANSACTION_FEED = 'show_zerion_transaction_feed',
   SHOW_NEERU_VAULTS = 'show_neeru_vaults',
   WRI_PREFLIGHT_SWAP_SIMULATION = 'wri_preflight_swap_simulation',
   WRI_DOLLARS_SPEND_7702_V1 = 'wri_dollars_spend_7702_v1',
@@ -113,6 +110,14 @@ export enum StatsigFeatureGates {
   // Surfaces the TuCOP Ramp (Bridge) card for deposits (COP via Bre-B -> USDC on
   // Celo -> COPm on Mento). Default OFF until TuCOPRamp ships /v1/deposit.
   SHOW_BRIDGERAMP_ONRAMP = 'show_bridgeramp_onramp',
+  // TuCOP Ramp in dollars: withdraw USDC to the user's Bre-B key, or receive
+  // USDC from a Bre-B deposit, with no Mento conversion. Default OFF.
+  SHOW_USDCRAMP_OFFRAMP = 'show_usdcramp_offramp',
+  SHOW_USDCRAMP_ONRAMP = 'show_usdcramp_onramp',
+  // TuCOP pays the network fee for an empty wallet (redesign v5 screens).
+  // Default OFF: stays off until the backend gas relay for these flows is
+  // reviewed. Off shows the existing not-enough-for-fee blocker.
+  SPONSORED_NETWORK_FEE = 'sponsored_network_fee',
 }
 
 export enum StatsigExperiments {

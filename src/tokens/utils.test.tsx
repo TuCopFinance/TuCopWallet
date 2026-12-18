@@ -9,6 +9,9 @@ import {
   isHistoricalPriceUpdated,
   isLocalCurrencyStable,
   sortFirstStableThenCeloThenOthersByUsdBalance,
+  getFeeCurrenciesDisplayNames,
+  foldForSearch,
+  tokenMatchesSearch,
 } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
 import { Currency } from 'src/utils/currencies'
@@ -330,5 +333,90 @@ describe(isLocalCurrencyStable, () => {
   it('returns false for undefined / null', () => {
     expect(isLocalCurrencyStable(undefined)).toBe(false)
     expect(isLocalCurrencyStable(null)).toBe(false)
+  })
+})
+
+describe('getFeeCurrenciesDisplayNames', () => {
+  it('shows display names instead of tickers, without repeats', () => {
+    expect(getFeeCurrenciesDisplayNames(['CELO', 'USDm', 'USDC', 'COPm', 'XAUt0'])).toBe(
+      'CELO, Dólares, Pesos, Oro'
+    )
+  })
+
+  it('maps the virtual Dolares token to the accented display name', () => {
+    expect(getFeeCurrenciesDisplayNames(['Dolares'])).toBe('Dólares')
+  })
+
+  it('returns an empty string for no fee currencies', () => {
+    expect(getFeeCurrenciesDisplayNames([])).toBe('')
+  })
+})
+
+describe('tokenMatchesSearch', () => {
+  const usdc = { symbol: 'USDC', name: 'USD Coin' }
+  const virtualDolares = { symbol: 'Dolares', name: 'Dólares' }
+  const gold = { symbol: 'XAUt0', name: 'Tether Gold' }
+
+  it('ignores accents and case on both sides', () => {
+    expect(tokenMatchesSearch(virtualDolares, 'dolares')).toBe(true)
+    expect(tokenMatchesSearch(virtualDolares, 'DÓLARES')).toBe(true)
+  })
+
+  it('matches the display name shown to the user', () => {
+    expect(tokenMatchesSearch(usdc, 'dólares')).toBe(true)
+    expect(tokenMatchesSearch(gold, 'oro')).toBe(true)
+  })
+
+  it('still matches symbol and name, and rejects unrelated terms', () => {
+    expect(tokenMatchesSearch(usdc, 'usd coin')).toBe(true)
+    expect(tokenMatchesSearch(gold, 'xaut')).toBe(true)
+    expect(tokenMatchesSearch(usdc, 'pesos')).toBe(false)
+  })
+
+  it('ignores spaces around the term and treats only spaces as no search', () => {
+    expect(tokenMatchesSearch(virtualDolares, 'Dolares ')).toBe(true)
+    expect(tokenMatchesSearch(gold, ' oro')).toBe(true)
+    expect(tokenMatchesSearch(usdc, '   ')).toBe(true)
+    expect(tokenMatchesSearch(usdc, 'usd   coin ')).toBe(true)
+    expect(tokenMatchesSearch(usdc, ' pesos ')).toBe(false)
+  })
+})
+
+describe('foldForSearch when normalize is unavailable', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('falls back to the explicit accent map when normalize throws', () => {
+    jest.spyOn(String.prototype, 'normalize').mockImplementation(() => {
+      throw new Error('no Intl')
+    })
+    expect(foldForSearch('DÓLARES AÑO ÜBER ÁÉÍ')).toBe('dolares ano uber aei')
+    expect(tokenMatchesSearch({ symbol: 'Dolares', name: 'Dólares' }, 'dolares')).toBe(true)
+    expect(tokenMatchesSearch({ symbol: 'USDC', name: 'USD Coin' }, 'dólares')).toBe(true)
+    expect(String.prototype.normalize).toHaveBeenCalled()
+  })
+})
+
+describe('foldForSearch with a no-op normalize', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('still folds accents so "dolares" finds every dollar token', () => {
+    jest.spyOn(String.prototype, 'normalize').mockImplementation(function (this: string) {
+      return String(this)
+    })
+    expect(foldForSearch('Dólares')).toBe('dolares')
+    const dollarTokens = [
+      { symbol: 'USDT', name: 'Tether USD' },
+      { symbol: 'USDC', name: 'USD Coin' },
+      { symbol: 'USDm', name: 'Mento Dollar' },
+      { symbol: 'Dolares', name: 'Dólares' },
+    ]
+    for (const token of dollarTokens) {
+      expect(tokenMatchesSearch(token, 'dolares')).toBe(true)
+    }
+    expect(tokenMatchesSearch({ symbol: 'COPm', name: 'Mento Peso' }, 'dolares')).toBe(false)
   })
 })

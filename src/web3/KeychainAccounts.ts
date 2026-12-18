@@ -221,6 +221,19 @@ export class KeychainAccounts {
     return account
   }
 
+  // Removes one account entry. Callers must only pass an account they created
+  // themselves in the current flow; a pre-existing entry is never removed.
+  async removeAccount(address: string) {
+    const normalizedAddress = normalizeAddressWith0x(address)
+    const loaded = this.loadedAccounts.get(normalizedAddress)
+    if (!loaded) {
+      return false
+    }
+    await removeStoredItem(accountStorageKey(loaded.account))
+    this.loadedAccounts.delete(normalizedAddress)
+    return true
+  }
+
   private addExistingAccount(account: KeychainAccount) {
     const viemAccount = keychainAccountToAccount({
       address: account.address as Address,

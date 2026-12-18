@@ -2913,9 +2913,6 @@
     "onrampRefundOwedBody": "We could not complete your top-up. We will send the pesos back to your bank account. It can take a few hours.",
     "onrampRefunded": "Refund completed",
     "onrampRefundedBody": "We sent the pesos back to your bank account.",
-    "providerName": "TuCOP Ramp",
-    "offrampTitle": "Withdraw to your bank",
-    "onrampTitle": "Receive digital pesos",
     "onrampEntryTitle": "Receive digital pesos",
     "onrampEntrySubtitle": "Convert pesos in your bank account to digital pesos with TuCOP Ramp P2P",
     "amountLabel": "Amount (Pesos)",
@@ -2973,10 +2970,8 @@
     "getQuoteCta": "Get quote",
     "quoteReceivedLabel": "You will receive",
     "quoteFee": "Fee: {{fee}} pesos",
-    "confirmSendCta": "Confirm and send",
     "confirmCreateOrderCta": "Confirm",
     "creatingOrder": "Preparing your order...",
-    "processingHeading": "Processing",
     "awaitingProofHeading": "Transfer pesos via Bre-B",
     "transferToLabel": "Transfer to",
     "transferAmountLabel": "Amount to transfer",
@@ -2996,9 +2991,6 @@
     "cancelledBody": "We cancelled your order and freed up your cap. You can create a new one whenever you want.",
     "expired": "Order expired",
     "expiredBody": "This order expired before it could be completed. You can create a new one whenever you want.",
-    "refunded": "Refund completed",
-    "refundedBody": "We returned the digital pesos to your wallet.",
-    "refundOwed": "Refund in progress",
     "refundOwedBody": "You will get the digital pesos back in your wallet. It may take a few hours.",
     "errorHeading": "Something went wrong",
     "errors": {
@@ -3094,13 +3086,8 @@
     "proofRejectedForRetryBody": "The operator could not verify your receipt. Upload a new one with the transfer clearly visible.",
     "amountBelowMin": "The minimum amount is {{min}} pesos.",
     "amountAboveMax": "The maximum amount is {{max}} pesos.",
-    "confirmSubtitle": "Review the details before confirming the withdrawal.",
     "breakdown": {
-      "amountToSend": "Amount to send",
-      "offrampCommission": "Withdrawal commission ({{percent}}%)",
-      "assumedByTuCop": "Covered by TuCOP",
-      "networkFee": "Network fee",
-      "youReceive": "You receive"
+      "offrampCommission": "Withdrawal commission ({{percent}}%)"
     },
     "checkingActiveOrder": "Checking your open orders...",
     "activeOrderExistsHeading": "You already have an active order",
@@ -3119,10 +3106,7 @@
       "referenceCopy": "Copy reference id",
       "referenceCopied": "Copied"
     },
-    "preparingDepositHeading": "Preparing the transfer",
-    "sendingDepositHeading": "Sending your digital pesos",
     "depositSubmittedHeading": "Deposit on the way",
-    "sendingDepositBody": "Sending {{amount}} digital pesos from your wallet. This takes a few seconds.",
     "autoSendError": "Could not prepare the transfer. Try again or cancel the order.",
     "depositTxLabel": "On-chain transaction",
     "viewOnCeloscan": "View on Celoscan",
@@ -3143,11 +3127,7 @@
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "processingBody": "We received your digital pesos. The money arrives in your account within 24 hours.",
-    "preparingDepositBody": "We are about to send {{amount}} digital pesos from your wallet.",
     "depositSubmittedBody": "Your digital pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
-    "depositFailedHeading": "We could not send your digital pesos",
-    "depositFailedBody": "Your digital pesos are still in your wallet. You can try again or cancel the order.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",

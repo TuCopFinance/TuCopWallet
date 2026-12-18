@@ -2,7 +2,15 @@ import type { ErrorClass } from 'src/lib/errors'
 import type { NetworkId } from 'src/transactions/types'
 import type { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 
-export type FlowKind = 'swap' | 'dollarsSpend' | 'send' | 'earn' | 'gold' | 'jumpstart' | 'subsidy'
+export type FlowKind =
+  | 'swap'
+  | 'dollarsSpend'
+  | 'send'
+  | 'earn'
+  | 'gold'
+  | 'jumpstart'
+  | 'subsidy'
+  | 'donation'
 
 export type InFlightStatus =
   | 'idle'

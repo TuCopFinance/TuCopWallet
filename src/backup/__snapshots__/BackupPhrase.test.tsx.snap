@@ -24,7 +24,6 @@ exports[`BackupPhrase renders correctly with backup completed 1`] = `
           "alignItems": "center",
           "flexDirection": "row",
           "height": 56,
-          "justifyContent": "space-between",
           "overflow": "hidden",
           "width": "100%",
         },
@@ -36,145 +35,205 @@ exports[`BackupPhrase renders correctly with backup completed 1`] = `
   >
     <View
       style={
-        {
-          "alignItems": "center",
-          "height": "100%",
-          "justifyContent": "center",
-        }
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "flexShrink": 0,
+            "height": "100%",
+          },
+          {
+            "width": 0,
+          },
+        ]
       }
+      testID="CustomHeaderLeft"
     >
       <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
+        onLayout={[Function]}
+        style={
+          [
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "position": "absolute",
+            },
+            {
+              "left": 0,
+            },
+          ]
         }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        hitSlop={
-          {
-            "bottom": 10,
-            "left": 10,
-            "right": 10,
-            "top": 10,
-          }
-        }
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        testID="CancelButton"
+        testID="CustomHeaderLeftContent"
       >
-        <Text
-          style={
-            [
-              {
-                "color": "#2F4ACD",
-                "fontFamily": "RedHatDisplayRegular",
-                "fontSize": 16,
-                "lineHeight": 24,
-              },
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          focusable={true}
+          hitSlop={
+            {
+              "bottom": 10,
+              "left": 10,
+              "right": 10,
+              "top": 10,
+            }
+          }
+          nativeBackgroundAndroid={
+            {
+              "attribute": "selectableItemBackgroundBorderless",
+              "rippleRadius": undefined,
+              "type": "ThemeAttrAndroid",
+            }
+          }
+          onClick={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          testID="CancelButton"
+        >
+          <Text
+            style={
               [
                 {
-                  "color": "#2E3338",
+                  "color": "#2F4ACD",
+                  "fontFamily": "RedHatDisplayRegular",
+                  "fontSize": 16,
+                  "lineHeight": 24,
                 },
-                {
-                  "color": "#666666",
-                },
-              ],
-            ]
-          }
-        >
-          cancel
-        </Text>
+                [
+                  {
+                    "color": "#2E3338",
+                  },
+                  {
+                    "color": "#666666",
+                  },
+                ],
+              ]
+            }
+          >
+            cancel
+          </Text>
+        </View>
       </View>
     </View>
     <View
       style={
         {
           "alignItems": "center",
-          "height": "100%",
+          "flex": 1,
           "justifyContent": "center",
+          "minWidth": 0,
+          "paddingHorizontal": 4,
         }
       }
+      testID="CustomHeaderTitleInRow"
+    />
+    <View
+      style={
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "flexShrink": 0,
+            "height": "100%",
+          },
+          {
+            "width": 0,
+          },
+        ]
+      }
+      testID="CustomHeaderRight"
     >
       <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        hitSlop={
-          {
-            "bottom": 10,
-            "left": 10,
-            "right": 10,
-            "top": 10,
-          }
-        }
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-      >
-        <Text
-          style={
+        onLayout={[Function]}
+        style={
+          [
             {
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
+              "alignItems": "center",
+              "flexDirection": "row",
+              "position": "absolute",
+            },
+            {
+              "right": 0,
+            },
+          ]
+        }
+        testID="CustomHeaderRightContent"
+      >
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
             }
           }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          focusable={true}
+          hitSlop={
+            {
+              "bottom": 10,
+              "left": 10,
+              "right": 10,
+              "top": 10,
+            }
+          }
+          nativeBackgroundAndroid={
+            {
+              "attribute": "selectableItemBackgroundBorderless",
+              "rippleRadius": undefined,
+              "type": "ThemeAttrAndroid",
+            }
+          }
+          onClick={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
         >
-          moreInfo
-        </Text>
+          <Text
+            style={
+              {
+                "color": "#2F4ACD",
+                "fontFamily": "RedHatDisplayRegular",
+                "fontSize": 16,
+                "lineHeight": 24,
+              }
+            }
+          >
+            moreInfo
+          </Text>
+        </View>
       </View>
     </View>
   </View>
@@ -355,7 +414,6 @@ exports[`BackupPhrase renders correctly with backup not completed 1`] = `
           "alignItems": "center",
           "flexDirection": "row",
           "height": 56,
-          "justifyContent": "space-between",
           "overflow": "hidden",
           "width": "100%",
         },
@@ -367,145 +425,205 @@ exports[`BackupPhrase renders correctly with backup not completed 1`] = `
   >
     <View
       style={
-        {
-          "alignItems": "center",
-          "height": "100%",
-          "justifyContent": "center",
-        }
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "flexShrink": 0,
+            "height": "100%",
+          },
+          {
+            "width": 0,
+          },
+        ]
       }
+      testID="CustomHeaderLeft"
     >
       <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
+        onLayout={[Function]}
+        style={
+          [
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "position": "absolute",
+            },
+            {
+              "left": 0,
+            },
+          ]
         }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        hitSlop={
-          {
-            "bottom": 10,
-            "left": 10,
-            "right": 10,
-            "top": 10,
-          }
-        }
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        testID="CancelButton"
+        testID="CustomHeaderLeftContent"
       >
-        <Text
-          style={
-            [
-              {
-                "color": "#2F4ACD",
-                "fontFamily": "RedHatDisplayRegular",
-                "fontSize": 16,
-                "lineHeight": 24,
-              },
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          focusable={true}
+          hitSlop={
+            {
+              "bottom": 10,
+              "left": 10,
+              "right": 10,
+              "top": 10,
+            }
+          }
+          nativeBackgroundAndroid={
+            {
+              "attribute": "selectableItemBackgroundBorderless",
+              "rippleRadius": undefined,
+              "type": "ThemeAttrAndroid",
+            }
+          }
+          onClick={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          testID="CancelButton"
+        >
+          <Text
+            style={
               [
                 {
-                  "color": "#2E3338",
+                  "color": "#2F4ACD",
+                  "fontFamily": "RedHatDisplayRegular",
+                  "fontSize": 16,
+                  "lineHeight": 24,
                 },
-                {
-                  "color": "#666666",
-                },
-              ],
-            ]
-          }
-        >
-          cancel
-        </Text>
+                [
+                  {
+                    "color": "#2E3338",
+                  },
+                  {
+                    "color": "#666666",
+                  },
+                ],
+              ]
+            }
+          >
+            cancel
+          </Text>
+        </View>
       </View>
     </View>
     <View
       style={
         {
           "alignItems": "center",
-          "height": "100%",
+          "flex": 1,
           "justifyContent": "center",
+          "minWidth": 0,
+          "paddingHorizontal": 4,
         }
       }
+      testID="CustomHeaderTitleInRow"
+    />
+    <View
+      style={
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "flexShrink": 0,
+            "height": "100%",
+          },
+          {
+            "width": 0,
+          },
+        ]
+      }
+      testID="CustomHeaderRight"
     >
       <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        hitSlop={
-          {
-            "bottom": 10,
-            "left": 10,
-            "right": 10,
-            "top": 10,
-          }
-        }
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-      >
-        <Text
-          style={
+        onLayout={[Function]}
+        style={
+          [
             {
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
+              "alignItems": "center",
+              "flexDirection": "row",
+              "position": "absolute",
+            },
+            {
+              "right": 0,
+            },
+          ]
+        }
+        testID="CustomHeaderRightContent"
+      >
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
             }
           }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          focusable={true}
+          hitSlop={
+            {
+              "bottom": 10,
+              "left": 10,
+              "right": 10,
+              "top": 10,
+            }
+          }
+          nativeBackgroundAndroid={
+            {
+              "attribute": "selectableItemBackgroundBorderless",
+              "rippleRadius": undefined,
+              "type": "ThemeAttrAndroid",
+            }
+          }
+          onClick={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
         >
-          moreInfo
-        </Text>
+          <Text
+            style={
+              {
+                "color": "#2F4ACD",
+                "fontFamily": "RedHatDisplayRegular",
+                "fontSize": 16,
+                "lineHeight": 24,
+              }
+            }
+          >
+            moreInfo
+          </Text>
+        </View>
       </View>
     </View>
   </View>
@@ -672,15 +790,23 @@ exports[`BackupPhrase renders correctly with backup not completed 1`] = `
     <AndroidSwitch
       accessibilityRole="switch"
       enabled={true}
+      hitSlop={
+        {
+          "bottom": 8,
+          "left": 4,
+          "right": 4,
+          "top": 8,
+        }
+      }
       on={false}
       onChange={[Function]}
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
       testID="backupKeySavedSwitch"
-      thumbTintColor="#E6E6E6"
-      trackColorForFalse="#757575"
+      thumbTintColor="#FFFFFF"
+      trackColorForFalse="#E6E6E6"
       trackColorForTrue="#2F4ACD"
-      trackTintColor="#757575"
+      trackTintColor="#E6E6E6"
     />
     <Text
       onPress={[Function]}
@@ -843,7 +969,6 @@ exports[`BackupPhrase still renders when mnemonic doesnt show up 1`] = `
           "alignItems": "center",
           "flexDirection": "row",
           "height": 56,
-          "justifyContent": "space-between",
           "overflow": "hidden",
           "width": "100%",
         },
@@ -855,145 +980,205 @@ exports[`BackupPhrase still renders when mnemonic doesnt show up 1`] = `
   >
     <View
       style={
-        {
-          "alignItems": "center",
-          "height": "100%",
-          "justifyContent": "center",
-        }
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "flexShrink": 0,
+            "height": "100%",
+          },
+          {
+            "width": 0,
+          },
+        ]
       }
+      testID="CustomHeaderLeft"
     >
       <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
+        onLayout={[Function]}
+        style={
+          [
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "position": "absolute",
+            },
+            {
+              "left": 0,
+            },
+          ]
         }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        hitSlop={
-          {
-            "bottom": 10,
-            "left": 10,
-            "right": 10,
-            "top": 10,
-          }
-        }
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        testID="CancelButton"
+        testID="CustomHeaderLeftContent"
       >
-        <Text
-          style={
-            [
-              {
-                "color": "#2F4ACD",
-                "fontFamily": "RedHatDisplayRegular",
-                "fontSize": 16,
-                "lineHeight": 24,
-              },
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          focusable={true}
+          hitSlop={
+            {
+              "bottom": 10,
+              "left": 10,
+              "right": 10,
+              "top": 10,
+            }
+          }
+          nativeBackgroundAndroid={
+            {
+              "attribute": "selectableItemBackgroundBorderless",
+              "rippleRadius": undefined,
+              "type": "ThemeAttrAndroid",
+            }
+          }
+          onClick={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          testID="CancelButton"
+        >
+          <Text
+            style={
               [
                 {
-                  "color": "#2E3338",
+                  "color": "#2F4ACD",
+                  "fontFamily": "RedHatDisplayRegular",
+                  "fontSize": 16,
+                  "lineHeight": 24,
                 },
-                {
-                  "color": "#666666",
-                },
-              ],
-            ]
-          }
-        >
-          cancel
-        </Text>
+                [
+                  {
+                    "color": "#2E3338",
+                  },
+                  {
+                    "color": "#666666",
+                  },
+                ],
+              ]
+            }
+          >
+            cancel
+          </Text>
+        </View>
       </View>
     </View>
     <View
       style={
         {
           "alignItems": "center",
-          "height": "100%",
+          "flex": 1,
           "justifyContent": "center",
+          "minWidth": 0,
+          "paddingHorizontal": 4,
         }
       }
+      testID="CustomHeaderTitleInRow"
+    />
+    <View
+      style={
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "flexShrink": 0,
+            "height": "100%",
+          },
+          {
+            "width": 0,
+          },
+        ]
+      }
+      testID="CustomHeaderRight"
     >
       <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        hitSlop={
-          {
-            "bottom": 10,
-            "left": 10,
-            "right": 10,
-            "top": 10,
-          }
-        }
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-      >
-        <Text
-          style={
+        onLayout={[Function]}
+        style={
+          [
             {
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayRegular",
-              "fontSize": 16,
-              "lineHeight": 24,
+              "alignItems": "center",
+              "flexDirection": "row",
+              "position": "absolute",
+            },
+            {
+              "right": 0,
+            },
+          ]
+        }
+        testID="CustomHeaderRightContent"
+      >
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
             }
           }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          focusable={true}
+          hitSlop={
+            {
+              "bottom": 10,
+              "left": 10,
+              "right": 10,
+              "top": 10,
+            }
+          }
+          nativeBackgroundAndroid={
+            {
+              "attribute": "selectableItemBackgroundBorderless",
+              "rippleRadius": undefined,
+              "type": "ThemeAttrAndroid",
+            }
+          }
+          onClick={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
         >
-          moreInfo
-        </Text>
+          <Text
+            style={
+              {
+                "color": "#2F4ACD",
+                "fontFamily": "RedHatDisplayRegular",
+                "fontSize": 16,
+                "lineHeight": 24,
+              }
+            }
+          >
+            moreInfo
+          </Text>
+        </View>
       </View>
     </View>
   </View>

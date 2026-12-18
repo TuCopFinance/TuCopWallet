@@ -1,3 +1,5 @@
+import crypto from 'crypto'
+import * as RNFS from 'react-native-fs'
 import { Address, Hex } from 'viem'
 import {
   parseCacheControlMaxAgeMs,
@@ -49,6 +51,8 @@ interface CallOpts {
   // Test override for deterministic timestamp in the canonical signing
   // string. Flows through to `signTucopRampRequest.now` unchanged.
   now?: () => number
+  // Test override for the single-use X-Wallet-Nonce.
+  nonce?: () => string
 }
 
 // ---------- Public endpoints (no wallet signature) ----------
@@ -288,7 +292,7 @@ export interface ProofUrlResponse {
   expires_at: string
 }
 
-export type ProofKind = 'operator_outgoing' | 'user_incoming'
+export type ProofKind = 'operator_outgoing' | 'operator_refund' | 'user_incoming'
 
 export function getProofUrl(
   auth: TucopRampAuth,
@@ -308,24 +312,13 @@ export function getProofUrl(
 
 // ---------- Proof upload (multipart, special case) ----------
 //
-// Per Ramp server implementation (`middleware/wallet-auth.ts:72-74` +
-// `routes/p2p.uploads.ts:12-17`): wallet-auth runs BEFORE multer parses the
-// multipart body, so `req.rawBody` is `undefined` at signature-check time
-// and the server hashes an empty buffer. That produces the well-known
-// `sha256('')` digest `e3b0c442...98b855`, which is what the server
-// verifies against. The wallet MUST sign the same digest, NOT the literal
-// empty string. `signTucopRampRequest` takes `body: ''` here so its
-// `sha256Hex('')` branch runs and produces the matching digest.
-//
-// Note: guide text at openapi.yaml:51-52 says "sha256 of the raw request
-// body for mutating methods" which suggests hashing the multipart bytes,
-// but that is documentation drift; server behaviour (which is what the
-// signature is verified against) wins. Confirmed via `crypto` in node:
-// `sha256('') === sha256(Buffer.alloc(0))`.
-//
-// The file bytes still reach the upstream intact via the proxy's byte-per-
-// byte multipart forwarding. Content-Type + boundary are set by the RN
-// runtime automatically; we deliberately do not touch them.
+// TuCOPRamp checks the signature before it reads the multipart body, so the
+// wallet states the SHA-256 of the file bytes (the file, not the multipart
+// envelope) in X-Wallet-Content-Sha256 and signs that value as BODY_HASH.
+// After the upload TuCOPRamp hashes what it received; other bytes answer
+// 400 proof_hash_mismatch and nothing is stored. The proxy forwards the
+// multipart body byte for byte. Content-Type + boundary are set by the RN
+// runtime; we deliberately do not touch them.
 
 export interface ProofFile {
   uri: string
@@ -339,14 +332,36 @@ export interface UploadProofResponse {
 }
 
 interface UploadProofOpts extends CallOpts {
-  now?: () => number
+  // Overrides for tests.
+  hashFile?: (uri: string) => Promise<string>
 }
 
-export async function uploadProof(
+// RNFS.readFile goes through the platform's content resolver, so it also
+// reads the content:// URIs the Android document picker hands out, which
+// RNFS.hash cannot open.
+export async function sha256OfFile(uri: string): Promise<string> {
+  const base64 = await RNFS.readFile(uri, 'base64')
+  return crypto.createHash('sha256').update(Buffer.from(base64, 'base64')).digest('hex')
+}
+
+export function uploadProof(
   auth: TucopRampAuth,
   orderId: string,
   file: ProofFile,
   opts?: UploadProofOpts
+): Promise<UploadProofResponse> {
+  return uploadProofAttempt(auth, orderId, file, opts, false)
+}
+
+// The transport sends a signed upload once. An expired or replayed signature
+// (slow upload, backgrounded app) is signed again with a fresh nonce and sent
+// one more time, like every other signed call.
+async function uploadProofAttempt(
+  auth: TucopRampAuth,
+  orderId: string,
+  file: ProofFile,
+  opts: UploadProofOpts | undefined,
+  isSignatureRetry: boolean
 ): Promise<UploadProofResponse> {
   const baseUrl = opts?.baseUrl ?? TUCOPRAMP_API_BASE_URL
   const doFetch: FetchImpl =
@@ -354,17 +369,15 @@ export async function uploadProof(
   const upstreamPath = `/p2p/orders/${encodeURIComponent(orderId)}/proof`
 
   const address = auth.walletAddress.toLowerCase() as Address
+  const contentSha256 = (await (opts?.hashFile ?? sha256OfFile)(file.uri)).toLowerCase()
   const signed = await signTucopRampRequest({
     method: 'POST',
     upstreamPath,
-    // Empty string, NOT undefined, so signTucopRampRequest hashes ''
-    // (=> `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`)
-    // matching Ramp's server-side hash of `Buffer.alloc(0)`. See long
-    // comment above the class of endpoints for the rationale.
-    body: '',
+    contentSha256,
     walletAddress: auth.walletAddress,
     keychainAccounts: auth.keychainAccounts,
     now: opts?.now,
+    nonce: opts?.nonce,
   })
 
   const formData = new FormData()
@@ -378,6 +391,8 @@ export async function uploadProof(
     headers: {
       'X-Wallet-Address': address,
       'X-Wallet-Timestamp': signed.timestamp,
+      'X-Wallet-Nonce': signed.nonce,
+      'X-Wallet-Content-Sha256': contentSha256,
       'X-Wallet-Signature': signed.signature as Hex,
       // Do NOT set Content-Type here; runtime sets multipart with the boundary.
     },
@@ -400,6 +415,12 @@ export async function uploadProof(
     envelope = { code: `http_${response.status}`, detail: text.slice(0, 500) }
   }
   Logger.warn(TAG, `uploadProof ${orderId} failed`, response.status, envelope.code)
+  if (
+    (envelope.code === 'signature_expired' || envelope.code === 'signature_replayed') &&
+    !isSignatureRetry
+  ) {
+    return uploadProofAttempt(auth, orderId, file, opts, true)
+  }
   throw new TucopRampError({
     httpStatus: response.status,
     code: envelope.code,

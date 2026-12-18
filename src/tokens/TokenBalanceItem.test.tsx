@@ -6,6 +6,7 @@ import { AssetsEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TokenBalance } from 'src/tokens/slice'
 import { TokenBalanceItem } from 'src/tokens/TokenBalanceItem'
+import networkConfig from 'src/web3/networkConfig'
 import { createMockStore } from 'test/utils'
 import { mockCusdAddress } from 'test/values'
 
@@ -108,5 +109,22 @@ describe('TokenBalanceItem', () => {
       description: 'Celo Dollar',
       title: 'cUSD',
     })
+  })
+
+  it('shows the gold display name instead of the token name for XAUt0', () => {
+    const { getByText, queryByText } = render(
+      <Provider store={createMockStore({})}>
+        <TokenBalanceItem
+          token={{
+            ...mockTokenInfo,
+            tokenId: networkConfig.xaut0TokenId,
+            name: 'Tether Gold',
+            symbol: 'XAUt0',
+          }}
+        />
+      </Provider>
+    )
+    expect(getByText('assets.gold')).toBeTruthy()
+    expect(queryByText('Tether Gold')).toBeNull()
   })
 })

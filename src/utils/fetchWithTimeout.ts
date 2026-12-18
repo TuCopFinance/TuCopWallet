@@ -28,6 +28,24 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+// A signed TuCOPRamp request carries a single-use X-Wallet-Nonce. Sending the
+// same headers again is a replay: the server refuses it at best, and a
+// mutation could be processed twice at worst. Such a request goes out once
+// here, to one host; the caller re-signs if it wants another try.
+function carriesWalletNonce(headers: HeadersInit | undefined): boolean {
+  if (!headers) return false
+  if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+    return headers.has('x-wallet-nonce')
+  }
+  const entries = Array.isArray(headers) ? headers : Object.entries(headers)
+  return entries.some(([key]) => key.toLowerCase() === 'x-wallet-nonce')
+}
+
+function isTimeoutError(err: unknown): boolean {
+  const e = err as Error | undefined
+  return e?.name === 'AbortError' || (e?.message ?? '').includes('Aborted')
+}
+
 function backoffDelayMs(attempt: number): number {
   // 250ms * 2^attempt + up to 100ms jitter
   const base = BASE_BACKOFF_MS * Math.pow(2, attempt)
@@ -155,10 +173,14 @@ export const fetchWithTimeout = async (
   }
 
   const method = (options?.method ?? 'GET').toUpperCase()
+  const isMutating = method !== 'GET' && method !== 'HEAD'
+  const singleShot = carriesWalletNonce(options?.headers)
+  const maxAttempts = singleShot ? 1 : MAX_ATTEMPTS
+  let mutationTimedOut = false
   let lastResponse: Response | null = null
   let lastError: unknown = null
 
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const startedAt = Date.now()
     try {
       const response = await attemptFetch(url, options, duration)
@@ -167,7 +189,7 @@ export const fetchWithTimeout = async (
         lastResponse = response
         if (circuitKey) recordFailure(circuitKey)
         addRetryBreadcrumb(url, method, { status: response.status, durationMs })
-        if (attempt < MAX_ATTEMPTS - 1) {
+        if (attempt < maxAttempts - 1) {
           await sleep(backoffDelayMs(attempt))
           continue
         }
@@ -193,17 +215,26 @@ export const fetchWithTimeout = async (
         error: (err as Error)?.message ?? String(err),
         durationMs,
       })
-      if (attempt < MAX_ATTEMPTS - 1) {
+      // A mutation that timed out may already have been processed upstream:
+      // it is neither sent again nor sent to the other host.
+      if (isMutating && isTimeoutError(err)) {
+        mutationTimedOut = true
+        break
+      }
+      if (attempt < maxAttempts - 1) {
         await sleep(backoffDelayMs(attempt))
         continue
       }
     }
   }
 
-  const failoverUrl = await resolveBackendFailoverUrl(url, method, {
-    response: lastResponse,
-    error: lastError,
-  })
+  const failoverUrl =
+    singleShot || mutationTimedOut
+      ? null
+      : await resolveBackendFailoverUrl(url, method, {
+          response: lastResponse,
+          error: lastError,
+        })
   if (failoverUrl) {
     const startedAt = Date.now()
     try {

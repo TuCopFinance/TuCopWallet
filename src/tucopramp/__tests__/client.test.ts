@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { Address } from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
 import { FetchImpl, signTucopRampRequest, tucopRampFetch } from 'src/tucopramp/client'
 import { TucopRampError } from 'src/tucopramp/types'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
@@ -33,14 +34,16 @@ describe('signTucopRampRequest', () => {
       walletAddress: TEST_WALLET,
       keychainAccounts: kc,
       now: () => 1_755_566_400_000,
+      nonce: () => 'nonce0000000000000001',
     })
     expect(res.canonical).toBe(
-      'TuCOPRamp:GET:/p2p/banks:0xabc0000000000000000000000000000000000000:1755566400:'
+      'TuCOPRamp:GET:/p2p/banks:0xabc0000000000000000000000000000000000000:1755566400::nonce0000000000000001'
     )
-    // 5 separators, 6 parts (prefix, method, path, address, timestamp, body hash);
-    // last part is empty for GET, so string ends with a single trailing colon.
-    expect(res.canonical.split(':')).toHaveLength(6)
+    // 7 parts (prefix, method, path, address, timestamp, body hash, nonce);
+    // the body hash is empty for GET, so two colons sit together.
+    expect(res.canonical.split(':')).toHaveLength(7)
     expect(res.canonical.split(':')[5]).toBe('')
+    expect(res.nonce).toBe('nonce0000000000000001')
     expect(res.timestamp).toBe('1755566400')
     expect(res.signature).toBe('0xdead')
   })
@@ -56,11 +59,95 @@ describe('signTucopRampRequest', () => {
       walletAddress: TEST_WALLET,
       keychainAccounts: kc,
       now: () => 1_755_566_400_000,
+      nonce: () => 'nonce0000000000000002',
     })
     expect(res.canonical).toBe(
-      `TuCOPRamp:POST:/p2p/offramp/quote:${TEST_WALLET}:1755566400:${expectedHash}`
+      `TuCOPRamp:POST:/p2p/offramp/quote:${TEST_WALLET}:1755566400:${expectedHash}:nonce0000000000000002`
     )
-    expect(res.canonical.endsWith(`:${expectedHash}`)).toBe(true)
+  })
+
+  it('draws a fresh 32-hex nonce per signature by default', async () => {
+    const kc = makeFakeKeychainAccounts('0xsig')
+    const sign = () =>
+      signTucopRampRequest({
+        method: 'GET',
+        upstreamPath: '/p2p/orders',
+        walletAddress: TEST_WALLET,
+        keychainAccounts: kc,
+      })
+    const [a, b] = await Promise.all([sign(), sign()])
+    expect(a.nonce).toMatch(/^[0-9a-f]{32}$/)
+    expect(a.nonce).not.toBe(b.nonce)
+  })
+
+  // The worked examples published in TuCOPRamp's P2P guide, signed with its
+  // throwaway key: the signer must reproduce them byte for byte.
+  describe('TuCOPRamp worked examples', () => {
+    const PK = '0xa3b7cb00f00ae195e08569915d28a6a4d0ef91a99c6e78d1a7ffc2df5fa7994b'
+    const account = privateKeyToAccount(PK)
+    const kc = {
+      isUnlocked: () => true,
+      getViemAccount: () => account,
+    } as unknown as KeychainAccounts
+    const now = () => 1_794_841_200_000
+
+    it('POST with a JSON body', async () => {
+      const res = await signTucopRampRequest({
+        method: 'POST',
+        upstreamPath: '/p2p/offramp/quote',
+        body: '{"gross_amount_cop":200000,"payout_method":"bre_b_key","cedula":"1017123456","document_type":"CC"}',
+        walletAddress: account.address,
+        keychainAccounts: kc,
+        now,
+        nonce: () => 'b3f1c2d4e5a60718293a4b5c6d7e8f90',
+      })
+      expect(res.signature).toBe(
+        '0x99afb602af157e6aa0fa908df25a9557b4528879adec63ff601393b893f2727708f8747507369a6013738e289dfe137b2e9f5238d2e5dfd06a5da8e1923030b91b'
+      )
+    })
+
+    it('GET leaves the body hash empty', async () => {
+      const res = await signTucopRampRequest({
+        method: 'GET',
+        upstreamPath: '/p2p/orders',
+        walletAddress: account.address,
+        keychainAccounts: kc,
+        now,
+        nonce: () => '7Qm2xV9cK4tLw8pRz1NbY6aD',
+      })
+      expect(res.signature).toBe(
+        '0x706ac876b7a6c9c21f980745dab2da7a91c863f5c6577a1d237b868bcd537cdb122da5698a476cd0be394731feb3b2635f1cae4e6bff631913849e959a64cc0d1c'
+      )
+    })
+
+    it('POST without a body hashes zero bytes', async () => {
+      const res = await signTucopRampRequest({
+        method: 'POST',
+        upstreamPath: '/p2p/orders/4f0c8f0e-6a55-4d0b-9a63-0d1f3f1f5a10/cancel',
+        walletAddress: account.address,
+        keychainAccounts: kc,
+        now,
+        nonce: () => 'c0ffee00c0ffee00c0ffee00c0ffee01',
+      })
+      expect(res.signature).toBe(
+        '0x191c52c30f24bbcebdf8a15f90e7c121ba1a2b8fd3cf01fe7618604d9c415d35742eeb2db690c9934835786fe4431a2ebd6b18957fdb275a0c0276f54a0b66931c'
+      )
+    })
+
+    it('proof upload signs the file hash', async () => {
+      const res = await signTucopRampRequest({
+        method: 'POST',
+        upstreamPath: '/p2p/orders/4f0c8f0e-6a55-4d0b-9a63-0d1f3f1f5a10/proof',
+        contentSha256: '7ee14e915e73fa50f5249cee729f908661e0b91eebd627b73153f2840e39de74',
+        walletAddress: account.address,
+        keychainAccounts: kc,
+        now,
+        nonce: () => 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+      })
+      expect(res.signature).toBe(
+        '0x15c8c9267332fbbe8b9553634f29c3cb5944001a3b713b4757680c1339be58716c70695e73a216dd596d0af1dba10bbdfeb2274d98255555094bf84be9a6dc091c'
+      )
+    })
   })
 
   it('throws when upstreamPath is the proxy-prefixed one (Pattern B invariant guard)', async () => {
@@ -93,6 +180,116 @@ describe('signTucopRampRequest', () => {
     })
     expect(result).toEqual({ ok: true })
     expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('re-signs signature_replayed once with a new nonce', async () => {
+    const kc = makeFakeKeychainAccounts('0xsig')
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 'signature_replayed', status: 401 }), { status: 401 })
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    await tucopRampFetch({
+      method: 'GET',
+      upstreamPath: '/p2p/users/me',
+      walletAddress: TEST_WALLET,
+      keychainAccounts: kc,
+      baseUrl: TEST_BASE_URL,
+      fetchImpl,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    const nonceOf = (call: number) =>
+      new Headers(fetchImpl.mock.calls[call][1].headers).get('X-Wallet-Nonce')
+    expect(nonceOf(0)).toMatch(/^[0-9a-f]{32}$/)
+    expect(nonceOf(1)).not.toBe(nonceOf(0))
+  })
+
+  describe('signed read retries', () => {
+    beforeAll(() => {
+      jest.useRealTimers()
+    })
+    afterAll(() => {
+      jest.useFakeTimers()
+    })
+
+    it('retries a signed read after a 5xx with a fresh nonce', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const nonces = ['nonce000000000000001', 'nonce000000000000002']
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValueOnce(new Response('boom', { status: 503 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      const result = await tucopRampFetch<{ ok: boolean }>({
+        method: 'GET',
+        upstreamPath: '/p2p/users/me',
+        walletAddress: TEST_WALLET,
+        keychainAccounts: kc,
+        baseUrl: TEST_BASE_URL,
+        fetchImpl,
+        nonce: () => nonces.shift()!,
+      })
+      expect(result).toEqual({ ok: true })
+      expect(fetchImpl).toHaveBeenCalledTimes(2)
+      const sent = fetchImpl.mock.calls.map(
+        ([, init]) => (init.headers as Record<string, string>)['X-Wallet-Nonce']
+      )
+      expect(sent).toEqual(['nonce000000000000001', 'nonce000000000000002'])
+    })
+
+    it('retries a signed read after a network error, at most twice', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const fetchImpl = jest.fn().mockRejectedValue(new Error('network down'))
+      await expect(
+        tucopRampFetch({
+          method: 'GET',
+          upstreamPath: '/p2p/users/me',
+          walletAddress: TEST_WALLET,
+          keychainAccounts: kc,
+          baseUrl: TEST_BASE_URL,
+          fetchImpl,
+        })
+      ).rejects.toThrow('network down')
+      expect(fetchImpl).toHaveBeenCalledTimes(3)
+    })
+
+    it('never retries a signed mutation', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const fetchImpl = jest.fn().mockResolvedValue(new Response('boom', { status: 503 }))
+      await expect(
+        tucopRampFetch({
+          method: 'POST',
+          upstreamPath: '/p2p/orders',
+          body: { a: 1 },
+          walletAddress: TEST_WALLET,
+          keychainAccounts: kc,
+          baseUrl: TEST_BASE_URL,
+          fetchImpl,
+          idempotencyKey: 'k1',
+        })
+      ).rejects.toMatchObject({ httpStatus: 503 })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not retry the operator kill switch', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const fetchImpl = jest
+        .fn()
+        .mockImplementation(
+          async () => new Response(JSON.stringify({ code: 'proxy_disabled' }), { status: 503 })
+        )
+      await expect(
+        tucopRampFetch({
+          method: 'GET',
+          upstreamPath: '/p2p/users/me',
+          walletAddress: TEST_WALLET,
+          keychainAccounts: kc,
+          baseUrl: TEST_BASE_URL,
+          fetchImpl,
+        })
+      ).rejects.toMatchObject({ code: 'proxy_disabled' })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('does not retry signature_expired more than once', async () => {

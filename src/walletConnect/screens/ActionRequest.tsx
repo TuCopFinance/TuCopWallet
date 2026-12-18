@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import { NETWORK_NAMES } from 'src/shared/conts'
 import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
+import { getFeeCurrenciesDisplayNames } from 'src/tokens/utils'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import { acceptRequest, denyRequest } from 'src/walletConnect/actions'
 import {
@@ -120,7 +121,7 @@ function ActionRequest({
           variant={NotificationVariant.Warning}
           title={t('walletConnectRequest.notEnoughBalanceForGas.title')}
           description={t('walletConnectRequest.notEnoughBalanceForGas.description', {
-            feeCurrencies: feeCurrenciesSymbols.join(', '),
+            feeCurrencies: getFeeCurrenciesDisplayNames(feeCurrenciesSymbols),
           })}
           style={styles.warning}
         />

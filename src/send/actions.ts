@@ -15,6 +15,8 @@ export enum Actions {
   SEND_PAYMENT_SUCCESS = 'SEND/SEND_PAYMENT_SUCCESS',
   SEND_PAYMENT_FAILURE = 'SEND/SEND_PAYMENT_FAILURE',
   UPDATE_LAST_USED_CURRENCY = 'SEND/UPDATE_LAST_USED_CURRENCY',
+  RECIPIENT_SAVED = 'SEND/RECIPIENT_SAVED',
+  RECIPIENT_REMOVED = 'SEND/RECIPIENT_REMOVED',
 }
 
 export interface HandleQRCodeDetectedAction {
@@ -51,6 +53,7 @@ export interface SendPaymentSuccessAction {
   type: Actions.SEND_PAYMENT_SUCCESS
   amount: BigNumber
   tokenId: string
+  recipient: Recipient
 }
 
 export interface SendPaymentFailureAction {
@@ -62,6 +65,17 @@ export interface UpdateLastUsedCurrencyAction {
   currency: Currency
 }
 
+export interface RecipientSavedAction {
+  type: Actions.RECIPIENT_SAVED
+  address: string
+  name: string
+}
+
+export interface RecipientRemovedAction {
+  type: Actions.RECIPIENT_REMOVED
+  address: string
+}
+
 export type ActionTypes =
   | HandleQRCodeDetectedAction
   | HandleQRCodeDetectedSecureSendAction
@@ -70,6 +84,8 @@ export type ActionTypes =
   | SendPaymentSuccessAction
   | SendPaymentFailureAction
   | UpdateLastUsedCurrencyAction
+  | RecipientSavedAction
+  | RecipientRemovedAction
 
 export const handleQRCodeDetected = ({
   qrCode,
@@ -123,13 +139,27 @@ export const sendPayment = (
 export const sendPaymentSuccess = ({
   amount,
   tokenId,
+  recipient,
 }: {
   amount: BigNumber
   tokenId: string
+  recipient: Recipient
 }): SendPaymentSuccessAction => ({
   type: Actions.SEND_PAYMENT_SUCCESS,
   amount,
   tokenId,
+  recipient,
+})
+
+export const recipientSaved = (address: string, name: string): RecipientSavedAction => ({
+  type: Actions.RECIPIENT_SAVED,
+  address,
+  name,
+})
+
+export const recipientRemoved = (address: string): RecipientRemovedAction => ({
+  type: Actions.RECIPIENT_REMOVED,
+  address,
 })
 
 export const sendPaymentFailure = (): SendPaymentFailureAction => ({

@@ -1,12 +1,7 @@
-import { KycSchema } from '@fiatconnect/fiatconnect-types'
 import { SendOrigin, WalletConnectPairingOrigin } from 'src/analytics/types'
 import { EarnActiveMode, EarnTabType } from 'src/earn/types'
-import { ExternalExchangeProvider } from 'src/fiatExchanges/ExternalExchanges'
+import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
 import { RampDirection } from 'src/fiatExchanges/rampProviders'
-import FiatConnectQuote from 'src/fiatExchanges/quotes/FiatConnectQuote'
-import { CICOFlow, FiatExchangeFlow, SimplexQuote } from 'src/fiatExchanges/utils'
-import { Props as KycLandingProps } from 'src/fiatconnect/KycLanding'
-import { FiatAccount } from 'src/fiatconnect/slice'
 import { KeylessBackupFlow, KeylessBackupOrigin } from 'src/keylessBackup/types'
 import { Screens } from 'src/navigator/Screens'
 import { Nft } from 'src/nfts/types'
@@ -17,11 +12,18 @@ import { QrCode, TransactionDataInput } from 'src/send/types'
 import { AssetTabType } from 'src/tokens/types'
 import { NetworkId, TokenTransaction } from 'src/transactions/types'
 import { Countries } from 'src/utils/Countries'
-import { Currency } from 'src/utils/currencies'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import { ActionRequestProps } from 'src/walletConnect/screens/ActionRequest'
 import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
+import { LookalikeRecipient } from 'src/send/addressValidation'
+import {
+  DirectWithdrawPrefill,
+  P2POfframpPrefill,
+  WithdrawDestinationChoice,
+  WithdrawDraft,
+  WithdrawDraftWithDestination,
+} from 'src/fiatExchanges/withdrawDraft'
 
 // Typed nested navigator params
 type NestedNavigatorParams<ParamList> = {
@@ -42,6 +44,9 @@ type SendEnterAmountParams = {
   origin: SendOrigin
   forceTokenId?: boolean
   defaultTokenIdOverride?: string
+  // True when the user picked the currency on its own step, so the amount
+  // step shows "3 de 4" instead of "2 de 3".
+  tokenStepShown?: boolean
 }
 
 interface ValidateRecipientParams {
@@ -63,78 +68,38 @@ export type StackParamList = {
       }
   [Screens.AccountSetupFailureScreen]: undefined
   [Screens.BackupPhrase]: { isAccountRemoval?: boolean } | undefined
-  [Screens.BackupQuiz]: { isAccountRemoval?: boolean } | undefined
-  [Screens.FiatDetailsScreen]: {
-    quote: FiatConnectQuote
-    flow: CICOFlow
-  }
-  [Screens.BidaliScreen]: { currency?: Currency }
-  [Screens.CoinbasePayScreen]: { uri: string }
-  [Screens.CashInSuccess]: { provider?: string }
+  [Screens.BackupQuiz]: { isAccountRemoval?: boolean; origin?: 'onboarding' } | undefined
   [Screens.ChooseYourAdventure]: undefined
-  [Screens.ConsumerIncentivesHomeScreen]: undefined
-  [Screens.DappShortcutsRewards]: undefined
-  [Screens.DappShortcutTransactionRequest]: {
-    rewardId: string
-  }
-  [Screens.DappsScreen]: undefined
-  [Screens.DebugImages]: undefined
-  [Screens.EarnInfoScreen]: undefined
+  [Screens.EarnBeforeDeposit]: { pool: EarnPosition }
+  [Screens.EarnWithdrawChoose]: { pool: EarnPosition }
   [Screens.EarnEnterAmount]: {
     pool: EarnPosition
     mode?: Extract<EarnActiveMode, 'deposit' | 'swap-deposit' | 'withdraw'>
+    step?: { current: number; total: number }
+    // 'detail': the flow started on NeeruVaultDetail and "Listo" goes back there.
+    returnTo?: 'detail'
   }
   [Screens.EarnConfirmationScreen]: {
     pool: EarnPosition
-    mode: Extract<EarnActiveMode, 'claim-rewards' | 'exit' | 'withdraw'>
+    mode: EarnActiveMode
     inputAmount?: string
+    inputTokenId?: string
     useMax: boolean
+    step?: { current: number; total: number }
+    returnTo?: 'detail'
   }
   [Screens.EarnHome]: { activeEarnTab?: EarnTabType } | undefined
   [Screens.EarnPoolInfoScreen]: { pool: EarnPosition }
   [Screens.NeeruVaultDetail]: { pool: EarnPosition }
   [Screens.NeeruManagePosition]: { position: NeeruIndividualPosition; pool: EarnPosition }
+  [Screens.NeeruWithdrawChoose]: { pool: EarnPosition }
+  [Screens.NeeruWithdrawReview]: {
+    position: NeeruIndividualPosition
+    pool: EarnPosition
+    amountOnly?: boolean
+  }
   [Screens.ErrorScreen]: {
     errorMessage?: string
-  }
-  [Screens.ExternalExchanges]: {
-    tokenId: string
-    exchanges: ExternalExchangeProvider[]
-  }
-  [Screens.ExchangeQR]: {
-    flow: CICOFlow
-    exchanges?: ExternalExchangeProvider[]
-  }
-  [Screens.FiatExchangeAmount]: {
-    tokenId: string
-    flow: CICOFlow
-    tokenSymbol: string
-  }
-  [Screens.FiatExchangeCurrency]: {
-    flow: FiatExchangeFlow
-  }
-  [Screens.FiatExchangeCurrencyBottomSheet]: {
-    flow: FiatExchangeFlow
-    networkId?: NetworkId
-  }
-  [Screens.FiatConnectLinkAccount]: {
-    quote: FiatConnectQuote
-    flow: CICOFlow
-  }
-  [Screens.FiatConnectReview]: {
-    flow: CICOFlow
-    normalizedQuote: FiatConnectQuote
-    fiatAccount: FiatAccount
-    shouldRefetchQuote?: boolean
-  }
-  [Screens.FiatConnectRefetchQuote]: {
-    providerId: string
-    kycSchema: KycSchema
-  }
-  [Screens.FiatConnectTransferStatus]: {
-    flow: CICOFlow
-    normalizedQuote: FiatConnectQuote
-    fiatAccount: FiatAccount
   }
   [Screens.KeylessBackupPhoneCodeInput]: {
     keylessBackupFlow: KeylessBackupFlow
@@ -153,24 +118,6 @@ export type StackParamList = {
   [Screens.KeylessBackupIntro]: {
     keylessBackupFlow: KeylessBackupFlow
   }
-  [Screens.KycDenied]: {
-    flow: CICOFlow
-    quote: FiatConnectQuote
-    retryable: boolean
-  }
-  [Screens.KycExpired]: {
-    flow: CICOFlow
-    quote: FiatConnectQuote
-  }
-  [Screens.KycPending]: {
-    flow: CICOFlow
-    quote: FiatConnectQuote
-  }
-  [Screens.Simplex]: {
-    simplexQuote: SimplexQuote
-    tokenId: string
-  }
-  [Screens.GoldEducation]: undefined
   [Screens.ImportSelect]: undefined
   [Screens.ImportWallet]:
     | {
@@ -178,6 +125,8 @@ export type StackParamList = {
         showZeroBalanceModal?: boolean
       }
     | undefined
+  [Screens.ImportWalletProgress]: { phase: 'checking' | 'restoring' }
+  [Screens.WalletRestored]: { origin: 'import' | 'storeWipe' }
   [Screens.EnableBiometry]: undefined
   [Screens.Language]:
     | {
@@ -193,26 +142,24 @@ export type StackParamList = {
   [Screens.LinkPhoneNumber]: undefined
   [Screens.Main]: undefined
   [Screens.MainModal]: undefined
-  [Screens.MultichainBeta]: undefined
-  [Screens.NotificationCenter]: undefined
   [Screens.NftsInfoCarousel]: { nfts: Nft[]; networkId: NetworkId }
-  [Screens.KycLanding]: KycLandingProps
   [Screens.PincodeEnter]: {
     withVerification?: boolean
     onSuccess: (pin: string) => void
     onCancel: () => void
     account?: string
+    title?: string
+    subtitle?: string
   }
   [Screens.PincodeSet]:
     | {
         changePin?: boolean
         choseToRestoreAccount?: boolean
+        importFlow?: boolean
         registrationStep?: { step: number; totalSteps: number }
         showGuidedOnboarding?: boolean
       }
     | undefined
-  [Screens.PointsHome]: undefined
-  [Screens.PointsIntro]: undefined
   [Screens.ProtectWallet]: undefined
   [Screens.OnboardingRecoveryPhrase]:
     | {
@@ -235,14 +182,6 @@ export type StackParamList = {
     onSelectCountry(countryCode: string): void
   }
   [Screens.SelectLocalCurrency]: undefined
-  [Screens.SelectProvider]: {
-    flow: CICOFlow
-    tokenId: string
-    amount: {
-      crypto: number
-      fiat: number
-    }
-  }
   [Screens.SendSelectRecipient]:
     | {
         forceTokenId?: boolean
@@ -252,11 +191,25 @@ export type StackParamList = {
   [Screens.SendConfirmation]: SendConfirmationParams
   [Screens.SendConfirmationModal]: SendConfirmationParams
   [Screens.SendEnterAmount]: SendEnterAmountParams
+  [Screens.SendEnterAddress]:
+    | {
+        forceTokenId?: boolean
+        defaultTokenIdOverride?: string
+        prefillAddress?: string
+      }
+    | undefined
+  [Screens.SendSelectToken]: SendEnterAmountParams
+  [Screens.SendConfirmAddress]: {
+    address: string
+    lookalike?: LookalikeRecipient
+    isFromScan: boolean
+    forceTokenId?: boolean
+    defaultTokenIdOverride?: string
+  }
   [Screens.SignInWithEmail]: {
     keylessBackupFlow: KeylessBackupFlow
     origin: KeylessBackupOrigin
   }
-  [Screens.Spend]: undefined
   [Screens.StoreWipeRecoveryScreen]: undefined
   [Screens.Support]: undefined
   [Screens.SupportContact]:
@@ -271,16 +224,13 @@ export type StackParamList = {
         toTokenNetworkId?: NetworkId
       }
     | undefined
-  [Screens.TabDiscover]: {} | undefined
   [Screens.TabHome]: {} | undefined
   [Screens.TabActivity]: {} | undefined
   [Screens.TabWallet]: { activeAssetTab?: AssetTabType } | undefined
   [Screens.TabNavigator]: {
-    initialScreen?: Screens.TabHome | Screens.TabWallet | Screens.TabDiscover
+    initialScreen?: Screens.TabHome | Screens.TabWallet | Screens.TabActivity
   }
-  [Screens.TabEarn]: { activeEarnTab?: EarnTabType } | undefined
   [Screens.TokenDetails]: { tokenId: string }
-  [Screens.TokenImport]: undefined
   [Screens.TransactionDetailsScreen]: {
     transaction: TokenTransaction
   }
@@ -311,6 +261,9 @@ export type StackParamList = {
     // inside the delivered amount. Aggregated across legs for multi-swap.
     appFeeUsd?: string
   }
+  [Screens.EarthquakeDonationIntro]: undefined
+  [Screens.EarthquakeDonationAmount]: undefined
+  [Screens.EarthquakeDonationReview]: { amountWhole: string }
   [Screens.EarthquakeDonationSuccessScreen]: {
     amountWhole: string
     transactionHash: string
@@ -345,18 +298,35 @@ export type StackParamList = {
   [Screens.WalletSecurityPrimer]: undefined
   [Screens.WebViewScreen]: { uri: string }
   [Screens.Welcome]: undefined
-  [Screens.WithdrawSpend]: undefined
+  [Screens.MarranitoWithdrawReview]: { stakeIndex: number }
   [Screens.MarranitoStaking]: {
     pool: any
     tokenBalance: string
     walletAddress: string
   }
-  [Screens.MarranitosMyStakes]: undefined
   [Screens.SelectRampProvider]: { direction: RampDirection }
-  [Screens.BridgeRampFlow]: { direction: RampDirection }
-  [Screens.TuCOPRampOfframpFlow]: undefined
+  [Screens.BridgeRampFlow]: { direction: RampDirection; prefill?: DirectWithdrawPrefill }
+  [Screens.DepositArrived]: undefined
+  [Screens.DepositKey]: { receive: 'pesos' | 'dollars' }
+  [Screens.DepositReceiveChoice]: undefined
+  [Screens.BridgeRampPay]: undefined
+  [Screens.TuCOPRampOfframpFlow]: { prefill?: P2POfframpPrefill } | undefined
+  [Screens.WithdrawEnterAmount]: undefined
+  [Screens.WithdrawDestination]: { draft: WithdrawDraft; added?: WithdrawDestinationChoice }
+  [Screens.WithdrawAddBreBKey]: { draft: WithdrawDraft }
+  [Screens.WithdrawBankAccount]: {
+    draft: WithdrawDraft
+    step: 'bank' | 'type' | 'number'
+    bankCode?: string
+    bankName?: string
+    accountType?: 'savings' | 'checking'
+  }
+  [Screens.WithdrawMethod]: { draft: WithdrawDraftWithDestination }
   [Screens.TuCOPRampOnrampFlow]: undefined
   [Screens.TuCOPRampUpdateCedulaScreen]: undefined
+  [Screens.TuCOPRampOrdersScreen]: undefined
+  [Screens.TuCOPRampOrderDetailScreen]: { orderId: string }
+  [Screens.DirectOrderDetailScreen]: DirectOrderRef
   // Digital Gold (XAUt0)
   [Screens.GoldHome]: undefined
   [Screens.GoldInfoScreen]: undefined

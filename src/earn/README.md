@@ -224,28 +224,10 @@ function dailyToApy(dailyRate: number): number {
 
 ## UI Components
 
-### Pool Card
-
-```typescript
-<PoolCard
-  pool={pool}
-  onPress={() => navigate(Screens.EarnPoolInfoScreen, { poolId: pool.id })}
->
-  <Text>{pool.token} - {formatApy(pool.apy)} APY</Text>
-  <Text>TVL: ${formatCurrency(pool.tvl)}</Text>
-  <RiskBadge level={pool.riskLevel} />
-</PoolCard>
-```
-
-### Position Card
-
-```typescript
-<PositionCard position={position}>
-  <Text>Deposited: {position.depositedAmount}</Text>
-  <Text>Current Value: {position.currentValue}</Text>
-  <Text>Rewards: +{position.earnedRewards}</Text>
-</PositionCard>
-```
+- `EarnHome`: Invertir home, available products and the user's holdings.
+- `components/InvestmentRow`: one row of the Invertir lists (a product with its rate, or a holding).
+- `components/ReviewBox`: label/value box used by the term detail and the review steps.
+- `neeru/NeeruVaultDetailScreen`: a Pesos term (intro and rules when empty, holdings otherwise).
 
 ## Analytics Events
 

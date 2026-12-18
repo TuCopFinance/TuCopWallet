@@ -159,7 +159,7 @@ export function* sendPaymentSaga({
       })
     }
 
-    yield* put(sendPaymentSuccess({ amount, tokenId }))
+    yield* put(sendPaymentSuccess({ amount, tokenId, recipient }))
     yield* put(inFlightAdvance({ flowId, toStatus: 'succeeded' }))
 
     // Show success vibration and navigate to success screen

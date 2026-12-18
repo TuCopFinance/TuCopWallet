@@ -33,8 +33,7 @@ import {
 } from 'src/app/selectors'
 import { CeloNewsConfig } from 'src/celoNews/types'
 import { DEFAULT_APP_LANGUAGE, isE2EEnv } from 'src/config'
-import { redirectGatedRampDeepLink } from 'src/fiatExchanges/rampEntry'
-import { FiatExchangeFlow } from 'src/fiatExchanges/utils'
+import { navigateToDeposit, redirectGatedRampDeepLink } from 'src/fiatExchanges/rampEntry'
 import { FiatAccountSchemaCountryOverrides } from 'src/fiatconnect/types'
 import { initI18n } from 'src/i18n'
 import {
@@ -78,6 +77,10 @@ import {
   takeLatest,
 } from 'typed-redux-saga'
 import { parse } from 'url'
+import {
+  isPhoneVerificationEnabled,
+  PHONE_VERIFICATION_SCREENS,
+} from 'src/verify/phoneVerificationEnabled'
 
 const TAG = 'app/saga'
 
@@ -224,6 +227,41 @@ function convertQueryToScreenParams(query: string) {
   return params
 }
 
+// Routes whose params cannot come from a notification deep link.
+const SCREENS_REQUIRING_PARAMS: Screens[] = [
+  Screens.SendConfirmAddress,
+  Screens.SendSelectToken,
+  Screens.EarnBeforeDeposit,
+  Screens.EarnWithdrawChoose,
+  Screens.EarnEnterAmount,
+  Screens.EarnConfirmationScreen,
+  Screens.EarnPoolInfoScreen,
+  Screens.MarranitoWithdrawReview,
+  Screens.NeeruVaultDetail,
+  Screens.NeeruManagePosition,
+  Screens.NeeruWithdrawChoose,
+  Screens.NeeruWithdrawReview,
+  // Donation steps open only from the Inicio card, behind its campaign gate.
+  Screens.EarthquakeDonationIntro,
+  Screens.EarthquakeDonationAmount,
+  Screens.EarthquakeDonationReview,
+  Screens.EarthquakeDonationSuccessScreen,
+]
+
+// Onboarding steps that only make sense inside onboarding.
+const ONBOARDING_ONLY_SCREENS: Screens[] = [
+  Screens.Welcome,
+  Screens.PincodeSet,
+  Screens.EnableBiometry,
+  Screens.ProtectWallet,
+  Screens.OnboardingRecoveryPhrase,
+  Screens.ImportWallet,
+  Screens.ImportWalletProgress,
+  Screens.WalletRestored,
+  Screens.ChooseYourAdventure,
+  Screens.StoreWipeRecoveryScreen,
+]
+
 export function* handleDeepLink(action: OpenDeepLink) {
   const { deepLink } = action
   const { isSecureOrigin } = action
@@ -277,14 +315,12 @@ export function* handleDeepLink(action: OpenDeepLink) {
       if (rawParams.path.startsWith('/pay')) {
         yield* call(handlePaymentDeeplink, deepLink)
       } else if (rawParams.path === '/cashIn') {
-        navigate(Screens.FiatExchangeCurrencyBottomSheet, { flow: FiatExchangeFlow.CashIn })
+        navigateToDeposit()
       } else if (rawParams.pathname === '/bidali') {
-        navigate(Screens.BidaliScreen, { currency: undefined })
+        navigateHome()
       } else if (rawParams.path.startsWith('/cash-in-success')) {
         // Some providers append transaction information to the redirect links so can't check for strict equality
-        const cicoSuccessParam = (rawParams.pathname?.match(/cash-in-success\/(.+)/) || [])[1]
-        navigate(Screens.CashInSuccess, { provider: cicoSuccessParam.split('/')[0] })
-        // Some providers append transaction information to the redirect links so can't check for strict equality
+        navigate(Screens.TabActivity)
       } else if (rawParams.path.startsWith('/cash-in-failure')) {
         navigateHome()
       } else if (isSecureOrigin && rawParams.pathname === '/openScreen' && rawParams.query) {
@@ -293,7 +329,16 @@ export function* handleDeepLink(action: OpenDeepLink) {
         const params = convertQueryToScreenParams(rawParams.query)
         // Ramp screens honour their Statsig gates: a notification for a ramp
         // that is now off lands on the chooser (or home) instead.
-        if (!redirectGatedRampDeepLink(params.screen, params)) {
+        if (
+          !Object.values(Screens).includes(params.screen as Screens) ||
+          (PHONE_VERIFICATION_SCREENS.includes(params.screen) && !isPhoneVerificationEnabled()) ||
+          SCREENS_REQUIRING_PARAMS.includes(params.screen as Screens) ||
+          ONBOARDING_ONLY_SCREENS.includes(params.screen as Screens)
+        ) {
+          // A route that no longer exists (e.g. an old notification), or phone
+          // verification while it is turned off
+          navigateHome()
+        } else if (!redirectGatedRampDeepLink(params.screen, params)) {
           navigate(params.screen as keyof StackParamList, params)
         }
       } else if (

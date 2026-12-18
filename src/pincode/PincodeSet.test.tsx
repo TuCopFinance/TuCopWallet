@@ -1,7 +1,8 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
-import { navigateBack } from 'src/navigator/NavigationService'
+import { chooseRestoreAccount } from 'src/account/actions'
+import { navigateBack, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { goToNextOnboardingScreen } from 'src/onboarding/steps'
 import { DEFAULT_CACHE_ACCOUNT, updatePin } from 'src/pincode/authentication'
@@ -97,7 +98,7 @@ describe('Pincode', () => {
     await act(() => {
       jest.runOnlyPendingTimers()
     })
-    expect(getByText('pincodeSet.invalidPin')).toBeDefined()
+    expect(getByText('pincodeSet.weakPinV5')).toBeDefined()
   })
 
   it("displays an error text when the pins don't match", async () => {
@@ -127,7 +128,75 @@ describe('Pincode', () => {
     await act(() => {
       jest.runOnlyPendingTimers()
     })
-    expect(getByText('pincodeSet.pinsDontMatch')).toBeDefined()
+    // Stays on the repeat step with the v5 copy and a way back to the first PIN.
+    expect(getByText('pincodeSet.mismatchV5')).toBeDefined()
+    expect(getByText('pincodeSet.mismatchRetryV5')).toBeDefined()
+    expect(getByText('pincodeSet.confirmTitleV5')).toBeDefined()
+    expect(getByTestId('Pincode/Link')).toHaveTextContent('pincodeSet.chooseOtherV5')
+
+    fireEvent.press(getByTestId('Pincode/Link'))
+    expect(getByText('pincodeSet.titleV5')).toBeDefined()
+    expect(getByText('pincodeSet.subtitleCreateV5')).toBeDefined()
+  })
+
+  it('switches to restore from the "I already have a wallet" link', () => {
+    const mockScreenProps = getMockStackScreenProps(Screens.PincodeSet)
+    const mockStore = createMockStore({ account: { choseToRestoreAccount: false } })
+
+    const { getByTestId } = render(
+      <Provider store={mockStore}>
+        <PincodeSet {...mockScreenProps} />
+      </Provider>
+    )
+
+    expect(getByTestId('Pincode/Link')).toHaveTextContent('welcome.hasWallet')
+    fireEvent.press(getByTestId('Pincode/Link'))
+    expect(mockStore.getActions()).toContainEqual(chooseRestoreAccount())
+    expect(replace).toHaveBeenCalledWith(Screens.ImportWallet)
+  })
+
+  it('shows no restore link and the import subtitle when restoring', () => {
+    const mockScreenProps = getMockStackScreenProps(Screens.PincodeSet)
+    const mockStore = createMockStore({ account: { choseToRestoreAccount: true } })
+
+    const { queryByTestId, getByText } = render(
+      <Provider store={mockStore}>
+        <PincodeSet {...mockScreenProps} />
+      </Provider>
+    )
+
+    expect(queryByTestId('Pincode/Link')).toBeNull()
+    expect(getByText('pincodeSet.subtitleImportV5')).toBeDefined()
+  })
+
+  it('close goes back on the first PIN and back to the first PIN on the repeat step', async () => {
+    jest.mocked(navigateBack).mockClear()
+    const mockScreenProps = getMockStackScreenProps(Screens.PincodeSet)
+    const mockStore = createMockStore()
+
+    const { getByTestId, getByText, rerender } = render(
+      <Provider store={mockStore}>
+        <PincodeSet {...mockScreenProps} />
+      </Provider>
+    )
+
+    mockPin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+    await act(() => {
+      jest.runOnlyPendingTimers()
+    })
+    rerender(
+      <Provider store={mockStore}>
+        <PincodeSet {...getMockStackScreenProps(Screens.PincodeSet)} />
+      </Provider>
+    )
+    expect(getByText('pincodeSet.confirmTitleV5')).toBeDefined()
+
+    fireEvent.press(getByTestId('Pincode/Close'))
+    expect(getByText('pincodeSet.titleV5')).toBeDefined()
+    expect(navigateBack).not.toHaveBeenCalled()
+
+    fireEvent.press(getByTestId('Pincode/Close'))
+    expect(navigateBack).toHaveBeenCalledTimes(1)
   })
 
   it('navigates back to the Settings screen after successfully changing PIN', async () => {
@@ -169,18 +238,16 @@ describe('Pincode', () => {
     expect(navigateBack).toBeCalled()
   })
 
-  it('renders header subtitle with steps when creating new wallet', () => {
+  it('hides the header when creating a new wallet', () => {
     const mockStore = createMockStore()
 
-    const { getByTestId } = render(
+    const { queryByTestId } = render(
       <Provider store={mockStore}>
         <MockedNavigator component={PincodeSet} options={PincodeSet.navigationOptions} />
       </Provider>
     )
 
-    expect(getByTestId('HeaderSubTitle')).toHaveTextContent(
-      'registrationSteps, {"step":1,"totalSteps":2}'
-    )
+    expect(queryByTestId('HeaderSubTitle')).toBeFalsy()
   })
 
   it('does not render subtitle when importing wallet', () => {

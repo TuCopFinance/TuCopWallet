@@ -1,0 +1,343 @@
+import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import BigNumber from 'bignumber.js'
+import React, { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, Text, View } from 'react-native'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { FiatExchangeEvents } from 'src/analytics/Events'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { COPM_DECIMALS, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
+import {
+  checkBridgeRampDeposit,
+  keepBridgeRampDepositInUsdc,
+  retryBridgeRampDepositConversion,
+} from 'src/bridgeramp/saga'
+import { bridgeRampDepositSelector, bridgeRampSwapSelector } from 'src/bridgeramp/selectors'
+import { depositDoneDismissed } from 'src/bridgeramp/slice'
+import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
+import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import Screen from 'src/components/Screen'
+import StateCard from 'src/components/StateCard'
+import StatusTimeline from 'src/components/StatusTimeline'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
+import { useDispatch, useSelector } from 'src/redux/hooks'
+import Colors from 'src/styles/colors'
+import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
+import { OrderStatusChip } from 'src/tucopramp/OrderStatusChip'
+import { transactionsSelector } from 'src/transactions/selectors'
+import { getDatetimeDisplayString } from 'src/utils/time'
+
+type Props = NativeStackScreenProps<StackParamList, Screens.DepositArrived>
+
+// How often the "Recibes aprox." quote is refreshed while the screen is open.
+const QUOTE_REFRESH_MS = 30_000
+
+// The ramp's dollars arrived (redesign v5 s3-17, s3-17b, s3-17c, s3-18). Nothing converts
+// on its own: "Recibir mis Pesos" asks for the PIN and converts at the current rate,
+// "Dejar en Dolares" keeps the dollars and goes home.
+export default function DepositArrived(_props: Props) {
+  const { t, i18n } = useTranslation()
+  const dispatch = useDispatch()
+  const deposit = useSelector(bridgeRampDepositSelector)
+  const swap = useSelector(bridgeRampSwapSelector)
+  const transactions = useSelector(transactionsSelector)
+  const availability = useBridgeRampAvailability(true)
+  const leaving = useRef(false)
+
+  const pending = deposit.pending
+  // Stored with the deposit, so the result is still here after an app restart.
+  const done = pending ? null : deposit.done
+
+  // A conversion that was broadcast before the app closed only waits for its receipt.
+  useEffect(() => {
+    dispatch(checkBridgeRampDeposit())
+  }, [])
+
+  // Nothing pending and nothing finished: the deposit was kept in dollars (or there
+  // never was one, from a stale link).
+  useEffect(() => {
+    if (!pending && !done && !leaving.current) navigateHome()
+  }, [!!pending, !!done])
+
+  const finish = () => {
+    leaving.current = true
+    dispatch(depositDoneDismissed())
+    navigateHome()
+  }
+  const arrivedAtLabel = (at: number | null | undefined) =>
+    at ? t('bridgeramp.v5.arrived.arrivedAt', { date: getDatetimeDisplayString(at, i18n) }) : null
+
+  const thisFlow = !!pending && swap.flowId === pending.flowId
+  const failed = thisFlow && swap.status === 'failed'
+  const busy =
+    deposit.converting ||
+    (thisFlow && (swap.status === 'submitting' || swap.status === 'broadcast'))
+  const marketClosed =
+    !busy &&
+    ((failed && swap.errorCode === 'market_closed') ||
+      (!failed && availability.state === 'unavailable'))
+  // A broadcast swap may still land: keeping the dollars now would forget a conversion
+  // that can still spend them.
+  const mayStillLand = failed && swap.errorCode === 'receipt_unknown'
+
+  const amountIn = pending ? BigInt(pending.convertAmount ?? pending.usdcAmount) : null
+  const quote = useMentoQuote(
+    'usdcToCopm',
+    pending && !failed && !marketClosed ? amountIn : null,
+    QUOTE_REFRESH_MS
+  )
+
+  if (done) {
+    const dollars = done.kind === 'dollars'
+    const usdDone = usdLabel(new BigNumber(done.usdcAmount).shiftedBy(-USDC_DECIMALS))
+    const amount =
+      done.copmAmount !== null
+        ? copLabel(new BigNumber(done.copmAmount).shiftedBy(-COPM_DECIMALS))
+        : null
+    const doneTxHash = done.txHash?.toLowerCase()
+    const openActivity = () => {
+      leaving.current = true
+      dispatch(depositDoneDismissed())
+      const tx = doneTxHash
+        ? transactions.find((item) => item.transactionHash.toLowerCase() === doneTxHash)
+        : undefined
+      if (tx) {
+        navigate(Screens.TransactionDetailsScreen, { transaction: tx })
+      } else {
+        navigate(Screens.TabActivity)
+      }
+    }
+    const title = dollars
+      ? t('bridgeramp.v5.arrivedDollars.title')
+      : amount
+        ? t('rampCommon.doneDeposit.title', { amount })
+        : t('rampCommon.doneDeposit.titleNoAmount')
+    const body = dollars
+      ? t('bridgeramp.v5.arrivedDollars.body', { usd: usdDone })
+      : t('rampCommon.doneDeposit.body')
+    const arrivedAt = arrivedAtLabel(done.arrivedAt)
+    return (
+      <Screen edges={['bottom']} padding={0}>
+        <View style={styles.stateContent}>
+          <StateCard
+            variant="success"
+            title={title}
+            subtitle={arrivedAt ? `${body}\n${arrivedAt}` : body}
+            testID="deposit-arrived-done"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('done')}
+            onPress={finish}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="deposit-arrived-done/Done"
+          />
+          <Button
+            text={t('rampCommon.viewActivity')}
+            onPress={openActivity}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            style={styles.secondary}
+            testID="deposit-arrived-done/Activity"
+          />
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+
+  if (!pending) return null
+
+  const usd = usdLabel(new BigNumber(pending.usdcAmount).shiftedBy(-USDC_DECIMALS))
+
+  const convert = () => {
+    AppAnalytics.track(FiatExchangeEvents.ramp_deposit_convert_tap)
+    dispatch(retryBridgeRampDepositConversion())
+  }
+  const keep = () => {
+    AppAnalytics.track(FiatExchangeEvents.ramp_deposit_keep_usdc)
+    dispatch(keepBridgeRampDepositInUsdc())
+  }
+
+  const keepButton = (
+    <Button
+      text={t('bridgeramp.deposit.keepUsdc')}
+      onPress={keep}
+      disabled={busy}
+      type={BtnTypes.SECONDARY}
+      size={BtnSizes.FULL}
+      style={styles.secondary}
+      testID="deposit-arrived-keep"
+    />
+  )
+
+  if (failed && !marketClosed) {
+    return (
+      <Screen edges={['bottom']} padding={0}>
+        <View style={styles.stateContent}>
+          <StateCard
+            variant="error"
+            title={t('bridgeramp.v5.convertFailed.title')}
+            subtitle={t('bridgeramp.v5.convertFailed.body', { usd })}
+            testID="deposit-arrived-failed"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('common.retry')}
+            onPress={convert}
+            showLoading={busy}
+            disabled={busy}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="deposit-arrived-retry"
+          />
+          {mayStillLand ? null : keepButton}
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+
+  if (marketClosed) {
+    return (
+      <Screen edges={['bottom']} padding={0} scroll>
+        <View style={styles.content} testID="deposit-arrived-closed">
+          <Text style={styles.header}>{t('bridgeramp.v5.waiting.header')}</Text>
+          <View style={styles.pillRow}>
+            <OrderStatusChip tone="pending" label={t('rampOrders.v5.status.inProgress')} />
+          </View>
+          <Text style={styles.title}>{t('bridgeramp.v5.closed.title')}</Text>
+          <Text style={styles.subtitle}>{t('bridgeramp.v5.closed.body', { usd })}</Text>
+          <InLineNotification
+            variant={NotificationVariant.Warning}
+            title={t('bridgeramp.v5.closed.noticeTitle')}
+            description={t('bridgeramp.v5.closed.noticeBody')}
+          />
+          <StatusTimeline
+            testID="deposit-arrived-timeline"
+            steps={[
+              { title: t('bridgeramp.v5.closed.arrivedStep'), subtitle: usd, state: 'done' },
+              {
+                title: t('bridgeramp.v5.closed.convertStep'),
+                subtitle: t('bridgeramp.v5.closed.bankHours'),
+                state: 'pending',
+              },
+              { title: t('bridgeramp.v5.waiting.inWallet'), state: 'pending' },
+            ]}
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('done')}
+            onPress={() => navigateHome()}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="deposit-arrived-closed/Done"
+          />
+          {mayStillLand ? null : keepButton}
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+
+  const approx =
+    quote.state === 'ready'
+      ? copLabel(new BigNumber(quote.quote.amountOut.toString()).shiftedBy(-COPM_DECIMALS))
+      : null
+
+  return (
+    <Screen edges={['bottom']} padding={0} scroll>
+      <View style={styles.content} testID="deposit-arrived">
+        <Text style={styles.header}>{t('bridgeramp.v5.waiting.header')}</Text>
+        <View style={styles.pillRow}>
+          <OrderStatusChip tone="pending" label={t('rampOrders.v5.status.inProgress')} />
+        </View>
+        <Text style={styles.title}>{t('bridgeramp.v5.arrived.title')}</Text>
+        <Text style={styles.subtitle}>{t('bridgeramp.v5.arrived.body')}</Text>
+        {pending.detectedAt ? (
+          <Text style={styles.arrivedAt} testID="deposit-arrived-at">
+            {arrivedAtLabel(pending.detectedAt)}
+          </Text>
+        ) : null}
+        <AmountRow
+          label={t('bridgeramp.v5.arrived.receiveApprox')}
+          value={approx ?? '...'}
+          note={t('bridgeramp.v5.arrived.atRateNow')}
+          testID="deposit-arrived-approx"
+        />
+        <AmountRow
+          label={t('bridgeramp.v5.arrived.arrived')}
+          value={usd}
+          note={t('bridgeramp.v5.arrived.inDollarsUntil')}
+          testID="deposit-arrived-usd"
+        />
+      </View>
+      <StickyCtaBottom>
+        <Button
+          text={t('bridgeramp.v5.arrived.receivePesos')}
+          onPress={convert}
+          showLoading={busy}
+          disabled={busy}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="deposit-arrived-convert"
+        />
+        {keepButton}
+      </StickyCtaBottom>
+    </Screen>
+  )
+}
+
+function AmountRow({
+  label,
+  value,
+  note,
+  testID,
+}: {
+  label: string
+  value: string
+  note: string
+  testID: string
+}) {
+  return (
+    <View style={styles.amountRow} testID={testID}>
+      <View style={styles.amountTexts}>
+        <Text style={styles.amountLabel}>{label}</Text>
+        <Text style={styles.amountNote}>{note}</Text>
+      </View>
+      <Text style={styles.amountValue} testID={`${testID}/Value`}>
+        {value}
+      </Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, padding: Spacing.Thick24, gap: Spacing.Small12 },
+  stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Thick24 },
+  header: { ...typeScale.labelSemiBoldMedium, color: Colors.gray4 },
+  pillRow: { flexDirection: 'row' },
+  title: { ...typeScale.titleMedium, color: Colors.black },
+  subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
+  secondary: { marginTop: Spacing.Small12 },
+  arrivedAt: { ...typeScale.bodySmall, color: Colors.gray4 },
+  amountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Small12,
+    paddingVertical: Spacing.Small12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray2,
+  },
+  amountTexts: { flex: 1 },
+  amountLabel: { ...typeScale.bodyMedium, color: Colors.black },
+  amountNote: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
+  amountValue: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
+})

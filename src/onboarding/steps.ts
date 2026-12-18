@@ -18,12 +18,19 @@ import {
 import { ToggleableOnboardingFeatures } from 'src/onboarding/types'
 import { store } from 'src/redux/store'
 
-const END_OF_ONBOARDING_SCREENS = [Screens.TabHome, Screens.ChooseYourAdventure]
+const END_OF_ONBOARDING_SCREENS = [
+  Screens.TabHome,
+  Screens.ChooseYourAdventure,
+  Screens.WalletRestored,
+]
 
 interface NavigatorFunctions {
   navigate: typeof NavigationService.navigate
   popToScreen: typeof NavigationService.popToScreen
-  finishOnboarding: (screen: keyof StackParamList) => void
+  finishOnboarding: (
+    screen: keyof StackParamList,
+    params?: StackParamList[keyof StackParamList]
+  ) => void
   navigateClearingStack: typeof NavigationService.navigateClearingStack
 }
 
@@ -50,16 +57,21 @@ export interface OnboardingProps {
  */
 export function firstOnboardingScreen({
   recoveringFromStoreWipe,
+  choseToRestoreAccount = false,
 }: {
   recoveringFromStoreWipe: boolean
+  choseToRestoreAccount?: boolean
 }): Screens.ImportSelect | Screens.ImportWallet | Screens.PincodeSet {
+  const cloudBackup = ONBOARDING_FEATURES_ENABLED[ToggleableOnboardingFeatures.CloudBackup]
   if (recoveringFromStoreWipe) {
-    return ONBOARDING_FEATURES_ENABLED[ToggleableOnboardingFeatures.CloudBackup]
-      ? Screens.ImportSelect
-      : Screens.ImportWallet
-  } else {
-    return Screens.PincodeSet
+    return cloudBackup ? Screens.ImportSelect : Screens.ImportWallet
   }
+  // Restore asks for the phrase first and the PIN after it. The cloud backup restore keeps
+  // its original order (PIN first).
+  if (choseToRestoreAccount && !cloudBackup) {
+    return Screens.ImportWallet
+  }
+  return Screens.PincodeSet
 }
 
 /**
@@ -111,6 +123,35 @@ export const onboardingPropsSelector = createSelector(
     }
   }
 )
+
+export const QUIZ_ONBOARDING_STEP = 'BackupQuizOnboarding'
+
+type RegistrationStepScreen =
+  | Screens.ImportWallet
+  | Screens.EnableBiometry
+  | Screens.ProtectWallet
+  | Screens.OnboardingRecoveryPhrase
+  | typeof QUIZ_ONBOARDING_STEP
+
+/**
+ * Step shown in the onboarding progress bar. PIN, loading and result screens have no step.
+ */
+export function getRegistrationStep(
+  screen: RegistrationStepScreen,
+  props: Pick<OnboardingProps, 'choseToRestoreAccount' | 'supportedBiometryType'>
+): { step: number; totalSteps: number } | null {
+  const withBiometry = !!props.supportedBiometryType
+  const steps: RegistrationStepScreen[] = props.choseToRestoreAccount
+    ? [Screens.ImportWallet, ...(withBiometry ? [Screens.EnableBiometry as const] : [])]
+    : [
+        ...(withBiometry ? [Screens.EnableBiometry as const] : []),
+        Screens.ProtectWallet,
+        Screens.OnboardingRecoveryPhrase,
+        QUIZ_ONBOARDING_STEP,
+      ]
+  const index = steps.indexOf(screen)
+  return index === -1 ? null : { step: index + 1, totalSteps: steps.length }
+}
 
 /**
  * Traverses through the directed graph of onboarding navigate, navigateClearingStack, and navigateHome calls
@@ -188,10 +229,10 @@ export function goToNextOnboardingScreen({
     navigator: {
       navigate: NavigationService.navigate,
       popToScreen: NavigationService.popToScreen,
-      finishOnboarding: (screen: keyof StackParamList) => {
+      finishOnboarding: (screen, params) => {
         store.dispatch(onboardingCompleted())
         store.dispatch(updateLastOnboardingScreen(screen))
-        store.dispatch(updateStatsigAndNavigate(screen))
+        store.dispatch(updateStatsigAndNavigate(screen, params))
       },
       navigateClearingStack: NavigationService.navigateClearingStack,
     },
@@ -214,10 +255,12 @@ export function goToNextOnboardingScreen({
 function _getStepInfo({ firstScreenInStep, navigator, dispatch, props }: GetStepInfoProps) {
   const { navigate, popToScreen, finishOnboarding } = navigator
   const {
+    recoveringFromStoreWipe,
     choseToRestoreAccount,
     supportedBiometryType,
     skipVerification,
     numberAlreadyVerifiedCentrally,
+    showCloudAccountBackupRestore,
     showCloudAccountBackupSetup,
     skipProtectWallet,
   } = props
@@ -244,6 +287,9 @@ function _getStepInfo({ firstScreenInStep, navigator, dispatch, props }: GetStep
         next: () => {
           if (supportedBiometryType !== null) {
             wrapNavigate(Screens.EnableBiometry)
+          } else if (choseToRestoreAccount && !showCloudAccountBackupRestore) {
+            // The phrase was checked before the PIN; restore it now.
+            navigate(Screens.ImportWalletProgress, { phase: 'restoring' })
           } else if (choseToRestoreAccount) {
             popToScreen(Screens.Welcome)
             navigateImportOrImportSelect()
@@ -274,7 +320,9 @@ function _getStepInfo({ firstScreenInStep, navigator, dispatch, props }: GetStep
     case Screens.EnableBiometry:
       return {
         next: () => {
-          if (choseToRestoreAccount) {
+          if (choseToRestoreAccount && !showCloudAccountBackupRestore) {
+            navigate(Screens.ImportWalletProgress, { phase: 'restoring' })
+          } else if (choseToRestoreAccount) {
             navigateImportOrImportSelect()
           } else if (showCloudAccountBackupSetup) {
             dispatch(initializeAccount())
@@ -326,7 +374,9 @@ function _getStepInfo({ firstScreenInStep, navigator, dispatch, props }: GetStep
       return {
         next: () => {
           if (skipVerification || numberAlreadyVerifiedCentrally) {
-            finishOnboarding(Screens.ChooseYourAdventure)
+            finishOnboarding(Screens.WalletRestored, {
+              origin: recoveringFromStoreWipe ? 'storeWipe' : 'import',
+            })
           } else {
             // DO NOT CLEAR NAVIGATION STACK HERE - breaks restore flow on initial app open in native-stack v6
             wrapNavigate(Screens.VerificationStartScreen)

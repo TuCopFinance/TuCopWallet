@@ -1,5 +1,6 @@
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
+import { dynamic } from 'redux-saga-test-plan/providers'
 import { TransactionReceipt } from 'viem'
 import { fetchNeeruPositions } from 'src/earn/neeru/api'
 import {
@@ -13,6 +14,7 @@ import {
   NEERU_LOW_POOL_ACTION,
   NEERU_LOW_POOL_ERROR,
   NEERU_NOT_OWNER_ERROR,
+  NEERU_OUTCOME_UNKNOWN_ERROR,
   NEERU_UNKNOWN_REVERT_ERROR,
   awaitOptimisticResolution,
   closeNeeruPositionSaga,
@@ -170,6 +172,7 @@ describe('closeNeeruPositionSaga', () => {
 
   it('on generic error, dispatches closePositionFailure', async () => {
     await expectSaga(closeNeeruPositionSaga, closePositionStart({ positionId: POSITION_ID }))
+      .withState({ neeru: neeruInitialState, sentTransactionLog: { byFlow: {} } })
       .provide([
         [matchers.select(walletAddressSelector), WALLET],
         [matchers.select(hooksApiUrlSelector), 'https://x.test/hooks-api'],
@@ -178,6 +181,33 @@ describe('closeNeeruPositionSaga', () => {
         [matchers.call.fn(triggerShortcutRequest), Promise.reject(new Error('boom'))],
       ])
       .put(closePositionFailure({ positionId: POSITION_ID, error: 'boom' }))
+      .run()
+  })
+
+  it('reports an unknown outcome when the send threw after a broadcast', async () => {
+    const fakeTxs = [{ to: '0x', data: '0x', value: '0', networkId: 'celo-mainnet' }]
+    const state: any = { neeru: neeruInitialState, sentTransactionLog: { byFlow: {} } }
+    await expectSaga(closeNeeruPositionSaga, closePositionStart({ positionId: POSITION_ID }))
+      .withState(state)
+      .provide([
+        [matchers.select(walletAddressSelector), WALLET],
+        [matchers.select(hooksApiUrlSelector), 'https://x.test/hooks-api'],
+        [matchers.select(neeruMetaSelector), RESOLVED_META],
+        [matchers.select.like({ selector: feeCurrenciesSelector }), []],
+        [matchers.call.fn(triggerShortcutRequest), { transactions: fakeTxs }],
+        [matchers.call.fn(prepareTransactions), { type: 'possible', transactions: [] }],
+        [
+          matchers.call.fn(sendPreparedTransactions),
+          dynamic((effect) => {
+            const flowId = effect.args[4] as string
+            state.sentTransactionLog.byFlow[flowId] = [
+              { flowId, index: 0, nonce: 1, hash: '0x1', status: 'pending' },
+            ]
+            throw new Error('rpc timeout')
+          }),
+        ],
+      ])
+      .put(closePositionFailure({ positionId: POSITION_ID, error: NEERU_OUTCOME_UNKNOWN_ERROR }))
       .run()
   })
 })
@@ -211,7 +241,7 @@ describe('emergencyCloseNeeruPositionSaga', () => {
       emergencyCloseNeeruPositionSaga,
       emergencyCloseStart({ positionId: POSITION_ID })
     )
-      .withState({ neeru: neeruInitialState })
+      .withState({ neeru: neeruInitialState, sentTransactionLog: { byFlow: {} } })
       .provide([
         [matchers.select(walletAddressSelector), WALLET],
         [matchers.select(hooksApiUrlSelector), 'https://x.test/hooks-api'],

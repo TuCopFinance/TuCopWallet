@@ -71,6 +71,10 @@ const slice = createSlice({
       state.closingPositionId = null
       state.lastError = action.payload.error
     },
+    closePositionCancel: (state) => {
+      state.closeStatus = 'idle'
+      state.closingPositionId = null
+    },
     emergencyCloseStart: (state, action: PayloadAction<{ positionId: string }>) => {
       state.closeStatus = 'loading'
       state.closingPositionId = action.payload.positionId
@@ -124,6 +128,10 @@ const slice = createSlice({
       // reference stale calldata if kept across sessions.
       optimisticPositions: [],
       pendingEmergencyFallback: {},
+      // A close cannot survive a restart (its saga is gone); a persisted
+      // 'loading' would keep the withdraw screen spinning forever.
+      closeStatus: 'idle',
+      closingPositionId: null,
     }))
   },
 })
@@ -135,6 +143,7 @@ export const {
   closePositionStart,
   closePositionSuccess,
   closePositionFailure,
+  closePositionCancel,
   emergencyCloseStart,
   addOptimisticPosition,
   removeOptimisticPosition,

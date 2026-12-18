@@ -41,9 +41,7 @@ class UpgradeScreen extends React.Component<Props> {
     const releaseNotes = updateInfo?.releaseNotes
 
     const subtitle = isForced
-      ? latestVersion
-        ? t('appIsOutdatedWithVersion', { version: latestVersion })
-        : t('appIsOutdated')
+      ? t('upgradeV5.body')
       : latestVersion
         ? t('newVersionAvailable', { version: latestVersion })
         : t('updateAvailable')
@@ -51,7 +49,11 @@ class UpgradeScreen extends React.Component<Props> {
     return (
       <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <StateCard variant="info" title={t('appUpdateAvailable')} subtitle={subtitle}>
+          <StateCard
+            variant="info"
+            title={isForced ? t('upgradeV5.title') : t('appUpdateAvailable')}
+            subtitle={subtitle}
+          >
             {!isForced && (
               <View style={styles.optionalContent}>
                 {Boolean(releaseNotes) && (

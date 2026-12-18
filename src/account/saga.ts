@@ -3,6 +3,7 @@ import DeviceInfo from 'react-native-device-info'
 import {
   Actions,
   ClearStoredAccountAction,
+  InitializeAccountAction,
   initializeAccountSuccess,
   saveSignedMessage,
 } from 'src/account/actions'
@@ -18,6 +19,7 @@ import { clearStoredMnemonic } from 'src/backup/utils'
 import { currentLanguageSelector } from 'src/i18n/selectors'
 import { navigate, navigateClearingStack, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { userLocationDataSelector } from 'src/networkInfo/selectors'
 import {
   Actions as OnboardingActions,
@@ -28,6 +30,7 @@ import {
   retrieveSignedMessage,
   storeSignedMessage,
 } from 'src/pincode/authentication'
+import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { persistor } from 'src/redux/store'
 import { patchUpdateStatsigUser } from 'src/statsig'
 import { restartApp } from 'src/utils/AppRestart'
@@ -60,7 +63,11 @@ function* clearStoredAccountSaga({ account }: ClearStoredAccountAction) {
   }
 }
 
-export function* initializeAccountSaga() {
+/**
+ * Returns false when it failed; it has then already navigated to AccountSetupFailureScreen,
+ * so callers must not navigate again.
+ */
+export function* initializeAccountSaga(action?: InitializeAccountAction) {
   Logger.debug(TAG + '@initializeAccountSaga', 'Creating account')
   try {
     AppAnalytics.track(OnboardingEvents.initialize_account_start)
@@ -78,11 +85,20 @@ export function* initializeAccountSaga() {
     AppAnalytics.track(OnboardingEvents.initialize_account_complete, {
       inviterAddress,
     })
+    if (action?.finishRestore) {
+      const onboardingProps = yield* select(onboardingPropsSelector)
+      yield* call(goToNextOnboardingScreen, {
+        firstScreenInCurrentStep: Screens.ImportWallet,
+        onboardingProps,
+      })
+    }
+    return true
   } catch (err) {
     const error = ensureError(err)
     Logger.error(TAG, 'Failed to initialize account', error)
     AppAnalytics.track(OnboardingEvents.initialize_account_error, { error: error.message })
     navigateClearingStack(Screens.AccountSetupFailureScreen)
+    return false
   }
 }
 
@@ -199,6 +215,12 @@ export function* updateStatsigAndNavigate(action: UpdateStatsigAndNavigateAction
   yield* call(patchUpdateStatsigUser)
   if (action.screen === Screens.TabHome) {
     navigateHome()
+  } else if (action.screen === Screens.WalletRestored) {
+    // Nothing to go back to once the wallet is restored.
+    navigateClearingStack(
+      Screens.WalletRestored,
+      action.params as StackParamList[Screens.WalletRestored]
+    )
   } else {
     navigate(action.screen)
   }

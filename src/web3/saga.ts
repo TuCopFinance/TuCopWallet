@@ -76,29 +76,40 @@ export function* getOrCreateAccount() {
   }
 }
 
+/**
+ * Adds the key to the keychain, or unlocks it when the keychain already holds it.
+ * created is true only when this call wrote a new keychain entry.
+ */
+export function* addAccountFromPrivateKey(privateKey: string) {
+  const account = privateKeyToAddress(privateKey)
+  const keychainAccounts = yield* call(getKeychainAccounts)
+  const password: string = yield* call(getPasswordSaga, account, false, true)
+
+  let created = true
+  try {
+    yield* call([keychainAccounts, keychainAccounts.addAccount], privateKey, password)
+  } catch (err) {
+    const e = ensureError(err)
+    if (e.message === ErrorMessages.KEYCHAIN_ACCOUNT_ALREADY_EXISTS) {
+      Logger.warn(TAG + '@assignAccountFromPrivateKey', 'Attempted to import same account')
+    } else {
+      Logger.error(TAG + '@assignAccountFromPrivateKey', 'Error importing raw key')
+      throw e
+    }
+    created = false
+
+    yield* call([keychainAccounts, keychainAccounts.unlock], account, password, UNLOCK_DURATION)
+  }
+
+  Logger.debug(TAG + '@assignAccountFromPrivateKey', `Added to wallet: ${account}`)
+  yield* put(setAccount(account))
+  yield* put(setAccountCreationTime(Date.now()))
+  return { account, created }
+}
+
 export function* assignAccountFromPrivateKey(privateKey: string, mnemonic: string) {
   try {
-    const account = privateKeyToAddress(privateKey)
-    const keychainAccounts = yield* call(getKeychainAccounts)
-    const password: string = yield* call(getPasswordSaga, account, false, true)
-
-    try {
-      yield* call([keychainAccounts, keychainAccounts.addAccount], privateKey, password)
-    } catch (err) {
-      const e = ensureError(err)
-      if (e.message === ErrorMessages.KEYCHAIN_ACCOUNT_ALREADY_EXISTS) {
-        Logger.warn(TAG + '@assignAccountFromPrivateKey', 'Attempted to import same account')
-      } else {
-        Logger.error(TAG + '@assignAccountFromPrivateKey', 'Error importing raw key')
-        throw e
-      }
-
-      yield* call([keychainAccounts, keychainAccounts.unlock], account, password, UNLOCK_DURATION)
-    }
-
-    Logger.debug(TAG + '@assignAccountFromPrivateKey', `Added to wallet: ${account}`)
-    yield* put(setAccount(account))
-    yield* put(setAccountCreationTime(Date.now()))
+    const { account } = yield* call(addAccountFromPrivateKey, privateKey)
     return account
   } catch (e) {
     Logger.error(TAG + '@assignAccountFromPrivateKey', 'Error assigning account', e)

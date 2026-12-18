@@ -1,6 +1,7 @@
 import Clipboard from '@react-native-clipboard/clipboard'
+import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -12,23 +13,27 @@ import BackupPhraseContainer, {
   BackupPhraseType,
 } from 'src/backup/BackupPhraseContainer'
 import { useAccountKey } from 'src/backup/utils'
-import BottomSheetLegacy from 'src/components/BottomSheetLegacy'
+import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import InfoPointRow from 'src/components/InfoPointRow'
 import { showToast } from 'src/components/showToast'
-import TextButton from 'src/components/TextButton'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import Touchable from 'src/components/Touchable'
 import CopyIcon from 'src/icons/actions/CopyIcon'
+import Lock from 'src/icons/auth/Lock'
+import Clipboard24 from 'src/icons/ui/Clipboard'
 import { HeaderTitleWithSubtitle, nuxNavigationOptionsOnboarding } from 'src/navigator/Headers'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
-import { TopBarTextButton } from 'src/navigator/TopBarButton'
 import { StackParamList } from 'src/navigator/types'
 import {
-  getOnboardingStepValues,
+  getRegistrationStep,
   goToNextOnboardingScreen,
   onboardingPropsSelector,
 } from 'src/onboarding/steps'
 import { useDispatch, useSelector } from 'src/redux/hooks'
-import colors from 'src/styles/colors'
+import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 
@@ -36,108 +41,159 @@ type Props = NativeStackScreenProps<StackParamList, Screens.OnboardingRecoveryPh
 
 function OnboardingRecoveryPhrase({ navigation, route }: Props) {
   const onboardingProps = useSelector(onboardingPropsSelector)
-  // Use a lower step count for CAB onboarding
-  const { step, totalSteps } = getOnboardingStepValues(
-    route.params?.origin === 'cabOnboarding' ? Screens.SignInWithEmail : Screens.ProtectWallet,
-    onboardingProps
-  )
+  const isCabOnboarding = route.params?.origin === 'cabOnboarding'
+  const registrationStep = isCabOnboarding
+    ? null
+    : getRegistrationStep(Screens.OnboardingRecoveryPhrase, onboardingProps)
   const accountKey = useAccountKey()
-  const [showBottomSheet, setShowBottomSheet] = useState(false)
+  const helpSheetRef = useRef<BottomSheetModalRefType>(null)
+  const copySheetRef = useRef<BottomSheetModalRefType>(null)
   const dispatch = useDispatch()
-
   const { t } = useTranslation()
+  const headerHeight = useHeaderHeight()
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerTitle: () => {
-        return (
-          <HeaderTitleWithSubtitle
-            title={t('protectWallet.title')}
-            subTitle={t('registrationSteps', { step, totalSteps })}
-          />
-        )
-      },
-      headerRight: () => (
-        <TopBarTextButton
-          testID="helpButton"
-          title={t('help')}
-          onPress={onPressHelp}
-          titleStyle={{ color: colors.accent }}
-        />
-      ),
+      headerTitle: () => <HeaderTitleWithSubtitle title={t('createWallet.headerV5')} />,
     })
-  }, [navigation, step, totalSteps])
+  }, [navigation, t])
 
   const onPressHelp = () => {
     AppAnalytics.track(OnboardingEvents.protect_wallet_help)
-    setShowBottomSheet(true)
+    helpSheetRef.current?.snapToIndex(0)
   }
-  const onPressDismissBottomSheet = () => {
+  const onPressDismissHelp = () => {
     AppAnalytics.track(OnboardingEvents.protect_wallet_help_dismiss)
-    setShowBottomSheet(false)
+    helpSheetRef.current?.close()
   }
   const onPressCopy = () => {
+    copySheetRef.current?.snapToIndex(0)
+  }
+  const onPressWriteInstead = () => {
+    copySheetRef.current?.close()
+  }
+  const onPressCopyAnyway = () => {
     AppAnalytics.track(OnboardingEvents.protect_wallet_copy_phrase)
     Clipboard.setString(accountKey ?? '')
     showToast({ message: t('recoveryPhrase.mnemonicCopied') })
+    copySheetRef.current?.close()
   }
-  const onPressContinue = () => {
-    AppAnalytics.track(OnboardingEvents.protect_wallet_complete)
+
+  const finishPhraseStep = () => {
     dispatch(recoveryPhraseInOnboardingCompleted())
     goToNextOnboardingScreen({ firstScreenInCurrentStep: Screens.ProtectWallet, onboardingProps })
   }
 
+  const onPressWrittenDown = () => {
+    AppAnalytics.track(OnboardingEvents.protect_wallet_complete)
+    if (isCabOnboarding) {
+      finishPhraseStep()
+      return
+    }
+    navigate(Screens.BackupQuiz, { origin: 'onboarding' })
+  }
+
+  const onPressLater = () => {
+    AppAnalytics.track(OnboardingEvents.protect_wallet_later)
+    finishPhraseStep()
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.contentContainer}>
-        <Text style={styles.recoveryPhraseTitle}>{t('recoveryPhrase.titleV1_90')}</Text>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <ScrollView contentContainerStyle={[styles.contentContainer, { paddingTop: headerHeight }]}>
+        {registrationStep && (
+          <StepProgress step={registrationStep.step} totalSteps={registrationStep.totalSteps} />
+        )}
+        <Text style={styles.title}>{t('recoveryPhrase.v5.title')}</Text>
+        <Text style={styles.body}>{t('recoveryPhrase.v5.body')}</Text>
         <BackupPhraseContainer
-          readOnlyStyle={styles.backupPhrase}
           value={accountKey}
           mode={BackupPhraseContainerMode.READONLY}
           type={BackupPhraseType.BACKUP_KEY}
           includeHeader={false}
         />
-        <Text style={styles.recoveryPhraseBody}>{t('recoveryPhrase.bodyV1_90')}</Text>
+        <View style={styles.linksRow}>
+          <Touchable borderless onPress={onPressCopy} testID="protectWalletCopy">
+            <View style={styles.link}>
+              <CopyIcon color={Colors.primary} size={20} />
+              <Text style={styles.linkText}>{t('copy')}</Text>
+            </View>
+          </Touchable>
+          <Touchable borderless onPress={onPressHelp} testID="helpButton">
+            <View style={styles.link}>
+              <Text style={styles.linkText}>{t('recoveryPhrase.v5.howToSave')}</Text>
+            </View>
+          </Touchable>
+        </View>
       </ScrollView>
-      <View style={styles.bottomSection}>
-        <Touchable borderless onPress={onPressCopy} testID="protectWalletCopy">
-          <View style={styles.copyButton}>
-            <CopyIcon color={colors.accent} size={20} />
-            <Text style={styles.copyText}>{t('recoveryPhrase.copy')}</Text>
-          </View>
-        </Touchable>
+      <StickyCtaBottom>
         <Button
-          onPress={onPressContinue}
-          text={t('recoveryPhrase.continue')}
+          onPress={onPressWrittenDown}
+          text={t('recoveryPhrase.v5.writtenDown')}
           size={BtnSizes.FULL}
           type={BtnTypes.PRIMARY}
-          testID={'protectWalletBottomSheetContinue'}
+          testID="protectWalletBottomSheetContinue"
         />
-      </View>
+        {!isCabOnboarding && (
+          <Button
+            onPress={onPressLater}
+            text={t('protectWallet.v5.later')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.TERTIARY}
+            testID="OnboardingRecoveryPhrase/Later"
+          />
+        )}
+      </StickyCtaBottom>
 
-      <BottomSheetLegacy
-        testID="OnboardingRecoveryPhraseBottomSheet"
-        isVisible={showBottomSheet}
-        onBackgroundPress={onPressDismissBottomSheet}
+      <BottomSheet
+        forwardedRef={helpSheetRef}
+        title={t('recoveryPhrase.v5.sheetTitle')}
+        testId="OnboardingRecoveryPhraseBottomSheet"
       >
-        <View>
-          <Text style={styles.bottomSheetTitle}>{t('recoveryPhrase.bottomSheet.title')}</Text>
-          <Text style={styles.bottomSheetBody}>
-            {t('recoveryPhrase.bottomSheet.writeDownPhrase')}
-          </Text>
-          <Text style={styles.bottomSheetBody}>
-            {t('recoveryPhrase.bottomSheet.phraseLocation')}
-          </Text>
-          <TextButton
-            style={styles.buttonStyle}
-            onPress={onPressDismissBottomSheet}
-            testID={'ProtectWalletBottomSheetContinue'}
-          >
-            {t('dismiss')}
-          </TextButton>
+        <View style={styles.sheetRows}>
+          <InfoPointRow
+            icon={<Clipboard24 />}
+            title={t('recoveryPhrase.v5.sheetPaperTitle')}
+            body={t('recoveryPhrase.v5.sheetPaperBody')}
+          />
+          <InfoPointRow
+            icon={<Lock color={Colors.primary} />}
+            title={t('recoveryPhrase.v5.sheetPlaceTitle')}
+            body={t('recoveryPhrase.v5.sheetPlaceBody')}
+          />
         </View>
-      </BottomSheetLegacy>
+        <Button
+          onPress={onPressDismissHelp}
+          text={t('common.gotItV5')}
+          size={BtnSizes.FULL}
+          type={BtnTypes.SECONDARY}
+          testID="ProtectWalletBottomSheetContinue"
+        />
+      </BottomSheet>
+
+      <BottomSheet
+        forwardedRef={copySheetRef}
+        title={t('recoveryPhrase.v5.copyTitle')}
+        description={t('recoveryPhrase.v5.copyBody')}
+        testId="OnboardingRecoveryPhraseCopySheet"
+      >
+        <View style={styles.sheetButtons}>
+          <Button
+            onPress={onPressWriteInstead}
+            text={t('recoveryPhrase.v5.writeInstead')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            testID="OnboardingRecoveryPhraseCopySheet/WriteInstead"
+          />
+          <Button
+            onPress={onPressCopyAnyway}
+            text={t('recoveryPhrase.v5.copyAnyway')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.SECONDARY}
+            testID="OnboardingRecoveryPhraseCopySheet/CopyAnyway"
+          />
+        </View>
+      </BottomSheet>
     </SafeAreaView>
   )
 }
@@ -147,59 +203,43 @@ OnboardingRecoveryPhrase.navOptions = nuxNavigationOptionsOnboarding
 export default OnboardingRecoveryPhrase
 
 const styles = StyleSheet.create({
-  bottomSection: {
-    flexGrow: 1,
-    justifyContent: 'flex-end',
-    padding: Spacing.Thick24,
-  },
-  copyButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    gap: Spacing.Smallest8,
-    paddingVertical: Spacing.Regular16,
-    paddingBottom: Spacing.Large32,
-  },
-  copyText: {
-    ...typeScale.labelSemiBoldMedium,
-    color: colors.accent,
-  },
-  buttonStyle: {
-    marginTop: Spacing.Large32,
-    marginBottom: Spacing.Smallest8,
-    textAlign: 'center',
-    color: colors.gray3,
-  },
-  bottomSheetTitle: {
-    ...typeScale.titleSmall,
-  },
-  bottomSheetBody: {
-    ...typeScale.bodyMedium,
-    marginTop: Spacing.Small12,
-    paddingBottom: Spacing.Smallest8,
-  },
-  backupPhrase: {
-    borderWidth: 1,
-    borderColor: colors.black,
-    borderRadius: Spacing.Smallest8,
-    marginTop: 0,
-  },
-  contentContainer: {
-    flexGrow: 1,
-    justifyContent: 'flex-start',
-    padding: Spacing.Thick24,
-    paddingTop: Spacing.Large32,
-  },
   container: {
     flex: 1,
   },
-  recoveryPhraseBody: {
-    marginTop: Spacing.Thick24,
-    ...typeScale.labelSmall,
+  contentContainer: {
+    flexGrow: 1,
+    padding: Spacing.Thick24,
+    gap: Spacing.Regular16,
   },
-  recoveryPhraseTitle: {
-    marginTop: Spacing.Large32,
-    marginBottom: Spacing.Regular16,
+  title: {
     ...typeScale.titleSmall,
+    color: Colors.black,
+    marginTop: Spacing.Small12,
+  },
+  body: {
+    ...typeScale.bodyMedium,
+    color: Colors.gray4,
+  },
+  linksRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
+    minHeight: 44,
+  },
+  linkText: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
+  },
+  sheetRows: {
+    gap: Spacing.Thick24,
+    marginVertical: Spacing.Thick24,
+  },
+  sheetButtons: {
+    gap: Spacing.Smallest8,
+    marginTop: Spacing.Thick24,
   },
 })

@@ -4,10 +4,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import AddFunds from 'src/icons/actions/AddFunds'
-import { navigate } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -22,12 +20,7 @@ export default function GetStarted() {
 
   const goToAddFunds = () => {
     AppAnalytics.track(FiatExchangeEvents.cico_add_get_started_selected)
-    COPmToken &&
-      navigate(Screens.FiatExchangeAmount, {
-        flow: CICOFlow.CashIn,
-        tokenId: COPmToken?.tokenId,
-        tokenSymbol: COPmToken?.symbol,
-      })
+    navigateToDeposit()
   }
 
   useEffect(() => {

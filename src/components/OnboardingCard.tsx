@@ -1,60 +1,65 @@
-import React from 'react'
+import React, { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import Card from 'src/components/Card'
 import Touchable from 'src/components/Touchable'
 import ForwardChevron from 'src/icons/navigation/ForwardChevron'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { Shadow, Spacing } from 'src/styles/styles'
+import { Spacing } from 'src/styles/styles'
 
 interface Props {
   onPress?: () => void
   title: string
   subtitle: string
+  icon?: ReactNode
   testId?: string
 }
 
-function OnboardingCard({ testId, onPress, title, subtitle }: Props) {
+function OnboardingCard({ testId, onPress, title, subtitle, icon }: Props) {
   return (
-    <Card testID="OnboardingCard" style={styles.card} rounded={true} shadow={Shadow.Soft}>
-      <Touchable style={styles.pressableCard} onPress={onPress} testID={testId}>
-        <>
-          <View style={styles.itemTextContainer}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.subtitle}>{subtitle}</Text>
-          </View>
-          <ForwardChevron color={Colors.successDark} />
-        </>
-      </Touchable>
-    </Card>
+    <Touchable style={styles.card} onPress={onPress} testID={testId}>
+      <>
+        {icon ? <View style={styles.iconCircle}>{icon}</View> : null}
+        <View style={styles.texts}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
+        </View>
+        <ForwardChevron color={Colors.gray4} />
+      </>
+    </Touchable>
   )
 }
 
 const styles = StyleSheet.create({
-  itemTextContainer: {
-    flex: 1,
-    marginRight: Spacing.Regular16,
-  },
-  pressableCard: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    gap: Spacing.Regular16,
+    minHeight: 72,
     padding: Spacing.Regular16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.gray2,
+    backgroundColor: Colors.white,
   },
-  card: {
-    marginTop: Spacing.Regular16,
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.primary10,
     alignItems: 'center',
-    padding: 0,
+    justifyContent: 'center',
+  },
+  texts: {
+    flex: 1,
+    gap: Spacing.Tiny4,
   },
   title: {
-    ...typeScale.labelSmall,
-    lineHeight: 24,
-    paddingBottom: 5,
-    color: Colors.successDark,
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.black,
   },
   subtitle: {
-    ...typeScale.bodyXSmall,
-    color: Colors.gray5,
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
   },
 })
 

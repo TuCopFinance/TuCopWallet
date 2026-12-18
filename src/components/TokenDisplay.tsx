@@ -54,6 +54,7 @@ export const getTokenSymbol = (t: any, symbol: string | undefined, tokenId?: str
     USDC: t('assets.dollars'),
     USDm: t('assets.dollars'),
     USAT: t('assets.dollars'),
+    Dolares: t('assets.dollars'),
     XAUt0: t('assets.gold'),
   }
 
@@ -181,7 +182,7 @@ function TokenDisplay({
           {showLocalAmount && fiatSymbol}
           {amountToShow.isNaN()
             ? amountFallback
-            : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken)}
+            : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken && !showLocalAmount)}
           {!showLocalAmount &&
             showSymbol &&
             ` ${getTokenSymbol(t, isVirtualDolares ? 'Dolares' : tokenInfo?.symbol, tokenId) ?? ''}`}

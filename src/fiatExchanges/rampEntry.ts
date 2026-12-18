@@ -5,9 +5,9 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 
 // Entry points into the ramp chooser (SelectRampProvider). Every surface that
-// lets the user deposit or withdraw goes through these helpers so the chooser
-// only opens when it has at least one option to show; otherwise the user gets
-// the flow that existed before the ramps, never an empty screen.
+// lets the user add or take out money goes through these helpers. The legacy
+// cash-in/out screens are gone, so the chooser is the only path; when no ramp
+// is on for the direction it shows its "no options" text.
 
 // True when at least one ramp (TuCOP Ramp P2P or TuCOP Ramp) is enabled for
 // the given direction.
@@ -15,25 +15,12 @@ export function isRampDirectionEnabled(direction: RampDirection): boolean {
   return RAMP_PROVIDERS.some((provider) => getFeatureGate(provider.gate[direction]))
 }
 
-// "Retirar": the chooser when a withdraw ramp is on, otherwise the legacy
-// withdraw screen (cash out through the CICO providers).
 export function navigateToWithdraw() {
-  if (isRampDirectionEnabled('offramp')) {
-    navigate(Screens.SelectRampProvider, { direction: 'offramp' })
-  } else {
-    navigate(Screens.WithdrawSpend)
-  }
+  navigate(Screens.SelectRampProvider, { direction: 'offramp' })
 }
 
-// "Recarga" / "Agregar": the chooser when a deposit ramp is on (TuCOP Ramp,
-// with TuCOP Ramp P2P listed as disabled until its gate is on), otherwise the
-// caller's legacy cash-in flow.
-export function navigateToDeposit(legacyFlow: () => void) {
-  if (isRampDirectionEnabled('onramp')) {
-    navigate(Screens.SelectRampProvider, { direction: 'onramp' })
-  } else {
-    legacyFlow()
-  }
+export function navigateToDeposit() {
+  navigate(Screens.SelectRampProvider, { direction: 'onramp' })
 }
 
 type RampScreenGate =
@@ -60,6 +47,18 @@ function rampScreenGate(screen: string, params: Record<string, unknown>): RampSc
             : StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
       }
     }
+    case Screens.DepositReceiveChoice:
+    case Screens.DepositKey:
+    case Screens.DepositArrived:
+      return { direction: 'onramp', gate: StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP }
+    // Retirar steps carry a draft built on the way: they only open from the Retirar entry,
+    // which asks for the PIN first, so a link to one always lands on the chooser.
+    case Screens.WithdrawEnterAmount:
+    case Screens.WithdrawDestination:
+    case Screens.WithdrawAddBreBKey:
+    case Screens.WithdrawBankAccount:
+    case Screens.WithdrawMethod:
+      return { direction: 'offramp', gate: StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP }
     case Screens.SelectRampProvider:
       return { direction: directionFromParams(params), gate: null }
     default:
@@ -68,10 +67,12 @@ function rampScreenGate(screen: string, params: Record<string, unknown>): RampSc
 }
 
 // Guards deep links (e.g. push notifications through /openScreen) that point
-// at a ramp screen. Returns true when it took care of the navigation because
-// the target ramp is gated off: the user lands on the chooser if another ramp
-// is still on for that direction, or on home otherwise. Returns false when
-// the caller should navigate to the requested screen as usual.
+// at a ramp screen. Every ramp flow opens through the chooser, which unlocks the
+// wallet (PIN) before any signed read: a deep link into a flow lands on the
+// chooser for its direction when that direction has a ramp on, or on home
+// otherwise. Returns true when it took care of the navigation; false when the
+// target is not a ramp flow (or is the chooser itself) and the caller should
+// navigate as usual.
 export function redirectGatedRampDeepLink(
   screen: string,
   params: Record<string, unknown>
@@ -83,10 +84,10 @@ export function redirectGatedRampDeepLink(
   const allowed = target.gate
     ? getFeatureGate(target.gate)
     : isRampDirectionEnabled(target.direction)
-  if (allowed) {
+  if (allowed && !target.gate) {
     return false
   }
-  if (target.gate && isRampDirectionEnabled(target.direction)) {
+  if (isRampDirectionEnabled(target.direction)) {
     navigate(Screens.SelectRampProvider, { direction: target.direction })
   } else {
     navigateHome()

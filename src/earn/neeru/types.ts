@@ -9,6 +9,8 @@ export interface NeeruPositionPayout {
   isEarly: boolean
 }
 
+export type NeeruPositionStatus = 'active' | 'claimable' | 'pending'
+
 export interface NeeruIndividualPosition {
   positionId: string
   category: NeeruCategoryId
@@ -23,6 +25,10 @@ export interface NeeruIndividualPosition {
   depositTxHash: string
   renewedFromPositionId: string | null
   currentPayoutIfClosed: NeeruPositionPayout
+  freeUntilTs?: number
+  status?: NeeruPositionStatus
+  previousAmount?: string | null
+  renewalInterestAdded?: string | null
   optimistic?: boolean
   staleOptimistic?: boolean
 }

@@ -590,7 +590,7 @@ function trackCrossChainSwapSuccess(tx: TokenExchange) {
   })
 }
 
-async function queryChainTransactionsFeed({
+export async function queryChainTransactionsFeed({
   address,
   localCurrencyCode,
   networkId,
@@ -624,6 +624,11 @@ async function queryChainTransactionsFeed({
       },
     }),
   })
+  if (!response.ok) {
+    // A gateway error page is HTML; parsing it would surface as an opaque JSON
+    // parse error. The status in the message lets classifyHttpError bucket it.
+    throw new Error(`blockchain-api graphql ${response.status} ${response.statusText}`)
+  }
   const body = (await response.json()) as QueryResponse
   // Augment the transactions with networkId, since this is not included by default
   // from blockchain-api and is needed throughout the app.

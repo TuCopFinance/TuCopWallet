@@ -199,6 +199,47 @@ describe('backend host failover', () => {
     }
   })
 
+  it('signed requests go out once: no retry and no failover', async () => {
+    mockFetch.mockResponse('boom', { status: 500 })
+    const response = await fetchWithTimeout(PRIMARY, {
+      method: 'GET',
+      headers: { 'X-Wallet-Nonce': 'nonce000000000000001' },
+    })
+    expect(response.status).toBe(500)
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+
+    mockFetch.resetMocks()
+    mockFetch.mockReject(new Error('network down'))
+    await expect(
+      fetchWithTimeout(PRIMARY, {
+        method: 'POST',
+        body: '{}',
+        headers: new Headers({ 'x-wallet-nonce': 'nonce000000000000002' }),
+      })
+    ).rejects.toThrow('network down')
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('POST: a timeout is neither retried nor failed over (it may have been processed)', async () => {
+    const aborted = Object.assign(new Error('Aborted'), { name: 'AbortError' })
+    mockFetch.mockReject(aborted)
+    await expect(fetchWithTimeout(PRIMARY, { method: 'POST', body: '{}' })).rejects.toBe(aborted)
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('GET: a timeout is still retried and failed over', async () => {
+    const aborted = Object.assign(new Error('Aborted'), { name: 'AbortError' })
+    mockFetch
+      .mockRejectOnce(aborted)
+      .mockRejectOnce(aborted)
+      .mockRejectOnce(aborted)
+      .mockResponseOnce('ok', { status: 200 })
+    const response = await fetchWithTimeout(PRIMARY)
+    expect(response.status).toBe(200)
+    expect(mockFetch).toHaveBeenCalledTimes(4)
+    expect(mockFetch.mock.calls[3][0]).toBe(FALLBACK)
+  })
+
   it('POST: fails over on network error (request never got through)', async () => {
     mockFetch
       .mockRejectOnce(new Error('network down'))

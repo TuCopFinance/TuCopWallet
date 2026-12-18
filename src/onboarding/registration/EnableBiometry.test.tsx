@@ -18,7 +18,7 @@ import { mockOnboardingProps } from 'test/values'
 const mockOnboardingPropsSelector = jest.fn(() => mockOnboardingProps)
 jest.mock('src/onboarding/steps', () => ({
   goToNextOnboardingScreen: jest.fn(),
-  getOnboardingStepValues: () => ({ step: 1, totalSteps: 2 }),
+  getRegistrationStep: () => ({ step: 1, totalSteps: 4 }),
   onboardingPropsSelector: () => mockOnboardingPropsSelector(),
 }))
 
@@ -52,20 +52,23 @@ describe('EnableBiometry', () => {
 
   it('should render the correct elements', () => {
     const { getByText, getByTestId } = renderComponent()
-    expect(getByText('enableBiometry.title')).toBeTruthy()
     expect(
-      getByText('enableBiometry.guideDescription, {"biometryType":"biometryType.FaceID"}')
+      getByText('enableBiometry.v5.title, {"name":"enableBiometry.v5.name.FaceID"}')
     ).toBeTruthy()
-    expect(getByText('enableBiometry.cta, {"biometryType":"biometryType.FaceID"}')).toBeTruthy()
+    expect(
+      getByText('enableBiometry.v5.body, {"name":"enableBiometry.v5.name.FaceID"}')
+    ).toBeTruthy()
+    expect(getByText('enableBiometry.v5.cta.FaceID')).toBeTruthy()
     expect(getByTestId('FaceIDBiometryIcon')).toBeTruthy()
-    expect(getByTestId('Image/FaceID')).toBeTruthy()
+    expect(getByTestId('StepProgress')).toBeTruthy()
+    expect(getByText('registrationSteps, {"step":1,"totalSteps":4}')).toBeTruthy()
   })
 
   it('should enable biometry', async () => {
     const { getByText } = renderComponent()
 
     await act(() => {
-      fireEvent.press(getByText('enableBiometry.cta, {"biometryType":"biometryType.FaceID"}'))
+      fireEvent.press(getByText('enableBiometry.v5.cta.FaceID'))
     })
 
     expect(setPincodeWithBiometry).toHaveBeenCalled()
@@ -97,7 +100,7 @@ describe('EnableBiometry', () => {
     )
 
     await act(() => {
-      fireEvent.press(getByText('enableBiometry.cta, {"biometryType":"biometryType.FaceID"}'))
+      fireEvent.press(getByText('enableBiometry.v5.cta.FaceID'))
     })
 
     expect(setPincodeWithBiometry).toHaveBeenCalled()
@@ -112,7 +115,7 @@ describe('EnableBiometry', () => {
     const { getByText } = renderComponent()
 
     await act(() => {
-      fireEvent.press(getByText('enableBiometry.cta, {"biometryType":"biometryType.FaceID"}'))
+      fireEvent.press(getByText('enableBiometry.v5.cta.FaceID'))
     })
 
     expect(setPincodeWithBiometry).toHaveBeenCalled()
@@ -122,12 +125,49 @@ describe('EnableBiometry', () => {
     expect(analyticsSpy).toHaveBeenCalledWith(OnboardingEvents.biometry_opt_in_error)
   })
 
+  it('shows the error state with retry and continue with PIN after a failure', async () => {
+    mockedSetPincodeWithBiometry.mockRejectedValueOnce(new Error('biometry error'))
+    const { getByText, getByTestId } = renderComponent()
+
+    await act(() => {
+      fireEvent.press(getByText('enableBiometry.v5.cta.FaceID'))
+    })
+
+    expect(getByTestId('EnableBiometry/Error')).toBeTruthy()
+    expect(
+      getByText('enableBiometry.v5.errorTitle, {"name":"enableBiometry.v5.name.FaceID"}')
+    ).toBeTruthy()
+    expect(getByTestId('EnableBiometryButton')).toHaveTextContent('common.retry')
+
+    mockedSetPincodeWithBiometry.mockResolvedValueOnce(undefined)
+    await act(() => {
+      fireEvent.press(getByText('common.retry'))
+    })
+    expect(goToNextOnboardingScreen).toHaveBeenCalledTimes(1)
+  })
+
+  it('continues with the PIN from the error state', async () => {
+    mockedSetPincodeWithBiometry.mockRejectedValueOnce(new Error('user canceled the operation'))
+    const { getByText } = renderComponent()
+
+    await act(() => {
+      fireEvent.press(getByText('enableBiometry.v5.cta.FaceID'))
+    })
+    fireEvent.press(getByText('enableBiometry.v5.continueWithPin'))
+
+    expect(store.getActions()).toEqual([])
+    expect(goToNextOnboardingScreen).toHaveBeenCalledWith({
+      firstScreenInCurrentStep: Screens.EnableBiometry,
+      onboardingProps: mockOnboardingProps,
+    })
+  })
+
   it('should not log error if user cancels biometry validation, and not navigate', async () => {
     mockedSetPincodeWithBiometry.mockRejectedValue('user canceled the operation')
     const { getByText } = renderComponent()
 
     await act(() => {
-      fireEvent.press(getByText('enableBiometry.cta, {"biometryType":"biometryType.FaceID"}'))
+      fireEvent.press(getByText('enableBiometry.v5.cta.FaceID'))
     })
 
     expect(setPincodeWithBiometry).toHaveBeenCalled()
@@ -139,7 +179,7 @@ describe('EnableBiometry', () => {
   it('should allow skip and navigate to next screen', () => {
     const { getByText } = renderComponent()
 
-    fireEvent.press(getByText('skip'))
+    fireEvent.press(getByText('enableBiometry.v5.notNow'))
 
     expect(goToNextOnboardingScreen).toHaveBeenCalledWith({
       firstScreenInCurrentStep: Screens.EnableBiometry,
@@ -159,10 +199,9 @@ describe('EnableBiometry', () => {
         <MockedNavigator component={EnableBiometry} />
       </Provider>
     )
-    expect(getByText('enableBiometry.title')).toBeTruthy()
     expect(
-      getByText('enableBiometry.guideDescription, {"biometryType":"biometryType.FaceID"}')
+      getByText('enableBiometry.v5.title, {"name":"enableBiometry.v5.name.FaceID"}')
     ).toBeTruthy()
-    expect(getByTestId('Image/FaceID')).toBeTruthy()
+    expect(getByTestId('EnableBiometry/Icon')).toBeTruthy()
   })
 })

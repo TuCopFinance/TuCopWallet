@@ -214,6 +214,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [OnboardingEvents.initialize_account_complete]: `When the wallet has been successfully initialized after onboarding (either by creating a new account or restoring an existing one)`,
   [OnboardingEvents.initialize_account_error]: ``,
   [OnboardingEvents.protect_wallet_use_recovery]: ``,
+  [OnboardingEvents.protect_wallet_later]: `User chose to save the recovery phrase later`,
   [OnboardingEvents.protect_wallet_help]: ``,
   [OnboardingEvents.protect_wallet_help_dismiss]: ``,
   [OnboardingEvents.protect_wallet_copy_phrase]: ``,
@@ -298,6 +299,12 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [SendEvents.send_select_recipient_send_press]: `When the send button is pressed after selecting a recipient`,
   [SendEvents.send_select_recipient_invite_press]: `When the invite button is pressed after selecting a recipient`,
   [SendEvents.send_select_recipient_recent_press]: `When a recent recipient is pressed`,
+  [SendEvents.send_select_recipient_saved_press]: `When a saved recipient is pressed`,
+  [SendEvents.send_select_recipient_paste_press]: `When the paste or type an address row is pressed`,
+  [SendEvents.send_select_recipient_pay_press]: `When the pay to a Bre-B key row is pressed in Send`,
+  [SendEvents.send_recipient_saved]: `When a name is saved or changed for a send address`,
+  [SendEvents.send_recipient_removed]: `When a saved send address is removed`,
+  [SendEvents.send_lookalike_shown]: `When the user leaves the lookalike address warning, with the choice made`,
   // Events for the QR screen redesign
   [QrScreenEvents.qr_screen_copy_address]: ``,
   [QrScreenEvents.qr_scanner_open]: `When unique "QR scanner" button is pressed`,
@@ -322,7 +329,11 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
 
   // Ramp chooser (SelectRampProvider)
   [FiatExchangeEvents.ramp_chooser_open]: `User opens the ramp chooser to deposit (direction onramp) or withdraw (direction offramp)`,
-  [FiatExchangeEvents.ramp_chooser_select]: `User picks a ramp in the chooser: tucopramp_p2p (TuCOP Ramp P2P) or tucopramp_bridge (TuCOP Ramp powered by Bridge)`,
+  [FiatExchangeEvents.ramp_chooser_select]: `User picks a ramp in the chooser: tucopramp_p2p (TuCOP Ramp P2P), tucopramp_bridge (TuCOP Ramp powered by Bridge) or exchange (receive from an exchange or wallet)`,
+  [FiatExchangeEvents.ramp_which_one_open]: `User opens the sheet that compares the two ramps (direction onramp or offramp)`,
+  [FiatExchangeEvents.ramp_deposit_receive_choice]: `User picks what a TuCOP Ramp deposit turns into: pesos (converted with a tap once it arrives) or dollars (kept as USDC)`,
+  [FiatExchangeEvents.ramp_deposit_convert_tap]: `User taps "Recibir mis Pesos" on an arrived TuCOP Ramp deposit (the conversion asks for the PIN)`,
+  [FiatExchangeEvents.ramp_deposit_keep_usdc]: `User keeps an arrived TuCOP Ramp deposit in dollars instead of converting it`,
 
   // Ramp funnel, emitted by rampAnalyticsSaga for both ramps and both
   // directions. Stages run start -> quote -> order -> settlement.

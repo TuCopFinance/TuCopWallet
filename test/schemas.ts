@@ -3945,6 +3945,8 @@ export const v255Schema = {
   // bridgeramp slice added without a persist version bump, same policy as
   // tucopramp above: additive slice with an initialState, no migration.
   bridgeramp: {
+    pendingPayment: null,
+    payments: [],
     session: null,
     party: {
       status: 'idle',
@@ -3997,6 +3999,44 @@ export const v255Schema = {
   },
 }
 
+export const v256Schema = {
+  ...v255Schema,
+  _persist: {
+    ...v255Schema._persist,
+    version: 256,
+  },
+  send: {
+    ...v255Schema.send,
+    savedRecipients: [],
+    lastSentByAddress: {},
+  },
+  bridgeramp: {
+    ...v255Schema.bridgeramp,
+    savedPayees: [],
+  },
+  imports: {
+    ...v255Schema.imports,
+    importStatus: 'idle',
+    checkedAddress: null,
+  },
+}
+
+export const v257Schema = {
+  ...v256Schema,
+  _persist: {
+    ...v256Schema._persist,
+    version: 257,
+  },
+  bridgeramp: {
+    ...v256Schema.bridgeramp,
+    deposit: {
+      ...v256Schema.bridgeramp.deposit,
+      receive: 'pesos',
+      done: null,
+    },
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v255Schema as Partial<RootState>
+  return v257Schema as Partial<RootState>
 }

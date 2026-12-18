@@ -3,14 +3,17 @@
  * with an input, e.g. get/ensure/set pincode.
  */
 import React, { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 import { showErrorMessage } from 'src/components/ErrorMessage'
 import { ErrorContext } from 'src/components/ErrorMessage/types'
 import NumberKeypad from 'src/components/NumberKeypad'
+import Touchable from 'src/components/Touchable'
+import Times from 'src/icons/navigation/Times'
 import { PIN_LENGTH } from 'src/pincode/authentication'
 import PincodeDisplay from 'src/pincode/PincodeDisplay'
-import { default as colors, default as Colors } from 'src/styles/colors'
+import Colors from 'src/styles/colors'
 import { Inter, typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import CenteredLogo from './centered-logo.svg'
@@ -20,23 +23,34 @@ interface Props {
   title?: string | null // shown as H1
   subtitle?: string | null // shown as regular text
   errorText?: string | null
+  // Second line of the error, in the same slot as the subtitle.
+  errorSubtext?: string | null
   errorContext?: Partial<Pick<ErrorContext, 'screen' | 'action'>>
   maxLength?: number
   pin: string
   onChangePin: (pin: string) => void
   onCompletePin: (pin: string) => void
+  linkLabel?: string | null
+  onPressLink?: () => void
+  onClose?: () => void
 }
 
 function Pincode({
   title,
   subtitle,
   errorText,
+  errorSubtext,
   errorContext,
   maxLength = PIN_LENGTH,
   pin,
   onChangePin,
   onCompletePin,
+  linkLabel,
+  onPressLink,
+  onClose,
 }: Props) {
+  const { t } = useTranslation()
+
   const onDigitPress = (digit: number) => {
     if (pin.length >= maxLength) {
       return
@@ -64,36 +78,62 @@ function Pincode({
 
   return (
     <View style={styles.container}>
+      {onClose && (
+        <View style={styles.closeRow}>
+          <Touchable
+            onPress={onClose}
+            style={styles.closeButton}
+            borderRadius={22}
+            accessibilityLabel={t('close') ?? undefined}
+            testID="Pincode/Close"
+          >
+            <Times />
+          </Touchable>
+        </View>
+      )}
       <CenteredLogo style={styles.logo} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <Title style={styles.logo} />
-        {title ? <Text style={styles.title}>{title}</Text> : ''}
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        {title ? <Text style={styles.title}>{title}</Text> : null}
+        <View style={styles.messageSlot}>
+          {errorText ? (
+            <View style={styles.errorRow}>
+              <View>
+                <Text style={styles.error} testID="Pincode/Error">
+                  {errorText}
+                </Text>
+                {errorSubtext ? <Text style={styles.error}>{errorSubtext}</Text> : null}
+              </View>
+              {errorContext && (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() =>
+                    showErrorMessage({
+                      error: new Error(errorText),
+                      context: errorContext,
+                      variant: 'sheet',
+                    })
+                  }
+                >
+                  <Text style={styles.infoIcon}>i</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : subtitle ? (
+            <Text style={styles.subtitle}>{subtitle}</Text>
+          ) : null}
+        </View>
         <View style={styles.pincodeContainer}>
           <PincodeDisplay pin={pin} maxLength={maxLength} />
         </View>
-        {errorText ? (
-          <View style={styles.errorRow}>
-            <Text style={styles.error}>{errorText}</Text>
-            {errorContext && (
-              <Pressable
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() =>
-                  showErrorMessage({
-                    error: new Error(errorText),
-                    context: errorContext,
-                    variant: 'sheet',
-                  })
-                }
-              >
-                <Text style={styles.infoIcon}>i</Text>
-              </Pressable>
-            )}
-          </View>
-        ) : null}
         <View style={styles.spacer} />
         <NumberKeypad onDigitPress={onDigitPress} onBackspacePress={onBackspacePress} />
+        {linkLabel && onPressLink ? (
+          <Touchable onPress={onPressLink} style={styles.link} testID="Pincode/Link">
+            <Text style={styles.linkText}>{linkLabel}</Text>
+          </Touchable>
+        ) : null}
       </ScrollView>
     </View>
   )
@@ -103,26 +143,39 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  closeRow: {
+    flexDirection: 'row',
+    paddingHorizontal: Spacing.Smallest8,
+  },
+  closeButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   spacer: {
     flex: 1,
+  },
+  messageSlot: {
+    minHeight: 40,
+    justifyContent: 'center',
   },
   errorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.Thick24,
     gap: 6,
   },
   error: {
-    ...typeScale.labelMedium,
-    color: colors.error,
+    ...typeScale.bodySmall,
+    color: Colors.errorDark,
     textAlign: 'center',
   },
   infoIcon: {
     ...typeScale.bodyXXSmall,
     fontFamily: Inter.Bold,
-    color: colors.white,
-    backgroundColor: colors.error,
+    color: Colors.white,
+    backgroundColor: Colors.errorDark,
     borderRadius: 10,
     width: 18,
     height: 18,
@@ -140,15 +193,23 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...typeScale.bodySmall,
-    letterSpacing: -0.16,
     textAlign: 'center',
-    color: Colors.primary,
+    color: Colors.gray4,
   },
   title: {
-    ...typeScale.titleMedium,
-    letterSpacing: -0.16,
+    ...typeScale.titleSmall,
     textAlign: 'center',
-    marginBottom: Spacing.Regular16,
+    marginBottom: Spacing.Smallest8,
+    color: Colors.black,
+  },
+  link: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: Spacing.Smallest8,
+  },
+  linkText: {
+    ...typeScale.labelSemiBoldSmall,
     color: Colors.primary,
   },
   scrollContainer: {

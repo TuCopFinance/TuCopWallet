@@ -1,49 +1,56 @@
 import BigNumber from 'bignumber.js'
-import React, { ComponentType, useEffect, useRef, useState } from 'react'
+import React, { ComponentType, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Keyboard,
   Platform,
   TextInput as RNTextInput,
+  ScrollView,
   StyleProp,
   StyleSheet,
   Text,
   TextStyle,
+  View,
 } from 'react-native'
-import { View } from 'react-native-animatable'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Screen from 'src/components/Screen'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
+import { copLabel } from 'src/bridgeramp/display'
+import AmountKeypad from 'src/components/AmountKeypad'
 import BackButton from 'src/components/BackButton'
-import { BottomSheetModalRefType } from 'src/components/BottomSheet'
+import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes } from 'src/components/Button'
 import { ErrorMessage } from 'src/components/ErrorMessage'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
-import { LabelWithInfo } from 'src/components/LabelWithInfo'
+import Screen from 'src/components/Screen'
+import StepLabel from 'src/components/StepLabel'
 import TextInput from 'src/components/TextInput'
-import TokenBottomSheet, {
-  TokenBottomSheetProps,
-  TokenPickerOrigin,
-} from 'src/components/TokenBottomSheet'
-import TokenDisplay, { getTokenSymbol } from 'src/components/TokenDisplay'
 import TokenEnterAmount, {
   FETCH_UPDATED_TRANSACTIONS_DEBOUNCE_TIME_MS,
   useEnterAmount,
 } from 'src/components/TokenEnterAmount'
+import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
+import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import EnterAmountOptions from 'src/send/EnterAmountOptions'
+import {
+  SendOtherTokens,
+  SendTokenGroups,
+  formatSendAmount,
+  trackSendTokenSelected,
+  useSendTokenName,
+} from 'src/send/SendTokenChoices'
+import { getSendTokenOptions } from 'src/send/sendTokenOptions'
 import { AmountEnteredIn } from 'src/send/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import Logger from 'src/utils/Logger'
 import { PreparedTransactionsResult, getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
+import networkConfig from 'src/web3/networkConfig'
 
 const TAG_ENTER_AMOUNT = 'send/EnterAmount'
 
@@ -79,6 +86,10 @@ interface Props {
   children?: React.ReactNode
   ProceedComponent: ComponentType<ProceedComponentProps>
   disableBalanceCheck?: boolean
+  recipientName?: string | null
+  // Position in the send flow: 3 of 4 after the currency step, 2 of 3 without it.
+  step?: number
+  totalSteps?: number
 }
 
 export const SendProceed = ({
@@ -156,17 +167,25 @@ export default function EnterAmount({
   children,
   ProceedComponent,
   disableBalanceCheck = false,
+  recipientName,
+  step = 3,
+  totalSteps = 4,
 }: Props) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const [token, setToken] = useState<TokenBalance>(() => defaultToken ?? tokens[0])
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
   const feeCurrencies = useSelector((state) => feeCurrenciesSelector(state, token.networkId))
+  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const { maxFeeAmount, feeCurrency } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
-  const { tokenId: feeTokenId } = feeCurrency ?? feeCurrencies[0]
+  const feeToken = feeCurrency ?? feeCurrencies[0]
+  const tokenName = useSendTokenName()
+  const tokenOptions = useMemo(() => getSendTokenOptions(tokens), [tokens])
+  const isPesos = token.tokenId === networkConfig.copmTokenId
 
   const inputRef = useRef<RNTextInput>(null)
   const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
+  const [sheetList, setSheetList] = useState<'groups' | 'dollars' | 'all'>('groups')
 
   const {
     amount,
@@ -174,7 +193,6 @@ export default function EnterAmount({
     processedAmounts,
     replaceAmount,
     handleAmountInputChange,
-    handleToggleAmountType,
     handleSelectPercentageAmount,
   } = useEnterAmount({
     token,
@@ -201,6 +219,7 @@ export default function EnterAmount({
   }, [processedAmounts.token.bignum?.toString(), token])
 
   const onOpenTokenPicker = () => {
+    setSheetList('groups')
     tokenBottomSheetRef.current?.snapToIndex(0)
     AppAnalytics.track(SendEvents.token_dropdown_opened, {
       currentTokenId: token.tokenId,
@@ -209,17 +228,31 @@ export default function EnterAmount({
     })
   }
 
-  const onSelectToken: TokenBottomSheetProps['onTokenSelected'] = (selectedToken) => {
+  const onSelectToken = (selectedToken: TokenBalance, index: number) => {
+    trackSendTokenSelected(selectedToken, index)
     setToken(selectedToken)
     replaceAmount('')
     setSelectedPercentage(null)
     tokenBottomSheetRef.current?.close()
+  }
 
-    // NOTE: analytics is already fired by the bottom sheet, don't need one here
+  const onPressDollars = () => {
+    if (tokenOptions.dollars.length === 1) {
+      onSelectToken(tokenOptions.dollars[0], 1)
+    } else {
+      setSheetList('dollars')
+    }
   }
 
   const onSelectPercentageAmount = (percentage: number) => {
-    handleSelectPercentageAmount(percentage)
+    if (isPesos) {
+      // Pesos are entered without decimals.
+      replaceAmount(
+        token.balance.times(percentage).decimalPlaces(0, BigNumber.ROUND_DOWN).toString()
+      )
+    } else {
+      handleSelectPercentageAmount(percentage)
+    }
     setSelectedPercentage(percentage)
 
     AppAnalytics.track(SendEvents.send_percentage_selected, {
@@ -231,18 +264,24 @@ export default function EnterAmount({
     })
   }
 
+  const setAmountFromKeypad = (formatted: string) => {
+    setSelectedPercentage(null)
+    handleAmountInputChange(formatted)
+  }
+
   const showLowerAmountError =
     processedAmounts.token.bignum &&
     !processedAmounts.token.bignum.lte(token.balance) &&
     !disableBalanceCheck
-  const showMaxAmountWarning =
+  const decreaseForFee =
     !showLowerAmountError &&
-    prepareTransactionsResult &&
-    prepareTransactionsResult.type === 'need-decrease-spend-amount-for-gas'
-  const showNotEnoughBalanceForGasWarning =
-    !showLowerAmountError &&
-    prepareTransactionsResult &&
-    prepareTransactionsResult.type === 'not-enough-balance-for-gas'
+    prepareTransactionsResult?.type === 'need-decrease-spend-amount-for-gas'
+      ? prepareTransactionsResult
+      : null
+  const noFeeBalance =
+    !showLowerAmountError && prepareTransactionsResult?.type === 'not-enough-balance-for-gas'
+      ? prepareTransactionsResult
+      : null
   const transactionIsPossible =
     !showLowerAmountError &&
     prepareTransactionsResult &&
@@ -253,117 +292,118 @@ export default function EnterAmount({
     disableProceed ||
     (disableBalanceCheck ? !!processedAmounts.token.bignum?.isZero() : !transactionIsPossible)
 
+  const amountForFee = decreaseForFee
+    ? decreaseForFee.decreasedSpendAmount.decimalPlaces(
+        isPesos ? 0 : token.decimals,
+        BigNumber.ROUND_DOWN
+      )
+    : null
+  const missingForFee =
+    decreaseForFee && processedAmounts.token.bignum
+      ? processedAmounts.token.bignum.minus(decreaseForFee.decreasedSpendAmount)
+      : null
+
+  const feeLocal =
+    maxFeeAmount && feeToken
+      ? convertTokenToLocalAmount({
+          tokenAmount: maxFeeAmount,
+          tokenInfo: feeToken,
+          usdToLocalRate,
+        })
+      : null
+  const feeLabel = feeLocal
+    ? copLabel(feeLocal.integerValue(BigNumber.ROUND_UP))
+    : maxFeeAmount && feeToken
+      ? formatSendAmount(feeToken, maxFeeAmount)
+      : null
+
+  const name = recipientName || null
+
   return (
     <Screen padding={0}>
       <CustomHeader
         style={{ paddingHorizontal: Spacing.Thick24 }}
         left={<BackButton />}
-        title={t('sendEnterAmountScreen.title')}
+        title={t('sendSelectRecipient.header')}
       />
-      <KeyboardAwareScrollView
+      <StepLabel step={step} total={totalSteps} />
+      <ScrollView
         contentContainerStyle={[
           styles.contentContainer,
-          { paddingBottom: Math.max(insets.bottom, Spacing.Thick24) },
+          { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) },
         ]}
-        onScrollBeginDrag={() => {
-          Keyboard.dismiss()
-        }}
+        keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.inputContainer}>
-          <TokenEnterAmount
-            autoFocus
-            testID="SendEnterAmount"
-            token={token}
-            inputValue={amount}
-            inputRef={inputRef}
-            tokenAmount={processedAmounts.token.displayAmount}
-            localAmount={processedAmounts.local.displayAmount}
-            onInputChange={handleAmountInputChange}
-            amountType={amountType}
-            toggleAmountType={handleToggleAmountType}
-            onOpenTokenPicker={tokenSelectionDisabled ? undefined : onOpenTokenPicker}
-            hasError={!!showLowerAmountError}
-          />
+        <Text style={styles.title}>
+          {name ? t('sendFlow.amount.title', { name }) : t('sendFlow.amount.titleNoName')}
+        </Text>
+        <TokenEnterAmount
+          testID="SendEnterAmount"
+          token={token}
+          tokenName={tokenName(token)}
+          inputValue={amount}
+          inputRef={inputRef}
+          tokenAmount={processedAmounts.token.displayAmount}
+          localAmount={processedAmounts.local.displayAmount}
+          onInputChange={setAmountFromKeypad}
+          amountType={amountType}
+          onOpenTokenPicker={tokenSelectionDisabled ? undefined : onOpenTokenPicker}
+          hasError={!!showLowerAmountError}
+          availableLabel={t('sendFlow.amount.available', {
+            amount: formatSendAmount(token, token.balance),
+          })}
+          showSoftInputOnFocus={false}
+          showExchangeAmount={!isPesos}
+        />
 
-          {!!maxFeeAmount && !!amount && (
-            <View style={styles.feeContainer} testID="SendEnterAmount/Fee">
-              <LabelWithInfo
-                label={t('sendEnterAmountScreen.networkFeeV1_97')}
-                labelStyle={{ color: Colors.gray3 }}
-                testID="SendEnterAmount/FeeLabel"
-                style={styles.feeLabelContainer}
-              />
-              <View testID="SendEnterAmount/FeeInCrypto" style={styles.feeInCryptoContainer}>
-                <TokenDisplay
-                  showApprox
-                  showLocalAmount={false}
-                  style={styles.feeValue}
-                  tokenId={feeTokenId}
-                  amount={maxFeeAmount}
-                />
-                <Text style={styles.feeValue}>
-                  {'('}
-                  <TokenDisplay
-                    tokenId={feeTokenId}
-                    amount={maxFeeAmount}
-                    style={styles.feeValue}
-                  />
-                  {')'}
-                </Text>
-              </View>
-            </View>
-          )}
-        </View>
-
-        {showLowerAmountError && (
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('sendEnterAmountScreen.insufficientBalanceWarning.title', {
-              tokenSymbol: token.symbol,
-            })}
-            description={t('sendEnterAmountScreen.insufficientBalanceWarning.description', {
-              tokenSymbol: token.symbol,
-            })}
-            style={styles.warning}
-            testID="SendEnterAmount/NotEnoughBalanceWarning"
-          />
-        )}
-        {showMaxAmountWarning && (
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('sendEnterAmountScreen.maxAmountWarning.title')}
-            description={t('sendEnterAmountScreen.maxAmountWarning.description', {
-              feeTokenSymbol: getTokenSymbol(
-                t,
-                prepareTransactionsResult.feeCurrency.symbol,
-                prepareTransactionsResult.feeCurrency.tokenId
-              ),
-            })}
-            style={styles.warning}
+        {showLowerAmountError ? (
+          <View style={styles.lineRow} testID="SendEnterAmount/NotEnoughBalanceWarning">
+            <Text style={[styles.lineText, styles.errorText]}>
+              {t('sendFlow.amount.overBalance', {
+                amount: formatSendAmount(token, token.balance),
+                coin: tokenName(token),
+              })}
+            </Text>
+            <Touchable
+              onPress={() => onSelectPercentageAmount(1)}
+              style={styles.lineAction}
+              testID="SendEnterAmount/UseMax"
+            >
+              <Text style={styles.lineActionText}>{t('sendFlow.amount.useMax')}</Text>
+            </Touchable>
+          </View>
+        ) : decreaseForFee && missingForFee ? (
+          <Text
+            style={[styles.lineText, styles.errorText, styles.lineRow]}
             testID="SendEnterAmount/MaxAmountWarning"
-          />
-        )}
-        {showNotEnoughBalanceForGasWarning && (
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('sendEnterAmountScreen.notEnoughBalanceForGasWarning.title', {
-              feeTokenSymbol: getTokenSymbol(
-                t,
-                prepareTransactionsResult.feeCurrencies[0].symbol,
-                prepareTransactionsResult.feeCurrencies[0].tokenId
-              ),
+          >
+            {t('sendFlow.amount.missingFee', {
+              amount: formatSendAmount(decreaseForFee.feeCurrency, missingForFee),
+              coin: tokenName(decreaseForFee.feeCurrency),
             })}
-            description={t('sendEnterAmountScreen.notEnoughBalanceForGasWarning.description', {
-              feeTokenSymbol: getTokenSymbol(
-                t,
-                prepareTransactionsResult.feeCurrencies[0].symbol,
-                prepareTransactionsResult.feeCurrencies[0].tokenId
-              ),
-            })}
-            style={styles.warning}
+          </Text>
+        ) : noFeeBalance ? (
+          <Text
+            style={[styles.lineText, styles.errorText, styles.lineRow]}
             testID="SendEnterAmount/NotEnoughForGasWarning"
-          />
+          >
+            {t('sendFlow.amount.noFeeBalance', {
+              coin: tokenName(noFeeBalance.feeCurrencies[0]),
+            })}
+          </Text>
+        ) : (
+          <View style={styles.lineRow} testID="SendEnterAmount/InfoLine">
+            <Text style={[styles.lineText, styles.flex]} numberOfLines={1}>
+              {name ? t('sendFlow.amount.for', { name }) : ''}
+            </Text>
+            {!!feeLabel && !!amount && (
+              <Text style={styles.lineText} testID="SendEnterAmount/Fee">
+                {t('sendFlow.amount.feeApprox', { amount: feeLabel })}
+              </Text>
+            )}
+          </View>
         )}
+
         {prepareTransactionError && (
           <ErrorMessage
             error={prepareTransactionError}
@@ -374,36 +414,72 @@ export default function EnterAmount({
 
         {children}
 
-        <ProceedComponent
-          tokenAmount={processedAmounts.token.bignum}
-          localAmount={processedAmounts.local.bignum}
-          token={token}
-          amountEnteredIn={amountType}
-          onPressProceed={onPressProceed}
-          disabled={disabled}
-          showLoading={prepareTransactionsLoading}
+        <View style={styles.spacer} />
+
+        <EnterAmountOptions
+          inline
+          onPressAmount={onSelectPercentageAmount}
+          selectedAmount={selectedPercentage}
+          flow="send"
+          testID="SendEnterAmount/AmountOptions"
         />
-      </KeyboardAwareScrollView>
 
-      {/* Percentage Options rendered OUTSIDE the ScrollView so its
-          position:absolute + bottom:0 anchor to the screen, not to
-          the scrolled content. See GoldBuyEnterAmount for full note. */}
-      <EnterAmountOptions
-        onPressAmount={onSelectPercentageAmount}
-        selectedAmount={selectedPercentage}
-        flow="send"
-        testID="SendEnterAmount/AmountOptions"
-      />
+        <AmountKeypad
+          testID="SendEnterAmount/Keypad"
+          amount={amount}
+          onChange={setAmountFromKeypad}
+          allowDecimal={!isPesos}
+        />
 
-      <TokenBottomSheet
+        {amountForFee && amountForFee.gt(0) ? (
+          <Button
+            onPress={() => {
+              setSelectedPercentage(null)
+              replaceAmount(amountForFee.toString())
+            }}
+            text={t('sendFlow.amount.useAmount', {
+              amount: formatSendAmount(token, amountForFee),
+            })}
+            style={styles.reviewButton}
+            size={BtnSizes.FULL}
+            testID="SendEnterAmount/UseAmountForFee"
+          />
+        ) : (
+          <ProceedComponent
+            tokenAmount={processedAmounts.token.bignum}
+            localAmount={processedAmounts.local.bignum}
+            token={token}
+            amountEnteredIn={amountType}
+            onPressProceed={onPressProceed}
+            disabled={disabled}
+            showLoading={prepareTransactionsLoading}
+          />
+        )}
+      </ScrollView>
+
+      <BottomSheet
         forwardedRef={tokenBottomSheetRef}
-        snapPoints={['90%']}
-        origin={TokenPickerOrigin.Send}
-        onTokenSelected={onSelectToken}
-        tokens={tokens}
-        title={t('sendEnterAmountScreen.selectToken')}
-        titleStyle={styles.title}
-      />
+        title={t('sendFlow.token.sheetTitle')}
+        testId="SendEnterAmount/TokenSheet"
+      >
+        {sheetList !== 'groups' ? (
+          <SendOtherTokens
+            options={tokenOptions}
+            selectedTokenId={token.tokenId}
+            onSelect={onSelectToken}
+            onNavigateAway={() => tokenBottomSheetRef.current?.close()}
+            dollarsOnly={sheetList === 'dollars'}
+          />
+        ) : (
+          <SendTokenGroups
+            options={tokenOptions}
+            selectedTokenId={token.tokenId}
+            onSelect={onSelectToken}
+            onPressDollars={onPressDollars}
+            onPressMore={() => setSheetList('all')}
+          />
+        )}
+      </BottomSheet>
     </Screen>
   )
 }
@@ -411,58 +487,53 @@ export default function EnterAmount({
 const styles = StyleSheet.create({
   contentContainer: {
     paddingHorizontal: Spacing.Thick24,
-    paddingTop: Spacing.Thick24,
+    paddingTop: Spacing.Regular16,
     flexGrow: 1,
+    gap: Spacing.Smallest8,
   },
   title: {
     ...typeScale.titleMedium,
-    marginBottom: Spacing.Thick24,
-  },
-
-  inputContainer: {
-    flex: 1,
+    color: Colors.black,
+    marginBottom: Spacing.Smallest8,
   },
   input: {
     flex: 1,
     marginRight: Spacing.Smallest8,
   },
   amountInputError: {
-    color: Colors.error,
+    color: Colors.errorDark,
   },
-  feeContainer: {
-    marginVertical: Spacing.Regular16,
-    padding: Spacing.Regular16,
-    borderColor: Colors.black,
-    borderWidth: 1,
-    borderRadius: 12,
-    gap: Spacing.Smallest8,
+  lineRow: {
     flexDirection: 'row',
-  },
-  feeLabelContainer: {
-    flex: 0,
-    alignItems: 'flex-start',
-  },
-  feeInCryptoContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: Spacing.Tiny4,
     alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
+    gap: Spacing.Smallest8,
+    minHeight: 44,
   },
-  feeValue: {
-    ...typeScale.bodyMedium,
-    color: Colors.gray3,
-    flexWrap: 'wrap',
-    textAlign: 'right',
+  lineText: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  errorText: {
+    color: Colors.errorDark,
+    flexShrink: 1,
+  },
+  lineAction: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+  },
+  lineActionText: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
+  },
+  flex: {
+    flex: 1,
+  },
+  spacer: {
+    flexGrow: 1,
   },
   reviewButton: {
-    paddingTop: Spacing.Thick24,
-  },
-  warning: {
-    marginBottom: Spacing.Regular16,
-    paddingHorizontal: Spacing.Regular16,
-    borderRadius: 16,
+    paddingTop: Spacing.Regular16,
   },
 })
 

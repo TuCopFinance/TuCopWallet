@@ -6,8 +6,15 @@ import reducer, {
   depositReady,
   depositRebaselined,
   depositSettled,
+  depositReceiveChosen,
+  depositArrivedInDollars,
+  depositDoneDismissed,
   initialState,
+  MAX_RECORDED_PAYMENTS,
   onboardingFailed,
+  payPendingCleared,
+  payPendingSaved,
+  payRecordDropped,
   swapBroadcast,
   swapConfirmed,
   swapFailed,
@@ -190,6 +197,38 @@ describe('bridgeramp deposit', () => {
     expect(state.deposit.instructionsShownAt).toBe(9)
   })
 
+  it('stores the receive choice and the finished deposit until it is seen', () => {
+    let state = reducer(initialState, depositReady({ account, usdcBaseline: '5', at: 1 }))
+    state = reducer(state, depositReceiveChosen({ receive: 'dollars' }))
+    expect(state.deposit.receive).toBe('dollars')
+    state = reducer(state, depositArrivedInDollars({ usdcAmount: '10', usdcBaseline: '15', at: 4 }))
+    expect(state.deposit).toMatchObject({
+      usdcBaseline: '15',
+      done: { kind: 'dollars', usdcAmount: '10', arrivedAt: 4, at: 4 },
+    })
+    state = reducer(state, depositDoneDismissed())
+    expect(state.deposit.done).toBeNull()
+    state = reducer(state, depositDetected({ usdcAmount: '100', flowId: 'f', detectedAt: 6 }))
+    state = reducer(
+      state,
+      depositSettled({
+        usdcBaseline: '15',
+        at: 9,
+        done: { usdcAmount: '100', copmAmount: '400', txHash: '0x1', arrivedAt: 6 },
+      })
+    )
+    expect(state.deposit.done).toEqual({
+      kind: 'pesos',
+      usdcAmount: '100',
+      copmAmount: '400',
+      txHash: '0x1',
+      arrivedAt: 6,
+      at: 9,
+    })
+    state = reducer(state, depositReceiveChosen({ receive: 'pesos' }))
+    expect(state.deposit.done).toBeNull()
+  })
+
   it('records when the baseline was taken and moves it on a re-baseline', () => {
     let state = reducer(initialState, depositReady({ account, usdcBaseline: '5', at: 1 }))
     expect(state.deposit.instructionsShownAt).toBe(1)
@@ -261,6 +300,8 @@ describe('bridgeramp deposit', () => {
       settledAt: null,
       pending: { usdcAmount: '100', flowId: 'f' },
       converting: false,
+      receive: 'pesos',
+      done: null,
     })
   })
 
@@ -355,4 +396,124 @@ describe('bridgeramp withdraw rehydration', () => {
       expect(state.withdraw).toEqual(initialState.withdraw)
     }
   )
+})
+
+describe('bridgeramp recorded payments', () => {
+  const WALLET = '0xAbC0000000000000000000000000000000000001'
+
+  it('records every funded payment for its wallet, newest first, and keeps it after it ends', () => {
+    let state = reducer(
+      initialState,
+      payPendingSaved({ paymentId: 'pay_1', createdAt: 1, walletAddress: WALLET })
+    )
+    state = reducer(state, payPendingCleared({ paymentId: 'pay_1' }))
+    state = reducer(
+      state,
+      payPendingSaved({ paymentId: 'pay_2', createdAt: 2, walletAddress: WALLET })
+    )
+    expect(state.pendingPayment).toEqual({ paymentId: 'pay_2', createdAt: 2, txHash: null })
+    expect(state.payments).toEqual([
+      { paymentId: 'pay_2', createdAt: 2, walletAddress: WALLET.toLowerCase() },
+      { paymentId: 'pay_1', createdAt: 1, walletAddress: WALLET.toLowerCase() },
+    ])
+  })
+
+  it('keeps one entry per payment and caps the list', () => {
+    let state = initialState
+    for (let i = 0; i < MAX_RECORDED_PAYMENTS + 5; i++) {
+      state = reducer(
+        state,
+        payPendingSaved({ paymentId: `pay_${i}`, createdAt: i, walletAddress: WALLET })
+      )
+    }
+    state = reducer(
+      state,
+      payPendingSaved({
+        paymentId: `pay_${MAX_RECORDED_PAYMENTS + 4}`,
+        createdAt: 99,
+        walletAddress: WALLET,
+      })
+    )
+    expect(state.payments).toHaveLength(MAX_RECORDED_PAYMENTS)
+    expect(state.payments[0]).toMatchObject({
+      paymentId: `pay_${MAX_RECORDED_PAYMENTS + 4}`,
+      createdAt: 99,
+    })
+    expect(new Set(state.payments.map((p) => p.paymentId)).size).toBe(MAX_RECORDED_PAYMENTS)
+  })
+
+  it('does not record a payment without the funding wallet', () => {
+    const state = reducer(initialState, payPendingSaved({ paymentId: 'pay_1', createdAt: 1 }))
+    expect(state.pendingPayment?.paymentId).toBe('pay_1')
+    expect(state.payments).toEqual([])
+  })
+
+  it('rehydrates the recorded payments and drops malformed ones', () => {
+    const state = reducer(initialState, {
+      type: REHYDRATE,
+      key: 'root',
+      payload: {
+        bridgeramp: {
+          payments: [
+            { paymentId: 'pay_1', walletAddress: WALLET, createdAt: 5 },
+            { paymentId: 7, walletAddress: WALLET, createdAt: 5 },
+            null,
+          ],
+        },
+      },
+    } as any)
+    expect(state.payments).toEqual([
+      { paymentId: 'pay_1', walletAddress: WALLET.toLowerCase(), createdAt: 5 },
+    ])
+    const fresh = reducer(initialState, {
+      type: REHYDRATE,
+      key: 'root',
+      payload: { bridgeramp: {} },
+    } as any)
+    expect(fresh.payments).toEqual([])
+  })
+})
+
+describe('bridgeramp dropped payments', () => {
+  it('forgets a payment whose transfer never left the wallet', () => {
+    const wallet = '0xabc0000000000000000000000000000000000001'
+    let state = reducer(
+      initialState,
+      payPendingSaved({ paymentId: 'pay_1', createdAt: 1, walletAddress: wallet })
+    )
+    state = reducer(
+      state,
+      payPendingSaved({ paymentId: 'pay_2', createdAt: 2, walletAddress: wallet })
+    )
+    state = reducer(state, payRecordDropped({ paymentId: 'pay_2' }))
+    expect(state.payments.map((p) => p.paymentId)).toEqual(['pay_1'])
+  })
+})
+
+describe('bridgeramp savedPayees rehydrate', () => {
+  function rehydrate(bridgeramp: object | undefined) {
+    return reducer(initialState, {
+      type: REHYDRATE,
+      key: 'root',
+      payload: bridgeramp ? { bridgeramp } : {},
+    } as any)
+  }
+
+  it('keeps persisted payees, lower cases the wallet and drops broken rows', () => {
+    const state = rehydrate({
+      savedPayees: [
+        { key: '@ana', name: 'Ana', walletAddress: '0xABC', lastPaidAt: 5 },
+        { key: '@x', name: 'X' },
+        null,
+      ],
+    })
+    expect(state.savedPayees).toEqual([
+      { key: '@ana', name: 'Ana', walletAddress: '0xabc', lastPaidAt: 5 },
+    ])
+  })
+
+  it('starts empty for a store without the field', () => {
+    expect(rehydrate({}).savedPayees).toEqual([])
+    expect(rehydrate(undefined).savedPayees).toEqual([])
+  })
 })

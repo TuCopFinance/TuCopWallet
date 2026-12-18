@@ -1,6 +1,8 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useMemo } from 'react'
+import { StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
@@ -8,6 +10,7 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
+import BalancesLoading from 'src/send/BalancesLoading'
 import EnterAmount, { ProceedArgs, SendProceed } from 'src/send/EnterAmount'
 import { lastUsedTokenIdSelector } from 'src/send/selectors'
 import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
@@ -22,7 +25,8 @@ type Props = NativeStackScreenProps<StackParamList, Screens.SendEnterAmount>
 const TAG = 'SendEnterAmount'
 
 function SendEnterAmount({ route }: Props) {
-  const { defaultTokenIdOverride, origin, recipient, isFromScan, forceTokenId } = route.params
+  const { defaultTokenIdOverride, origin, recipient, isFromScan, forceTokenId, tokenStepShown } =
+    route.params
   const supportedNetworkIds = getSupportedNetworkIdsForTokenBalances()
   // explicitly allow zero state tokens to be shown for exploration purposes for
   // new users with no balance
@@ -106,6 +110,16 @@ function SendEnterAmount({ route }: Props) {
     })
   }
 
+  // Token list not loaded yet (cold start deep link): nothing to enter an
+  // amount for until it arrives.
+  if (!defaultToken) {
+    return (
+      <SafeAreaView style={styles.loading} edges={['top', 'bottom']}>
+        <BalancesLoading testID="SendEnterAmount/Loading" />
+      </SafeAreaView>
+    )
+  }
+
   return (
     <EnterAmount
       tokens={tokens}
@@ -118,8 +132,17 @@ function SendEnterAmount({ route }: Props) {
       tokenSelectionDisabled={!!forceTokenId}
       onPressProceed={handleReviewSend}
       ProceedComponent={SendProceed}
+      recipientName={recipient.name}
+      step={tokenStepShown ? 3 : 2}
+      totalSteps={tokenStepShown ? 4 : 3}
     />
   )
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+  },
+})
 
 export default SendEnterAmount

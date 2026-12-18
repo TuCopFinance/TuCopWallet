@@ -1024,7 +1024,7 @@ describe('SwapScreen', () => {
     await selectMaxFromAmount(swapScreen)
     await waitFor(() =>
       expect(
-        getByText('swapScreen.maxSwapAmountWarning.bodyV1_74, {"tokenSymbol":"USDm"}')
+        getByText('swapScreen.maxSwapAmountWarning.bodyV1_74, {"tokenSymbol":"Dólares"}')
       ).toBeTruthy()
     )
 
@@ -1715,7 +1715,7 @@ describe('SwapScreen', () => {
 
     expect(
       getByText(
-        'swapScreen.notEnoughBalanceForGas.description, {"feeCurrencies":"CELO, USDm, EURm"}'
+        'swapScreen.notEnoughBalanceForGas.description, {"feeCurrencies":"CELO, Dólares, Euros"}'
       )
     ).toBeTruthy()
   })
@@ -1744,7 +1744,7 @@ describe('SwapScreen', () => {
     // requirement).
     expect(
       getByText(
-        'swapScreen.notEnoughBalanceForGas.description, {"feeCurrencies":"CELO, USDm, EURm"}'
+        'swapScreen.notEnoughBalanceForGas.description, {"feeCurrencies":"CELO, Dólares, Euros"}'
       )
     ).toBeTruthy()
   })

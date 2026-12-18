@@ -301,7 +301,7 @@ export function areRecipientsEquivalent(recipient1: Recipient, recipient2: Recip
   if (
     recipientHasAddress(recipient1) &&
     recipientHasAddress(recipient2) &&
-    recipient1.address === recipient2.address
+    recipient1.address.toLowerCase() === recipient2.address.toLowerCase()
   ) {
     return true
   }

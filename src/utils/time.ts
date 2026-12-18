@@ -2,6 +2,7 @@ import { Duration } from 'date-fns'
 import { differenceInYears } from 'date-fns/differenceInYears'
 import { format } from 'date-fns/format'
 import { formatDistanceToNow as dateFnsFormatDistanceToNow } from 'date-fns/formatDistanceToNow'
+import { formatRelative } from 'date-fns/formatRelative'
 import { getYear } from 'date-fns/getYear'
 import { i18n as i18nType } from 'i18next'
 import locales from 'locales'
@@ -14,6 +15,31 @@ export const formatFeedTime = (timestamp: number, i18next: i18nType) => {
 
 export const formatFeedDate = (timestamp: number, i18next: i18nType) => {
   return quickFormat(timestamp, i18next, 'MMM d')
+}
+
+// "2 dic": day first, short month (recipient list lines).
+export const formatShortDayMonth = (timestamp: number, i18next: i18nType) => {
+  return quickFormat(timestamp, i18next, 'd MMM')
+}
+
+export const formatDayMonthYear = (timestamp: number, i18next: i18nType) => {
+  return quickFormat(timestamp, i18next, 'd MMM yyyy')
+}
+
+// "9:12 a. m.": hour and minute only.
+export const formatHourMinute = (timestamp: number, i18next: i18nType) => {
+  return quickFormat(timestamp, i18next, 'h:mm a')
+}
+
+// "Mié 16 dic, 9:12 a. m.": weekday, day, short month and time.
+export const formatWeekdayDayMonthTime = (timestamp: number, i18next: i18nType) => {
+  const text = quickFormat(timestamp, i18next, 'EEE d MMM, h:mm a')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+// "ayer a las 2:40 p. m." style, relative to now.
+export const formatRelativeToNow = (timestamp: number, i18next: i18nType) => {
+  return formatRelative(millisecondsSinceEpoch(timestamp), Date.now(), { locale: locale(i18next) })
 }
 
 export const formatFeedSectionTitle = (timestamp: number, i18next: i18nType) => {

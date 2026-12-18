@@ -9,6 +9,7 @@ import { StackParamList } from 'src/navigator/types'
 import { RootState } from 'src/redux/reducers'
 import SendConfirmation from 'src/send/SendConfirmation'
 import { sendPayment } from 'src/send/actions'
+import useBackHandler from 'src/utils/useBackHandler'
 import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
 import { PreparedTransactionsPossible } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransaction } from 'src/viem/preparedTransactionSerialization'
@@ -27,6 +28,7 @@ import {
   mockRecipient,
   mockTokenBalances,
   mockTokenTransactionData,
+  mockNavigation,
 } from 'test/values'
 
 jest.mock('src/web3/networkConfig', () => {
@@ -41,6 +43,7 @@ jest.mock('src/web3/networkConfig', () => {
   }
 })
 jest.mock('src/send/usePrepareSendTransactions')
+jest.mock('src/utils/useBackHandler')
 
 const mockScreenProps = getMockStackScreenProps(Screens.SendConfirmation, {
   transactionData: {
@@ -215,5 +218,17 @@ describe('SendConfirmation', () => {
     )
 
     expect(queryByTestId('RecipientAddress')).toBeFalsy()
+  })
+  it('blocks every way back while the payment is being sent', () => {
+    renderScreen({ send: { isSending: true } })
+    expect(mockNavigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false })
+    const calls = jest.mocked(useBackHandler).mock.calls
+    expect(calls[calls.length - 1][0]()).toBe(true)
+  })
+
+  it('lets Android back leave before sending', () => {
+    renderScreen()
+    const calls = jest.mocked(useBackHandler).mock.calls
+    expect(calls[calls.length - 1][0]()).toBe(false)
   })
 })

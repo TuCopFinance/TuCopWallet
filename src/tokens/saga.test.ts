@@ -9,6 +9,8 @@ import { getFeatureGate, getMultichainFeatures } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { ALLOWED_TOKEN_IDS } from 'src/tokens/constants'
 import {
+  XAUT0_READ_TIMEOUT_MS,
+  fetchErc20BalanceOnCelo,
   fetchImportedTokenBalances,
   fetchTokenBalancesForAddressByTokenId,
   fetchTokenBalancesSaga,
@@ -30,6 +32,7 @@ import {
 } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
+import { sleep } from 'src/utils/sleep'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import {
@@ -342,6 +345,126 @@ describe(fetchTokenBalancesSaga, () => {
         ],
       ])
       .put(setTokenBalances(expectedBalances))
+      .run()
+  })
+})
+
+describe('fetchTokenBalancesSaga XAUt0 fallback', () => {
+  const xaut0Address = '0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff'
+  const xaut0Stored = {
+    ...(mockTokenBalances[mockCusdTokenId] as StoredTokenBalance),
+    tokenId: networkConfig.xaut0TokenId,
+    address: xaut0Address,
+    symbol: 'XAUt0',
+    name: 'Tether Gold',
+    decimals: 6,
+    balance: null,
+  }
+
+  it('reads the XAUt0 balance on-chain when the balances endpoint omits it', async () => {
+    const supportedNetworks = [NetworkId['celo-mainnet']]
+    jest.mocked(getMultichainFeatures).mockReturnValueOnce({ showBalances: supportedNetworks })
+
+    await expectSaga(fetchTokenBalancesSaga)
+      .provide([
+        [select(importedTokensSelector, supportedNetworks), []],
+        [select(networksIconSelector), {}],
+        [
+          call(getTokensInfo, supportedNetworks),
+          {
+            filtered: { [networkConfig.xaut0TokenId]: { ...xaut0Stored } },
+            celoPriceUsd: undefined,
+          },
+        ],
+        [select(walletAddressSelector), mockAccount],
+        [call(fetchTokenBalancesForAddressByTokenId, mockAccount), {}],
+        [call(fetchErc20BalanceOnCelo, xaut0Address, mockAccount), '7888'],
+      ])
+      .put(
+        setTokenBalances({
+          [networkConfig.xaut0TokenId]: { ...xaut0Stored, balance: '0.007888' },
+        })
+      )
+      .run()
+  })
+
+  it('does not wait on a hanging gold read and still sets the other balances', async () => {
+    const supportedNetworks = [NetworkId['celo-mainnet']]
+    jest.mocked(getMultichainFeatures).mockReturnValueOnce({ showBalances: supportedNetworks })
+    const cusdStored = {
+      ...(mockTokenBalances[mockCusdTokenId] as StoredTokenBalance),
+      balance: null,
+    }
+
+    await expectSaga(fetchTokenBalancesSaga)
+      .provide([
+        [select(importedTokensSelector, supportedNetworks), []],
+        [select(networksIconSelector), {}],
+        [
+          call(getTokensInfo, supportedNetworks),
+          {
+            filtered: {
+              [networkConfig.xaut0TokenId]: { ...xaut0Stored },
+              [mockCusdTokenId]: { ...cusdStored },
+            },
+            celoPriceUsd: undefined,
+          },
+        ],
+        [select(walletAddressSelector), mockAccount],
+        [
+          call(fetchTokenBalancesForAddressByTokenId, mockAccount),
+          {
+            [mockCusdTokenId]: {
+              tokenAddress: cusdStored.address,
+              tokenId: mockCusdTokenId,
+              balance: (2 * Math.pow(10, 18)).toString(),
+              decimals: '18',
+            },
+          },
+        ],
+        [
+          call(fetchErc20BalanceOnCelo, xaut0Address, mockAccount),
+          new Promise<string>(() => undefined),
+        ],
+        [call(sleep, XAUT0_READ_TIMEOUT_MS), undefined],
+      ])
+      .put(
+        setTokenBalances({
+          [networkConfig.xaut0TokenId]: { ...xaut0Stored, balance: '0' },
+          [mockCusdTokenId]: { ...cusdStored, balance: '2' },
+        })
+      )
+      .run(1000)
+    expect(Logger.warn).toHaveBeenCalledWith(
+      expect.any(String),
+      'XAUt0 on-chain balance read timed out'
+    )
+  })
+
+  it('keeps balance 0 when the on-chain read fails', async () => {
+    const supportedNetworks = [NetworkId['celo-mainnet']]
+    jest.mocked(getMultichainFeatures).mockReturnValueOnce({ showBalances: supportedNetworks })
+
+    await expectSaga(fetchTokenBalancesSaga)
+      .provide([
+        [select(importedTokensSelector, supportedNetworks), []],
+        [select(networksIconSelector), {}],
+        [
+          call(getTokensInfo, supportedNetworks),
+          {
+            filtered: { [networkConfig.xaut0TokenId]: { ...xaut0Stored } },
+            celoPriceUsd: undefined,
+          },
+        ],
+        [select(walletAddressSelector), mockAccount],
+        [call(fetchTokenBalancesForAddressByTokenId, mockAccount), {}],
+        [call(fetchErc20BalanceOnCelo, xaut0Address, mockAccount), throwError(new Error('rpc'))],
+      ])
+      .put(
+        setTokenBalances({
+          [networkConfig.xaut0TokenId]: { ...xaut0Stored, balance: '0' },
+        })
+      )
       .run()
   })
 })

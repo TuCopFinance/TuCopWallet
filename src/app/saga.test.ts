@@ -38,6 +38,7 @@ import {
   otaTranslationsAppVersionSelector,
 } from 'src/i18n/selectors'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 import { Screens } from 'src/navigator/Screens'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
 import { allowHooksPreviewSelector } from 'src/positions/selectors'
@@ -74,6 +75,10 @@ jest.mock('src/i18n', () => ({
 }))
 
 jest.mock('src/utils/Logger')
+jest.mock('src/verify/phoneVerificationEnabled', () => ({
+  ...jest.requireActual('src/verify/phoneVerificationEnabled'),
+  isPhoneVerificationEnabled: jest.fn(() => true),
+}))
 
 describe('handleDeepLink', () => {
   beforeEach(() => {
@@ -111,9 +116,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeCurrencyBottomSheet, {
-      flow: FiatExchangeFlow.CashIn,
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cashIn',
       fullPath: '/cashIn',
@@ -126,7 +129,8 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.BidaliScreen, { currency: undefined })
+    expect(navigate).not.toHaveBeenCalled()
+    expect(navigateHome).toHaveBeenCalled()
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'bidali',
       fullPath: '/bidali',
@@ -139,7 +143,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.CashInSuccess, { provider: 'simplex' })
+    expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cash-in-success',
       fullPath: '/cash-in-success/simplex',
@@ -152,7 +156,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.CashInSuccess, { provider: 'simplex' })
+    expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cash-in-success',
       fullPath: '/cash-in-success/simplex',
@@ -161,19 +165,69 @@ describe('handleDeepLink', () => {
   })
 
   it('Handles openScreen deep link with safe origin', async () => {
-    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.FiatExchangeCurrency}&flow=CashIn`
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.Profile}&flow=CashIn`
     await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
     expect(navigate).toHaveBeenCalledWith(
-      Screens.FiatExchangeCurrency,
+      Screens.Profile,
       expect.objectContaining({ flow: FiatExchangeFlow.CashIn })
     )
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'openScreen',
       fullPath: '/openScreen',
-      query: 'screen=FiatExchangeCurrency&flow=CashIn',
+      query: 'screen=Profile&flow=CashIn',
     })
+  })
+
+  it('sends openScreen deep links to a screen that needs params home', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.SendConfirmAddress}`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigateHome).toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    Screens.Welcome,
+    Screens.PincodeSet,
+    Screens.ImportWallet,
+    Screens.ImportWalletProgress,
+    Screens.WalletRestored,
+    Screens.StoreWipeRecoveryScreen,
+  ])('sends openScreen deep links to the onboarding screen %s home', async (screen) => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${screen}`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(navigateHome).toHaveBeenCalled()
+  })
+
+  it('Sends openScreen deep links to a removed screen home', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=FiatExchangeCurrency&flow=CashIn`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(navigateHome).toHaveBeenCalled()
+  })
+
+  it('sends openScreen deep links to phone verification home when verification is off', async () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    await expectSaga(
+      handleDeepLink,
+      openDeepLink(
+        `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.VerificationStartScreen}&hasOnboarded=true`,
+        true
+      )
+    )
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigateHome).toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalledWith(Screens.VerificationStartScreen, expect.anything())
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(true)
   })
 
   describe('openScreen deep links to ramp screens', () => {
@@ -192,12 +246,42 @@ describe('handleDeepLink', () => {
       jest.mocked(getFeatureGate).mockReset()
     })
 
-    it('opens the TuCOP Ramp P2P withdraw flow when its gate is on', async () => {
+    it('routes a ramp flow deep link through the chooser (PIN first) when its gate is on', async () => {
       enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
       await openScreen(`screen=${Screens.TuCOPRampOfframpFlow}`)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
+    })
+
+    it.each([Screens.BridgeRampFlow, Screens.DepositKey, Screens.DepositArrived])(
+      'routes %s deep links to the deposit chooser',
+      async (screen) => {
+        enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
+        await openScreen(`screen=${screen}&direction=onramp&receive=pesos`)
+        expect(navigate).toHaveBeenCalledTimes(1)
+        expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
+      }
+    )
+
+    it.each([
+      Screens.WithdrawEnterAmount,
+      Screens.WithdrawDestination,
+      Screens.WithdrawAddBreBKey,
+      Screens.WithdrawBankAccount,
+      Screens.WithdrawMethod,
+    ])('routes %s deep links to the withdraw chooser', async (screen) => {
+      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+      await openScreen(`screen=${screen}&step=bank`)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
+    })
+
+    it('opens the chooser itself as requested', async () => {
+      enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
+      await openScreen(`screen=${Screens.SelectRampProvider}&direction=onramp`)
       expect(navigate).toHaveBeenCalledWith(
-        Screens.TuCOPRampOfframpFlow,
-        expect.objectContaining({ screen: Screens.TuCOPRampOfframpFlow })
+        Screens.SelectRampProvider,
+        expect.objectContaining({ direction: 'onramp' })
       )
     })
 
@@ -217,7 +301,7 @@ describe('handleDeepLink', () => {
   })
 
   it('Handles openScreen deep link without safe origin', async () => {
-    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.FiatExchangeCurrency}&flow=CashIn`
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=${Screens.Profile}&flow=CashIn`
     await expectSaga(handleDeepLink, openDeepLink(deepLink, false))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
@@ -225,7 +309,7 @@ describe('handleDeepLink', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'openScreen',
       fullPath: '/openScreen',
-      query: 'screen=FiatExchangeCurrency&flow=CashIn',
+      query: 'screen=Profile&flow=CashIn',
     })
   })
 

@@ -45,7 +45,7 @@ describe('Dapps saga', () => {
         dappSelected({
           dapp: {
             ...baseDapp,
-            dappUrl: `${DEEP_LINK_URL_SCHEME}://wallet/bidali`,
+            dappUrl: `${DEEP_LINK_URL_SCHEME}://wallet/cashIn`,
             openedFrom: DappSection.All,
           },
         })
@@ -56,7 +56,7 @@ describe('Dapps saga', () => {
         ])
         .run()
 
-      expect(navigate).toHaveBeenCalledWith(Screens.BidaliScreen, { currency: undefined })
+      expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
     })
   })
 

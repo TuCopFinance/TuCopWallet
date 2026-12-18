@@ -13,31 +13,34 @@ import {
 } from 'src/bridgeramp/mentoRouter'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
 import {
-  checkBridgeRampDeposit,
   createBridgeRampParty,
   checkBridgeRampWithdrawSwap,
   executeBridgeRampSwap,
+  refreshBridgeRampWithdrawQuote,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
   pollBridgeRampWithdrawal,
-  retryBridgeRampDepositConversion,
-  startBridgeRampDeposit,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
-import {
-  depositReset,
-  initialState as bridgerampInitialState,
-  withdrawReset,
-} from 'src/bridgeramp/slice'
-import { refreshAllBalances } from 'src/home/actions'
+import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
+import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { RootState } from 'src/redux/reducers'
 import { NetworkId } from 'src/transactions/types'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { RecursivePartial, createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
+import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 jest.mock('src/bridgeramp/mentoOracle')
+jest.mock('src/navigator/useMoneyFlowLeaving', () => {
+  const actual = jest.requireActual('src/navigator/useMoneyFlowLeaving')
+  return { __esModule: true, default: jest.fn(actual.default) }
+})
+jest.mock('src/statsig')
 jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
   quoteMentoSwap: jest.fn(),
@@ -155,7 +158,8 @@ function readyState(overrides: RecursivePartial<RootState['bridgeramp']> = {}) {
 
 function renderFlow(
   direction: 'offramp' | 'onramp',
-  bridgeramp: RootState['bridgeramp'] = bridgerampInitialState
+  bridgeramp: RootState['bridgeramp'] = bridgerampInitialState,
+  prefill?: DirectWithdrawPrefill
 ) {
   const store = createMockStore({
     web3: { account: USER },
@@ -181,7 +185,9 @@ function renderFlow(
   })
   const utils = render(
     <Provider store={store}>
-      <BridgeRampFlow {...getMockStackScreenProps(Screens.BridgeRampFlow, { direction })} />
+      <BridgeRampFlow
+        {...getMockStackScreenProps(Screens.BridgeRampFlow, { direction, prefill })}
+      />
     </Provider>
   )
   return { ...utils, store }
@@ -199,277 +205,132 @@ describe('BridgeRampFlow', () => {
     jest.clearAllMocks()
     jest.useFakeTimers()
     mockOracle.mockResolvedValue(freshOracle)
+    jest.mocked(getFeatureGate).mockReturnValue(false)
   })
 
   afterEach(() => {
     jest.useRealTimers()
   })
 
-  describe('deposit', () => {
-    const depositAccount = {
-      id: 'dep_1',
-      product: 'deposit' as const,
-      status: 'active',
-      deposit_instructions: {
-        rail: 'bre_b' as const,
-        currency: 'COP' as const,
-        bre_b_key: '@U6X8YSHWJ',
-        account_holder_name: 'BRIDGE PARTNER BANK',
-        bank_name: null,
-      },
-      destination: {
-        address: USER as `0x${string}`,
-        chain: 'eip155:42220' as const,
-        asset: 'USDC' as const,
-        token_contract: USDC_ADDRESS_CELO,
-      },
-      fee_bps: 150,
-      created_at: '',
+  describe('dollars or digital pesos', () => {
+    function enableUsdc(direction: 'offramp' | 'onramp') {
+      const gate =
+        direction === 'offramp'
+          ? StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP
+          : StatsigFeatureGates.SHOW_USDCRAMP_ONRAMP
+      jest.mocked(getFeatureGate).mockImplementation((g) => g === gate)
     }
 
-    it('loads the party and asks for the deposit account once it can transact', () => {
-      const { store } = renderFlow('onramp', readyState())
-      expect(store.getActions()).toEqual(
-        expect.arrayContaining([fetchBridgeRampParty(), startBridgeRampDeposit()])
-      )
-      expect(store.getActions()).not.toEqual(
-        expect.arrayContaining([fetchBridgeRampDestinations()])
-      )
+    it('has no currency switch while the dollars gate is off', () => {
+      const { queryByTestId } = renderFlow('offramp', readyState())
+      expect(queryByTestId('bridgeramp-source-usdc')).toBeNull()
     })
 
-    it('shows the Bre-B key to pay and checks for arrivals while waiting', async () => {
-      const { getByTestId, store } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: null,
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-instructions')).toBeTruthy()
-      expect(getByTestId('bridgeramp-deposit-key/Value')).toHaveTextContent('@U6X8YSHWJ')
-      expect(getByTestId('bridgeramp-deposit-waiting')).toBeTruthy()
-      expect(store.getActions()).toEqual(expect.arrayContaining([checkBridgeRampDeposit()]))
+    it('starts on digital pesos and switches to the dollars withdraw', () => {
+      enableUsdc('offramp')
+      const { getByTestId, getByText, queryByTestId } = renderFlow('offramp', readyState())
 
-      await act(async () => {
-        jest.advanceTimersByTime(15_000)
-      })
-      expect(store.getActions()).toEqual(expect.arrayContaining([refreshAllBalances()]))
-      expect(store.getActions().filter((a) => a.type === checkBridgeRampDeposit.type)).toHaveLength(
-        2
-      )
+      expect(getByText('rampProviders.actions.sell')).toBeTruthy()
+      expect(queryByTestId('usdcramp-amount')).toBeNull()
+
+      fireEvent.press(getByTestId('bridgeramp-source-usdc'))
+
+      expect(getByText('usdcRamp.offramp.explainer')).toBeTruthy()
+      expect(getByTestId('usdcramp-amount')).toBeTruthy()
     })
 
-    it('estimates the pesos less the TuCOP fee without a made-up exchange rate', async () => {
+    it('locks the currency while a digital pesos withdrawal is under way', () => {
+      enableUsdc('offramp')
       const { getByTestId } = renderFlow(
-        'onramp',
+        'offramp',
         readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: null,
-          },
+          withdraw: { ...bridgerampInitialState.withdraw, status: 'awaiting_payout' },
         })
       )
-      await typeAmount(getByTestId, '320000')
-      // 320,000 less 1.5 percent; Bridge and Mento rates decide the rest.
-      expect(getByTestId('bridgeramp-quote')).toHaveTextContent(/315,200/)
-      expect(getByTestId('bridgeramp-quote')).toHaveTextContent('bridgeramp.deposit.estimateNote')
-      expect(mockQuote).not.toHaveBeenCalled()
+
+      expect(getByTestId('bridgeramp-source-usdc')).toBeDisabled()
+    })
+  })
+
+  describe('deposit entry', () => {
+    function renderEntry(bridgeramp: RootState['bridgeramp']) {
+      const props = getMockStackScreenProps(Screens.BridgeRampFlow, { direction: 'onramp' })
+      const replace = jest.fn()
+      const store = createMockStore({ web3: { account: USER }, bridgeramp })
+      const utils = render(
+        <Provider store={store}>
+          <BridgeRampFlow {...props} navigation={{ ...props.navigation, replace } as any} />
+        </Provider>
+      )
+      return { ...utils, store, replace }
+    }
+
+    it('checks the party and keeps the onboarding on screen until it can transact', () => {
+      const { store, replace, getByText } = renderEntry(bridgerampInitialState)
+      expect(store.getActions()).toEqual(expect.arrayContaining([fetchBridgeRampParty()]))
+      expect(getByText('rampProviders.actions.buy')).toBeTruthy()
+      expect(replace).not.toHaveBeenCalled()
     })
 
-    it('shows the conversion in progress once USDC arrived', () => {
-      const { getByTestId, queryByTestId } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: { ...bridgerampInitialState.swap, status: 'broadcast', swapTxHash: '0xabc' },
-        })
+    it('moves on to the receive choice once the party can transact', () => {
+      const { replace, store } = renderEntry(readyState())
+      expect(replace).toHaveBeenCalledWith(Screens.DepositReceiveChoice)
+      // The account (a signed call) is only asked for on the key screen.
+      expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
+        'bridgeramp/startDeposit'
       )
-      expect(getByTestId('bridgeramp-deposit-converting')).toBeTruthy()
-      expect(getByTestId('bridgeramp-deposit-converting')).toHaveTextContent(/100\.00/)
-      expect(getByTestId('bridgeramp-deposit-converting')).not.toHaveTextContent(/USDC/)
-      expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent('0xabc')
-      expect(queryByTestId('bridgeramp-deposit-instructions')).toBeNull()
     })
 
-    it('offers retry and keep-USDC when the conversion failed', () => {
-      const { getByTestId, store } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'reverted',
-          },
-        })
-      )
-      fireEvent.press(getByTestId('bridgeramp-deposit-retry'))
-      expect(store.getActions()).toEqual(
-        expect.arrayContaining([retryBridgeRampDepositConversion()])
-      )
-      fireEvent.press(getByTestId('bridgeramp-deposit-keep'))
-      expect(store.getActions()).toEqual(expect.arrayContaining([depositReset()]))
-    })
-
-    it('hides retry and keep while a conversion is running', () => {
-      const { getByTestId, queryByTestId } = renderFlow(
-        'onramp',
+    it('opens the arrived deposit when a payout is waiting for the user', () => {
+      const { replace } = renderEntry(
         readyState({
           deposit: {
             ...bridgerampInitialState.deposit,
-            status: 'ready',
-            account: depositAccount,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-            converting: true,
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'market_closed',
+            pending: { usdcAmount: '20000000', flowId: 'dep-1' },
           },
         })
       )
-      expect(getByTestId('bridgeramp-deposit-converting')).toBeTruthy()
-      expect(queryByTestId('bridgeramp-deposit-retry')).toBeNull()
-      expect(queryByTestId('bridgeramp-deposit-keep')).toBeNull()
-    })
-
-    it('does not offer to keep the dollars while a broadcast conversion may still land', () => {
-      const { getByTestId, queryByTestId } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            ...bridgerampInitialState.deposit,
-            status: 'ready',
-            account: depositAccount,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'receipt_unknown',
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-retry')).toBeTruthy()
-      expect(queryByTestId('bridgeramp-deposit-keep')).toBeNull()
-    })
-
-    it('waits for the market instead of offering a failed conversion', () => {
-      const { getByTestId } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'ready',
-            account: depositAccount,
-            errorCode: null,
-            errorRequestId: null,
-            usdcBaseline: '0',
-            pending: { usdcAmount: '100000000', flowId: 'dep-1' },
-          },
-          swap: {
-            ...bridgerampInitialState.swap,
-            status: 'failed',
-            flowId: 'dep-1',
-            errorCode: 'market_closed',
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-converting')).toHaveTextContent(
-        'bridgeramp.deposit.marketClosedTitle'
-      )
-      expect(getByTestId('bridgeramp-deposit-converting')).toHaveTextContent(
-        'bridgeramp.swapError.market_closed'
-      )
-    })
-
-    it('re-checks the party when the app comes back after verifying in the browser', async () => {
-      const listeners: Array<(status: string) => void> = []
-      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
-        listeners.push(handler as (status: string) => void)
-        return { remove: jest.fn() } as any
-      })
-      const { store } = renderFlow(
-        'onramp',
-        readyState({
-          party: {
-            status: 'loaded',
-            value: {
-              ...verifiedParty,
-              status: { kyc: 'under_review', tos: 'pending', endorsements: [] },
-            },
-            needsOnboarding: false,
-            errorCode: null,
-            onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
-          },
-        })
-      )
-      const before = store.getActions().filter((a) => a.type === fetchBridgeRampParty.type).length
-      expect(listeners).toHaveLength(1)
-      await act(async () => {
-        listeners[0]('active')
-      })
-      expect(store.getActions().filter((a) => a.type === fetchBridgeRampParty.type)).toHaveLength(
-        before + 1
-      )
-    })
-
-    it('shows the account error with a retry', () => {
-      const { getByTestId, store } = renderFlow(
-        'onramp',
-        readyState({
-          deposit: {
-            status: 'failed',
-            account: null,
-            errorCode: 'provider_unavailable',
-            errorRequestId: 'req_42',
-            usdcBaseline: null,
-            pending: null,
-          },
-        })
-      )
-      expect(getByTestId('bridgeramp-deposit-error')).toHaveTextContent(
-        'bridgeramp.deposit.accountErrors.provider_unavailable'
-      )
-      expect(getByTestId('bridgeramp-deposit-error')).toHaveTextContent(/req_42/)
-      const before = store.getActions().filter((a) => a.type === startBridgeRampDeposit.type).length
-      fireEvent.press(getByTestId('bridgeramp-deposit-error/bridgeramp.retry'))
-      expect(
-        store.getActions().filter((a) => a.type === startBridgeRampDeposit.type).length
-      ).toBeGreaterThan(before)
+      expect(replace).toHaveBeenCalledWith(Screens.DepositArrived)
     })
   })
 
   describe('withdraw: amount step', () => {
+    it('starts with the amount and key chosen in Retirar', () => {
+      const prefill: DirectWithdrawPrefill = {
+        currency: 'pesos',
+        amount: '150000',
+        destinationId: 'dst_1',
+      }
+      const { getByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          destinations: {
+            status: 'loaded',
+            items: [destination, { ...destination, id: 'dst_2' }],
+            errorCode: null,
+            registering: { destinationId: null, status: 'idle' },
+          },
+        }),
+        prefill
+      )
+      expect(getByTestId('bridgeramp-amount').props.value).toBe('150000')
+      expect(getByTestId('bridgeramp-destination-dst_1')).toHaveProp('accessibilityState', {
+        selected: true,
+      })
+    })
+
+    it('opens the dollars withdraw with its amount when Retirar chose Dolares', () => {
+      jest
+        .mocked(getFeatureGate)
+        .mockImplementation((g) => g === StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
+      const { getByTestId } = renderFlow('offramp', readyState(), {
+        currency: 'dollars',
+        amount: '60',
+        destinationId: 'dst_1',
+      })
+      expect(getByTestId('usdcramp-amount-input').props.value).toBe('60')
+    })
+
     it('loads the party on mount and leaves destinations until the party is ready', () => {
       const { store } = renderFlow('offramp')
       expect(store.getActions()).toEqual(expect.arrayContaining([fetchBridgeRampParty()]))
@@ -543,7 +404,7 @@ describe('BridgeRampFlow', () => {
           },
         })
       )
-      expect(queryByTestId('bridgeramp-progress')).toBeNull()
+      expect(queryByTestId('bridgeramp-progress-paying')).toBeNull()
       expect(getByTestId('bridgeramp-amount')).toBeTruthy()
       expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(
         /bridgeramp.withdraw.startError.quote_failed/
@@ -798,12 +659,34 @@ describe('BridgeRampFlow', () => {
       expect(start.payload.idempotencyKey).toEqual(expect.any(String))
     })
 
-    it('does not quote amounts under the Bridge minimum', async () => {
-      const { getByTestId, getByText } = renderFlow('offramp', readyState())
-      await typeAmount(getByTestId, '3999')
-      expect(mockQuote).not.toHaveBeenCalled()
-      // Same BigNumber formatter as every other amount on the screen.
-      expect(getByText('bridgeramp.amountBelowMin, {"min":"4,000"}')).toBeTruthy()
+    it('blocks amounts whose dollars fall under the 50 dollar minimum', async () => {
+      mockQuote.mockResolvedValue({
+        ...withdrawQuote,
+        amountIn: BigInt('100000000000000000000000'),
+        amountOut: BigInt(30_917_000),
+        amountInWhole: new BigNumber('100000'),
+        amountOutWhole: new BigNumber('30.917'),
+      })
+      const { getByTestId } = renderFlow('offramp', readyState())
+      await typeAmount(getByTestId, '100000')
+      await waitFor(() => expect(getByTestId('bridgeramp-out-of-range')).toBeTruthy())
+      // Bounds in dollars, with the pesos at the quoted rate.
+      expect(getByTestId('bridgeramp-out-of-range')).toHaveTextContent(
+        /bridgeramp.amountOutOfRangeUsd.*50\.00.*2,000\.00.*161,722.*6,468,880/
+      )
+      expect(getByTestId('bridgeramp-continue')).toBeDisabled()
+    })
+
+    it('blocks amounts whose dollars go over the 2,000 dollar maximum', async () => {
+      mockQuote.mockResolvedValue({
+        ...withdrawQuote,
+        amountOut: BigInt(2_500_000_000),
+        amountOutWhole: new BigNumber('2500'),
+      })
+      const { getByTestId } = renderFlow('offramp', readyState())
+      await typeAmount(getByTestId, '800000')
+      await waitFor(() => expect(getByTestId('bridgeramp-out-of-range')).toBeTruthy())
+      expect(getByTestId('bridgeramp-continue')).toBeDisabled()
     })
 
     it('blocks amounts above the COPm balance', async () => {
@@ -890,8 +773,11 @@ describe('BridgeRampFlow', () => {
 
       // 246.101626 USDC guaranteed x 3210 COP/USDC, less 1.5 percent, floored
       expect(getByTestId('bridgeramp-review')).toHaveTextContent(/778,136/)
-      expect(getByTestId('bridgeramp-review')).toHaveTextContent('bridgeramp.review.receive')
-      expect(getByTestId('bridgeramp-review')).toHaveTextContent('1.5 %')
+      expect(getByTestId('bridgeramp-review')).toHaveTextContent(
+        'rampWithdraw.review.receiveApprox'
+      )
+      expect(getByTestId('bridgeramp-review')).toHaveTextContent(/rampCommon\.feePercent.*1\.5/)
+      expect(getByTestId('bridgeramp-review-rate')).toHaveTextContent(/3,210/)
       const prepareArgs = mockPrepare.mock.calls[0][0]
       expect(prepareArgs.spendTokenAmount).toBe(withdrawQuote.amountIn)
       expect(prepareArgs.calls[1].to).toBe('0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6')
@@ -914,10 +800,36 @@ describe('BridgeRampFlow', () => {
       expect(exec.payload.serializablePreparedTransactions).toHaveLength(2)
     })
 
+    it('blocks signing once the value expired and refreshes it with the fresh guaranteed USDC', async () => {
+      mockQuote.mockResolvedValue(withdrawQuote)
+      mockPrepare.mockResolvedValue(possiblePrepare())
+      const state: any = reviewState()
+      state.withdraw.quote = {
+        ...tucopQuote,
+        created_at: '2020-01-01T00:00:00Z',
+        expires_at: '2020-01-01T00:01:00Z',
+      }
+      const { getByTestId, queryByTestId, store } = renderFlow('offramp', state)
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
+      expect(getByTestId('bridgeramp-review-countdown')).toBeTruthy()
+      await act(async () => {
+        jest.advanceTimersByTime(61_000)
+      })
+      expect(getByTestId('bridgeramp-review-expired')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-confirm')).toBeNull()
+      fireEvent.press(getByTestId('bridgeramp-requote'))
+      const refresh = store.getActions().find((a) => a.type === refreshBridgeRampWithdrawQuote.type)
+      expect(refresh?.payload.usdcMinOut).toBe('246.101626')
+      expect(store.getActions().map((a) => a.type)).not.toContain(executeBridgeRampSwap.type)
+    })
+
     it('offers to check the status instead of confirming again when the receipt was unknown', async () => {
       mockQuote.mockResolvedValue(withdrawQuote)
       mockPrepare.mockResolvedValue(possiblePrepare())
-      const { getByTestId } = renderFlow(
+      const { getByTestId, queryByTestId } = renderFlow(
         'offramp',
         readyState({
           ...reviewState(),
@@ -932,9 +844,10 @@ describe('BridgeRampFlow', () => {
       await act(async () => {
         jest.advanceTimersByTime(500)
       })
-      expect(getByTestId('bridgeramp-swap-failed')).toHaveTextContent(
+      expect(getByTestId('bridgeramp-swap-unconfirmed')).toHaveTextContent(
         'bridgeramp.swapError.receipt_unknown'
       )
+      expect(queryByTestId('bridgeramp-swap-failed')).toBeNull()
       expect(getByTestId('bridgeramp-confirm')).toHaveTextContent(
         'bridgeramp.review.checkStatusCta'
       )
@@ -944,7 +857,7 @@ describe('BridgeRampFlow', () => {
       // The swap landed and the COPm left: pricing a new one fails.
       mockQuote.mockResolvedValue(withdrawQuote)
       mockPrepare.mockRejectedValue(new Error('insufficient balance'))
-      const { getByTestId, store } = renderFlow(
+      const { getByTestId, queryByTestId, store } = renderFlow(
         'offramp',
         readyState({
           ...reviewState(),
@@ -960,6 +873,10 @@ describe('BridgeRampFlow', () => {
       await act(async () => {
         jest.advanceTimersByTime(500)
       })
+      // Pricing fails once the COPm left: still shown as in progress only.
+      expect(getByTestId('bridgeramp-swap-unconfirmed')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-swap-failed')).toBeNull()
+      expect(queryByTestId('bridgeramp-review-prepare-error')).toBeNull()
       expect(getByTestId('bridgeramp-confirm')).toBeEnabled()
       expect(getByTestId('bridgeramp-cancel')).toBeDisabled()
       fireEvent.press(getByTestId('bridgeramp-confirm'))
@@ -1127,12 +1044,15 @@ describe('BridgeRampFlow', () => {
           swapTxHash: '0x4f6b7608c83f8de10f4fabbb4c4708efa55fdf73f599de6c4d8f9d995710d16a',
         },
       })
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('790,000')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('rampWithdraw.done.title')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('800,000')
+      expect(getByTestId('bridgeramp-progress-completed')).toHaveTextContent('790,000')
+      fireEvent.press(getByTestId('bridgeramp-swap-hash-toggle'))
       expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent(
         '0x4f6b7608c83f8de10f4fabbb4c4708efa55fdf73f599de6c4d8f9d995710d16a'
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('drn_1')
-      expect(getByTestId('bridgeramp-progress')).not.toHaveTextContent('wdr_1')
+      expect(getByTestId('bridgeramp-operation-id')).toHaveTextContent('drn_1')
+      expect(getByTestId('bridgeramp-progress-completed')).not.toHaveTextContent('wdr_1')
       expect(getByTestId('bridgeramp-done')).toBeTruthy()
     })
 
@@ -1145,11 +1065,30 @@ describe('BridgeRampFlow', () => {
           withdrawal: { ...withdrawal, settlement_time: { min_minutes: 15, max_minutes: 30 } },
         })
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent(
-        'bridgeramp.progress.payingBodyWindow'
+      expect(getByTestId('bridgeramp-status-heading')).toHaveTextContent(
+        'rampWithdraw.progress.title'
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('15')
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('30')
+      expect(getByTestId('bridgeramp-status-body')).toHaveTextContent(
+        'rampWithdraw.progress.bodyPesosToDollars'
+      )
+      expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('rampWithdraw.review.window')
+      expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('15')
+      expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('30')
+      expect(getByTestId('bridgeramp-timeline/0/done')).toHaveTextContent('800,000')
+      expect(getByTestId('bridgeramp-timeline/1/current')).toBeTruthy()
+      expect(getByTestId('bridgeramp-timeline/3/pending')).toHaveTextContent('778,136')
+    })
+
+    it('moves the timeline to paying once the dollars reached TuCOP', () => {
+      const { getByTestId } = renderFlow(
+        'offramp',
+        progressState({
+          status: 'awaiting_payout',
+          payout: { ...payoutProcessed, status: 'funds_received', destination_amount: null },
+        })
+      )
+      expect(getByTestId('bridgeramp-timeline/1/done')).toBeTruthy()
+      expect(getByTestId('bridgeramp-timeline/2/current')).toBeTruthy()
     })
 
     it('falls back to the vaguer line when the address carries no window', () => {
@@ -1157,7 +1096,17 @@ describe('BridgeRampFlow', () => {
         'offramp',
         progressState({ status: 'awaiting_payout', payout: null })
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent('bridgeramp.progress.payingBody')
+      expect(getByTestId('bridgeramp-timeline')).not.toHaveTextContent('rampWithdraw.review.window')
+    })
+
+    it('polls again when the user taps refresh', () => {
+      const { getByTestId, store } = renderFlow(
+        'offramp',
+        progressState({ status: 'awaiting_payout', payout: null })
+      )
+      store.clearActions()
+      fireEvent.press(getByTestId('bridgeramp-progress-refresh'))
+      expect(store.getActions()).toEqual([pollBridgeRampWithdrawal({ withdrawalId: 'wdr_1' })])
     })
 
     it('restarts polling and shows the stored swap hash after a restart', () => {
@@ -1170,21 +1119,95 @@ describe('BridgeRampFlow', () => {
       expect(store.getActions()).toEqual(
         expect.arrayContaining([pollBridgeRampWithdrawal({ withdrawalId: 'wdr_1' })])
       )
+      fireEvent.press(getByTestId('bridgeramp-swap-hash-toggle'))
       expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent(hash)
     })
 
-    it('says the dollars went back to the wallet when Bridge returned the payout', () => {
+    it.each(['awaiting_payout', 'completed', 'failed'] as const)(
+      'treats %s as money moved, so back leaves the flow',
+      (status) => {
+        renderFlow('offramp', progressState({ status, payout: null }))
+        const calls = jest.mocked(useMoneyFlowLeaving).mock.calls
+        expect(calls[calls.length - 1][0]).toEqual({ sending: false, moved: true })
+      }
+    )
+
+    it('says the dollars went back to the wallet when Bridge refunded the payout', () => {
       const { getByTestId } = renderFlow(
         'offramp',
         progressState({
           status: 'failed',
-          errorCode: 'payout_returned',
-          payout: { ...payoutProcessed, status: 'returned' },
+          errorCode: 'payout_refunded',
+          payout: { ...payoutProcessed, status: 'refunded' },
         })
       )
-      expect(getByTestId('bridgeramp-progress')).toHaveTextContent(
-        'bridgeramp.payoutError.payout_returned'
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('rampWithdraw.failed.title')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent(
+        'rampWithdraw.failed.bodyDollars'
       )
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('246.20')
+    })
+
+    it('offers a new withdrawal and help after a failed payout', () => {
+      const { getByTestId, store } = renderFlow(
+        'offramp',
+        progressState({
+          status: 'failed',
+          errorCode: 'payout_refunded',
+          payout: { ...payoutProcessed, status: 'refunded' },
+        })
+      )
+      fireEvent.press(getByTestId('bridgeramp-help'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, {
+        prefilledText: expect.stringContaining('drn_1'),
+      })
+      store.clearActions()
+      fireEvent.press(getByTestId('bridgeramp-retry'))
+      expect(store.getActions()).toEqual([withdrawReset()])
+    })
+
+    it('opens Movimientos from a finished withdrawal', () => {
+      const { getByTestId } = renderFlow('offramp', progressState())
+      fireEvent.press(getByTestId('bridgeramp-view-activity'))
+      expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+    })
+
+    it('drops the amount when the payout carries none and no key is known', () => {
+      const { getByTestId } = renderFlow(
+        'offramp',
+        progressState({
+          estimatedCop: null,
+          payout: { ...payoutProcessed, destination_amount: null },
+        })
+      )
+      expect(getByTestId('bridgeramp-terminal')).not.toHaveTextContent(/\$0(?![\d,.])/)
+      expect(getByTestId('bridgeramp-terminal')).not.toHaveTextContent(
+        'bridgeramp.progress.completedBody'
+      )
+    })
+
+    it('keeps the support copy and only offers help or leaving when the payout failed without a refund', () => {
+      const { getByTestId, queryByTestId, store } = renderFlow(
+        'offramp',
+        progressState({
+          status: 'failed',
+          errorCode: 'payout_undeliverable',
+          payout: { ...payoutProcessed, status: 'undeliverable' },
+        })
+      )
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('bridgeramp.payoutError.generic')
+      expect(getByTestId('bridgeramp-terminal')).not.toHaveTextContent(
+        'rampWithdraw.failed.bodyDollars'
+      )
+      expect(queryByTestId('bridgeramp-retry')).toBeNull()
+      fireEvent.press(getByTestId('bridgeramp-help'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, {
+        prefilledText: expect.stringContaining('drn_1'),
+      })
+      store.clearActions()
+      fireEvent.press(getByTestId('bridgeramp-failed-done'))
+      expect(store.getActions()).toEqual(expect.arrayContaining([withdrawReset()]))
+      expect(navigateHome).toHaveBeenCalled()
     })
 
     it('resets the withdrawal when the user is done or leaves the result', () => {
@@ -1210,7 +1233,7 @@ describe('BridgeRampFlow', () => {
 
     it('titles the screen TuCOP Ramp', () => {
       const { getByText } = renderFlow('onramp')
-      expect(getByText('bridgeramp.onramp.title')).toBeTruthy()
+      expect(getByText('rampProviders.actions.buy')).toBeTruthy()
     })
   })
 })

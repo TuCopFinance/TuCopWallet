@@ -15,8 +15,8 @@ import BigNumber from 'bignumber.js'
 // daily compounding, which is how the backend now derives the value it
 // publishes. Prior versions used ^12 (12 30-day periods per year), which
 // produced a 0.15 to 0.21 pp drift versus the backend row. This function
-// stays as a pre-catalogue fallback for PoolCard so a cold boot without a
-// fresh /catalogue still surfaces a reasonable E.A. from the position's
+// stays as a pre-catalogue fallback for the Invertir term rate so a cold boot
+// without a fresh /catalogue still surfaces a reasonable E.A. from the position's
 // monthly rate; when the backend catalogue is available its E.A. wins.
 //
 // Implementation uses Math.pow because BigNumber.pow rejects fractional

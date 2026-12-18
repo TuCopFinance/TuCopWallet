@@ -14,6 +14,7 @@ import {
   useUniqueSearchRecipient,
   type NameResolution,
 } from 'src/send/hooks'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 import { createMockStore } from 'test/utils'
 import {
   mockAccount,
@@ -29,6 +30,13 @@ import {
 } from 'test/values'
 
 jest.mock('src/recipients/resolve-id')
+jest.mock('src/verify/phoneVerificationEnabled', () => ({
+  isPhoneVerificationEnabled: jest.fn(),
+}))
+
+beforeEach(() => {
+  jest.mocked(isPhoneVerificationEnabled).mockReturnValue(true)
+})
 
 const getStore = (phoneNumberVerified: boolean = true) =>
   createMockStore({
@@ -119,6 +127,55 @@ describe('useResolvedRecipients', () => {
   })
 })
 
+describe('useResolvedRecipients with phone sends off', () => {
+  it('never queries the phone lookup, even for a phone number', async () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    jest.mocked(resolveId).mockClear().mockResolvedValue(null)
+
+    function TestComponent() {
+      const [searchQuery, setSearchQuery] = useState('')
+      const recipients = useResolvedRecipients(searchQuery)
+      return (
+        <View testID={`count-${recipients.length}`}>
+          <TextInput testID="searchInput" onChangeText={setSearchQuery} value={searchQuery} />
+        </View>
+      )
+    }
+
+    const { getByTestId } = render(
+      <Provider store={getStore()}>
+        <TestComponent />
+      </Provider>
+    )
+
+    fireEvent.changeText(getByTestId('searchInput'), '3001234567')
+    await waitFor(() => expect(resolveId).toHaveBeenCalled())
+
+    expect(getByTestId('count-0')).toBeTruthy()
+    expect(jest.mocked(resolveId).mock.calls.every(([id]) => id === '')).toBe(true)
+  })
+
+  it('starts with an empty lookup when the query is prefilled', async () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    jest.mocked(resolveId).mockClear().mockResolvedValue(null)
+
+    function TestComponent() {
+      const recipients = useResolvedRecipients('3001234567')
+      return <View testID={`count-${recipients.length}`} />
+    }
+
+    const { getByTestId } = render(
+      <Provider store={getStore()}>
+        <TestComponent />
+      </Provider>
+    )
+
+    await waitFor(() => expect(resolveId).toHaveBeenCalled())
+    expect(getByTestId('count-0')).toBeTruthy()
+    expect(jest.mocked(resolveId).mock.calls.every(([id]) => id === '')).toBe(true)
+  })
+})
+
 describe('useSendRecipients', () => {
   function renderHook(phoneVerified: boolean) {
     const result = jest.fn()
@@ -151,6 +208,56 @@ describe('useSendRecipients', () => {
       recentRecipients: [mockRecipient, mockRecipient2],
       contactRecipients: [],
     })
+  })
+})
+
+describe('useSendRecipients with phone sends off', () => {
+  const phoneRecentWithAddress = {
+    name: 'With address',
+    e164PhoneNumber: '+573001112233',
+    address: '0x000000000000000000000000000000000000beef',
+    recipientType: RecipientType.PhoneNumber,
+  }
+  const phoneRecentWithoutAddress = {
+    name: 'No address',
+    e164PhoneNumber: '+573004445566',
+    recipientType: RecipientType.PhoneNumber,
+  }
+
+  function renderRecents() {
+    const result = jest.fn()
+    function TestComponent() {
+      result(useSendRecipients().recentRecipients)
+      return null
+    }
+    render(
+      <Provider
+        store={createMockStore({
+          send: {
+            recentRecipients: [mockRecipient, phoneRecentWithAddress, phoneRecentWithoutAddress],
+          },
+        })}
+      >
+        <TestComponent />
+      </Provider>
+    )
+    return result.mock.calls[0][0]
+  }
+
+  it('sends phone recents to their address and hides the ones without one', () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    expect(renderRecents()).toEqual([
+      mockRecipient,
+      { ...phoneRecentWithAddress, recipientType: RecipientType.Address },
+    ])
+  })
+
+  it('keeps phone recents as they are when phone sends are on', () => {
+    expect(renderRecents()).toEqual([
+      mockRecipient,
+      phoneRecentWithAddress,
+      phoneRecentWithoutAddress,
+    ])
   })
 })
 
@@ -297,6 +404,20 @@ describe('useUniqueSearchRecipient', () => {
   it('returns no results', () => {
     const result = renderHook('neither address nor phone number')
     expect(result.mock.calls[0][0]).toBe(undefined)
+  })
+  it('returns no phone recipient when phone sends are off', () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    const result = renderHook('7255555555')
+    expect(result.mock.calls[0][0]).toBe(undefined)
+  })
+  it('still returns an address recipient when phone sends are off', () => {
+    jest.mocked(isPhoneVerificationEnabled).mockReturnValue(false)
+    const mockAddress = '0x000000000000000000000000000000000000ABCD'
+    const result = renderHook(mockAddress)
+    expect(result.mock.calls[0][0]).toEqual({
+      address: mockAddress.toLowerCase(),
+      recipientType: RecipientType.Address,
+    })
   })
 })
 

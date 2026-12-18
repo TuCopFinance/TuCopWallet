@@ -161,12 +161,20 @@ exports[`SettingsItemSwitch renders correctly 1`] = `
       <AndroidSwitch
         accessibilityRole="switch"
         enabled={true}
+        hitSlop={
+          {
+            "bottom": 8,
+            "left": 4,
+            "right": 4,
+            "top": 8,
+          }
+        }
         on={true}
         onChange={[Function]}
         onResponderTerminationRequest={[Function]}
         onStartShouldSetResponder={[Function]}
-        thumbTintColor="#E6E6E6"
-        trackColorForFalse="#757575"
+        thumbTintColor="#FFFFFF"
+        trackColorForFalse="#E6E6E6"
         trackColorForTrue="#2F4ACD"
         trackTintColor="#2F4ACD"
       />

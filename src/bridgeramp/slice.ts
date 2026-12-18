@@ -150,6 +150,21 @@ export interface BridgeRampWithdrawState {
 // detected from the wallet's own USDC balance against `usdcBaseline`.
 export type BridgeRampDepositStatus = 'idle' | 'creating' | 'ready' | 'failed'
 
+// What the user chose to receive (Recargar > TuCOP Ramp): pesos are converted from the
+// dollars that arrive, dollars stay as they are.
+export type DepositReceive = 'pesos' | 'dollars'
+
+// The last deposit that finished, kept until the user has seen it so the result
+// survives an app restart.
+export interface BridgeRampDepositDone {
+  kind: DepositReceive
+  usdcAmount: string // USDC base units that arrived (pesos: the part converted)
+  copmAmount: string | null // COPm base units quoted for the conversion
+  txHash: string | null // the conversion swap
+  arrivedAt: number | null // when the dollars were seen in the wallet (ms)
+  at: number // when it finished (ms)
+}
+
 export interface BridgeRampDepositState {
   status: BridgeRampDepositStatus
   account: DepositAccount | null
@@ -171,13 +186,54 @@ export interface BridgeRampDepositState {
   // USDC detected and handed to the conversion, until the swap confirms.
   // `convertAmount` is set when the wallet pays gas in USDC and only part of
   // the deposit can be converted.
-  pending: { usdcAmount: string; flowId: string; convertAmount?: string } | null
+  pending: {
+    usdcAmount: string
+    flowId: string
+    convertAmount?: string
+    detectedAt?: number
+  } | null
   // A conversion (quote, pricing, signing or waiting) is running right now.
   // Memory only; the screen hides retry / keep while it is set.
   converting: boolean
+  receive: DepositReceive
+  done: BridgeRampDepositDone | null
 }
 
+// A third-party payment whose USDC may already be on its way. Persisted so a
+// funded payment is not lost when the app is killed: the pay screen resumes
+// tracking it on the next visit and the ramp chooser points to it.
+export interface BridgeRampPendingPayment {
+  paymentId: string
+  txHash: string | null
+  createdAt: number // ms
+}
+
+// Every payment to a key this app funded, newest first. TuCOPRamp has no
+// list of payments (only GET /payments/{id}), so "Mis ordenes" reads each of
+// these. Tagged with the wallet that funded it; the whole slice goes with the
+// account on delete / restore like pendingPayment.
+export interface BridgeRampRecordedPayment {
+  paymentId: string
+  walletAddress: string // lower case
+  createdAt: number // ms
+}
+
+export const MAX_RECORDED_PAYMENTS = 50
+
+// A Bre-B key this wallet already paid, so the pay flow can offer it again.
+export interface BridgeRampSavedPayee {
+  key: string
+  name: string
+  walletAddress: string // lower case
+  lastPaidAt: number // ms
+}
+
+export const MAX_SAVED_PAYEES = 20
+
 interface State {
+  pendingPayment: BridgeRampPendingPayment | null
+  payments: BridgeRampRecordedPayment[]
+  savedPayees: BridgeRampSavedPayee[]
   session: BridgeRampSession | null
   party: BridgeRampPartyState
   destinations: BridgeRampDestinationsState
@@ -239,9 +295,14 @@ const initialDepositState: BridgeRampDepositState = {
   settledAt: null,
   pending: null,
   converting: false,
+  receive: 'pesos',
+  done: null,
 }
 
 export const initialState: State = {
+  pendingPayment: null,
+  payments: [],
+  savedPayees: [],
   session: null,
   party: initialPartyState,
   destinations: initialDestinationsState,
@@ -263,6 +324,36 @@ const slice = createSlice({
   name: 'bridgeramp',
   initialState,
   reducers: {
+    payPendingSaved: (
+      state,
+      action: PayloadAction<{ paymentId: string; createdAt: number; walletAddress?: string | null }>
+    ) => {
+      const { paymentId, createdAt, walletAddress } = action.payload
+      state.pendingPayment = { paymentId, createdAt, txHash: null }
+      if (walletAddress) {
+        state.payments = [
+          { paymentId, createdAt, walletAddress: walletAddress.toLowerCase() },
+          ...state.payments.filter((payment) => payment.paymentId !== paymentId),
+        ].slice(0, MAX_RECORDED_PAYMENTS)
+      }
+    },
+    // The transfer failed before broadcast: no money moved, so the payment is
+    // not an order to list.
+    payRecordDropped: (state, action: PayloadAction<{ paymentId: string }>) => {
+      state.payments = state.payments.filter(
+        (payment) => payment.paymentId !== action.payload.paymentId
+      )
+    },
+    payPendingTxHash: (state, action: PayloadAction<{ paymentId: string; txHash: string }>) => {
+      if (state.pendingPayment?.paymentId === action.payload.paymentId) {
+        state.pendingPayment.txHash = action.payload.txHash
+      }
+    },
+    payPendingCleared: (state, action: PayloadAction<{ paymentId: string }>) => {
+      if (state.pendingPayment?.paymentId === action.payload.paymentId) {
+        state.pendingPayment = null
+      }
+    },
     sessionOpened: (state, action: PayloadAction<BridgeRampSession>) => {
       state.session = action.payload
     },
@@ -367,6 +458,26 @@ const slice = createSlice({
       state.withdraw.knownPayoutIds = action.payload.knownPayoutIds
       state.withdraw.payout = null
     },
+    // Retirar v5 "Actualizar valor": a fresh price for the same withdrawal while on review.
+    withdrawQuoteRefreshed: (
+      state,
+      action: PayloadAction<{ quote: WithdrawQuote; estimatedCop: string }>
+    ) => {
+      if (state.withdraw.status !== 'review') return
+      state.withdraw.quote = action.payload.quote
+      state.withdraw.estimatedCop = action.payload.estimatedCop
+      state.withdraw.errorCode = null
+      state.withdraw.errorRequestId = null
+    },
+    // The refresh could not reach the server: the review stays, with a retry.
+    withdrawQuoteRefreshFailed: (
+      state,
+      action: PayloadAction<{ code: string; requestId?: string }>
+    ) => {
+      if (state.withdraw.status !== 'review') return
+      state.withdraw.errorCode = action.payload.code
+      state.withdraw.errorRequestId = action.payload.requestId ?? null
+    },
     withdrawAwaitingPayout: (state) => {
       state.withdraw.status = 'awaiting_payout'
     },
@@ -462,18 +573,67 @@ const slice = createSlice({
       state.deposit.errorRequestId = action.payload.requestId ?? null
     },
     // USDC above the baseline showed up in the wallet: hand it to the swap.
-    depositDetected: (state, action: PayloadAction<{ usdcAmount: string; flowId: string }>) => {
+    depositDetected: (
+      state,
+      action: PayloadAction<{ usdcAmount: string; flowId: string; detectedAt?: number }>
+    ) => {
       state.deposit.pending = action.payload
+    },
+    depositReceiveChosen: (state, action: PayloadAction<{ receive: DepositReceive }>) => {
+      state.deposit.receive = action.payload.receive
+      state.deposit.done = null
+    },
+    // The user asked for dollars and they arrived: nothing to convert. The baseline
+    // moves to the new balance so they are not counted again.
+    depositArrivedInDollars: (
+      state,
+      action: PayloadAction<{ usdcAmount: string; usdcBaseline: string; at: number }>
+    ) => {
+      const { usdcAmount, usdcBaseline, at } = action.payload
+      state.deposit.usdcBaseline = usdcBaseline
+      state.deposit.settledAt = null
+      state.deposit.instructionsShownAt = at
+      state.deposit.done = {
+        kind: 'dollars',
+        usdcAmount,
+        copmAmount: null,
+        txHash: null,
+        arrivedAt: at,
+        at,
+      }
+    },
+    depositDoneDismissed: (state) => {
+      state.deposit.done = null
     },
     // The swap confirmed (or the user gave up on it): the new USDC balance is
     // the baseline for the next deposit.
-    depositSettled: (state, action: PayloadAction<{ usdcBaseline: string; at: number }>) => {
+    depositSettled: (
+      state,
+      action: PayloadAction<{
+        usdcBaseline: string
+        at: number
+        done?: Omit<BridgeRampDepositDone, 'kind' | 'at'>
+      }>
+    ) => {
+      if (action.payload.done) {
+        state.deposit.done = { kind: 'pesos', ...action.payload.done, at: action.payload.at }
+      }
       state.deposit.pending = null
       state.deposit.usdcBaseline = action.payload.usdcBaseline
       state.deposit.settledAt = action.payload.at
       // The screen was open for the whole conversion (it can wait hours for
       // the market): the deposit window restarts from here.
       state.deposit.instructionsShownAt = action.payload.at
+    },
+    // The user left the deposit in USDC: nothing to convert, and the baseline
+    // moves past it.
+    depositKept: (state, action: PayloadAction<{ usdcBaseline: string }>) => {
+      if (state.swap.flowId !== null && state.swap.flowId === state.deposit.pending?.flowId) {
+        state.swap = initialSwapState
+      }
+      state.deposit.pending = null
+      state.deposit.usdcBaseline = action.payload.usdcBaseline
+      state.deposit.settledAt = null
     },
     depositReset: (state) => {
       state.deposit = { ...initialDepositState, account: state.deposit.account }
@@ -573,10 +733,58 @@ const slice = createSlice({
             instructionsShownAt: persistedDeposit.instructionsShownAt ?? null,
             settledAt: persistedDeposit.settledAt ?? null,
             pending: persistedDeposit.pending ?? null,
+            receive: persistedDeposit.receive === 'dollars' ? 'dollars' : 'pesos',
+            done: validDone(persistedDeposit.done),
           }
         : state.deposit
+      const persistedPending = rehydrated?.pendingPayment
+      const pendingPayment =
+        persistedPending && typeof persistedPending.paymentId === 'string'
+          ? {
+              paymentId: persistedPending.paymentId,
+              txHash: persistedPending.txHash ?? null,
+              createdAt: persistedPending.createdAt ?? Date.now(),
+            }
+          : null
+      const payments = Array.isArray(rehydrated?.payments)
+        ? rehydrated.payments
+            .filter(
+              (payment) =>
+                !!payment &&
+                typeof payment.paymentId === 'string' &&
+                typeof payment.walletAddress === 'string' &&
+                typeof payment.createdAt === 'number'
+            )
+            .map(({ paymentId, walletAddress, createdAt }) => ({
+              paymentId,
+              walletAddress: walletAddress.toLowerCase(),
+              createdAt,
+            }))
+            .slice(0, MAX_RECORDED_PAYMENTS)
+        : []
+      const savedPayees = Array.isArray(rehydrated?.savedPayees)
+        ? rehydrated.savedPayees
+            .filter(
+              (payee) =>
+                !!payee &&
+                typeof payee.key === 'string' &&
+                typeof payee.name === 'string' &&
+                typeof payee.walletAddress === 'string' &&
+                typeof payee.lastPaidAt === 'number'
+            )
+            .map(({ key, name, walletAddress, lastPaidAt }) => ({
+              key,
+              name,
+              walletAddress: walletAddress.toLowerCase(),
+              lastPaidAt,
+            }))
+            .slice(0, MAX_SAVED_PAYEES)
+        : []
       return {
         ...state,
+        pendingPayment,
+        payments,
+        savedPayees,
         withdraw: keepWithdraw ? { ...initialWithdrawState, ...persistedWithdraw } : state.withdraw,
         deposit,
       }
@@ -585,6 +793,10 @@ const slice = createSlice({
 })
 
 export const {
+  payPendingSaved,
+  payRecordDropped,
+  payPendingTxHash,
+  payPendingCleared,
   sessionOpened,
   sessionCleared,
   partyLoading,
@@ -601,6 +813,8 @@ export const {
   destinationRegisterFailed,
   withdrawCreating,
   withdrawReady,
+  withdrawQuoteRefreshed,
+  withdrawQuoteRefreshFailed,
   withdrawAwaitingPayout,
   withdrawPayoutUpdated,
   withdrawFailed,
@@ -615,7 +829,11 @@ export const {
   depositConvertAmountAdjusted,
   depositFailed,
   depositDetected,
+  depositReceiveChosen,
+  depositArrivedInDollars,
+  depositDoneDismissed,
   depositSettled,
+  depositKept,
   depositReset,
   withdrawReset,
   swapSubmitting,
@@ -625,3 +843,22 @@ export const {
 } = slice.actions
 
 export default slice.reducer
+
+function validDone(done: any): BridgeRampDepositDone | null {
+  if (
+    !done ||
+    (done.kind !== 'pesos' && done.kind !== 'dollars') ||
+    typeof done.usdcAmount !== 'string' ||
+    typeof done.at !== 'number'
+  ) {
+    return null
+  }
+  return {
+    kind: done.kind,
+    usdcAmount: done.usdcAmount,
+    copmAmount: typeof done.copmAmount === 'string' ? done.copmAmount : null,
+    txHash: typeof done.txHash === 'string' ? done.txHash : null,
+    arrivedAt: typeof done.arrivedAt === 'number' ? done.arrivedAt : null,
+    at: done.at,
+  }
+}

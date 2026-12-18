@@ -209,6 +209,7 @@ export enum OnboardingEvents {
   initialize_account_error = 'initialize_account_error',
 
   protect_wallet_use_recovery = 'protect_wallet_use_recovery',
+  protect_wallet_later = 'protect_wallet_later',
   protect_wallet_help = 'protect_wallet_help',
   protect_wallet_help_dismiss = 'protect_wallet_help_dismiss',
   protect_wallet_copy_phrase = 'protect_wallet_copy_phrase',
@@ -318,6 +319,12 @@ export enum SendEvents {
   send_select_recipient_invite_press = 'send_select_recipient_invite_press',
   send_select_recipient_send_press = 'send_select_recipient_send_press',
   send_select_recipient_recent_press = 'send_select_recipient_recent_press',
+  send_select_recipient_saved_press = 'send_select_recipient_saved_press',
+  send_select_recipient_paste_press = 'send_select_recipient_paste_press',
+  send_select_recipient_pay_press = 'send_select_recipient_pay_press',
+  send_recipient_saved = 'send_recipient_saved',
+  send_recipient_removed = 'send_recipient_removed',
+  send_lookalike_shown = 'send_lookalike_shown',
 }
 
 export enum QrScreenEvents {
@@ -357,6 +364,12 @@ export enum FiatExchangeEvents {
   // Ramp chooser (SelectRampProvider): TuCOP Ramp P2P vs TuCOP Ramp (Bridge)
   ramp_chooser_open = 'ramp_chooser_open',
   ramp_chooser_select = 'ramp_chooser_select',
+  ramp_which_one_open = 'ramp_which_one_open',
+
+  // TuCOP Ramp deposit (redesign v5 flow C)
+  ramp_deposit_receive_choice = 'ramp_deposit_receive_choice',
+  ramp_deposit_convert_tap = 'ramp_deposit_convert_tap',
+  ramp_deposit_keep_usdc = 'ramp_deposit_keep_usdc',
 
   // Ramp funnel, emitted from rampAnalyticsSaga by watching the slice actions
   // of both ramps, so the flow screens stay free of tracking calls. One event

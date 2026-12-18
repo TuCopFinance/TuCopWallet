@@ -212,6 +212,8 @@ describe('SendSelectRecipient', () => {
 
     expect(getByTestId('SendOrInviteButton')).toBeTruthy()
     expect(getByTestId('SendOrInviteButton')).toHaveTextContent('sendSelectRecipient.buttons.send')
+    // full-width button sits in a padded container, no side margins that push it off screen
+    expect(getByTestId('SendOrInviteButtonContainer')).toHaveStyle({ paddingHorizontal: 16 })
 
     await act(() => {
       fireEvent.press(getByTestId('SendOrInviteButton'))
@@ -247,6 +249,8 @@ describe('SendSelectRecipient', () => {
 
     expect(getByTestId('SendOrInviteButton')).toBeTruthy()
     expect(getByTestId('SendOrInviteButton')).toHaveTextContent('sendSelectRecipient.buttons.send')
+    // full-width button sits in a padded container, no side margins that push it off screen
+    expect(getByTestId('SendOrInviteButtonContainer')).toHaveStyle({ paddingHorizontal: 16 })
 
     await act(() => {
       fireEvent.press(getByTestId('SendOrInviteButton'))

@@ -42,7 +42,7 @@ interface StartStoreWipeRecoveryAction {
   accountToRecover: string
 }
 
-interface CancelCreateOrRestoreAccountAction {
+export interface CancelCreateOrRestoreAccountAction {
   type: Actions.CANCEL_CREATE_OR_RESTORE_ACCOUNT
 }
 
@@ -82,8 +82,9 @@ interface SetPincodeFailureAction {
   type: Actions.SET_PINCODE_FAILURE
 }
 
-interface InitializeAccountAction {
+export interface InitializeAccountAction {
   type: Actions.INITIALIZE_ACCOUNT
+  finishRestore?: boolean
 }
 
 interface InitializeAccountSuccessAction {
@@ -213,8 +214,11 @@ export const setPincodeSuccess = (pincodeType: PincodeType): SetPincodeSuccessAc
   pincodeType,
 })
 
-export const initializeAccount = (): InitializeAccountAction => ({
+export const initializeAccount = (options?: {
+  finishRestore?: boolean
+}): InitializeAccountAction => ({
   type: Actions.INITIALIZE_ACCOUNT,
+  ...(options?.finishRestore ? { finishRestore: true } : {}),
 })
 
 export const initializeAccountSuccess = (): InitializeAccountSuccessAction => ({

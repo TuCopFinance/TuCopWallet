@@ -5,6 +5,7 @@ import TextInput from 'src/components/TextInput'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 
 interface SendSelectRecipientSearchInputProps {
   input: string
@@ -28,7 +29,13 @@ export function SendSelectRecipientSearchInput({
         {t('sendSelectRecipient.searchInputLabel')}
       </Text>
       <TextInput
-        placeholder={t('sendSelectRecipient.searchInputPlaceholder') ?? undefined}
+        placeholder={
+          t(
+            isPhoneVerificationEnabled()
+              ? 'sendSelectRecipient.searchInputPlaceholder'
+              : 'sendSelectRecipient.searchInputPlaceholderAddressOnly'
+          ) ?? undefined
+        }
         value={input}
         onChangeText={onChangeText}
         inputStyle={styles.input}

@@ -70,7 +70,11 @@ import {
 } from 'src/tokens/selectors'
 import { DOLLAR_TOKEN_IDS } from 'src/tokens/dollarGroup'
 import { TokenBalance } from 'src/tokens/slice'
-import { getSupportedNetworkIdsForSwap } from 'src/tokens/utils'
+import {
+  getFeeCurrenciesDisplayNames,
+  getSupportedNetworkIdsForSwap,
+  getTokenDisplayName,
+} from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
 import { getDisplayDecimalsForToken, getInputDecimalsForToken } from 'src/utils/formatting'
 import Logger from 'src/utils/Logger'
@@ -328,7 +332,7 @@ export function SwapScreen({ route }: Props) {
         address: null,
         networkId: networkConfig.defaultNetworkId,
         symbol: 'Dolares',
-        name: 'Dolares',
+        name: getTokenDisplayName('Dolares'),
         decimals: 2,
         balance: new BigNumber(0),
         priceUsd: new BigNumber(1),
@@ -1172,7 +1176,9 @@ export function SwapScreen({ route }: Props) {
 
   const feeCurrencies =
     quote && quote.preparedTransactions.type === 'not-enough-balance-for-gas'
-      ? quote.preparedTransactions.feeCurrencies.map((feeCurrency) => feeCurrency.symbol).join(', ')
+      ? getFeeCurrenciesDisplayNames(
+          quote.preparedTransactions.feeCurrencies.map((feeCurrency) => feeCurrency.symbol)
+        )
       : ''
 
   const tokenBottomSheetsConfig = [
@@ -1366,12 +1372,12 @@ export function SwapScreen({ route }: Props) {
             <InLineNotification
               variant={NotificationVariant.Warning}
               title={t('swapScreen.crossChainFeeWarning.title', {
-                tokenSymbol: crossChainFeeCurrency?.symbol,
+                tokenSymbol: getTokenDisplayName(crossChainFeeCurrency?.symbol ?? ''),
               })}
               description={t('swapScreen.crossChainFeeWarning.body', {
                 networkName:
                   NETWORK_NAMES[crossChainFeeCurrency?.networkId || networkConfig.defaultNetworkId],
-                tokenSymbol: crossChainFeeCurrency?.symbol,
+                tokenSymbol: getTokenDisplayName(crossChainFeeCurrency?.symbol ?? ''),
                 tokenAmount: crossChainFee?.nativeTokenBalanceDeficit.abs().toFormat(),
               })}
               style={styles.warning}
@@ -1381,10 +1387,10 @@ export function SwapScreen({ route }: Props) {
             <InLineNotification
               variant={NotificationVariant.Warning}
               title={t('swapScreen.decreaseSwapAmountForGasWarning.title', {
-                feeTokenSymbol: feeToken?.symbol,
+                feeTokenSymbol: getTokenDisplayName(feeToken?.symbol ?? ''),
               })}
               description={t('swapScreen.decreaseSwapAmountForGasWarning.body', {
-                feeTokenSymbol: feeToken?.symbol,
+                feeTokenSymbol: getTokenDisplayName(feeToken?.symbol ?? ''),
               })}
               onPressCta={() => {
                 if (
@@ -1413,10 +1419,10 @@ export function SwapScreen({ route }: Props) {
             <InLineNotification
               variant={NotificationVariant.Warning}
               title={t('swapScreen.insufficientBalanceWarning.title', {
-                tokenSymbol: fromToken?.symbol,
+                tokenSymbol: getTokenDisplayName(fromToken?.symbol ?? ''),
               })}
               description={t('swapScreen.insufficientBalanceWarning.body', {
-                tokenSymbol: fromToken?.symbol,
+                tokenSymbol: getTokenDisplayName(fromToken?.symbol ?? ''),
               })}
               style={styles.warning}
             />
@@ -1447,10 +1453,10 @@ export function SwapScreen({ route }: Props) {
             <InLineNotification
               variant={NotificationVariant.Warning}
               title={t('swapScreen.maxSwapAmountWarning.titleV1_74', {
-                tokenSymbol: fromToken?.symbol,
+                tokenSymbol: getTokenDisplayName(fromToken?.symbol ?? ''),
               })}
               description={t('swapScreen.maxSwapAmountWarning.bodyV1_74', {
-                tokenSymbol: fromToken?.symbol,
+                tokenSymbol: getTokenDisplayName(fromToken?.symbol ?? ''),
               })}
               ctaLabel={t('swapScreen.maxSwapAmountWarning.learnMore')}
               style={styles.warning}
@@ -1472,7 +1478,7 @@ export function SwapScreen({ route }: Props) {
               title={t('swapScreen.noUsdPriceWarning.title', { localCurrency })}
               description={t('swapScreen.noUsdPriceWarning.description', {
                 localCurrency,
-                tokenSymbol: toToken?.symbol,
+                tokenSymbol: getTokenDisplayName(toToken?.symbol ?? ''),
               })}
               style={styles.warning}
             />
@@ -1665,7 +1671,7 @@ export function SwapScreen({ route }: Props) {
         title={t('swapScreen.noUsdPriceWarning.title', { localCurrency })}
         description={t('swapScreen.noUsdPriceWarning.description', {
           localCurrency,
-          tokenSymbol: selectingNoUsdPriceToken?.symbol,
+          tokenSymbol: getTokenDisplayName(selectingNoUsdPriceToken?.symbol ?? ''),
         })}
         ctaLabel2={t('swapScreen.noUsdPriceWarning.ctaConfirm')}
         onPressCta2={handleConfirmSelectTokenNoUsdPrice}

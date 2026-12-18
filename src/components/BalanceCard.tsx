@@ -8,6 +8,7 @@ import { hideWalletBalancesSelector } from 'src/app/selectors'
 import { HideBalanceButton } from 'src/components/TokenBalance'
 import Touchable from 'src/components/Touchable'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
+import { SUPPORTED_INVESTMENT_APP_IDS } from 'src/home/useHomeTotalLocalBalance'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
@@ -42,12 +43,6 @@ interface Props {
 const CARD_BEHIND_HEIGHT = 64
 const PEEK = 40
 const OVERLAP = CARD_BEHIND_HEIGHT - PEEK // 24px
-
-// Investments card surfaces only positions from apps integrated in the
-// wallet (Allbridge, Neeru vaults). Random hooks-detected positions are
-// excluded so the breakdown matches the user's mental model of "what
-// the wallet manages".
-const SUPPORTED_INVESTMENT_APP_IDS = new Set(['allbridge', 'neeru-vaults'])
 
 // Recurse nested AppToken positions to collect every claimable token.
 function collectClaimableTokens(tokens: Token[]): Token[] {

@@ -53,7 +53,7 @@ describe('send/utils', () => {
         .withState(createMockStore({}).getState())
         .run()
       expect(navigate).toHaveBeenCalledWith(
-        Screens.SendEnterAmount,
+        Screens.SendSelectToken,
         expect.objectContaining({
           origin: SendOrigin.AppSendFlow,
           recipient: { address: mockData.address, recipientType: RecipientType.Address },
@@ -88,7 +88,7 @@ describe('send/utils', () => {
         .withState(createMockStore({}).getState())
         .run()
       expect(navigate).toHaveBeenCalledWith(
-        Screens.SendEnterAmount,
+        Screens.SendSelectToken,
         expect.objectContaining({
           origin: SendOrigin.AppSendFlow,
           recipient: { address: mockData.address, recipientType: RecipientType.Address },
@@ -193,7 +193,7 @@ describe('send/utils', () => {
         .withState(createMockStore({}).getState())
         .run()
       expect(navigate).toHaveBeenCalledWith(
-        Screens.SendEnterAmount,
+        Screens.SendSelectToken,
         expect.objectContaining({
           origin: SendOrigin.AppSendFlow,
           recipient: {
@@ -218,7 +218,7 @@ describe('send/utils', () => {
           .withState(createMockStore({}).getState())
           .run()
         expect(navigate).toHaveBeenCalledWith(
-          Screens.SendEnterAmount,
+          Screens.SendSelectToken,
           expect.objectContaining({
             origin: SendOrigin.AppSendFlow,
             recipient: mockQRCodeRecipient,

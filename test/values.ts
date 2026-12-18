@@ -14,7 +14,7 @@ import BigNumber from 'bignumber.js'
 import { range } from 'lodash'
 import { MinimalContact } from 'react-native-contacts'
 import { Dapp, DappWithCategoryNames } from 'src/dapps/types'
-import { ExternalExchangeProvider } from 'src/fiatExchanges/ExternalExchanges'
+import { ExternalExchangeProvider } from 'src/fiatExchanges/types'
 import { ProviderSelectionAnalyticsData } from 'src/fiatExchanges/types'
 import {
   FetchProvidersOutput,

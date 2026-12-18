@@ -8,7 +8,7 @@ import { StyleSheet } from 'react-native'
 import { BIOMETRY_TYPE } from 'react-native-keychain'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { connect } from 'react-redux'
-import { initializeAccount, setPincodeSuccess } from 'src/account/actions'
+import { chooseRestoreAccount, initializeAccount, setPincodeSuccess } from 'src/account/actions'
 import { PincodeType } from 'src/account/reducer'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { OnboardingEvents, SettingsEvents } from 'src/analytics/Events'
@@ -20,7 +20,7 @@ import {
   nuxNavigationOptions,
   nuxNavigationOptionsOnboarding,
 } from 'src/navigator/Headers'
-import { navigateBack } from 'src/navigator/NavigationService'
+import { navigateBack, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import {
@@ -39,7 +39,6 @@ import { getCachedPin, setCachedPin } from 'src/pincode/PasswordCache'
 import Pincode from 'src/pincode/Pincode'
 import { RootState } from 'src/redux/reducers'
 import Colors from 'src/styles/colors'
-import { Spacing } from 'src/styles/styles'
 import { NotificationVariant } from 'src/components/InLineNotification'
 import { showToast } from 'src/components/showToast'
 import { currentAccountSelector } from 'src/web3/selectors'
@@ -56,6 +55,7 @@ interface StateProps {
 interface DispatchProps {
   initializeAccount: typeof initializeAccount
   setPincodeSuccess: typeof setPincodeSuccess
+  chooseRestoreAccount: typeof chooseRestoreAccount
 }
 
 interface State {
@@ -63,6 +63,7 @@ interface State {
   pin1: string
   pin2: string
   errorText: string | null
+  errorSubtext: string | null
   blocklist: PinBlocklist | undefined
   isVerifying: boolean
 }
@@ -85,11 +86,16 @@ function mapStateToProps(state: RootState): StateProps {
 const mapDispatchToProps = {
   initializeAccount,
   setPincodeSuccess,
+  chooseRestoreAccount,
 }
 
 export class PincodeSet extends React.Component<Props, State> {
   static navigationOptions = ({ route }: ScreenProps) => {
     const changePin = route.params?.changePin
+    if (!changePin) {
+      // Onboarding: no title or step count, the close X lives in the PIN view.
+      return { ...nuxNavigationOptionsOnboarding, headerShown: false }
+    }
     return {
       ...(changePin ? nuxNavigationOptions : nuxNavigationOptionsOnboarding),
       headerTitle: () => (
@@ -113,6 +119,7 @@ export class PincodeSet extends React.Component<Props, State> {
     pin1: '',
     pin2: '',
     errorText: null,
+    errorSubtext: null,
     blocklist: undefined,
     isVerifying: false,
   }
@@ -148,6 +155,29 @@ export class PincodeSet extends React.Component<Props, State> {
     return this.props.route.params?.changePin
   }
 
+  isImportFlow() {
+    return !!this.props.route.params?.importFlow || !!this.props.choseToRestoreAccount
+  }
+
+  resetToFirstPin = () => {
+    this.setState({ isVerifying: false, pin1: '', pin2: '', errorText: null, errorSubtext: null })
+  }
+
+  onClose = () => {
+    if (this.state.isVerifying) {
+      this.resetToFirstPin()
+    } else {
+      navigateBack()
+    }
+  }
+
+  // Nothing is stored before the second PIN, so switching to restore needs no cleanup.
+  onPressHasWallet = () => {
+    AppAnalytics.track(OnboardingEvents.restore_account_start)
+    this.props.chooseRestoreAccount()
+    replace(Screens.ImportWallet)
+  }
+
   navigateToNextScreen = () => {
     if (this.isChangingPin()) {
       navigateBack()
@@ -160,11 +190,15 @@ export class PincodeSet extends React.Component<Props, State> {
   }
 
   onChangePin1 = (pin1: string) => {
-    this.setState({ pin1, errorText: null })
+    this.setState({ pin1, errorText: null, errorSubtext: null })
   }
 
   onChangePin2 = (pin2: string) => {
-    this.setState({ pin2 })
+    if (pin2.length > 0 && this.state.errorText) {
+      this.setState({ pin2, errorText: null, errorSubtext: null })
+    } else {
+      this.setState({ pin2 })
+    }
   }
 
   isPin1Valid = (pin: string) => {
@@ -193,7 +227,10 @@ export class PincodeSet extends React.Component<Props, State> {
       this.setState({
         pin1: '',
         pin2: '',
-        errorText: this.props.t('pincodeSet.invalidPin'),
+        errorText: this.isChangingPin()
+          ? this.props.t('pincodeSet.invalidPin')
+          : this.props.t('pincodeSet.weakPinV5'),
+        errorSubtext: null,
       })
     }
   }
@@ -224,13 +261,57 @@ export class PincodeSet extends React.Component<Props, State> {
         AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
       }
       AppAnalytics.track(OnboardingEvents.pin_invalid, { error: 'Pins do not match' })
-      this.setState({
-        isVerifying: false,
-        pin1: '',
-        pin2: '',
-        errorText: this.props.t('pincodeSet.pinsDontMatch'),
-      })
+      if (this.isChangingPin()) {
+        this.setState({
+          isVerifying: false,
+          pin1: '',
+          pin2: '',
+          errorText: this.props.t('pincodeSet.pinsDontMatch'),
+        })
+      } else {
+        // Stay on the repeat step; "Elegir otro PIN" goes back to the first one.
+        this.setState({
+          pin2: '',
+          errorText: this.props.t('pincodeSet.mismatchV5'),
+          errorSubtext: this.props.t('pincodeSet.mismatchRetryV5'),
+        })
+      }
     }
+  }
+
+  renderOnboarding() {
+    const { t } = this.props
+    const { errorText, errorSubtext, isVerifying, pin1, pin2 } = this.state
+    const importFlow = this.isImportFlow()
+    if (isVerifying) {
+      return (
+        <Pincode
+          title={t('pincodeSet.confirmTitleV5')}
+          subtitle={t('pincodeSet.confirmSubtitleV5')}
+          errorText={errorText}
+          errorSubtext={errorSubtext}
+          pin={pin2}
+          onChangePin={this.onChangePin2}
+          onCompletePin={this.onCompletePin2}
+          linkLabel={errorText ? t('pincodeSet.chooseOtherV5') : null}
+          onPressLink={this.resetToFirstPin}
+          onClose={this.onClose}
+        />
+      )
+    }
+    return (
+      <Pincode
+        title={t('pincodeSet.titleV5')}
+        subtitle={importFlow ? t('pincodeSet.subtitleImportV5') : t('pincodeSet.subtitleCreateV5')}
+        errorText={errorText}
+        pin={pin1}
+        onChangePin={this.onChangePin1}
+        onCompletePin={this.onCompletePin1}
+        linkLabel={importFlow ? null : t('welcome.hasWallet')}
+        onPressLink={this.onPressHasWallet}
+        onClose={this.onClose}
+      />
+    )
   }
 
   render() {
@@ -238,13 +319,21 @@ export class PincodeSet extends React.Component<Props, State> {
     const changingPin = this.isChangingPin()
     const { errorText, isVerifying, pin1, pin2 } = this.state
 
+    if (!changingPin) {
+      return (
+        <SafeAreaView style={styles.container}>
+          <DevSkipButton onSkip={this.navigateToNextScreen} />
+          {this.renderOnboarding()}
+        </SafeAreaView>
+      )
+    }
+
     return (
-      <SafeAreaView style={changingPin ? styles.changePinContainer : styles.container}>
+      <SafeAreaView style={styles.changePinContainer}>
         <DevSkipButton onSkip={this.navigateToNextScreen} />
         {isVerifying ? (
           <Pincode
-            title={changingPin ? undefined : t('pincodeSet.onboardingConfirm')}
-            subtitle={changingPin ? t('pincodeSet.verify') : t('pincodeSet.onboardingSubtitle')}
+            subtitle={t('pincodeSet.verify')}
             errorText={errorText}
             pin={pin2}
             onChangePin={this.onChangePin2}
@@ -252,8 +341,7 @@ export class PincodeSet extends React.Component<Props, State> {
           />
         ) : (
           <Pincode
-            title={changingPin ? undefined : t('pincodeSet.onboardingTitle')}
-            subtitle={changingPin ? t('pincodeSet.createNew') : t('pincodeSet.onboardingSubtitle')}
+            subtitle={t('pincodeSet.createNew')}
             errorText={errorText}
             pin={pin1}
             onChangePin={this.onChangePin1}
@@ -269,7 +357,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingTop: Spacing.XLarge48,
+    backgroundColor: Colors.white,
   },
   changePinContainer: {
     flex: 1,

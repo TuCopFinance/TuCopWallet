@@ -211,7 +211,12 @@ export function* sendWithFeeCurrencyFallback({
         throw error
       }
       if (used) tried.push(used.tokenId)
-      feeCurrencies = yield* call(readLiveFeeCurrencies, networkId, network, address)
+      try {
+        feeCurrencies = yield* call(readLiveFeeCurrencies, networkId, network, address)
+      } catch (readError) {
+        Logger.warn(TAG, 'Fee currency retry balance read failed', readError)
+        throw error
+      }
       let next: { tx: TransactionRequest; feeCurrency: TokenBalance } | null = null
       try {
         next = yield* call(pickFeeCurrencyForSend, {

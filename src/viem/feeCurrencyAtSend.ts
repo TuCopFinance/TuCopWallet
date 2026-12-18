@@ -366,7 +366,12 @@ export async function sendWithLiveFeeCurrency({
         throw error
       }
       if (used) tried.push(used.tokenId)
-      feeCurrencies = await readLiveFeeCurrencyBalances(network, candidates, address)
+      try {
+        feeCurrencies = await readLiveFeeCurrencyBalances(network, candidates, address)
+      } catch (readError) {
+        Logger.warn(TAG, 'Fee currency retry balance read failed', readError)
+        throw error
+      }
       let next: { tx: TransactionRequest; feeCurrency: TokenBalance } | null = null
       try {
         next = await pickFeeCurrencyForSend({

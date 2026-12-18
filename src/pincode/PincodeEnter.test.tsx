@@ -3,7 +3,7 @@ import * as React from 'react'
 import { Provider } from 'react-redux'
 import { AuthenticationEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { ErrorMessages } from 'src/app/ErrorMessages'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { checkPin } from 'src/pincode/authentication'
 import PincodeEnter from 'src/pincode/PincodeEnter'
@@ -72,7 +72,8 @@ describe('PincodeEnter', () => {
       jest.runOnlyPendingTimers()
     })
 
-    expect(getByText(`${ErrorMessages.INCORRECT_PIN}`)).toBeDefined()
+    expect(getByText('pincodeEnter.wrongV5')).toBeDefined()
+    expect(getByText('pincodeEnter.wrongRetryV5')).toBeDefined()
     expect(store.getActions()).toEqual([])
     expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
     expect(AppAnalytics.track).toHaveBeenCalledWith(
@@ -81,5 +82,43 @@ describe('PincodeEnter', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(
       AuthenticationEvents.get_pincode_with_input_error
     )
+  })
+
+  it('shows the title and subtitle from the route', () => {
+    const props = getMockStackScreenProps(Screens.PincodeEnter, {
+      withVerification: true,
+      onSuccess: jest.fn(),
+      onCancel: jest.fn(),
+      title: 'pincodeEnter.confirmTitleV5',
+      subtitle: 'pincodeEnter.reason.restore',
+    })
+    const { getByText, queryByText } = render(
+      <Provider store={store}>
+        <PincodeEnter {...props} />
+      </Provider>
+    )
+
+    expect(getByText('pincodeEnter.confirmTitleV5')).toBeTruthy()
+    expect(getByText('pincodeEnter.reason.restore')).toBeTruthy()
+    expect(queryByText('confirmPin.title')).toBeNull()
+  })
+
+  it('cancels when closed', () => {
+    const onCancel = jest.fn()
+    const props = getMockStackScreenProps(Screens.PincodeEnter, {
+      withVerification: true,
+      onSuccess: jest.fn(),
+      onCancel,
+    })
+    const { getByTestId, unmount } = render(
+      <Provider store={store}>
+        <PincodeEnter {...props} />
+      </Provider>
+    )
+
+    fireEvent.press(getByTestId('Pincode/Close'))
+    expect(navigateBack).toHaveBeenCalledTimes(1)
+    unmount()
+    expect(onCancel).toHaveBeenCalledTimes(1)
   })
 })

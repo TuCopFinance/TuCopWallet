@@ -108,8 +108,5 @@ describe('SettingsMenu', () => {
     store.clearActions()
     fireEvent.press(getByText('App Quick Reset'))
     expect(store.getActions()).toEqual([clearStoredAccount(mockAddress)])
-
-    fireEvent.press(getByText('See App Assets'))
-    expect(navigate).toHaveBeenCalledWith(Screens.DebugImages)
   })
 })

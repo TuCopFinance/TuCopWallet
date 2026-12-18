@@ -438,27 +438,8 @@ describe('TransactionFeed', () => {
     expect(getNumTransactionItems(tree.getByTestId('TransactionList'))).toBe(11)
   })
 
-  // showGetStarted is hardcoded to false in TransactionFeed.tsx
-  it.skip('renders GetStarted if SHOW_GET_STARTED is enabled and transaction feed is empty', () => {
-    jest.mocked(getFeatureGate).mockImplementation((gate) => {
-      if (gate === StatsigFeatureGates.SHOW_GET_STARTED) {
-        return true
-      }
-      if (gate === StatsigFeatureGates.SHOW_UK_COMPLIANT_VARIANT) {
-        return false
-      }
-      throw new Error('Unexpected gate')
-    })
-
-    const { getByTestId } = renderScreen()
-    expect(getByTestId('GetStarted')).toBeDefined()
-  })
-
   it('renders NoActivity for UK compliance', () => {
     jest.mocked(getFeatureGate).mockImplementation((gate) => {
-      if (gate === StatsigFeatureGates.SHOW_GET_STARTED) {
-        return true
-      }
       if (gate === StatsigFeatureGates.SHOW_UK_COMPLIANT_VARIANT) {
         return true
       }

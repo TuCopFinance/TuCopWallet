@@ -8,13 +8,21 @@ import { handleNeeruDepositOptimistic } from 'src/earn/neeru/saga'
 import {
   depositCancel,
   depositError,
+  depositPending,
   depositStart,
   depositSuccess,
   withdrawCancel,
   withdrawError,
+  withdrawPending,
   withdrawStart,
   withdrawSuccess,
 } from 'src/earn/slice'
+import {
+  depositPinReason,
+  undoDepositStart,
+  undoWithdrawStart,
+  withdrawPinReason,
+} from 'src/earn/pinReasons'
 import { DepositInfo, WithdrawInfo } from 'src/earn/types'
 import { isGasSubsidizedForNetwork } from 'src/earn/utils'
 import { classifyError } from 'src/lib/errors'
@@ -24,13 +32,12 @@ import {
   inFlightFail,
   inFlightStart,
 } from 'src/lib/useTransactionInFlight/actions'
-import { navigate } from 'src/navigator/NavigationService'
-import { Screens } from 'src/navigator/Screens'
 import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
 import { vibrateError, vibrateSuccess } from 'src/styles/hapticFeedback'
 import { getTokenInfo } from 'src/tokens/saga'
 import { tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalances } from 'src/tokens/slice'
+import { withPin } from 'src/tucopramp/pinSaga'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import {
   NetworkId,
@@ -49,7 +56,10 @@ import { publicClient } from 'src/viem'
 import { getPreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
 import { networkIdToNetwork } from 'src/web3/networkConfig'
-import { all, call, fork, put, select, takeLeading } from 'typed-redux-saga'
+import { Actions as AccountActions } from 'src/account/actions'
+import { clearMarranitoStakesCache } from 'src/earn/marranitos/stakesCache'
+import { sentLogByFlowSelector } from 'src/viem/sentTransactionLog/selectors'
+import { all, call, fork, put, select, takeEvery, takeLeading } from 'typed-redux-saga'
 import { decodeFunctionData, erc20Abi } from 'viem'
 
 const TAG = 'earn/saga'
@@ -144,6 +154,7 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
   }
 
   let submitted = false
+  let reverted = false
 
   try {
     Logger.debug(
@@ -260,7 +271,8 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
       serializablePreparedTransactions,
       networkId,
       createDepositStandbyTxHandlers,
-      isGasSubsidizedForNetwork(networkId)
+      isGasSubsidizedForNetwork(networkId),
+      flowId
     )
     txHashes.forEach((txHash, i) => {
       trackedTxs[i].txHash = txHash
@@ -294,6 +306,7 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
 
     const depositTxReceipt = txReceipts[txReceipts.length - 1]
     if (depositTxReceipt.status !== 'success') {
+      reverted = true
       throw new Error(`Deposit transaction reverted: ${depositTxReceipt?.transactionHash}`)
     }
 
@@ -311,25 +324,15 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
     yield* put(inFlightAdvance({ flowId, toStatus: 'succeeded' }))
 
     if (pool.appId === NEERU_APP_ID) {
-      // Detached so navigation to TransactionSuccessScreen proceeds while
-      // the polling loop runs in the background. The Neeru position card
-      // renders an optimistic placeholder until the backend indexer
-      // surfaces the real entry.
+      // Detached so the review screen shows its result while the polling
+      // loop runs in the background. The Neeru position row renders an
+      // optimistic placeholder until the backend indexer surfaces the real
+      // entry.
       yield* fork(handleNeeruDepositOptimistic, depositTxReceipt)
     }
 
-    // Show success vibration and navigate to success screen
+    // The review screen that dispatched depositStart shows the result in place.
     vibrateSuccess()
-    navigate(Screens.TransactionSuccessScreen, {
-      fromTokenId,
-      toTokenId: depositTokenId,
-      fromAmount: fromTokenAmount,
-      toAmount: amount,
-      transactionHash: txHashes[txHashes.length - 1],
-      networkId,
-      type: 'earnDeposit' as const,
-      poolName: pool.appName,
-    })
   } catch (err) {
     if (err === CANCELLED_PIN_INPUT) {
       Logger.info(`${TAG}/depositSubmitSaga`, 'Transaction cancelled by user')
@@ -341,7 +344,12 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
 
     const error = ensureError(err)
     Logger.error(`${TAG}/depositSubmitSaga`, 'Error sending deposit transaction', error)
-    yield* put(depositError())
+    // Any tx broadcast (an approve included) and no clean revert: the money
+    // may have moved, so the screen must not say it didn't. The send log
+    // knows a hash even when sendPreparedTransactions threw after it.
+    const broadcast =
+      submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
+    yield* put(broadcast && !reverted ? depositPending() : depositError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
     AppAnalytics.track(EarnEvents.earn_deposit_submit_error, {
       ...commonAnalyticsProps,
@@ -398,6 +406,7 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
 
   const networkId = tokenInfo.networkId
   let submitted = false
+  let reverted = false
   const commonAnalyticsProps = {
     depositTokenId: tokenId,
     networkId,
@@ -466,7 +475,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
       serializablePreparedTransactions,
       networkId,
       transactionHandlers,
-      isGasSubsidizedForNetwork(networkId)
+      isGasSubsidizedForNetwork(networkId),
+      flowId
     )
 
     Logger.debug(
@@ -494,6 +504,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
       )
     })
 
+    // Only a clean revert of every tx means nothing moved; a mix is unknown.
+    reverted = txReceipts.every((receipt) => receipt.status !== 'success')
     txReceipts.forEach((receipt, index) => {
       if (receipt.status !== 'success') {
         throw new Error(`Transaction ${index + 1} reverted: ${receipt?.transactionHash}`)
@@ -504,27 +516,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
     yield* put(inFlightAdvance({ flowId, toStatus: 'succeeded' }))
     AppAnalytics.track(EarnEvents.earn_withdraw_submit_success, commonAnalyticsProps)
 
-    // Show success vibration and navigate to success screen
+    // The review screen that dispatched withdrawStart shows the result in place.
     vibrateSuccess()
-    const successType =
-      mode === 'claim-rewards' ? ('earnClaim' as const) : ('earnWithdraw' as const)
-
-    // For claim-rewards, show the rewards token. For withdraw/exit, show the withdraw token
-    const toTokenId =
-      mode === 'claim-rewards'
-        ? rewardsTokens?.[0]?.tokenId || pool.dataProps.withdrawTokenId
-        : pool.dataProps.withdrawTokenId
-
-    navigate(Screens.TransactionSuccessScreen, {
-      fromTokenId: tokenId,
-      toTokenId,
-      fromAmount: amount || '0',
-      toAmount: amount || '0',
-      transactionHash: txHashes[txHashes.length - 1],
-      networkId,
-      type: successType,
-      poolName: pool.appName,
-    })
   } catch (err) {
     if (err === CANCELLED_PIN_INPUT) {
       Logger.info(`${TAG}/withdrawSubmitSaga/${mode}`, 'Transaction(s) cancelled by user')
@@ -536,7 +529,11 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
 
     const error = ensureError(err)
     Logger.error(`${TAG}/withdrawSubmitSaga/${mode}`, `Error sending ${mode} transaction(s)`, error)
-    yield* put(withdrawError())
+    // Any tx broadcast and not every one cleanly reverted: the money may have
+    // moved, so the screen must not say it didn't.
+    const broadcast =
+      submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
+    yield* put(broadcast && !reverted ? withdrawPending() : withdrawError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
     AppAnalytics.track(EarnEvents.earn_withdraw_submit_error, {
       ...commonAnalyticsProps,
@@ -549,7 +546,18 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
   }
 }
 
+export function* clearMarranitoStakesSaga() {
+  yield* call(clearMarranitoStakesCache)
+}
+
 export function* earnSaga() {
-  yield* takeLeading(depositStart.type, safely(depositSubmitSaga))
-  yield* takeLeading(withdrawStart.type, safely(withdrawSubmitSaga))
+  yield* takeEvery(AccountActions.CLEAR_STORED_ACCOUNT, clearMarranitoStakesSaga)
+  yield* takeLeading(
+    depositStart.type,
+    safely(withPin(depositSubmitSaga, { reason: depositPinReason, onCancel: undoDepositStart }))
+  )
+  yield* takeLeading(
+    withdrawStart.type,
+    safely(withPin(withdrawSubmitSaga, { reason: withdrawPinReason, onCancel: undoWithdrawStart }))
+  )
 }

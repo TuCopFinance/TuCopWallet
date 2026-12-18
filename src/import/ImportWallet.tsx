@@ -1,8 +1,7 @@
 import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import BigNumber from 'bignumber.js'
-import React, { useEffect, useLayoutEffect, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Keyboard, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { cancelCreateOrRestoreAccount } from 'src/account/actions'
@@ -17,17 +16,19 @@ import {
   isValidBackupPhrase,
 } from 'src/backup/utils'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import CurrencyDisplay from 'src/components/CurrencyDisplay'
-import Dialog from 'src/components/Dialog'
 import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import RecoveryPhraseInput, { RecoveryPhraseInputStatus } from 'src/components/RecoveryPhraseInput'
-import { importBackupPhrase } from 'src/import/actions'
+import StepProgress from 'src/components/StepProgress'
+import { importPhraseCheck } from 'src/import/actions'
+import { pendingImport } from 'src/import/pendingImport'
+import { importStatusSelector } from 'src/import/selectors'
 import { nuxNavigationOptions } from 'src/navigator/Headers'
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import TopBarTextButtonOnboarding from 'src/onboarding/TopBarTextButtonOnboarding'
+import { getRegistrationStep, onboardingPropsSelector } from 'src/onboarding/steps'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { isAppConnected } from 'src/redux/selectors'
 import { typeScale } from 'src/styles/fonts'
@@ -35,7 +36,6 @@ import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import Logger from 'src/utils/Logger'
 import { normalizeMnemonic } from 'src/utils/account'
-import { Currency } from 'src/utils/currencies'
 import useBackHandler from 'src/utils/useBackHandler'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
 import { ToggleableOnboardingFeatures } from 'src/onboarding/types'
@@ -55,10 +55,15 @@ function ImportWallet({ navigation, route }: Props) {
     paddingBottom: Math.max(0, 40 - insets.bottom),
   }
 
-  const isImportingWallet = useSelector((state) => state.imports.isImportingWallet)
+  const importStatus = useSelector(importStatusSelector)
+  const isImportingWallet = importStatus === 'checking' || importStatus === 'restoring'
+  // Set when the phrase is handed to the next step, so unmounting keeps it.
+  const movingForward = useRef(false)
   const appConnected = useSelector(isAppConnected)
   const isRecoveringFromStoreWipe = useSelector(recoveringFromStoreWipeSelector)
   const accountToRecoverFromStoreWipe = useSelector(accountToRecoverSelector)
+  const onboardingProps = useSelector(onboardingPropsSelector)
+  const registrationStep = getRegistrationStep(Screens.ImportWallet, onboardingProps)
   const cloudAccountBackupEnabled =
     ONBOARDING_FEATURES_ENABLED[ToggleableOnboardingFeatures.CloudBackup]
 
@@ -71,12 +76,15 @@ function ImportWallet({ navigation, route }: Props) {
     }
     const mnemonic = await getStoredMnemonic(accountToRecoverFromStoreWipe)
     if (mnemonic) {
-      setBackupPhrase(mnemonic)
-      onPressRestore()
+      // Same wallet as the one kept on this phone: restore it without a balance lookup.
+      pendingImport.set(normalizeMnemonic(mnemonic))
+      movingForward.current = true
+      navigation.replace(Screens.ImportWalletProgress, { phase: 'restoring' })
     }
   }
 
   const handleNavigateBack = () => {
+    pendingImport.clear()
     if (cloudAccountBackupEnabled) {
       navigate(Screens.ImportSelect)
     } else {
@@ -124,6 +132,9 @@ function ImportWallet({ navigation, route }: Props) {
 
     return () => {
       navigation.removeListener('focus', checkCleanBackupPhrase)
+      if (!movingForward.current) {
+        pendingImport.clear()
+      }
     }
   }, [])
 
@@ -157,32 +168,24 @@ function ImportWallet({ navigation, route }: Props) {
   }
 
   const onPressRestore = () => {
-    const useEmptyWallet = !!route.params?.showZeroBalanceModal
     Keyboard.dismiss()
     dispatch(hideAlert())
 
     const formattedPhrase = normalizeMnemonic(backupPhrase)
     setBackupPhrase(formattedPhrase)
 
-    navigation.setParams({ showZeroBalanceModal: false })
-
     AppAnalytics.track(OnboardingEvents.wallet_import_submit, {
-      useEmptyWallet,
+      useEmptyWallet: false,
       recoveryPhraseWordCount: countMnemonicWords(formattedPhrase),
     })
-    dispatch(importBackupPhrase(formattedPhrase, useEmptyWallet))
+    // The phrase stays in memory only; the next screen looks up its wallet.
+    pendingImport.set(formattedPhrase)
+    dispatch(importPhraseCheck())
+    navigate(Screens.ImportWalletProgress, { phase: 'checking' })
   }
 
   const shouldShowClipboard = (clipboardContent: string): boolean => {
     return isValidBackupPhrase(clipboardContent)
-  }
-
-  const onPressTryAnotherKey = () => {
-    // Return the user to the import screen without clearing out their key.
-    // It's much easier for a user to delete a phrase from the screen than reinput it if the phrase
-    // is only partially wrong, or the user accidentally hits the "Go back" button.
-    AppAnalytics.track(OnboardingEvents.wallet_import_cancel)
-    navigation.setParams({ clean: false, showZeroBalanceModal: false })
   }
 
   let codeStatus = RecoveryPhraseInputStatus.Inputting
@@ -201,6 +204,9 @@ function ImportWallet({ navigation, route }: Props) {
         keyboardShouldPersistTaps={'always'}
         testID="ImportWalletKeyboardAwareScrollView"
       >
+        {registrationStep ? (
+          <StepProgress step={registrationStep.step} totalSteps={registrationStep.totalSteps} />
+        ) : null}
         <Text style={styles.title}>{t('importExistingKey.title')}</Text>
         <RecoveryPhraseInput
           status={codeStatus}
@@ -223,26 +229,6 @@ function ImportWallet({ navigation, route }: Props) {
         />
       </View>
       <KeyboardSpacer onToggle={onToggleKeyboard} />
-      <Dialog
-        title={
-          <Trans i18nKey="importExistingKey.emptyWalletDialog.title">
-            <CurrencyDisplay
-              amount={{
-                value: new BigNumber(0),
-                currencyCode: Currency.Dollar,
-              }}
-            />
-          </Trans>
-        }
-        isVisible={!!route.params?.showZeroBalanceModal}
-        actionText={t('importExistingKey.emptyWalletDialog.action')}
-        actionPress={onPressRestore}
-        secondaryActionPress={onPressTryAnotherKey}
-        secondaryActionText={t('goBack')}
-        testID="ConfirmUseAccountDialog"
-      >
-        {t('importExistingKey.emptyWalletDialog.description')}
-      </Dialog>
     </SafeAreaView>
   )
 }

@@ -2,7 +2,6 @@ import { fireEvent, render, renderHook, waitFor } from '@testing-library/react-n
 import React from 'react'
 import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { CICOFlow } from 'src/fiatExchanges/utils'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { Price } from 'src/priceHistory/slice'
@@ -465,14 +464,10 @@ describe('TokenDetails', () => {
     fireEvent.press(getByTestId('TokenDetails/Action/More'))
     await waitFor(() => expect(getByTestId('TokenDetailsMoreActions')).toBeTruthy())
     fireEvent.press(getByTestId('TokenDetailsMoreActions/Add'))
-    expect(navigate).toHaveBeenCalledWith(Screens.FiatExchangeAmount, {
-      tokenId: mockCeloTokenId,
-      flow: CICOFlow.CashIn,
-      tokenSymbol: 'CELO',
-    })
-    // No withdraw ramp gate on: the legacy withdraw screen, never an empty chooser.
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
+    // No withdraw ramp gate on: still the ramp chooser (it shows its own empty text).
     fireEvent.press(getByTestId('TokenDetailsMoreActions/Withdraw'))
-    expect(navigate).toHaveBeenCalledWith(Screens.WithdrawSpend)
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
     expect(AppAnalytics.track).toHaveBeenCalledTimes(6) // 4 actions + 1 more action + 1 celo news
   })
 

@@ -7,6 +7,7 @@ import { OnboardingEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { Actions } from 'src/import/actions'
 import ImportWallet from 'src/import/ImportWallet'
+import { pendingImport } from 'src/import/pendingImport'
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import MockedNavigator from 'test/MockedNavigator'
@@ -45,6 +46,28 @@ describe('ImportWallet', () => {
     expect(wrapper.getByTestId('ImportWalletButton')).toBeDisabled()
   })
 
+  it('shows the restore step counter when restoring', () => {
+    const { getByTestId } = render(
+      <Provider store={createMockStore({ account: { choseToRestoreAccount: true } })}>
+        <MockedNavigator component={ImportWallet} params={mockScreenProps} />
+      </Provider>
+    )
+    expect(getByTestId('StepProgress')).toHaveProp('accessibilityValue', {
+      min: 0,
+      max: 1,
+      now: 1,
+    })
+  })
+
+  it('shows no step counter outside the restore flow', () => {
+    const { queryByTestId } = render(
+      <Provider store={createMockStore({ account: { choseToRestoreAccount: false } })}>
+        <MockedNavigator component={ImportWallet} params={mockScreenProps} />
+      </Provider>
+    )
+    expect(queryByTestId('StepProgress')).toBeNull()
+  })
+
   it('calls import with the mnemonic', () => {
     const store = createMockStore()
 
@@ -58,9 +81,13 @@ describe('ImportWallet', () => {
     fireEvent.press(wrapper.getByTestId('ImportWalletButton'))
 
     const allActions = store.getActions()
-    const importAction = allActions.filter((action) => action.type === Actions.IMPORT_BACKUP_PHRASE)
-    // expecting importBackupPhrases function to be called once
-    expect(importAction.length).toBe(1)
+    const checkActions = allActions.filter((action) => action.type === Actions.IMPORT_PHRASE_CHECK)
+    expect(checkActions.length).toBe(1)
+    expect(allActions.some((action) => 'phrase' in action)).toBe(false)
+    // The phrase stays in memory only, never in an action or in navigation params.
+    expect(JSON.stringify(allActions)).not.toContain(mockMnemonic.split(' ')[1])
+    expect(pendingImport.get()).toBeTruthy()
+    expect(navigate).toHaveBeenCalledWith(Screens.ImportWalletProgress, { phase: 'checking' })
   })
 
   it('navigates to the welcome screen on cancel when cloud backup is disabled', () => {

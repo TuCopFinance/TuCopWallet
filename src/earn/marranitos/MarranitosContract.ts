@@ -7,7 +7,8 @@ import { publicClient } from 'src/viem'
 import getLockableViemWallet from 'src/viem/getLockableWallet'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
-import { Address, formatEther, parseEther, parseUnits } from 'viem'
+import { signAndBroadcast } from 'src/viem/signAndBroadcast'
+import { Address, encodeFunctionData, formatEther, Hash, parseEther, parseUnits } from 'viem'
 
 import COPmStaking from 'src/abis/ICOPmStaking'
 import IERC20 from 'src/abis/IERC20'
@@ -26,6 +27,29 @@ export const STAKING_DURATIONS = {
 }
 
 // Interfaz para los stakes
+export type MarranitoWithdrawErrorCode = 'not_found' | 'already_claimed' | 'still_locked' | 'failed'
+
+export interface MarranitoWithdrawResult {
+  outcome: 'success' | 'pending'
+}
+
+// The deployed staking contract (verified source on celo.blockscout.com,
+// checked 2026-12-13) has no early withdraw: withdraw() reverts with
+// StakeStillLocked before endTime, and it keeps 5% of the earnings as a
+// developer fee (DEVELOPER_FEE_PERCENTAGE, private constant, no getter).
+export const DEVELOPER_FEE_PERCENT = BigInt(5)
+
+export class MarranitoWithdrawError extends Error {
+  // chainNow: the chain time read for still_locked, so the review can show it.
+  constructor(
+    public code: MarranitoWithdrawErrorCode,
+    public chainNow?: bigint
+  ) {
+    super(`marranito withdraw ${code}`)
+    this.name = 'MarranitoWithdrawError'
+  }
+}
+
 export interface Stake {
   amount: bigint
   startTime: bigint
@@ -235,116 +259,63 @@ export class MarranitosContract {
     }
   }
 
-  /**
-   * Retira tokens de un stake
-   */
-  async withdraw(
+  // Time of the latest Celo block, in seconds. The term is judged by the
+  // chain, not by the phone clock, which may be wrong.
+  async chainTime(): Promise<bigint> {
+    const block = await this.client.getBlock()
+    return block.timestamp
+  }
+
+  // Withdraws one stake whose term has ended on chain. The wallet must
+  // already be unlocked. Throws MarranitoWithdrawError when nothing was sent
+  // (still_locked while the term runs); once the transaction may be out,
+  // resolves 'pending' if its outcome is unknown.
+  async withdrawStake(
     stakeIndex: number,
-    walletAddress: Address,
-    passphrase: string,
-    confirmEarlyWithdraw = false
-  ): Promise<boolean | { type: 'EARLY_WITHDRAW_CONFIRMATION'; data: any }> {
+    walletAddress: Address
+  ): Promise<MarranitoWithdrawResult> {
+    if (!Number.isInteger(stakeIndex) || stakeIndex < 0) {
+      throw new MarranitoWithdrawError('not_found')
+    }
+    const stakes = await this.getUserStakes(walletAddress)
+    const stake = stakes[stakeIndex]
+    if (!stake) throw new MarranitoWithdrawError('not_found')
+    if (stake.claimed) throw new MarranitoWithdrawError('already_claimed')
+
+    const accounts = await getKeychainAccounts()
+    const wallet = getLockableViemWallet(accounts, networkConfig.viemChain.celo, walletAddress)
+    let chainNow: bigint
     try {
-      Logger.debug(TAG, `Withdrawing stake at index ${stakeIndex}`)
-
-      // Validar que el índice sea un número válido
-      if (isNaN(stakeIndex) || stakeIndex < 0) {
-        throw new Error(i18n.t('earnFlow.staking.invalidStakeIndex'))
-      }
-
-      // Obtener wallet usando el enfoque simplificado
-      const accounts = await getKeychainAccounts()
-      const chain = networkConfig.viemChain.celo
-      const formattedWalletAddress = walletAddress as Address
-
-      // Usar directamente getLockableViemWallet sin buscar la cuenta manualmente
-      const wallet = getLockableViemWallet(accounts, chain, formattedWalletAddress)
-
-      // Verificar el estado del stake
-      const stakes = await this.getUserStakes(formattedWalletAddress)
-
-      if (!stakes || !stakes[stakeIndex]) {
-        throw new Error(i18n.t('earnFlow.staking.stakeNotFound'))
-      }
-
-      const stake = stakes[stakeIndex]
-      const currentTime = BigInt(Math.floor(Date.now() / 1000))
-
-      if (stake.claimed) {
-        throw new Error(i18n.t('earnFlow.staking.alreadyClaimed'))
-      }
-
-      // Verificar si es retiro anticipado
-      if (currentTime < stake.endTime && !confirmEarlyWithdraw) {
-        // Calcular tiempo restante en días
-        const diasRestantes = Math.ceil(Number((stake.endTime - currentTime) / BigInt(86400)))
-
-        // Usar el método existente para calcular la penalización
-        const { penalty, finalAmount } = this.calculateEarlyWithdrawPenalty(stake)
-
-        // Retornar información para que la UI muestre la confirmación
-        return {
-          type: 'EARLY_WITHDRAW_CONFIRMATION',
-          data: {
-            stakeIndex,
-            remainingDays: diasRestantes,
-            amount: formatEther(stake.amount),
-            penalty,
-            finalAmount,
-          },
-        }
-      }
-
-      // Desbloquear cuenta con mejor manejo de errores
-      try {
-        const unlocked = await wallet.unlockAccount(passphrase, 300) // 5 minutos
-        if (!unlocked) {
-          throw new Error(i18n.t('global.invalidPassword'))
-        }
-        Logger.debug(TAG, `Account unlocked successfully`)
-      } catch (unlockError) {
-        Logger.error(TAG, 'Error unlocking account', unlockError)
-        throw new Error(i18n.t('global.invalidPassword'))
-      }
-
-      let tx: `0x${string}`
-
-      // Ejecutar el retiro (normal o anticipado)
-      if (currentTime < stake.endTime) {
-        // Es un retiro anticipado
-        Logger.debug(TAG, `Executing early withdrawal for stake ${stakeIndex}`)
-        // @ts-ignore - Los tipos de viem están siendo demasiado estrictos, el código es correcto
-        tx = await (wallet as any).writeContract({
-          address: STAKING_ADDRESS,
-          abi: COPmStaking.abi,
-          functionName: 'earlyWithdraw',
-          args: [BigInt(stakeIndex)],
-        })
-      } else {
-        // Retiro normal
-        Logger.debug(TAG, `Executing normal withdrawal for stake ${stakeIndex}`)
-        // @ts-ignore - Los tipos de viem están siendo demasiado estrictos, el código es correcto
-        tx = await (wallet as any).writeContract({
-          address: STAKING_ADDRESS,
+      chainNow = await this.chainTime()
+    } catch (error) {
+      Logger.warn(TAG, 'Could not read the chain time', error)
+      throw new MarranitoWithdrawError('failed')
+    }
+    if (chainNow < stake.endTime) throw new MarranitoWithdrawError('still_locked', chainNow)
+    let hash: Hash
+    try {
+      const request = await (wallet as any).prepareTransactionRequest({
+        to: STAKING_ADDRESS,
+        data: encodeFunctionData({
           abi: COPmStaking.abi,
           functionName: 'withdraw',
           args: [BigInt(stakeIndex)],
-        })
-      }
-
-      // Esperar confirmación
-      await this.client.waitForTransactionReceipt({ hash: tx })
-      Logger.debug(TAG, 'Withdraw successful!')
-
-      return true
-    } catch (error) {
-      Logger.error(TAG, 'Error withdrawing stake', error)
-      showErrorMessage({
-        error: error instanceof Error ? error : new Error(ErrorMessages.GENERIC_ERROR),
-        context: { screen: 'MarranitosMyStakes', action: 'withdraw' },
-        variant: 'sheet',
+        }),
       })
-      return false
+      // Throws only when the node does not have the transaction.
+      hash = await signAndBroadcast(wallet as any, this.client as any, request)
+    } catch (error) {
+      Logger.error(TAG, 'Error sending stake withdrawal', error)
+      throw new MarranitoWithdrawError('failed')
+    }
+    try {
+      const receipt = await this.client.waitForTransactionReceipt({ hash })
+      if (receipt.status !== 'success') throw new MarranitoWithdrawError('failed')
+      return { outcome: 'success' }
+    } catch (error) {
+      if (error instanceof MarranitoWithdrawError) throw error
+      Logger.warn(TAG, 'Stake withdrawal sent, receipt unknown', error)
+      return { outcome: 'pending' }
     }
   }
 
@@ -358,18 +329,23 @@ export class MarranitosContract {
     return Number((stake.endTime - currentTime) / BigInt(86400))
   }
 
-  /**
-   * Calcula la penalización por retiro anticipado (20%)
-   */
-  calculateEarlyWithdrawPenalty(stake: Stake): { penalty: string; finalAmount: string } {
-    const amount = stake.amount
-    const penalty = (amount * BigInt(20)) / BigInt(100)
-    const finalAmount = amount - penalty
-
-    return {
-      penalty: formatEther(penalty),
-      finalAmount: formatEther(finalAmount),
-    }
+  // What withdraw() pays: the amount plus the earnings minus the developer fee.
+  async payout(stake: Stake): Promise<bigint> {
+    const rewards = (await this.client.readContract({
+      address: STAKING_ADDRESS,
+      abi: COPmStaking.abi,
+      functionName: 'calculateRewards',
+      args: [
+        {
+          amount: stake.amount,
+          startTime: stake.startTime,
+          endTime: stake.endTime,
+          duration: stake.duration,
+          claimed: stake.claimed,
+        },
+      ],
+    })) as bigint
+    return stake.amount + rewards - (rewards * DEVELOPER_FEE_PERCENT) / BigInt(100)
   }
 
   /**

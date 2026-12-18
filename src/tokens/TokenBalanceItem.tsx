@@ -37,6 +37,9 @@ export const TokenBalanceItem = ({
     if (token.tokenId === networkConfig.copmTokenId) {
       return t('assets.pesos')
     }
+    if (token.tokenId === networkConfig.xaut0TokenId) {
+      return t('assets.gold')
+    }
     // Concrete dollar tokens (USDT/USDC/USDm/USAT) render with their ticker
     // so the swap picker can distinguish them from the aggregated "Dolares"
     // virtual row (tokenId='virtual:dolares', falls through to

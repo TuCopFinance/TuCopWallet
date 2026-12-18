@@ -20,11 +20,9 @@ import { neeruSaga } from 'src/earn/neeru/saga'
 import { goldSaga } from 'src/gold/saga'
 import { rampAnalyticsSaga } from 'src/fiatExchanges/rampAnalyticsSaga'
 import { fiatExchangesSaga } from 'src/fiatExchanges/saga'
-import { fiatConnectSaga } from 'src/fiatconnect/saga'
 import { homeSaga } from 'src/home/saga'
 import { i18nSaga } from 'src/i18n/saga'
 import { identitySaga } from 'src/identity/saga'
-import { Actions as ImportActions } from 'src/import/actions'
 import { importSaga } from 'src/import/saga'
 import { keylessBackupSaga } from 'src/keylessBackup/saga'
 import { localCurrencySaga } from 'src/localCurrency/saga'
@@ -54,6 +52,7 @@ import { transactionSaga } from 'src/transactions/saga'
 import { updateTransactions } from 'src/transactions/slice'
 import { tucoprampSaga } from 'src/tucopramp/saga'
 import { bridgeRampSaga } from 'src/bridgeramp/saga'
+import { bridgeRampPaySaga } from 'src/bridgeramp/pay/saga'
 import Logger from 'src/utils/Logger'
 import { checkAccountExistenceSaga } from 'src/utils/accountChecker'
 import { walletConnectSaga } from 'src/walletConnect/saga'
@@ -65,7 +64,6 @@ const loggerPayloadBlocklist = [
   REHYDRATE,
   AppActions.PHONE_NUMBER_VERIFICATION_COMPLETED,
   AccountActions.SET_PHONE_NUMBER,
-  ImportActions.IMPORT_BACKUP_PHRASE,
   setPhoneRecipientCache.toString(),
   updateAppRecipientCache.toString(),
   updateTransactions.type,
@@ -144,7 +142,6 @@ export function* rootSaga() {
     yield* spawn(walletConnectSaga)
     yield* spawn(checkAndroidMobileServicesSaga)
     yield* spawn(dappsSaga)
-    yield* spawn(fiatConnectSaga)
     yield* spawn(swapSaga)
     yield* spawn(uniswapV4SwapSaga)
     yield* spawn(donationSaga)
@@ -157,6 +154,7 @@ export function* rootSaga() {
     yield* spawn(neeruSaga)
     yield* spawn(tucoprampSaga)
     yield* spawn(bridgeRampSaga)
+    yield* spawn(bridgeRampPaySaga)
     yield* spawn(rampAnalyticsSaga)
     yield* spawn(goldSaga)
   } catch (error) {

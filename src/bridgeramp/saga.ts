@@ -14,6 +14,7 @@ import {
 } from 'src/bridgeramp/mentoRouter'
 import { Actions as AccountActions } from 'src/account/actions'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
+import { usdcInRange, usdcTierRange } from 'src/bridgeramp/limits'
 import {
   CreatePartyRequest,
   createDepositAccount,
@@ -45,12 +46,14 @@ import {
   destinationsLoaded,
   depositBaselineUpdated,
   depositConvertAmountAdjusted,
+  depositArrivedInDollars,
   depositConverting,
   depositCreating,
   depositInstructionsSeen,
   depositRebaselined,
   depositSettleGuardCleared,
   depositDetected,
+  depositKept,
   depositFailed,
   depositReady,
   depositSettled,
@@ -72,6 +75,8 @@ import {
   withdrawFailed,
   withdrawPollTimedOut,
   withdrawReady,
+  withdrawQuoteRefreshed,
+  withdrawQuoteRefreshFailed,
   withdrawPayoutUpdated,
   payoutOutcome,
 } from 'src/bridgeramp/slice'
@@ -80,10 +85,13 @@ import {
   buildBridgeDepositConversionCalls,
 } from 'src/bridgeramp/swapCalls'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
+import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import { TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
+import { sleep } from 'src/utils/sleep'
 import { publicClient } from 'src/viem'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
@@ -97,7 +105,23 @@ import { getKeychainAccounts } from 'src/web3/contracts'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { call, delay, put, select, takeEvery, takeLatest, takeLeading } from 'typed-redux-saga'
+import { withPin } from 'src/tucopramp/pinSaga'
+import { usdLabel } from 'src/bridgeramp/display'
+import i18n from 'src/i18n'
+import { Task } from '@redux-saga/types'
+import {
+  call,
+  delay,
+  fork,
+  join,
+  put,
+  race,
+  select,
+  take,
+  takeEvery,
+  takeLatest,
+  takeLeading,
+} from 'typed-redux-saga'
 
 const TAG = 'bridgeramp/saga'
 
@@ -214,6 +238,8 @@ function sentLogFlowId(flowId: string): string {
 // (mined, success or revert), so the next attempt signs fresh transactions.
 // When the receipt cannot be read the record is kept: a retry with the same
 // flowId only waits for that transaction and never signs a second one.
+export const SWAP_RECEIPT_TIMEOUT_MS = 60_000
+
 export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRampSwapPayload>) {
   const {
     flowId,
@@ -360,9 +386,11 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
   }
 
   try {
+    // Bounded so a deposit tap queued behind this wait is not held for long: on timeout the
+    // swap stays broadcast (receipt_unknown) and the next check finishes it.
     const receipt = yield* call(
       [publicClient[networkIdToNetwork[NetworkId['celo-mainnet']]], 'waitForTransactionReceipt'],
-      { hash: swapHash }
+      { hash: swapHash, timeout: SWAP_RECEIPT_TIMEOUT_MS }
     )
     // Mined: the outcome is final either way, so the next attempt for this
     // flowId must sign new transactions instead of replaying these hashes.
@@ -410,6 +438,15 @@ export interface StartBridgeRampWithdrawPayload {
 export const startBridgeRampWithdraw = createAction<StartBridgeRampWithdrawPayload>(
   'bridgeramp/startWithdraw'
 )
+export interface RefreshBridgeRampWithdrawQuotePayload {
+  // Whole USDC the swap is guaranteed to deliver now (fresh Mento amountOutMin), or the
+  // dollars sent as they are.
+  usdcMinOut: string
+  idempotencyKey: string
+}
+export const refreshBridgeRampWithdrawQuote = createAction<RefreshBridgeRampWithdrawQuotePayload>(
+  'bridgeramp/refreshWithdrawQuote'
+)
 export const pollBridgeRampWithdrawal = createAction<{ withdrawalId: string }>(
   'bridgeramp/pollWithdrawal'
 )
@@ -436,6 +473,19 @@ function errorCodeOf(err: unknown, fallback: string): string {
 
 function requestIdOf(err: unknown): string | undefined {
   return err instanceof TucopRampError ? err.request_id : undefined
+}
+
+// The person's own level refused the operation: the screen explains it, it is
+// not a failure to report.
+function isClientLimitRefusal(err: unknown): boolean {
+  return err instanceof TucopRampError && err.code === CLIENT_LIMIT_EXCEEDED
+}
+
+function isQuoteRefusal(err: unknown): boolean {
+  if (isClientLimitRefusal(err)) return true
+  if (!(err instanceof TucopRampError) || isSessionError(err)) return false
+  const status = err.httpStatus
+  return status >= 400 && status < 500 && status !== 408 && status !== 429
 }
 
 function isSessionError(err: unknown): boolean {
@@ -567,9 +617,10 @@ export function* registerDestinationSaga(
   }
 }
 
-// Bridge does not pay out below this (withdrawals.mdx); the address reports
-// its own floor and that wins when present.
-const WITHDRAW_MIN_COP = 4_000
+// The withdraw quote is only read for its rate. Priced at the address floor
+// when it reports one, else at this amount (about 50 dollars), which sits
+// inside the per-operation bounds.
+const RATE_PROBE_COP = 200_000
 
 // COP Bridge should pay for `usdc` at the quote's rate, after TuCOP's fee.
 // Whole pesos, rounded down: the user sees the least they will get.
@@ -591,6 +642,10 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     yield* put(withdrawFailed({ code: 'no_wallet' }))
     return
   }
+  if (!usdcInRange(usdcMinOut, usdcTierRange('withdraw'))) {
+    yield* put(withdrawFailed({ code: 'amount_limit_exceeded' }))
+    return
+  }
   let withdrawal: Withdrawal
   try {
     const created = yield* withSession((token) =>
@@ -603,21 +658,22 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     yield* put(
       withdrawFailed({ code: errorCodeOf(err, 'create_failed'), requestId: requestIdOf(err) })
     )
-    captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
-      feature: 'bridgeramp',
-      provider: 'bridge',
-      action: 'withdrawal_create_failed',
-      errorCode: errorCodeOf(err, 'create_failed'),
-    })
+    if (!isClientLimitRefusal(err)) {
+      captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
+        feature: 'bridgeramp',
+        provider: 'bridge',
+        action: 'withdrawal_create_failed',
+        errorCode: errorCodeOf(err, 'create_failed'),
+      })
+    }
     return
   }
   if (withdrawal.status !== 'active') {
     yield* put(withdrawFailed({ code: 'withdrawal_disabled' }))
     return
   }
-  const minCop = new BigNumber(
-    withdrawal.deposit.minimum_destination_amount?.amount ?? WITHDRAW_MIN_COP
-  )
+  const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
+  const minCop = floorAmount ? new BigNumber(floorAmount) : null
   let quote
   try {
     // Priced at the floor: only the rate is used, and a quote below the
@@ -627,7 +683,10 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
         token,
         {
           destination_id: destinationId,
-          destination_amount: { amount: minCop.toFixed(2), asset: 'COP' },
+          destination_amount: {
+            amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
+            asset: 'COP',
+          },
         },
         `${idempotencyKey}-quote`
       )
@@ -640,7 +699,7 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     return
   }
   const estimatedCop = estimateWithdrawCop(usdcMinOut, quote.rate.value, withdrawal.fee_bps ?? 0)
-  if (estimatedCop.isLessThan(minCop)) {
+  if (minCop && estimatedCop.isLessThan(minCop)) {
     yield* put(withdrawFailed({ code: 'amount_below_minimum' }))
     return
   }
@@ -654,6 +713,48 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
       attemptId: idempotencyKey,
     })
   )
+}
+
+// Re-prices the withdrawal already on review. Only the quote changes: the address, the
+// attempt and anything already sent stay as they are.
+export function* refreshWithdrawQuoteSaga(
+  action: PayloadAction<RefreshBridgeRampWithdrawQuotePayload>
+) {
+  const { usdcMinOut, idempotencyKey } = action.payload
+  const withdraw = yield* select(bridgeRampWithdrawSelector)
+  const withdrawal = withdraw.withdrawal
+  if (withdraw.status !== 'review' || !withdrawal) return
+  const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
+  const minCop = floorAmount ? new BigNumber(floorAmount) : null
+  let quote
+  try {
+    quote = yield* withSession((token) =>
+      createWithdrawQuote(
+        token,
+        {
+          destination_id: withdrawal.destination_id,
+          destination_amount: {
+            amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
+            asset: 'COP',
+          },
+        },
+        `${idempotencyKey}-quote`
+      )
+    )
+  } catch (err) {
+    Logger.warn(TAG, 'withdraw requote failed', err)
+    // A refusal (the person's limit, or the server rejecting the request) ends this withdrawal;
+    // a network or server failure keeps the review on screen with a retry.
+    const failed = { code: errorCodeOf(err, 'quote_failed'), requestId: requestIdOf(err) }
+    yield* put(isQuoteRefusal(err) ? withdrawFailed(failed) : withdrawQuoteRefreshFailed(failed))
+    return
+  }
+  const estimatedCop = estimateWithdrawCop(usdcMinOut, quote.rate.value, withdrawal.fee_bps ?? 0)
+  if (minCop && estimatedCop.isLessThan(minCop)) {
+    yield* put(withdrawFailed({ code: 'amount_below_minimum' }))
+    return
+  }
+  yield* put(withdrawQuoteRefreshed({ quote, estimatedCop: estimatedCop.toFixed(0) }))
 }
 
 // Attempts needed to cover the server-advertised settlement window plus a
@@ -925,6 +1026,7 @@ export function* convertBridgeDepositSaga(
 export const startBridgeRampDeposit = createAction('bridgeramp/startDeposit')
 export const checkBridgeRampDeposit = createAction('bridgeramp/checkDeposit')
 export const retryBridgeRampDepositConversion = createAction('bridgeramp/retryDepositConversion')
+export const keepBridgeRampDepositInUsdc = createAction('bridgeramp/keepDepositInUsdc')
 
 // USDC that shows up later than this after the deposit instructions were last
 // on screen is not treated as a ramp payout (a transfer from someone, a swap
@@ -952,10 +1054,21 @@ export async function fetchUsdcBalanceOnChain(walletAddress: Address): Promise<b
   }
 }
 
-function* readUsdcBalance() {
+// A stuck RPC must not hold the deposit worker: taps queue behind it.
+export const USDC_BALANCE_READ_TIMEOUT_MS = 10_000
+
+function* readUsdcBalance(): Generator<unknown, bigint | null, any> {
   const walletAddress = yield* select(walletAddressSelector)
   if (!walletAddress) return null
-  return yield* call(fetchUsdcBalanceOnChain, walletAddress as Address)
+  const { balance } = yield* race({
+    balance: call(fetchUsdcBalanceOnChain, walletAddress as Address),
+    timeout: call(sleep, USDC_BALANCE_READ_TIMEOUT_MS),
+  })
+  if (balance === undefined) {
+    Logger.warn(TAG, 'USDC balance read timed out')
+    return null
+  }
+  return balance
 }
 
 // Asks TuCOPRamp for the virtual account the user pays (create or return;
@@ -968,7 +1081,7 @@ export function* startDepositSaga() {
     yield* put(depositFailed({ code: 'no_wallet' }))
     return
   }
-  const balance = yield* call(readUsdcBalance)
+  const balance = yield* readUsdcBalance()
   try {
     const account = yield* withSession((token) =>
       createDepositAccount(
@@ -990,12 +1103,14 @@ export function* startDepositSaga() {
     Logger.warn(TAG, 'deposit account failed', err)
     const code = errorCodeOf(err, 'create_failed')
     yield* put(depositFailed({ code, requestId: requestIdOf(err) }))
-    captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
-      feature: 'bridgeramp',
-      provider: 'bridge',
-      action: 'deposit_account_failed',
-      errorCode: code,
-    })
+    if (!isClientLimitRefusal(err)) {
+      captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
+        feature: 'bridgeramp',
+        provider: 'bridge',
+        action: 'deposit_account_failed',
+        errorCode: code,
+      })
+    }
   }
 }
 
@@ -1024,39 +1139,50 @@ function* convertPendingDeposit() {
       // above that; gas paid in USDC (or anything that left meanwhile) puts
       // the real balance below it, and then the real balance wins.
       const expected = before + BigInt(usdcAmount) - converted
-      const balance = yield* call(readUsdcBalance)
+      const balance = yield* readUsdcBalance()
       const settled = balance !== null && balance < expected ? balance : expected
-      yield* put(depositSettled({ usdcBaseline: settled.toString(), at: Date.now() }))
+      yield* put(
+        depositSettled({
+          usdcBaseline: settled.toString(),
+          at: Date.now(),
+          done: {
+            usdcAmount: converted.toString(),
+            copmAmount: swap.quotedAmountOut,
+            txHash: swap.swapTxHash,
+            arrivedAt: after.pending?.detectedAt ?? deposit.pending.detectedAt ?? null,
+          },
+        })
+      )
     }
   } finally {
     yield* put(depositConverting({ converting: false }))
   }
 }
 
-// Called while the deposit screen is open (every refresh) and when it
-// mounts: on-chain USDC above the baseline, within the deposit window, is
-// Bridge's payout; convert it.
+// Called while the deposit screens are open (every refresh) and when Inicio or
+// Movimientos gain focus: on-chain USDC above the baseline, within the deposit
+// window, is the ramp's payout. It is only marked pending here: this check runs
+// unattended and never signs. The user converts it with a tap (withPin).
 export function* checkDepositSaga() {
   const deposit = yield* select(bridgeRampDepositSelector)
   if (deposit.status !== 'ready' || deposit.converting) return
   const swap = yield* select(bridgeRampSwapSelector)
   if (swap.status === 'submitting' || swap.status === 'broadcast') return
   if (deposit.pending) {
-    // A conversion is already queued (crash, app closed mid-way): finish it
-    // only if it has not failed; a failed one waits for the user's retry.
-    // Market closed is not a failure of the swap: try again on every check
-    // so it converts as soon as the oracle reports.
-    if (
-      swap.status === 'failed' &&
-      swap.flowId === deposit.pending.flowId &&
-      swap.errorCode !== 'market_closed'
-    ) {
-      return
+    // Only a conversion that was already broadcast (app closed while waiting
+    // for the receipt) is finished here: that only waits and signs nothing.
+    // Anything else waits for the user's tap.
+    const sent = yield* select(
+      findRecordByIndexSelector,
+      sentLogFlowId(deposit.pending.flowId),
+      SWAP_TX_INDEX
+    )
+    if (sent && sent.status !== 'failed') {
+      yield* call(convertPendingDeposit)
     }
-    yield* call(convertPendingDeposit)
     return
   }
-  const balance = yield* call(readUsdcBalance)
+  const balance = yield* readUsdcBalance()
   // Never compare against a balance we do not know.
   if (balance === null) return
   const now = Date.now()
@@ -1091,13 +1217,23 @@ export function* checkDepositSaga() {
   const delta = balance - baseline
   if (delta < MIN_DEPOSIT_USDC_BASE_UNITS) return
   Logger.info(TAG, `deposit detected: ${delta.toString()} USDC base units above baseline`)
+  if (deposit.receive === 'dollars') {
+    yield* put(
+      depositArrivedInDollars({
+        usdcAmount: delta.toString(),
+        usdcBaseline: balance.toString(),
+        at: now,
+      })
+    )
+    return
+  }
   yield* put(
     depositDetected({
       usdcAmount: delta.toString(),
       flowId: `dep-${deposit.account?.id ?? 'unknown'}-${now}`,
+      detectedAt: now,
     })
   )
-  yield* call(convertPendingDeposit)
 }
 
 export function* retryDepositConversionSaga() {
@@ -1106,29 +1242,86 @@ export function* retryDepositConversionSaga() {
   yield* call(convertPendingDeposit)
 }
 
-// Arrival checks and the user's retry share one worker, so two conversions
-// can never be quoted or signed at the same time under the same flowId.
+// "Dejar en Dolares": the pending deposit stays as USDC. The baseline moves
+// past it (old baseline plus the deposit, or the real balance when that is
+// lower) so it is never counted again, while a second deposit that landed in
+// the meantime still reads as an increase on the next check.
+export function* keepDepositInUsdcSaga() {
+  const deposit = yield* select(bridgeRampDepositSelector)
+  if (!deposit.pending || deposit.converting) return
+  const swap = yield* select(bridgeRampSwapSelector)
+  if (
+    swap.flowId === deposit.pending.flowId &&
+    (swap.status === 'submitting' || swap.status === 'broadcast')
+  ) {
+    return
+  }
+  const expected = BigInt(deposit.usdcBaseline ?? '0') + BigInt(deposit.pending.usdcAmount)
+  const balance = yield* readUsdcBalance()
+  const kept = balance !== null && balance < expected ? balance : expected
+  yield* put(depositKept({ usdcBaseline: kept.toString() }))
+}
+
+function* convertDepositPinReason() {
+  const deposit = yield* select(bridgeRampDepositSelector)
+  if (!deposit.pending) return undefined
+  const usdc = new BigNumber(deposit.pending.usdcAmount).shiftedBy(-USDC_DECIMALS)
+  return i18n.t('pinReason.convert', { amount: usdLabel(usdc) })
+}
+
+const retryDepositConversionWithPin = withPin(retryDepositConversionSaga, {
+  reason: convertDepositPinReason,
+})
+
+// Arrival checks, the user's convert tap and "keep in USDC" share one worker,
+// so two conversions can never be quoted or signed at the same time under the
+// same flowId. The convert tap signs, so it asks for the PIN first (the user
+// may come back hours later with a locked wallet); a cancelled PIN leaves the
+// deposit pending.
 export function* depositWorkerSaga(action: { type: string }) {
   if (action.type === retryBridgeRampDepositConversion.type) {
-    yield* call(retryDepositConversionSaga)
+    yield* call(retryDepositConversionWithPin, action)
+  } else if (action.type === keepBridgeRampDepositInUsdc.type) {
+    yield* call(keepDepositInUsdcSaga)
   } else {
     yield* call(checkDepositSaga)
   }
 }
 
+// One deposit job at a time. A user tap (convert, keep) that lands while a background
+// arrival check runs waits for that check and then runs: it is never dropped. A tap during
+// another tap, or a check while anything runs, is dropped (double taps, periodic ticks).
+export function* depositQueueSaga() {
+  let task: Task | undefined
+  let taskIsUserTap = false
+  while (true) {
+    const action = yield* take([
+      checkBridgeRampDeposit.type,
+      retryBridgeRampDepositConversion.type,
+      keepBridgeRampDepositInUsdc.type,
+    ])
+    const userTap = action.type !== checkBridgeRampDeposit.type
+    if (task?.isRunning()) {
+      if (!userTap || taskIsUserTap) continue
+      yield* join(task)
+    }
+    task = yield* fork(depositWorkerSaga, action)
+    taskIsUserTap = userTap
+  }
+}
+
 export function* bridgeRampSaga() {
-  yield* takeLeading(startBridgeRampDeposit.type, startDepositSaga)
-  yield* takeLeading(
-    [checkBridgeRampDeposit.type, retryBridgeRampDepositConversion.type],
-    depositWorkerSaga
-  )
-  yield* takeLeading(executeBridgeRampSwap.type, executeBridgeRampSwapSaga)
+  yield* takeLeading(startBridgeRampDeposit.type, withPin(startDepositSaga))
+  yield* fork(depositQueueSaga)
+  yield* takeLeading(executeBridgeRampSwap.type, withPin(executeBridgeRampSwapSaga))
   yield* takeLeading(checkBridgeRampWithdrawSwap.type, checkWithdrawSwapSaga)
   yield* takeLatest(fetchBridgeRampParty.type, fetchPartySaga)
   yield* takeLatest(fetchBridgeRampDestinations.type, fetchDestinationsSaga)
-  yield* takeLeading(createBridgeRampParty.type, createPartySaga)
-  yield* takeLeading(registerBridgeRampDestination.type, registerDestinationSaga)
-  yield* takeLeading(startBridgeRampWithdraw.type, startWithdrawSaga)
+  yield* takeLeading(createBridgeRampParty.type, withPin(createPartySaga))
+  yield* takeLeading(registerBridgeRampDestination.type, withPin(registerDestinationSaga))
+  yield* takeLeading(startBridgeRampWithdraw.type, withPin(startWithdrawSaga))
+  yield* takeLeading(refreshBridgeRampWithdrawQuote.type, withPin(refreshWithdrawQuoteSaga))
+  yield* takeLeading(sendUsdcToBridgeWithdrawal.type, withPin(sendUsdcToBridgeWithdrawalSaga))
   yield* takeLatest(pollBridgeRampWithdrawal.type, pollWithdrawalSaga)
   yield* takeEvery(swapConfirmed.type, onSwapConfirmedSaga)
   yield* takeLeading(AccountActions.CLEAR_STORED_ACCOUNT, revokeBridgeRampSessionSaga)

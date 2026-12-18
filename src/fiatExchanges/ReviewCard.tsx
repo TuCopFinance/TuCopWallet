@@ -1,0 +1,97 @@
+import React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import Colors from 'src/styles/colors'
+import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
+
+// Retirar v5 review card (s3-31, s3-31c, s3-31b): label and value rows, an optional sub line
+// under the label, one emphasized total row. `muted` greys the values of an expired quote.
+export function ReviewCard({ children, testID }: { children: React.ReactNode; testID?: string }) {
+  return (
+    <View style={styles.card} testID={testID}>
+      {children}
+    </View>
+  )
+}
+
+export function ReviewRow({
+  label,
+  value,
+  sub,
+  emphasis,
+  muted,
+  testID,
+}: {
+  label: string
+  value: string
+  sub?: string | null
+  emphasis?: boolean
+  muted?: boolean
+  testID?: string
+}) {
+  return (
+    <View style={styles.row} testID={testID}>
+      <View style={styles.labelBlock}>
+        <Text style={emphasis ? styles.totalLabel : styles.label}>{label}</Text>
+        {!!sub && <Text style={styles.sub}>{sub}</Text>}
+      </View>
+      <Text
+        style={[emphasis ? styles.totalValue : styles.value, muted && styles.mutedValue]}
+        testID={testID ? `${testID}-value` : undefined}
+      >
+        {value}
+      </Text>
+    </View>
+  )
+}
+
+export function ReviewDivider() {
+  return <View style={styles.divider} />
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.gray1,
+    borderRadius: Spacing.Small12,
+    padding: Spacing.Regular16,
+    marginBottom: Spacing.Regular16,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingVertical: Spacing.Smallest8,
+  },
+  labelBlock: {
+    flex: 1,
+    marginRight: Spacing.Small12,
+  },
+  label: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  sub: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  value: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.black,
+  },
+  totalLabel: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.black,
+  },
+  totalValue: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.primary,
+  },
+  mutedValue: {
+    color: Colors.gray4,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.gray2,
+    marginVertical: Spacing.Smallest8,
+  },
+})

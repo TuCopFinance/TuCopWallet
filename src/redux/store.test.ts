@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 255,
+          "version": 257,
         },
         "account": {
           "acceptedTerms": false,
@@ -219,10 +219,12 @@ describe('store state', () => {
           "deposit": {
             "account": null,
             "converting": false,
+            "done": null,
             "errorCode": null,
             "errorRequestId": null,
             "instructionsShownAt": null,
             "pending": null,
+            "receive": "pesos",
             "settledAt": null,
             "status": "idle",
             "usdcBaseline": null,
@@ -247,6 +249,9 @@ describe('store state', () => {
             "status": "idle",
             "value": null,
           },
+          "payments": [],
+          "pendingPayment": null,
+          "savedPayees": [],
           "session": null,
           "swap": {
             "amountIn": null,
@@ -363,6 +368,8 @@ describe('store state', () => {
           "shouldRefreshStoredPasswordHash": true,
         },
         "imports": {
+          "checkedAddress": null,
+          "importStatus": "idle",
           "isImportingWallet": false,
         },
         "keylessBackup": {
@@ -453,9 +460,11 @@ describe('store state', () => {
           "inviteRewardsVersion": "none",
           "isEncryptingComment": false,
           "isSending": false,
+          "lastSentByAddress": {},
           "lastUsedTokenId": undefined,
           "recentPayments": [],
           "recentRecipients": [],
+          "savedRecipients": [],
         },
         "sentTransactionLog": {
           "byFlow": {},

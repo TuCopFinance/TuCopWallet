@@ -4,11 +4,14 @@ import ReFiColombiaSubsidiesContract, {
 } from 'src/subsidies/ReFiColombiaSubsidiesContract'
 import { NetworkId } from 'src/transactions/types'
 import { prepareTransactions } from 'src/viem/prepareTransactions'
+import { signAndBroadcast } from 'src/viem/signAndBroadcast'
 import { getKeychainAccounts } from 'src/web3/contracts'
-import { Address } from 'viem'
+import { Address, encodeEventTopics, encodeAbiParameters, parseEther } from 'viem'
+import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
 
-jest.mock('src/components/ErrorMessage', () => ({
-  showErrorMessage: jest.fn(),
+jest.mock('src/viem/signAndBroadcast', () => ({ signAndBroadcast: jest.fn() }))
+jest.mock('src/subsidies/subsidyEventHistory', () => ({
+  getLastClaimTimestamp: jest.fn().mockResolvedValue(undefined),
 }))
 
 jest.mock('src/utils/errors', () => ({
@@ -36,6 +39,7 @@ jest.mock('src/viem', () => ({
       waitForTransactionReceipt: jest.fn(),
       getBlockNumber: jest.fn(),
       getLogs: jest.fn(),
+      getTransactionCount: jest.fn(),
     },
   },
 }))
@@ -67,14 +71,16 @@ jest.mock('src/web3/networkConfig', () => ({
   networkIdToNetwork: { 'celo-mainnet': 'celo' },
 }))
 
-// The live fee currency check has its own tests; here it hands the prepared
-// tx straight to the wallet so the claim flow assertions stay readable.
+// The live fee currency check has its own tests. Here it stands in as one
+// local sign + broadcast with the pending nonce (the signAndBroadcast mock),
+// so the claim flow assertions stay readable.
 jest.mock('src/viem/feeCurrencyAtSend', () => ({
-  sendWithLiveFeeCurrency: jest.fn(async ({ wallet, tx }: any) => ({
-    hash: await wallet.sendTransaction(tx),
-    tx,
-    attempts: 1,
-  })),
+  sendWithLiveFeeCurrency: jest.fn(async ({ wallet, tx }: any) => {
+    const { publicClient } = jest.requireMock('src/viem')
+    const { signAndBroadcast } = jest.requireMock('src/viem/signAndBroadcast')
+    const sent = { ...tx, nonce: await publicClient.celo.getTransactionCount() }
+    return { hash: await signAndBroadcast(wallet, publicClient.celo, sent), tx: sent, attempts: 1 }
+  }),
 }))
 
 const mockWalletAddress: Address = '0x0000000000000000000000000000000000000abc'
@@ -93,20 +99,13 @@ const buildTokenBalance = (overrides: Partial<any>) => ({
 })
 
 describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
-  let mockWallet: {
-    unlockAccount: jest.Mock
-    sendTransaction: jest.Mock
-    writeContract: jest.Mock
-  }
+  let mockWallet: { signTransaction: jest.Mock; sendRawTransaction: jest.Mock }
 
   beforeEach(() => {
     jest.clearAllMocks()
 
-    mockWallet = {
-      unlockAccount: jest.fn().mockResolvedValue(true),
-      sendTransaction: jest.fn().mockResolvedValue('0xclaimtxhash'),
-      writeContract: jest.fn(),
-    }
+    mockWallet = { signTransaction: jest.fn(), sendRawTransaction: jest.fn() }
+    jest.mocked(signAndBroadcast).mockResolvedValue('0xclaimtxhash')
     const getLockableViemWallet = require('src/viem/getLockableWallet').default
     getLockableViemWallet.mockReturnValue(mockWallet)
     ;(getKeychainAccounts as jest.Mock).mockResolvedValue({})
@@ -116,9 +115,11 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
     publicClient.celo.readContract.mockResolvedValue(true) // isBeneficiary
     publicClient.celo.simulateContract.mockResolvedValue({})
     publicClient.celo.waitForTransactionReceipt.mockResolvedValue({
+      status: 'success',
       blockNumber: BigInt(1),
       logs: [],
     })
+    publicClient.celo.getTransactionCount.mockResolvedValue(7)
     publicClient.celo.getBlockNumber.mockResolvedValue(BigInt(1000))
     publicClient.celo.getLogs.mockResolvedValue([])
   })
@@ -152,7 +153,7 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
       ],
     })
 
-    const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress, 'pass')
+    const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)
 
     expect(prepareTransactions).toHaveBeenCalledTimes(1)
     const { sendWithLiveFeeCurrency } = jest.requireMock('src/viem/feeCurrencyAtSend')
@@ -163,14 +164,16 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
         report: { feature: 'reficolombia', provider: 'refi-colombia' },
       })
     )
-    expect(mockWallet.sendTransaction).toHaveBeenCalledWith(
+    expect(signAndBroadcast).toHaveBeenCalledWith(
+      mockWallet,
+      expect.anything(),
       expect.objectContaining({
         to: REFI_COLOMBIA_SUBSIDIES_ADDRESS,
         feeCurrency: copmAddress,
+        nonce: 7,
       })
     )
-    expect(result.success).toBe(true)
-    expect(result.txHash).toBe('0xclaimtxhash')
+    expect(result).toEqual({ status: 'success', txHash: '0xclaimtxhash' })
   })
 
   it('selects USDm as fee currency when wallet holds only USDm', async () => {
@@ -202,16 +205,17 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
       ],
     })
 
-    const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress, 'pass')
+    const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)
 
-    expect(mockWallet.sendTransaction).toHaveBeenCalledWith(
+    expect(signAndBroadcast).toHaveBeenCalledWith(
+      mockWallet,
+      expect.anything(),
       expect.objectContaining({ feeCurrency: usdmAddress })
     )
-    expect(result.success).toBe(true)
+    expect(result.status).toBe('success')
   })
 
-  it('shows error for INSUFFICIENT_FUNDS_FOR_GAS when no fee currency has enough balance', async () => {
-    const { showErrorMessage } = jest.requireMock('src/components/ErrorMessage')
+  it('fails with insufficient_gas and sends nothing when no fee currency has enough balance', async () => {
     const { feeCurrenciesSelector } = require('src/tokens/selectors')
     ;(feeCurrenciesSelector as jest.Mock).mockReturnValue([])
     ;(prepareTransactions as jest.Mock).mockResolvedValue({
@@ -219,17 +223,14 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
       feeCurrencies: [],
     })
 
-    const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress, 'pass')
+    const result = await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)
 
-    expect(mockWallet.sendTransaction).not.toHaveBeenCalled()
-    expect(showErrorMessage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        context: { screen: 'reficolombia', action: 'prepareClaimTransaction' },
-        variant: 'sheet',
-      })
-    )
-    expect(result.success).toBe(false)
-    expect(result.error).toMatch(/Not enough balance to pay for gas/)
+    expect(signAndBroadcast).not.toHaveBeenCalled()
+    expect(result).toEqual({
+      status: 'failed',
+      code: 'insufficient_gas',
+      error: 'insufficient_gas',
+    })
   })
 
   it('passes the prioritized fee currency list from selectors to prepareTransactions', async () => {
@@ -263,11 +264,123 @@ describe('ReFiColombiaSubsidiesContract.claimSubsidy', () => {
       ],
     })
 
-    await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress, 'pass')
+    await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)
 
     const callArg = (prepareTransactions as jest.Mock).mock.calls[0][0]
     expect(callArg.feeCurrencies.length).toBeGreaterThan(0)
     expect(callArg.baseTransactions[0].to).toBe(REFI_COLOMBIA_SUBSIDIES_ADDRESS)
     expect(callArg.origin).toBe('reficolombia')
+  })
+})
+
+describe('ReFiColombiaSubsidiesContract claim outcomes and status', () => {
+  const copm = buildTokenBalance({ symbol: 'COPm', balance: new BigNumber(1000) })
+  const possible = {
+    type: 'possible',
+    feeCurrency: copm,
+    transactions: [{ to: REFI_COLOMBIA_SUBSIDIES_ADDRESS, data: '0xencoded', gas: BigInt(1) }],
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    const getLockableViemWallet = require('src/viem/getLockableWallet').default
+    getLockableViemWallet.mockReturnValue({})
+    ;(getKeychainAccounts as jest.Mock).mockResolvedValue({})
+    const { feeCurrenciesSelector } = require('src/tokens/selectors')
+    ;(feeCurrenciesSelector as jest.Mock).mockReturnValue([copm])
+    ;(prepareTransactions as jest.Mock).mockResolvedValue(possible)
+    jest.mocked(signAndBroadcast).mockResolvedValue('0xclaimtxhash')
+    const { publicClient } = require('src/viem')
+    publicClient.celo.getCode.mockResolvedValue('0xdeployedcode')
+    publicClient.celo.readContract.mockResolvedValue(true)
+    publicClient.celo.simulateContract.mockResolvedValue({})
+    publicClient.celo.getTransactionCount.mockResolvedValue(1)
+  })
+
+  const client = () => require('src/viem').publicClient.celo
+
+  it('returns the claimed amount from the SubsidyClaimed event', async () => {
+    const event = ReFiColombiaSubsidies.abi.find(
+      (item: any) => item.type === 'event' && item.name === 'SubsidyClaimed'
+    ) as any
+    const indexed = event.inputs.filter((input: any) => input.indexed)
+    const plain = event.inputs.filter((input: any) => !input.indexed)
+    const values: Record<string, unknown> = {
+      beneficiaryAddress: mockWalletAddress,
+      amount: parseEther('25000'),
+      contractBalance: parseEther('1000000'),
+    }
+    client().waitForTransactionReceipt.mockResolvedValue({
+      status: 'success',
+      logs: [
+        {
+          address: REFI_COLOMBIA_SUBSIDIES_ADDRESS,
+          topics: encodeEventTopics({
+            abi: [event],
+            eventName: 'SubsidyClaimed',
+            args: Object.fromEntries(indexed.map((i: any) => [i.name, values[i.name]])),
+          } as any),
+          data: encodeAbiParameters(
+            plain,
+            plain.map((i: any) => values[i.name])
+          ),
+          blockNumber: BigInt(1),
+          logIndex: 0,
+          transactionHash: '0xclaimtxhash',
+          transactionIndex: 0,
+          blockHash: '0x01',
+          removed: false,
+        },
+      ],
+    })
+    await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual({
+      status: 'success',
+      txHash: '0xclaimtxhash',
+      amount: '25000',
+    })
+  })
+
+  it('is pending when the receipt does not arrive', async () => {
+    client().waitForTransactionReceipt.mockRejectedValue(new Error('Timed out'))
+    await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual({
+      status: 'pending',
+      txHash: '0xclaimtxhash',
+    })
+  })
+
+  it('fails with the recovered reason when the claim reverts on chain', async () => {
+    client().waitForTransactionReceipt.mockResolvedValue({ status: 'reverted', logs: [] })
+    client()
+      .simulateContract.mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error('Cannot claim yet'))
+    await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual(
+      expect.objectContaining({ status: 'failed', code: 'already_claimed_this_week' })
+    )
+  })
+
+  it('fails without sending when the broadcast never reached the node', async () => {
+    client().waitForTransactionReceipt.mockResolvedValue({ status: 'success', logs: [] })
+    jest.mocked(signAndBroadcast).mockRejectedValue(new Error('insufficient funds for gas'))
+    await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual({
+      status: 'failed',
+      code: 'insufficient_gas',
+      error: 'insufficient_gas',
+      txHash: undefined,
+    })
+  })
+
+  it('checks the cooldown before preparing anything', async () => {
+    client().simulateContract.mockRejectedValue(new Error('Cannot claim yet'))
+    await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual(
+      expect.objectContaining({ status: 'failed', code: 'already_claimed_this_week' })
+    )
+    expect(prepareTransactions).not.toHaveBeenCalled()
+  })
+
+  it('a network failure on the beneficiary check is an error, not "not eligible"', async () => {
+    client().readContract.mockRejectedValue(new Error('HTTP request failed'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(mockWalletAddress)).rejects.toThrow(
+      'HTTP request failed'
+    )
   })
 })

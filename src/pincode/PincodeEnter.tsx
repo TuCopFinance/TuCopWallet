@@ -9,14 +9,13 @@ import { StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthenticationEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { ErrorMessages } from 'src/app/ErrorMessages'
-import { headerWithBackButton } from 'src/navigator/Headers'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { checkPin } from 'src/pincode/authentication'
 import Pincode from 'src/pincode/Pincode'
 import { useSelector } from 'src/redux/hooks'
-import { Spacing } from 'src/styles/styles'
+import Colors from 'src/styles/colors'
 import { currentAccountSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.PincodeEnter>
@@ -54,7 +53,7 @@ export const PincodeEnter = ({ route }: Props) => {
 
   const onWrongPin = () => {
     setPin('')
-    setErrorText(t(`${ErrorMessages.INCORRECT_PIN}`))
+    setErrorText(t('pincodeEnter.wrongV5'))
     AppAnalytics.track(AuthenticationEvents.get_pincode_with_input_error)
   }
 
@@ -75,19 +74,23 @@ export const PincodeEnter = ({ route }: Props) => {
   return (
     <SafeAreaView style={styles.container}>
       <Pincode
-        subtitle={t('confirmPin.title')}
+        title={route.params.title ?? t('confirmPin.title')}
+        subtitle={route.params.subtitle}
         errorText={errorText}
+        errorSubtext={errorText ? t('pincodeEnter.wrongRetryV5') : null}
         errorContext={{ screen: 'PincodeEnter', action: 'confirmPin' }}
         pin={pin}
         onChangePin={onChangePin}
         onCompletePin={onPressConfirm}
+        // Leaving the screen runs onCancel in the unmount effect above.
+        onClose={navigateBack}
       />
     </SafeAreaView>
   )
 }
 
 PincodeEnter.navigationOptions = () => ({
-  ...headerWithBackButton,
+  headerShown: false,
   gestureEnabled: false,
 })
 
@@ -95,7 +98,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingTop: Spacing.Regular16,
+    backgroundColor: Colors.white,
   },
 })
 

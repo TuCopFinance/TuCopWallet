@@ -19,6 +19,8 @@ export enum BtnTypes {
   SECONDARY = 'Secondary',
   TERTIARY = 'Tertiary',
   OUTLINE = 'Outline',
+  // A money action that loses something (an early withdrawal).
+  DANGER = 'Danger',
 }
 
 export enum BtnSizes {
@@ -96,7 +98,10 @@ export default React.memo(function Button(props: ButtonProps) {
       distance={8}
       startColor="rgba(190, 201, 255, 0.28)"
       disabled={
-        type === BtnTypes.PRIMARY || type === BtnTypes.OUTLINE || type === BtnTypes.TERTIARY
+        type === BtnTypes.PRIMARY ||
+        type === BtnTypes.OUTLINE ||
+        type === BtnTypes.TERTIARY ||
+        type === BtnTypes.DANGER
       }
     >
       <View style={getStyleForWrapper(size, style)}>
@@ -211,6 +216,12 @@ function getColors(type: BtnTypes, disabled: boolean | undefined) {
       textColor = Colors.white
       backgroundColor = Colors.white11
       borderColor = Colors.white
+      opacity = disabled ? 0.5 : 1
+      break
+    case BtnTypes.DANGER:
+      textColor = Colors.errorDark
+      backgroundColor = Colors.white
+      borderColor = Colors.errorDark
       opacity = disabled ? 0.5 : 1
       break
   }

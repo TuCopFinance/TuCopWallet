@@ -1,7 +1,8 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import * as React from 'react'
 import { WithTranslation } from 'react-i18next'
-import { StyleSheet, Text, TextInput, View, ViewStyle, useWindowDimensions } from 'react-native'
+import { StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native'
+import PhraseWordGrid from 'src/backup/PhraseWordGrid'
 import { isValidBackupPhrase } from 'src/backup/utils'
 import Touchable from 'src/components/Touchable'
 import withTextInputPasteAware from 'src/components/WithTextInputPasteAware'
@@ -13,31 +14,6 @@ import { Spacing } from 'src/styles/styles'
 import { showToast } from 'src/components/showToast'
 
 const PhraseInput = withTextInputPasteAware(TextInput, { top: undefined, right: 12, bottom: 12 })
-
-type TwelveWordTableProps = {
-  words: string[]
-}
-
-function TwelveWordTable({ words }: TwelveWordTableProps) {
-  const { fontScale } = useWindowDimensions()
-  return (
-    <View style={styles.twelveWordTable}>
-      {words.map((word, index) => (
-        <View
-          key={index}
-          style={[styles.wordContainer, fontScale > 1.5 ? { width: '50%' } : { width: '33%' }]}
-        >
-          <Text adjustsFontSizeToFit={true} style={styles.indexText}>
-            {index + 1}
-          </Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit={true} style={styles.wordText} key={index}>
-            {word}
-          </Text>
-        </View>
-      ))}
-    </View>
-  )
-}
 
 export enum BackupPhraseContainerMode {
   READONLY = 'READONLY',
@@ -109,12 +85,16 @@ export class BackupPhraseContainer extends React.Component<Props> {
         </View>
         {mode === BackupPhraseContainerMode.READONLY && (
           <View
-            style={{ ...styles.phraseContainer, ...readOnlyStyle }}
+            style={
+              isTwelveWords
+                ? { ...styles.gridContainer, ...readOnlyStyle }
+                : { ...styles.phraseContainer, ...readOnlyStyle }
+            }
             testID="AccountKeyWordsContainer"
             accessibilityLabel={words ?? ''}
           >
             {isTwelveWords
-              ? !!wordList && <TwelveWordTable words={wordList} />
+              ? !!wordList && <PhraseWordGrid words={wordList} />
               : !!words && <Text style={styles.phraseText}>{words}</Text>}
           </View>
         )}
@@ -157,24 +137,8 @@ const styles = StyleSheet.create({
     ...typeScale.titleSmall,
     marginBottom: 16,
   },
-  indexText: {
-    ...typeScale.bodyMedium,
-    color: colors.gray5,
-  },
-  twelveWordTable: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: Spacing.Small12,
-  },
-  wordContainer: {
-    flexDirection: 'row',
-    gap: Spacing.Smallest8,
-    alignItems: 'center',
-    marginVertical: 11,
-  },
-  wordText: {
-    ...typeScale.labelSemiBoldSmall,
-    color: colors.black,
+  gridContainer: {
+    marginTop: Spacing.Smallest8,
   },
   phraseContainer: {
     flexWrap: 'wrap',

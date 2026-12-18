@@ -100,8 +100,18 @@ function normalizeErrorCode(errorCode: unknown): string | undefined {
 const THROTTLE_WINDOW_MS = 5 * 60 * 1000 // 5 minutes
 const lastFiredByFingerprint = new Map<string, number>()
 
+// Same value as CANCELLED_PIN_INPUT in src/pincode/authentication, which is
+// not imported here because it pulls in the store.
+const CANCELLED_PIN = 'CANCELLED_PIN_INPUT'
+
+// The user cancelling the PIN prompt is a choice, not a failure.
+export function isCancelledPin(error: unknown): boolean {
+  return error === CANCELLED_PIN || (error instanceof Error && error.message === CANCELLED_PIN)
+}
+
 export function captureBusinessError(error: unknown, context: BusinessContext): void {
   if (!SENTRY_ENABLED) return
+  if (isCancelledPin(error)) return
   // String({...}) yields the useless "[object Object]" (shipped as
   // TUCOPWALLET-2F): when a caller hands us a plain object, serialize its
   // fields so the Sentry title says what actually happened. JSON.stringify

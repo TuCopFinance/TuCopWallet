@@ -704,6 +704,47 @@
                 }
             ]
         },
+        "BridgeRampDepositDone": {
+            "additionalProperties": false,
+            "properties": {
+                "arrivedAt": {
+                    "type": [
+                        "null",
+                        "number"
+                    ]
+                },
+                "at": {
+                    "type": "number"
+                },
+                "copmAmount": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "kind": {
+                    "$ref": "#/definitions/DepositReceive"
+                },
+                "txHash": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "usdcAmount": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "arrivedAt",
+                "at",
+                "copmAmount",
+                "kind",
+                "txHash",
+                "usdcAmount"
+            ],
+            "type": "object"
+        },
         "BridgeRampDepositState": {
             "additionalProperties": false,
             "properties": {
@@ -719,6 +760,16 @@
                 },
                 "converting": {
                     "type": "boolean"
+                },
+                "done": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/BridgeRampDepositDone"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
                 },
                 "errorCode": {
                     "type": [
@@ -746,6 +797,9 @@
                                 "convertAmount": {
                                     "type": "string"
                                 },
+                                "detectedAt": {
+                                    "type": "number"
+                                },
                                 "flowId": {
                                     "type": "string"
                                 },
@@ -763,6 +817,9 @@
                             "type": "null"
                         }
                     ]
+                },
+                "receive": {
+                    "$ref": "#/definitions/DepositReceive"
                 },
                 "settledAt": {
                     "type": [
@@ -783,10 +840,12 @@
             "required": [
                 "account",
                 "converting",
+                "done",
                 "errorCode",
                 "errorRequestId",
                 "instructionsShownAt",
                 "pending",
+                "receive",
                 "settledAt",
                 "status",
                 "usdcBaseline"
@@ -916,6 +975,73 @@
                 "onboarding",
                 "status",
                 "value"
+            ],
+            "type": "object"
+        },
+        "BridgeRampPendingPayment": {
+            "additionalProperties": false,
+            "properties": {
+                "createdAt": {
+                    "type": "number"
+                },
+                "paymentId": {
+                    "type": "string"
+                },
+                "txHash": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                }
+            },
+            "required": [
+                "createdAt",
+                "paymentId",
+                "txHash"
+            ],
+            "type": "object"
+        },
+        "BridgeRampRecordedPayment": {
+            "additionalProperties": false,
+            "properties": {
+                "createdAt": {
+                    "type": "number"
+                },
+                "paymentId": {
+                    "type": "string"
+                },
+                "walletAddress": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "createdAt",
+                "paymentId",
+                "walletAddress"
+            ],
+            "type": "object"
+        },
+        "BridgeRampSavedPayee": {
+            "additionalProperties": false,
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "lastPaidAt": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "walletAddress": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "key",
+                "lastPaidAt",
+                "name",
+                "walletAddress"
             ],
             "type": "object"
         },
@@ -2025,6 +2151,23 @@
             ],
             "type": "object"
         },
+        "DepositReceive": {
+            "enum": [
+                "dollars",
+                "pesos"
+            ],
+            "type": "string"
+        },
+        "DepositStatus": {
+            "enum": [
+                "error",
+                "idle",
+                "loading",
+                "pending",
+                "success"
+            ],
+            "type": "string"
+        },
         "Destination": {
             "additionalProperties": false,
             "properties": {
@@ -2857,6 +3000,21 @@
             ],
             "type": "number"
         },
+        "ImportStatus": {
+            "enum": [
+                "checkFailed",
+                "checking",
+                "found",
+                "idle",
+                "invalidPhrase",
+                "missingPhrase",
+                "restoreFailed",
+                "restoring",
+                "wrongWallet",
+                "zeroBalance"
+            ],
+            "type": "string"
+        },
         "InFlight": {
             "additionalProperties": false,
             "properties": {
@@ -3466,6 +3624,9 @@
                 "endTs": {
                     "type": "number"
                 },
+                "freeUntilTs": {
+                    "type": "number"
+                },
                 "monthlyRatePercentage": {
                     "type": "number"
                 },
@@ -3475,8 +3636,20 @@
                 "positionId": {
                     "type": "string"
                 },
+                "previousAmount": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "rateValue": {
                     "type": "string"
+                },
+                "renewalInterestAdded": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "renewedFromPositionId": {
                     "type": [
@@ -3489,6 +3662,14 @@
                 },
                 "startTs": {
                     "type": "number"
+                },
+                "status": {
+                    "enum": [
+                        "active",
+                        "claimable",
+                        "pending"
+                    ],
+                    "type": "string"
                 }
             },
             "required": [
@@ -5955,6 +6136,10 @@
             "additionalProperties": false,
             "type": "object"
         },
+        "Record<string,LastSentInfo>": {
+            "additionalProperties": false,
+            "type": "object"
+        },
         "Record<string,RawShortcutTransaction[]>": {
             "additionalProperties": false,
             "type": "object"
@@ -6113,6 +6298,26 @@
             ],
             "type": "object"
         },
+        "SavedRecipient": {
+            "additionalProperties": false,
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "savedAt": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "address",
+                "name",
+                "savedAt"
+            ],
+            "type": "object"
+        },
         "Screens": {
             "enum": [
                 "AccountKeyEducation",
@@ -6121,37 +6326,27 @@
                 "BackupIntroduction",
                 "BackupPhrase",
                 "BackupQuiz",
-                "BidaliScreen",
                 "BridgeRampFlow",
-                "CashInSuccess",
+                "BridgeRampPay",
                 "ChooseYourAdventure",
-                "CoinbasePayScreen",
-                "ConsumerIncentivesHomeScreen",
-                "DappShortcutTransactionRequest",
-                "DappShortcutsRewards",
-                "DappsScreen",
-                "DebugImages",
+                "DepositArrived",
+                "DepositKey",
+                "DepositReceiveChoice",
+                "DirectOrderDetailScreen",
+                "EarnBeforeDeposit",
                 "EarnConfirmationScreen",
                 "EarnEnterAmount",
                 "EarnHome",
-                "EarnInfoScreen",
                 "EarnPoolInfoScreen",
+                "EarnWithdrawChoose",
+                "EarthquakeDonationAmount",
+                "EarthquakeDonationIntro",
+                "EarthquakeDonationReview",
                 "EarthquakeDonationSuccessScreen",
                 "EnableBiometry",
                 "ErrorScreen",
-                "ExchangeQR",
-                "ExternalExchanges",
-                "FiatConnectLinkAccount",
-                "FiatConnectRefetchQuote",
-                "FiatConnectReview",
-                "FiatConnectTransferStatus",
-                "FiatDetailsScreen",
-                "FiatExchangeAmount",
-                "FiatExchangeCurrency",
-                "FiatExchangeCurrencyBottomSheet",
                 "GoldBuyConfirmation",
                 "GoldBuyEnterAmount",
-                "GoldEducation",
                 "GoldHome",
                 "GoldInfoScreen",
                 "GoldPriceAlerts",
@@ -6159,14 +6354,11 @@
                 "GoldSellEnterAmount",
                 "ImportSelect",
                 "ImportWallet",
+                "ImportWalletProgress",
                 "KeylessBackupIntro",
                 "KeylessBackupPhoneCodeInput",
                 "KeylessBackupPhoneInput",
                 "KeylessBackupProgress",
-                "KycDenied",
-                "KycExpired",
-                "KycLanding",
-                "KycPending",
                 "Language",
                 "LanguageModal",
                 "LegalSubmenu",
@@ -6175,18 +6367,16 @@
                 "Main",
                 "MainModal",
                 "MarranitoStaking",
-                "MarranitosMyStakes",
-                "MultichainBeta",
+                "MarranitoWithdrawReview",
                 "NeeruManagePosition",
                 "NeeruVaultDetail",
+                "NeeruWithdrawChoose",
+                "NeeruWithdrawReview",
                 "NftsInfoCarousel",
-                "NotificationCenter",
                 "OnboardingRecoveryPhrase",
                 "OnboardingSuccessScreen",
                 "PincodeEnter",
                 "PincodeSet",
-                "PointsHome",
-                "PointsIntro",
                 "PreferencesSubmenu",
                 "Profile",
                 "ProfileSubmenu",
@@ -6200,33 +6390,31 @@
                 "SecuritySubmenu",
                 "SelectCountry",
                 "SelectLocalCurrency",
-                "SelectProvider",
                 "SelectRampProvider",
+                "SendConfirmAddress",
                 "SendConfirmation",
                 "SendConfirmationModal",
+                "SendEnterAddress",
                 "SendEnterAmount",
                 "SendSelectRecipient",
+                "SendSelectToken",
                 "SettingsMenu",
                 "SignInWithEmail",
-                "Simplex",
-                "Spend",
                 "StoreWipeRecoveryScreen",
                 "Support",
                 "SupportContact",
                 "SwapScreenWithBack",
                 "TabActivity",
-                "TabDiscover",
-                "TabEarn",
                 "TabHome",
                 "TabNavigator",
                 "TabWallet",
                 "TokenDetails",
-                "TokenDetailsMoreActions",
-                "TokenImport",
                 "TransactionDetailsScreen",
                 "TransactionSuccessScreen",
                 "TuCOPRampOfframpFlow",
                 "TuCOPRampOnrampFlow",
+                "TuCOPRampOrderDetailScreen",
+                "TuCOPRampOrdersScreen",
                 "TuCOPRampUpdateCedulaScreen",
                 "UpgradeScreen",
                 "ValidateRecipientAccount",
@@ -6235,10 +6423,15 @@
                 "VerificationStartScreen",
                 "WalletConnectRequest",
                 "WalletConnectSessions",
+                "WalletRestored",
                 "WalletSecurityPrimer",
                 "WebViewScreen",
                 "Welcome",
-                "WithdrawSpend"
+                "WithdrawAddBreBKey",
+                "WithdrawBankAccount",
+                "WithdrawDestination",
+                "WithdrawEnterAmount",
+                "WithdrawMethod"
             ],
             "type": "string"
         },
@@ -7463,11 +7656,22 @@
         "State_12": {
             "additionalProperties": false,
             "properties": {
+                "checkedAddress": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "importStatus": {
+                    "$ref": "#/definitions/ImportStatus"
+                },
                 "isImportingWallet": {
                     "type": "boolean"
                 }
             },
             "required": [
+                "checkedAddress",
+                "importStatus",
                 "isImportingWallet"
             ],
             "type": "object"
@@ -8122,7 +8326,7 @@
             "additionalProperties": false,
             "properties": {
                 "depositStatus": {
-                    "$ref": "#/definitions/Status_1"
+                    "$ref": "#/definitions/DepositStatus"
                 },
                 "poolInfo": {
                     "$ref": "#/definitions/PoolInfo"
@@ -8131,7 +8335,7 @@
                     "$ref": "#/definitions/Status_1"
                 },
                 "withdrawStatus": {
-                    "$ref": "#/definitions/Status_1"
+                    "$ref": "#/definitions/WithdrawStatus"
                 }
             },
             "required": [
@@ -8310,6 +8514,28 @@
                 "party": {
                     "$ref": "#/definitions/BridgeRampPartyState"
                 },
+                "payments": {
+                    "items": {
+                        "$ref": "#/definitions/BridgeRampRecordedPayment"
+                    },
+                    "type": "array"
+                },
+                "pendingPayment": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/BridgeRampPendingPayment"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "savedPayees": {
+                    "items": {
+                        "$ref": "#/definitions/BridgeRampSavedPayee"
+                    },
+                    "type": "array"
+                },
                 "session": {
                     "anyOf": [
                         {
@@ -8331,6 +8557,9 @@
                 "deposit",
                 "destinations",
                 "party",
+                "payments",
+                "pendingPayment",
+                "savedPayees",
                 "session",
                 "swap",
                 "withdraw"
@@ -8508,6 +8737,9 @@
                 "isSending": {
                     "type": "boolean"
                 },
+                "lastSentByAddress": {
+                    "$ref": "#/definitions/Record<string,LastSentInfo>"
+                },
                 "lastUsedTokenId": {
                     "type": "string"
                 },
@@ -8522,6 +8754,12 @@
                         "$ref": "#/definitions/Recipient"
                     },
                     "type": "array"
+                },
+                "savedRecipients": {
+                    "items": {
+                        "$ref": "#/definitions/SavedRecipient"
+                    },
+                    "type": "array"
                 }
             },
             "required": [
@@ -8529,8 +8767,10 @@
                 "inviteRewardsVersion",
                 "isEncryptingComment",
                 "isSending",
+                "lastSentByAddress",
                 "recentPayments",
-                "recentRecipients"
+                "recentRecipients",
+                "savedRecipients"
             ],
             "type": "object"
         },
@@ -8751,37 +8991,27 @@
                         "BackupIntroduction",
                         "BackupPhrase",
                         "BackupQuiz",
-                        "BidaliScreen",
                         "BridgeRampFlow",
-                        "CashInSuccess",
+                        "BridgeRampPay",
                         "ChooseYourAdventure",
-                        "CoinbasePayScreen",
-                        "ConsumerIncentivesHomeScreen",
-                        "DappShortcutTransactionRequest",
-                        "DappShortcutsRewards",
-                        "DappsScreen",
-                        "DebugImages",
+                        "DepositArrived",
+                        "DepositKey",
+                        "DepositReceiveChoice",
+                        "DirectOrderDetailScreen",
+                        "EarnBeforeDeposit",
                         "EarnConfirmationScreen",
                         "EarnEnterAmount",
                         "EarnHome",
-                        "EarnInfoScreen",
                         "EarnPoolInfoScreen",
+                        "EarnWithdrawChoose",
+                        "EarthquakeDonationAmount",
+                        "EarthquakeDonationIntro",
+                        "EarthquakeDonationReview",
                         "EarthquakeDonationSuccessScreen",
                         "EnableBiometry",
                         "ErrorScreen",
-                        "ExchangeQR",
-                        "ExternalExchanges",
-                        "FiatConnectLinkAccount",
-                        "FiatConnectRefetchQuote",
-                        "FiatConnectReview",
-                        "FiatConnectTransferStatus",
-                        "FiatDetailsScreen",
-                        "FiatExchangeAmount",
-                        "FiatExchangeCurrency",
-                        "FiatExchangeCurrencyBottomSheet",
                         "GoldBuyConfirmation",
                         "GoldBuyEnterAmount",
-                        "GoldEducation",
                         "GoldHome",
                         "GoldInfoScreen",
                         "GoldPriceAlerts",
@@ -8789,14 +9019,11 @@
                         "GoldSellEnterAmount",
                         "ImportSelect",
                         "ImportWallet",
+                        "ImportWalletProgress",
                         "KeylessBackupIntro",
                         "KeylessBackupPhoneCodeInput",
                         "KeylessBackupPhoneInput",
                         "KeylessBackupProgress",
-                        "KycDenied",
-                        "KycExpired",
-                        "KycLanding",
-                        "KycPending",
                         "Language",
                         "LanguageModal",
                         "LegalSubmenu",
@@ -8805,18 +9032,16 @@
                         "Main",
                         "MainModal",
                         "MarranitoStaking",
-                        "MarranitosMyStakes",
-                        "MultichainBeta",
+                        "MarranitoWithdrawReview",
                         "NeeruManagePosition",
                         "NeeruVaultDetail",
+                        "NeeruWithdrawChoose",
+                        "NeeruWithdrawReview",
                         "NftsInfoCarousel",
-                        "NotificationCenter",
                         "OnboardingRecoveryPhrase",
                         "OnboardingSuccessScreen",
                         "PincodeEnter",
                         "PincodeSet",
-                        "PointsHome",
-                        "PointsIntro",
                         "PreferencesSubmenu",
                         "Profile",
                         "ProfileSubmenu",
@@ -8828,32 +9053,31 @@
                         "SecuritySubmenu",
                         "SelectCountry",
                         "SelectLocalCurrency",
-                        "SelectProvider",
                         "SelectRampProvider",
+                        "SendConfirmAddress",
                         "SendConfirmation",
                         "SendConfirmationModal",
+                        "SendEnterAddress",
                         "SendEnterAmount",
                         "SendSelectRecipient",
+                        "SendSelectToken",
                         "SettingsMenu",
                         "SignInWithEmail",
-                        "Simplex",
-                        "Spend",
                         "StoreWipeRecoveryScreen",
                         "Support",
                         "SupportContact",
                         "SwapScreenWithBack",
                         "TabActivity",
-                        "TabDiscover",
-                        "TabEarn",
                         "TabHome",
                         "TabNavigator",
                         "TabWallet",
                         "TokenDetails",
-                        "TokenImport",
                         "TransactionDetailsScreen",
                         "TransactionSuccessScreen",
                         "TuCOPRampOfframpFlow",
                         "TuCOPRampOnrampFlow",
+                        "TuCOPRampOrderDetailScreen",
+                        "TuCOPRampOrdersScreen",
                         "TuCOPRampUpdateCedulaScreen",
                         "UpgradeScreen",
                         "ValidateRecipientAccount",
@@ -8862,10 +9086,15 @@
                         "VerificationStartScreen",
                         "WalletConnectRequest",
                         "WalletConnectSessions",
+                        "WalletRestored",
                         "WalletSecurityPrimer",
                         "WebViewScreen",
                         "Welcome",
-                        "WithdrawSpend"
+                        "WithdrawAddBreBKey",
+                        "WithdrawBankAccount",
+                        "WithdrawDestination",
+                        "WithdrawEnterAmount",
+                        "WithdrawMethod"
                     ],
                     "type": "string"
                 },
@@ -9714,6 +9943,16 @@
                 "source_amount"
             ],
             "type": "object"
+        },
+        "WithdrawStatus": {
+            "enum": [
+                "error",
+                "idle",
+                "loading",
+                "pending",
+                "success"
+            ],
+            "type": "string"
         },
         "Withdrawal": {
             "additionalProperties": false,

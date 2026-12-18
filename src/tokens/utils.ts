@@ -276,7 +276,7 @@ export function isFeeCurrency(token: TokenBalance | undefined): token is TokenBa
  * Returns user-friendly display name for tokens.
  * UI Rules:
  * - COPm, cCOP → "Pesos"
- * - USDT, USDC, USDm, cUSD, USD₮ → "Dólares"
+ * - USDT, USDC, USDm, cUSD, USD₮, virtual Dolares → "Dólares"
  * - cEUR → "Euros"
  * - XAUt0 → "Oro"
  * - Others → symbol as-is
@@ -291,7 +291,10 @@ export function getTokenDisplayName(symbol: string): string {
 
   // US Dollar stablecoins (cUSD = legacy Mento name for USDm, kept here so
   // older balances + tests resolve to the same Spanish label).
-  if (['USDT', 'USDC', 'USDM', 'CUSD', 'USD₮'].includes(normalizedSymbol) || symbol === 'USD₮') {
+  if (
+    ['USDT', 'USDC', 'USDM', 'CUSD', 'USD₮', 'DOLARES'].includes(normalizedSymbol) ||
+    symbol === 'USD₮'
+  ) {
     return 'Dólares'
   }
 
@@ -307,6 +310,52 @@ export function getTokenDisplayName(symbol: string): string {
 
   // Keep original for others (CELO, etc.)
   return symbol
+}
+
+const SPANISH_ACCENT_FALLBACK: Record<string, string> = {
+  á: 'a',
+  é: 'e',
+  í: 'i',
+  ó: 'o',
+  ú: 'u',
+  ü: 'u',
+  ñ: 'n',
+}
+
+// normalize() relies on the engine's Intl support; never let search crash the picker.
+export function foldForSearch(text: string): string {
+  let folded = text.toLowerCase()
+  try {
+    if (typeof folded.normalize === 'function') {
+      folded = folded.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    }
+  } catch {
+    // keep the lowercased text; the explicit map below still folds it
+  }
+  // Always applied: some engines ship a normalize() that returns the input unchanged.
+  return folded.replace(/[áéíóúüñ]/g, (c) => SPANISH_ACCENT_FALLBACK[c] ?? c)
+}
+
+// Keyboard suggestions (Android) leave a trailing space; an all-space term is empty.
+export function normalizeSearchTerm(searchTerm: string): string {
+  return searchTerm.trim().replace(/\s+/g, ' ')
+}
+
+export function tokenMatchesSearch(
+  token: { symbol: string; name: string },
+  searchTerm: string
+): boolean {
+  const term = foldForSearch(normalizeSearchTerm(searchTerm))
+  if (!term) {
+    return true
+  }
+  return [token.symbol, token.name, getTokenDisplayName(token.symbol)].some((value) =>
+    foldForSearch(value).includes(term)
+  )
+}
+
+export function getFeeCurrenciesDisplayNames(symbols: string[]): string {
+  return [...new Set(symbols.map(getTokenDisplayName))].join(', ')
 }
 
 // Mento local-currency stablecoins pegged 1:1 to a national fiat currency.

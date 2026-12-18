@@ -1,24 +1,38 @@
+import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useLayoutEffect } from 'react'
+import React, { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { recoveryPhraseInOnboardingStarted } from 'src/account/actions'
+import {
+  recoveryPhraseInOnboardingCompleted,
+  recoveryPhraseInOnboardingStarted,
+} from 'src/account/actions'
 import { RecoveryPhraseInOnboardingStatus } from 'src/account/reducer'
 import { recoveryPhraseInOnboardingStatusSelector } from 'src/account/selectors'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { OnboardingEvents } from 'src/analytics/Events'
-import OnboardingCard from 'src/components/OnboardingCard'
-import GuideKeyIcon from 'src/images/GuideKeyIcon'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import InfoPointRow from 'src/components/InfoPointRow'
+import StateCard from 'src/components/StateCard'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import HiddenEyeIcon from 'src/icons/auth/HiddenEyeIcon'
+import Lock from 'src/icons/auth/Lock'
+import Clipboard from 'src/icons/ui/Clipboard'
 import { HeaderTitleWithSubtitle, nuxNavigationOptionsOnboarding } from 'src/navigator/Headers'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { getOnboardingStepValues, onboardingPropsSelector } from 'src/onboarding/steps'
+import {
+  getRegistrationStep,
+  goToNextOnboardingScreen,
+  onboardingPropsSelector,
+} from 'src/onboarding/steps'
 import { useDispatch, useSelector } from 'src/redux/hooks'
-import colors from 'src/styles/colors'
+import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import variables from 'src/styles/variables'
+import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -28,13 +42,32 @@ type Props = NativeStackScreenProps<StackParamList, Screens.ProtectWallet>
 
 function ProtectWallet({ navigation }: Props) {
   const onboardingProps = useSelector(onboardingPropsSelector)
-  const { step, totalSteps } = getOnboardingStepValues(Screens.ProtectWallet, onboardingProps)
+  const registrationStep = getRegistrationStep(Screens.ProtectWallet, onboardingProps)
   const address = useSelector(walletAddressSelector)
   const { t } = useTranslation()
+  const headerHeight = useHeaderHeight()
   const dispatch = useDispatch()
   const recoveryPhraseInOnboardingStatus = useSelector(recoveryPhraseInOnboardingStatusSelector)
+  // Captured once: the started dispatch below must not turn a fresh run into a resume.
+  const isResume = useRef(
+    recoveryPhraseInOnboardingStatus === RecoveryPhraseInOnboardingStatus.InProgress
+  ).current
 
-  const navigateToRecoveryPhrase = () => {
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: () => <HeaderTitleWithSubtitle title={t('createWallet.headerV5')} />,
+      headerLeft: undefined,
+    })
+  }, [navigation, t])
+
+  useEffect(() => {
+    if (recoveryPhraseInOnboardingStatus === RecoveryPhraseInOnboardingStatus.NotStarted) {
+      dispatch(recoveryPhraseInOnboardingStarted())
+    }
+  })
+
+  const onPressRecoveryPhrase = () => {
+    AppAnalytics.track(OnboardingEvents.protect_wallet_use_recovery)
     ensurePincode()
       .then((pinIsCorrect) => {
         if (pinIsCorrect) {
@@ -46,60 +79,74 @@ function ProtectWallet({ navigation }: Props) {
       })
   }
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerTitle: () => {
-        return (
-          <HeaderTitleWithSubtitle
-            title={t('protectWallet.title')}
-            subTitle={t('registrationSteps', { step, totalSteps })}
-          />
-        )
-      },
-      headerLeft: undefined,
-    })
-  }, [navigation, step, totalSteps])
-
-  useEffect(() => {
-    if (recoveryPhraseInOnboardingStatus === RecoveryPhraseInOnboardingStatus.NotStarted) {
-      dispatch(recoveryPhraseInOnboardingStarted())
-    }
-  })
-
-  const onPressRecoveryPhrase = () => {
-    AppAnalytics.track(OnboardingEvents.protect_wallet_use_recovery)
-    navigateToRecoveryPhrase()
+  const onPressLater = () => {
+    AppAnalytics.track(OnboardingEvents.protect_wallet_later)
+    dispatch(recoveryPhraseInOnboardingCompleted())
+    goToNextOnboardingScreen({ firstScreenInCurrentStep: Screens.ProtectWallet, onboardingProps })
   }
 
   if (!address) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.activityIndicatorContainer}>
-          <ActivityIndicator testID="loadingTransferStatus" size="large" color={colors.accent} />
-        </View>
+      <SafeAreaView style={styles.loadingContainer} edges={['bottom']}>
+        <StateCard
+          variant="loading"
+          title={t('createWallet.creatingTitleV5')}
+          subtitle={t('common.doNotCloseAppV5')}
+          testID="ProtectWallet/Creating"
+        />
       </SafeAreaView>
     )
   }
+
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.contentContainer}>
-        <View style={styles.topSection}>
-          <View style={styles.iconContainer}>
-            <GuideKeyIcon />
-          </View>
-          <Text style={styles.protectWalletTitle}>{t('protectWallet.subtitle')}</Text>
-          <Text style={styles.protectWalletBody}>{t('protectWallet.body')}</Text>
-        </View>
-        <View style={styles.cardSection}>
-          <OnboardingCard
-            testId={'recoveryPhraseCard'}
-            key={'recoveryPhraseCard'}
-            title={t('protectWallet.recoveryPhrase.title')}
-            subtitle={t('protectWallet.recoveryPhrase.subtitle')}
-            onPress={onPressRecoveryPhrase}
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <ScrollView contentContainerStyle={[styles.contentContainer, { paddingTop: headerHeight }]}>
+        {registrationStep && (
+          <StepProgress step={registrationStep.step} totalSteps={registrationStep.totalSteps} />
+        )}
+        <Text style={styles.title} testID="ProtectWallet/Title">
+          {isResume ? t('protectWallet.v5.resumeTitle') : t('protectWallet.v5.title')}
+        </Text>
+        <Text style={styles.body}>
+          {isResume ? t('protectWallet.v5.resumeBody') : t('protectWallet.v5.body')}
+        </Text>
+        <View style={styles.points}>
+          <InfoPointRow
+            icon={<Clipboard />}
+            title={t('protectWallet.v5.paperTitle')}
+            body={t('protectWallet.v5.paperBody')}
+            testID="ProtectWallet/Paper"
+          />
+          <InfoPointRow
+            icon={<HiddenEyeIcon color={Colors.primary} />}
+            title={t('protectWallet.v5.privateTitle')}
+            body={t('protectWallet.v5.privateBody')}
+            testID="ProtectWallet/Private"
+          />
+          <InfoPointRow
+            icon={<Lock color={Colors.primary} />}
+            title={t('protectWallet.v5.neverAskTitle')}
+            body={t('protectWallet.v5.neverAskBody')}
+            testID="ProtectWallet/NeverAsk"
           />
         </View>
       </ScrollView>
+      <StickyCtaBottom>
+        <Button
+          text={t('protectWallet.v5.seePhrase')}
+          onPress={onPressRecoveryPhrase}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="ProtectWallet/SeePhrase"
+        />
+        <Button
+          text={t('protectWallet.v5.later')}
+          onPress={onPressLater}
+          type={BtnTypes.TERTIARY}
+          size={BtnSizes.FULL}
+          testID="ProtectWallet/Later"
+        />
+      </StickyCtaBottom>
     </SafeAreaView>
   )
 }
@@ -109,41 +156,30 @@ ProtectWallet.navOptions = nuxNavigationOptionsOnboarding
 export default ProtectWallet
 
 const styles = StyleSheet.create({
-  activityIndicatorContainer: {
-    paddingVertical: variables.contentPadding,
+  loadingContainer: {
     flex: 1,
-    alignContent: 'center',
     justifyContent: 'center',
-  },
-  cardSection: {
-    flexGrow: 1,
-    justifyContent: 'flex-end',
-    width: '100%',
-    padding: 20,
-  },
-  topSection: {
-    alignItems: 'center',
+    padding: Spacing.Thick24,
   },
   container: {
     flex: 1,
   },
   contentContainer: {
-    justifyContent: 'flex-start',
     flexGrow: 1,
-    padding: 24,
-    paddingTop: 40,
+    padding: Spacing.Thick24,
+    gap: Spacing.Regular16,
   },
-  iconContainer: {
-    paddingTop: 40,
+  title: {
+    ...typeScale.titleSmall,
+    color: Colors.black,
+    marginTop: Spacing.Small12,
   },
-  protectWalletBody: {
-    textAlign: 'center',
-    marginTop: 16,
+  body: {
     ...typeScale.bodyMedium,
+    color: Colors.gray4,
   },
-  protectWalletTitle: {
-    textAlign: 'center',
-    marginTop: 36,
-    ...typeScale.titleMedium,
+  points: {
+    gap: Spacing.Thick24,
+    marginTop: Spacing.Regular16,
   },
 })

@@ -71,6 +71,20 @@
     "recoveryPhrase": {
       "title": "Use Recovery Phrase",
       "subtitle": "Write down your recovery phrase"
+    },
+    "v5": {
+      "title": "Your recovery phrase",
+      "body": "It is 12 words to recover your money if you lose your phone.",
+      "paperTitle": "Get paper and a pen now",
+      "paperBody": "You will write down 12 words in order.",
+      "privateTitle": "Make sure nobody sees your screen",
+      "privateBody": "Anyone with the phrase can take your money.",
+      "neverAskTitle": "TuCOP will never ask for it",
+      "neverAskBody": "Don't share it with anyone.",
+      "seePhrase": "See my phrase",
+      "later": "Do it later",
+      "resumeTitle": "Pick up where you left off",
+      "resumeBody": "Your PIN is saved and your 12 words are the same as before."
     }
   },
   "recoveryPhrase": {
@@ -85,6 +99,21 @@
       "title": "How to save a recovery phrase",
       "writeDownPhrase": "Writing down your recovery phrase with a pen, and storing it in a safe place is one of the most secure ways to protect your wallet.",
       "phraseLocation": "An ideal place might be where you store other important documents & materials for safekeeping, that is not easily stolen and easy to retrieve. It's up to you!"
+    },
+    "v5": {
+      "title": "Write down these 12 words",
+      "body": "On paper, in this order. No screenshots.",
+      "howToSave": "How to keep it",
+      "writtenDown": "I wrote it down",
+      "sheetTitle": "How to keep your phrase",
+      "sheetPaperTitle": "Write it on paper",
+      "sheetPaperBody": "It is the safest way. Do not keep it in photos or phone notes.",
+      "sheetPlaceTitle": "Keep it with your documents",
+      "sheetPlaceBody": "Somewhere it will not get lost or stolen.",
+      "copyTitle": "Copy your phrase?",
+      "copyBody": "Other apps on your phone can read what you copy. Writing it on paper is safest.",
+      "writeInstead": "I'll write it down",
+      "copyAnyway": "Copy anyway"
     }
   },
   "walletSecurityPrimer": {
@@ -323,7 +352,6 @@
   "cashIn": "Add {{currency}}",
   "connectNumber": "Connect number",
   "connectToWallet": "Connect to {{dappName}}",
-  "confirmTransaction": "Confirm transaction",
   "allow": "Allow",
   "address": "Wallet Address",
   "supportedNetwork": "Supported Network: {{network}}",
@@ -395,13 +423,11 @@
   "addFunds": "Add Funds",
   "addFundsHeaderWithCurrency": "Add {{token}}",
   "addFundsSubtitle": "Fund your {{appName}} account",
-  "exchanges": "Exchanges",
   "noExchanges": "There are no exchanges available for {{digitalAsset}} in your region.",
   "buySellOnExchanges": "Buy/Sell on Exchanges",
   "cashOut": "Withdraw Funds",
   "cashOutSubtitle": "Spend on gift cards and other purchases or send funds to a digital exchange",
   "cashOutComingSoon": "Cash Out (Coming Soon)",
-  "spend": "Spend",
   "spendSubtitle": "Use your balance with supporting merchants",
   "amountCelo": "Amount (CELO)",
   "onlyCeloDollars": "Dollars only",
@@ -437,9 +463,7 @@
     "body": "Providers allow you to add or withdraw funds from your account. They determine their own rates and restrictions depending on various factors. Please visit the provider's website for specific help."
   },
   "invalidAmountDialog": {
-    "minAmount": "Our providers do not support totals smaller than {{usdLimit}}{{localLimit}}. Please enter a larger amount.",
-    "maxAmount": "Our providers do not support totals larger than {{usdLimit}}{{localLimit}}. Please enter a smaller amount.",
-    "dismiss": "OK"
+    "minAmount": "Our providers do not support totals smaller than {{usdLimit}}{{localLimit}}. Please enter a larger amount."
   },
   "providerFeesDialog": {
     "title": "Provider Fees",
@@ -451,10 +475,7 @@
     "body": "As a promotion, fees are temporarily subsidized to celebrate the launch of {{appName}}!"
   },
   "pleaseSelectProvider": "Please select a provider below. These links connect to a third party service.",
-  "otherFundingOptions": "For more ways to add and withdraw funds, visit <0>How to fund your account</0>",
   "youCanTransferIn": "You can use a third party exchange to send {{digitalAsset}} to your {{appName}} account. You'll need your Account Address for this.",
-  "youCanTransferOut": "You can withdraw your funds by sending them to a third party exchange that supports {{digitalAsset}}.",
-  "useBalanceWithMerchants": "Use your balance with supporting merchants",
   "findMerchants": "Find local merchants near you",
   "celoDeposit": "CELO Purchase",
   "cUsdDeposit": "Dollars Purchase",
@@ -462,12 +483,6 @@
   "providerUnavailable": "Not currently available",
   "pricePer": "Price per {{coin}}",
   "feeDiscount": "Fee Discount",
-  "continueToProvider": "Continue to {{provider}}",
-  "cicoSuccess": {
-    "title": "Order submitted!",
-    "bodyWithProvider": "{{provider}} is processing your order. You should receive your funds within a couple of days.",
-    "bodyWithoutProvider": "The service provider is processing your order. You should receive your funds within a couple of days."
-  },
   "restrictedRegion": "Limited support in region",
   "unsupportedLocation": "{{appName}} is not supported in your location",
   "unsupportedPaymentMethod": "Paying with a {{paymentMethod}} is not supported in your region",
@@ -585,7 +600,7 @@
   "accepted": "Accepted",
   "processing": "Processing",
   "unknown": "Unknown",
-  "emptyList": "Empty list",
+  "emptyList": "You have no notifications.",
   "timeframes": {
     "30d": "30 days"
   },
@@ -727,7 +742,17 @@
     "info": "In order to use our services, please read and accept our <0>User Agreement and Terms</0> by clicking the accept button below.",
     "privacy": "By joining this network, you give us permission to collect anonymous information about your use of the app. Additionally, if you connect your phone number, a hashed copy of it will be stored. If you grant {{appName}} access to your contact list, {{appName}} will import each contact's name, phone number and profile picture to allow users to connect through the {{appName}} app. To learn how we collect and use this information please review our <0>Privacy Policy</0>.",
     "goldDisclaimer": "When you create an \"account\" with {{appName}} you are creating a digital wallet to which only you hold the keys. No other person or entity, including {{appName}}, can recover your key, change or undo transactions, or recover lost funds. Be aware that digital assets are part of a new asset class and present a risk of financial loss. Carefully consider your financial circumstances and tolerance for financial risk before purchasing any digital asset.",
-    "goldDisclaimerWithPoints": "When you create an \"account\" with {{appName}} you are creating a digital wallet to which only you hold the keys. No other person or entity, including {{appName}}, can recover your key, change or undo transactions, or recover lost funds. {{appName}} grants tokenized loyalty rewards (\"Points\") to Users for engaging in certain in-app activities. Points are , non-transferable, and non-redeemable collectibles. No guarantees are made about Points availability or value. Be aware that digital assets are part of a new asset class and present a risk of financial loss. Carefully consider your financial circumstances and tolerance for financial risk before purchasing any digital asset."
+    "v5": {
+      "header": "Terms",
+      "title": "Before you start",
+      "walletTitle": "Your wallet is only yours",
+      "walletBody": "Only you have your PIN and your recovery phrase (12 words). No one, not even TuCOP, can recover your phrase, change or undo transactions, or recover lost funds.",
+      "dataTitle": "Your data",
+      "dataBody": "We use anonymous usage data to improve the app.",
+      "riskTitle": "Your money, your decision",
+      "riskBody": "The dollar and gold change in price and you can lose money. Digital assets are a new asset class with a risk of financial loss: consider your situation before buying.",
+      "fullTerms": "Terms and conditions"
+    }
   },
   "termsColloquial": {
     "title": "Let's start by creating your wallet",
@@ -827,7 +852,29 @@
     "description": "{{biometryType}} secures your wallet and makes it easier to use {{appName}}",
     "cta": "Turn on {{biometryType}}",
     "guideTitle": "Want to add {{biometryType}}?",
-    "guideDescription": "{{biometryType}} makes it easier, quicker, and more secure to connect your wallet to apps & sign transactions."
+    "guideDescription": "{{biometryType}} makes it easier, quicker, and more secure to connect your wallet to apps & sign transactions.",
+    "v5": {
+      "title": "Open with {{name}}?",
+      "body": "Your PIN is saved. With {{name}} you open the app and approve payments without typing it.",
+      "name": {
+        "Fingerprint": "your fingerprint",
+        "TouchID": "your fingerprint",
+        "FaceID": "Face ID",
+        "Face": "your face",
+        "Iris": "your iris"
+      },
+      "cta": {
+        "Fingerprint": "Use my fingerprint",
+        "TouchID": "Use my fingerprint",
+        "FaceID": "Use Face ID",
+        "Face": "Use my face",
+        "Iris": "Use my iris"
+      },
+      "notNow": "Not now",
+      "errorTitle": "We could not turn on {{name}}",
+      "errorBody": "You can continue with your PIN and turn it on later in {{settings}} > {{security}}.",
+      "continueWithPin": "Continue with my PIN"
+    }
   },
   "biometryType": {
     "FaceID": "Face ID",
@@ -849,7 +896,10 @@
     "hasWalletV1_88": "I have a wallet",
     "header": "Welcome to {{appName}}! Let's create your digital assets wallet.",
     "getStarted": "Get Started",
-    "agreeToTerms": "By creating a wallet you agree to our <0>Terms and Conditions</0>"
+    "agreeToTerms": "By creating a wallet you agree to our <0>Terms and Conditions</0>",
+    "taglineV5": "Your money in pesos and dollars.",
+    "createNewWalletV5": "Create a new wallet",
+    "restoreHintV5": "You open it with your recovery phrase."
   },
   "accessContacts": {
     "disclosure": {
@@ -871,7 +921,16 @@
     "onboardingTitle": "Choose a 4 digit PIN",
     "onboardingConfirm": "Enter your PIN again",
     "onboardingSubtitle": "Your PIN will secure your wallet",
-    "pin": "PIN"
+    "pin": "PIN",
+    "titleV5": "Choose a 4-digit PIN",
+    "subtitleCreateV5": "For your new wallet. You will use it to sign in and approve payments.",
+    "subtitleImportV5": "It is for this phone. You will use it to sign in and approve payments.",
+    "weakPinV5": "That PIN is easy to guess, like 1234. Choose another one.",
+    "confirmTitleV5": "Repeat your PIN",
+    "confirmSubtitleV5": "To confirm you typed it right.",
+    "mismatchV5": "It does not match your first PIN.",
+    "mismatchRetryV5": "Type it again.",
+    "chooseOtherV5": "Choose another PIN"
   },
   "inviteCode": {
     "title": "Invite Code",
@@ -951,6 +1010,26 @@
       "description": "This wallet doesn't have any funds. Would you still like to use it?",
       "action": "Use Wallet",
       "title": "Balance\n<0></0>"
+    },
+    "v5": {
+      "checkingTitle": "Looking for your wallet",
+      "checkingBody": "Your phrase never leaves this phone. We only check your balance. Do not close the app.",
+      "checkFailedTitle": "We could not look up your wallet",
+      "checkFailedBody": "No connection. Check your internet and try again.",
+      "backToPhrase": "Back to my phrase",
+      "wrongWalletTitle": "This phrase belongs to another wallet",
+      "wrongWalletBody": "Type the phrase of the wallet you had on this phone. Nothing was changed.",
+      "emptyTitle": "This wallet has no money",
+      "emptyBody": "It has {{amount}}. If you expected money, check the phrase.",
+      "addressLabel": "Your wallet address",
+      "useWallet": "Use this wallet",
+      "reviewPhrase": "Check the phrase",
+      "restoringTitle": "Restoring your wallet",
+      "restoreFailedTitle": "We could not restore your wallet",
+      "restoreFailedBody": "Your money did not move. Try again.",
+      "header": "Import",
+      "invalidPhraseTitle": "One of the words isn't right",
+      "invalidPhraseBody": "Check your phrase: your words are still there so you can fix them."
     }
   },
   "importSelect": {
@@ -1170,7 +1249,6 @@
     "signDappTransaction": "{{dappName}} would like to sign a transaction on the {{networkName}} network.",
     "signDappTransactionUnsupportedNetwork": "{{dappName}} would like to sign a transaction on an unsupported network.",
     "sendTransactionTitle": "Send transaction",
-    "sendTransaction": "{{dappName}} would like to send a transaction.",
     "sendDappTransaction": "{{dappName}} would like to send a transaction on the {{networkName}} network.",
     "sendDappTransactionUnsupportedNetwork": "{{dappName}} would like to send a transaction on an unsupported network.",
     "decryptPayloadTitle": "Decrypt with wallet",
@@ -1194,7 +1272,7 @@
     },
     "failedToPrepareTransaction": {
       "title": "Failed to prepare transaction",
-      "description": "An error occurred while preparing the transaction. See the underlying error for more details.\n\n\"{{errorMessage}}\""
+      "description": "We could not prepare the transaction. Try again."
     },
     "session": {
       "failUnsupportedNamespace": {
@@ -1217,7 +1295,9 @@
         "title": "Unsupported events",
         "description": "{{dappName}} specified some events that are not supported by {{appName}}. Some features may not work as expected."
       }
-    }
+    },
+    "signDappTransactionUnknownNetwork": "{{dappName}} would like to sign a transaction.",
+    "sendDappTransactionUnknownNetwork": "{{dappName}} would like to send a transaction."
   },
   "sessionInfo": "This application may ask to perform the following actions:",
   "description": {
@@ -1250,11 +1330,9 @@
   "outgoingPaymentRequestsSummaryDetails_exactly2Items": "You're waiting for payments from <0></0> and <1></1>",
   "outgoingPaymentRequestsSummaryDetails_exactly3Items": "You're waiting for payments from <0></0>, <1></1> and one other",
   "outgoingPaymentRequestsSummaryDetails_moreThan3Items": "You're waiting for payments from <0></0>, <1></1> and others",
-  "notifications": "Notifications",
   "sent": "Sent",
   "received": "Received",
   "viewAll": "View All",
-  "noNotificationsPlaceholder": "You're all caught up!",
   "thanksForVerifying": "Thanks for connecting",
   "goldIsWhereYouSave": "CELO is where you can save Dollars you have",
   "dinner": "Dinner",
@@ -1465,17 +1543,11 @@
   "dappsScreen": {
     "title": "apps",
     "titleDiscover": "Discover",
-    "exploreDapps": "apps",
     "exploreAll": "View All",
     "message": "Explore ways to use your assets",
-    "errorMessage": "There was an error loading apps",
     "featuredDapp": "Featured",
-    "allDapps": "All",
-    "favoriteDapps": "My Favorites",
     "mostPopularDapps": "Most Popular",
     "mostPopularDapps_UK": "Other apps",
-    "favoriteDappsAndAll": "My Favorites & All",
-    "searchPlaceHolder": "Search apps",
     "noFavorites": {
       "title": "No favorites added",
       "description": "Keep track of your most-used apps by tapping the star icon to add it as a favorite"
@@ -1489,26 +1561,15 @@
       "message": "<0>{{filter}}</0> filter applied",
       "removeFilter": "Remove filter",
       "searchMessage": "No matching results found for <0>\"{{searchTerm}}\"</0>"
-    },
-    "disclaimer_UK": "This is a list of third-party apps. The description for each app is purely informational, and not an invitation to use them."
+    }
   },
   "dappRankings": {
     "title": "app rankings",
     "description": "Discover the most favorited apps by others in the {{appName}} community"
   },
   "dappShortcuts": {
-    "rewards": {
-      "title": "Your rewards",
-      "description": "Claim available rewards from open app positions"
-    },
     "claimRewardsScreen": {
-      "title": "Your rewards",
-      "description": "Now you can claim rewards from open app positions directly in {{appName}}!",
-      "claimButton": "Claim",
-      "claimedLabel": "Claimed",
-      "rewardLabel": "Available reward",
-      "claimSuccess": "Success! You claimed a reward",
-      "confirmingReward": "CONFIRMING"
+      "claimSuccess": "Success! You claimed a reward"
     },
     "claimRewardFailure": "There was an error claiming your reward, please try again later"
   },
@@ -1527,7 +1588,6 @@
     "description": "An app is an application that runs on top of a network. This means that no single company or organization manages or stores your data.\n\nApps vary by the services they offer. Examples include exchanges, lending, borrowing, swapping, storing NFTs.",
     "buttonLabel": "Tell me more"
   },
-  "dappsDisclaimerAllDapps": "{{appName}} is not affiliated with these apps and makes no representations or claims in using them. Please acknowledge the risk before using a app by reviewing the user agreement or privacy policy.",
   "dappsDisclaimerSingleDapp": "{{appName}} is not affiliated with this app and makes no representations in using it. Always review a app's user agreement or privacy policy.",
   "dappsDisclaimerUnlistedDapp": "This app is not listed in {{appName}}. {{appName}} is not affiliated with this app and makes no representations in using it. Always review a app's user agreement or privacy policy.",
   "recentlyUsedDapps": "Recently Used apps",
@@ -1541,48 +1601,23 @@
   "noMoreTransactions": "There are no more transactions",
   "selectProviderScreen": {
     "somePaymentsUnavailable": "Purchases are powered by our partner providers. Some payment methods are unavailable in your region.",
-    "disclaimerWithSomePaymentsUnavailable": "Payments are powered by network partners. Fees may vary. Some payment methods are unavailable in your region. <0>Learn more.</0>",
-    "disclaimer": "Payments are powered by network partners. Fees may vary. <0>Learn more.</0>",
-    "disclaimerUK": "This is not an invitation to buy cryptoassets. We only provide a list of providers who are selling cryptoassets with price information and a link to their website.",
     "learnMore": "Learn more.",
-    "whyMissingPayments": "Why don't I see more payment methods?",
-    "dismiss": "Dismiss",
-    "missingPaymentsExplained": "Not all payment methods are available in every country.\n\nAvailability depends on each provider's geographical coverage.",
-    "cryptoExchange": "Digital Exchange",
-    "feesVary": "Fees Vary",
-    "viewExchanges": "View Exchanges",
-    "depositFrom": "Deposit from",
-    "cryptoExchangeOrWallet": "Digital Exchange or Wallet",
-    "card": "Credit / Debit Card",
-    "bank": "Bank Account",
-    "mobileMoney": "Mobile Money",
-    "airtime": "Airtime",
     "minFee": "Min Fee",
-    "numProviders": "{{count}} Providers",
     "fee": "Fee",
     "idRequired": "ID Required",
-    "mobileCarrierRequirement": "{{carrier}} Required",
     "numDays": "1-3 Days",
     "oneHour": "Less Than 1 Hour",
     "xHours": "Less Than {{upperBound}} Hours",
     "xToYHours": "{{lowerBound}}-{{upperBound}} Hours",
     "xDays": "Less Than {{upperBound}} Days",
     "xToYDays": "{{lowerBound}}-{{upperBound}} Days",
-    "bestRate": "Best Rate",
     "header": "Select Payment Method",
-    "newLabel": "NEW",
-    "newDialog": {
-      "title": "New ways to transfer funds",
-      "body": "We are releasing new ways to transfer funds to and from bank accounts, directly from the {{appName}} app.\n\nIf you are seeing this, it means you are able to access this feature in your region.",
-      "dismiss": "Dismiss"
-    },
     "cashIn": {
       "amountSpentInfo": "You'll pay <0></0> including fees"
     },
     "cashOut": {
       "amountSpentInfo": "You'll withdraw <0></0> including fees"
-    },
-    "receiveAmount": "Receive <0></0>"
+    }
   },
   "fiatConnectLinkAccountScreen": {
     "bankAccount": {
@@ -1594,108 +1629,23 @@
       "header": "Set up Mobile Money",
       "bodyTitle": "Set Up Mobile Money",
       "description": "Enter mobile money details to transfer funds. These services will be provided to you by <0>{{providerName}}</0>.\n\nBy clicking continue, you agree to their <1>Terms and Conditions</1> and <2>Privacy Policy</2>"
-    },
-    "continue": "Continue"
-  },
-  "fiatConnectKycLandingScreen": {
-    "stepOne": "Step 1",
-    "stepTwo": "Step 2",
-    "title": "Verify your Identity",
-    "description": "This step will take about 5 minutes.",
-    "disclaimer": "You acknowledge and agree that your Personal Data will be provided to us and shared with third-parties for verification purposes as stated in the <0>Privacy Policy</0>",
-    "button": "Set up ID Verification"
-  },
-  "fiatConnectKycStatusScreen": {
-    "contactSupportPrefill": "I'm having trouble verifying my identity with {{appName}}.",
-    "contactSupport": "Contact Support",
-    "pending": {
-      "title": "Your ID verification is in review.",
-      "description": "After the review is complete, you can return to the Add & Withdraw page to complete your transaction.",
-      "close": "Close"
-    },
-    "denied": {
-      "switch": "Switch withdraw method",
-      "retryable": {
-        "title": "ID verification was not accepted.",
-        "description": "Please verify again or try a different way to withdraw funds.",
-        "tryAgain": "Verify again"
-      },
-      "final": {
-        "title": "Verification denied.",
-        "description": "Please try a different way to withdraw funds, or contact support."
-      }
-    },
-    "expired": {
-      "title": "ID verification expired.",
-      "description": "Please verify again or try a different way to withdraw funds.",
-      "tryAgain": "Verify again",
-      "switch": "Switch withdraw method"
-    },
-    "tryAgainFailed": "There was an error clearing KYC information. Please try again"
-  },
-  "fiatConnectReviewScreen": {
-    "transactionDetails": "Transaction Details",
-    "paymentMethodVia": "Connected via {{providerName}}",
-    "receiveAmount": "You will receive",
-    "bankFeeDisclaimer": "Your bank may charge additional fees for your transfer.",
-    "mobileMoneyFeeDisclaimer": "Your mobile money operator may charge additional fees for your transfer.",
-    "cashIn": {
-      "header": "Review Add Funds",
-      "button": "Add Funds",
-      "transactionDetailsAmount": "Total Deposit",
-      "transactionDetailsAmountConverted": "Amount Deposited",
-      "paymentMethodHeader": "Deposit From"
-    },
-    "cashOut": {
-      "header": "Review",
-      "button": "Withdraw Funds",
-      "transactionDetailsAmount": "Total Withdraw",
-      "transactionDetailsAmountConverted": "Amount Withdrawn",
-      "paymentMethodHeader": "Withdraw To"
-    },
-    "failedRefetch": {
-      "title": "Connection lost!",
-      "description": "We were not able to establish a connection between your accounts.\n\nThis may be due to a poor internet connection or server issue. Please try to reconnect.",
-      "tryAgain": "Try Again"
-    },
-    "quoteExpiredDialog": {
-      "title": "Review amounts & fees",
-      "body": "Digital amounts & fees can change due to fluctuations in the digital market.\n\nPlease review your final amount & fees before submitting",
-      "continue": "Continue"
     }
   },
+  "fiatConnectKycLandingScreen": {
+    "disclaimer": "You acknowledge and agree that your Personal Data will be provided to us and shared with third-parties for verification purposes as stated in the <0>Privacy Policy</0>"
+  },
+  "fiatConnectKycStatusScreen": {
+    "tryAgainFailed": "There was an error clearing KYC information. Please try again"
+  },
   "fiatConnectStatusScreen": {
-    "tryAgain": "Try Again",
-    "stillProcessing": "We're still processing your transaction. Please wait.",
-    "cashOut": {
-      "cancel": "Cancel Withdrawal",
-      "contactSupportPrefill": "I'm having trouble withdrawing my funds."
-    },
-    "cashIn": {
-      "cancel": "Cancel Add Funds",
-      "contactSupportPrefill": "I'm having trouble adding funds to my {{appName}} wallet."
-    },
     "success": {
-      "header": "Success",
-      "title": "Your funds are on their way!",
       "description": "Your transaction request has been sent & your funds will arrive in {{duration}}.",
       "descriptionWithin1Hour": "Your transaction request has been sent & your funds will arrive within 1 hour.",
       "descriptionWithinXHours": "Your transaction request has been sent & your funds will arrive within {{upperBound}} hours.",
       "descriptionInXtoYHours": "Your transaction request has been sent & your funds will arrive in {{lowerBound}}-{{upperBound}} hours.",
       "descriptionWithinXDays": "Your transaction request has been sent & your funds will arrive within {{upperBound}} days.",
       "descriptionXtoYDays": "Your transaction request has been sent & your funds will arrive in {{lowerBound}}-{{upperBound}} days.",
-      "baseDescription": "Your transaction request has been sent.",
-      "txDetails": "View on CeloExplorer",
-      "viewOnCeloScan": "View on CeloScan",
-      "continue": "Continue"
-    },
-    "requestNotCompleted": {
-      "title": "Your request could not be completed.",
-      "description": "Your funds were not able to be transferred. Please try again or contact our support team for help."
-    },
-    "txProcessing": {
-      "title": "Your transaction is still processing.",
-      "description": "This might be due to poor internet connection. Check the block explorer for updates."
+      "txDetails": "View on CeloExplorer"
     }
   },
   "fiatExchangeFlow": {
@@ -1704,17 +1654,11 @@
       "fiatExchangeSubtitle": "Fund your {{appName}} account from a bank, card or exchange.",
       "selectCurrencyTitle": "Add Funds",
       "exchangeAmountTitle": "Add {{currency}}",
-      "selectProviderHeader": "Select Payment Method",
-      "selectProviderHeader_UK": "Provider Details",
-      "depositExchangeTitle": "Deposit"
+      "selectProviderHeader_UK": "Provider Details"
     },
     "cashOut": {
-      "fiatExchangeTitle": "Withdraw Funds",
-      "fiatExchangeSubtitle": "Get funds out of {{appName}} and into a bank account, card, digital exchange or to mobile money.",
       "selectCurrencyTitle": "Withdraw Funds",
-      "exchangeAmountTitle": "Withdraw {{currency}}",
-      "selectProviderHeader": "Select Withdraw Method",
-      "withdrawExchangeTitle": "Withdraw"
+      "exchangeAmountTitle": "Withdraw {{currency}}"
     },
     "spend": {
       "fiatExchangeTitle": "Spend Funds",
@@ -1730,16 +1674,9 @@
     }
   },
   "fiatDetailsScreen": {
-    "headerBankAccount": "Enter Bank Information",
-    "headerMobileMoney": "Enter Mobile Details",
-    "headerSubTitle": "Powered by {{provider}}",
     "selectedPaymentOption": "Selected payment option",
-    "addFiatAccountSuccess": "Your account has been connected to {{provider}}.",
     "addFiatAccountResourceExist": "You have already connected this account to {{provider}}.",
-    "addFiatAccountFailed": "Your account was not connected to {{provider}}, please try again or contact support.",
-    "selectItem": "Select an option...",
-    "selectDone": "Done",
-    "submitAndContinue": "Submit & Continue"
+    "addFiatAccountFailed": "Your account was not connected to {{provider}}, please try again or contact support."
   },
   "fiatAccountSchema": {
     "institutionName": {
@@ -2044,6 +1981,17 @@
       "profile": "Build your profile",
       "learn": "Learn about Celo",
       "learnPoints": "Learn about {{appName}} Points"
+    },
+    "v5": {
+      "goHome": "Go to Home",
+      "title": "Your wallet is ready",
+      "bodySaved": "Your PIN and your phrase are saved. What do you want to do first?",
+      "bodyPending": "Your phrase isn't saved yet: we'll remind you on Home. What do you want to do first?",
+      "addTitle": "Add money to my wallet",
+      "addBody": "Add money from your bank.",
+      "earnTitle": "See how to invest",
+      "earnBody": "Put your money to work.",
+      "profileBody": "Put your name on the wallet."
     }
   },
   "reverifyUsingCPVHomecard": {
@@ -2081,8 +2029,7 @@
     "withdraw": "Withdraw"
   },
   "nftGallery": {
-    "title": "Collectibles",
-    "noNfts": "Your NFTs will display here once you have one in your wallet"
+    "title": "Collectibles"
   },
   "nftInfoCarousel": {
     "viewOnCeloExplorer": "View on Celo Explorer",
@@ -2116,7 +2063,6 @@
       "dappPositions": "app Positions"
     },
     "importToken": "Import",
-    "importTokens": "Import Tokens",
     "balanceInLocalAmount": "Balance in local amount",
     "mentoDollar": "Mento Dollar",
     "pesos": "Colombian Pesos",
@@ -2154,27 +2100,11 @@
       "withdraw": "Transfer tokens to a bank account, mobile money, gift card etc."
     }
   },
-  "tokenImport": {
-    "title": "Import Token",
-    "notification": "Anyone can create a token, including fake versions of existing tokens. Verify your token address is correct before you import.",
-    "input": {
-      "tokenAddress": "Token Address",
-      "tokenAddressPlaceholder": "0x…",
-      "tokenSymbol": "Token Symbol",
-      "network": "Network"
-    },
-    "error": {
-      "invalidAddress": "Invalid token address. Please review it",
-      "invalidToken": "Invalid token. Try again or contact support",
-      "tokenAlreadySupported": "This token is already supported"
-    },
-    "importSuccess": "Successfully imported {{tokenSymbol}} token",
-    "importButton": "Import"
-  },
   "sendSelectRecipient": {
     "searchText": "Search by wallet address",
     "searchInputLabel": "To",
     "searchInputPlaceholder": "Wallet Address",
+    "searchInputPlaceholderAddressOnly": "Wallet address",
     "paste": "Paste from clipboard",
     "title": "Select a recipient",
     "contactsTitle": "Select a contact",
@@ -2228,6 +2158,109 @@
     "buttons": {
       "send": "Continue",
       "invite": "Invite"
+    }
+  },
+  "sendFlow": {
+    "balancesError": {
+      "title": "We could not load your balances",
+      "body": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "recipient": {
+      "title": "Who are you sending to?",
+      "paste": {
+        "title": "Paste or type an address",
+        "subtitle": "From another wallet. Starts with 0x."
+      },
+      "scan": {
+        "subtitle": "Read the address with the camera."
+      },
+      "pay": {
+        "title": "Pay to a Bre-B key",
+        "subtitle": "With your Dollars. They receive pesos."
+      },
+      "saved": "Saved",
+      "unnamed": "Unnamed address",
+      "lastSent": "You sent {{amount}} on {{date}}",
+      "rowA11y": "{{name}}, address {{address}}",
+      "options": "Options"
+    },
+    "empty": {
+      "title": "You don't have money to send yet",
+      "body": "Top up from your bank or ask someone to send to your address."
+    },
+    "address": {
+      "title": "What's the address?",
+      "body": "Ask the person receiving: it is under \"Receive\" in their wallet.",
+      "placeholder": "0x...",
+      "pasteCopied": "Paste the address you copied",
+      "clear": "Clear",
+      "clearA11y": "Clear address",
+      "errors": {
+        "missingChars_one": "It is missing {{count}} character. It must start with 0x and have 42.",
+        "missingChars_other": "It is missing {{count}} characters. It must start with 0x and have 42.",
+        "tooLong_one": "It has {{count}} extra character. It must start with 0x and have 42.",
+        "tooLong_other": "It has {{count}} extra characters. It must start with 0x and have 42.",
+        "ownAddress": "This is your own address",
+        "invalid": "This is not a valid address. It must start with 0x and have 42 characters."
+      }
+    },
+    "confirmAddress": {
+      "title": "Is the address right?",
+      "body": "This is your first send to it. Compare the start and the end.",
+      "network": "Ask the person receiving if their wallet uses the Celo network (TuCOP does). If it is another network or wrong, we cannot recover your money.",
+      "yes": "Yes, continue",
+      "change": "Change address"
+    },
+    "lookalike": {
+      "title": "Check this address carefully",
+      "body": "It looks like \"{{name}}\", but it is not the same.",
+      "pasted": "The one you pasted",
+      "saved": "{{name}} (saved)",
+      "hint": "They start and end the same. If it is for {{name}}, pick it from your saved ones.",
+      "useSaved": "Send to {{name}}",
+      "useNew": "Use the new address",
+      "recentBody": "It looks like an address you already sent to, but it is not the same.",
+      "recentLabel": "The one you already sent to",
+      "recentHint": "They start and end the same. If you meant the earlier one, use it.",
+      "useRecent": "Use that address"
+    },
+    "saved": {
+      "rename": "Rename",
+      "remove": "Remove from saved"
+    },
+    "success": {
+      "saveName": "Save with a name"
+    },
+    "saveName": {
+      "label": "Name",
+      "helper": "Only you see it. It stays on this phone.",
+      "address": "Address"
+    },
+    "token": {
+      "title": "What do you want to send?",
+      "for": "To {{name}}.",
+      "pesos": "Pesos",
+      "dollars": "Dollars",
+      "gold": "Gold",
+      "goldOz": "{{amount}} oz",
+      "more": "See other currencies",
+      "sheetTitle": "Choose the currency",
+      "dollarsOf": "Dollars {{symbol}}",
+      "noBalance": "No balance",
+      "getIt": "You have no {{symbol}}. To send it, first <0>exchange Pesos for {{symbol}}</0>."
+    },
+    "amount": {
+      "title": "How much do you send to {{name}}?",
+      "titleNoName": "How much do you send?",
+      "available": "Available: {{amount}}",
+      "for": "To {{name}}",
+      "feeApprox": "Network fee ≈ {{amount}}",
+      "overBalance": "Not enough: you have {{amount}} in {{coin}}.",
+      "useMax": "Use maximum",
+      "missingFee": "For the network fee you need {{amount}} more in {{coin}}",
+      "noFeeBalance": "You need a balance in {{coin}} for the network fee",
+      "useAmount": "Use {{amount}}"
     }
   },
   "transactionStatus": {
@@ -2370,12 +2403,7 @@
     "fees": "Fees"
   },
   "multichainBeta": {
-    "beta": "BETA",
-    "title": "New! Ethereum is on {{appName}}",
-    "description1": "We're opening up this feature to a select group of people first. You're one of the lucky ones!",
-    "description2": "This is still new, and our team is still working hard to make things perfect. We'd love to hear your feedback.",
-    "primaryCta": "Try it now",
-    "secondaryCta": "No thanks"
+    "beta": "BETA"
   },
   "getStartedHome": {
     "title": "Buy digital or transfer tokens",
@@ -2429,8 +2457,7 @@
       "title": "Welcome"
     },
     "discover": {
-      "tabName": "Discover",
-      "title": "Discover"
+      "tabName": "Discover"
     },
     "activity": {
       "tabName": "Activity",
@@ -2467,8 +2494,6 @@
     "allNetworks": "All Networks"
   },
   "points": {
-    "title": "{{appName}} Points",
-    "activity": "Activity",
     "history": {
       "cards": {
         "createWallet": {
@@ -2508,31 +2533,9 @@
         "refresh": "Refresh"
       }
     },
-    "fetchBalanceError": {
-      "title": "Unable to load your points",
-      "description": "Oops, something went wrong when trying to load your points. The information on this page may be out of date. Please refresh.",
-      "retryCta": "Refresh"
-    },
-    "loading": {
-      "title": "Gathering your points",
-      "description": "We're in the process of tallying up your points, hang tight"
-    },
-    "error": {
-      "title": "Unable to load points",
-      "description": "Oops, something went wrong when trying to load your points. Please try again.",
-      "retryCta": "Try again"
-    },
-    "infoCard": {
-      "title": "More ways to earn points coming soon",
-      "body": "We are working on adding more ways to earn points through using the app. Keep checking in for updates."
-    },
     "activitySection": {
       "title": "How do I earn points?",
       "body": "It's easy! Earn points by simply using the app."
-    },
-    "noActivities": {
-      "title": "Update to Unlock More Points 🔓",
-      "body": "Oops! It seems you're using an older version of {{appName}}. Update now to discover all the exciting new ways you can earn points."
     },
     "activityCards": {
       "createWallet": {
@@ -2565,22 +2568,6 @@
           "cta": "Go to earn pools"
         }
       }
-    },
-    "discoverCard": {
-      "title": "{{appName}} Points",
-      "description": "Earn points easily with {{appName}}. Using the app, including swapping, leads to points!",
-      "balance": "{{pointsBalance}} points"
-    },
-    "intro": {
-      "title": "Earn points effortlessly",
-      "description": "Jump into a new way to earn! Your {{appName}} actions now earn points. Start earning today and unlock awesome benefits.",
-      "cta": "Start your points journey"
-    },
-    "disclaimer": {
-      "learnMoreCta": "<0>Learn more</0> about {{appName}} Points",
-      "title": "More About {{appName}} Points",
-      "body": "Points are {{appName}}'s loyalty program. They're awarded for using the app. Points can't be spent, traded, or transferred.",
-      "dismiss": "Got it"
     }
   },
   "feeAdapterBootstrap": {
@@ -2612,7 +2599,6 @@
       "description": "See how much you can earn when supplying a lending pool"
     },
     "earnInfo": {
-      "title": "Earn on your\ndigital",
       "details": {
         "earn": {
           "titleGasSubsidy": "Maximize Earnings without Gas Fees*",
@@ -2620,26 +2606,12 @@
           "subtitle": "Compare earning potential and risks. Swap, buy, or transfer tokens to join the best pool for you.",
           "footnoteSubsidy": "*Gas fees are temporarily covered by {{appName}}"
         },
-        "work": {
-          "title": "Put Your Assets To Work",
-          "subtitle": "Start earning on your digital assets by depositing into a liquidity pool. "
-        },
         "manage": {
           "title": "Manage Directly from {{appName}}",
           "titleV1_92": "Manage Directly from {{appName}}",
-          "titleV1_94": "Manage Your Positions",
           "subtitle": "We'll auto-connect your wallet so you can manage pools without leaving {{appName}}.",
-          "subtitleV1_92": "We'll auto-connect your wallet so you can manage pools without leaving {{appName}}.",
-          "subtitleV1_94": "Choose a pool you like, add your tokens and monitor your gains."
-        },
-        "access": {
-          "title": "Easily Access your Funds",
-          "subtitle": "Collect funds with a tap when you're ready."
+          "subtitleV1_92": "We'll auto-connect your wallet so you can manage pools without leaving {{appName}}."
         }
-      },
-      "action": {
-        "learn": "Learn More",
-        "earn": "Start Earning"
       }
     },
     "ctaV1_86": {
@@ -2648,10 +2620,7 @@
       "description": "Earn approximately {{apy}}% per year when you add {{symbol}} to a pool"
     },
     "entrypoint": {
-      "title": "Earn on your digital",
-      "subtitle": "Deposit and earn",
-      "description": "Earn by lending your digital assets assets in liquidity pools.",
-      "totalDepositAndEarnings": "Total Deposit & Earnings"
+      "subtitle": "Deposit and earn"
     },
     "enterAmount": {
       "title": "How much would you like to deposit?",
@@ -2781,7 +2750,7 @@
       "title": "Earn",
       "learnMore": "<0>Learn more</0> about yield pools.",
       "learnMoreBottomSheet": {
-        "bottomSheetTitle": "Learn more about yield pools",
+        "bottomSheetTitle": "How do investments work?",
         "apySubtitle": "What is an APY?",
         "apyDescription": "Annual percentage yield (APY) is a metric used to calculate the annualized return on digital investments. It's a key indicator of a digital asset's potential return and profitability.",
         "tvlSubtitle": "What is TVL?",
@@ -2791,10 +2760,10 @@
         "chooseSubtitle": "How should you choose a pool? ",
         "chooseDescription": "Any financial decision is a personal choice. We have aggregated some pools across different protocols, but each pool has benefits and risks. We do our best to provide some helpful info for each pool, but it's always best to do additional research if you're unsure."
       },
-      "noPoolsTitle": "You haven't joined any pools yet",
-      "noPoolsDescription": "Discover available pools, pick one that matches your goals, and make the most of your digital.",
-      "errorTitle": "Unable to load pools",
-      "errorDescription": "Oops, something went wrong when trying to load the pool information. Please try again.",
+      "noPoolsTitle": "You don't have investments yet",
+      "noPoolsDescription": "Put your Pesos or Dollars to grow. You choose the term.",
+      "errorTitle": "We couldn't load the investments",
+      "errorDescription": "Your money is safe. Check your internet and try again.",
       "errorButton": "Try again"
     },
     "poolCard": {
@@ -2814,7 +2783,8 @@
       "depositAndEarnings": "Deposit & Earnings",
       "lockPeriod": "Lock Period",
       "days": "{{days}} days",
-      "stake": "Staking"
+      "stake": "Staking",
+      "connectWallet": "Connect wallet"
     },
     "poolFilters": {
       "allPools": "Investments",
@@ -2939,7 +2909,9 @@
       "invalidDuration": "Invalid staking duration",
       "invalidStakeIndex": "Invalid stake index",
       "stakeNotFound": "Stake not found",
-      "alreadyClaimed": "This stake has already been claimed"
+      "alreadyClaimed": "This stake has already been claimed",
+      "withdrawSuccessMessage": "Your withdrawal is complete.",
+      "errorLoadingStakes": "We could not load your stakes. Try again."
     },
     "wallet": {
       "balance": "Balance"
@@ -2956,6 +2928,286 @@
       "withdraw": "Withdraw",
       "loading": "Loading your stakes...",
       "noStakes": "You don't have any active stakes"
+    },
+    "hub": {
+      "title": "Invest",
+      "tabAvailable": "Available",
+      "loading": "Loading investments…",
+      "question": "Where do you want to put your money?",
+      "questionSub": "Estimated yearly return (E.A.).",
+      "sectionPesos": "In Pesos",
+      "sectionDollars": "In Dollars",
+      "rule": "Flexible: withdraw anytime, free. With a term: if you withdraw early, you lose 20% of what you earned.",
+      "youHave": "You have",
+      "howItWorks": "How do investments work?",
+      "emptyWalletTitle": "Your wallet is empty",
+      "emptyWalletBody": "To invest you need Pesos or Dollars in your wallet. Today you have {{amount}}.",
+      "seeAvailable": "See available",
+      "totalInvested": "You have invested",
+      "totalEarned": "You have earned {{amount}}",
+      "nextExit": "Next exit",
+      "nextExitSub": "{{term}} · in {{count}} days",
+      "exitsOn": "Exits {{date}}",
+      "exitsAnytime": "Exits whenever you want",
+      "countInvestments_one": "{{count}} investment",
+      "countInvestments_other": "{{count}} investments",
+      "investMore": "Invest more",
+      "excludingPendingDeposit": "Not counting the investment in progress",
+      "todaysDeposit": "Today's investment",
+      "pending": "In progress",
+      "withdrawRowTitle": "{{term}} withdrawal",
+      "goesToPesos": "Goes to your Pesos",
+      "excludingPendingWithdraw": "Not counting the withdrawal in progress",
+      "learn": {
+        "step1": "Choose Flexible or a term. The longer the term, the higher the return.",
+        "step2": "Your money earns every day. The return is estimated and can change.",
+        "step3": "You withdraw to your wallet: Flexible whenever you want; a term free of charge during the 7 days after the exit date.",
+        "step4": "There is no bank in between. Sometimes the fund cannot pay the earnings for a while: you can wait or take out only what you invested.",
+        "disclaimer": "Investing is your decision. Only put in money you won't need before the exit date."
+      }
+    },
+    "marranito": {
+      "rowTitle": "Marranito",
+      "canWithdraw": "You can withdraw now",
+      "reviewTitle": "Review your Marranito withdrawal",
+      "reviewSub": "A term savings you opened before. New ones are no longer opened. This can't be undone.",
+      "saved": "You saved",
+      "started": "Started",
+      "ended": "Ended",
+      "doneBody": "Your Marranito is now in your Pesos.",
+      "failBody": "Your money didn't move. It's still in your Marranito.",
+      "loading": "Loading your Marranito",
+      "notFoundBody": "It may have been withdrawn already. Check Activity.",
+      "ends": "Ends",
+      "lockedTitle": "Your Marranito can be withdrawn on {{date}}",
+      "lockedSub": "Marranitos can't be withdrawn before the term ends. That day you can withdraw what you saved plus what you earned.",
+      "lockedCta": "Got it",
+      "earned": "You earned",
+      "feeSub": "After the {{percent}}% Marranito fee on earnings",
+      "plusEarningsSub": "Plus what you earned, to your Pesos"
+    },
+    "intro": {
+      "title": "Invest",
+      "questionTerm": "Do you want to invest for {{term}}?",
+      "rateLabel": "Estimated return",
+      "exampleTerm": "If you put in {{amount}} today, on {{date}} you get about {{total}}.",
+      "ruleTermWindow": "From {{date}} you have 7 days to withdraw everything at no cost. Otherwise it renews for another {{term}}.",
+      "ruleTermEarly": "Before {{date}} you lose 20% of what you earned, never what you invested.",
+      "ruleEstimated": "Starts earning 24 hours later. The return is estimated, not guaranteed.",
+      "ctaTerm": "Invest for {{term}}",
+      "seeRules": "See all the rules",
+      "questionFlex": "Do you want to invest in Flexible?",
+      "exampleFlex": "If you put in {{amount}} and leave it 30 days, you get about {{total}}.",
+      "ruleFlex24h": "If you withdraw before 24 hours, you get what you invested, without earnings.",
+      "ctaFlex": "Invest in Flexible",
+      "questionDollars": "Do you want to invest your Dollars?",
+      "exampleDollars": "If you put in {{amount}} and leave it 1 year, you get about {{total}}.",
+      "dollars1": "You invest your Dollars from your wallet.",
+      "dollars2": "You withdraw part or all of it whenever you want.",
+      "dollars3": "The return changes every day: it can go up or down.",
+      "ctaDollars": "Invest in Dollars"
+    },
+    "rules": {
+      "titleTerm": "Rules of the {{term}} term",
+      "term1": "Your Pesos stay saved for {{term}}. Earnings add up every day.",
+      "term2": "When the {{term}} are up you have 7 days to withdraw everything at no cost. During those 7 days it no longer earns.",
+      "term3": "If you don't withdraw in those 7 days, it renews by itself for another {{term}}, earnings included.",
+      "term4": "If you withdraw before day {{days}}, 20% of the earnings is charged. What you invested is never touched.",
+      "term5": "The return is estimated. Sometimes the fund can't pay the earnings for a while: you can wait or take out only what you invested.",
+      "flexTitle": "Flexible rules",
+      "flex1": "Withdraw everything whenever you want, at no cost.",
+      "flex2": "If you withdraw before 24 hours, you get what you invested, without earnings.",
+      "flex3": "The return is estimated. Sometimes the fund can't pay the earnings for a while: you can wait or take out only what you invested."
+    },
+    "holding": {
+      "flexSubtitle": "Your money earns every day and you take it out whenever you want.",
+      "haveHere": "You have here",
+      "invested": "You invested",
+      "earned": "You have earned",
+      "anytime": "Whenever you want",
+      "listTitleTerm": "Your investments in {{term}}",
+      "investedAmount": "You invested {{amount}}",
+      "withdraw": "Withdraw",
+      "loadErrorTitle": "We couldn't load your investments",
+      "titleTerm": "Pesos for {{term}}",
+      "positionTitleTerm": "Your investment for {{term}}",
+      "positionTitleFlex": "Your investment in Flexible",
+      "openedOn": "You opened it on {{date}}.",
+      "maturedOn": "Its term ended on {{date}}.",
+      "startsIn_one": "Starts in {{count}} day",
+      "startsIn_other": "Starts in {{count}} days",
+      "withEarnings": "Earnings included",
+      "noCost": "No cost",
+      "available": "Available",
+      "estimatedReturn": "Estimated return",
+      "withdrawEarly": "Withdraw early",
+      "dollarsHeader": "Dollars",
+      "dollarsSubtitle": "Your Dollars earn every day and you take them out whenever you want."
+    },
+    "noBalance": {
+      "title": "You don't have Pesos to invest yet",
+      "subtitle": "This term is in Pesos and your Pesos balance is {{amount}}.",
+      "swapDeposit": "Invest with your Dollars",
+      "swapDepositSub": "They are changed to Pesos and invested",
+      "swapSub": "You have {{amount}} in Dollars",
+      "rechargeSub": "Move pesos from your bank",
+      "receiveSub": "From another wallet or an exchange",
+      "titleDollars": "You don't have Dollars to invest yet",
+      "subtitleDollars": "This fund is in Dollars and your Dollars balance is {{amount}}.",
+      "swapSubDollars": "Swap your Pesos for Dollars"
+    },
+    "withdrawStep": {
+      "title": "Withdraw",
+      "whichQuestion": "Which one do you want to withdraw?",
+      "whichSub": "Each one is withdrawn in full, with its earnings.",
+      "whatQuestion": "What do you want to withdraw?",
+      "whatSub": "You have {{amount}} in Dollars Flexible.",
+      "part": "A part",
+      "partSub": "You choose how much",
+      "earnings": "Only the earnings",
+      "earningsSub": "{{amount}} · what you invested stays",
+      "all": "All",
+      "allSub": "{{amount}} · invested and earnings"
+    },
+    "amountStep": {
+      "question": "How much do you want to invest?",
+      "review": "Review",
+      "termRate": "{{term}} · {{rate}} E.A.",
+      "earnTerm": "You earn approx. {{amount}}",
+      "earnFlex": "Approx. {{amount}} in 30 days",
+      "earnYear": "Approx. {{amount}} in 1 year",
+      "seeOtherTerms": "See other terms",
+      "noFeeBalance": "You have no balance for the network fee.",
+      "swapLine": "Changed to Pesos · {{term}}",
+      "available": "Available: {{amount}}",
+      "invested": "Invested: {{amount}}",
+      "withEarnings": "With your earnings: {{amount}}"
+    },
+    "review": {
+      "dollarsFlexible": "Flexible Dollars",
+      "titleInvest": "Review your investment",
+      "youInvest": "You invest",
+      "youGetApprox": "You get approx.",
+      "freeWithdraw": "Free withdrawal",
+      "freeWithdrawValue": "{{days}} days from {{date}}",
+      "ifNotWithdrawn": "If you don't withdraw",
+      "renews": "Renews {{term}}",
+      "ifEarly": "If you withdraw early",
+      "earlyCost": "You lose 20% of the earnings",
+      "rateEa": "{{rate}}% E.A.",
+      "ctaInvest": "Invest {{amount}}",
+      "term": "Term",
+      "withdraws": "Withdraw",
+      "startsEarning": "Starts earning",
+      "in24h": "In 24 hours",
+      "youSwap": "You exchange",
+      "dollarPrice": "Dollar price",
+      "dollarPriceValue": "US$1 = {{amount}}",
+      "youInvestApprox": "You invest approx.",
+      "where": "Where",
+      "changesDaily": "Changes every day",
+      "feeMax": "Maximum fee",
+      "appFee": "TuCOP fee",
+      "feeExplainer": "The network charges it to process your investment. It is paid separately, from your Pesos, and TuCOP keeps none of it.",
+      "feeExplainerOther": "The network charges it to process your investment. It is paid separately and TuCOP keeps none of it.",
+      "feeOk": "Got it",
+      "feeShortReview": "Your balance doesn't cover the amount and the network fee. Go back and lower the amount.",
+      "preparing": "Preparing your investment...",
+      "terms": "Terms and conditions",
+      "addFunds": "Add money",
+      "titleWithdraw": "Review your withdrawal",
+      "withdrawWholeSub": "It comes out whole, with what you earned. This can't be undone.",
+      "titleWithdrawEarly": "Review your early withdrawal",
+      "earlySub": "Your investment matures on {{date}}. This can't be undone.",
+      "earlyCharge": "Early withdrawal charge",
+      "earlyChargeSub": "{{percentage}}% of what you earned",
+      "youGet": "You get",
+      "toPesos": "In your Pesos",
+      "freeFrom": "From {{date}} you withdraw at no charge.",
+      "notYet": "Don't withdraw yet",
+      "ctaWithdraw": "Withdraw {{amount}}",
+      "openedWhen": "You opened it {{when}}. This can't be undone.",
+      "notYet24h": "It hasn't been 24 hours yet",
+      "youLose": "You lose",
+      "yourEarnings": "Your earnings",
+      "loseWarning": "If you withdraw now you lose {{amount}} and it can't be undone. If you wait, you keep them.",
+      "youWithdraw": "You withdraw",
+      "earnings": "Earnings",
+      "toDollars": "To your Dollars",
+      "remaining": "Still invested",
+      "preparingWithdraw": "Preparing your withdrawal..."
+    },
+    "result": {
+      "investing": "Investing {{amount}}",
+      "investedTitle": "You invested {{amount}}",
+      "investedTermBody": "For {{term}}. It starts earning in 24 hours. From {{date}} you have {{days}} days to withdraw it at no cost.",
+      "investedTermBodyNoDate": "For {{term}}. It starts earning in 24 hours.",
+      "investedFlexBody": "In Flexible. It starts earning in 24 hours and you withdraw it whenever you want.",
+      "investedDollarsBody": "In Dollars Flexible. You withdraw it whenever you want.",
+      "investFailTitle": "We couldn't make your investment",
+      "investFailBody": "Your money didn't move. Your {{amount}} are still in your wallet.",
+      "investPendingTitle": "Your investment is still processing",
+      "investPendingBody": "We sent it but don't have the confirmation yet. Check Activity in a few minutes before trying again.",
+      "withdrawing": "Withdrawing {{amount}}",
+      "withdrewTitle": "You withdrew {{amount}}",
+      "withdrewPesosBody": "It's already in your Pesos.",
+      "withdrawFailTitle": "We couldn't make your withdrawal",
+      "withdrawFailPesosBody": "Your money didn't move. It's still invested and still earning.",
+      "withdrawPendingTitle": "Your withdrawal is still in process",
+      "withdrawPendingBody": "We sent it but don't have the confirmation yet. Check Activity in a few minutes before trying again.",
+      "alreadyWithdrawnBody": "The money is already in your Pesos.",
+      "withdrewDollarsBody": "It is already in your Dollars.",
+      "withdrawFailDollarsBody": "Your money did not move. It is still invested and still earning."
+    },
+    "fund": {
+      "moreDetails": "More fund details",
+      "total": "Total in the fund",
+      "totalSub": "From everyone",
+      "safety": "Safety",
+      "safetyLow": "Low",
+      "safetyMedium": "Medium",
+      "safetyHigh": "High",
+      "safetySub": "Fund score",
+      "age": "Age",
+      "dailyYield": "Daily return",
+      "viewSite": "See the fund on its site"
+    },
+    "plazo": {
+      "barLabel": "{{percent}}% of the term done",
+      "daysLeft_one": "{{count}} day left",
+      "daysLeft_other": "{{count}} days left",
+      "untilEnd": "until the term ends, on {{date}}",
+      "matured": "Term done",
+      "renewsIn_one": "Renews in {{count}} day",
+      "renewsIn_other": "Renews in {{count}} days",
+      "renewsToday": "Renews today",
+      "freeUntil": "Withdraw at no cost until {{date}}, {{time}}",
+      "lastDaySub": "From {{time}} it can renew. Until then, you withdraw at no cost.",
+      "renewing": "Renewing",
+      "renewedAlready": "This investment already renewed. Go back to your investments to see it.",
+      "renewalCheckFailed": "We could not check if this investment already renewed. Try again before withdrawing.",
+      "retry": "Try again",
+      "renewingSub": "You can withdraw at no cost until it is done.",
+      "renewed": "Renewed",
+      "renewedOn": "It renewed on {{date}}.",
+      "datesOpened": "Opened",
+      "datesRenewed": "Renewed",
+      "datesEnds": "Ends",
+      "datesEnded": "Ended",
+      "datesRenews": "Renews",
+      "noteRunning": "When it ends, you have {{days}} days to withdraw at no cost. If you don't, it renews for {{term}} with what you earned.",
+      "noteFree": "If you don't withdraw, it renews for {{term}} with what you earned.",
+      "noteRenewed": "You had {{previous}} and earned {{earned}}. It all stays invested and earns from {{date}}.",
+      "noteRenewedNoEarned": "You had {{previous}}. It all stays invested and earns from {{date}}.",
+      "earned": "+{{amount}} earned",
+      "rowRunning_one": "{{count}} day left in the term",
+      "rowRunning_other": "{{count}} days left in the term",
+      "rowRenewsToday": "Renews today, {{time}}",
+      "flexRow": "Withdraw whenever you want",
+      "letRenew": "Let it renew",
+      "waitFree": "If you wait until {{date}} you withdraw at no cost and with all you earned.",
+      "freeLeft_one": "You have {{count}} day left, until {{date}}.",
+      "freeLeft_other": "You have {{count}} days left, until {{date}}."
     }
   },
   "neeruVaults": {
@@ -3022,7 +3274,7 @@
         "howItWorksHeader": "How it works",
         "step1": "Deposit your Pesos from your wallet.",
         "step2": "Starts earning interest 24 hours after the deposit.",
-        "step3Flexible": "Withdraw whenever you want, no fee.",
+        "step3Flexible": "Withdraw everything whenever you want, at no cost.",
         "step3Fixed": "Withdraw at the end of the lock period. Early withdrawal available with a fee on the interest.",
         "trustNote": "No banks or middlemen. Only you control your deposit."
       }
@@ -3035,7 +3287,7 @@
       "depositedAt": "Deposited on {{date}}",
       "manageCta": "Manage",
       "processingBadge": "Processing",
-      "optimisticTakingLong": "This is taking a couple of minutes. Try again.",
+      "optimisticTakingLong": "This can take a couple of minutes. Tap Update.",
       "refreshCta": "Refresh",
       "viewOnCeloscanCta": "View on Celoscan"
     },
@@ -3067,35 +3319,35 @@
       "penaltyLabel": "Early withdrawal fee ({{percentage}}% of interest)",
       "totalLabel": "Total",
       "earlyWarning": "You are withdrawing before {{date}}. The fee applies only to the interest, never to your deposit.",
-      "flexUnder24hWarning_one": "If you withdraw now you will not earn interest (the Flexible fund pays by complete days). Wait about {{count}} more hour to complete your first day.",
-      "flexUnder24hWarning_other": "If you withdraw now you will not earn interest (the Flexible fund pays by complete days). Wait about {{count}} more hours to complete your first day.",
+      "flexUnder24hWarning_one": "If you wait one more hour, you complete your first day and start earning.",
+      "flexUnder24hWarning_other": "If you wait about {{count}} more hours, you complete your first day and start earning.",
       "confirmCta": "Confirm withdrawal",
       "amountOnlyCta": "Withdraw only my deposit (no interest)",
       "depositMoreCta": "Make another deposit"
     },
     "emergencyCloseSheet": {
-      "title": "Emergency withdrawal",
-      "subtitle": "The fund cannot pay interest right now",
+      "title": "Right now only what you invested comes out",
+      "subtitle": "Right now the fund can't pay what you earned.",
       "explanation": "You can recover your deposit of {{amount}} Pesos now, but you will forfeit the {{interest}} Pesos of interest you earned. This is irreversible.",
       "alternative": "If you can wait, the fund usually recovers within a few hours.",
       "primaryCta": "Wait and try again later",
-      "secondaryCta": "Withdraw deposit only",
+      "secondaryCta": "Withdraw only {{amount}}",
       "confirmAgain": "Tap again to confirm"
     },
     "errors": {
       "fetchPositionsFailed": "We couldn't load your positions. Pull down to retry.",
       "closeFailed": "We couldn't process the withdrawal. Try again.",
-      "unknown": "Something went wrong. Try again.",
+      "unknown": "We couldn't prepare your investment. Try again.",
       "invalidCategory": "Invalid category.",
       "invalidAmount": "Invalid amount.",
-      "amountBelowMin": "Minimum deposit: {{minAmount}} Pesos.",
-      "depositsPaused": "Deposits are temporarily paused.",
-      "globalCapExceeded": "The fund is full. Try later.",
-      "categoryCapExceeded": "This option is full. Try another or come back later.",
-      "rateNotSet": "This option is not available right now.",
+      "amountBelowMin": "It's below this term's minimum. Try a larger amount.",
+      "depositsPaused": "This term isn't taking money for now.",
+      "globalCapExceeded": "This term is full for now.",
+      "categoryCapExceeded": "This term is full for now.",
+      "rateNotSet": "This term isn't taking money for now.",
       "positionStale": "Refresh your positions and try again.",
-      "positionAlreadyClosed": "This position is already closed.",
-      "serviceUnavailable": "The service is temporarily unavailable. Try later."
+      "positionAlreadyClosed": "This investment was already withdrawn",
+      "serviceUnavailable": "This term isn't taking money for now."
     }
   },
   "global": {
@@ -3142,8 +3394,8 @@
     "earnSimple": "Grow your money",
     "earnSubtitle": "Invest in Pesos and Dollars",
     "reFiColombiaSubsidies": {
-      "button": "Claim your Subsidy",
-      "subtitle": "ReFi Colombia Program"
+      "button": "Claim your subsidy",
+      "subtitle": "Weekly program"
     },
     "addCKESBottomSheet": {
       "addCKESFromCUSD": "From My Dollars Balance",
@@ -3162,45 +3414,66 @@
   "ubiClaimError": "Error processing UBI subsidy claim. Please try again",
   "insufficientFundsForGas": "Insufficient funds to pay the network fee",
   "reFiColombiaSubsidies": {
-    "title": "Claim your Subsidy",
-    "subtitle": "Subsidies Program",
+    "title": "Claim your subsidy",
+    "subtitle": "ReFi Colombia subsidy program",
     "checking": {
-      "title": "Checking your eligibility...",
-      "subtitle": "Connecting to the ReFi Colombia contract"
+      "title": "Checking your subsidy..."
     },
     "error": {
-      "title": "Connection error",
-      "description": "We couldn't verify your eligibility. Please try again.",
+      "title": "We couldn't load your subsidy",
+      "description": "Check your internet and try again.",
       "retry": "Retry"
     },
     "notEligible": {
-      "title": "You are not eligible to receive the ReFi Colombia subsidy",
-      "description": "Your wallet address is not registered as a beneficiary of the ReFi Colombia program.",
-      "applyButton": "Apply for the Subsidy",
-      "applyDisclaimer": "Application is subject to approval at ReFi Colombia's discretion",
-      "contact": "If you believe this is an error, contact the ReFi Colombia team"
+      "title": "You're not enrolled yet",
+      "description": "This subsidy is for people enrolled in the ReFi Colombia program.",
+      "applyButton": "Apply",
+      "contact": "Already enrolled and it doesn't show? Write to ReFi Colombia."
     },
     "eligible": {
-      "congratulations": "Congratulations!",
-      "subtitle": "You are eligible to receive your subsidy",
-      "benefitTitle": "Subsidies",
-      "benefitDescription": "As a registered beneficiary of the ReFi Colombia program, you can claim your subsidy safely and directly to your wallet.",
-      "claimButton": "Claim My Subsidy",
-      "claimingButton": "Claiming...",
-      "processingText": "Processing transaction...",
-      "networkFeeLabel": "Network fee"
+      "claimButton": "Claim"
     },
     "alreadyClaimed": {
-      "title": "You have already claimed your subsidy!",
-      "subtitle": "You have successfully claimed your UBI subsidy this week",
-      "lastClaimTitle": "Last claim",
-      "nextClaimTitle": "Next claim available",
-      "backButton": "Back"
+      "title": "You already claimed your subsidy"
     },
     "timeRemaining": {
       "availableNow": "Available now",
       "daysAndHours": "{{days}} day{{daysPlural}} and {{hours}} hour{{hoursPlural}}",
       "hoursOnly": "{{hours}} hour{{hoursPlural}}"
+    },
+    "headerTitle": "Subsidy",
+    "claim": {
+      "status": "Status",
+      "amountOnClaim": "You'll see it when you claim",
+      "arrivesTo": "Arrives in",
+      "yourPesos": "Your Pesos",
+      "rule": "You can claim once every 7 days.",
+      "feeExplainer": "The network charges it to process your claim. It's paid separately, from your Pesos, and TuCOP keeps none of it.",
+      "feeExplainerOther": "The network charges it to process your claim. It's paid separately and TuCOP keeps none of it."
+    },
+    "result": {
+      "claiming": "Claiming your subsidy",
+      "claimedTitle": "You claimed {{amount}}",
+      "claimedTitleNoAmount": "You claimed your subsidy",
+      "claimedBody": "It's in your Pesos. You can claim again on {{date}}.",
+      "pendingTitle": "Your claim is still in progress",
+      "pendingBody": "Don't claim it again. You don't need to keep the app open: when it's done, you'll see it in Activity.",
+      "failTitle": "We couldn't claim your subsidy",
+      "failBody": "You didn't lose it: it's still available. You can try again."
+    },
+    "claimed": {
+      "next": "Next",
+      "inTime": "In {{time}}",
+      "last": "Last",
+      "note": "From then on you'll see it available here. You can claim once every 7 days.",
+      "seeAmount": "See how much you got in Activity"
+    },
+    "notEnrolled": {
+      "howTitle": "How to join",
+      "step1": "Fill in the application form.",
+      "step2": "ReFi Colombia reviews your application and decides.",
+      "step3": "If you're approved, you'll see your subsidy here.",
+      "contactCta": "Write to ReFi Colombia"
     }
   },
   "dollarsSpend": {
@@ -3209,7 +3482,7 @@
     "expandedDetailHeader": "Detalle por token",
     "stepCount": "{{steps}} pasos",
     "stepProgress": "Paso {{index}} de {{total}}: convirtiendo {{symbol}}",
-    "atomicProgress": "Cambiando tus Dolares a {{destination}}...",
+    "atomicProgress": "Changing your Dollars to {{destination}}...",
     "transitioning": "Finishing your operation...",
     "partialSuccess": {
       "title": "Completaste {{completed}} de {{total}} pasos",
@@ -3228,8 +3501,8 @@
       "cancel": "Cancel"
     },
     "shortfall": {
-      "title": "Saldo en Dolares insuficiente",
-      "body": "Tu saldo total en Dolares es {{availableUsd}}. Recarga o reduce el monto."
+      "title": "Not enough Dollars",
+      "body": "Your total Dollars balance is {{availableUsd}}. Add money or lower the amount."
     },
     "legList": {
       "toggleDetail": "Ver detalles",
@@ -3374,12 +3647,6 @@
     "onrampRefundOwedBody": "We could not complete your top-up. We will send the pesos back to your bank account. It can take a few hours.",
     "onrampRefunded": "Refund completed",
     "onrampRefundedBody": "We sent the pesos back to your bank account.",
-    "providerName": "TuCOP Ramp P2P",
-    "providerBy": "by TuCOP Solutions",
-    "offrampTitle": "Withdraw to your bank",
-    "onrampTitle": "Get digital pesos",
-    "onrampEntryTitle": "Get digital pesos",
-    "onrampEntrySubtitle": "Convert pesos in your bank account to digital pesos with TuCOP Ramp P2P",
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
     "amountRange": "Amount between {{min}} and {{max}} pesos.",
@@ -3435,11 +3702,8 @@
     "getQuoteCta": "See quote",
     "quoteReceivedLabel": "You will receive",
     "quoteFee": "Fee: {{fee}} pesos",
-    "confirmSendCta": "Confirm and send",
     "confirmCreateOrderCta": "Confirm",
     "creatingOrder": "Preparing your order...",
-    "processingHeading": "Processing",
-    "processingBody": "We received your digital pesos. The money arrives in your account within 24 hours.",
     "awaitingProofHeading": "Transfer your pesos via Bre-B",
     "transferToLabel": "Transfer to",
     "transferAmountLabel": "Amount to transfer",
@@ -3459,9 +3723,6 @@
     "cancelledBody": "We cancelled your order and released your limit. You can create a new one whenever you want.",
     "expired": "Order expired",
     "expiredBody": "This order expired before it was completed. You can create a new one whenever you want.",
-    "refunded": "Refund completed",
-    "refundedBody": "We returned the digital pesos to your wallet.",
-    "refundOwed": "Refund in progress",
     "refundOwedBody": "You will get the digital pesos back in your wallet. It may take a few hours.",
     "errorHeading": "Something went wrong",
     "errors": {
@@ -3482,7 +3743,7 @@
       "wallet_not_linked": "You need to register your ID the first time.",
       "invalid_body": "Check the details you entered.",
       "consent_required": "You must accept the terms to continue.",
-      "amount_limit_exceeded": "The amount exceeds your available limit.",
+      "amount_limit_exceeded": "The amount is outside the range allowed per order.",
       "order_not_found": "We could not find this order.",
       "order_not_cancelable": "This order can no longer be cancelled.",
       "proof_missing_file": "You did not send the receipt.",
@@ -3519,6 +3780,13 @@
       "invalid_json": "We could not process the request. Try again.",
       "http_409": "The request clashed with another one in progress. Try again in a moment.",
       "http_5xx": "The service is not available right now. Try again in a few minutes.",
+      "signature_replayed": "We could not verify your wallet. Try again.",
+      "proof_hash_mismatch": "The receipt did not upload correctly. Try again.",
+      "deposit_in_flight": "Your digital pesos are already on their way, so the order can no longer be cancelled.",
+      "integrator_limit_exceeded": "The service reached its limit for today. Try again later.",
+      "pay_limit_exceeded": "This payment is over the limit allowed right now. Try a smaller amount or try again later.",
+      "client_limit_exceeded": "This operation goes over the limits of your level.",
+      "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes.",
       "service_paused": "This service is paused for now. Try again later."
     },
     "settings": {
@@ -3557,13 +3825,8 @@
     "proofRejectedForRetryBody": "The operator could not verify your receipt. Upload a new one with the transfer clearly visible.",
     "amountBelowMin": "The minimum amount is {{min}} pesos.",
     "amountAboveMax": "The maximum amount is {{max}} pesos.",
-    "confirmSubtitle": "Review the details before confirming the withdrawal.",
     "breakdown": {
-      "amountToSend": "Amount to send",
-      "offrampCommission": "Withdrawal commission ({{percent}}%)",
-      "assumedByTuCop": "Covered by TuCOP",
-      "networkFee": "Network fee",
-      "youReceive": "You receive"
+      "offrampCommission": "Withdrawal commission ({{percent}}%)"
     },
     "checkingActiveOrder": "Checking your open orders...",
     "activeOrderExistsHeading": "You already have an active order",
@@ -3582,10 +3845,7 @@
       "referenceCopy": "Copy reference id",
       "referenceCopied": "Copied"
     },
-    "preparingDepositHeading": "Preparing the transfer",
-    "sendingDepositHeading": "Sending your digital pesos",
     "depositSubmittedHeading": "Deposit on the way",
-    "sendingDepositBody": "Sending {{amount}} digital pesos from your wallet. This takes a few seconds.",
     "autoSendError": "Could not prepare the transfer. Try again or cancel the order.",
     "depositTxLabel": "On-chain transaction",
     "viewOnCeloscan": "View on Celoscan",
@@ -3597,19 +3857,13 @@
     },
     "amountPesos": "{{amount}} pesos",
     "amountDigitalPesos": "{{amount}} digital pesos",
-    "noFee": "No fee",
-    "remainingLimits": "Available limit: {{daily}} pesos today and {{monthly}} pesos this month.",
-    "limitsSummary": "You can move up to {{daily}} pesos per day and {{monthly}} pesos per month.",
     "editCta": "Edit",
     "balanceErrors": {
       "insufficientBalance": "You don't have enough digital pesos. Your balance is {{balance}} digital pesos.",
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "preparingDepositBody": "We are about to send {{amount}} digital pesos from your wallet.",
     "depositSubmittedBody": "Your digital pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
-    "depositFailedHeading": "We could not send your digital pesos",
-    "depositFailedBody": "Your digital pesos are still in your wallet. You can try again or cancel the order.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
@@ -3630,7 +3884,124 @@
       "NUIP": "10 digits",
       "NIT": "9 digits, optionally with a hyphen and check digit",
       "PAS": "Between 5 and 20 letters or numbers"
-    }
+    },
+    "orderLimitsSummary": "Each order must be between {{min}} and {{max}} pesos."
+  },
+  "p2pOrders": {
+    "entry": "View my P2P orders",
+    "title": "My P2P orders",
+    "subtitle": "Your TuCOP Ramp P2P purchases and sales.",
+    "empty": "You have no P2P orders yet.",
+    "createdAt": "{{date}}, {{time}}",
+    "type": {
+      "offramp": "Sale",
+      "onramp": "Purchase"
+    },
+    "status": {
+      "offramp": {
+        "AWAITING_DEPOSIT": "Waiting for your digital pesos",
+        "DEPOSIT_CONFIRMED": "Digital pesos received",
+        "PROCESSING": "Paying",
+        "COMPLETED": "Paid",
+        "REFUND_OWED": "Refund on its way",
+        "REFUNDED": "Refunded",
+        "CANCELLED": "Cancelled",
+        "EXPIRED": "Expired"
+      },
+      "onramp": {
+        "AWAITING_PROOF": "Waiting for your receipt",
+        "AWAITING_REVIEW": "Receipt under review",
+        "VERIFYING": "Verifying your payment",
+        "COMPLETED": "Delivered",
+        "REJECTED": "Rejected",
+        "REFUND_OWED": "Refund on its way",
+        "REFUNDED": "Refunded",
+        "CANCELLED": "Cancelled",
+        "EXPIRED": "Expired"
+      },
+      "unknown": "In progress"
+    },
+    "body": {
+      "offramp": {
+        "AWAITING_DEPOSIT": "Send the exact amount of digital pesos before the order expires.",
+        "DEPOSIT_CONFIRMED": "We received your digital pesos. An operator will send the pesos to your account.",
+        "PROCESSING": "An operator is sending the pesos to your account.",
+        "COMPLETED": "The pesos were sent to your account.",
+        "REFUND_OWED": "The payment could not be completed. We will return your digital pesos.",
+        "REFUNDED": "Your digital pesos were returned to your wallet.",
+        "CANCELLED": "Nothing is owed. If you sent digital pesos after cancelling, support will apply them.",
+        "EXPIRED": "No deposit arrived in time. Nothing is owed; start a new withdrawal to try again."
+      },
+      "onramp": {
+        "AWAITING_PROOF": "Pay the amount by Bre-B and upload the receipt before the order expires.",
+        "PROOF_REJECTED": "Your receipt was not accepted. Upload it again from the deposit screen.",
+        "AWAITING_REVIEW": "We got your receipt. An operator will review it.",
+        "VERIFYING": "An operator is checking your payment.",
+        "COMPLETED": "Your digital pesos were sent to your wallet.",
+        "REJECTED": "The payment did not arrive, so no digital pesos were sent.",
+        "REFUND_OWED": "Your pesos arrived but the order cannot be completed. We will return them to your account.",
+        "REFUNDED": "Your pesos were returned to your account.",
+        "CANCELLED": "Nothing is owed.",
+        "EXPIRED": "No receipt arrived in time. Start a new deposit to try again."
+      },
+      "unknown": "Your order is still in progress."
+    },
+    "depositAppliedByOperator": "An operator applied your transfer to this order.",
+    "rejectedReason": "Reason: {{reason}}",
+    "youSend": "You send",
+    "youPay": "You pay",
+    "fee": "Fee ({{percent}}%)",
+    "youReceiveBank": "You receive in your account",
+    "youReceiveWallet": "You receive in your wallet",
+    "bankAccountEnding": "{{bank}} account ending in {{last4}}",
+    "created": "Created",
+    "expires": "Expires",
+    "updated": "Last update",
+    "receipt": {
+      "operator_outgoing": "View payment receipt",
+      "operator_refund": "View refund receipt",
+      "user_incoming": "View the receipt you uploaded"
+    },
+    "openingReceipt": "Opening receipt...",
+    "receiptFailed": "We could not open the receipt. Try again.",
+    "reference": "Order {{id}}"
+  },
+  "usdcRamp": {
+    "source": {
+      "label": "Currency",
+      "copm": "Digital pesos",
+      "usdc": "Dollars"
+    },
+    "offramp": {
+      "explainer": "Your dollars leave your wallet and you get pesos on your own Bre-B key. No conversion to digital pesos, so it works at any hour.",
+      "amountLabel": "Dollars to sell",
+      "sending": "Sending..."
+    },
+    "max": "Max",
+    "balance": "Available: {{amount}}",
+    "exceedsBalance": "You do not have that many dollars.",
+    "startErrors": {
+      "generic": "We could not start the sale. Try again.\nSupport code: {{code}}",
+      "amount_below_minimum": "The amount is below the minimum TuCOP Ramp pays out. Send more dollars.",
+      "withdrawal_disabled": "This Bre-B key cannot receive withdrawals right now. Choose another one.",
+      "no_wallet": "We could not read your wallet. Close and reopen the app.",
+      "amount_limit_exceeded": "Each withdrawal must be between {{minUsd}} and {{maxUsd}}.",
+      "withdraw_limit_exceeded": "This withdrawal is over the limit allowed right now. Try a smaller amount or try again later.",
+      "withdraw_limit_reached": "The service reached its withdrawal limit for today. Try again later."
+    },
+    "sendErrors": {
+      "generic": "We could not send your dollars. Try again.",
+      "insufficient_gas": "You do not have enough balance to pay the network fee.",
+      "reverted": "The transfer failed on the network. Your dollars did not leave your wallet.",
+      "broadcast_failed": "The transfer was not sent. Your dollars did not leave your wallet.",
+      "receipt_unknown": "We could not confirm the transfer yet. Check your activity before trying again.",
+      "invalid_recipient": "TuCOP Ramp gave an address we cannot send dollars to. Contact support."
+    },
+    "continue": "Continue",
+    "back": "Back",
+    "copy": "Copy key",
+    "percent": "{{value}}%",
+    "outOfRange": "Each withdrawal must be between {{min}} and {{max}}."
   },
   "rampProviders": {
     "offramp": {
@@ -3641,36 +4012,40 @@
       "title": "Add digital pesos",
       "subtitle": "Choose how to turn the pesos in your account into digital pesos."
     },
-    "noneAvailable": "No withdrawal or deposit options are available right now.",
+    "noneAvailable": "There are no buy or sell options available right now.",
     "retry": "Retry",
     "comingSoon": "Coming soon",
     "resumeOfframp": {
-      "title": "You have a withdrawal in progress",
+      "title": "You have a sale in progress",
       "description": "Check how it is going or pick up where you left off.",
-      "cta": "View my withdrawal"
+      "cta": "See my sale"
     },
     "tucopramp": {
       "logo": "P2P",
       "name": "TuCOP Ramp P2P",
-      "by": "by TuCOP Solutions",
       "timing": "Up to 24 hours",
-      "cost": "Zero fees",
+      "cost": "You'll see the fee before confirming",
       "offramp": {
         "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key.",
         "taglineBankOnly": "You send your digital pesos and TuCOP pays your bank account."
       },
       "onramp": {
         "tagline": "You transfer via Bre-B and TuCOP sends your digital pesos."
+      },
+      "assets": "Digital pesos",
+      "rows": {
+        "buy": "You transfer to TuCOP's Bre-B key and upload the receipt.",
+        "sell": "TuCOP transfers to your Bre-B key or bank account.",
+        "firstTime": "You register your ID document, no identity check."
       }
     },
     "bridgeramp": {
       "logo": "TC",
       "name": "TuCOP Ramp",
-      "by": "Powered by Bridge",
       "timing": "Arrives in minutes",
       "cost": "Fees vary between 1.5% and 2%",
       "offramp": {
-        "tagline": "Your digital pesos are converted and Bridge pays your Bre-B key within minutes."
+        "tagline": "Withdraw from your digital pesos or your dollars and get pesos on your Bre-B key within minutes."
       },
       "onramp": {
         "tagline": "You transfer via Bre-B and receive digital pesos within minutes."
@@ -3678,27 +4053,90 @@
       "outsideHours": "Available during banking hours. You can use TuCOP Ramp P2P for now.",
       "outsideHoursNoAlternative": "Available during banking hours. Please try again later.",
       "unreachable": "We could not check availability. Retry or use TuCOP Ramp P2P.",
-      "unreachableNoAlternative": "We could not check availability."
+      "unreachableNoAlternative": "We could not check availability.",
+      "assets": "Digital pesos or dollars",
+      "rows": {
+        "buy": "You pay over Bre-B to your personal deposit key.",
+        "sell": "You get pesos on a Bre-B key in your name.",
+        "firstTime": "You verify your identity once."
+      }
+    },
+    "title": "Buy, sell or pay",
+    "actions": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "pay": "Pay"
+    },
+    "badge": {
+      "buy": "Purchase",
+      "sell": "Sale",
+      "pay": "Payment",
+      "step": "Step {{step}} of {{total}}"
+    },
+    "rows": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "firstTime": "First time"
+    },
+    "chooser": {
+      "onramp": {
+        "header": "Buy",
+        "title": "How do you want to top up?"
+      }
+    },
+    "unreachableShort": "We couldn't check availability",
+    "v5": {
+      "direct": {
+        "headline": "Verify your identity",
+        "body": "Once, with photos. Then you use a key that is only yours.",
+        "headlineReturning": "To your top-up key",
+        "bodyReturning": "You already verified your identity. Transfer to your key whenever you want."
+      },
+      "p2p": {
+        "headline": "Upload a receipt",
+        "body": "No photos. A person reviews each payment."
+      },
+      "exchange": {
+        "headline": "From an exchange or wallet",
+        "body": "You receive at your wallet address."
+      },
+      "whichOne": "Which one suits me?",
+      "loading": "Checking the options…",
+      "unavailable": "Not available",
+      "lastUsed": "Last time",
+      "none": {
+        "title": "You cannot top up from your bank right now",
+        "body": "Both services are off. You can receive money from another wallet."
+      },
+      "sheet": {
+        "directTitle": "TuCOP Ramp: with photos, once",
+        "directBody": "You verify your identity with photos of your ID. Then you use your own key for every top-up. You see its limits once it is verified.",
+        "p2pTitle": "TuCOP Ramp P2P: no photos",
+        "p2pBody": "You enter your name, your ID and your email once. Each time you upload the receipt and a person from TuCOP reviews it: it is not instant.",
+        "feeNote": "You see the fee before you pay.",
+        "limitsTitle": "Your limits with {{service}}"
+      }
+    },
+    "pinReason": {
+      "deposit": "To see your top-up options and limits",
+      "withdraw": "To see your limits and saved destinations",
+      "pay": "To pay a Bre-B key"
+    },
+    "pinCancelled": {
+      "title": "We need your PIN to continue",
+      "body": "We use it to see your limits and your top-ups. Your money did not move."
     }
   },
   "bridgeramp": {
     "offramp": {
-      "title": "TuCOP Ramp",
-      "explainer": "Your digital pesos are converted to digital dollars and Bridge pays you in pesos to your Bre-B key. It happens in a single step: if anything fails, your digital pesos do not move.",
+      "explainer": "Your digital pesos are converted and you get pesos on your Bre-B key. It is a single transaction: if anything fails, your digital pesos do not move.",
       "quoteIn": "You send",
       "quoteOut": "Digital dollars to liquidate"
     },
-    "onramp": {
-      "title": "TuCOP Ramp",
-      "explainer": "You transfer pesos via Bre-B, Bridge delivers digital dollars to your account and the app converts them to digital pesos.",
-      "quoteIn": "You pay",
-      "quoteOut": "You will receive"
-    },
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
-    "amountBelowMin": "The minimum amount is {{min}} pesos",
     "rateLabel": "Conversion rate",
-    "quoteNote": "Current conversion rate. It does not include Bridge's rate or TuCOP's fee.",
+    "quoteNote": "Conversion rate right now. It does not include the payout rate or TuCOP's fee.",
     "quoteError": "We could not get a quote. Try again.",
     "continueCta": "Continue",
     "insufficientBalance": "You do not have enough digital pesos. Your balance is {{balance}}.",
@@ -3718,8 +4156,8 @@
           "body": "Your verification is under review. It usually takes a few minutes and we will email you. Once it is approved you can use TuCOP Ramp."
         },
         "tos_pending": {
-          "title": "Accept Bridge's terms",
-          "body": "Your identity is verified. You only need to accept Bridge's terms of service to use TuCOP Ramp."
+          "title": "Accept the terms of service",
+          "body": "Your identity is verified. You only need to accept the terms of service to use TuCOP Ramp."
         },
         "endorsement_pending": {
           "title": "We are enabling your account",
@@ -3769,15 +4207,15 @@
       }
     },
     "withdraw": {
-      "startFailed": "We could not start the withdrawal ({{code}}). Try again.",
+      "startFailed": "We could not start the sale. Try again.\nSupport code: {{code}}",
       "startError": {
         "create_failed": "We could not open your withdrawal right now. Try again.",
         "destination_not_first_party": "That key is not in your name. You can only withdraw to an account of your own.",
         "first_party_not_available": "This account cannot withdraw to its own key. Write to support@tucop.org.",
         "party_restricted": "Your account is restricted and cannot withdraw for now. Write to support@tucop.org.",
-        "provider_rejected": "Bridge rejected the request. Try again and, if it keeps happening, write to support@tucop.org.",
+        "provider_rejected": "We could not process the request. Try again and, if it keeps happening, write to support@tucop.org.",
         "quote_expired": "The quote expired. Try again to get a new one.",
-        "quote_failed": "We could not get Bridge's rate. Try again in a few minutes.",
+        "quote_failed": "We could not get the rate. Try again in a few minutes.",
         "amount_below_minimum": "At the current rate that amount does not reach the minimum payout of {{min}} pesos. Try a larger amount.",
         "rate_limited_consumer": "There is a lot of traffic right now. Wait a minute and try again.",
         "rate_unavailable": "We could not fetch the rate right now. Try again in a few minutes.",
@@ -3785,26 +4223,26 @@
         "no_wallet": "We could not read your wallet. Close and reopen the app.",
         "party_not_verified": "Your identity verification is not ready for withdrawals yet.",
         "destination_not_verified": "That Bre-B key is not verified yet. Pick another one or wait until it is verified.",
-        "provider_unavailable": "Bridge is not available right now. Try again in a few minutes."
+        "provider_unavailable": "TuCOP Ramp is not available right now. Try again in a few minutes.",
+        "amount_limit_exceeded": "Each withdrawal must be between {{minUsd}} and {{maxUsd}}.",
+        "withdraw_limit_exceeded": "This withdrawal is over the limit allowed right now. Try a smaller amount or try again later.",
+        "withdraw_limit_reached": "The service reached its withdrawal limit for today. Try again later.",
+        "pay_limit_exceeded": "This payment is over the limit allowed right now. Try a smaller amount or try again later."
       }
     },
     "review": {
-      "title": "Review your withdrawal",
-      "receive": "You receive approx.",
-      "tucopFee": "TuCOP fee",
-      "bridgeRate": "Bridge rate",
-      "networkFee": "Estimated network fee",
-      "note": "It all happens in a single step: your digital pesos are converted and the digital dollars go straight to Bridge, which pays you at its own rate. If the conversion fails, your digital pesos do not move.",
+      "note": "You sign one transaction: your digital pesos are converted to digital dollars, which pay your Bre-B key. If the conversion fails, your digital pesos do not move.",
       "badDeposit": "The account TuCOP returned is not valid for digital dollars. We stopped before moving anything.",
       "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}} pesos. Start over with a larger amount.",
       "startOver": "Start over",
       "notEnoughForGas": "You do not have enough balance to pay the network fee.",
-      "confirmCta": "Confirm and withdraw",
+      "confirmCta": "Confirm and sell",
       "cancelCta": "Cancel",
       "marketClosed": "The conversion market is closed right now. Try again during banking hours.",
       "quoteFailed": "We could not refresh the quote.",
       "prepareFailed": "We could not prepare the transaction.",
-      "checkStatusCta": "Check status"
+      "checkStatusCta": "Check status",
+      "rateMovedUsd": "The rate changed and this withdrawal is no longer between {{min}} and {{max}}. Start over with another amount."
     },
     "swapError": {
       "reverted": "The conversion did not go through and your balance did not move (only the network fee was charged). Try again.",
@@ -3812,27 +4250,20 @@
       "stale_quote": "The quote expired. Try again.",
       "invalid_recipient": "The operation does not match the withdrawal. We stopped before moving anything.",
       "generic": "The conversion failed. Try again.",
-      "receipt_unknown": "We sent the transaction but have no confirmation yet. Retrying checks its status without sending it twice.",
+      "receipt_unknown": "Still confirming: we sent the transaction and the network has not confirmed it yet. Check its status; we never send it twice.",
       "market_closed": "We will convert your dollars when the market opens. They are safe in your account; keep this screen open or come back later.",
       "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your dollars are still in your account."
     },
     "progress": {
-      "payingTitle": "Bridge is paying your key",
-      "payingBody": "Your digital dollars reached Bridge. The payout to your Bre-B key takes a few minutes.",
-      "payingBodyWindow": "Your digital dollars reached Bridge. Paying your Bre-B key usually takes {{min}} to {{max}} minutes.",
-      "completedTitle": "Withdrawal completed",
-      "completedBody": "Bridge paid {{amount}} pesos to your Bre-B key.",
-      "failedTitle": "The withdrawal did not complete",
-      "swapTx": "Transaction",
+      "completedBody": "{{amount}} pesos were paid to your Bre-B key.",
       "operationId": "Operation",
-      "pollTimeout": "Still waiting for Bridge to confirm. Refresh or come back later.",
+      "pollTimeout": "Still waiting for the payout to confirm. Refresh or come back later.",
       "refresh": "Refresh",
       "doneCta": "Done"
     },
     "payoutError": {
-      "generic": "Bridge could not complete the payout ({{code}}). TuCOP will review the operation.",
-      "payout_returned": "Bridge could not pay your Bre-B key and sent the dollars back to your account.",
-      "payout_refunded": "Bridge refunded the payout: the dollars are back in your account."
+      "generic": "The payout could not be completed. TuCOP will review the operation.\nSupport code: {{code}}",
+      "payout_refunded": "The payout was refunded: the dollars are back in your wallet."
     },
     "onboarding": {
       "title": "Create your TuCOP account",
@@ -3862,39 +4293,13 @@
       }
     },
     "deposit": {
-      "payTitle": "Pay by Bre-B to this key",
-      "payBody": "From your bank, send pesos by Bre-B to the key below. Bridge converts the payment to digital dollars, sends them to your account and the app swaps them to digital pesos automatically.",
-      "breBKey": "Bre-B key",
       "keyCopied": "Key copied",
       "holder": "Account holder",
       "bank": "Bank",
-      "onlyCop": "Send only Colombian pesos over Bre-B, from an account in your own name. Whatever you send to this key arrives here as digital pesos.",
-      "estimateLabel": "How much will you deposit? (optional, for an estimate)",
-      "estimateNote": "Estimate: the amount less TuCOP's fee. What you finally receive depends on Bridge's rate and the conversion rate when your payment arrives.",
-      "waiting": "Waiting for your Bre-B payment. This screen refreshes on its own.",
-      "lastConverted": "Your last deposit is in your account: {{amount}} digital pesos.",
-      "convertingTitle": "Your digital dollars arrived",
-      "convertingBody": "We received {{usdc}} from Bridge. Confirm with your PIN to swap them to digital pesos.",
-      "convertFailedTitle": "We could not convert to digital pesos",
-      "retryConvert": "Try again",
-      "keepUsdcHint": "Your {{usdc}} are still in your account. If you prefer, keep them as digital dollars.",
       "keepUsdc": "Keep as digital dollars",
-      "accountError": "We could not prepare your deposit account at TuCOP ({{code}}). Try again.",
-      "fee": "TuCOP fee",
       "wrongWallet": "This deposit account is not yours. Do not use it and write to support@tucop.org.",
-      "estimateApprox": "approx. {{amount}}",
-      "marketClosedTitle": "Your dollars arrived",
-      "accountErrors": {
-        "party_not_verified": "Your identity verification is not ready for deposits yet.",
-        "party_restricted": "Your account is restricted and cannot deposit for now. Write to support@tucop.org.",
-        "provider_rejected": "Bridge could not create your deposit account. Try again later.",
-        "provider_unavailable": "Bridge is not available right now. Try again in a few minutes.",
-        "rate_limited_consumer": "There is a lot of traffic right now. Wait a minute and try again.",
-        "rate_limited_party_session": "Too many attempts in a row. Wait a few minutes and try again.",
-        "no_wallet": "We could not read your wallet. Close and reopen the app.",
-        "product_not_enabled": "Deposits with TuCOP Ramp are not enabled for your account yet.",
-        "wallet_address_required": "We could not read your wallet. Close and reopen the app."
-      }
+      "pausedUntil": "Paused until {{time}}. Do not send money to this account.",
+      "paused": "This account is paused for now. Do not send money to it."
     },
     "units": {
       "digitalPesos": "{{amount}} digital pesos",
@@ -3904,6 +4309,675 @@
       "dollarsWord": "dollars",
       "rate": "{{rate}} pesos per dollar"
     },
-    "supportCode": "Support code: {{requestId}}"
+    "supportCode": "Support code: {{requestId}}",
+    "amountOutOfRangeUsd": "Each withdrawal must be between {{min}} and {{max}} (about {{minCop}} to {{maxCop}} pesos).",
+    "v5": {
+      "receive": {
+        "title": "What do you want to receive?",
+        "subtitle": "You transfer pesos from your bank.",
+        "pesosBody": "When your money arrives, move it to Pesos with one tap.",
+        "dollarsBody": "It stays in your Dollars.",
+        "pesosClosed": "Changing to Pesos opens during banking hours.",
+        "closedNow": "Closed now"
+      },
+      "key": {
+        "title": "Transfer from your bank",
+        "subtitle": "Send pesos by Bre-B, any amount you want.",
+        "label": "Your top-up key (Bre-B)",
+        "a11yLabel": "Your top-up key",
+        "receiveIn": "You receive in",
+        "onlyYours": "This key is only yours: use it for your next top-ups.",
+        "errorTitle": "We couldn't get your top-up key"
+      },
+      "supportCodeLabel": "Support code",
+      "supportCodeCopied": "Code copied",
+      "waiting": {
+        "header": "Your top-up",
+        "title": "Waiting for your transfer",
+        "body": "You can leave. When it arrives, open Add digital pesos and tap \"To your top-up key\".",
+        "bodyDollars": "You can leave. When it arrives, you will see it in your Dollars.",
+        "toKey": "To your key {{key}}",
+        "tapReceive": "You tap \"Receive my Pesos\"",
+        "atRate": "At the dollar price of that moment",
+        "inWallet": "Pesos in your wallet",
+        "inDollars": "Dollars in your wallet",
+        "viewKey": "See my top-up key"
+      },
+      "arrived": {
+        "title": "Your transfer arrived",
+        "body": "One tap left to have it in your Pesos.",
+        "receiveApprox": "You receive approx.",
+        "atRateNow": "At the dollar price right now",
+        "arrived": "Arrived",
+        "inDollarsUntil": "It is in your Dollars until you confirm",
+        "receivePesos": "Receive my Pesos",
+        "arrivedAt": "Arrived {{date}}"
+      },
+      "closed": {
+        "title": "Your money already arrived",
+        "body": "You have {{usd}} in your Dollars.",
+        "noticeTitle": "Changing to Pesos is closed right now",
+        "noticeBody": "Come back during banking hours to change them to Pesos, or keep them in Dollars.",
+        "arrivedStep": "Your transfer arrived",
+        "convertStep": "Change to Pesos",
+        "bankHours": "During banking hours"
+      },
+      "convertFailed": {
+        "title": "We couldn't change it to Pesos",
+        "body": "Your {{usd}} are still in your Dollars. Try again or keep them in Dollars."
+      },
+      "arrivedDollars": {
+        "title": "Your Dollars arrived",
+        "body": "You received {{usd}}. They are in your wallet now."
+      }
+    }
+  },
+  "bridgeRampPay": {
+    "title": "Pay a Bre-B key",
+    "explainer": "Pay someone with your dollars. They receive pesos in their account through their Bre-B key.",
+    "continue": "Continue",
+    "done": "Done",
+    "unavailable": {
+      "title": "Not available right now",
+      "body": "Paying a Bre-B key with dollars is not available right now. Please try again later."
+    },
+    "recipient": {
+      "title": "Who are you paying?",
+      "keyLabel": "Bre-B key",
+      "keyPlaceholder": "Mobile, email, ID number or key",
+      "nameLabel": "Recipient's name",
+      "namePlaceholder": "First and last name",
+      "nameHelper": "Write the name as it appears on their account: at least first and last name.",
+      "verifying": "We are checking the key. This can take a few minutes."
+    },
+    "confirm": {
+      "title": "Is this the right person?",
+      "body": "Check the details of the account receiving the payment. If you do not recognize it, do not continue.",
+      "name": "Holder",
+      "bank": "Bank",
+      "document": "ID",
+      "documentValue": "Ends in {{last4}}",
+      "key": "Key",
+      "yes": "Yes, this is the right person",
+      "no": "No, change key"
+    },
+    "amount": {
+      "title": "How much do you want to pay {{name}}?",
+      "label": "Amount in dollars",
+      "balance": "You have {{amount}}",
+      "limits": "You can pay between {{min}} and {{max}} dollars per payment.",
+      "exceedsBalance": "You do not have enough dollars.",
+      "estimate": "They receive about",
+      "estimateNote": "This is an estimate. You will see the exact amount before confirming.",
+      "cta": "Review"
+    },
+    "review": {
+      "title": "Review your payment",
+      "recipient": "To",
+      "key": "Key",
+      "youSend": "You send",
+      "fee": "Fee included",
+      "theyReceive": "They receive",
+      "rate": "Rate",
+      "rateValue": "1 dollar = {{rate}} pesos",
+      "window": "The money usually arrives {{min}} to {{max}} minutes after you send it.",
+      "windowDefault": "The money usually arrives 15 to 30 minutes after you send it.",
+      "expiresIn": "This amount is valid for {{time}}",
+      "expired": "This amount expired. Refresh it to continue.",
+      "requote": "Refresh amount",
+      "cta": "Confirm and pay"
+    },
+    "status": {
+      "sending": {
+        "title": "Sending your dollars",
+        "body": "Do not close the app while we send your payment."
+      },
+      "processing": {
+        "title": "Your payment is on its way",
+        "body": "{{name}} will receive {{amount}}. It can take 15 to 30 minutes. You can leave this screen."
+      },
+      "completed": {
+        "title": "Payment completed",
+        "body": "{{name}} received {{amount}} in their account."
+      },
+      "refunded": {
+        "title": "Payment returned",
+        "body": "The payment could not be delivered and your dollars went back to your wallet."
+      },
+      "canceled": {
+        "title": "Payment canceled",
+        "body": "This payment was canceled. Your dollars did not move."
+      },
+      "failed": {
+        "title": "The payment did not complete",
+        "body": "There was a problem with this payment. If your dollars were taken, contact support with the operation number."
+      },
+      "pollTimeout": "Your payment is still in progress. Check again in a few minutes.",
+      "refresh": "Check status",
+      "tx": "Transaction",
+      "operationId": "Operation number"
+    },
+    "cancelReasons": {
+      "expired_unfunded": "30 minutes passed without receiving your dollars, so it was canceled.",
+      "canceled_by_integrator": "You canceled this payment before sending your dollars.",
+      "provider_canceled": "The payment was canceled by the processor. Contact support.",
+      "generic": "If you have questions, contact support with the operation number."
+    },
+    "limitChecks": {
+      "per_operation": "It is above the maximum per payment.",
+      "integrator_day": "The daily payment limit was reached. Try tomorrow.",
+      "integrator_month": "The monthly payment limit was reached. Try next month."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.\nSupport code: {{code}}",
+      "invalid_input": "Check the key and the recipient's name.",
+      "invalid_bre_b_key": "That key is not in a valid format. Check it.",
+      "invalid_body": "Check the key and the recipient's name.",
+      "own_key": "This key is yours. To send pesos to yourself use Sell dollars.",
+      "destination_not_third_party": "This key is yours. To send pesos to yourself use Sell dollars.",
+      "directory_no_match": "We could not find an account with that key and name. Check the details.",
+      "verification_timeout": "Checking the key took too long. Try again later.",
+      "directory_unavailable": "We could not check the key right now. Try again in a few minutes.",
+      "destination_conflict": "This key cannot be used for payments. Try another one.",
+      "destination_in_use": "This key cannot be used for payments. Try another one.",
+      "destination_create_failed": "We could not register the key. Please try again.",
+      "destination_confirm_failed": "We could not confirm the recipient. Please try again.",
+      "destination_not_verified": "The key is not verified yet. Try again in a moment.",
+      "destination_not_confirmed": "Confirm the recipient before paying.",
+      "party_not_verified": "Your account is not verified for payments yet.",
+      "party_restricted": "Your account cannot make payments right now. Contact support.",
+      "party_required": "First complete your registration.",
+      "party_not_linked": "First complete your registration.",
+      "product_not_enabled": "Paying a Bre-B key is not available right now.",
+      "rate_unavailable": "We could not get the rate right now. Please try again.",
+      "provider_error": "The payment service did not respond. Please try again.",
+      "provider_unavailable": "The payment service is not available. Try again later.",
+      "quote_failed": "We could not calculate the amount. Please try again.",
+      "quote_expired": "The amount expired. Calculate it again to continue.",
+      "out_of_range": "You can pay between {{min}} and {{max}} dollars per payment.",
+      "pay_limit_exceeded": "This amount is above the payment limit.",
+      "amount_below_minimum": "The amount is below the minimum allowed.",
+      "open_payment": "You already have a payment in progress. Wait until it finishes (or is canceled) before making another one.",
+      "payment_rejected": "The payment was rejected. Check the details or try another key.",
+      "payment_create_failed": "We could not create the payment. Please try again.",
+      "idempotency_in_progress": "We are processing your request. Wait a moment.",
+      "deposit_in_flight": "Your dollars are already on their way for this payment.",
+      "invalid_deposit": "We could not validate the payment details, so nothing was sent. Please try again.",
+      "insufficient_balance": "You do not have enough dollars for this payment.",
+      "insufficient_gas": "You do not have enough balance to pay the network fee.",
+      "broadcast_failed": "We could not send your dollars. Nothing moved. Please try again.",
+      "reverted": "The transaction did not complete and your dollars are still in your wallet.",
+      "receipt_unknown": "We sent your dollars but do not have a confirmation yet. We keep checking the payment status.",
+      "rate_limited": "Too many attempts. Wait a moment and try again.",
+      "client_limit_exceeded": "This payment goes over the limits of your level.",
+      "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes.",
+      "pending_expired": "We couldn't confirm how your last payment ended. If you sent dollars and the payment did not arrive, contact support with this code.",
+      "payment_not_found": "We couldn't find this payment. If you sent dollars and the payment did not arrive, contact support with this code."
+    },
+    "shareReceipt": "Share receipt",
+    "receipt": "TuCOP payment: {{amount}} to {{name}} ({{key}}). Operation {{id}}.",
+    "pinCancelled": {
+      "title": "We need your PIN to continue",
+      "body": "With it we show your limits and your payments. Your money did not move."
+    }
+  },
+  "clientLimits": {
+    "title": "Your level: {{level}}",
+    "levels": {
+      "nuevo": "New",
+      "basico": "Basic",
+      "confiable": "Trusted",
+      "frecuente": "Frequent",
+      "comercio": "Business",
+      "unknown": "Level {{level}}"
+    },
+    "services": {
+      "p2p_onramp": "P2P purchases",
+      "p2p_offramp": "P2P sales",
+      "pay": "Payments",
+      "withdraw": "Sales",
+      "deposit": "Purchases"
+    },
+    "perOperation": "Per operation: {{min}} to {{max}}",
+    "remaining": "Left for you: {{day}} today, {{month}} this month",
+    "remainingDay": "Left for you today: {{day}}",
+    "remainingMonth": "Left for you this month: {{month}}",
+    "notAvailable": "Not available at your level yet.",
+    "blocked": "Your account cannot make operations right now. Write to support@tucop.org.",
+    "inactive": "You moved down one level after 6 months without operations. Complete one operation to get your level back.",
+    "walletUnproven": "On this wallet you start with Nuevo amounts until you complete one operation.",
+    "pausedUntil": "Paused until {{time}}.",
+    "nextLevel": {
+      "missing": "You need {{missing}} more to reach {{level}}.",
+      "missingOrVerify": "You need {{missing}} more to reach {{level}}, or verify your identity.",
+      "verifyOnly": "Verify your identity to reach {{level}}."
+    },
+    "missing": {
+      "operations_one": "{{count}} operation",
+      "operations_other": "{{count}} operations",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "incidentFreeDays_one": "{{count}} day without incidents",
+      "incidentFreeDays_other": "{{count}} days without incidents",
+      "and": " and "
+    },
+    "errors": {
+      "generic": "This operation goes over the limits of your level.",
+      "blocked": "Your level does not allow operations right now. Write to support@tucop.org.",
+      "unavailable": "This is not available at your level yet. It opens up as you complete more operations.",
+      "below_minimum": "At your level the minimum per operation is {{limit}}. Try a larger amount.",
+      "above_maximum": "At your level the maximum per operation is {{limit}}. Try a smaller amount.",
+      "day": "You reached your daily limit. At your level you can move {{limit}} per day and you have {{remaining}} left.",
+      "month": "You reached your monthly limit. At your level you can move {{limit}} per month and you have {{remaining}} left.",
+      "open_operations_one": "At your level you can have {{count}} open operation at a time. Finish or cancel it before starting another.",
+      "open_operations_other": "At your level you can have {{count}} open operations at a time. Finish or cancel one before starting another.",
+      "resetsAt": "Your limit renews on {{time}}.",
+      "unavailableCheck": "We could not check the limits of your level right now. Try again in a few minutes.",
+      "identity_mismatch": "We could not process this operation with this document from this wallet. Write to support@tucop.org.",
+      "paused": "You reached your limit and this service is paused until {{time}}.",
+      "service_paused": "We are not taking more operations of this kind this month. It reopens on {{time}}.",
+      "service_pausedNoTime": "We are not taking more operations of this kind this month. Try again next month.",
+      "capacity_reached": "We cannot take more business operations for now. It renews on {{time}}.",
+      "capacity_reachedNoTime": "We cannot take more business operations for now. Try again later."
+    }
+  },
+  "rampOrders": {
+    "entry": "See my orders",
+    "title": "My orders",
+    "empty": "You have no purchases, sales or payments yet.",
+    "pinRequired": {
+      "description": "Enter your PIN to see your orders.",
+      "cta": "Enter PIN"
+    },
+    "filters": {
+      "all": "All",
+      "buy": "Purchases",
+      "sell": "Sales"
+    },
+    "kind": {
+      "buy": "Purchase",
+      "sell": "Sale",
+      "pay": "Payment"
+    },
+    "ramp": {
+      "direct": "TuCOP Ramp",
+      "p2p": "P2P"
+    },
+    "status": {
+      "paying": "Paying your key",
+      "inReview": "In review",
+      "paid": "Paid",
+      "returnedToWallet": "Returned to your wallet",
+      "failed": "Could not complete",
+      "canceled": "Canceled",
+      "inProgress": "In progress",
+      "received": "Received",
+      "returnedToAccount": "Returned to your account"
+    },
+    "detail": {
+      "amount": "Amount",
+      "youSent": "You sent",
+      "youReceive": "You receive on your key",
+      "recipientGets": "The recipient gets",
+      "date": "Date",
+      "updated": "Last update",
+      "operationId": "Operation code",
+      "notFound": "We could not find this order.",
+      "error": "We could not load this order."
+    },
+    "partialError": {
+      "direct": "We could not load your TuCOP Ramp purchases and sales.",
+      "p2p": "We could not load your P2P orders."
+    },
+    "v5": {
+      "status": {
+        "inProgress": "In progress"
+      },
+      "viewWithdrawal": "View my withdrawal"
+    }
+  },
+  "rampPin": {
+    "needed": "We need your PIN to continue."
+  },
+  "appIsOutdatedWithVersion": "Your version is out of date. Update to version {{version}} to keep using the app.",
+  "newVersionAvailable": "Version {{version}} is now available.",
+  "updateAvailable": "A new version is available.",
+  "whatsNew": "What's new",
+  "currentVersion": "Current version",
+  "latestVersion": "Latest version",
+  "updateNow": "Update now",
+  "later": "Later",
+  "Total": "Total",
+  "common": {
+    "retry": "Retry",
+    "close": "Close",
+    "doNotCloseAppV5": "Do not close the app.",
+    "gotItV5": "Got it"
+  },
+  "genericError": "Something went wrong. Try again.",
+  "transactionTimeout": "The transaction took too long. Check your activity before trying again.",
+  "keychainFetchAccounts": "We could not read the accounts saved on this device.",
+  "keychainAccountAlreadyExists": "This account already exists on this device.",
+  "Name": "Name",
+  "Email": "Email",
+  "walletRestored": {
+    "title": "Wallet restored",
+    "importBody": "Your phrase is saved.",
+    "storeWipeBody": "Your money is here.",
+    "total": "Total",
+    "approx": "≈ {{amount}}",
+    "phraseCorrectedOne": "We corrected one word of your phrase. Check your copy in {{settings}} > {{security}} > {{recovery}}.",
+    "phraseCorrectedMany": "We corrected {{count}} words of your phrase. Check your copy in {{settings}} > {{security}} > {{recovery}}."
+  },
+  "pincodeEnter": {
+    "confirmTitleV5": "Confirm with your PIN",
+    "wrongV5": "Wrong PIN. Your money is safe.",
+    "wrongRetryV5": "Type it again.",
+    "reason": {
+      "send": "You are sending {{amount}}",
+      "restore": "You are restoring your wallet"
+    }
+  },
+  "pincodeLock": {
+    "biometryTitleV5": "Open TuCOP",
+    "usePinV5": "Use my PIN",
+    "subtitleV5": "To open TuCOP.",
+    "forgotV5": "Forgot your PIN?"
+  },
+  "forgotPin": {
+    "title": "Forgot your PIN?",
+    "body": "TuCOP does not store your PIN and cannot recover it.",
+    "noPhraseTitle": "Without your phrase, do not delete the app",
+    "noPhraseBody": "You would lose your money.",
+    "biometryTitle": "If you open it with your fingerprint",
+    "biometryBody": "Open it and write down your phrase in {{settings}} > {{security}} > {{recovery}}.",
+    "withPhraseTitle": "With your phrase written down",
+    "withPhraseBody": "Delete the app, install it again and choose \"I already have a wallet\". There you choose a new PIN."
+  },
+  "storeRecoveryV5": {
+    "title": "Open your wallet again",
+    "body": "Your money is still safe. You need your PIN and, if this phone no longer keeps it, your phrase.",
+    "cta": "Restore wallet"
+  },
+  "createWallet": {
+    "headerV5": "Your wallet",
+    "creatingTitleV5": "Creating your wallet"
+  },
+  "accountSetupFailedV5": {
+    "title": "We could not create your wallet",
+    "body": "Your PIN is saved. Check your internet and try again."
+  },
+  "backupQuiz": {
+    "v5": {
+      "whichWord": "What is word {{number}}?",
+      "tapInOrder": "Tap them in the order on your paper.",
+      "deleteLast": "Delete the last one",
+      "skip": "Skip verification",
+      "reviewTitle": "Does it match your paper?",
+      "reviewBody": "If a word is wrong, delete it and tap it again.",
+      "wrongTitle_one": "Check word {{list}}",
+      "wrongTitle_other": "Check words {{list}}",
+      "wrongBody": "They are marked in red. The rest are fine.",
+      "fixFrom": "Fix from word {{number}}",
+      "seePhraseAgain": "See my phrase again",
+      "and": "and"
+    }
+  },
+  "backupQuizSkip": {
+    "v5": {
+      "title": "Skip verification?",
+      "body": "We will keep reminding you on Home. If your paper has a mistake, you will not be able to recover your money.",
+      "keepVerifying": "Keep verifying",
+      "skipAndFinish": "Skip and finish"
+    }
+  },
+  "appLoading": {
+    "openingV5": "Opening your wallet…",
+    "slowV5": "This is taking longer than usual."
+  },
+  "appInitError": {
+    "titleV5": "We couldn't open TuCOP",
+    "bodyV5": "Your money didn't move. Try again."
+  },
+  "upgradeV5": {
+    "title": "Update TuCOP to continue",
+    "body": "This version no longer works. Your money isn't touched."
+  },
+  "sanctionedV5": {
+    "title": "TuCOP isn't available here",
+    "body": "We can't offer the service in the country where you are. Your money stays in your wallet."
+  },
+  "rampCommon": {
+    "limits": {
+      "min": "Minimum per transaction",
+      "max": "Maximum per transaction",
+      "day": "Left today",
+      "month": "Left this month",
+      "viewLevel": "See your level and limits"
+    },
+    "fee": "Fee",
+    "iTransferred": "I already transferred",
+    "moneyNotMoved": "Your money didn't move. Try again.",
+    "viewActivity": "See activity",
+    "doneDeposit": {
+      "title": "You topped up {{amount}}",
+      "titleNoAmount": "Top-up done",
+      "body": "It is already in your Pesos."
+    },
+    "backHome": "Back to home",
+    "networkFeeApprox": "Network fee ≈ {{amount}}",
+    "minIs": "The minimum is {{amount}}.",
+    "maxIs": "The maximum is {{amount}}.",
+    "viewLimits": "See limits",
+    "useMin": "Use minimum",
+    "useMax": "Use maximum",
+    "feeForYou": "{{amount}} for you",
+    "feeTucopPays": "TuCOP pays {{amount}}",
+    "networkFee": "Network fee",
+    "youReceive": "You receive",
+    "feePercent": "{{percent}}%",
+    "dollarPrice": "Dollar price",
+    "dollarPriceValue": "US$1 = {{cop}}",
+    "techDetail": "See technical detail",
+    "helpPrefill": "I need help with my order {{id}}.",
+    "orderId": "Order number"
+  },
+  "rampWithdraw": {
+    "pinCancelled": {
+      "title": "We need your PIN to continue",
+      "body": "With it we show your limits and saved destinations. Your money did not move."
+    },
+    "active": {
+      "title": "You already have a withdrawal in progress",
+      "body": "With TuCOP Ramp P2P only one can be open at a time."
+    },
+    "youWithdraw": "You withdraw",
+    "arrivesAt": "Goes to",
+    "accountLast4": "Account ending in {{last4}}",
+    "help": "Help",
+    "empty": {
+      "title": "You have no money to withdraw yet",
+      "body": "Add money to your wallet or ask someone to send you some."
+    },
+    "method": {
+      "title": "How do you want to withdraw?",
+      "p2pHeadline": "TuCOP transfers to you",
+      "p2pBody": "No photos. If the payment cannot be made, your Pesos come back.",
+      "directBody": "Once, with photos. Then you receive on your own key.",
+      "directHeadlineVerified": "With your verified identity",
+      "directBodyVerified": "The payment goes to your own Bre-B key.",
+      "subtitleKey": "{{amount}} to your key {{key}}.",
+      "subtitleAccount": "{{amount}} to your account ending in {{last4}}.",
+      "directKeysOnly": "Only pays to Bre-B keys.",
+      "p2pNoDollars": "Only withdraws from Pesos.",
+      "p2pBankOnly": "For now it only pays to a bank account.",
+      "p2pNeedsFullKey": "Add the whole key again to use this option.",
+      "directNeedsVerifiedKey": "Only pays to keys verified in TuCOP Ramp.",
+      "outOfLimits": "Your amount is outside its limits.",
+      "changeAmount": "Change amount"
+    },
+    "amount": {
+      "title": "How much do you want to withdraw?",
+      "available": "Available: {{amount}}",
+      "fromPesos": "From your Pesos",
+      "fromDollars": "From your Dollars",
+      "notEnough": "Not enough: you have {{balance}} in Pesos.",
+      "notEnoughDollars": "Not enough: you have {{balance}} in Dollars."
+    },
+    "currencySheet": {
+      "title": "Choose the currency",
+      "noDollars": "You have no Dollars to withdraw yet."
+    },
+    "dest": {
+      "title": "Where do you want to receive it?",
+      "subtitleSaved": "Only to a key or account in your name.",
+      "subtitleFirst": "It must be in your name. We keep it for next time.",
+      "keySub": "Bre-B key · {{bank}}",
+      "keySubNoBank": "Bre-B key",
+      "accountTitle": "{{type}} ending in {{last4}}",
+      "accountSub": "Bank account · {{bank}}",
+      "addAnother": "Add another key",
+      "addAccount": "Add a bank account",
+      "savingsShort": "Savings",
+      "checkingShort": "Checking",
+      "myKey": "My Bre-B key",
+      "myKeyBody": "You receive by Bre-B.",
+      "myAccount": "My bank account",
+      "myAccountBody": "You receive by bank transfer.",
+      "dollarsKeyOnly": "From Dollars you can only receive to a Bre-B key."
+    },
+    "key": {
+      "title": "What is your Bre-B key?",
+      "subtitle": "The one you registered at your bank, in your name.",
+      "label": "Your Bre-B key",
+      "helper": "As registered at your bank: @alias, email, ID or mobile.",
+      "paste": "Paste",
+      "verify": "Verify key",
+      "save": "Save key",
+      "unverifiedWarning": "We save it without checking with your bank: check it well.",
+      "verifyingTitle": "Verifying your key…",
+      "verifyingBody": "Your bank confirms it is in your name. Your money did not move.",
+      "notYoursNamed": "Check it is spelled right. It must be in the name of {{name}}.",
+      "notYours": "Check it is spelled right. It must be in your name."
+    },
+    "bank": {
+      "title": "Which bank is the account in?",
+      "placeholder": "Bank name",
+      "loadError": "We could not load the banks"
+    },
+    "accountType": {
+      "title": "What type of account is it?"
+    },
+    "accountNumber": {
+      "title": "What is the account number?",
+      "helper": "Numbers only, no dots or spaces.",
+      "save": "Save account"
+    },
+    "review": {
+      "title": "Review your withdrawal",
+      "subtitle": "This cannot be undone.",
+      "fromPesos": "From your Pesos",
+      "feeApart": "Separate, from your Pesos",
+      "cta": "Withdraw {{amount}}",
+      "pesosToDollars": "Your Pesos become Dollars to pay you",
+      "receiveApprox": "You receive approx.",
+      "window": "Between {{min}} and {{max}} minutes",
+      "expiredTitle": "This value expired",
+      "expiredBody": "Update it to see the current value. Your money did not move.",
+      "refreshFailed": "We couldn't update the value. Try again."
+    },
+    "header": "Your withdrawal",
+    "progress": {
+      "title": "Your withdrawal is in progress",
+      "body": "You can leave: it stays in Activity. If the payment can't be made, your Pesos go back to your wallet.",
+      "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet.",
+      "bodyPesosToDollars": "You can leave: it stays in Activity. If the payment can't be made, the money comes back to your wallet as Dollars."
+    },
+    "tl": {
+      "sent": "You sent {{amount}}",
+      "received": "TuCOP received your Pesos",
+      "payingKey": "Paying to your key {{key}}",
+      "payingAccount": "Paying to your account ending in {{last4}}",
+      "youReceive": "You receive {{amount}}",
+      "receivedDollars": "TuCOP received your Dollars"
+    },
+    "sending": {
+      "title": "Sending your {{amount}}...",
+      "body": "Don't close the app."
+    },
+    "sendFailed": {
+      "titlePesos": "We couldn't send your Pesos"
+    },
+    "done": {
+      "title": "You withdrew {{amount}}",
+      "bodyKey": "We transferred {{received}} to your key {{key}}.",
+      "bodyAccount": "We transferred {{received}} to your account ending in {{last4}}.",
+      "bodyKeyNoAmount": "We transferred the money to your key {{key}}."
+    },
+    "failed": {
+      "title": "We couldn't complete your withdrawal",
+      "bodyPesos": "The payment couldn't be made. Your {{amount}} are back in your Pesos.",
+      "bodyDollars": "The payment couldn't be made. Your {{amount}} are back in your Dollars.",
+      "refundingTitle": "We're returning {{amount}} to you"
+    }
+  },
+  "pinReason": {
+    "invest": "You are about to invest {{amount}}",
+    "withdraw": "You are about to withdraw {{amount}}",
+    "donate": "You are about to donate {{amount}}",
+    "convert": "You are about to convert {{amount}} to Pesos",
+    "claimSubsidy": "You're about to claim your subsidy"
+  },
+  "statusStep": {
+    "retry": "Try again",
+    "dontClose": "Don't close the app.",
+    "viewActivity": "View activity"
+  },
+  "amountStep": {
+    "notEnough": "You don't have enough balance.",
+    "useMax": "Use max",
+    "feeShort": "You need {{amount}} more for the network fee.",
+    "networkFee": "Network fee ≈ {{amount}}"
+  },
+  "reviewStep": {
+    "cannotUndo": "This can't be undone.",
+    "networkFee": "Network fee",
+    "feeApprox": "≈ {{amount}}",
+    "feeApart": "Separate, from your Pesos"
+  },
+  "earthquakeDonation": {
+    "matchHighlight": "For every {{base}} you donate, ReFi Colombia adds {{match}} more.",
+    "linkSafe": "See the fund",
+    "intro": {
+      "header": "Donate",
+      "question": "Do you want to help the people affected?",
+      "sub": "ReFi Colombia campaign for the earthquake.",
+      "step1": "You donate in Pesos from your wallet.",
+      "step3": "It arrives in full: 0% fee, no 4x1000."
+    },
+    "amount": {
+      "question": "How much do you want to donate?",
+      "matchLine": "ReFi Colombia adds {{amount}}"
+    },
+    "review": {
+      "title": "Review your donation",
+      "youDonate": "You donate",
+      "match": "ReFi Colombia's contribution",
+      "total": "Total that arrives",
+      "to": "To the ReFi Colombia fund",
+      "cta": "Donate {{amount}}",
+      "lowered": "We lowered it from {{amount}} so the network fee fits in your balance."
+    },
+    "result": {
+      "sending": "Sending your donation",
+      "failTitle": "We couldn't send your donation",
+      "failBody": "Your money didn't move. Your {{amount}} are still in your wallet.",
+      "pendingTitle": "Your donation was sent",
+      "pendingBody": "We are still confirming your {{amount}} donation. Check Activity in a few minutes and don't donate again."
+    }
+  },
+  "earthquakeDonationSuccess": {
+    "title": "You donated {{amount}}",
+    "subtitle": "Thank you! With ReFi Colombia's contribution, {{total}} reach the affected families."
   }
 }

@@ -96,7 +96,7 @@ describe('handleQRCodeDefault', () => {
       .withState(createMockStore({}).getState())
       .provide([[select(recipientInfoSelector), mockRecipientInfo]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
+    expect(navigate).toHaveBeenCalledWith(Screens.SendSelectToken, {
       origin: SendOrigin.AppSendFlow,
       isFromScan: true,
       recipient: {
@@ -121,7 +121,7 @@ describe('handleQRCodeDefault', () => {
         .withState(createMockStore({}).getState())
         .provide([[select(recipientInfoSelector), mockRecipientInfo]])
         .run()
-      expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
+      expect(navigate).toHaveBeenCalledWith(Screens.SendSelectToken, {
         origin: SendOrigin.AppSendFlow,
         isFromScan: true,
         recipient: {
@@ -195,7 +195,7 @@ describe('handleQRCodeDefault', () => {
         [select(recipientInfoSelector), mockRecipientInfo],
       ])
       .silentRun()
-    expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
+    expect(navigate).toHaveBeenCalledWith(Screens.SendSelectToken, {
       origin: SendOrigin.AppSendFlow,
       isFromScan: true,
       recipient: {

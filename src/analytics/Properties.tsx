@@ -416,6 +416,7 @@ interface OnboardingEventsProperties {
         position?: number
       }
     | undefined
+  [OnboardingEvents.protect_wallet_later]: undefined
   [OnboardingEvents.protect_wallet_help]: undefined
   [OnboardingEvents.protect_wallet_help_dismiss]: undefined
   [OnboardingEvents.protect_wallet_copy_phrase]: undefined
@@ -625,6 +626,16 @@ interface SendEventsProperties {
   [SendEvents.send_select_recipient_recent_press]: {
     recipientType: RecipientType
   }
+  [SendEvents.send_select_recipient_saved_press]: undefined
+  [SendEvents.send_select_recipient_paste_press]: undefined
+  [SendEvents.send_select_recipient_pay_press]: undefined
+  [SendEvents.send_recipient_saved]: {
+    isRename: boolean
+  }
+  [SendEvents.send_recipient_removed]: undefined
+  [SendEvents.send_lookalike_shown]: {
+    choice: 'saved' | 'recent' | 'new'
+  }
 }
 
 interface FeeEventsProperties {
@@ -735,7 +746,14 @@ interface FiatExchangeEventsProperties {
   [FiatExchangeEvents.cico_landing_select_flow]: { flow: FiatExchangeFlow }
   [FiatExchangeEvents.cico_landing_how_to_fund]: undefined
   [FiatExchangeEvents.ramp_chooser_open]: { direction: RampDirection }
-  [FiatExchangeEvents.ramp_chooser_select]: { ramp: RampAnalyticsId; direction: RampDirection }
+  [FiatExchangeEvents.ramp_chooser_select]: {
+    ramp: RampAnalyticsId | 'exchange'
+    direction: RampDirection
+  }
+  [FiatExchangeEvents.ramp_which_one_open]: { direction: RampDirection }
+  [FiatExchangeEvents.ramp_deposit_receive_choice]: { receive: 'pesos' | 'dollars' }
+  [FiatExchangeEvents.ramp_deposit_convert_tap]: undefined
+  [FiatExchangeEvents.ramp_deposit_keep_usdc]: undefined
   [FiatExchangeEvents.ramp_flow_start]: { ramp: RampAnalyticsId; direction: RampDirection }
   [FiatExchangeEvents.ramp_quote_ready]: { ramp: RampAnalyticsId; direction: RampDirection }
   [FiatExchangeEvents.ramp_order_created]: { ramp: RampAnalyticsId; direction: RampDirection }
