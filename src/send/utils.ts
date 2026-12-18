@@ -9,6 +9,7 @@ import { fetchExchangeRate } from 'src/localCurrency/saga'
 import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { UriData, uriDataFromUrl } from 'src/qrcode/schema'
 import { AddressRecipient, Recipient, RecipientType } from 'src/recipients/recipient'
 import { updateAppRecipientCache } from 'src/recipients/reducer'
@@ -44,7 +45,6 @@ export function* handleSendPaymentData({
   const saved = yield* select(savedRecipientsSelector)
   const recentRecipients: Recipient[] = yield* select((state) => state.send.recentRecipients)
   const savedMatch = saved.find((entry) => entry.address === address)
-  const isRecent = recentRecipients.some((recent) => recent.address?.toLowerCase() === address)
   const recipient: AddressRecipient = {
     address,
     // A code cannot name itself: only a name the user saved is shown.
@@ -79,34 +79,8 @@ export function* handleSendPaymentData({
     : data.token
   const tokenInfo = tokens.find((token) => token?.symbol === requestedSymbol)
 
-  const knownRecipient = !!savedMatch || isRecent
-  if (replaceScanner && !knownRecipient && !(data.amount && tokenInfo?.address)) {
-    go(Screens.SendConfirmAddress, {
-      address,
-      lookalike: findLookalikeRecipient(address, saved, recentRecipients) ?? undefined,
-      isFromScan,
-      forceTokenId: !!(data.token && tokenInfo?.tokenId),
-      defaultTokenIdOverride:
-        defaultTokenIdOverride ?? (data.token ? tokenInfo?.tokenId : undefined),
-    })
-    return
-  }
-
-  if (!tokenInfo?.priceUsd) {
-    navigateToSendTokenOrAmount(
-      {
-        recipient,
-        isFromScan,
-        origin: SendOrigin.AppSendFlow,
-        defaultTokenIdOverride: data.token ? tokenInfo?.tokenId : undefined,
-        forceTokenId: !!(data.token && tokenInfo?.tokenId),
-      },
-      { replaceCurrent: replaceScanner }
-    )
-    return
-  }
-
-  if (data.amount && tokenInfo?.address) {
+  let confirmation: StackParamList[Screens.SendConfirmation] | undefined
+  if (tokenInfo?.priceUsd && data.amount && tokenInfo.address) {
     const currency: LocalCurrencyCode = data.currencyCode
       ? (data.currencyCode as LocalCurrencyCode)
       : yield* select(getLocalCurrencyCode)
@@ -132,26 +106,46 @@ export function* handleSendPaymentData({
       tokenAmount,
       tokenId: tokenInfo.tokenId,
     }
-
-    go(Screens.SendConfirmation, {
+    confirmation = {
       transactionData,
       isFromScan,
       origin: SendOrigin.AppSendFlow,
       amountFromCode: true,
-    })
-  } else {
-    navigateToSendTokenOrAmount(
-      {
-        recipient,
-        isFromScan,
-        origin: SendOrigin.AppSendFlow,
-        defaultTokenIdOverride:
-          defaultTokenIdOverride ?? (data.token ? tokenInfo?.tokenId : undefined),
-        forceTokenId: !!(data.token && tokenInfo?.tokenId),
-      },
-      { replaceCurrent: replaceScanner }
-    )
+    }
   }
+
+  const defaultTokenId = defaultTokenIdOverride ?? (data.token ? tokenInfo?.tokenId : undefined)
+  const forceTokenId = !!(data.token && tokenInfo?.tokenId)
+
+  // Only a saved address skips the address check, for a scan and for any
+  // code that asks for an amount.
+  if (!savedMatch && (replaceScanner || confirmation)) {
+    go(Screens.SendConfirmAddress, {
+      address,
+      lookalike: findLookalikeRecipient(address, saved, recentRecipients) ?? undefined,
+      isFromScan,
+      forceTokenId,
+      defaultTokenIdOverride: defaultTokenId,
+      confirmation,
+    })
+    return
+  }
+
+  if (confirmation) {
+    go(Screens.SendConfirmation, confirmation)
+    return
+  }
+
+  navigateToSendTokenOrAmount(
+    {
+      recipient,
+      isFromScan,
+      origin: SendOrigin.AppSendFlow,
+      defaultTokenIdOverride: defaultTokenId,
+      forceTokenId,
+    },
+    { replaceCurrent: replaceScanner }
+  )
 }
 
 export function* handlePaymentDeeplink(deeplink: string) {

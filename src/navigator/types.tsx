@@ -220,6 +220,8 @@ export type StackParamList = {
     isFromScan: boolean
     forceTokenId?: boolean
     defaultTokenIdOverride?: string
+    // Set when the code carried an amount: confirming this address opens the review.
+    confirmation?: SendConfirmationParams
   }
   [Screens.SignInWithEmail]: {
     keylessBackupFlow: KeylessBackupFlow
