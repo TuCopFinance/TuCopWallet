@@ -20,9 +20,9 @@ import {
   sendPaymentFailure,
   sendPaymentSuccess,
 } from 'src/send/actions'
-import { sendPaymentSaga } from 'src/send/saga'
+import { sendPaymentSaga, settleBroadcastSendFlows } from 'src/send/saga'
 import { addStandbyTransaction, transactionConfirmed } from 'src/transactions/slice'
-import { NetworkId, TokenTransactionTypeV2 } from 'src/transactions/types'
+import { NetworkId, TokenTransactionTypeV2, TransactionStatus } from 'src/transactions/types'
 import { publicClient } from 'src/viem'
 import { lookupBroadcastTransaction, readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
 import { ViemWallet } from 'src/viem/getLockableWallet'
@@ -298,5 +298,126 @@ describe(sendPaymentSaga, () => {
       .not.put.actionType(Actions.SEND_PAYMENT_SUCCESS)
       .run()
     expect(navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe(settleBroadcastSendFlows, () => {
+  const hash = '0xsettlehash'
+  const successParams = {
+    fromTokenId: 'celo-mainnet:native',
+    toTokenId: 'celo-mainnet:native',
+    fromAmount: '1',
+    toAmount: '1',
+    transactionHash: hash,
+    networkId: NetworkId['celo-mainnet'],
+    type: 'send',
+  }
+
+  function stateWith({
+    receiptWaitFailed = true,
+    standbyStatus,
+    feedStatus,
+  }: {
+    receiptWaitFailed?: boolean
+    standbyStatus?: TransactionStatus
+    feedStatus?: TransactionStatus
+  }) {
+    return createMockStore({
+      transactionInFlight: {
+        byFlow: {
+          'send-1': {
+            flowId: 'send-1',
+            flowKind: 'send',
+            steps: 1,
+            currentStep: 0,
+            status: 'pending-confirmation',
+            preparedTransactions: [],
+            networkId: NetworkId['celo-mainnet'],
+            retryCount: 0,
+            startedAt: 1,
+            pollContext: { hash, receiptWaitFailed, successParams },
+          },
+        },
+      },
+      transactions: {
+        standbyTransactions: standbyStatus
+          ? [
+              {
+                context: { id: 'tx-1', tag: 'send/saga', description: 'Send payment' },
+                networkId: NetworkId['celo-mainnet'],
+                type: TokenTransactionTypeV2.Sent,
+                transactionHash: hash,
+                status: standbyStatus,
+              } as any,
+            ]
+          : [],
+        transactionsByNetworkId: feedStatus
+          ? {
+              [NetworkId['celo-mainnet']]: [
+                {
+                  networkId: NetworkId['celo-mainnet'],
+                  type: TokenTransactionTypeV2.Sent,
+                  transactionHash: hash,
+                  status: feedStatus,
+                } as any,
+              ],
+            }
+          : {},
+      },
+    } as any).getState()
+  }
+
+  it('resolves the flow as succeeded when the standby tx confirms', async () => {
+    await expectSaga(settleBroadcastSendFlows)
+      .withState(stateWith({ standbyStatus: TransactionStatus.Complete }))
+      .put.like({
+        action: {
+          type: inFlightAdvance.type,
+          payload: {
+            flowId: 'send-1',
+            toStatus: 'succeeded',
+            patch: { pollContext: { hash, receiptWaitFailed: false, successParams } },
+          },
+        },
+      })
+      .run()
+  })
+
+  it('resolves the flow as succeeded when the tx shows up complete in the feed', async () => {
+    await expectSaga(settleBroadcastSendFlows)
+      .withState(stateWith({ feedStatus: TransactionStatus.Complete }))
+      .put.like({
+        action: { type: inFlightAdvance.type, payload: { toStatus: 'succeeded' } },
+      })
+      .run()
+  })
+
+  it('fails the flow as reverted when the tx failed on chain', async () => {
+    await expectSaga(settleBroadcastSendFlows)
+      .withState(stateWith({ feedStatus: TransactionStatus.Failed }))
+      .put.like({
+        action: {
+          type: inFlightAdvance.type,
+          payload: {
+            toStatus: 'failed',
+            patch: { lastErrorClass: { kind: 'revert', retryable: false } },
+          },
+        },
+      })
+      .run()
+  })
+
+  it('keeps the flow pending while the tx is still pending', async () => {
+    await expectSaga(settleBroadcastSendFlows)
+      .withState(stateWith({ standbyStatus: TransactionStatus.Pending }))
+      .not.put.actionType(inFlightAdvance.type)
+      .run()
+  })
+
+  it('leaves flows alone whose receipt wait did not fail', async () => {
+    await expectSaga(settleBroadcastSendFlows)
+      .withState(stateWith({ receiptWaitFailed: false, standbyStatus: TransactionStatus.Complete }))
+      .not.put.actionType(inFlightAdvance.type)
+      .run()
   })
 })

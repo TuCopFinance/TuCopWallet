@@ -22,15 +22,26 @@ import {
 } from 'src/send/actions'
 import { vibrateSuccess } from 'src/styles/hapticFeedback'
 import { getTokenInfo } from 'src/tokens/saga'
-import { BaseStandbyTransaction } from 'src/transactions/slice'
-import { TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
+import { allInFlightSelector } from 'src/lib/useTransactionInFlight/selectors'
+import type { RootState } from 'src/redux/reducers'
+import {
+  BaseStandbyTransaction,
+  transactionConfirmed,
+  updateTransactions,
+} from 'src/transactions/slice'
+import {
+  NetworkId,
+  TokenTransactionTypeV2,
+  TransactionStatus,
+  newTransactionContext,
+} from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { safely } from 'src/utils/safely'
 import { publicClient } from 'src/viem'
 import { SendPreparedTransactionsOptions, sendPreparedTransactions } from 'src/viem/saga'
 import { networkIdToNetwork } from 'src/web3/networkConfig'
-import { call, put, spawn, take, takeEvery, takeLeading } from 'typed-redux-saga'
+import { call, put, select, spawn, take, takeEvery, takeLeading } from 'typed-redux-saga'
 
 export const TAG = 'send/saga'
 
@@ -145,6 +156,18 @@ export function* sendPaymentSaga({
       })
     )
 
+    const successParams = {
+      fromTokenId: tokenId,
+      toTokenId: tokenId, // same token for send
+      fromAmount: amount.abs().toString(),
+      toAmount: amount.abs().toString(),
+      transactionHash: hash,
+      networkId: tokenInfo.networkId,
+      type: 'send' as const,
+      recipientAddress,
+      recipientName: recipient.name || undefined,
+    }
+
     // Once broadcast, only a reverted receipt fails the send. A receipt wait
     // error (timeout, RPC, offline) says nothing about the tx, so the flow
     // stays pending and the screen never offers to send it again.
@@ -161,7 +184,7 @@ export function* sendPaymentSaga({
         inFlightAdvance({
           flowId,
           toStatus: 'pending-confirmation',
-          patch: { pollContext: { hash, receiptWaitFailed: true } },
+          patch: { pollContext: { hash, receiptWaitFailed: true, successParams } },
         })
       )
       yield* put(sendPaymentFailure()) // resets isSending state
@@ -194,17 +217,7 @@ export function* sendPaymentSaga({
 
     // Show success vibration and navigate to success screen
     vibrateSuccess()
-    navigate(Screens.TransactionSuccessScreen, {
-      fromTokenId: tokenId,
-      toTokenId: tokenId, // same token for send
-      fromAmount: amount.abs().toString(),
-      toAmount: amount.abs().toString(),
-      transactionHash: hash,
-      networkId: tokenInfo.networkId,
-      type: 'send' as const,
-      recipientAddress,
-      recipientName: recipient.name || undefined,
-    })
+    navigate(Screens.TransactionSuccessScreen, successParams)
   } catch (err) {
     // SendStatus shows the failure; no top banner.
     yield* put(sendPaymentFailure()) // resets isSending state
@@ -241,6 +254,78 @@ export function* sendPaymentSaga({
   }
 }
 
+function settledStatusForHash(
+  state: RootState,
+  hash: string,
+  networkId: NetworkId
+): TransactionStatus | null {
+  const candidates = [
+    ...(state.transactions.transactionsByNetworkId[networkId] ?? []),
+    ...state.transactions.standbyTransactions,
+  ]
+  for (const tx of candidates) {
+    if (
+      tx.transactionHash === hash &&
+      (tx.status === TransactionStatus.Complete || tx.status === TransactionStatus.Failed)
+    ) {
+      return tx.status
+    }
+  }
+  return null
+}
+
+// A send whose receipt wait failed stays pending until its standby tx or the
+// feed shows the hash as complete or failed.
+export function* settleBroadcastSendFlows() {
+  const flows = yield* select(allInFlightSelector)
+  const state = yield* select((s: RootState) => s)
+  for (const flow of Object.values(flows)) {
+    const hash = flow.pollContext?.hash
+    if (
+      flow.flowKind !== 'send' ||
+      flow.status !== 'pending-confirmation' ||
+      !flow.pollContext?.receiptWaitFailed ||
+      typeof hash !== 'string'
+    ) {
+      continue
+    }
+    const status = settledStatusForHash(state, hash, flow.networkId)
+    if (!status) {
+      continue
+    }
+    const pollContext = { ...flow.pollContext, receiptWaitFailed: false }
+    if (status === TransactionStatus.Complete) {
+      Logger.info(`${TAG}/settleBroadcastSendFlows`, 'Broadcast send confirmed late')
+      yield* put(
+        inFlightAdvance({ flowId: flow.flowId, toStatus: 'succeeded', patch: { pollContext } })
+      )
+    } else {
+      Logger.warn(`${TAG}/settleBroadcastSendFlows`, 'Broadcast send reverted')
+      yield* put(
+        inFlightAdvance({
+          flowId: flow.flowId,
+          toStatus: 'failed',
+          patch: {
+            pollContext,
+            lastErrorClass: {
+              kind: 'revert',
+              message: 'Send transaction reverted',
+              retryable: false,
+            },
+          },
+        })
+      )
+    }
+  }
+}
+
+function* watchBroadcastSendSettlement() {
+  yield* takeEvery(
+    [transactionConfirmed.type, updateTransactions.type, inFlightAdvance.type],
+    safely(settleBroadcastSendFlows)
+  )
+}
+
 function* watchSendPayment() {
   yield* takeLeading(Actions.SEND_PAYMENT, safely(sendPaymentSaga))
 }
@@ -258,4 +343,5 @@ export function* sendSaga() {
   yield* spawn(watchQrCodeDetections)
   yield* spawn(watchQrCodeShare)
   yield* spawn(watchSendPayment)
+  yield* spawn(watchBroadcastSendSettlement)
 }

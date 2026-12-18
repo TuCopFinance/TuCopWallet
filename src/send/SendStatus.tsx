@@ -10,7 +10,7 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import ClockIcon from 'src/icons/ui/ClockIcon'
 import type { InFlightDescriptor } from 'src/lib/useTransactionInFlight/types'
 import { noHeader } from 'src/navigator/Headers'
-import { navigateClearingStack, navigateHome } from 'src/navigator/NavigationService'
+import { navigateClearingStack, navigateHome, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
@@ -89,6 +89,18 @@ function SendStatus({ route, navigation }: Props) {
     const timer = setTimeout(() => setNow(Date.now()), remaining)
     return () => clearTimeout(timer)
   }, [pending, flowStartedAt, timeoutMs])
+
+  const lateSuccess =
+    flow?.status === 'succeeded'
+      ? (flow.pollContext?.successParams as
+          | StackParamList[Screens.TransactionSuccessScreen]
+          | undefined)
+      : undefined
+  useEffect(() => {
+    if (lateSuccess) {
+      replace(Screens.TransactionSuccessScreen, lateSuccess)
+    }
+  }, [lateSuccess])
 
   const aborted = !flow && seenFlow.current
   // A broadcast send can only fail by revert; any other end state with a hash

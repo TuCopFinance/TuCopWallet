@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import Touchable from 'src/components/Touchable'
 import { allInFlightSelector } from 'src/lib/useTransactionInFlight'
 import type { InFlightDescriptor } from 'src/lib/useTransactionInFlight'
+import { navigateClearingStack } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -51,9 +53,7 @@ function DeepLinkRecovery() {
   const messageKey = isStale ? 'recovery.staleBanner' : 'recovery.banner'
 
   const onPress = () => {
-    // Recovery screen wiring lands in a follow-up. The banner is intentionally
-    // non-blocking and a no-op for now so the surface ships behind the
-    // existing in-flight selectors without coupling to a placeholder route.
+    navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabActivity })
   }
 
   return (
@@ -62,7 +62,11 @@ function DeepLinkRecovery() {
       edges={['top']}
       testID="DeepLinkRecovery"
     >
-      <Touchable onPress={onPress} hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}>
+      <Touchable
+        onPress={onPress}
+        hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
+        testID="DeepLinkRecovery/Open"
+      >
         <Text style={styles.text} numberOfLines={2}>
           {t(messageKey)}
         </Text>

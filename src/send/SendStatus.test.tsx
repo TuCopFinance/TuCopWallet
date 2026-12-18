@@ -2,7 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import type { InFlightDescriptor } from 'src/lib/useTransactionInFlight/types'
-import { navigateClearingStack, navigateHome } from 'src/navigator/NavigationService'
+import { navigateClearingStack, navigateHome, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import SendStatus from 'src/send/SendStatus'
 import { getDynamicConfigParams } from 'src/statsig'
@@ -201,5 +201,35 @@ describe('SendStatus', () => {
     })
     expect(getByTestId('SendStatus/Failed')).toHaveTextContent(/sendFlow.failed.bodyReverted$/)
     expect(getByTestId('SendStatus/Retry')).toBeTruthy()
+  })
+
+  it('goes to the success screen when a send with a failed receipt wait confirms later', () => {
+    const successParams = {
+      fromTokenId: mockCusdTokenId,
+      toTokenId: mockCusdTokenId,
+      fromAmount: '20',
+      toAmount: '20',
+      transactionHash: '0xabc',
+      networkId: 'celo-mainnet',
+      type: 'send',
+    }
+    renderScreen({
+      isSending: false,
+      flows: [
+        flow({
+          status: 'succeeded',
+          pollContext: { hash: '0xabc', receiptWaitFailed: false, successParams },
+        }),
+      ],
+    })
+    expect(replace).toHaveBeenCalledWith(Screens.TransactionSuccessScreen, successParams)
+  })
+
+  it('does not jump to success on a normal send', () => {
+    renderScreen({
+      isSending: false,
+      flows: [flow({ status: 'succeeded', pollContext: { hash: '0xabc' } })],
+    })
+    expect(replace).not.toHaveBeenCalled()
   })
 })
