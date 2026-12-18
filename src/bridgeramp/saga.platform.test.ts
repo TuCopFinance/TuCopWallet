@@ -419,7 +419,7 @@ describe('startWithdrawSaga', () => {
     )
     expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
       'tps_live',
-      { destination_id: 'dst_1', amount_cop: { amount: '4000.00', asset: 'COP' } },
+      { destination_id: 'dst_1', destination_amount: { amount: '4000.00', asset: 'COP' } },
       'idem-quote'
     )
   })
@@ -486,7 +486,7 @@ describe('startWithdrawSaga', () => {
       .run()
     expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
       'tps_live',
-      { destination_id: 'dst_1', amount_cop: { amount: '200000.00', asset: 'COP' } },
+      { destination_id: 'dst_1', destination_amount: { amount: '200000.00', asset: 'COP' } },
       'idem-quote'
     )
   })
@@ -538,7 +538,7 @@ describe('refreshWithdrawQuoteSaga', () => {
       .run()
     expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
       'tps_live',
-      { destination_id: 'dst_1', amount_cop: { amount: '4000.00', asset: 'COP' } },
+      { destination_id: 'dst_1', destination_amount: { amount: '4000.00', asset: 'COP' } },
       'idem2-quote'
     )
     expect(mockedApi.createWithdrawal).not.toHaveBeenCalled()

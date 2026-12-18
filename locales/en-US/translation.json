@@ -2935,6 +2935,7 @@
     "payoutMethod_bre_b_key": "Bre-B key",
     "payoutEta_bank_account": "In business hours the money arrives in a few hours. Outside business hours or on weekends, the next business day.",
     "payoutEta_bre_b_key": "Bre-B is instant and works 24/7 (including weekends and holidays).",
+    "payoutBankOnlyNotice": "For now withdrawals are paid out to a bank account only. Payout to a Bre-B key is temporarily off.",
     "breBKeyLabel": "Bre-B key",
     "breBKeyPlaceholder": "ID, phone, email or @ alias",
     "breBKeyHelp": "Enter the Bre-B key you registered at your bank (ID number, phone number, email, or a custom alias that starts with @).",
@@ -3046,7 +3047,8 @@
       "invalid_query": "We could not process the request. Try again.",
       "invalid_json": "We could not process the request. Try again.",
       "http_409": "The request clashed with another one in progress. Try again in a moment.",
-      "http_5xx": "The service is not available right now. Try again in a few minutes."
+      "http_5xx": "The service is not available right now. Try again in a few minutes.",
+      "service_paused": "This service is paused for now. Try again later."
     },
     "settings": {
       "updateCedula": {

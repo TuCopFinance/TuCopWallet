@@ -50,6 +50,7 @@ const verifiedParty = {
 const OFFRAMP_GATES = [
   StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
   StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+  StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP_BREB_KEY,
 ]
 
 function service(currency: 'COP' | 'USDC', min: string, max: string) {
@@ -185,6 +186,30 @@ describe('WithdrawMethod', () => {
       ramp: 'tucopramp_p2p',
       direction: 'offramp',
     })
+  })
+
+  it('disables P2P for a key while Bre-B key payouts are off', async () => {
+    enableGates([
+      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+    ])
+    const { getByTestId } = renderScreen(keyDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/P2P')).toBeDisabled()
+    expect(getByTestId('WithdrawMethod/P2P')).toHaveTextContent(/rampWithdraw\.method\.p2pBankOnly/)
+    fireEvent.press(getByTestId('WithdrawMethod/P2P'))
+    await flush()
+    expect(navigate).not.toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow, expect.anything())
+  })
+
+  it('keeps P2P for a bank account while Bre-B key payouts are off', async () => {
+    enableGates([
+      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+    ])
+    const { getByTestId } = renderScreen(accountDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/P2P')).not.toBeDisabled()
   })
 
   it('opens P2P with a bank account and disables TuCOP Ramp for it', async () => {

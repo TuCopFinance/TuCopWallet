@@ -3699,6 +3699,7 @@
     "payoutMethod_bre_b_key": "Llave Bre-B",
     "payoutEta_bank_account": "Enviamos el dinero desde nuestra cuenta bancaria. Llega a tu cuenta en un plazo de hasta 24 horas.",
     "payoutEta_bre_b_key": "Enviamos el dinero a tu llave Bre-B desde nuestra cuenta bancaria. Llega en un plazo de hasta 24 horas.",
+    "payoutBankOnlyNotice": "Por ahora pagamos los retiros solo a cuenta bancaria. El pago a llave Bre-B está apagado temporalmente.",
     "breBKeyLabel": "Llave Bre-B",
     "breBKeyPlaceholder": "Cédula, celular, correo o alias @",
     "breBKeyHelp": "Ingresa la llave Bre-B que registraste en tu banco (cédula, celular, correo o alias personalizado que empieza con @).",
@@ -3817,7 +3818,8 @@
       "integrator_limit_exceeded": "El servicio llegó a su tope por hoy. Intenta más tarde.",
       "pay_limit_exceeded": "Este pago supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde.",
       "client_limit_exceeded": "Esta operación supera los límites de tu nivel.",
-      "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos."
+      "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
+      "service_paused": "Este servicio está en pausa por ahora. Intenta de nuevo más tarde."
     },
     "settings": {
       "updateCedula": {
@@ -4056,7 +4058,8 @@
       "timing": "Hasta 24 horas",
       "cost": "Verás la comisión antes de confirmar",
       "offramp": {
-        "tagline": "Envías tus Pesos y te pagamos en tu cuenta bancaria o llave Bre-B."
+        "tagline": "Envías tus Pesos y te pagamos en tu cuenta bancaria o llave Bre-B.",
+        "taglineBankOnly": "Envías tus Pesos y te pagamos en tu cuenta bancaria."
       },
       "onramp": {
         "tagline": "Transfieres por Bre-B y te enviamos tus Pesos."
@@ -4928,6 +4931,7 @@
       "subtitleAccount": "{{amount}} a tu cuenta terminada en {{last4}}.",
       "directKeysOnly": "Solo paga a llaves Bre-B.",
       "p2pNoDollars": "Solo retira desde Pesos.",
+      "p2pBankOnly": "Por ahora solo paga a cuenta bancaria.",
       "p2pNeedsFullKey": "Agrega la llave completa otra vez para usar esta opción.",
       "directNeedsVerifiedKey": "Solo paga a llaves verificadas en TuCOP Ramp.",
       "outOfLimits": "Tu monto está fuera de sus límites.",

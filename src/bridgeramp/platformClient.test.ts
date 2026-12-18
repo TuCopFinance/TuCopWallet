@@ -215,7 +215,7 @@ describe('api wrappers', () => {
     const fetchImpl = jest.fn().mockImplementation(async () => response(200, {}))
     await createWithdrawQuote(
       'tps_1',
-      { destination_id: 'dst_1', amount_cop: { amount: '4000.00', asset: 'COP' } },
+      { destination_id: 'dst_1', destination_amount: { amount: '4000.00', asset: 'COP' } },
       'idem-3',
       { baseUrl: BASE, fetchImpl }
     )
@@ -223,7 +223,7 @@ describe('api wrappers', () => {
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({
       product: 'withdraw',
       destination_id: 'dst_1',
-      amount_cop: { amount: '4000.00', asset: 'COP' },
+      destination_amount: { amount: '4000.00', asset: 'COP' },
     })
     await createWithdrawal('tps_1', { destination_id: 'dst_1' }, 'idem-4', {
       baseUrl: BASE,

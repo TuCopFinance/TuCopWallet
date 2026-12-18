@@ -683,7 +683,7 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
         token,
         {
           destination_id: destinationId,
-          amount_cop: {
+          destination_amount: {
             amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
             asset: 'COP',
           },
@@ -733,7 +733,7 @@ export function* refreshWithdrawQuoteSaga(
         token,
         {
           destination_id: withdrawal.destination_id,
-          amount_cop: {
+          destination_amount: {
             amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
             asset: 'COP',
           },

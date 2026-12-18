@@ -318,10 +318,10 @@ export async function listWithdrawals(
   return page.data ?? []
 }
 
-// The USDC to send so that at least amount_cop arrives, with Bridge's rate.
+// The USDC to send so that at least destination_amount arrives, with Bridge's rate.
 export function createWithdrawQuote(
   partySession: string,
-  request: { destination_id: string; amount_cop: MoneyAmount },
+  request: { destination_id: string; destination_amount: MoneyAmount },
   idempotencyKey: string,
   opts?: CallOpts
 ): Promise<WithdrawQuote> {

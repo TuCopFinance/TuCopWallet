@@ -3662,6 +3662,7 @@
     "payoutMethod_bre_b_key": "Bre-B key",
     "payoutEta_bank_account": "We send the money from our bank account. It arrives in your account within 24 hours.",
     "payoutEta_bre_b_key": "We send the money to your Bre-B key from our bank account. It arrives within 24 hours.",
+    "payoutBankOnlyNotice": "For now withdrawals are paid out to a bank account only. Payout to a Bre-B key is temporarily off.",
     "breBKeyLabel": "Bre-B key",
     "breBKeyPlaceholder": "ID, mobile, email or @ alias",
     "breBKeyHelp": "Enter the Bre-B key you registered with your bank (ID, mobile, email or a custom alias starting with @).",
@@ -3780,7 +3781,8 @@
       "integrator_limit_exceeded": "The service reached its limit for today. Try again later.",
       "pay_limit_exceeded": "This payment is over the limit allowed right now. Try a smaller amount or try again later.",
       "client_limit_exceeded": "This operation goes over the limits of your level.",
-      "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes."
+      "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes.",
+      "service_paused": "This service is paused for now. Try again later."
     },
     "settings": {
       "updateCedula": {
@@ -4019,7 +4021,8 @@
       "timing": "Up to 24 hours",
       "cost": "You'll see the fee before confirming",
       "offramp": {
-        "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key."
+        "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key.",
+        "taglineBankOnly": "You send your digital pesos and TuCOP pays your bank account."
       },
       "onramp": {
         "tagline": "You transfer via Bre-B and TuCOP sends your digital pesos."
@@ -4802,6 +4805,7 @@
       "subtitleAccount": "{{amount}} to your account ending in {{last4}}.",
       "directKeysOnly": "Only pays to Bre-B keys.",
       "p2pNoDollars": "Only withdraws from Pesos.",
+      "p2pBankOnly": "For now it only pays to a bank account.",
       "p2pNeedsFullKey": "Add the whole key again to use this option.",
       "directNeedsVerifiedKey": "Only pays to keys verified in TuCOP Ramp.",
       "outOfLimits": "Your amount is outside its limits.",

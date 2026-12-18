@@ -40,6 +40,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -148,11 +149,13 @@ export default function WithdrawMethod({ route }: Props) {
   const p2pReason =
     draft.currency === 'dollars'
       ? t('rampWithdraw.method.p2pNoDollars')
-      : !p2p
-        ? t('rampWithdraw.method.p2pNeedsFullKey')
-        : outsideServiceLimits(amount, draft.currency, p2pLimits.limits?.services.p2p_offramp)
-          ? t('rampWithdraw.method.outOfLimits')
-          : null
+      : destination.kind !== 'p2p_account' && !isBreBKeyPayoutEnabled()
+        ? t('rampWithdraw.method.p2pBankOnly')
+        : !p2p
+          ? t('rampWithdraw.method.p2pNeedsFullKey')
+          : outsideServiceLimits(amount, draft.currency, p2pLimits.limits?.services.p2p_offramp)
+            ? t('rampWithdraw.method.outOfLimits')
+            : null
   const directReason =
     destination.kind === 'p2p_account'
       ? t('rampWithdraw.method.directKeysOnly')
