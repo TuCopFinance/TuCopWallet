@@ -1,6 +1,7 @@
 import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
-import React, { useEffect, useRef, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
@@ -19,12 +20,18 @@ import {
   payRequestQuote,
   paySend,
 } from 'src/bridgeramp/pay/saga'
-import { PayError, usePayState } from 'src/bridgeramp/pay/store'
+import { getPayState, PayError, updatePayState, usePayState } from 'src/bridgeramp/pay/store'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import { bridgeRampPartySelector, bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
+import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
+import StateCard from 'src/components/StateCard'
+import StepLabel from 'src/components/StepLabel'
+import { headerWithBackButton } from 'src/navigator/Headers'
+import { navigateBack } from 'src/navigator/NavigationService'
+import useBackHandler from 'src/utils/useBackHandler'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -35,7 +42,6 @@ import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/cli
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import networkConfig from 'src/web3/networkConfig'
-import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import {
@@ -52,6 +58,15 @@ import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 //   -> USDC sent to the payment's address -> status until pesos arrive.
 // Same party and session as the ramp. Gated like the USDC withdraw, which
 // is the same money movement with the user's own key.
+// Lookup answers that mean "ask again later", not "wrong key or name".
+const NO_RESPONSE_CODES = new Set([
+  'verification_timeout',
+  'directory_unavailable',
+  'provider_error',
+  'provider_unavailable',
+  'destination_create_failed',
+])
+
 function BridgeRampPayScreen() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -95,6 +110,36 @@ function BridgeRampPayScreen() {
     []
   )
 
+  // Back on the name step returns to the key step with the key kept.
+  const navigation = useNavigation()
+  const onNameStep = pay.step === 'name'
+  useBackHandler(() => {
+    if (getPayState().step !== 'name') return false
+    updatePayState({ step: 'recipient', error: null })
+    return true
+  }, [])
+  useLayoutEffect(() => {
+    if (!onNameStep) return
+    navigation.setOptions({
+      gestureEnabled: false,
+      headerLeft: () => (
+        <BackButton
+          onPress={() => updatePayState({ step: 'recipient', error: null })}
+          testID="bridgeramppay-name-back"
+        />
+      ),
+    })
+    return () => {
+      navigation.setOptions({ gestureEnabled: true, headerLeft: headerWithBackButton.headerLeft })
+    }
+  }, [navigation, onNameStep])
+
+  const recipientError =
+    pay.step === 'recipient' && pay.error?.scope === 'recipient' ? pay.error.code : null
+  const stateCard =
+    recipientError === 'directory_no_match' ||
+    (!!recipientError && NO_RESPONSE_CODES.has(recipientError))
+
   let content: React.ReactNode
   if (!enabled || pay.unavailable) {
     content = (
@@ -114,8 +159,19 @@ function BridgeRampPayScreen() {
   } else {
     switch (pay.step) {
       case 'recipient':
+        if (recipientError === 'directory_no_match') {
+          content = <NotFoundState />
+        } else if (stateCard) {
+          content = <NoResponseState />
+        } else {
+          content = <KeyStep />
+        }
+        break
+      case 'name':
+        content = <NameStep />
+        break
       case 'verifying':
-        content = <RecipientStep />
+        content = <VerifyingState />
         break
       case 'confirm_recipient':
         content = <ConfirmRecipientStep />
@@ -130,6 +186,9 @@ function BridgeRampPayScreen() {
         content = <StatusStep />
     }
   }
+
+  const step =
+    enabled && !pay.unavailable && unlocked && partyReady && !stateCard ? payStep(pay.step) : null
 
   if (enabled && !pay.unavailable && unlockStatus === 'cancelled') {
     return (
@@ -150,12 +209,7 @@ function BridgeRampPayScreen() {
       scroll
       contentContainerStyle={styles.content}
     >
-      <RampTitle action="pay" style={styles.title} />
-      <RampStepBadge
-        action="pay"
-        step={enabled && !pay.unavailable && unlocked && partyReady ? payStep(pay.step) : null}
-      />
-      <Text style={styles.body}>{t('bridgeRampPay.explainer')}</Text>
+      {!!step && <StepLabel step={step.step} total={step.total} />}
       <ClientLimitsContext.Provider value={clientLimits}>{content}</ClientLimitsContext.Provider>
     </Screen>
   )
@@ -200,63 +254,159 @@ function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
 
 // ---------------------------------------------------------------------------
 
-function RecipientStep() {
+function verifyKey(dispatch: ReturnType<typeof useDispatch>) {
+  const { breBKey, ownerName } = getPayState()
+  dispatch(payRegisterRecipient({ breBKey, ownerName, idempotencyKey: uuidv4() }))
+}
+
+function KeyStep() {
   const { t } = useTranslation()
-  const dispatch = useDispatch()
   const pay = usePayState()
-  const [key, setKey] = useState('')
-  const [name, setName] = useState('')
-  const verifying = pay.step === 'verifying'
-  const nameOk = isValidOwnerName(name)
-  const canContinue = key.trim().length > 0 && nameOk && !verifying
+  const range = useUsdcRange('pay')
+  const keyError = pay.error?.scope === 'recipient' ? pay.error : null
+  const canContinue = pay.breBKey.trim().length > 0
 
   return (
     <View testID="bridgeramppay-recipient">
-      <Text style={styles.stepTitle}>{t('bridgeRampPay.recipient.title')}</Text>
+      <Text style={styles.stepTitle}>{t('bridgeRampPay.key.title')}</Text>
+      <Text style={styles.body}>{t('bridgeRampPay.key.body')}</Text>
       <Text style={styles.label}>{t('bridgeRampPay.recipient.keyLabel')}</Text>
       <TextInput
-        style={styles.input}
-        value={key}
-        onChangeText={setKey}
+        style={[styles.input, !!keyError && styles.inputError]}
+        value={pay.breBKey}
+        onChangeText={(breBKey) => updatePayState({ breBKey, error: null })}
         autoCapitalize="none"
         autoCorrect={false}
-        editable={!verifying}
         placeholder={t('bridgeRampPay.recipient.keyPlaceholder')}
         placeholderTextColor={Colors.gray3}
         testID="bridgeramppay-key-input"
       />
-      <Text style={[styles.label, styles.fieldGap]}>{t('bridgeRampPay.recipient.nameLabel')}</Text>
-      <TextInput
-        style={styles.input}
-        value={name}
-        onChangeText={setName}
-        autoCapitalize="words"
-        editable={!verifying}
-        placeholder={t('bridgeRampPay.recipient.namePlaceholder')}
-        placeholderTextColor={Colors.gray3}
-        testID="bridgeramppay-name-input"
-      />
-      <Text style={styles.helper}>{t('bridgeRampPay.recipient.nameHelper')}</Text>
-      {verifying && (
-        <View style={styles.inlineStatus}>
-          <ActivityIndicator color={Colors.primary} />
-          <Text style={styles.helper}>{t('bridgeRampPay.recipient.verifying')}</Text>
-        </View>
+      <Text style={styles.helper}>{t('bridgeRampPay.recipient.keyHelper')}</Text>
+      {!!keyError && (
+        <Text style={styles.fieldError} testID={`bridgeramppay-key-error-${keyError.code}`}>
+          {payErrorMessage(t, keyError, range)}
+        </Text>
       )}
-      <ErrorNotice scopes={['recipient', 'tracking']} />
+      <ErrorNotice scopes={['tracking']} />
       <Button
         text={t('bridgeRampPay.continue')}
-        onPress={() =>
-          dispatch(
-            payRegisterRecipient({ breBKey: key, ownerName: name, idempotencyKey: uuidv4() })
-          )
-        }
+        onPress={() => updatePayState({ step: 'name', error: null })}
         disabled={!canContinue}
-        showLoading={verifying}
         type={BtnTypes.PRIMARY}
         size={BtnSizes.FULL}
         style={styles.cta}
         testID="bridgeramppay-recipient-continue"
+      />
+    </View>
+  )
+}
+
+function NameStep() {
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const pay = usePayState()
+  const nameOk = isValidOwnerName(pay.ownerName)
+
+  return (
+    <View testID="bridgeramppay-name">
+      <Text style={styles.stepTitle}>{t('bridgeRampPay.name.title')}</Text>
+      <Text style={styles.body}>{t('bridgeRampPay.name.body')}</Text>
+      <Text style={styles.label}>{t('bridgeRampPay.recipient.nameLabel')}</Text>
+      <TextInput
+        style={styles.input}
+        value={pay.ownerName}
+        onChangeText={(ownerName) => updatePayState({ ownerName, error: null })}
+        autoCapitalize="words"
+        placeholder={t('bridgeRampPay.recipient.namePlaceholder')}
+        placeholderTextColor={Colors.gray3}
+        testID="bridgeramppay-name-input"
+      />
+      <View style={styles.box}>
+        <Row label={t('bridgeRampPay.confirm.key')} value={pay.breBKey.trim()} />
+      </View>
+      <ErrorNotice scopes={['recipient']} />
+      <Button
+        text={t('bridgeRampPay.name.cta')}
+        onPress={() => verifyKey(dispatch)}
+        disabled={!nameOk}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        style={styles.cta}
+        testID="bridgeramppay-verify"
+      />
+    </View>
+  )
+}
+
+function VerifyingState() {
+  const { t } = useTranslation()
+  return (
+    <StateCard
+      variant="loading"
+      title={t('bridgeRampPay.verifying.title')}
+      subtitle={t('sendFlow.status.dontClose')}
+      testID="bridgeramppay-verifying"
+    />
+  )
+}
+
+function NotFoundState() {
+  const { t } = useTranslation()
+  return (
+    <View testID="bridgeramppay-not-found">
+      <StateCard
+        variant="error"
+        title={t('bridgeRampPay.notFound.title')}
+        subtitle={t('bridgeRampPay.errors.directory_no_match')}
+      />
+      <Button
+        text={t('bridgeRampPay.notFound.changeKey')}
+        onPress={() => updatePayState({ step: 'recipient', error: null })}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        style={styles.cta}
+        testID="bridgeramppay-change-key"
+      />
+      <Button
+        text={t('bridgeRampPay.notFound.changeName')}
+        onPress={() => updatePayState({ step: 'name', error: null })}
+        type={BtnTypes.SECONDARY}
+        size={BtnSizes.FULL}
+        style={styles.ctaSecondary}
+        testID="bridgeramppay-change-name"
+      />
+    </View>
+  )
+}
+
+function NoResponseState() {
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  return (
+    <View testID="bridgeramppay-no-response">
+      <StateCard
+        variant="warning"
+        title={t('bridgeRampPay.noResponse.title')}
+        subtitle={t('bridgeRampPay.noResponse.body')}
+      />
+      <Button
+        text={t('sendFlow.retry')}
+        onPress={() => verifyKey(dispatch)}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        style={styles.cta}
+        testID="bridgeramppay-retry-verify"
+      />
+      <Button
+        text={t('cancel')}
+        onPress={() => {
+          dispatch(payAbandon())
+          navigateBack()
+        }}
+        type={BtnTypes.SECONDARY}
+        size={BtnSizes.FULL}
+        style={styles.ctaSecondary}
+        testID="bridgeramppay-cancel-verify"
       />
     </View>
   )
@@ -571,11 +721,9 @@ function StatusStep() {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
-  title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
-  fieldGap: { marginTop: Spacing.Regular16 },
   input: {
     ...typeScale.bodyMedium,
     color: Colors.black,
@@ -587,12 +735,8 @@ const styles = StyleSheet.create({
   amountInput: { ...typeScale.titleSmall },
   helper: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   helperError: { ...typeScale.bodySmall, color: Colors.error, marginTop: Spacing.Smallest8 },
-  inlineStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.Smallest8,
-    marginTop: Spacing.Regular16,
-  },
+  inputError: { borderColor: Colors.error },
+  fieldError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   box: {
     marginTop: Spacing.Regular16,
     padding: Spacing.Regular16,

@@ -5,7 +5,8 @@ import { Share } from 'react-native'
 import { Provider } from 'react-redux'
 import { Payment } from 'src/bridgeramp/pay/api'
 import BridgeRampPayScreen, { payErrorMessage } from 'src/bridgeramp/pay/BridgeRampPayScreen'
-import { resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
+import { getPayState, resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
 import { RootState } from 'src/redux/reducers'
@@ -160,14 +161,12 @@ describe('BridgeRampPayScreen completed payment', () => {
     destination_amount: { amount: '245500.00', asset: 'COP' },
   } as Payment
 
-  it('shows the step badge and shares the receipt', () => {
+  it('shows no step on the result and shares the receipt', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' })
     updatePayState({ step: 'done', payment })
-    const { getByTestId } = renderPay()
+    const { getByTestId, queryByTestId } = renderPay()
 
-    expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":5,"total":5}'
-    )
+    expect(queryByTestId('StepLabel')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-share'))
     expect(share).toHaveBeenCalledWith({
       message: expect.stringContaining('bridgeRampPay.receipt'),
@@ -250,7 +249,7 @@ describe('BridgeRampPayScreen PIN on entry', () => {
     jest.mocked(useRampUnlock).mockReturnValue({ status: 'checking', retry: jest.fn() })
     const { store, getByTestId, queryByTestId } = renderPay()
     expect(getByTestId('bridgeramppay-unlocking')).toBeTruthy()
-    expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+    expect(queryByTestId('StepLabel')).toBeNull()
     const types = actionTypes(store)
     SIGNED.forEach((type) => expect(types).not.toContain(type))
     expect(types.some((type) => /fetch.*party/i.test(type))).toBe(false)
@@ -295,5 +294,131 @@ describe('BridgeRampPayScreen leaving', () => {
     expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
       'bridgeRampPay/abandon'
     )
+  })
+})
+
+describe('BridgeRampPayScreen key and name steps', () => {
+  function actions(store: ReturnType<typeof renderPay>['store']) {
+    return store.getActions() as { type: string; payload?: any }[]
+  }
+
+  it('asks for the key first, as step 1 of 5', () => {
+    const { getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-recipient')).toBeTruthy()
+    expect(getByTestId('StepLabel')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":1,"total":5}'
+    )
+    expect(getByTestId('bridgeramppay-recipient-continue')).toBeDisabled()
+  })
+
+  it('goes to the name step without calling the service', () => {
+    const { getByTestId, store } = renderPay()
+    fireEvent.changeText(getByTestId('bridgeramppay-key-input'), '@tienda.rosa')
+    fireEvent.press(getByTestId('bridgeramppay-recipient-continue'))
+    expect(getByTestId('bridgeramppay-name')).toBeTruthy()
+    expect(getByTestId('StepLabel')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":2,"total":5}'
+    )
+    expect(getByTestId('bridgeramppay-name')).toHaveTextContent(/@tienda\.rosa/)
+    expect(actions(store).map((a) => a.type)).not.toContain('bridgeRampPay/registerRecipient')
+  })
+
+  it('verifies the key with the typed key and name once the name is valid', () => {
+    updatePayState({ step: 'name', breBKey: '@tienda.rosa' })
+    const { getByTestId, store } = renderPay()
+    expect(getByTestId('bridgeramppay-verify')).toBeDisabled()
+    fireEvent.changeText(getByTestId('bridgeramppay-name-input'), 'Rosa Martinez')
+    fireEvent.press(getByTestId('bridgeramppay-verify'))
+    const register = actions(store).find((a) => a.type === 'bridgeRampPay/registerRecipient')
+    expect(register?.payload).toEqual({
+      breBKey: '@tienda.rosa',
+      ownerName: 'Rosa Martinez',
+      idempotencyKey: expect.any(String),
+    })
+  })
+
+  it('shows the key error under the field with the key kept', () => {
+    updatePayState({
+      step: 'recipient',
+      breBKey: '@mia',
+      error: { scope: 'recipient', code: 'own_key' },
+    })
+    const { getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-key-input').props.value).toBe('@mia')
+    expect(getByTestId('bridgeramppay-key-error-own_key')).toHaveTextContent(
+      /bridgeRampPay\.errors\.own_key/
+    )
+  })
+
+  it('shows a full waiting state with no step while the key is checked', () => {
+    updatePayState({ step: 'verifying' })
+    const { getByTestId, queryByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-verifying')).toHaveTextContent(
+      /bridgeRampPay\.verifying\.title/
+    )
+    expect(queryByTestId('StepLabel')).toBeNull()
+  })
+
+  it('lets the user change the key or the name when no account matched', () => {
+    updatePayState({
+      step: 'recipient',
+      breBKey: '@tienda.rosa',
+      ownerName: 'Rosa Martinez',
+      error: { scope: 'recipient', code: 'directory_no_match' },
+    })
+    const { getByTestId, queryByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-not-found')).toHaveTextContent(
+      /bridgeRampPay\.notFound\.title/
+    )
+    expect(queryByTestId('StepLabel')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-change-name'))
+    expect(getPayState()).toMatchObject({ step: 'name', error: null, ownerName: 'Rosa Martinez' })
+    expect(getByTestId('bridgeramppay-name-input').props.value).toBe('Rosa Martinez')
+  })
+
+  it('goes back to the key with it kept from the no-match state', () => {
+    updatePayState({
+      step: 'recipient',
+      breBKey: '@tienda.rosa',
+      error: { scope: 'recipient', code: 'directory_no_match' },
+    })
+    const { getByTestId } = renderPay()
+    fireEvent.press(getByTestId('bridgeramppay-change-key'))
+    expect(getByTestId('bridgeramppay-key-input').props.value).toBe('@tienda.rosa')
+  })
+
+  it.each(['verification_timeout', 'directory_unavailable', 'destination_create_failed'])(
+    'offers a retry with the same key and name on %s',
+    (code) => {
+      updatePayState({
+        step: 'recipient',
+        breBKey: '@tienda.rosa',
+        ownerName: 'Rosa Martinez',
+        error: { scope: 'recipient', code },
+      })
+      const { getByTestId, store } = renderPay()
+      expect(getByTestId('bridgeramppay-no-response')).toHaveTextContent(
+        /bridgeRampPay\.noResponse\.title/
+      )
+      fireEvent.press(getByTestId('bridgeramppay-retry-verify'))
+      const register = actions(store).find((a) => a.type === 'bridgeRampPay/registerRecipient')
+      expect(register?.payload).toMatchObject({
+        breBKey: '@tienda.rosa',
+        ownerName: 'Rosa Martinez',
+      })
+    }
+  )
+
+  it('cancels and leaves from the no-response state', () => {
+    updatePayState({
+      step: 'recipient',
+      breBKey: '@tienda.rosa',
+      ownerName: 'Rosa Martinez',
+      error: { scope: 'recipient', code: 'verification_timeout' },
+    })
+    const { getByTestId, store } = renderPay()
+    fireEvent.press(getByTestId('bridgeramppay-cancel-verify'))
+    expect(actions(store).map((a) => a.type)).toContain('bridgeRampPay/abandon')
+    expect(navigateBack).toHaveBeenCalled()
   })
 })

@@ -146,6 +146,10 @@ const withdrawHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('tokenDetails.actions.withdraw') ?? '',
 })
+const payHeader = (): NativeStackNavigationOptions => ({
+  ...headerWithBackButton,
+  headerTitle: i18n.t('rampProviders.actions.pay') ?? '',
+})
 const ModalStack = createNativeStackNavigator<StackParamList>()
 const RootStack = createBottomSheetNavigator<StackParamList>()
 
@@ -594,7 +598,7 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.BridgeRampPay}
       component={BridgeRampPayScreen}
-      options={headerWithBackButton}
+      options={payHeader}
     />
     <Navigator.Screen
       name={Screens.TuCOPRampOfframpFlow}

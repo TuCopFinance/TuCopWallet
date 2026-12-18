@@ -11,8 +11,10 @@ import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 // server after 30 minutes.
 
 export type PayStep =
-  // Enter the Bre-B key and the recipient's name.
+  // Enter the Bre-B key.
   | 'recipient'
+  // Enter the recipient's name, then verify the key.
+  | 'name'
   // Bre-B directory lookup in progress.
   | 'verifying'
   // Show holder name, bank, last four of the document; the payer confirms.
@@ -51,6 +53,9 @@ interface PayState {
   // COP the recipient gets per USDC sent, fees included, from a reference
   // quote. Only for the estimate under the amount field.
   effectiveRate: string | null
+  // As typed; kept so retry and "change key/name" do not make the user type them again.
+  breBKey: string
+  ownerName: string
   // Whole dollars the user asked to send; kept to requote on expiry.
   usdc: string | null
   quote: PayQuote | null
@@ -65,6 +70,8 @@ export const initialPayState: PayState = {
   unavailable: false,
   destination: null,
   effectiveRate: null,
+  breBKey: '',
+  ownerName: '',
   usdc: null,
   quote: null,
   payment: null,

@@ -4573,7 +4573,8 @@
       "nameLabel": "Nombre de quien recibe",
       "namePlaceholder": "Nombre y apellido",
       "nameHelper": "Escribe el nombre como aparece en su cuenta: al menos nombre y apellido.",
-      "verifying": "Estamos verificando la llave. Puede tardar hasta unos minutos."
+      "verifying": "Estamos verificando la llave. Puede tardar hasta unos minutos.",
+      "keyHelper": "Celular, correo, documento o @llave de Bre-B."
     },
     "confirm": {
       "title": "¿Es esta la persona correcta?",
@@ -4658,9 +4659,9 @@
       "invalid_input": "Revisa la llave y el nombre de quien recibe.",
       "invalid_bre_b_key": "Esa llave no tiene un formato válido. Revísala.",
       "invalid_body": "Revisa la llave y el nombre de quien recibe.",
-      "own_key": "Esta llave es tuya. Para enviarte pesos a ti mismo usa Vender dólares.",
-      "destination_not_third_party": "Esta llave es tuya. Para enviarte pesos a ti mismo usa Vender dólares.",
-      "directory_no_match": "No encontramos una cuenta con esa llave y ese nombre. Revisa los datos.",
+      "own_key": "Esta llave es tuya. Para pasar plata a tu banco usa Retirar",
+      "destination_not_third_party": "Esta llave es tuya. Para pasar plata a tu banco usa Retirar",
+      "directory_no_match": "No encontramos una cuenta con esa llave y ese nombre. Revisa los dos. Tu plata no se movió.",
       "verification_timeout": "La verificación de la llave tardó demasiado. Inténtalo más tarde.",
       "directory_unavailable": "No pudimos verificar la llave en este momento. Inténtalo en unos minutos.",
       "destination_conflict": "Esta llave no se puede usar para pagos. Prueba con otra.",
@@ -4704,6 +4705,31 @@
     "pinCancelled": {
       "title": "Necesitamos tu PIN para seguir",
       "body": "Con él vemos tus límites y tus pagos. Tu plata no se movió."
+    },
+    "key": {
+      "title": "¿A qué llave le pagas?",
+      "body": "Pagas con tus Dólares. La persona recibe pesos en su banco."
+    },
+    "name": {
+      "title": "¿Cómo se llama quien recibe?",
+      "body": "Nombre y apellido, como aparece en su cuenta.",
+      "cta": "Verificar llave"
+    },
+    "pin": {
+      "verify": "Vas a verificar la llave {{key}}",
+      "pay": "Vas a pagar {{amount}}"
+    },
+    "verifying": {
+      "title": "Verificando la llave"
+    },
+    "notFound": {
+      "title": "No pudimos verificar la llave",
+      "changeKey": "Cambiar llave",
+      "changeName": "Cambiar nombre"
+    },
+    "noResponse": {
+      "title": "No pudimos consultar la llave",
+      "body": "Sin conexión o sin respuesta. Revisa tu internet e intenta de nuevo. Tu plata no se movió."
     }
   },
   "clientLimits": {

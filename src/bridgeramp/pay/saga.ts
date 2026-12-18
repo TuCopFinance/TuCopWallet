@@ -2,6 +2,7 @@ import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import { Address, Hex } from 'viem'
 import { Destination } from 'src/bridgeramp/api'
+import i18n from 'src/i18n'
 import { USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
   Payment,
@@ -705,7 +706,13 @@ export function* abandonSaga() {
 }
 
 export function* bridgeRampPaySaga() {
-  yield* takeLeading(payRegisterRecipient.type, withPin(registerRecipientSaga))
+  yield* takeLeading(
+    payRegisterRecipient.type,
+    withPin(registerRecipientSaga, {
+      reason: (action: ReturnType<typeof payRegisterRecipient>) =>
+        i18n.t('bridgeRampPay.pin.verify', { key: action.payload.breBKey.trim() }),
+    })
+  )
   yield* takeLeading(payConfirmRecipient.type, withPin(confirmRecipientSaga))
   yield* takeLeading(payRequestQuote.type, withPin(requestQuoteSaga))
   yield* takeLeading(paySend.type, withPin(sendSaga))

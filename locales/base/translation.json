@@ -4439,7 +4439,8 @@
       "nameLabel": "Recipient's name",
       "namePlaceholder": "First and last name",
       "nameHelper": "Write the name as it appears on their account: at least first and last name.",
-      "verifying": "We are checking the key. This can take a few minutes."
+      "verifying": "We are checking the key. This can take a few minutes.",
+      "keyHelper": "Phone, email, ID number or Bre-B @key."
     },
     "confirm": {
       "title": "Is this the right person?",
@@ -4524,9 +4525,9 @@
       "invalid_input": "Check the key and the recipient's name.",
       "invalid_bre_b_key": "That key is not in a valid format. Check it.",
       "invalid_body": "Check the key and the recipient's name.",
-      "own_key": "This key is yours. To send pesos to yourself use Sell dollars.",
-      "destination_not_third_party": "This key is yours. To send pesos to yourself use Sell dollars.",
-      "directory_no_match": "We could not find an account with that key and name. Check the details.",
+      "own_key": "This key is yours. To move money to your bank use Withdraw",
+      "destination_not_third_party": "This key is yours. To move money to your bank use Withdraw",
+      "directory_no_match": "We couldn't find an account with that key and that name. Check both. Your money did not move.",
       "verification_timeout": "Checking the key took too long. Try again later.",
       "directory_unavailable": "We could not check the key right now. Try again in a few minutes.",
       "destination_conflict": "This key cannot be used for payments. Try another one.",
@@ -4570,6 +4571,31 @@
     "pinCancelled": {
       "title": "We need your PIN to continue",
       "body": "With it we show your limits and your payments. Your money did not move."
+    },
+    "key": {
+      "title": "Which key are you paying?",
+      "body": "You pay with your Dollars. The person gets pesos in their bank."
+    },
+    "name": {
+      "title": "What is the recipient's name?",
+      "body": "First and last name, as it appears on their account.",
+      "cta": "Verify key"
+    },
+    "pin": {
+      "verify": "You are about to verify the key {{key}}",
+      "pay": "You are about to pay {{amount}}"
+    },
+    "verifying": {
+      "title": "Verifying the key"
+    },
+    "notFound": {
+      "title": "We couldn't verify the key",
+      "changeKey": "Change key",
+      "changeName": "Change name"
+    },
+    "noResponse": {
+      "title": "We couldn't look up the key",
+      "body": "No connection or no answer. Check your internet and try again. Your money did not move."
     }
   },
   "clientLimits": {
