@@ -56,7 +56,17 @@ describe('ReceiveTokens', () => {
     expect(contractFromTokenId('celo-mainnet:native')).toBeNull()
   })
 
-  it('lists the coins in app order and copies a contract on tap', () => {
+  it('names every coin before the token list loads', () => {
+    const { getByTestId } = render(
+      <Provider store={createMockStore({})}>
+        <ReceiveTokens {...getMockStackScreenProps(Screens.ReceiveTokens)} />
+      </Provider>
+    )
+    expect(getByTestId('ReceiveTokens/Row/USDC')).toHaveTextContent(/sendFlow.token.dollars USDC/)
+    expect(getByTestId('ReceiveTokens/Row/COPm')).toHaveTextContent(/sendFlow.token.pesos COPm/)
+  })
+
+  it('lists the coins with their contracts for comparing only', () => {
     const tokenId = '0xcebA9300f2b948710d2653dD7B07f33A8B32118C'.toLowerCase()
     const usdc = `celo-mainnet:${tokenId}`
     const previous = networkConfig.usdcTokenId
@@ -85,7 +95,10 @@ describe('ReceiveTokens', () => {
     expect(row).toHaveTextContent(/sendFlow.token.dollars USDC/)
     expect(row).toHaveTextContent(/0xcebA9300f2b948710d2653dD7B07f33A8B32118C/)
     fireEvent.press(row)
-    expect(Clipboard.setString).toHaveBeenCalledWith('0xcebA9300f2b948710d2653dD7B07f33A8B32118C')
+    expect(Clipboard.setString).not.toHaveBeenCalled()
+    expect(getByTestId('ReceiveTokens/NotYours')).toHaveTextContent(
+      'receiveFlow.tokens.notYourAddress'
+    )
     expect(getByTestId('ReceiveTokens/Warning')).toBeTruthy()
     networkConfig.usdcTokenId = previous
   })

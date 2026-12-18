@@ -1,4 +1,3 @@
-import Clipboard from '@react-native-clipboard/clipboard'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,18 +5,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import BackButton from 'src/components/BackButton'
 import CustomHeader from 'src/components/header/CustomHeader'
-import FullAddress from 'src/components/FullAddress'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
-import Touchable from 'src/components/Touchable'
-import { showToast } from 'src/components/showToast'
 import { noHeader } from 'src/navigator/Headers'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { vibrateInformative } from 'src/styles/hapticFeedback'
 import { Spacing } from 'src/styles/styles'
 import { tokensByIdSelector } from 'src/tokens/selectors'
 import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
@@ -29,13 +24,14 @@ type Props = NativeStackScreenProps<StackParamList, Screens.ReceiveTokens>
 type Kind = 'pesos' | 'dollars' | 'gold'
 
 // App order. Addresses come from the token ids, never typed here.
-function receivableTokens(): { tokenId: string; kind: Kind }[] {
+// The symbol is fixed here so a row never shows blank before the token list loads.
+function receivableTokens(): { tokenId: string; kind: Kind; symbol: string }[] {
   return [
-    { tokenId: networkConfig.copmTokenId, kind: 'pesos' },
-    { tokenId: networkConfig.usdcTokenId, kind: 'dollars' },
-    { tokenId: networkConfig.usdtTokenId, kind: 'dollars' },
-    { tokenId: networkConfig.usdmTokenId, kind: 'dollars' },
-    { tokenId: networkConfig.xaut0TokenId, kind: 'gold' },
+    { tokenId: networkConfig.copmTokenId, kind: 'pesos', symbol: 'COPm' },
+    { tokenId: networkConfig.usdcTokenId, kind: 'dollars', symbol: 'USDC' },
+    { tokenId: networkConfig.usdtTokenId, kind: 'dollars', symbol: 'USDT' },
+    { tokenId: networkConfig.usdmTokenId, kind: 'dollars', symbol: 'USDm' },
+    { tokenId: networkConfig.xaut0TokenId, kind: 'gold', symbol: 'XAUt0' },
   ]
 }
 
@@ -44,18 +40,14 @@ export function contractFromTokenId(tokenId: string): string | null {
   return isAddress(raw, { strict: false }) ? getAddress(raw) : null
 }
 
-// "Que monedas puedes recibir" (s2-55).
+// "Que monedas puedes recibir" (s2-55). Contracts are shown only to compare
+// with the exchange: they are not copyable, so nobody pastes one as the
+// address to send to.
 export default function ReceiveTokens(_props: Props) {
   const { t } = useTranslation()
   const tokensById = useSelector((state) =>
     tokensByIdSelector(state, getSupportedNetworkIdsForTokenBalances())
   )
-
-  const onCopy = (contract: string) => {
-    Clipboard.setString(contract)
-    showToast({ message: t('receiveFlow.tokens.copied') })
-    vibrateInformative()
-  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -67,32 +59,27 @@ export default function ReceiveTokens(_props: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('receiveFlow.tokens.title')}</Text>
         <Text style={styles.body}>{t('receiveFlow.tokens.body')}</Text>
-        {receivableTokens().map(({ tokenId, kind }) => {
+        {receivableTokens().map(({ tokenId, kind, symbol }) => {
           const token = tokensById[tokenId]
           const contract = contractFromTokenId(tokenId)
           if (!contract) {
             return null
           }
-          const symbol = token?.symbol ?? ''
           return (
-            <Touchable
-              key={tokenId}
-              onPress={() => onCopy(contract)}
-              style={styles.row}
-              accessibilityRole="button"
-              accessibilityLabel={t('receiveFlow.tokens.copyContract', { symbol })}
-              testID={`ReceiveTokens/Row/${symbol}`}
-            >
-              <View style={styles.rowInner}>
-                {token && <TokenIcon token={token} size={IconSize.MEDIUM} />}
-                <View style={styles.rowText}>
-                  <Text style={styles.name}>{`${t(`sendFlow.token.${kind}`)} ${symbol}`}</Text>
-                  <FullAddress address={contract} style={styles.contract} />
-                </View>
+            <View key={tokenId} style={styles.row} testID={`ReceiveTokens/Row/${symbol}`}>
+              {token && <TokenIcon token={token} size={IconSize.MEDIUM} />}
+              <View style={styles.rowText}>
+                <Text style={styles.name}>{`${t(`sendFlow.token.${kind}`)} ${symbol}`}</Text>
+                <Text style={styles.contract} selectable={false}>
+                  {t('receiveFlow.tokens.contractLabel', { contract })}
+                </Text>
               </View>
-            </Touchable>
+            </View>
           )
         })}
+        <Text style={styles.notYours} testID="ReceiveTokens/NotYours">
+          {t('receiveFlow.tokens.notYourAddress')}
+        </Text>
         <InLineNotification
           variant={NotificationVariant.Warning}
           description={t('receiveFlow.tokens.warning')}
@@ -127,9 +114,6 @@ const styles = StyleSheet.create({
   },
   row: {
     minHeight: 44,
-    justifyContent: 'center',
-  },
-  rowInner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.Small12,
@@ -143,7 +127,11 @@ const styles = StyleSheet.create({
     color: colors.black,
   },
   contract: {
-    ...typeScale.bodySmall,
+    ...typeScale.bodyXSmall,
     color: colors.gray4,
+  },
+  notYours: {
+    ...typeScale.labelSemiBoldSmall,
+    color: colors.errorDark,
   },
 })

@@ -5056,8 +5056,8 @@
       "title": "Which coins you can receive",
       "body": "This is how they are called on the exchange. Always on the Celo network. Each one shows its contract so you can compare it.",
       "warning": "A coin with another contract or from another network is lost when sent.",
-      "copyContract": "Copy {{symbol}} contract",
-      "copied": "Contract copied"
+      "contractLabel": "Contract: {{contract}}",
+      "notYourAddress": "This is not your address. Do not send money to these contracts."
     }
   }
 }

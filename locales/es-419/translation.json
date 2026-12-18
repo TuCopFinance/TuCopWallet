@@ -5147,8 +5147,8 @@
       "title": "Qué monedas puedes recibir",
       "body": "Así se llaman en el exchange. Siempre por la red Celo. Debajo de cada una va su contrato, para compararlo.",
       "warning": "Una moneda con otro contrato o de otra red se pierde al enviar.",
-      "copyContract": "Copiar contrato de {{symbol}}",
-      "copied": "Contrato copiado"
+      "contractLabel": "Contrato: {{contract}}",
+      "notYourAddress": "No es tu dirección. No envíes plata a estos contratos."
     }
   }
 }
