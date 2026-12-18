@@ -19,6 +19,7 @@ import { navigate, navigateClearingStack } from 'src/navigator/NavigationService
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
+import SendSuccess from 'src/send/SendSuccess'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -34,7 +35,7 @@ import { blockExplorerUrls, networkIdToNetwork } from 'src/web3/networkConfig'
 type RouteProps = NativeStackScreenProps<StackParamList, Screens.TransactionSuccessScreen>
 type Props = RouteProps
 
-function TransactionSuccessScreen({ route }: Props) {
+function GenericTransactionSuccess({ route }: Props) {
   const { t } = useTranslation()
   const {
     fromTokenId,
@@ -390,6 +391,24 @@ function TransactionSuccessScreen({ route }: Props) {
       />
     </SafeAreaView>
   )
+}
+
+// Sends have their own v5 result (s2-16, s2-31); other types keep this layout.
+function TransactionSuccessScreen(props: Props) {
+  const { type, fromTokenId, fromAmount, transactionHash, recipientAddress, recipientName } =
+    props.route.params
+  if (type === 'send') {
+    return (
+      <SendSuccess
+        tokenId={fromTokenId}
+        amount={fromAmount}
+        transactionHash={transactionHash}
+        recipientAddress={recipientAddress}
+        recipientName={recipientName}
+      />
+    )
+  }
+  return <GenericTransactionSuccess {...props} />
 }
 
 TransactionSuccessScreen.navigationOptions = () => ({

@@ -2254,7 +2254,10 @@
     },
     "success": {
       "saveName": "Save with a name",
-      "viewTx": "View transaction"
+      "viewTx": "View transaction",
+      "title": "You sent {{amount}}",
+      "body": "{{name}} already has it in their wallet.",
+      "bodyNoName": "It's already in the destination wallet."
     },
     "saveName": {
       "label": "Name",

@@ -2276,7 +2276,10 @@
     },
     "success": {
       "saveName": "Guardar con un nombre",
-      "viewTx": "Ver movimiento"
+      "viewTx": "Ver movimiento",
+      "title": "Enviaste {{amount}}",
+      "body": "{{name}} ya los tiene en su billetera.",
+      "bodyNoName": "Ya están en la billetera de destino."
     },
     "saveName": {
       "label": "Nombre",
