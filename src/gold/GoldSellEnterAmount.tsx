@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -81,10 +82,11 @@ export default function GoldSellEnterAmount(_props: Props) {
     lastSellReceive === 'dolares' ? networkConfig.usdtTokenId : networkConfig.copmTokenId
   const flow = useGoldSellFlow({ toTokenId: quoteTokenId, xautAmount: ouncesForQuote, balance })
 
-  const balanceLocal =
-    usdToLocalRate && xaut0Token.priceUsd
-      ? balance.times(xaut0Token.priceUsd).times(usdToLocalRate)
-      : null
+  const balanceLocal = convertTokenToLocalAmount({
+    tokenAmount: balance,
+    tokenInfo: xaut0Token,
+    usdToLocalRate,
+  })
 
   const onSelectPercentageAmount = (percentage: number) => {
     handleSelectPercentageAmount(percentage)

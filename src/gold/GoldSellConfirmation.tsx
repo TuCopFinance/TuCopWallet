@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -83,16 +84,26 @@ export default function GoldSellConfirmation({ route }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, flow.loading, flow.quoteStamp])
 
-  const sellLocal = useMemo(() => {
-    if (!usdToLocalRate || !flow.xaut0Token.priceUsd) return null
-    return flow.parsedOunces.times(flow.xaut0Token.priceUsd).times(usdToLocalRate)
-  }, [usdToLocalRate, flow.xaut0Token.priceUsd, flow.parsedOunces])
+  const sellLocal = useMemo(
+    () =>
+      convertTokenToLocalAmount({
+        tokenAmount: flow.parsedOunces,
+        tokenInfo: flow.xaut0Token,
+        usdToLocalRate,
+      }),
+    [usdToLocalRate, flow.xaut0Token, flow.parsedOunces]
+  )
   const sellLabel = sellLocal ? localAmountLabel(localCurrencySymbol, sellLocal) : ''
 
-  const receiveLocal = useMemo(() => {
-    if (!usdToLocalRate || !flow.receiveAmount || !flow.toToken?.priceUsd) return null
-    return flow.receiveAmount.times(flow.toToken.priceUsd).times(usdToLocalRate)
-  }, [usdToLocalRate, flow.receiveAmount, flow.toToken?.priceUsd])
+  const receiveLocal = useMemo(
+    () =>
+      convertTokenToLocalAmount({
+        tokenAmount: flow.receiveAmount ?? null,
+        tokenInfo: flow.toToken,
+        usdToLocalRate,
+      }),
+    [usdToLocalRate, flow.receiveAmount, flow.toToken]
+  )
   const pricePerOunceLocal =
     receiveLocal && flow.parsedOunces.gt(0) ? receiveLocal.dividedBy(flow.parsedOunces) : null
 

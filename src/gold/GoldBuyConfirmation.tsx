@@ -1,4 +1,5 @@
 import { useIsFocused } from '@react-navigation/native'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -114,10 +115,15 @@ export default function GoldBuyConfirmation({ route }: Props) {
   const fromName = exchangeTokenName(flow.fromToken)
   const amountLabel = exchangeAmountLabel(flow.fromToken, flow.parsedAmount)
 
-  const spendLocal = useMemo(() => {
-    if (!usdToLocalRate || !flow.fromToken?.priceUsd) return null
-    return flow.parsedAmount.times(flow.fromToken.priceUsd).times(usdToLocalRate)
-  }, [usdToLocalRate, flow.fromToken?.priceUsd, flow.parsedAmount])
+  const spendLocal = useMemo(
+    () =>
+      convertTokenToLocalAmount({
+        tokenAmount: flow.parsedAmount,
+        tokenInfo: flow.fromToken,
+        usdToLocalRate,
+      }),
+    [usdToLocalRate, flow.fromToken, flow.parsedAmount]
+  )
 
   // Price per ounce from this quote, so it matches "Recibes".
   const pricePerOunceLocal =
