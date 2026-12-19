@@ -2109,7 +2109,12 @@
       "swap": "Swap",
       "add": "Buy",
       "withdraw": "Withdraw",
-      "more": "More"
+      "more": "More",
+      "receive": "Receive",
+      "receiveDetails": "Show your code or your address",
+      "recharge": "Top up",
+      "rechargeDetails": "Move pesos from your bank",
+      "withdrawDetails": "Move your money to your bank"
     },
     "moreActions": "More Actions",
     "actionDescriptions": {
@@ -2119,6 +2124,19 @@
       "swap": "Swap your tokens without leaving your wallet",
       "add": "Buy tokens using one of our trusted providers",
       "withdraw": "Transfer tokens to a bank account, mobile money, gift card etc."
+    },
+    "lastMovementsOf": "Latest {{tokenName}} activity",
+    "seeAll": "See all",
+    "noMovements": "You have no {{tokenName}} activity yet.",
+    "dollarPrice": {
+      "title": "Dollar price",
+      "value": "US$1 = {{localAmount}}"
+    },
+    "details": {
+      "title": "Details",
+      "subtitle": "The coins that make up your dollars",
+      "description": "Your dollars are the sum of these coins. In the app they all count as Dollars.",
+      "total": "Total"
     }
   },
   "sendSelectRecipient": {
@@ -5372,6 +5390,39 @@
   "balanceCard": {
     "bringToFront": "Show {{label}} first",
     "hiddenA11y": "{{label}}, hidden amount"
+  },
+  "walletTab": {
+    "checkingBalance": "Checking your balance…",
+    "totalLabel": "Your total",
+    "totalHelper": "Everything added up in pesos",
+    "seeMoreCoins": "See more coins",
+    "goldHowItWorks": "How it works",
+    "investmentsRow": "Investments",
+    "investmentsSubtitle": "Fixed and flexible",
+    "seeOptions": "See options",
+    "noMoneyYet": "You have no money yet"
+  },
+  "activityTab": {
+    "filter": {
+      "all": "All",
+      "sent": "Sent",
+      "received": "Received",
+      "swaps": "Swaps",
+      "ramps": "Top-ups and withdrawals",
+      "investments": "Investments"
+    },
+    "filterLower": {
+      "all": "all",
+      "sent": "sent",
+      "received": "received",
+      "swaps": "swaps",
+      "ramps": "top-ups and withdrawals",
+      "investments": "investments"
+    },
+    "filterEmpty": {
+      "title": "You have no {{filterName}} activity",
+      "body": "Your {{filterName}} will show here."
+    }
   },
   "settingsMenu": {
     "title": "Settings",

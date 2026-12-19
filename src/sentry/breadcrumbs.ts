@@ -16,6 +16,7 @@ import type { TokenBalance } from 'src/tokens/slice'
 const CATEGORY_FEE_CURRENCY = 'fee_currency.selected'
 const CATEGORY_RPC = 'rpc.call'
 const CATEGORY_TX_SUBMITTED = 'tx.submitted'
+const CATEGORY_SUBSIDY_STATUS = 'subsidy.status'
 
 // Emitted right after prepareTransactions picks a fee currency. When a
 // downstream error fires (insufficient funds surfaced later, revert on
@@ -87,5 +88,17 @@ export function addTxSubmittedBreadcrumb(meta: {
     level: 'info',
     message: `${meta.feature}: tx submitted (fee=${meta.feeCurrencySymbol ?? 'native'})`,
     data: meta,
+  })
+}
+
+// Emitted when the weekly subsidy status cannot be known without it being an error
+// (e.g. claim_window_unknown), so a later issue shows why the card offered a retry.
+export function addSubsidyStatusBreadcrumb(meta: { errorCode: string }): void {
+  if (!SENTRY_ENABLED) return
+  Sentry.addBreadcrumb({
+    category: CATEGORY_SUBSIDY_STATUS,
+    level: 'warning',
+    message: `subsidy status: ${meta.errorCode}`,
+    data: { errorCode: meta.errorCode },
   })
 }

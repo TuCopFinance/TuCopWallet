@@ -137,3 +137,21 @@ export function useStoredActivityFeed(): ActivityFeedItems {
   const transactions = useSelector(transactionsSelector)
   return useActivityFeedItems(transactions)
 }
+
+/** Every token id a feed row moves, so a token detail can list only its own movements. */
+export function transactionTokenIds(tx: TokenTransaction): string[] {
+  const ids: string[] = []
+  const add = (part: unknown) => {
+    const tokenId = (part as { tokenId?: unknown } | undefined)?.tokenId
+    if (typeof tokenId === 'string') ids.push(tokenId)
+  }
+  const fields = tx as unknown as Record<string, unknown>
+  add(fields.amount)
+  add(fields.inAmount)
+  add(fields.outAmount)
+  const swap = fields.swap as Record<string, unknown> | undefined
+  add(swap?.inAmount)
+  add(swap?.outAmount)
+  add((fields.deposit as Record<string, unknown> | undefined)?.inAmount)
+  return ids
+}
