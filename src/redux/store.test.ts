@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 257,
+          "version": 258,
         },
         "account": {
           "acceptedTerms": false,
@@ -332,6 +332,7 @@ describe('store state', () => {
           "goldPriceStaleAgeSeconds": 0,
           "goldPriceUsd": null,
           "hasSeenGoldInfo": false,
+          "lastSellReceive": null,
           "preferredIconVariant": "bar",
           "priceAlerts": [],
           "priceFetchStatus": "idle",
@@ -472,6 +473,7 @@ describe('store state', () => {
         "swap": {
           "currentSwap": null,
           "feeMetadataByTxHash": {},
+          "lastPair": null,
           "lastSwapped": [],
           "priceImpactWarningThreshold": 4,
         },

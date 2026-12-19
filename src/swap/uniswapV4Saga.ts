@@ -53,6 +53,7 @@ import {
   getPrefixedTxAnalyticsProperties,
   getTxReceiptAnalyticsProperties,
 } from 'src/transactions/utils'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
@@ -73,6 +74,7 @@ import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, put, select, takeEvery } from 'typed-redux-saga'
 import { Address, encodeFunctionData, Hash, Hex, TypedDataDefinition } from 'viem'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { swapWithPin } from 'src/swap/pinGate'
 
 const TAG = 'swap/uniswapV4Saga'
 
@@ -521,7 +523,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
         trackedTxs[trackedTxs.length - 1].txReceipt = receipt
       }
     } catch (receiptError) {
-      Logger.warn(TAG, 'Receipt wait failed after broadcast', receiptError)
+      Logger.warn(TAG, 'Receipt wait failed after broadcast', errorNameOnly(receiptError))
       yield* put(swapPending(swapId))
       yield* put(
         inFlightAdvance({
@@ -530,10 +532,9 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
           patch: { pollContext: { hash: lastFollowerHash, receiptWaitFailed: true } },
         })
       )
-      AppAnalytics.track(SwapEvents.swap_execute_error, {
+      AppAnalytics.track(SwapEvents.swap_execute_pending, {
         ...defaultSwapExecuteProps,
         ...getTimeMetrics(),
-        error: 'receipt_wait_failed',
       })
       return
     }
@@ -599,6 +600,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
         networkId,
         type: 'swap' as const,
         appFeeUsd: appFeeUsd > 0 ? appFeeUsd.toString() : undefined,
+        origin: action.payload.origin,
       })
     }
 
@@ -688,8 +690,9 @@ function* uniswapV4SwapSubmitSagaIfMatch(action: PayloadAction<SwapInfo>) {
   if (!isUniswapV4SwapInfo(action.payload)) {
     return
   }
-  yield* call(uniswapV4SwapSubmitSaga, action)
+  yield* call(uniswapV4SwapSubmitWithPin, action)
 }
+const uniswapV4SwapSubmitWithPin = swapWithPin(uniswapV4SwapSubmitSaga)
 
 // Re-exports for the test suite.
 export const __TESTING__ = {

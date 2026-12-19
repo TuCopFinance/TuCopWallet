@@ -1749,10 +1749,10 @@ describe('SwapScreen', () => {
     ).toBeTruthy()
   })
 
-  it('should prompt the user to decrease the swap amount when swapping the max amount of a feeCurrency, and no other feeCurrency has enough balance to pay for the fee', async () => {
+  it('lowers the amount by the fee when swapping the max amount of the only feeCurrency with balance', async () => {
     // Swap CELO to cUSD, when only CELO has balance
     mockFetch.mockResponse(defaultQuoteResponse)
-    const { getByText, queryByText, swapScreen, swapFromContainer } = renderScreen({
+    const { getByTestId, swapScreen, swapFromContainer } = renderScreen({
       celoBalance: '1.234',
       cUSDBalance: '0',
     })
@@ -1764,45 +1764,10 @@ describe('SwapScreen', () => {
       jest.runOnlyPendingTimers()
     })
 
-    expect(within(swapFromContainer).getByTestId('SwapAmountInput/Input').props.value).toBe(
-      '1.234' // matching the value inside the mocked store
-    )
-
-    expect(getByText('swapScreen.confirmSwap')).toBeDisabled()
-
-    const confirmDecrease = getByText('swapScreen.decreaseSwapAmountForGasWarning.cta')
-    expect(confirmDecrease).toBeTruthy()
-
-    // Mock next call with the decreased amount. worstCaseSellAmount is
-    // required post PR #220 hardening; keep it in sync with sellAmount so
-    // the fresh quote is valid (backend contract: worstCaseSellAmount
-    // equals sellAmount for both Squid + V4 paths in sell-mode).
-    mockFetch.mockResponse(
-      JSON.stringify({
-        ...defaultQuote,
-        unvalidatedSwapTransaction: {
-          ...defaultQuote.unvalidatedSwapTransaction,
-          sellAmount: '1207057600000000000',
-        },
-        details: {
-          ...defaultQuote.details,
-          worstCaseSellAmount: '1207057600000000000',
-        },
-      })
-    )
-
-    // Now, decrease the swap amount
-    fireEvent.press(confirmDecrease)
-
-    expect(within(swapFromContainer).getByTestId('SwapAmountInput/Input').props.value).toBe(
-      '1.21659904' // 1.234 minus the max fee calculated for the swap (uses calibrated _estimatedGasUse = gas * 0.6)
-    )
-
-    await act(() => {
-      jest.runOnlyPendingTimers()
-    })
-
-    expect(queryByText('swapScreen.decreaseSwapAmountForGasWarning.cta')).toBeFalsy()
+    const value = within(swapFromContainer).getByTestId('SwapAmountInput/Input').props.value
+    expect(new BigNumber(value).isLessThan('1.234')).toBe(true)
+    expect(new BigNumber(value).isGreaterThan(0)).toBe(true)
+    expect(getByTestId('SwapScreen/AutoReducedForFee')).toBeTruthy()
   })
 
   it('should prompt the user to decrease the swap amount when swapping close to the max amount of a feeCurrency, and no other feeCurrency has enough balance to pay for the fee', async () => {

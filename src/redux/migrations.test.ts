@@ -68,6 +68,7 @@ import {
   v235Schema,
   v255Schema,
   v256Schema,
+  v257Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -1947,5 +1948,14 @@ describe('Redux persist migrations', () => {
     const oldSchema: any = _.cloneDeep(v256Schema)
     delete oldSchema.bridgeramp
     expect(migrations[257](oldSchema)).toStrictEqual(oldSchema)
+  })
+
+  it('works from 257 to 258: adds the last swap pair and the last gold sell choice', () => {
+    const oldSchema: any = _.cloneDeep(v257Schema)
+    const migratedSchema = migrations[258](oldSchema)
+    const expectedSchema: any = _.cloneDeep(oldSchema)
+    expectedSchema.swap.lastPair = null
+    expectedSchema.gold.lastSellReceive = null
+    expect(migratedSchema).toStrictEqual(expectedSchema)
   })
 })

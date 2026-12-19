@@ -1890,6 +1890,10 @@
     "confirmSwapPendingWarning": {
       "title": "Your swap is still in progress",
       "body": "We sent it but have no confirmation yet. Check Activity before trying again."
+    },
+    "autoReducedForFee": {
+      "title": "We lowered the amount",
+      "body": "We left a little {{feeTokenSymbol}} to pay the network fee. Check the new amount and continue."
     }
   },
   "swapTransactionDetailPage": {
@@ -3678,6 +3682,12 @@
       "priceAbove": "Notify when price is above",
       "priceBelow": "Notify when price is below",
       "delete": "Delete"
+    },
+    "feeShortfall": {
+      "lowerAmountTitle": "We lowered the amount",
+      "lowerAmountBody": "We left a little to pay the network fee. Check the new amount and tap Continue.",
+      "notEnoughTitle": "Not enough for the network fee",
+      "notEnoughBody": "Your balance does not cover the network fee right now. Add a little more or try again in a few seconds."
     }
   },
   "preflight": {

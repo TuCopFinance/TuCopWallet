@@ -41,6 +41,7 @@ import {
   inFlightStart,
 } from 'src/lib/useTransactionInFlight/actions'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { safely } from 'src/utils/safely'
@@ -54,6 +55,7 @@ import networkConfig from 'src/web3/networkConfig'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, put, select, takeEvery } from 'typed-redux-saga'
 import { Address, Hash, decodeFunctionData, erc20Abi } from 'viem'
+import { swapWithPin } from 'src/swap/pinGate'
 
 const TAG = 'swap/saga'
 
@@ -452,7 +454,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
         trackedTxs[i].txReceipt = txReceipt
       }
     } catch (receiptError) {
-      Logger.warn(TAG, 'Receipt wait failed after broadcast', receiptError)
+      Logger.warn(TAG, 'Receipt wait failed after broadcast', errorNameOnly(receiptError))
       yield* put(swapPending(swapId))
       yield* put(
         inFlightAdvance({
@@ -463,10 +465,9 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
           },
         })
       )
-      AppAnalytics.track(SwapEvents.swap_execute_error, {
+      AppAnalytics.track(SwapEvents.swap_execute_pending, {
         ...defaultSwapExecuteProps,
         ...getTimeMetrics(),
-        error: 'receipt_wait_failed',
       })
       return
     }
@@ -535,6 +536,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
         networkId,
         type: 'swap' as const,
         appFeeUsd: appFeeUsd > 0 ? appFeeUsd.toString() : undefined,
+        origin: action.payload.origin,
       })
     }
 
@@ -585,6 +587,14 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
   }
 }
 
+// Uniswap v4 payloads are left to uniswapV4SwapSaga before the PIN, so one
+// swap asks for it once.
+function* swapSubmitSagaIfNotUniswapV4(action: PayloadAction<SwapInfo>) {
+  if (action.payload.quote.provider === UNISWAP_V4_PROVIDER) return
+  yield* call(swapSubmitWithPin, action)
+}
+const swapSubmitWithPin = swapWithPin(swapSubmitSaga)
+
 export function* swapSaga() {
-  yield* takeEvery(swapStart.type, safely(swapSubmitSaga))
+  yield* takeEvery(swapStart.type, safely(swapSubmitSagaIfNotUniswapV4))
 }

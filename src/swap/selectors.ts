@@ -6,3 +6,5 @@ export const priceImpactWarningThresholdSelector = (state: RootState) =>
   state.swap.priceImpactWarningThreshold
 
 export const lastSwappedSelector = (state: RootState) => state.swap.lastSwapped
+
+export const lastPairSelector = (state: RootState) => state.swap.lastPair

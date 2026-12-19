@@ -17,6 +17,7 @@ import { ActionRequestProps } from 'src/walletConnect/screens/ActionRequest'
 import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
 import { LookalikeRecipient } from 'src/send/addressValidation'
+import type { ExchangeOrigin } from 'src/swap/types'
 import {
   DirectWithdrawPrefill,
   P2POfframpPrefill,
@@ -259,6 +260,8 @@ export type StackParamList = {
     transactionHash: string
     networkId: NetworkId
     type: 'swap' | 'goldBuy' | 'goldSell' | 'send' | 'earnDeposit' | 'earnWithdraw' | 'earnClaim'
+    // Swap and gold only: where "Listo" goes (see finishExchange).
+    origin?: ExchangeOrigin
     recipientAddress?: string
     recipientName?: string
     poolName?: string

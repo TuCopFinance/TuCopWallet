@@ -4037,6 +4037,22 @@ export const v257Schema = {
   },
 }
 
+export const v258Schema = {
+  ...v257Schema,
+  _persist: {
+    ...v257Schema._persist,
+    version: 258,
+  },
+  swap: {
+    ...v257Schema.swap,
+    lastPair: null,
+  },
+  gold: {
+    ...v257Schema.gold,
+    lastSellReceive: null,
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v257Schema as Partial<RootState>
+  return v258Schema as Partial<RootState>
 }

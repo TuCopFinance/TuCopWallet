@@ -77,6 +77,13 @@ export interface State {
   // MAX_FEE_METADATA_ENTRIES with FIFO eviction so it does not grow
   // unbounded across the user's lifetime.
   feeMetadataByTxHash: { [txHash: string]: SwapFeeMetadata }
+  // Pair of the last finished swap; the Cambiar pair step opens with it.
+  lastPair: SwapPair | null
+}
+
+export interface SwapPair {
+  fromTokenId: string
+  toTokenId: string
 }
 
 // Cap: 500 swaps of metadata per user. A power user doing 5 swaps/day
@@ -88,6 +95,7 @@ const initialState: State = {
   priceImpactWarningThreshold: 4, // 4% by default
   lastSwapped: [],
   feeMetadataByTxHash: {},
+  lastPair: null,
 }
 
 function updateCurrentSwapStatus(currentSwap: SwapTask | null, swapId: string, status: SwapStatus) {
@@ -134,6 +142,9 @@ export const slice = createSlice({
     },
     swapError: (state, action: PayloadAction<string>) => {
       updateCurrentSwapStatus(state.currentSwap, action.payload, 'error')
+    },
+    setLastSwapPair: (state, action: PayloadAction<SwapPair>) => {
+      state.lastPair = action.payload
     },
     swapCancel: (state, action: PayloadAction<string>) => {
       updateCurrentSwapStatus(state.currentSwap, action.payload, 'idle')
@@ -190,7 +201,14 @@ export const slice = createSlice({
   },
 })
 
-export const { swapStart, swapSuccess, swapError, swapCancel, swapPending, recordSwapFeeMetadata } =
-  slice.actions
+export const {
+  swapStart,
+  swapSuccess,
+  swapError,
+  swapCancel,
+  swapPending,
+  setLastSwapPair,
+  recordSwapFeeMetadata,
+} = slice.actions
 
 export default slice.reducer

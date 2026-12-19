@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { GoldLowerAmountForFeeError, GoldNotEnoughForFeeError } from 'src/gold/useGoldQuote'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 
 // Central helper for translating a gold-quote error object into user-safe
@@ -16,6 +17,18 @@ export function describeGoldQuoteError(
   t: TFunction,
   direction: 'buy' | 'sell'
 ): { title: string; body: string } {
+  if (err instanceof GoldLowerAmountForFeeError) {
+    return {
+      title: t('goldFlow.feeShortfall.lowerAmountTitle'),
+      body: t('goldFlow.feeShortfall.lowerAmountBody'),
+    }
+  }
+  if (err instanceof GoldNotEnoughForFeeError) {
+    return {
+      title: t('goldFlow.feeShortfall.notEnoughTitle'),
+      body: t('goldFlow.feeShortfall.notEnoughBody'),
+    }
+  }
   const envelope = extractSquidEnvelope(err)
   if (envelope?.error === 'squid_rate_limited') {
     return {

@@ -303,6 +303,23 @@ async function createSwapTransactionsFromQuote(
   }
 }
 
+// The amount leaves no room for the network fee in the same token; carries the
+// highest amount that does.
+export class GoldLowerAmountForFeeError extends Error {
+  constructor(public readonly decreasedSpendAmount: BigNumber) {
+    super('gold_lower_amount_for_fee')
+    this.name = 'GoldLowerAmountForFeeError'
+  }
+}
+
+// No fee currency can pay the network fee (or the node refused every estimate).
+export class GoldNotEnoughForFeeError extends Error {
+  constructor() {
+    super('gold_not_enough_for_fee')
+    this.name = 'GoldNotEnoughForFeeError'
+  }
+}
+
 /**
  * Hook to get gold buy/sell quotes
  * Uses the existing swap infrastructure (backend routes to Uniswap V4/Squid/etc)
@@ -369,9 +386,10 @@ export function useGoldQuote() {
         const preparedTransactions = await prepareTransactions({
           feeCurrencies,
           spendToken: fromToken,
-          spendTokenAmount: new BigNumber(amountToApprove.toString()).shiftedBy(
-            -fromToken.decimals
-          ),
+          // Smallest units, as prepareTransactions expects. A whole-unit value
+          // here made the same-token fee check and the gas cap ignore the
+          // amount being spent.
+          spendTokenAmount: new BigNumber(amountToApprove.toString()),
           decreasedAmountGasFeeMultiplier: 1.2,
           baseTransactions,
           throwOnSpendTokenAmountExceedsBalance: false,
@@ -397,13 +415,10 @@ export function useGoldQuote() {
           // tight for CIP-64 non-native fee tokens). From here we cannot
           // distinguish the two, so surface a message that is honest about
           // both possibilities and encourages a retry.
-          const reason =
-            preparedTransactions.type === 'not-enough-balance-for-gas'
-              ? 'No pudimos estimar la tarifa de red ahora. Puede ser que la red esté saturada o que necesites un poco más de saldo. Probá de nuevo en unos segundos.'
-              : preparedTransactions.type === 'need-decrease-spend-amount-for-gas'
-                ? 'Reducí un poco el monto para dejar saldo para la tarifa de red.'
-                : 'No pudimos preparar la transacción. Probá de nuevo en unos segundos.'
-          throw new Error(reason)
+          if (preparedTransactions.type === 'need-decrease-spend-amount-for-gas') {
+            throw new GoldLowerAmountForFeeError(preparedTransactions.decreasedSpendAmount)
+          }
+          throw new GoldNotEnoughForFeeError()
         }
 
         // Calculate estimated gas fee from transactions

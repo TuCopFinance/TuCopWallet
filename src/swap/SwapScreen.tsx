@@ -898,6 +898,26 @@ export function SwapScreen({ route }: Props) {
     })
   }
 
+  // Tapping Max on the token that also pays the network fee leaves no room for
+  // the fee: lower the amount to the highest one that works and say so, instead
+  // of asking the user to do it.
+  const [autoReducedAmount, setAutoReducedAmount] = useState<string | null>(null)
+  useEffect(() => {
+    if (selectedPercentage !== 1 || quoteUpdatePending || !quote || !fromToken) return
+    const prepared = quote.preparedTransactions
+    if (prepared.type !== 'need-decrease-spend-amount-for-gas') return
+    const reduced = prepared.decreasedSpendAmount.decimalPlaces(
+      getInputDecimalsForToken(fromToken.tokenId),
+      BigNumber.ROUND_DOWN
+    )
+    if (reduced.lte(0)) return
+    const value = reduced.toString()
+    handleChangeAmount(value)
+    setAutoReducedAmount(value)
+  }, [quote, selectedPercentage, quoteUpdatePending, fromToken])
+  const showAutoReducedForFee =
+    autoReducedAmount !== null && inputSwapAmount[Field.FROM] === autoReducedAmount
+
   const onPressLearnMore = () => {
     AppAnalytics.track(SwapEvents.swap_learn_more)
     navigate(Screens.WebViewScreen, { uri: links.swapLearnMore })
@@ -1386,6 +1406,17 @@ export function SwapScreen({ route }: Props) {
                 tokenAmount: crossChainFee?.nativeTokenBalanceDeficit.abs().toFormat(),
               })}
               style={styles.warning}
+            />
+          )}
+          {showAutoReducedForFee && (
+            <InLineNotification
+              variant={NotificationVariant.Info}
+              title={t('swapScreen.autoReducedForFee.title')}
+              description={t('swapScreen.autoReducedForFee.body', {
+                feeTokenSymbol: getTokenDisplayName(fromToken?.symbol ?? ''),
+              })}
+              style={styles.warning}
+              testID="SwapScreen/AutoReducedForFee"
             />
           )}
           {showDecreaseSpendForGasWarning && (

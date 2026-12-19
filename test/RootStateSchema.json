@@ -2934,6 +2934,7 @@
                 "error",
                 "idle",
                 "loading",
+                "pending",
                 "success"
             ],
             "type": "string"
@@ -3320,6 +3321,7 @@
                         "executing",
                         "failed",
                         "pending",
+                        "submitted",
                         "succeeded"
                     ],
                     "type": "string"
@@ -8088,6 +8090,16 @@
                     },
                     "type": "object"
                 },
+                "lastPair": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/SwapPair"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "lastSwapped": {
                     "items": {
                         "type": "string"
@@ -8102,6 +8114,7 @@
             "required": [
                 "currentSwap",
                 "feeMetadataByTxHash",
+                "lastPair",
                 "lastSwapped",
                 "priceImpactWarningThreshold"
             ],
@@ -8625,6 +8638,20 @@
                 "hasSeenGoldInfo": {
                     "type": "boolean"
                 },
+                "lastSellReceive": {
+                    "anyOf": [
+                        {
+                            "enum": [
+                                "dolares",
+                                "pesos"
+                            ],
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "preferredIconVariant": {
                     "$ref": "#/definitions/GoldIconVariant"
                 },
@@ -8657,6 +8684,7 @@
                 "goldPriceStaleAgeSeconds",
                 "goldPriceUsd",
                 "hasSeenGoldInfo",
+                "lastSellReceive",
                 "preferredIconVariant",
                 "priceAlerts",
                 "priceFetchStatus",
@@ -9366,10 +9394,27 @@
             ],
             "type": "object"
         },
+        "SwapPair": {
+            "additionalProperties": false,
+            "properties": {
+                "fromTokenId": {
+                    "type": "string"
+                },
+                "toTokenId": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "fromTokenId",
+                "toTokenId"
+            ],
+            "type": "object"
+        },
         "SwapStatus": {
             "enum": [
                 "error",
                 "idle",
+                "pending",
                 "started",
                 "success"
             ],

@@ -12,6 +12,8 @@ import {
   multiSwapTransitionComplete,
 } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
+import { inFlightAdvance } from 'src/lib/useTransactionInFlight/actions'
+import { allInFlightSelector } from 'src/lib/useTransactionInFlight/selectors'
 import { swapError, swapPending, swapStart, swapSuccess } from 'src/swap/slice'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
@@ -140,13 +142,32 @@ describe('executeMultiSwapSaga', () => {
       [matchers.call.fn(fetchSwapQuoteForExecution), mockQuoteResult('celo-mainnet:usat')],
       raceProvider,
     ]
+    // The leg's flow id holds a random swap id, so answer any `swap-*` key.
+    const legFlows = new Proxy(
+      {},
+      {
+        get: (_target, key) =>
+          typeof key === 'string' && key.startsWith('swap-')
+            ? { pollContext: { hash: '0xleg' } }
+            : undefined,
+      }
+    )
 
     const result = await expectSaga(
       executeMultiSwapSaga,
       executeMultiSwap({ steps: [stepUsat, stepUsdm], toTokenId: 'celo-mainnet:copm' })
     )
-      .provide(providers)
+      .provide([[matchers.select(allInFlightSelector), legFlows], ...providers])
       .put(multiSwapLegSubmitted({ index: 0, attempt: 1 }))
+      .put.like({
+        action: {
+          type: inFlightAdvance.type,
+          payload: {
+            toStatus: 'pending-confirmation',
+            patch: { pollContext: { hash: '0xleg', receiptWaitFailed: true } },
+          },
+        },
+      })
       .not.put.actionType(multiSwapStepFailed.type)
       .not.put.actionType(multiSwapCompleted.type)
       .not.put.actionType(multiSwapStepSucceeded.type)
@@ -205,6 +226,27 @@ describe('executeMultiSwapSaga', () => {
         // Timeout must cover: leg 0 (~50ms), leg 1 attempt 1 fail (~50ms),
         // 3s retry delay, leg 1 attempt 2 fail (~50ms), + margin.
         .silentRun(6000)
+    } finally {
+      jest.useFakeTimers()
+    }
+  })
+
+  it('stops after two failed legs instead of trying the rest', async () => {
+    jest.useRealTimers()
+    jest.mocked(fetchSwapQuoteForExecution).mockRejectedValue(new Error('Squid 500'))
+    try {
+      await expectSaga(
+        executeMultiSwapSaga,
+        executeMultiSwap({
+          steps: [stepUsat, stepUsdm, stepUsat],
+          toTokenId: 'celo-mainnet:copm',
+        })
+      )
+        .provide(baseProviders())
+        .put.actionType(multiSwapStepFailed.type)
+        .not.put.actionType(multiSwapCompleted.type)
+        .silentRun(500)
+      expect(fetchSwapQuoteForExecution).toHaveBeenCalledTimes(2)
     } finally {
       jest.useFakeTimers()
     }

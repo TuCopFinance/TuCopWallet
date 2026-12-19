@@ -318,18 +318,20 @@ describe(settleBroadcastSendFlows, () => {
     standbyStatus,
     feedStatus,
     feedHash = hash,
+    flowKind = 'send',
   }: {
     receiptWaitFailed?: boolean
     standbyStatus?: TransactionStatus
     feedStatus?: TransactionStatus
     feedHash?: string
+    flowKind?: string
   }) {
     return createMockStore({
       transactionInFlight: {
         byFlow: {
           'send-1': {
             flowId: 'send-1',
-            flowKind: 'send',
+            flowKind,
             steps: 1,
             currentStep: 0,
             status: 'pending-confirmation',
@@ -393,6 +395,18 @@ describe(settleBroadcastSendFlows, () => {
       })
       .run()
   })
+
+  it.each(['swap', 'gold', 'dollarsSpend'])(
+    'settles a %s flow left pending after broadcast',
+    async (flowKind) => {
+      await expectSaga(settleBroadcastSendFlows)
+        .withState(stateWith({ feedStatus: TransactionStatus.Complete, flowKind }))
+        .put.like({
+          action: { type: inFlightAdvance.type, payload: { toStatus: 'succeeded' } },
+        })
+        .run()
+    }
+  )
 
   it('matches the feed hash regardless of letter case', async () => {
     await expectSaga(settleBroadcastSendFlows)

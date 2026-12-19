@@ -1,3 +1,4 @@
+import type { ExchangeOrigin } from 'src/swap/types'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 
 // XAUt0 token metadata (hardcoded since backend may not have it)
@@ -74,10 +75,12 @@ export interface GoldBuyInfo {
   fromTokenId: string
   fromAmount: string
   quote: GoldSwapQuote
+  origin?: ExchangeOrigin
 }
 
 export interface GoldSellInfo {
   toTokenId: string
   xautAmount: string
   quote: GoldSwapQuote
+  origin?: ExchangeOrigin
 }

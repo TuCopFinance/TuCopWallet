@@ -64,8 +64,12 @@ interface CrossChainSwapTransaction extends BaseSwapTransaction {
 
 export type SwapTransaction = SameChainSwapTransaction | CrossChainSwapTransaction
 
+// Where a swap or a gold buy/sell was started; decides where "Listo" goes.
+export type ExchangeOrigin = 'home' | 'tokenDetails' | 'payKey' | 'activity' | 'earn' | 'gold'
+
 export interface SwapInfo {
   swapId: string
+  origin?: ExchangeOrigin
   userInput: SwapUserInput
   quote: {
     preparedTransactions: SerializableTransactionRequest[]

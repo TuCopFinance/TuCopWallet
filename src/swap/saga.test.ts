@@ -853,8 +853,12 @@ describe(swapSubmitSaga, () => {
     expect(mockViemWallet.sendRawTransaction).toHaveBeenCalledTimes(2)
     expect(navigate).not.toHaveBeenCalled()
     expect(AppAnalytics.track).toHaveBeenCalledWith(
+      SwapEvents.swap_execute_pending,
+      expect.any(Object)
+    )
+    expect(AppAnalytics.track).not.toHaveBeenCalledWith(
       SwapEvents.swap_execute_error,
-      expect.objectContaining({ error: 'receipt_wait_failed' })
+      expect.anything()
     )
   })
 

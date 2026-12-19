@@ -27,7 +27,11 @@ import {
 import { fetchGoldPrice } from 'src/gold/slice'
 import { XAUT0_DECIMALS } from 'src/gold/types'
 import { describeGoldQuoteError } from 'src/gold/errorDisplay'
-import { calculateGoldAmount, useGoldQuote } from 'src/gold/useGoldQuote'
+import {
+  calculateGoldAmount,
+  GoldLowerAmountForFeeError,
+  useGoldQuote,
+} from 'src/gold/useGoldQuote'
 import { useDispatch } from 'react-redux'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import GoldIconSelector from 'src/gold/GoldIconSelector'
@@ -371,12 +375,31 @@ export default function GoldBuyEnterAmount({ route }: Props) {
     }
 
     // Get swap quote from Squid Router
-    const quoteResult = await getQuote({
-      fromToken: selectedToken,
-      toToken: xaut0Token,
-      amount: parsedTokenAmount,
-      direction: 'buy',
-    })
+    let quoteResult: Awaited<ReturnType<typeof getQuote>>
+    try {
+      quoteResult = await getQuote({
+        fromToken: selectedToken,
+        toToken: xaut0Token,
+        amount: parsedTokenAmount,
+        direction: 'buy',
+      })
+    } catch (error) {
+      // The error banner explains it; when only the fee is missing, also lower
+      // the amount so the next tap on Continue goes through.
+      if (
+        error instanceof GoldLowerAmountForFeeError &&
+        error.decreasedSpendAmount.gt(0) &&
+        error.decreasedSpendAmount.lt(parsedTokenAmount)
+      ) {
+        setTokenAmountInput(
+          error.decreasedSpendAmount
+            .decimalPlaces(getInputDecimalsForToken(selectedToken.tokenId), BigNumber.ROUND_DOWN)
+            .toFormat({ decimalSeparator })
+        )
+        setSelectedPercentage(null)
+      }
+      return
+    }
 
     if (quoteResult) {
       navigate(Screens.GoldBuyConfirmation, {

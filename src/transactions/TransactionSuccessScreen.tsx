@@ -18,12 +18,14 @@ import { noHeaderGestureDisabled } from 'src/navigator/Headers'
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { useSelector } from 'src/redux/hooks'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import SendSuccess from 'src/send/SendSuccess'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { finishExchange } from 'src/swap/finishExchange'
 import { formatSwapProvider } from 'src/swap/formatSwapProvider'
+import { setLastSwapPair } from 'src/swap/slice'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { nativeFeeCurrencySelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TxFeeDetailsBottomSheet } from 'src/transactions/TxFeeDetailsBottomSheet'
@@ -50,7 +52,13 @@ function GenericTransactionSuccess({ route }: Props) {
     poolName,
     legs,
     appFeeUsd,
+    origin,
   } = route.params
+  const dispatch = useDispatch()
+  // The Cambiar pair step opens next time with the pair just swapped.
+  useEffect(() => {
+    if (type === 'swap') dispatch(setLastSwapPair({ fromTokenId, toTokenId }))
+  }, [])
   const hasLegs = Array.isArray(legs) && legs.length > 0
   const [routeDetailExpanded, setRouteDetailExpanded] = useState(false)
   const feeDetailsBottomSheetRef = useRef<BottomSheetModalRefType>(null)
@@ -186,6 +194,10 @@ function GenericTransactionSuccess({ route }: Props) {
   // The screens of the flow that sent this transaction are dropped, so back
   // can never return to a review that would send it again.
   const handleContinue = () => {
+    if (origin) {
+      finishExchange(origin)
+      return
+    }
     navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabActivity })
   }
 

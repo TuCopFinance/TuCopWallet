@@ -54,7 +54,12 @@ export interface State {
 
   // User preferred icon style
   preferredIconVariant: GoldIconVariant
+
+  // What the user chose to receive on the last gold sell; offered first next time.
+  lastSellReceive: GoldSellReceive | null
 }
+
+export type GoldSellReceive = 'pesos' | 'dolares'
 
 const initialState: State = {
   goldPriceUsd: null,
@@ -72,6 +77,7 @@ const initialState: State = {
   error: null,
   hasSeenGoldInfo: false,
   preferredIconVariant: 'bar',
+  lastSellReceive: null,
 }
 
 export const slice = createSlice({
@@ -184,6 +190,9 @@ export const slice = createSlice({
     setGoldIconVariant: (state, action: PayloadAction<GoldIconVariant>) => {
       state.preferredIconVariant = action.payload
     },
+    setLastSellReceive: (state, action: PayloadAction<GoldSellReceive>) => {
+      state.lastSellReceive = action.payload
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(REHYDRATE, (state, action: RehydrateAction) => {
@@ -207,6 +216,7 @@ export const slice = createSlice({
         priceAlerts: persisted.priceAlerts ?? [],
         hasSeenGoldInfo: persisted.hasSeenGoldInfo ?? false,
         preferredIconVariant: persisted.preferredIconVariant ?? 'bar',
+        lastSellReceive: persisted.lastSellReceive ?? null,
         // Clear transient state
         buyTxHash: null,
         sellTxHash: null,
@@ -236,6 +246,7 @@ export const {
   setHasSeenGoldInfo,
   toggleGoldIconVariant,
   setGoldIconVariant,
+  setLastSellReceive,
 } = slice.actions
 
 export default slice.reducer

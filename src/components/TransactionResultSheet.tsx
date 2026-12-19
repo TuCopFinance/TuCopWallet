@@ -29,6 +29,25 @@ export interface TransactionResultSheetProps {
   onClose?: () => void
 }
 
+export function resultMessageKeyForErrorKind(kind: ErrorClass['kind']): string {
+  switch (kind) {
+    case 'gas-insufficient':
+      return 'result.gasInsufficient'
+    case 'slippage':
+      return 'result.slippage'
+    case 'revert':
+      return 'result.revert'
+    case 'rpc-timeout':
+      return 'result.rpcTimeout'
+    case 'connectivity':
+      return 'result.connectivity'
+    case 'app-backgrounded':
+      return 'result.appBackgrounded'
+    default:
+      return 'result.unknown'
+  }
+}
+
 function disconnectDuringFlow(history?: ConnectivityTransition[]): boolean {
   if (!history || history.length === 0) return false
   return history.some((t) => !t.isConnected)
@@ -44,28 +63,7 @@ export function TransactionResultSheet(props: TransactionResultSheetProps) {
   } else if (disconnectDuringFlow(props.connectivityHistory)) {
     messageKey = 'result.connectivity'
   } else if (props.errorClass) {
-    switch (props.errorClass.kind) {
-      case 'gas-insufficient':
-        messageKey = 'result.gasInsufficient'
-        break
-      case 'slippage':
-        messageKey = 'result.slippage'
-        break
-      case 'revert':
-        messageKey = 'result.revert'
-        break
-      case 'rpc-timeout':
-        messageKey = 'result.rpcTimeout'
-        break
-      case 'connectivity':
-        messageKey = 'result.connectivity'
-        break
-      case 'app-backgrounded':
-        messageKey = 'result.appBackgrounded'
-        break
-      default:
-        messageKey = 'result.unknown'
-    }
+    messageKey = resultMessageKeyForErrorKind(props.errorClass.kind)
   }
 
   return (

@@ -1911,6 +1911,10 @@
     "confirmSwapPendingWarning": {
       "title": "Tu cambio sigue en proceso",
       "body": "Lo enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo."
+    },
+    "autoReducedForFee": {
+      "title": "Bajamos el monto",
+      "body": "Dejamos un poco de {{feeTokenSymbol}} para pagar la comisión de red. Revisa el nuevo monto y continúa."
     }
   },
   "swapTransactionDetailPage": {
@@ -3741,6 +3745,12 @@
       "priceAbove": "Notificar cuando el precio esté por encima de",
       "priceBelow": "Notificar cuando el precio esté por debajo de",
       "delete": "Eliminar"
+    },
+    "feeShortfall": {
+      "lowerAmountTitle": "Bajamos el monto",
+      "lowerAmountBody": "Dejamos un poco para pagar la comisión de red. Revisa el nuevo monto y toca Continuar.",
+      "notEnoughTitle": "No alcanza para la comisión de red",
+      "notEnoughBody": "Tu saldo no cubre la comisión de red en este momento. Agrega un poco más o intenta de nuevo en unos segundos."
     }
   },
   "tucopramp": {

@@ -55,6 +55,8 @@ export const xaut0TokenSelector = (state: RootState): TokenBalance => {
 // Price selectors
 export const goldPriceUsdSelector = (state: RootState) => state.gold.goldPriceUsd
 
+export const lastSellReceiveSelector = (state: RootState) => state.gold.lastSellReceive
+
 export const goldPrice24hChangeSelector = (state: RootState) => state.gold.goldPrice24hChange
 
 export const goldPriceFetchedAtSelector = (state: RootState) => state.gold.goldPriceFetchedAt

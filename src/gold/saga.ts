@@ -19,6 +19,7 @@ import {
   fetchGoldPrice,
   fetchGoldPriceError,
   markAlertTriggered,
+  resetGoldFlow,
   sellGoldError,
   sellGoldPending,
   sellGoldStart,
@@ -52,6 +53,7 @@ import { getSupportedNetworkIdsForSwap } from 'src/tokens/utils'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import networkConfig from 'src/web3/networkConfig'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -67,6 +69,7 @@ import type { NetworkId as _NID } from 'src/transactions/types'
 import type { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import type { TokenBalance } from 'src/tokens/slice'
 import type { BaseStandbyTransaction as _BST } from 'src/transactions/slice'
+import { withPin } from 'src/tucopramp/pinSaga'
 
 // Class of Forno / op-reth submit-time rejection that is safe to retry
 // with a freshly-fetched quote. Trigger observed 2026-08-26 on gold sell
@@ -381,7 +384,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
         hash: swapTxHash,
       })
     } catch (receiptError) {
-      Logger.warn(TAG, 'Gold buy receipt wait failed after broadcast', receiptError)
+      Logger.warn(TAG, 'Gold buy receipt wait failed after broadcast', errorNameOnly(receiptError))
       yield* put(buyGoldPending({ txHash: swapTxHash }))
       yield* put(
         inFlightAdvance({
@@ -497,6 +500,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
       transactionHash: swapTxHash,
       networkId,
       type: 'goldBuy' as const,
+      origin: action.payload.origin ?? 'gold',
     })
 
     AppAnalytics.track(GoldEvents.gold_buy_submit_success, {
@@ -733,7 +737,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
         hash: swapTxHash,
       })
     } catch (receiptError) {
-      Logger.warn(TAG, 'Gold sell receipt wait failed after broadcast', receiptError)
+      Logger.warn(TAG, 'Gold sell receipt wait failed after broadcast', errorNameOnly(receiptError))
       yield* put(sellGoldPending({ txHash: swapTxHash }))
       yield* put(
         inFlightAdvance({
@@ -815,6 +819,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
       transactionHash: swapTxHash,
       networkId,
       type: 'goldSell' as const,
+      origin: action.payload.origin ?? 'gold',
     })
 
     AppAnalytics.track(GoldEvents.gold_sell_submit_success, {
@@ -870,9 +875,19 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
   }
 }
 
+function* resetGoldFlowOnPinCancel() {
+  yield* put(resetGoldFlow())
+}
+
 export function* goldSaga() {
   Logger.debug(TAG, 'Gold saga initialized')
   yield* takeLeading(fetchGoldPrice.type, safely(fetchGoldPriceSaga))
-  yield* takeEvery(buyGoldStart.type, safely(buyGoldSaga))
-  yield* takeEvery(sellGoldStart.type, safely(sellGoldSaga))
+  yield* takeEvery(
+    buyGoldStart.type,
+    safely(withPin(buyGoldSaga, { onCancel: resetGoldFlowOnPinCancel }))
+  )
+  yield* takeEvery(
+    sellGoldStart.type,
+    safely(withPin(sellGoldSaga, { onCancel: resetGoldFlowOnPinCancel }))
+  )
 }

@@ -10,3 +10,12 @@ export function isCopFxWeekendPause(now: Date = new Date()): boolean {
   const day = now.getUTCDay()
   return day === 6 || day === 0
 }
+
+// When the current weekend pause ends: the next Monday 00:00 UTC (the same
+// rule as isCopFxWeekendPause). Only meaningful while the pause is on.
+export function copFxWeekendPauseEndsAt(now: Date = new Date()): Date {
+  const daysToMonday = (8 - now.getUTCDay()) % 7 || 7
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysToMonday)
+  )
+}
