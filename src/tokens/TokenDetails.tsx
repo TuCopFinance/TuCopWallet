@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -15,6 +15,7 @@ import TokenDisplay from 'src/components/TokenDisplay'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
+import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import {
   isRampDirectionEnabled,
   navigateToDeposit,
@@ -30,7 +31,7 @@ import QuickActionsSend from 'src/icons/quick-actions/Send'
 import QuickActionsWithdraw from 'src/icons/quick-actions/Withdraw'
 import { getLocalCurrencySymbol } from 'src/localCurrency/selectors'
 import { noHeader } from 'src/navigator/Headers'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { isAppSwapsEnabledSelector } from 'src/navigator/selectors'
 import { StackParamList } from 'src/navigator/types'
@@ -42,6 +43,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import { TokenBalanceItem } from 'src/tokens/TokenBalanceItem'
+import { DollarsDetails, PesosDetails } from 'src/tokens/MoneyDetails'
 import TokenDetailsMoreActions from 'src/tokens/TokenDetailsMoreActions'
 import {
   useCashInTokens,
@@ -58,7 +60,6 @@ import {
   isHistoricalPriceUpdated,
 } from 'src/tokens/utils'
 import networkConfig from 'src/web3/networkConfig'
-import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { DOLLAR_TOKEN_IDS } from 'src/tokens/dollarGroup'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TokenDetails>
@@ -67,9 +68,34 @@ const MAX_ACTION_BUTTONS = 3
 
 export default function TokenDetailsScreen({ route }: Props) {
   const { tokenId } = route.params
-  const { t } = useTranslation()
+  if (tokenId === DOLARES_VIRTUAL_TOKEN_ID) {
+    return <DollarsDetails />
+  }
+  return <SingleTokenDetails tokenId={tokenId} />
+}
+
+function SingleTokenDetails({ tokenId }: { tokenId: string }) {
   const token = useTokenInfo(tokenId)
-  if (!token) throw new Error(`token with id ${tokenId} not found`)
+
+  useEffect(() => {
+    if (!token) {
+      // An old deep link or a removed token: go home instead of crashing.
+      navigateHome()
+    }
+  }, [token])
+
+  if (!token) {
+    return null
+  }
+  if (token.tokenId === networkConfig.copmTokenId) {
+    return <PesosDetails token={token} />
+  }
+  return <TokenDetailsContent token={token} />
+}
+
+function TokenDetailsContent({ token }: { token: TokenBalance }) {
+  const { tokenId } = token
+  const { t } = useTranslation()
   const actions = useActions(token)
   const tokenDetailsMoreActionsBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)

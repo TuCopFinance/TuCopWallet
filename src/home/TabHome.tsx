@@ -24,6 +24,7 @@ import {
 import { PostHogMaskView } from 'posthog-react-native'
 import RadialGradientBackground from 'src/components/RadialGradientBackground'
 import BalanceCard from 'src/components/BalanceCard'
+import OfflineBar from 'src/components/OfflineBar'
 import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
 import { useFeatureGate } from 'src/statsig/hooks'
@@ -46,14 +47,12 @@ import { importContacts } from 'src/identity/actions'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { networkConnectedSelector } from 'src/networkInfo/selectors'
 import { phoneRecipientCacheSelector } from 'src/recipients/reducer'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
-import { tokenFetchErrorSelector } from 'src/tokens/selectors'
 import FeedItem from 'src/transactions/feed/FeedItem'
 import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
@@ -78,8 +77,6 @@ function TabHome({ route, navigation }: Props) {
   const isNumberVerified = useSelector(phoneNumberVerifiedSelector)
   const hideBalances = useSelector(hideWalletBalancesSelector)
   const balancesLoading = useSelector(balancesLoadingSelector)
-  const isConnected = useSelector(networkConnectedSelector)
-  const tokenFetchError = useSelector(tokenFetchErrorSelector)
   const backupCompleted = useSelector(backupCompletedSelector)
 
   const dispatch = useDispatch()
@@ -182,7 +179,6 @@ function TabHome({ route, navigation }: Props) {
   const showRechargeCard = isEmptyWallet && inProgressItems.length === 0
   // An empty wallet that can claim this week sees the subsidy before the recharge card.
   const subsidyFirst = isEmptyWallet && subsidyStatus === 'claimable'
-  const showOfflineBar = !isConnected || !!tokenFetchError
 
   const subsidyCard = (
     <FlatCard testID="FlatCard/ReFiColombiaSubsidies" onPress={onPressReFiColombiaSubsidies}>
@@ -241,18 +237,7 @@ function TabHome({ route, navigation }: Props) {
   return (
     <View testID="TabHome" style={styles.container}>
       <SystemNotices notice={homeNotice} onDismissNotice={dismissHomeNotice} />
-      {showOfflineBar && (
-        <View style={styles.offlineBar} accessibilityRole="alert" testID="TabHome/OfflineBar">
-          <Text style={styles.offlineText}>{t('tabHome.offlineBalance')}</Text>
-          <TextButton
-            onPress={() => dispatch(refreshAllBalances())}
-            style={styles.offlineRetry}
-            testID="TabHome/OfflineRetry"
-          >
-            {t('tabHome.retry')}
-          </TextButton>
-        </View>
-      )}
+      <OfflineBar testID="TabHome" style={styles.offlineBar} />
       <ScrollView
         style={styles.scrollStyle}
         contentContainerStyle={styles.scrollContainer}
@@ -573,22 +558,7 @@ const styles = StyleSheet.create({
     color: Colors.gray4,
   },
   offlineBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.warningLight,
-    paddingLeft: Spacing.Regular16,
     marginHorizontal: -variables.contentPadding,
-  },
-  offlineText: {
-    ...typeScale.bodySmall,
-    color: Colors.warningDark,
-    flex: 1,
-  },
-  offlineRetry: {
-    ...typeScale.labelSmall,
-    color: Colors.warningDark,
-    paddingHorizontal: Spacing.Regular16,
-    paddingVertical: Spacing.Small12,
   },
   lastMovements: {
     marginTop: Spacing.Thick24,

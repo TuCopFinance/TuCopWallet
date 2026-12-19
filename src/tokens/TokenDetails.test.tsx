@@ -2,7 +2,7 @@ import { fireEvent, render, renderHook, waitFor } from '@testing-library/react-n
 import React from 'react'
 import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { Price } from 'src/priceHistory/slice'
 import { getFeatureGate } from 'src/statsig'
@@ -29,6 +29,7 @@ jest.mock('src/statsig', () => ({
       showCico: ['celo-mainnet', 'ethereum-mainnet'],
       showSend: ['celo-mainnet', 'ethereum-mainnet'],
       showSwap: ['celo-mainnet', 'ethereum-mainnet'],
+      showTransfers: ['celo-mainnet'],
     }
   }),
   getFeatureGate: jest.fn().mockReturnValue(true),
@@ -506,6 +507,91 @@ describe('TokenDetails', () => {
     // cashIn/cashOut selectors, giving 4 visible actions > MAX_ACTION_BUTTONS
     expect(getByTestId('TokenDetails/Action/More')).toBeTruthy()
   })
+  describe('Pesos and Dolares detail', () => {
+    const copm = {
+      tokenId: networkConfig.copmTokenId,
+      networkId: NetworkId['celo-mainnet'],
+      address: networkConfig.copmTokenId.split(':')[1],
+      name: 'COPm',
+      symbol: 'COPm',
+      decimals: 18,
+      priceUsd: '0.00025',
+      priceFetchedAt: Date.now(),
+    }
+    const usdt = {
+      tokenId: networkConfig.usdtTokenId,
+      networkId: NetworkId['celo-mainnet'],
+      address: networkConfig.usdtTokenId.split(':')[1],
+      name: 'Tether',
+      symbol: 'USDT',
+      decimals: 6,
+      priceUsd: '1',
+      priceFetchedAt: Date.now(),
+    }
+
+    function renderDetail(tokenId: string, { copmBalance = '1000', usdtBalance = '5' } = {}) {
+      const store = createMockStore({
+        tokens: {
+          tokenBalances: {
+            [copm.tokenId]: { ...copm, balance: copmBalance },
+            [usdt.tokenId]: { ...usdt, balance: usdtBalance },
+          },
+        },
+      })
+      return render(
+        <Provider store={store}>
+          <MockedNavigator component={TokenDetailsScreen} params={{ tokenId }} />
+        </Provider>
+      )
+    }
+
+    it('shows the Pesos hero and the Enviar / Cambiar / Mas tiles', () => {
+      const { getByTestId, queryByText } = renderDetail(copm.tokenId)
+      expect(getByTestId('TokenDetails/AssetValue')).toHaveTextContent('1,000.00')
+      expect(getByTestId('TokenDetails/Action/Send')).toBeTruthy()
+      expect(getByTestId('TokenDetails/Action/More')).toBeTruthy()
+      expect(queryByText('tokenDetails.yourBalance')).toBeNull()
+      fireEvent.press(getByTestId('TokenDetails/Action/Swap'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SwapScreenWithBack, {
+        fromTokenId: copm.tokenId,
+        toTokenId: 'virtual:dolares',
+      })
+    })
+
+    it('offers Recargar and Recibir when there are no Pesos', () => {
+      const { getByTestId, queryByTestId, getByText } = renderDetail(copm.tokenId, {
+        copmBalance: '0',
+      })
+      expect(getByTestId('TokenDetails/Action/Add')).toBeTruthy()
+      expect(getByTestId('TokenDetails/Action/Receive')).toBeTruthy()
+      expect(queryByTestId('TokenDetails/Action/Send')).toBeNull()
+      expect(getByText(/tokenDetails.noMovements/)).toBeTruthy()
+    })
+
+    it('shows the Dolares detail for the virtual id', () => {
+      const { getByTestId } = renderDetail('virtual:dolares')
+      expect(getByTestId('TokenDetails/AssetValue')).toHaveTextContent('US$5.00')
+      expect(getByTestId('TokenDetails/DollarPrice')).toBeTruthy()
+      expect(getByTestId('TokenDetails/DollarsDetails')).toBeTruthy()
+      fireEvent.press(getByTestId('TokenDetails/Action/Send'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SendSelectRecipient, {
+        defaultTokenIdOverride: usdt.tokenId,
+      })
+    })
+
+    it('offers Cambiar and Recibir when there are no Dolares', () => {
+      const { getByTestId, queryByTestId } = renderDetail('virtual:dolares', { usdtBalance: '0' })
+      expect(getByTestId('TokenDetails/Action/Swap')).toBeTruthy()
+      expect(getByTestId('TokenDetails/Action/Receive')).toBeTruthy()
+      expect(queryByTestId('TokenDetails/Action/Send')).toBeNull()
+    })
+
+    it('goes home instead of crashing for an unknown token', () => {
+      renderDetail('celo-mainnet:0x0000000000000000000000000000000000000001')
+      expect(navigateHome).toHaveBeenCalled()
+    })
+  })
+
   describe('ramp entry points', () => {
     const copmToken = {
       tokenId: networkConfig.copmTokenId,

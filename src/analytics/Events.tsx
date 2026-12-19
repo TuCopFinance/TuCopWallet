@@ -40,6 +40,7 @@ export enum HomeEvents {
   notification_select = 'notification_select',
   transaction_feed_item_select = 'transaction_feed_item_select',
   transaction_feed_address_copy = 'transaction_feed_address_copy',
+  activity_filter_changed = 'activity_filter_changed',
   view_token_balances = 'view_token_balances',
   home_action_pressed = 'home_action_pressed',
   notification_bell_pressed = 'notification_bell_pressed',
