@@ -194,6 +194,9 @@ interface HomeEventsProperties {
   [HomeEvents.notification_center_spotlight_dismiss]: undefined
   [HomeEvents.transaction_feed_item_select]: { itemType: TokenTransactionTypeV2 }
   [HomeEvents.transaction_feed_address_copy]: undefined
+  [HomeEvents.activity_filter_changed]: {
+    filter: 'all' | 'sent' | 'received' | 'swaps' | 'ramps' | 'investments'
+  }
   [HomeEvents.view_token_balances]: { totalBalance?: string }
   [HomeEvents.home_action_pressed]: { action: HomeActionName }
   [HomeEvents.notification_bell_pressed]: { hasNotifications: boolean }

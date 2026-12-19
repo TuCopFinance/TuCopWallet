@@ -5195,5 +5195,27 @@
     "investmentsSubtitle": "Fixed and flexible",
     "seeOptions": "See options",
     "noMoneyYet": "You have no money yet"
+  },
+  "activityTab": {
+    "filter": {
+      "all": "All",
+      "sent": "Sent",
+      "received": "Received",
+      "swaps": "Swaps",
+      "ramps": "Top-ups and withdrawals",
+      "investments": "Investments"
+    },
+    "filterLower": {
+      "all": "all",
+      "sent": "sent",
+      "received": "received",
+      "swaps": "swaps",
+      "ramps": "top-ups and withdrawals",
+      "investments": "investments"
+    },
+    "filterEmpty": {
+      "title": "You have no {{filterName}} activity",
+      "body": "Your {{filterName}} will show here."
+    }
   }
 }

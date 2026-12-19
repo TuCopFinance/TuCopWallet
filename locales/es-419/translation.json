@@ -2547,7 +2547,7 @@
       "tabName": "Explorar"
     },
     "activity": {
-      "tabName": "Actividad",
+      "tabName": "Movimientos",
       "title": "Actividad"
     }
   },
@@ -5286,5 +5286,27 @@
     "investmentsSubtitle": "Fijo y flexible",
     "seeOptions": "Ver opciones",
     "noMoneyYet": "Todavía no tienes plata"
+  },
+  "activityTab": {
+    "filter": {
+      "all": "Todos",
+      "sent": "Enviados",
+      "received": "Recibidos",
+      "swaps": "Cambios",
+      "ramps": "Recargas y retiros",
+      "investments": "Inversiones"
+    },
+    "filterLower": {
+      "all": "todos",
+      "sent": "enviados",
+      "received": "recibidos",
+      "swaps": "cambios",
+      "ramps": "recargas y retiros",
+      "investments": "inversiones"
+    },
+    "filterEmpty": {
+      "title": "No tienes movimientos de {{filterName}}",
+      "body": "Aquí verás tus {{filterName}}."
+    }
   }
 }
