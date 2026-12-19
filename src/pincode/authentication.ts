@@ -32,6 +32,7 @@ import {
 import { consumePinPrompt, PinPrompt } from 'src/pincode/pinPrompt'
 import { store } from 'src/redux/store'
 import {
+  biometryErrorCode,
   isUserCancelledError,
   removeStoredItem,
   retrieveStoredItem,
@@ -343,9 +344,18 @@ export async function getPincodeWithBiometry(prompt?: { title?: string; cancel?:
       return retrievedPin
     }
     throw new Error('Failed to retrieve pin with biometry, recieved null value')
-  } catch (error) {
-    AppAnalytics.track(AuthenticationEvents.get_pincode_with_biometry_error)
-    Logger.warn(TAG, 'Failed to retrieve pin with biometry', error)
+  } catch (err) {
+    const error = ensureError(err)
+    const errorCode = biometryErrorCode(error)
+    if (errorCode === 'user_cancelled') {
+      // Dismissing the prompt to type the PIN instead is a choice, not a failure.
+      AppAnalytics.track(AuthenticationEvents.get_pincode_with_biometry_cancel)
+    } else {
+      AppAnalytics.track(AuthenticationEvents.get_pincode_with_biometry_error, {
+        error_code: errorCode,
+      })
+      Logger.warn(TAG, `Failed to retrieve pin with biometry [${errorCode}]`, error)
+    }
     throw error
   }
 }

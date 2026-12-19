@@ -20,6 +20,8 @@ import {
 } from 'src/tokens/slice'
 import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
 import { Network, NetworkId } from 'src/transactions/types'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { sleep } from 'src/utils/sleep'
@@ -274,6 +276,12 @@ export function* fetchTokenBalancesSaga() {
     const error = ensureError(err)
     yield* put(fetchTokenBalancesFailure())
     Logger.error(TAG, 'error fetching user balances', error.message)
+    captureBusinessError(error, {
+      feature: 'home',
+      provider: 'internal',
+      action: 'fetch_token_balances',
+      errorCode: classifyHttpError(error),
+    })
     AppAnalytics.track(AppEvents.fetch_balance_error, {
       error: error.message,
     })

@@ -6,6 +6,13 @@ import { APP_BUNDLE_ID, SENTRY_CLIENT_URL, SENTRY_ENABLED, SENTRY_ENVIRONMENT } 
 import Logger from 'src/utils/Logger'
 import { opaqueAccountId, scrubSensitiveStrings } from 'src/sentry/piiScrub'
 import { installGlobalContextForSentry } from 'src/sentry/globalContext'
+import {
+  buildSentryRelease,
+  isGeoblockNoise,
+  isNoiseBreadcrumb,
+  isOfflineNetworkNoise,
+  normalizeSentryEnvironment,
+} from 'src/sentry/sentryOptions'
 import networkConfig from 'src/web3/networkConfig'
 import { currentAccountSelector } from 'src/web3/selectors'
 import { select } from 'typed-redux-saga'
@@ -121,16 +128,25 @@ export function initializeSentryEarly() {
 
   const navigationIntegration = createSentryRoutingInstrumentation()
 
+  const environment = normalizeSentryEnvironment(SENTRY_ENVIRONMENT)
+  const { release, dist } = buildSentryRelease(
+    bundleId,
+    DeviceInfo.getVersion(),
+    DeviceInfo.getBuildNumber(),
+    environment
+  )
+
   Sentry.init({
     dsn: SENTRY_CLIENT_URL,
     // `environment` split so events from dev builds (yarn dev:ios /
     // TuCop-mainnetdev-DO-NOT-SHIP scheme) never mix with events from
     // real users' prod builds. Bundle ID is `org.tucop` for both, so
     // relying on it alone (previous behavior) landed all events in one
-    // bucket. `SENTRY_ENVIRONMENT` comes from the env file; defaults to
-    // 'production' when unset so any misconfigured build still shows up
-    // as prod rather than as anonymous noise.
-    environment: SENTRY_ENVIRONMENT,
+    // bucket. Only `production` and `development` are ever sent; anything
+    // else in the env file maps to production.
+    environment,
+    release,
+    dist,
     enableAutoSessionTracking: true,
     // Never send PII by default. beforeSend below strips wallet addresses,
     // tx hashes and large numeric amounts from every payload; the SDK will
@@ -154,7 +170,10 @@ export function initializeSentryEarly() {
       // both of which are already handled at the UI layer with a toast and
       // do not represent a bug. Filter is scoped tightly to un-tagged events
       // so we do not accidentally drop captureBusinessError'd timeouts.
-      if (isUntaggedTransientNoise(event)) {
+      if (isUntaggedTransientNoise(event) || isOfflineNetworkNoise(event)) {
+        return null
+      }
+      if (isGeoblockNoise(event)) {
         return null
       }
       const scrubbed = scrubSensitiveStrings(event)
@@ -171,7 +190,8 @@ export function initializeSentryEarly() {
       }
       return scrubbed
     },
-    beforeBreadcrumb: (breadcrumb) => scrubSensitiveStrings(breadcrumb),
+    beforeBreadcrumb: (breadcrumb) =>
+      isNoiseBreadcrumb(breadcrumb) ? null : scrubSensitiveStrings(breadcrumb),
   })
 
   // Install side-band context providers (NetInfo + AppState). Must run

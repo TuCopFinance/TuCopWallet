@@ -177,6 +177,7 @@ export default function EnterAmount({
   const insets = useSafeAreaInsets()
   const [token, setToken] = useState<TokenBalance>(() => defaultToken ?? tokens[0])
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
+  const [feeAdjusted, setFeeAdjusted] = useState(false)
   const feeCurrencies = useSelector((state) => feeCurrenciesSelector(state, token.networkId))
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const { maxFeeAmount, feeCurrency } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
@@ -241,6 +242,7 @@ export default function EnterAmount({
     setToken(selectedToken)
     replaceAmount('')
     setSelectedPercentage(null)
+    setFeeAdjusted(false)
     tokenBottomSheetRef.current?.close()
   }
 
@@ -262,6 +264,7 @@ export default function EnterAmount({
       handleSelectPercentageAmount(percentage)
     }
     setSelectedPercentage(percentage)
+    setFeeAdjusted(false)
 
     AppAnalytics.track(SendEvents.send_percentage_selected, {
       tokenId: token.tokenId,
@@ -274,6 +277,7 @@ export default function EnterAmount({
 
   const setAmountFromKeypad = (formatted: string) => {
     setSelectedPercentage(null)
+    setFeeAdjusted(false)
     handleAmountInputChange(formatted)
   }
 
@@ -310,6 +314,15 @@ export default function EnterAmount({
     decreaseForFee && processedAmounts.token.bignum
       ? processedAmounts.token.bignum.minus(decreaseForFee.decreasedSpendAmount)
       : null
+
+  // Max is one tap: when the fee comes out of the same balance, lower the
+  // amount right away and say so instead of asking for a second tap.
+  useEffect(() => {
+    if (selectedPercentage !== 1 || !amountForFee || !amountForFee.gt(0)) return
+    setSelectedPercentage(null)
+    replaceAmount(amountForFee.toString())
+    setFeeAdjusted(true)
+  }, [amountForFee?.toString(), selectedPercentage])
 
   const feeLocal =
     maxFeeAmount && feeToken
@@ -401,9 +414,15 @@ export default function EnterAmount({
           </Text>
         ) : (
           <View style={styles.lineRow} testID="SendEnterAmount/InfoLine">
-            <Text style={[styles.lineText, styles.flex]} numberOfLines={1}>
-              {name ? t('sendFlow.amount.for', { name }) : ''}
-            </Text>
+            {feeAdjusted && transactionIsPossible ? (
+              <Text style={[styles.lineText, styles.flex]} testID="SendEnterAmount/FeeAdjusted">
+                {t('amountStep.feeAdjusted')}
+              </Text>
+            ) : (
+              <Text style={[styles.lineText, styles.flex]} numberOfLines={1}>
+                {name ? t('sendFlow.amount.for', { name }) : ''}
+              </Text>
+            )}
             {!!feeLabel && !!amount && (
               <Text style={styles.lineText} testID="SendEnterAmount/Fee">
                 {t('sendFlow.amount.feeApprox', { amount: feeLabel })}

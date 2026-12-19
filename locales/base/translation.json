@@ -5097,6 +5097,7 @@
     "notEnough": "You don't have enough balance.",
     "useMax": "Use max",
     "feeShort": "You need {{amount}} more for the network fee.",
+    "feeAdjusted": "We lowered the amount so the network fee fits.",
     "networkFee": "Network fee ≈ {{amount}}"
   },
   "reviewStep": {

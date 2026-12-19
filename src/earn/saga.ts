@@ -26,6 +26,7 @@ import {
 import { DepositInfo, WithdrawInfo } from 'src/earn/types'
 import { isGasSubsidizedForNetwork } from 'src/earn/utils'
 import { classifyError } from 'src/lib/errors'
+import { BusinessProvider, captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
   inFlightAbort,
   inFlightAdvance,
@@ -51,6 +52,7 @@ import {
 } from 'src/transactions/utils'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
+import { categoryForFailure, extractHttpMeta } from 'src/utils/errors/appError'
 import { safely } from 'src/utils/safely'
 import { publicClient } from 'src/viem'
 import { getPreparedTransactions } from 'src/viem/preparedTransactionSerialization'
@@ -86,6 +88,20 @@ function getDepositTxsReceiptAnalyticsProperties(
     gasFeeUsd: depositTx?.txGasFeeUsd
       ? txs.reduce((sum, tx) => sum + (tx.txGasFeeUsd || 0), 0)
       : undefined,
+  }
+}
+
+function earnProvider(appId: string): BusinessProvider {
+  if (appId === NEERU_APP_ID) return 'earn-vault'
+  if (appId === 'allbridge') return 'allbridge'
+  return 'internal'
+}
+
+function earnFailureFields(error: Error, reverted: boolean) {
+  const kind = classifyError(error).kind
+  return {
+    error_code: reverted ? 'reverted_onchain' : kind,
+    category: reverted ? 'chain' : categoryForFailure(kind, extractHttpMeta(error).status),
   }
 }
 
@@ -310,10 +326,15 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
       throw new Error(`Deposit transaction reverted: ${depositTxReceipt?.transactionHash}`)
     }
 
-    AppAnalytics.track(EarnEvents.earn_deposit_submit_success, {
+    // Both fire only after the deposit receipt came back with status success.
+    // earn_deposit_confirmed is the explicit on-chain confirmation signal for
+    // funnels; earn_deposit_submit_success is kept for dashboard continuity.
+    const depositReceiptProperties = {
       ...commonAnalyticsProps,
       ...getDepositTxsReceiptAnalyticsProperties(trackedTxs, networkId, tokensById),
-    })
+    }
+    AppAnalytics.track(EarnEvents.earn_deposit_confirmed, depositReceiptProperties)
+    AppAnalytics.track(EarnEvents.earn_deposit_submit_success, depositReceiptProperties)
     yield* put(
       depositSuccess({
         tokenId: depositTokenInfo.tokenId,
@@ -351,10 +372,19 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
       submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
     yield* put(broadcast && !reverted ? depositPending() : depositError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
+    const failure = earnFailureFields(error, reverted)
     AppAnalytics.track(EarnEvents.earn_deposit_submit_error, {
       ...commonAnalyticsProps,
       error: error.message,
+      ...failure,
       ...getDepositTxsReceiptAnalyticsProperties(trackedTxs, networkId, tokensById),
+    })
+    captureBusinessError(error, {
+      feature: 'earn',
+      provider: earnProvider(pool.appId),
+      action: 'deposit_submit',
+      errorCode: failure.error_code,
+      extra: { mode, submitted, reverted },
     })
 
     // Only vibrate if we haven't already submitted the transaction
@@ -407,6 +437,7 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
   const networkId = tokenInfo.networkId
   let submitted = false
   let reverted = false
+  let anyReverted = false
   const commonAnalyticsProps = {
     depositTokenId: tokenId,
     networkId,
@@ -506,6 +537,7 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
 
     // Only a clean revert of every tx means nothing moved; a mix is unknown.
     reverted = txReceipts.every((receipt) => receipt.status !== 'success')
+    anyReverted = txReceipts.some((receipt) => receipt.status !== 'success')
     txReceipts.forEach((receipt, index) => {
       if (receipt.status !== 'success') {
         throw new Error(`Transaction ${index + 1} reverted: ${receipt?.transactionHash}`)
@@ -535,9 +567,18 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
       submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
     yield* put(broadcast && !reverted ? withdrawPending() : withdrawError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
+    const failure = earnFailureFields(error, anyReverted)
     AppAnalytics.track(EarnEvents.earn_withdraw_submit_error, {
       ...commonAnalyticsProps,
       error: error.message,
+      ...failure,
+    })
+    captureBusinessError(error, {
+      feature: 'earn',
+      provider: earnProvider(pool.appId),
+      action: 'withdraw_submit',
+      errorCode: failure.error_code,
+      extra: { mode, submitted, reverted },
     })
 
     if (!submitted) {

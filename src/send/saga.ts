@@ -36,6 +36,7 @@ import {
   newTransactionContext,
 } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
+import { categoryForFailure, cleanErrorMessage, extractHttpMeta } from 'src/utils/errors/appError'
 import { ensureError } from 'src/utils/ensureError'
 import { safely } from 'src/utils/safely'
 import { publicClient } from 'src/viem'
@@ -74,6 +75,7 @@ export function* sendPaymentSaga({
   preparedTransaction: serializablePreparedTransaction,
 }: SendPaymentAction) {
   const flowId = `send-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+  let step: 'prepare' | 'submit' | 'receipt' = 'prepare'
   try {
     const context = newTransactionContext(TAG, 'Send payment')
     const recipientAddress = recipient.address
@@ -130,6 +132,7 @@ export function* sendPaymentSaga({
       amount
     )
 
+    step = 'submit'
     yield* put(inFlightAdvance({ flowId, toStatus: 'submitting' }))
 
     // The sent token can only pay the fee when amount + fee fit in it.
@@ -148,6 +151,7 @@ export function* sendPaymentSaga({
       sendOptions
     )
 
+    step = 'receipt'
     yield* put(
       inFlightAdvance({
         flowId,
@@ -229,6 +233,20 @@ export function* sendPaymentSaga({
     }
     Logger.warn(`${TAG}/sendPaymentSaga`, 'Send payment failed')
     AppAnalytics.track(SendEvents.send_tx_error, { error: error.message })
+    const baseClass = classifyError(error)
+    const errorClass =
+      error instanceof SendRevertedError
+        ? { ...baseClass, kind: 'revert' as const, retryable: false }
+        : baseClass
+    const { status, host } = extractHttpMeta(error)
+    AppAnalytics.track(SendEvents.send_tx_failed, {
+      error_code: errorClass.kind,
+      category: categoryForFailure(errorClass.kind, status),
+      step,
+      ...(status !== undefined ? { status } : {}),
+      ...(host ? { host } : {}),
+      message: cleanErrorMessage(error.message),
+    })
     // Send failures happen either at the wallet-side prep (RPC, gas) or at
     // chain execution (revert). captureBusinessError normalizes both into
     // the send/internal/send_payment fingerprint so the Sentry dashboard
@@ -241,16 +259,7 @@ export function* sendPaymentSaga({
       action: 'send_payment',
       errorCode: classifyHttpError(error),
     })
-    const errorClass = classifyError(error)
-    yield* put(
-      inFlightFail({
-        flowId,
-        errorClass:
-          error instanceof SendRevertedError
-            ? { ...errorClass, kind: 'revert', retryable: false }
-            : errorClass,
-      })
-    )
+    yield* put(inFlightFail({ flowId, errorClass }))
   }
 }
 
