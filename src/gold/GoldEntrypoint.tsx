@@ -83,9 +83,9 @@ export default function GoldEntrypoint() {
               <Text style={styles.title}>{t('goldFlow.entrypoint.investTitle')}</Text>
               <Text style={styles.brandText}>{t('goldFlow.entrypoint.subtitle')}</Text>
               <Text style={styles.subtitle} numberOfLines={1} adjustsFontSizeToFit>
-                {localCurrencySymbol}
-                {priceDisplay}
-                <Text style={styles.unit}> / oz</Text>
+                {t('goldFlow.entrypoint.ouncePrice', {
+                  price: `${localCurrencySymbol}${priceDisplay}`,
+                })}
               </Text>
             </View>
           </View>
@@ -150,10 +150,6 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   subtitle: {
-    ...typeScale.bodyXXSmall,
-    color: Colors.gray3,
-  },
-  unit: {
     ...typeScale.bodyXXSmall,
     color: Colors.gray3,
   },

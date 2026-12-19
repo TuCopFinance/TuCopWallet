@@ -20,16 +20,24 @@ import variables from 'src/styles/variables'
 import BackButton from 'src/components/BackButton'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Spacing } from 'src/styles/styles'
+import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
+import { useRouteNotice } from 'src/components/useRouteNotice'
+import { LocalCurrencyCode } from 'src/localCurrency/consts'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.PreferencesSubmenu>
 
-const PreferencesSubmenu = ({ route }: Props) => {
+const PreferencesSubmenu = ({ route, navigation }: Props) => {
   const { t } = useTranslation()
   const dispatch = useDispatch()
 
   const currentLanguage = useSelector(currentLanguageSelector)
   const preferredCurrencyCode = useSelector(getLocalCurrencyCode)
   const hapticFeedbackEnabled = useSelector(hapticFeedbackEnabledSelector)
+
+  const [notice] = useRouteNotice(route.params?.notice, () =>
+    navigation.setParams({ notice: undefined })
+  )
+  const currencyKey = preferredCurrencyCode === LocalCurrencyCode.USD ? 'USD' : 'COP'
 
   const insets = useSafeAreaInsets()
   const insetsStyle = { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }
@@ -53,6 +61,15 @@ const PreferencesSubmenu = ({ route }: Props) => {
     <SafeAreaView edges={['top']}>
       <CustomHeader left={<BackButton />} title={t('preferences')} style={styles.header} />
       <ScrollView style={insetsStyle}>
+        {notice === 'currencyChanged' && (
+          <InLineNotification
+            variant={NotificationVariant.Success}
+            title={t(`preferencesScreen.savedTitle.${currencyKey}`)}
+            description={t(`preferencesScreen.savedBody.${currencyKey}`)}
+            style={styles.notice}
+            testID="PreferencesSubmenu/CurrencyChanged"
+          />
+        )}
         <SettingsItemTextValue
           testID="PreferencesSubmenu/Language"
           title={t('languageSettings')}
@@ -61,14 +78,14 @@ const PreferencesSubmenu = ({ route }: Props) => {
           showChevron
         />
         <SettingsItemTextValue
-          title={t('localCurrencySetting')}
+          title={t('preferencesScreen.balanceCurrency')}
           testID="PreferencesSubmenu/ChangeCurrency"
-          value={preferredCurrencyCode}
+          value={t(`preferencesScreen.currencyValue.${currencyKey}`)}
           onPress={goToLocalCurrencySetting}
           showChevron
         />
         <SettingsItemSwitch
-          title={t('hapticFeedback')}
+          title={t('preferencesScreen.haptics')}
           testID="PreferencesSubmenu/HapticToggle"
           value={hapticFeedbackEnabled}
           onValueChange={handleHapticFeedbackToggle}
@@ -81,6 +98,10 @@ const PreferencesSubmenu = ({ route }: Props) => {
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: variables.contentPadding,
+  },
+  notice: {
+    marginHorizontal: Spacing.Regular16,
+    marginVertical: Spacing.Smallest8,
   },
 })
 

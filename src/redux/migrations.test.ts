@@ -68,6 +68,7 @@ import {
   v235Schema,
   v255Schema,
   v256Schema,
+  v257Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -1947,5 +1948,28 @@ describe('Redux persist migrations', () => {
     const oldSchema: any = _.cloneDeep(v256Schema)
     delete oldSchema.bridgeramp
     expect(migrations[257](oldSchema)).toStrictEqual(oldSchema)
+  })
+
+  it('works from 257 to 258: remembers the front balance card, Pesos by default', () => {
+    const oldSchema: any = _.cloneDeep(v257Schema)
+    const migratedSchema = migrations[258](oldSchema)
+    const expectedSchema: any = _.cloneDeep(oldSchema)
+    expectedSchema.app.balanceCardFront = 'pesos'
+    expect(migratedSchema).toStrictEqual(expectedSchema)
+  })
+
+  it('works from the 1.118.13 store (255) up to 258', () => {
+    let schema: any = _.cloneDeep(v255Schema)
+    for (const version of [256, 257, 258] as const) {
+      schema = migrations[version](schema)
+    }
+    expect(schema.app.balanceCardFront).toBe('pesos')
+    expect(schema.app.hideBalances).toBe(v255Schema.app.hideBalances)
+  })
+
+  it('keeps a front card that is already stored', () => {
+    const oldSchema: any = _.cloneDeep(v257Schema)
+    oldSchema.app.balanceCardFront = 'dolares'
+    expect(migrations[258](oldSchema).app.balanceCardFront).toBe('dolares')
   })
 })

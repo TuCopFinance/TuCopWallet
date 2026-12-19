@@ -73,8 +73,7 @@ export default function TabNavigator({ route }: Props) {
         ...(tabHeader as NativeStackHeaderProps),
         headerStyle: {
           backgroundColor: Colors.white,
-          height: 140,
-        } as any,
+        },
       }}
     >
       <Tab.Screen

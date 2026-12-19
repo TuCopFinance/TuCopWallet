@@ -5,8 +5,7 @@ import { chooseRestoreAccount } from 'src/account/actions'
 import { navigateBack, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { goToNextOnboardingScreen } from 'src/onboarding/steps'
-import { DEFAULT_CACHE_ACCOUNT, updatePin } from 'src/pincode/authentication'
-import { setCachedPin } from 'src/pincode/PasswordCache'
+import { checkPin, updatePin } from 'src/pincode/authentication'
 import PincodeSet from 'src/pincode/PincodeSet'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
@@ -199,43 +198,105 @@ describe('Pincode', () => {
     expect(navigateBack).toHaveBeenCalledTimes(1)
   })
 
-  it('navigates back to the Settings screen after successfully changing PIN', async () => {
-    const mockStore = createMockStore({
-      web3: {
-        account: mockAccount,
-      },
-    })
-
+  describe('change PIN', () => {
     const oldPin = '8562'
-    setCachedPin(DEFAULT_CACHE_ACCOUNT, oldPin)
-    const mockScreenProps = getMockStackScreenProps(Screens.PincodeSet, { changePin: true })
+    const renderChangePin = () => {
+      const mockStore = createMockStore({ web3: { account: mockAccount } })
+      const props = getMockStackScreenProps(Screens.PincodeSet, { changePin: true })
+      const utils = render(
+        <Provider store={mockStore}>
+          <PincodeSet {...props} />
+        </Provider>
+      )
+      const typePin = async (pin: string) => {
+        pin.split('').forEach((number) => fireEvent.press(utils.getByTestId(`digit${number}`)))
+        await act(async () => {
+          jest.runOnlyPendingTimers()
+        })
+      }
+      return { ...utils, props, typePin }
+    }
 
-    const { getByTestId, rerender } = render(
-      <Provider store={mockStore}>
-        <PincodeSet {...mockScreenProps} />
-      </Provider>
-    )
-
-    // Change pin
-    mockPin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
-    await act(() => {
-      jest.runOnlyPendingTimers()
+    beforeEach(() => {
+      jest.clearAllMocks()
+      jest.mocked(checkPin).mockResolvedValue(true)
+      jest.mocked(updatePin).mockResolvedValue(true)
     })
 
-    rerender(
-      <Provider store={mockStore}>
-        <PincodeSet {...getMockStackScreenProps(Screens.PincodeSet, { changePin: true })} />
-      </Provider>
-    )
+    it('asks the current PIN first and saves the new one with it', async () => {
+      const { getByText, getByTestId, typePin } = renderChangePin()
+      expect(getByText('changePinFlow.currentTitle')).toBeTruthy()
 
-    // Verify pin
-    mockPin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
-    await act(() => {
-      jest.runOnlyPendingTimers()
+      await typePin(oldPin)
+      expect(checkPin).toHaveBeenCalledWith(oldPin, mockAccount.toLowerCase())
+      expect(getByText('changePinFlow.newTitle')).toBeTruthy()
+
+      await typePin(mockPin)
+      expect(getByText('changePinFlow.repeatTitle')).toBeTruthy()
+
+      await typePin(mockPin)
+      expect(updatePin).toHaveBeenCalledWith(mockAccount.toLowerCase(), oldPin, mockPin)
+      expect(getByTestId('ChangePin/Done')).toBeTruthy()
+
+      fireEvent.press(getByTestId('ChangePin/DoneButton'))
+      expect(navigateBack).toHaveBeenCalled()
     })
 
-    expect(updatePin).toHaveBeenCalledWith(mockAccount.toLowerCase(), oldPin, mockPin)
-    expect(navigateBack).toBeCalled()
+    it('stays on step 1 when the current PIN is wrong', async () => {
+      jest.mocked(checkPin).mockResolvedValue(false)
+      const { getByText, typePin } = renderChangePin()
+      await typePin(oldPin)
+      expect(getByText('changePinFlow.currentWrong')).toBeTruthy()
+      expect(getByText('changePinFlow.currentTitle')).toBeTruthy()
+    })
+
+    it('goes back to step 2 when the two new PINs differ', async () => {
+      const { getByText, typePin } = renderChangePin()
+      await typePin(oldPin)
+      await typePin(mockPin)
+      await typePin('5555')
+      expect(getByText('changePinFlow.mismatch')).toBeTruthy()
+      expect(getByText('changePinFlow.newTitle')).toBeTruthy()
+      expect(updatePin).not.toHaveBeenCalled()
+    })
+
+    it('rejects a weak new PIN', async () => {
+      const { getByText, typePin } = renderChangePin()
+      await typePin(oldPin)
+      await typePin('1234')
+      expect(getByText('changePinFlow.weak')).toBeTruthy()
+    })
+
+    it('rejects a new PIN equal to the current one', async () => {
+      const { getByText, typePin } = renderChangePin()
+      await typePin(oldPin)
+      await typePin(oldPin)
+      expect(getByText('changePinFlow.sameAsCurrent')).toBeTruthy()
+      expect(getByText('changePinFlow.newTitle')).toBeTruthy()
+    })
+
+    it('shows the failure state and retries', async () => {
+      jest.mocked(updatePin).mockResolvedValueOnce(false)
+      const { getByTestId, typePin } = renderChangePin()
+      await typePin(oldPin)
+      await typePin(mockPin)
+      await typePin(mockPin)
+      expect(getByTestId('ChangePin/Failed')).toBeTruthy()
+
+      await act(async () => {
+        fireEvent.press(getByTestId('ChangePin/Retry'))
+      })
+      expect(updatePin).toHaveBeenCalledTimes(2)
+      expect(getByTestId('ChangePin/Done')).toBeTruthy()
+    })
+
+    it('closing returns to Security with the not-changed notice', () => {
+      const { getByTestId, props } = renderChangePin()
+      fireEvent.press(getByTestId('Pincode/Close'))
+      expect(props.navigation.navigate).toHaveBeenCalledWith(Screens.SecuritySubmenu, {
+        notice: 'pinNotChanged',
+      })
+    })
   })
 
   it('hides the header when creating a new wallet', () => {

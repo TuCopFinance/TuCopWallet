@@ -41,7 +41,7 @@ import {
   currentLanguageSelector,
   otaTranslationsAppVersionSelector,
 } from 'src/i18n/selectors'
-import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome, navigateHomeWithNotice } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
@@ -313,16 +313,19 @@ export function* handleDeepLink(action: OpenDeepLink) {
         query: pathStartsWithAllowList.includes(pathStartsWith) ? rawParams.query : null,
       })
       if (rawParams.path.startsWith('/pay')) {
-        yield* call(handlePaymentDeeplink, deepLink)
+        const handled = yield* call(handlePaymentDeeplink, deepLink)
+        if (!handled) {
+          navigateHomeWithNotice('invalidLink')
+        }
       } else if (rawParams.path === '/cashIn') {
         navigateToDeposit()
       } else if (rawParams.pathname === '/bidali') {
         navigateHome()
       } else if (rawParams.path.startsWith('/cash-in-success')) {
         // Some providers append transaction information to the redirect links so can't check for strict equality
-        navigate(Screens.TabActivity)
+        navigate(Screens.RampReturnResult)
       } else if (rawParams.path.startsWith('/cash-in-failure')) {
-        navigateHome()
+        navigateHomeWithNotice('rampFailed')
       } else if (isSecureOrigin && rawParams.pathname === '/openScreen' && rawParams.query) {
         // The isSecureOrigin is important. We don't want it to be possible to fire this deep link from outside
         // of our own notifications for security reasons.
@@ -346,6 +349,8 @@ export function* handleDeepLink(action: OpenDeepLink) {
         rawParams.pathname === '/hooks/enablePreview'
       ) {
         yield* call(handleEnableHooksPreviewDeepLink, deepLink, HooksEnablePreviewOrigin.Deeplink)
+      } else {
+        navigateHomeWithNotice('invalidLink')
       }
     }
   } catch (error) {
@@ -370,6 +375,7 @@ export function* handleDeepLink(action: OpenDeepLink) {
       errorCode: `path_${pathHint}`,
       extra: { pathHint },
     })
+    navigateHomeWithNotice('invalidLink')
   }
 }
 

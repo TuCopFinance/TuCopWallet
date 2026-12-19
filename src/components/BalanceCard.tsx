@@ -4,18 +4,24 @@ import { useTranslation } from 'react-i18next'
 import LinearGradient from 'react-native-linear-gradient'
 import { LayoutAnimation, Platform, StyleSheet, Text, UIManager, View } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
-import { hideWalletBalancesSelector } from 'src/app/selectors'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { TabHomeEvents } from 'src/analytics/Events'
+import { BalanceCardId, setBalanceCardFront } from 'src/app/actions'
+import { balanceCardFrontSelector, hideWalletBalancesSelector } from 'src/app/selectors'
 import { HideBalanceButton } from 'src/components/TokenBalance'
 import Touchable from 'src/components/Touchable'
+import { hasSeenGoldInfoSelector } from 'src/gold/selectors'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
 import { SUPPORTED_INVESTMENT_APP_IDS } from 'src/home/useHomeTotalLocalBalance'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { LocalCurrencySymbol } from 'src/localCurrency/consts'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { getPositionBalanceLocal } from 'src/positions/getPositionBalanceUsd'
 import { positionsByBalanceUsdSelector } from 'src/positions/selectors'
 import { Position, Token } from 'src/positions/types'
-import { useSelector } from 'src/redux/hooks'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -27,7 +33,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true)
 }
 
-type CardId = 'pesos' | 'dolares' | 'gold' | 'investments'
+type CardId = BalanceCardId
 
 interface Props {
   testID?: string
@@ -87,7 +93,9 @@ function tokenBalanceInLocal(token: Token, usdToLocalRate: string | null): BigNu
 
 export default function BalanceCard({ testID }: Props) {
   const { t } = useTranslation()
-  const [activeCard, setActiveCard] = useState<CardId>('pesos')
+  const dispatch = useDispatch()
+  const storedFront = useSelector(balanceCardFrontSelector)
+  const hasSeenGoldInfo = useSelector(hasSeenGoldInfoSelector)
   const [expanded, setExpanded] = useState(false)
 
   const hideBalances = useSelector(hideWalletBalancesSelector)
@@ -150,7 +158,7 @@ export default function BalanceCard({ testID }: Props) {
     }
   > = {
     investments: {
-      visible: positionsLocalValue.gt(0),
+      visible: true,
       label: t('tabHome.investmentsBalance'),
       amount: positionsLocalValue,
       textColor: Colors.white,
@@ -160,7 +168,7 @@ export default function BalanceCard({ testID }: Props) {
       },
     },
     gold: {
-      visible: goldLocalValue.gt(0),
+      visible: true,
       label: t('tabHome.goldBalance'),
       amount: goldLocalValue,
       textColor: Colors.balanceCardGoldStart,
@@ -171,7 +179,7 @@ export default function BalanceCard({ testID }: Props) {
       },
     },
     dolares: {
-      visible: dolaresUsdBalance.gt(0),
+      visible: true,
       label: t('tabHome.dolaresBalance'),
       amount: dolaresUsdBalance,
       symbol: LocalCurrencySymbol.USD,
@@ -198,14 +206,43 @@ export default function BalanceCard({ testID }: Props) {
   // Fixed render order; active card moves to the end so it paints last
   // (on top) and its position in the stack is "front".
   const baseOrder: CardId[] = ['investments', 'gold', 'dolares', 'pesos']
+  // When the remembered front card is empty and exactly one other card has money, that one
+  // shows in front (a user who only got Dolares sees them first). Display only: a tap on a
+  // card still decides what is remembered.
+  const withBalance = baseOrder.filter((id) => cards[id].amount.gt(0))
+  const activeCard: CardId =
+    cards[storedFront].amount.gt(0) || withBalance.length !== 1 ? storedFront : withBalance[0]
   const behindOrder = baseOrder.filter((id) => id !== activeCard && cards[id].visible)
   const activeMeta = cards[activeCard]
 
   const onTapBehind = (id: CardId) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
-    setActiveCard(id)
+    AppAnalytics.track(TabHomeEvents.home_balance_card_front_changed, { card: id })
+    dispatch(setBalanceCardFront(id))
     setExpanded(false)
   }
+
+  const onOpenFront = () => {
+    AppAnalytics.track(TabHomeEvents.home_balance_card_opened, { card: activeCard })
+    switch (activeCard) {
+      case 'pesos':
+        if (copmToken) navigate(Screens.TokenDetails, { tokenId: copmToken.tokenId })
+        return
+      case 'gold':
+        navigate(goldBalance.gt(0) || hasSeenGoldInfo ? Screens.GoldHome : Screens.GoldInfoScreen)
+        return
+      case 'investments':
+        navigate(Screens.EarnHome)
+        return
+      default:
+        return
+    }
+  }
+
+  const amountA11y = (meta: { label: string; amount: BigNumber; symbol?: string }) =>
+    hideBalances
+      ? t('balanceCard.hiddenA11y', { label: meta.label })
+      : `${meta.label}, ${meta.symbol ?? localCurrencySymbol ?? ''}${meta.amount.toFormat(2)}`
 
   const onToggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
@@ -254,6 +291,8 @@ export default function BalanceCard({ testID }: Props) {
           onPress={() => onTapBehind(id)}
           borderRadius={Spacing.Regular16}
           testID={`BalanceCard/${id}/Behind`}
+          accessibilityRole="button"
+          accessibilityLabel={t('balanceCard.bringToFront', { label: meta.label })}
         >
           {inner}
         </Touchable>
@@ -367,12 +406,20 @@ export default function BalanceCard({ testID }: Props) {
           <Text style={[styles.frontLabel, { color: meta.textColor }]}>{meta.label}</Text>
           <HideBalanceButton hideBalance={hideBalances} />
         </View>
-        <Text
-          style={[styles.frontAmount, { color: meta.textColor }]}
-          testID={`BalanceCard/${activeCard}/Front`}
+        <Touchable
+          onPress={onOpenFront}
+          disabled={activeCard === 'dolares'}
+          testID={`BalanceCard/${activeCard}/Open`}
+          accessibilityRole="button"
+          accessibilityLabel={amountA11y(meta)}
         >
-          {renderAmount(meta.amount, meta.symbol ?? localCurrencySymbol)}
-        </Text>
+          <Text
+            style={[styles.frontAmount, { color: meta.textColor }]}
+            testID={`BalanceCard/${activeCard}/Front`}
+          >
+            {renderAmount(meta.amount, meta.symbol ?? localCurrencySymbol)}
+          </Text>
+        </Touchable>
 
         {expanded && meta.expandable && (
           <View style={styles.breakdown} testID="BalanceCard/Breakdown">

@@ -71,6 +71,7 @@ export interface AcceptRequest {
   type: Actions.ACCEPT_REQUEST
   request: WalletKitTypes.EventArguments['session_request']
   preparedTransaction?: SerializableTransactionRequest
+  amountLabel?: string
 }
 export interface DenyRequest {
   type: Actions.DENY_REQUEST
@@ -173,11 +174,13 @@ export const showRequestDetails = (
 
 export const acceptRequest = (
   request: WalletKitTypes.EventArguments['session_request'],
-  preparedTransaction?: SerializableTransactionRequest
+  preparedTransaction?: SerializableTransactionRequest,
+  amountLabel?: string
 ): AcceptRequest => ({
   type: Actions.ACCEPT_REQUEST,
   request,
   preparedTransaction,
+  amountLabel,
 })
 
 export const denyRequest = (

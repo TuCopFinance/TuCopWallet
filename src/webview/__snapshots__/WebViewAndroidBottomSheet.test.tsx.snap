@@ -202,7 +202,7 @@ exports[`WebViewAndroidBottomSheet renders correctly when visible 1`] = `
             }
           }
         >
-          webView.openExternal
+          webView.openInBrowser
         </Text>
       </View>
       <View
@@ -263,7 +263,7 @@ exports[`WebViewAndroidBottomSheet renders correctly when visible 1`] = `
             }
           }
         >
-          dismiss
+          cancel
         </Text>
       </View>
     </View>

@@ -22,8 +22,8 @@ describe('PreferencesSubmenu', () => {
       </Provider>
     )
     expect(getByText('languageSettings')).toBeTruthy()
-    expect(getByText('localCurrencySetting')).toBeTruthy()
-    expect(getByText('hapticFeedback')).toBeTruthy()
+    expect(getByText('preferencesScreen.balanceCurrency')).toBeTruthy()
+    expect(getByText('preferencesScreen.haptics')).toBeTruthy()
   })
 
   it('navigates to language select', async () => {
@@ -46,7 +46,7 @@ describe('PreferencesSubmenu', () => {
         <MockedNavigator component={PreferencesSubmenu}></MockedNavigator>
       </Provider>
     )
-    fireEvent.press(getByText('localCurrencySetting'))
+    fireEvent.press(getByText('preferencesScreen.balanceCurrency'))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(Screens.SelectLocalCurrency))
   })
 
@@ -59,7 +59,7 @@ describe('PreferencesSubmenu', () => {
     )
 
     store.clearActions()
-    fireEvent(getByText('hapticFeedback'), 'valueChange', true)
+    fireEvent(getByText('preferencesScreen.haptics'), 'valueChange', true)
 
     expect(store.getActions()).toEqual([hapticFeedbackSet(true)])
   })

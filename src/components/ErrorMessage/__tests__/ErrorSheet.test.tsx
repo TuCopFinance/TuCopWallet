@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import ErrorSheet from 'src/components/ErrorMessage/ErrorSheet'
 import { ClassifiedError } from 'src/components/ErrorMessage/types'
@@ -34,5 +34,21 @@ describe('ErrorSheet', () => {
   it('renders the tech details accordion', () => {
     const { getByText } = render(<ErrorSheet classified={classified} />)
     expect(getByText(/errors\.sheet\.techDetailsToggle/)).toBeTruthy()
+  })
+
+  it('shows the headline and a close button inside the sheet', () => {
+    const onClose = jest.fn()
+    const { getByTestId, getByText } = render(
+      <ErrorSheet classified={classified} onClose={onClose} />
+    )
+    expect(getByText('errors.sheet.headline')).toBeTruthy()
+    fireEvent.press(getByTestId('ErrorSheet/Close'))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('keeps the inline use without headline or close button', () => {
+    const { queryByTestId } = render(<ErrorSheet classified={classified} />)
+    expect(queryByTestId('ErrorSheet/Headline')).toBeFalsy()
+    expect(queryByTestId('ErrorSheet/Close')).toBeFalsy()
   })
 })

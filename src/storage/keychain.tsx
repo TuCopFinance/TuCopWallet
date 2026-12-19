@@ -54,6 +54,21 @@ export function isUserCancelledError(error: Error) {
   return biometryErrorCode(error) === 'user_cancelled'
 }
 
+// iOS LocalAuthentication and Android BiometricPrompt messages when the phone
+// has biometry hardware but nothing registered.
+const KEYCHAIN_NOT_ENROLLED_ERRORS = [
+  'not enrolled',
+  'no identities are enrolled',
+  'no fingerprints enrolled',
+  'none_enrolled',
+  'biometry is not enrolled',
+]
+
+export function isBiometryNotEnrolledError(error: Error) {
+  const text = error.toString().toLowerCase()
+  return KEYCHAIN_NOT_ENROLLED_ERRORS.some((notEnrolled) => text.includes(notEnrolled))
+}
+
 export async function storeItem({ key, value, options = {} }: SecureStorage) {
   try {
     const result = await Keychain.setGenericPassword('CELO', value, {

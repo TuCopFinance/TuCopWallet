@@ -62,7 +62,7 @@ function LanguageScreen({ route }: Props) {
     <ScrollView style={styles.container}>
       <SafeAreaView edges={['bottom']}>
         <Text style={styles.title} testID={'ChooseLanguageTitle'}>
-          {t('selectLanguage')}
+          {nextScreen ? t('preferencesScreen.languageQuestion') : t('selectLanguage')}
         </Text>
         <FlatList
           initialNumToRender={localesList.length}

@@ -17,6 +17,7 @@ import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
 import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { createMockStore } from 'test/utils'
+import * as clientLimitsModule from 'src/tucopramp/clientLimits'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 jest.mock('src/navigator/useMoneyFlowLeaving', () => {
@@ -786,5 +787,69 @@ describe('BridgeRampPayScreen pre-checks', () => {
     const { queryByTestId, getByTestId } = renderPay('0')
     expect(queryByTestId('bridgeramppay-no-usdc')).toBeNull()
     expect(getByTestId('bridgeramppay-status-processing')).toBeTruthy()
+  })
+})
+
+describe('BridgeRampPayScreen level limits', () => {
+  const HALF = {
+    level: 1,
+    level_name: 'nuevo',
+    manual: false,
+    blocked: false,
+    next_level: null,
+    services: {
+      pay: {
+        currency: 'USDC',
+        available: true,
+        min_per_operation: '15',
+        max_per_operation: '100',
+        day: { limit: '300', used: '0', remaining: '300' },
+        month: { limit: '1000', used: '0', remaining: '1000' },
+        open_operations: { limit: 1, current: 0 },
+      },
+    },
+  } as unknown as clientLimitsModule.ClientLimitsHalf
+
+  function withLevels(limits: clientLimitsModule.ClientLimitsHalf | null) {
+    jest
+      .spyOn(clientLimitsModule, 'useClientLimitsState')
+      .mockReturnValue({ limits, status: 'loaded' } as clientLimitsModule.ClientLimitsState)
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('opens the level card from a limit line when levels are on', () => {
+    withLevels(HALF)
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      usdc: '3',
+      error: { scope: 'quote', code: 'amount_below_minimum', limit: '5' },
+    })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-level')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-view-limits'))
+    expect(getByTestId('bridgeramppay-level')).toBeTruthy()
+  })
+
+  it('offers no level link without client levels', () => {
+    withLevels(null)
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      usdc: '3',
+      error: { scope: 'quote', code: 'amount_below_minimum', limit: '5' },
+    })
+    const { queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-view-limits')).toBeNull()
+  })
+
+  it('offers no level link before any limit is shown', () => {
+    withLevels(HALF)
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-view-limits')).toBeNull()
   })
 })

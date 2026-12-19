@@ -5,10 +5,8 @@ import { Provider } from 'react-redux'
 import { MockStoreEnhanced } from 'redux-mock-store'
 import { saveName } from 'src/account/actions'
 import Profile from 'src/account/Profile'
-import { showError, showMessage } from 'src/alert/actions'
 import { SettingsEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import { generateRandomUsername } from 'src/nameGenerator'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
@@ -38,7 +36,7 @@ describe('Profile', () => {
       expect(store.getActions().length).toEqual(0)
 
       fireEvent.press(getByTestId('SaveButton'))
-      expect(store.getActions()).toEqual([saveName(name), showMessage('nameSaved')])
+      expect(store.getActions()).toEqual([saveName(name)])
       expect(AppAnalytics.track).toHaveBeenCalledWith(SettingsEvents.profile_save)
     })
 
@@ -53,12 +51,12 @@ describe('Profile', () => {
       expect(store.getActions().length).toEqual(0)
 
       fireEvent.press(getByTestId('SaveButton'))
-      expect(store.getActions()).toEqual([saveName('Random username'), showMessage('nameSaved')])
+      expect(store.getActions()).toEqual([saveName('Random username')])
       expect(AppAnalytics.track).toHaveBeenCalledWith(SettingsEvents.profile_generate_name)
       expect(AppAnalytics.track).toHaveBeenCalledWith(SettingsEvents.profile_save)
     })
 
-    it('serves error banner when attempting to save empty name', () => {
+    it('shows the empty-name error and keeps Guardar disabled', () => {
       const { getByDisplayValue, getByTestId } = render(
         <Provider store={store}>
           <Profile {...getMockStackScreenProps(Screens.Profile)} />
@@ -70,7 +68,9 @@ describe('Profile', () => {
 
       fireEvent.press(getByTestId('SaveButton'))
 
-      expect(store.getActions()).toEqual([showError(ErrorMessages.MISSING_FULL_NAME)])
+      expect(getByTestId('ProfileEditName/Error')).toBeTruthy()
+      expect(getByTestId('SaveButton')).toBeDisabled()
+      expect(store.getActions()).toEqual([])
       expect(AppAnalytics.track).not.toHaveBeenCalledWith(SettingsEvents.profile_save)
     })
   })

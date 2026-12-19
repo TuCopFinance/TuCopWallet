@@ -62,4 +62,10 @@ describe('TabActivity', () => {
       )
     )
   })
+
+  it('keeps the quick actions reachable from Movimientos', () => {
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('Header/SendMoney')).toBeTruthy()
+    expect(getByTestId('Header/ReceiveMoney')).toBeTruthy()
+  })
 })

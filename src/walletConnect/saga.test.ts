@@ -1,6 +1,6 @@
 import { WalletKitTypes } from '@reown/walletkit'
 import { CoreTypes, SessionTypes } from '@walletconnect/types'
-import { buildApprovedNamespaces } from '@walletconnect/utils'
+import { buildApprovedNamespaces, getSdkError } from '@walletconnect/utils'
 import { expectSaga } from 'redux-saga-test-plan'
 import { call, select } from 'redux-saga-test-plan/matchers'
 import { EffectProviders, StaticProvider, throwError } from 'redux-saga-test-plan/providers'
@@ -17,13 +17,23 @@ import { publicClient } from 'src/viem'
 import { prepareTransactions } from 'src/viem/prepareTransactions'
 import {
   Actions,
+  acceptRequest as acceptRequestAction,
   acceptSession as acceptSessionAction,
+  denySession as denySessionAction,
   sessionProposal as sessionProposalAction,
 } from 'src/walletConnect/actions'
+import {
+  _resetPairingState,
+  cancelPairing,
+  recordPairing,
+  startPairingLoading,
+} from 'src/walletConnect/pairingState'
 import { SupportedActions, SupportedEvents } from 'src/walletConnect/constants'
+import { handleRequest } from 'src/walletConnect/request'
 import {
   _acceptSession,
   _applyIconFixIfNeeded,
+  _handleAcceptRequest,
   _setClientForTesting,
   _showActionRequest,
   _showSessionRequest,
@@ -245,6 +255,21 @@ describe('showSessionRequest', () => {
     name: 'someName',
   })
 
+  afterEach(() => {
+    _resetPairingState()
+  })
+
+  it('rejects the proposal of a pairing the user cancelled while loading', async () => {
+    startPairingLoading()
+    cancelPairing()
+    recordPairing(sessionProposal.params.pairingTopic, WalletConnectPairingOrigin.Scan)
+    await expectSaga(_showSessionRequest, sessionProposal)
+      .withState(createMockStore({}).getState())
+      .put(denySessionAction(sessionProposal, getSdkError('USER_REJECTED')))
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('navigates to the screen to approve the session', async () => {
     const state = createMockStore({}).getState()
     await expectSaga(_showSessionRequest, sessionProposal)
@@ -448,7 +473,15 @@ describe('acceptSession', () => {
       .withState(state)
       .provide([[call(isBottomSheetVisible, Screens.WalletConnectRequest), false]])
       .put.actionType(Actions.SESSION_CREATED)
-      .put(showMessage(i18n.t('connectionSuccess', { dappName: 'someName' })))
+      .put(
+        showMessage(
+          i18n.t('connectedApps.notice.connected.body', { dappName: 'someName' }),
+          undefined,
+          null,
+          null,
+          i18n.t('connectedApps.notice.connected.title')
+        )
+      )
       .run()
 
     expect(mockClient.approveSession).toHaveBeenCalledTimes(1)
@@ -478,6 +511,95 @@ describe('acceptSession', () => {
         },
       ]
     `)
+  })
+})
+
+describe('acceptSession from a scanned code', () => {
+  const sessionProposal = createSessionProposal({
+    url: 'someUrl',
+    icons: ['someIcon'],
+    description: 'someDescription',
+    name: 'someName',
+  })
+
+  beforeEach(() => {
+    _setClientForTesting({
+      approveSession: jest.fn(),
+      getActiveSessions: jest.fn(() =>
+        Promise.resolve({ x: { pairingTopic: sessionProposal.params.pairingTopic } })
+      ),
+    } as any)
+    recordPairing(sessionProposal.params.pairingTopic, WalletConnectPairingOrigin.Scan)
+  })
+
+  afterEach(() => {
+    _resetPairingState()
+  })
+
+  it('opens the connected apps list with a notice instead of a toast', async () => {
+    await expectSaga(_acceptSession, acceptSessionAction(sessionProposal, {}))
+      .withState(createMockStore({}).getState())
+      .provide([[call(isBottomSheetVisible, Screens.WalletConnectRequest), false]])
+      .put.actionType(Actions.SESSION_CREATED)
+      .not.put.actionType('ALERT/SHOW')
+      .run()
+    expect(navigate).toHaveBeenCalledWith(Screens.WalletConnectSessions, {
+      notice: { kind: 'connected', dappName: 'someName' },
+    })
+  })
+})
+
+describe('handleAcceptRequest', () => {
+  const session = createSession({
+    url: 'someUrl',
+    icons: ['someIcon'],
+    description: 'someDescription',
+    name: 'someName',
+  })
+  const request = {
+    id: 1,
+    topic: session.topic,
+    params: {
+      chainId: 'eip155:42220',
+      request: { method: SupportedActions.eth_sendTransaction, params: [{}] },
+    },
+  } as any
+
+  beforeEach(() => {
+    _setClientForTesting({
+      getActiveSessions: jest.fn(() => Promise.resolve({ [session.topic]: session })),
+      respondSessionRequest: jest.fn(),
+    } as any)
+  })
+
+  it('opens the sent result for a payment', async () => {
+    await expectSaga(_handleAcceptRequest, acceptRequestAction(request, undefined, '2.50 Pesos'))
+      .withState(createMockStore({}).getState())
+      .provide([
+        [call.fn(handleRequest), '0x1234'],
+        [call(isBottomSheetVisible, Screens.WalletConnectRequest), false],
+      ])
+      .not.put.actionType('ALERT/SHOW')
+      .run()
+    expect(navigate).toHaveBeenCalledWith(Screens.WalletConnectResult, {
+      status: 'sent',
+      dappName: 'someName',
+      amountLabel: '2.50 Pesos',
+    })
+  })
+
+  it('opens the failed result when the payment fails', async () => {
+    await expectSaga(_handleAcceptRequest, acceptRequestAction(request))
+      .withState(createMockStore({}).getState())
+      .provide([
+        [call.fn(handleRequest), throwError(new Error('reverted'))],
+        [call(isBottomSheetVisible, Screens.WalletConnectRequest), false],
+      ])
+      .run()
+    expect(navigate).toHaveBeenCalledWith(Screens.WalletConnectResult, {
+      status: 'failed',
+      dappName: 'someName',
+    })
   })
 })
 

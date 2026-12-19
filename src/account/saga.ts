@@ -3,16 +3,18 @@ import DeviceInfo from 'react-native-device-info'
 import {
   Actions,
   ClearStoredAccountAction,
+  ClearStoredAccountStep,
+  clearStoredAccountFailed,
+  clearStoredAccountSucceeded,
   InitializeAccountAction,
   initializeAccountSuccess,
   saveSignedMessage,
 } from 'src/account/actions'
 import { choseToRestoreAccountSelector } from 'src/account/selectors'
 import { updateAccountRegistration } from 'src/account/updateAccountRegistration'
-import { showError } from 'src/alert/actions'
+import { walletRemovalStatus } from 'src/account/walletRemovalStatus'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { OnboardingEvents } from 'src/analytics/Events'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import { phoneNumberVerificationCompleted } from 'src/app/actions'
 import { inviterAddressSelector } from 'src/app/selectors'
 import { clearStoredMnemonic } from 'src/backup/utils'
@@ -33,7 +35,6 @@ import {
 import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { persistor } from 'src/redux/store'
 import { patchUpdateStatsigUser } from 'src/statsig'
-import { restartApp } from 'src/utils/AppRestart'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
@@ -49,19 +50,27 @@ const TAG = 'account/saga'
 
 export const SENTINEL_MIGRATE_COMMENT = '__CELO_MIGRATE_TX__'
 
-function* clearStoredAccountSaga({ account }: ClearStoredAccountAction) {
+export function* clearStoredAccountSaga({ account }: ClearStoredAccountAction) {
+  let step: ClearStoredAccountStep = 'removeAccountLocally'
   try {
     yield* call(removeAccountLocally, account)
+    step = 'clearStoredMnemonic'
     yield* call(clearStoredMnemonic)
+    step = 'resetAnalytics'
     yield* call(AppAnalytics.reset)
+    step = 'clearStoredAccounts'
     yield* call(clearStoredAccounts)
-
+    step = 'flushPersistedState'
     yield* call(persistor.flush)
-    yield* call(restartApp)
   } catch (error) {
-    Logger.error(TAG + '@clearStoredAccount', 'Error while removing account', error)
-    yield* put(showError(ErrorMessages.ACCOUNT_CLEAR_FAILED))
+    Logger.error(TAG + '@clearStoredAccount', `Error while removing account at ${step}`, error)
+    yield* put(clearStoredAccountFailed(step))
+    walletRemovalStatus.emit({ status: 'failed', step })
+    return
   }
+  // The removal screen shows the result and restarts the app from its "Listo" button.
+  yield* put(clearStoredAccountSucceeded())
+  walletRemovalStatus.emit({ status: 'succeeded' })
 }
 
 /**
@@ -240,8 +249,8 @@ export function* watchUpdateStatsigAndNavigate() {
 }
 
 export function* watchClearStoredAccount() {
-  const action = (yield* take(Actions.CLEAR_STORED_ACCOUNT)) as ClearStoredAccountAction
-  yield* call(clearStoredAccountSaga, action)
+  // takeLeading so "Reintentar" after a failure runs the removal again.
+  yield* takeLeading(Actions.CLEAR_STORED_ACCOUNT, clearStoredAccountSaga)
 }
 
 export function* watchInitializeAccount() {
