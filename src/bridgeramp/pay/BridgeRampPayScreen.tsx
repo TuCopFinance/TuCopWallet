@@ -804,14 +804,14 @@ function AmountStep() {
       )}
       {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
       {canViewLimits && (
-        <Text
-          style={styles.link}
+        <Touchable
+          style={styles.viewLimits}
           onPress={() => setShowLevel((shown) => !shown)}
           accessibilityRole="button"
           testID="bridgeramppay-view-limits"
         >
-          {t('bridgeRampPay.limit.viewLimits')}
-        </Text>
+          <Text style={styles.viewLimitsText}>{t('bridgeRampPay.limit.viewLimits')}</Text>
+        </Touchable>
       )}
       {canViewLimits && showLevel && (
         <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
@@ -1264,6 +1264,17 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     minHeight: 44,
     textAlignVertical: 'center',
+  },
+  viewLimits: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.Smallest8,
+  },
+  viewLimitsText: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
   },
   reviewRow: {
     flexDirection: 'row',
