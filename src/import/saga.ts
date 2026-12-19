@@ -241,7 +241,11 @@ export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckActi
       errorCode: classifyError(error).kind,
       extra: { errorName: error.name },
     })
-    AppAnalytics.track(OnboardingEvents.wallet_import_error, { error: error.message })
+    // The message can echo phrase words: send only the kind and error name.
+    AppAnalytics.track(OnboardingEvents.wallet_import_error, {
+      error: classifyError(error).kind,
+      error_name: error.name,
+    })
     yield* put(importPhraseCheckResult({ status: 'checkFailed' }))
   }
 }
@@ -330,7 +334,11 @@ export function* importPhraseCommitSaga() {
     if (createdAddress) {
       yield* call(removeAccountCreatedInThisRun, createdAddress, mnemonicStoredInThisRun)
     }
-    AppAnalytics.track(OnboardingEvents.wallet_import_error, { error: error.message })
+    // The message can echo phrase words: send only the kind and error name.
+    AppAnalytics.track(OnboardingEvents.wallet_import_error, {
+      error: classifyError(error).kind,
+      error_name: error.name,
+    })
     yield* put(importPhraseCommitFailure())
   }
 }

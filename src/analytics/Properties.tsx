@@ -402,6 +402,7 @@ interface OnboardingEventsProperties {
   }
   [OnboardingEvents.wallet_import_error]: {
     error: string
+    error_name?: string
   }
   [OnboardingEvents.wallet_import_success]: undefined
 

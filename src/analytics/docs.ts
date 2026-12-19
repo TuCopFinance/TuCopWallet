@@ -208,7 +208,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [OnboardingEvents.wallet_import_phrase_correction_attempt]: ``,
   [OnboardingEvents.wallet_import_phrase_correction_success]: ``,
   [OnboardingEvents.wallet_import_phrase_correction_failed]: ``,
-  [OnboardingEvents.wallet_import_error]: ``,
+  [OnboardingEvents.wallet_import_error]: `Wallet import failed. error is the error kind (never the raw message, which can echo phrase words), error_name the JS error name`,
   [OnboardingEvents.wallet_import_success]: ``,
   [OnboardingEvents.initialize_account_start]: ``,
   [OnboardingEvents.initialize_account_complete]: `When the wallet has been successfully initialized after onboarding (either by creating a new account or restoring an existing one)`,
