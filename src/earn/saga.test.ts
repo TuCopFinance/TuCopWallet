@@ -308,6 +308,10 @@ describe('depositSubmitSaga', () => {
       ...expectedAnalyticsProps,
       ...expectedCumulativeGasAnalyticsProperties,
     })
+    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_deposit_confirmed, {
+      ...expectedAnalyticsProps,
+      ...expectedCumulativeGasAnalyticsProperties,
+    })
     expect(mockIsGasSubsidizedCheck).toHaveBeenCalledWith(true)
     expect(mockIsGasSubsidizedCheck).not.toHaveBeenCalledWith(false)
   })
@@ -662,6 +666,8 @@ describe('depositSubmitSaga', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_deposit_submit_error, {
       ...expectedAnalyticsProps,
       error: 'Deposit transaction reverted: 0x2',
+      error_code: 'reverted_onchain',
+      category: 'chain',
       ...expectedCumulativeGasAnalyticsProperties,
     })
   })
@@ -1072,10 +1078,13 @@ describe('withdrawSubmitSaga', () => {
       EarnEvents.earn_withdraw_submit_start,
       expectedAnalyticsPropsWithRewards
     )
-    expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_withdraw_submit_error, {
-      ...expectedAnalyticsPropsWithRewards,
-      error: 'Transaction failed',
-    })
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      EarnEvents.earn_withdraw_submit_error,
+      expect.objectContaining({
+        ...expectedAnalyticsPropsWithRewards,
+        error: 'Transaction failed',
+      })
+    )
   })
 
   it.each([
@@ -1118,6 +1127,8 @@ describe('withdrawSubmitSaga', () => {
       expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_withdraw_submit_error, {
         ...expectedAnalyticsPropsWithRewards,
         error: `Transaction ${num} reverted: ${hash}`,
+        error_code: 'reverted_onchain',
+        category: 'chain',
       })
     }
   )

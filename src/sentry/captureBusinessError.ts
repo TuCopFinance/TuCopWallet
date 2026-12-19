@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react-native'
 import { SENTRY_ENABLED } from 'src/config'
+import { markErrorReported } from 'src/sentry/reportError'
 
 // Shared taxonomy of business features the wallet reports on. Any new
 // integration (Squid, Allbridge, Aave, Compound, etc) gets a value here so
@@ -25,6 +26,7 @@ export type BusinessFeature =
   | 'tx_feed' // transaction feed fetch + receipt polling
   | 'home' // home screen aggregate fetches (balances, positions, shortcuts)
   | 'backup' // recovery-phrase reveal + backup flow (mnemonic decrypt failures)
+  | 'onboarding' // account creation, wallet import, account initialization
 
 // Provider / integration behind the feature. Kept small on purpose; add
 // values as the wallet integrates new backends. 'internal' covers wallet-
@@ -112,6 +114,9 @@ export function isCancelledPin(error: unknown): boolean {
 export function captureBusinessError(error: unknown, context: BusinessContext): void {
   if (!SENTRY_ENABLED) return
   if (isCancelledPin(error)) return
+  // Covers throttled calls too: a saga that rethrows the same error must not
+  // turn into a second, untagged crash event.
+  markErrorReported(error)
   // String({...}) yields the useless "[object Object]" (shipped as
   // TUCOPWALLET-2F): when a caller hands us a plain object, serialize its
   // fields so the Sentry title says what actually happened. JSON.stringify

@@ -1,5 +1,7 @@
 import BigNumber from 'bignumber.js'
 import { TransactionReceipt } from 'viem'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { EarnEvents } from 'src/analytics/Events'
 import { fetchNeeruPositions, fetchNeeruTxStatus, NeeruTxStatusResponse } from 'src/earn/neeru/api'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError, classifyRevertConfidence } from 'src/sentry/classifyHttpError'
@@ -33,8 +35,15 @@ import { triggerShortcutRequest } from 'src/positions/saga'
 import { rawShortcutTransactionsToTransactionRequests } from 'src/positions/transactions'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { NetworkId } from 'src/transactions/types'
+import { classifyError } from 'src/lib/errors'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
+import {
+  AppErrorCategory,
+  categoryForFailure,
+  cleanErrorMessage,
+  extractHttpMeta,
+} from 'src/utils/errors/appError'
 import { publicClient } from 'src/viem'
 import {
   PreparedTransactionsResult,
@@ -71,6 +80,36 @@ export const NEERU_UNKNOWN_REVERT_ERROR = 'neeru:unknown-revert' as const
 // after a broadcast). The screen must not say the money stayed put.
 export const NEERU_OUTCOME_UNKNOWN_ERROR = 'neeru:outcome-unknown' as const
 const ON_CHAIN_REVERT_PREFIX = 'tx reverted on-chain'
+
+type VaultWithdrawStep = 'trigger' | 'prepare' | 'send' | 'receipt'
+type VaultWithdrawKind = 'close' | 'emergency'
+
+function trackVaultWithdrawFailed(
+  kind: VaultWithdrawKind,
+  step: VaultWithdrawStep,
+  errorCode: string,
+  category: AppErrorCategory,
+  message = ''
+) {
+  AppAnalytics.track(EarnEvents.earn_vault_withdraw_failed, {
+    kind,
+    step,
+    error_code: errorCode,
+    category,
+    message: cleanErrorMessage(message),
+  })
+}
+
+function trackVaultWithdrawError(kind: VaultWithdrawKind, step: VaultWithdrawStep, error: Error) {
+  const { status } = extractHttpMeta(error)
+  trackVaultWithdrawFailed(
+    kind,
+    step,
+    classifyRevertConfidence(error) ?? classifyHttpError(error),
+    categoryForFailure(classifyError(error).kind, status),
+    error.message
+  )
+}
 
 // Envelope handed back by the hooks-api triggerShortcut. The
 // simulationRevert + fallback keys land in `dataProps` when the backend
@@ -331,6 +370,8 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
   const hooksApiUrl = yield* select(hooksApiUrlSelector)
   const { meta } = yield* select(neeruMetaSelector)
   const feeCurrencies = yield* select(feeCurrenciesSelector, NetworkId['celo-mainnet'])
+  let step: VaultWithdrawStep = 'trigger'
+  AppAnalytics.track(EarnEvents.earn_vault_withdraw_submit, { kind: 'close' })
 
   try {
     const response: TriggerShortcutResponseData = yield* call(triggerShortcutRequest, hooksApiUrl, {
@@ -355,23 +396,34 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
           yield* put(setEmergencyFallback({ positionId, transactions: fallbackTxs }))
         }
         yield* put({ type: NEERU_LOW_POOL_ACTION, payload: { positionId } })
+        trackVaultWithdrawFailed('close', 'trigger', 'low_pool', 'chain')
         yield* put(closePositionFailure({ positionId, error: NEERU_LOW_POOL_ERROR }))
         return
       }
       if (category === 'already_closed') {
+        trackVaultWithdrawFailed('close', 'trigger', 'already_closed', 'conflict')
         yield* put(closePositionFailure({ positionId, error: NEERU_ALREADY_CLOSED_ERROR }))
         return
       }
       if (category === 'not_owner') {
+        trackVaultWithdrawFailed('close', 'trigger', 'not_owner', 'validation')
         yield* put(closePositionFailure({ positionId, error: NEERU_NOT_OWNER_ERROR }))
         return
       }
       // Unknown selector or no simulationRevert at all: refuse to succeed
       // silently. This also protects wallets against a stray empty-transactions
       // response with no explanation.
+      trackVaultWithdrawFailed('close', 'trigger', 'unknown_revert', 'chain')
+      captureBusinessError(new Error('Close simulation refused without a known reason'), {
+        feature: 'earn',
+        provider: 'earn-vault',
+        action: 'close_position',
+        errorCode: 'unknown_simulation_revert',
+      })
       yield* put(closePositionFailure({ positionId, error: NEERU_UNKNOWN_REVERT_ERROR }))
       return
     }
+    step = 'prepare'
     const baseTransactions = rawShortcutTransactionsToTransactionRequests(response.transactions)
     const prepared: PreparedTransactionsResult = yield* call(prepareTransactions, {
       feeCurrencies,
@@ -382,6 +434,7 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
     if (prepared.type !== 'possible') {
       throw new Error(`Cannot prepare close tx: ${prepared.type}`)
     }
+    step = 'send'
     // sendPreparedTransactions requires one standby-tx creator per prepared
     // tx. Shortcut-driven flows don't have the metadata to build meaningful
     // standby entries, so return null per tx (same pattern as positions/saga).
@@ -398,6 +451,7 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
     // the on-chain execution reverts, the promise still resolves. Wait for the
     // receipt and re-run as eth_call to surface the revert selector so the
     // catch below can route into the emergency (amount-only) flow.
+    step = 'receipt'
     yield* enforceReceiptsOrThrow({
       txHashes,
       baseTransactions,
@@ -405,6 +459,7 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
       networkId: NetworkId['celo-mainnet'],
     })
     // The review screen shows the result in place.
+    AppAnalytics.track(EarnEvents.earn_vault_withdraw_success, { kind: 'close' })
     yield* put(closePositionSuccess({ positionId }))
     yield* put(fetchPositionsStart())
     vibrateSuccess()
@@ -415,15 +470,24 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
         type: NEERU_LOW_POOL_ACTION,
         payload: { positionId },
       })
+      trackVaultWithdrawFailed('close', step, 'low_pool', 'chain')
       yield* put(closePositionFailure({ positionId, error: NEERU_LOW_POOL_ERROR }))
       return
     }
     if (yield* wasBroadcastWithoutRevert(flowId, error)) {
       Logger.error(TAG, 'close sent, outcome unknown', error)
+      trackVaultWithdrawFailed('close', step, 'outcome_unknown', 'chain', error.message)
+      captureBusinessError(error, {
+        feature: 'earn',
+        provider: 'earn-vault',
+        action: 'close_position',
+        errorCode: 'outcome_unknown',
+      })
       yield* put(closePositionFailure({ positionId, error: NEERU_OUTCOME_UNKNOWN_ERROR }))
       return
     }
     Logger.error(TAG, 'close failed', error)
+    trackVaultWithdrawError('close', step, error)
     captureBusinessError(error, {
       feature: 'earn',
       provider: 'earn-vault',
@@ -457,6 +521,8 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
   }
   const hooksApiUrl = yield* select(hooksApiUrlSelector)
   const feeCurrencies = yield* select(feeCurrenciesSelector, NetworkId['celo-mainnet'])
+  let step: VaultWithdrawStep = 'trigger'
+  AppAnalytics.track(EarnEvents.earn_vault_withdraw_submit, { kind: 'emergency' })
 
   try {
     // If the close saga already received a pre-built amount-only fallback
@@ -483,6 +549,7 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
       )
       rawTransactions = response.transactions
     }
+    step = 'prepare'
     const baseTransactions = rawShortcutTransactionsToTransactionRequests(rawTransactions)
     const prepared: PreparedTransactionsResult = yield* call(prepareTransactions, {
       feeCurrencies,
@@ -493,6 +560,7 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
     if (prepared.type !== 'possible') {
       throw new Error(`Cannot prepare emergency tx: ${prepared.type}`)
     }
+    step = 'send'
     // sendPreparedTransactions requires one standby-tx creator per prepared
     // tx. Shortcut-driven flows don't have the metadata to build meaningful
     // standby entries, so return null per tx (same pattern as positions/saga).
@@ -505,12 +573,14 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
       false,
       flowId
     )
+    step = 'receipt'
     yield* enforceReceiptsOrThrow({
       txHashes,
       baseTransactions,
       walletAddress,
       networkId: NetworkId['celo-mainnet'],
     })
+    AppAnalytics.track(EarnEvents.earn_vault_withdraw_success, { kind: 'emergency' })
     yield* put(closePositionSuccess({ positionId }))
     yield* put(fetchPositionsStart())
     vibrateSuccess()
@@ -518,10 +588,18 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
     const error = ensureError(e)
     if (yield* wasBroadcastWithoutRevert(flowId, error)) {
       Logger.error(TAG, 'emergency close sent, outcome unknown', error)
+      trackVaultWithdrawFailed('emergency', step, 'outcome_unknown', 'chain', error.message)
+      captureBusinessError(error, {
+        feature: 'earn',
+        provider: 'earn-vault',
+        action: 'emergency_close',
+        errorCode: 'outcome_unknown',
+      })
       yield* put(closePositionFailure({ positionId, error: NEERU_OUTCOME_UNKNOWN_ERROR }))
       return
     }
     Logger.error(TAG, 'emergency close failed', error)
+    trackVaultWithdrawError('emergency', step, error)
     captureBusinessError(error, {
       feature: 'earn',
       provider: 'earn-vault',

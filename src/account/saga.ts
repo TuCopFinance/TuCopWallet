@@ -35,6 +35,7 @@ import {
 import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { persistor } from 'src/redux/store'
 import { patchUpdateStatsigUser } from 'src/statsig'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { parsePhoneNumber } from 'src/utils/phoneNumbers'
@@ -105,6 +106,11 @@ export function* initializeAccountSaga(action?: InitializeAccountAction) {
   } catch (err) {
     const error = ensureError(err)
     Logger.error(TAG, 'Failed to initialize account', error)
+    captureBusinessError(error, {
+      feature: 'onboarding',
+      provider: 'internal',
+      action: 'initialize_account',
+    })
     AppAnalytics.track(OnboardingEvents.initialize_account_error, { error: error.message })
     navigateClearingStack(Screens.AccountSetupFailureScreen)
     return false
