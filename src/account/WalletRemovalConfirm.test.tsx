@@ -69,7 +69,7 @@ describe('WalletRemovalConfirm', () => {
     await act(async () =>
       walletRemovalStatus.emit({ status: 'failed', step: 'removeAccountLocally' })
     )
-    expect(getByText('walletRemoval.failed.body')).toBeTruthy()
+    expect(getByText('walletRemoval.failed.bodyPartial')).toBeTruthy()
 
     store.clearActions()
     fireEvent.press(getByTestId('WalletRemovalConfirm/Retry'))
@@ -85,12 +85,13 @@ describe('WalletRemovalConfirm', () => {
   })
 
   it('does not dispatch the removal without a wallet address', () => {
-    const { getByTestId, store } = renderConfirm(null)
+    const { getByTestId, getByText, store } = renderConfirm(null)
     fireEvent.changeText(getByTestId('WalletRemovalConfirm/Input'), 'walletRemoval.confirm.word')
     fireEvent.press(getByTestId('WalletRemovalConfirm/Remove'))
 
     expect(store.getActions()).not.toContainEqual(expect.objectContaining({ account: '' }))
     expect(getByTestId('WalletRemovalConfirm/Failed')).toBeTruthy()
+    expect(getByText('walletRemoval.failed.body')).toBeTruthy()
     fireEvent.press(getByTestId('WalletRemovalConfirm/CancelFailed'))
     expect(navigate).toHaveBeenCalledWith(Screens.SecuritySubmenu)
     expect(restartApp).not.toHaveBeenCalled()

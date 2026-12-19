@@ -152,9 +152,10 @@ function WalletRemovalConfirm({ navigation }: Props) {
             variant="error"
             title={t('walletRemoval.failed.title')}
             subtitle={
-              state.step === 'removeAccountLocally'
-                ? t('walletRemoval.failed.body')
-                : t('walletRemoval.failed.bodyPartial')
+              // After a dispatch, keys may be partly removed, so only promise that the money is safe.
+              dispatchedRef.current
+                ? t('walletRemoval.failed.bodyPartial')
+                : t('walletRemoval.failed.body')
             }
             testID="WalletRemovalConfirm/Failed"
           />
