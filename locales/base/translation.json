@@ -4618,7 +4618,8 @@
       "max": "The maximum per payment is {{amount}}.",
       "day": "The daily limit is {{amount}}.",
       "useMin": "Use minimum",
-      "useMax": "Use maximum"
+      "useMax": "Use maximum",
+      "viewLimits": "See limits"
     },
     "identity": {
       "title": "First, verify your identity",
