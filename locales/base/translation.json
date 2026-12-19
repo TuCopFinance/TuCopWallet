@@ -3610,7 +3610,20 @@
       "last24h": "last 24h",
       "buy": "Buy Gold",
       "sell": "Sell Gold",
-      "priceAlerts": "Price Alerts"
+      "priceAlerts": "Price Alerts",
+      "yourGold": "Your gold",
+      "ounces": "{{amount}} ounces",
+      "pricePerOunce": "Price of 1 ounce of gold (31.1 grams)",
+      "priceLabel": "Gold price",
+      "loading": "Checking your gold and today's price…",
+      "changeToday": "{{change}} today",
+      "movements": "Latest gold activity",
+      "whatIsGold": "What is digital gold?",
+      "emptyTitle": "You don't have gold yet",
+      "emptyBody": "You don't need a whole ounce: with Pesos you can start from {{amount}}.",
+      "valueUnavailable": "Value in pesos not available",
+      "noPriceTitle": "We couldn't load the gold price",
+      "noPriceBody": "Your gold is safe. To buy or sell we need today's price."
     },
     "buy": {
       "title": "Buy Gold",
@@ -3639,7 +3652,14 @@
       "error": "Failed to complete purchase. Please try again.",
       "successMessage": "Gold purchase successful!",
       "pendingTitle": "Your purchase is still in progress",
-      "pendingBody": "We sent it but have no confirmation yet. Check Activity before trying again."
+      "pendingBody": "We sent it but have no confirmation yet. Check Activity before trying again.",
+      "payWithTitle": "What do you want to pay with?",
+      "pauseTitle": "Dollars paused",
+      "pauseBody": "Paying with Dollars is paused until {{day}} at {{time}}. You can buy with Pesos now.",
+      "emptyTitle": "You don't have money to buy gold yet",
+      "emptyBody": "Top up your wallet and come back to buy.",
+      "amountTitle": "How much do you want to buy?",
+      "receiveOunces": "You get ≈ {{amount}} ounces"
     },
     "sell": {
       "title": "Sell Gold",
@@ -3668,7 +3688,13 @@
       "error": "Failed to complete sale. Please try again.",
       "successMessage": "Gold sale successful!",
       "pendingTitle": "Your sale is still in progress",
-      "pendingBody": "We sent it but have no confirmation yet. Check Activity before trying again."
+      "pendingBody": "We sent it but have no confirmation yet. Check Activity before trying again.",
+      "amountTitle": "How much gold do you want to sell?",
+      "sellOunces": "You sell ≈ {{amount}} ounces",
+      "noPrice": "We couldn't load the price. Your gold didn't move.",
+      "receiveTitle": "What do you want to receive?",
+      "receiveSub": "You sell {{amount}} of your gold.",
+      "receiveApprox": "You get approx."
     },
     "priceAlerts": {
       "title": "Price Alerts",
@@ -3688,6 +3714,37 @@
       "lowerAmountBody": "We left a little to pay the network fee. Check the new amount and tap Continue.",
       "notEnoughTitle": "Not enough for the network fee",
       "notEnoughBody": "Your balance does not cover the network fee right now. Add a little more or try again in a few seconds."
+    },
+    "review": {
+      "buyTitle": "Review your purchase",
+      "ounces": "{{amount}} ounces",
+      "ofGold": "of gold",
+      "goldPrice": "Gold price",
+      "perOunce": "per ounce (31.1 grams)",
+      "buyCta": "Buy {{amount}} of gold",
+      "sellTitle": "Review your sale",
+      "ouncesOfGold": "{{amount}} ounces of gold",
+      "minimum": "Minimum {{amount}}",
+      "sellCta": "Sell {{amount}} of gold"
+    },
+    "progress": {
+      "buyTitle": "Buying your gold",
+      "sellTitle": "Selling your gold"
+    },
+    "inCourse": {
+      "title": "Your purchase is still in progress",
+      "sellTitle": "Your sale is still in progress"
+    },
+    "failed": {
+      "buyTitle": "We couldn't buy your gold",
+      "sellTitle": "We couldn't sell your gold",
+      "sellBody": "Your gold didn't move. Try again."
+    },
+    "success": {
+      "buyTitle": "You bought {{amount}} of gold",
+      "buyBody": "You got {{ounces}} ounces. It's in your Gold now.",
+      "sellTitle": "You got {{amount}}",
+      "sellBody": "You sold {{ounces}} ounces of gold. It's in your {{token}} now."
     }
   },
   "preflight": {
@@ -4619,6 +4676,11 @@
     "noResponse": {
       "title": "We couldn't look up the key",
       "body": "No connection or no answer. Check your internet and try again. Your money did not move."
+    },
+    "swapDone": {
+      "title": "You swapped {{amount}} to Dollars",
+      "body": "You got {{amount}} in USDC Dollars. You can continue with your payment.",
+      "cta": "Continue with the payment"
     }
   },
   "clientLimits": {
@@ -5107,6 +5169,97 @@
       "warning": "A coin with another contract or from another network is lost when sent.",
       "contractLabel": "Contract: {{contract}}",
       "notYourAddress": "This is not your address. Do not send money to these contracts."
+    }
+  },
+  "swapFlow": {
+    "pair": {
+      "title": "What do you want to swap?",
+      "flip": "Flip",
+      "flipA11y": "Flip: swap {{to}} to {{from}}",
+      "summary": "You will swap <0>{{from}}</0> to <0>{{to}}</0>."
+    },
+    "picker": {
+      "title": "Choose the currency",
+      "more": "See other currencies",
+      "moreTitle": "Other currencies"
+    },
+    "pause": {
+      "title": "Swap paused",
+      "body": "Swapping {{from}} to {{to}} is paused until {{day}} at {{time}}."
+    },
+    "empty": {
+      "title": "You have no money to swap yet",
+      "body": "Top up Pesos from your bank and swap them whenever you want."
+    },
+    "amount": {
+      "title": "How much do you want to swap?",
+      "titleFromToken": "How many {{token}} do you swap?",
+      "titleToToken": "How much do you swap to {{token}}?",
+      "available": "Available: {{amount}}",
+      "receive": "You get ≈ {{amount}}",
+      "receiveToken": "You get ≈ {{amount}} {{symbol}}",
+      "networkFee": "Network fee ≈ {{amount}}",
+      "quoting": "Finding the best price…",
+      "notEnough": "Not enough: you have {{amount}} in {{token}}.",
+      "useMax": "Use maximum",
+      "min": "The minimum is {{amount}}.",
+      "useMin": "Use minimum",
+      "feeShort": "For the network fee you need {{amount}} more in {{token}}.",
+      "noPrice": "We could not load the price. Your money did not move.",
+      "offline": "No connection. Check your internet and try again.",
+      "rateLimited": "The service is busy. Try again in {{seconds}} s."
+    },
+    "retry": "Try again",
+    "review": {
+      "title": "Review your swap",
+      "irreversible": "This cannot be undone.",
+      "youSwap": "You swap",
+      "youReceive": "You get approx.",
+      "inDollars": "{{amount}} in Dollars",
+      "inPesos": "In your Pesos",
+      "arrivesAs": "Arrives as {{symbol}}",
+      "dollarPrice": "Dollar price",
+      "dollarPriceValue": "US$1 = {{amount}}",
+      "networkFee": "Network fee",
+      "approx": "≈ {{amount}}",
+      "total": "Total",
+      "fromYour": "Comes from your {{token}}",
+      "cta": "Swap {{amount}}",
+      "feeInfoA11y": "Fee details",
+      "priceImpactBody": "With this amount the dollar costs more. Swapping less may improve it.",
+      "expiredTitle": "This value expired",
+      "expiredBody": "Refresh it to see the current value. Your money did not move.",
+      "refresh": "Refresh value",
+      "before": "Before {{amount}}"
+    },
+    "detail": {
+      "titleSwap": "Swap details",
+      "estimatedFee": "Estimated fee",
+      "maxFee": "Maximum fee",
+      "minReceive": "Minimum you get",
+      "maxPriceChange": "Maximum price change",
+      "explainer": "If the price moves more than that, the operation does not go through and your money does not move.",
+      "titleBuy": "Purchase details",
+      "titleSell": "Sale details"
+    },
+    "progress": {
+      "title": "Swapping your {{from}} to {{to}}",
+      "keepOpen": "Do not close the app."
+    },
+    "inCourse": {
+      "title": "Your swap is still in progress",
+      "body": "Do not do it again. You do not need to keep the app open: you will see it in Activity as \"In progress\"."
+    },
+    "failed": {
+      "title": "We could not swap",
+      "body": "Your money did not move. Try again."
+    },
+    "success": {
+      "title": "You swapped {{amount}}",
+      "body": "You got {{amount}}. They are in your {{token}}."
+    },
+    "result": {
+      "viewActivity": "View activity"
     }
   }
 }

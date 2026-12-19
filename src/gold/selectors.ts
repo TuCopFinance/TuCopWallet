@@ -81,6 +81,11 @@ export const goldPriceIsDegradedSelector = (state: RootState) => {
   return false
 }
 
+// The price is the app's hardcoded fallback, not a market price: the screens
+// treat it as no price at all.
+export const goldPriceIsFallbackSelector = (state: RootState) =>
+  state.gold.goldPriceProviderSource === 'hardcoded'
+
 // Operation status selectors
 export const goldBuyStatusSelector = (state: RootState) => state.gold.buyStatus
 

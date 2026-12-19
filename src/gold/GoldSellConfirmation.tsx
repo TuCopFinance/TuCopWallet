@@ -2,515 +2,442 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { GoldEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
-import Screen from 'src/components/Screen'
-import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
+import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import TokenDisplay from 'src/components/TokenDisplay'
-import TokenIcon, { IconSize } from 'src/components/TokenIcon'
+import LineItemRow from 'src/components/LineItemRow'
+import Screen from 'src/components/Screen'
+import StateCard from 'src/components/StateCard'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
-import { goldSellStatusSelector, xaut0TokenSelector } from 'src/gold/selectors'
-import { sellGoldStart } from 'src/gold/slice'
-import { XAUT0_DECIMALS } from 'src/gold/types'
-import { describeGoldQuoteError } from 'src/gold/errorDisplay'
-import { useGoldQuote } from 'src/gold/useGoldQuote'
-import GoldIconSelector from 'src/gold/GoldIconSelector'
-import { LocalCurrencySymbol } from 'src/localCurrency/consts'
+import { goldErrorSelector, goldSellStatusSelector } from 'src/gold/selectors'
+import { resetGoldFlow, sellGoldStart } from 'src/gold/slice'
+import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
+import { useXaut0Balance } from 'src/gold/useXaut0Balance'
+import InfoIcon from 'src/icons/status/InfoIcon'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
-import { StackParamList } from 'src/navigator/types'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { useTokenInfo } from 'src/tokens/hooks'
-import Logger from 'src/utils/Logger'
-import networkConfig from 'src/web3/networkConfig'
-import FeeInfoBottomSheet from 'src/swap/FeeInfoBottomSheet'
-import SwapTransactionDetails from 'src/swap/SwapTransactionDetails'
-import { AppFeeAmount, SwapFeeAmount } from 'src/swap/types'
-import { NETWORK_NAMES } from 'src/shared/conts'
+import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
+import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
+import { finishExchange } from 'src/swap/finishExchange'
+import { exchangeTokenName } from 'src/swap/useSwapFlow'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldSellConfirmation>
 
+type Phase = 'review' | 'confirming' | 'expired'
+
+const OUNCES_DISPLAY_DECIMALS = 6
+
+// Vender oro 3 de 3 (s5-11 family). Same re-quote and expired rules as the
+// Cambiar review.
 export default function GoldSellConfirmation({ route }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const insets = useSafeAreaInsets()
-  const { toTokenId, xautAmount, toAmount, pricePerOz } = route.params
-
-  const [error, setError] = useState<string | null>(null)
-
-  const toToken = useTokenInfo(toTokenId)
-  const xaut0Token = useSelector(xaut0TokenSelector)
-  const localCurrencySymbol = useSelector(getLocalCurrencySymbol) ?? LocalCurrencySymbol.USD
-  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
+  const { toTokenId, xautAmount } = route.params
+  const { balance } = useXaut0Balance()
+  const flow = useGoldSellFlow({ toTokenId, xautAmount, immediate: true })
   const sellStatus = useSelector(goldSellStatusSelector)
+  const goldError = useSelector(goldErrorSelector)
+  const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
+  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
+  const detailRef = useRef<BottomSheetModalRefType>(null)
 
-  // State for quote
-  const [estimatedGasFee, setEstimatedGasFee] = useState<string | undefined>(undefined)
-  const [gasFeeTokenId, setGasFeeTokenId] = useState<string | undefined>(undefined)
-  const [preparedTransactions, setPreparedTransactions] = useState<any>(null)
-  const [quoteError, setQuoteError] = useState<string | null>(null)
-  const [appFeePercentageIncludedInPrice, setAppFeePercentageIncludedInPrice] = useState<
-    string | undefined
-  >(undefined)
-  const [swapProvider, setSwapProvider] = useState<string | undefined>(undefined)
-
-  const gasFeeToken = useTokenInfo(gasFeeTokenId ?? '')
-
-  // Use the gold quote hook to fetch quote
-  const { getQuote, loading: isGettingQuote } = useGoldQuote()
-
-  // Track if component is mounted to prevent state updates after unmount
-  const isMountedRef = useRef(true)
-  useEffect(() => {
-    isMountedRef.current = true
-    return () => {
-      isMountedRef.current = false
-    }
-  }, [])
-
-  // Fetch quote on mount
-  useEffect(() => {
-    const fetchQuote = async () => {
-      if (!toToken || !xaut0Token) {
-        return
-      }
-
-      Logger.debug('GoldSellConfirmation', 'Fetching sell quote')
-
-      try {
-        const quoteResult = await getQuote({
-          fromToken: xaut0Token,
-          toToken,
-          amount: new BigNumber(xautAmount),
-          direction: 'sell',
-        })
-
-        // Check if component is still mounted before updating state
-        if (!isMountedRef.current) {
-          return
-        }
-
-        if (quoteResult) {
-          Logger.debug('GoldSellConfirmation', 'Got quote result', {
-            gasFee: quoteResult.quote.estimatedGasFee,
-            swapProvider: quoteResult.quote.swapProvider,
-          })
-          setEstimatedGasFee(quoteResult.quote.estimatedGasFee)
-          if (quoteResult.preparedTransactions.type === 'possible') {
-            setGasFeeTokenId(quoteResult.preparedTransactions.feeCurrency.tokenId)
-          }
-          setPreparedTransactions(quoteResult.quote.preparedTransactions)
-          setAppFeePercentageIncludedInPrice(quoteResult.quote.appFeePercentageIncludedInPrice)
-          setSwapProvider(quoteResult.quote.swapProvider)
-          setQuoteError(null)
-        } else {
-          setQuoteError(t('goldFlow.sell.quoteErrorDescription'))
-        }
-      } catch (err: unknown) {
-        // Check if component is still mounted before updating state
-        if (!isMountedRef.current) {
-          return
-        }
-        Logger.warn('GoldSellConfirmation', 'Failed to get quote')
-        // Never surface raw err.message: it may carry the enriched squid
-        // envelope JSON. describeGoldQuoteError returns safe i18n copy.
-        setQuoteError(describeGoldQuoteError(err, t, 'sell').body)
-      }
-    }
-
-    void fetchQuote()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toToken, xaut0Token, xautAmount])
-
-  // Note: Success navigation and message are handled by the saga
-
-  const parsedXautAmount = useMemo(() => new BigNumber(xautAmount), [xautAmount])
-  const parsedToAmount = useMemo(() => new BigNumber(toAmount), [toAmount])
-  const parsedPricePerOz = useMemo(() => new BigNumber(pricePerOz), [pricePerOz])
-
-  // Calculate local currency values
-  const totalValueUsd = useMemo(
-    () => parsedXautAmount.multipliedBy(parsedPricePerOz),
-    [parsedXautAmount, parsedPricePerOz]
-  )
-
-  const totalValueLocal = useMemo(() => {
-    if (!usdToLocalRate) return null
-    return totalValueUsd.multipliedBy(usdToLocalRate)
-  }, [totalValueUsd, usdToLocalRate])
-
-  // Parse gas fee if available
-  const parsedGasFee = useMemo(() => {
-    if (!estimatedGasFee || !gasFeeToken) return null
-    return new BigNumber(estimatedGasFee).shiftedBy(-gasFeeToken.decimals)
-  }, [estimatedGasFee, gasFeeToken])
-
-  // Integrator fee already discounted from the effective price by the backend
-  // proxy. Rendered as a separate line so the user sees it explicitly. On the
-  // sell path the fee is charged on the XAUt0 side (the "from" token).
-  const parsedAppFee = useMemo(() => {
-    if (!appFeePercentageIncludedInPrice) return null
-    const percentage = new BigNumber(appFeePercentageIncludedInPrice)
-    if (percentage.lte(0)) return null
-    return {
-      amount: parsedXautAmount.multipliedBy(percentage).dividedBy(100),
-      percentage,
-    }
-  }, [appFeePercentageIncludedInPrice, parsedXautAmount])
-
-  // Details panel shape matches GoldBuyConfirmation + SwapScreen so the sell
-  // preview reads identically to the other flows: exchangeRate + fees (with
-  // info sheet breakdown) + slippage + route reveal with provider label.
-  const detailsNetworkFee: SwapFeeAmount | undefined = useMemo(() => {
-    if (!parsedGasFee || !gasFeeToken) return undefined
-    return { token: gasFeeToken, amount: parsedGasFee, maxAmount: parsedGasFee }
-  }, [parsedGasFee, gasFeeToken])
-
-  const detailsAppFee: AppFeeAmount | undefined = useMemo(() => {
-    if (!parsedAppFee || !xaut0Token) return undefined
-    return {
-      amount: parsedAppFee.amount,
-      token: xaut0Token,
-      percentage: parsedAppFee.percentage,
-    }
-  }, [parsedAppFee, xaut0Token])
-
-  // Exchange rate: 1 Oro ≈ N Pesos (sell direction — inverse of buy).
-  // parsedToAmount / parsedXautAmount, guarded against div by zero.
-  const detailsExchangeRate: string | undefined = useMemo(() => {
-    if (parsedXautAmount.lte(0) || parsedToAmount.lte(0)) return undefined
-    return parsedToAmount.dividedBy(parsedXautAmount).toString()
-  }, [parsedXautAmount, parsedToAmount])
-
-  const exchangeRateInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const feeInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const slippageInfoBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const estimatedDurationBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-
-  // getProviderDisplayName removed 2026-08-09 (zero-tech-leak policy in
-  // feedback_no_tech_leak_in_user_copy.md). See identical removal in
-  // GoldBuyConfirmation.tsx for the rationale.
-
-  const isSubmitting = sellStatus === 'loading'
-  // Scoped to a submit made on this screen, like SwapScreen's startedSwapId,
-  // so a pending sell from an earlier visit does not lock a new one.
+  const [phase, setPhase] = useState<Phase>('review')
   const [submittedHere, setSubmittedHere] = useState(false)
-  const isPendingHere = submittedHere && sellStatus === 'pending'
+  const [shownReceive, setShownReceive] = useState<string | null>(null)
+  const [previousReceive, setPreviousReceive] = useState<string | null>(null)
 
-  const onPressConfirm = () => {
-    if (!toToken || !preparedTransactions) return
+  const receiveLabel = flow.receiveAmount
+    ? exchangeAmountLabel(flow.toToken, flow.receiveAmount)
+    : null
 
-    setError(null)
+  useEffect(() => {
+    if (phase === 'review' && receiveLabel && !flow.loading) setShownReceive(receiveLabel)
+  }, [receiveLabel, flow.loading, phase])
 
-    // Dispatch the sell action - saga will handle the transaction
+  const pressedStamp = useRef<unknown>(null)
+  useEffect(() => {
+    if (phase !== 'confirming' || flow.loading || flow.quoteStamp === pressedStamp.current) return
+    if (!flow.canContinue || !receiveLabel) {
+      setPhase('review')
+      return
+    }
+    if (shownReceive && receiveLabel !== shownReceive) {
+      setPreviousReceive(shownReceive)
+      setPhase('expired')
+      return
+    }
+    submit()
+    setPhase('review')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, flow.loading, flow.quoteStamp])
+
+  const sellLocal = useMemo(() => {
+    if (!usdToLocalRate || !flow.xaut0Token.priceUsd) return null
+    return flow.parsedOunces.times(flow.xaut0Token.priceUsd).times(usdToLocalRate)
+  }, [usdToLocalRate, flow.xaut0Token.priceUsd, flow.parsedOunces])
+  const sellLabel = sellLocal ? localAmountLabel(localCurrencySymbol, sellLocal) : ''
+
+  const receiveLocal = useMemo(() => {
+    if (!usdToLocalRate || !flow.receiveAmount || !flow.toToken?.priceUsd) return null
+    return flow.receiveAmount.times(flow.toToken.priceUsd).times(usdToLocalRate)
+  }, [usdToLocalRate, flow.receiveAmount, flow.toToken?.priceUsd])
+  const pricePerOunceLocal =
+    receiveLocal && flow.parsedOunces.gt(0) ? receiveLocal.dividedBy(flow.parsedOunces) : null
+
+  function submit() {
+    if (!flow.quote) return
+    AppAnalytics.track(GoldEvents.gold_sell_confirm, { amount: flow.parsedOunces.toString() })
     setSubmittedHere(true)
     dispatch(
       sellGoldStart({
         toTokenId,
-        xautAmount,
-        quote: {
-          fromTokenId: networkConfig.xaut0TokenId,
-          toTokenId,
-          fromAmount: parsedXautAmount.shiftedBy(XAUT0_DECIMALS).toFixed(0),
-          toAmount: parsedToAmount.shiftedBy(toToken.decimals).toFixed(0),
-          pricePerOz,
-          estimatedGasFee: estimatedGasFee ?? '0',
-          estimatedGasFeeUsd: '0',
-          allowanceTarget: '',
-          preparedTransactions,
-          // Forward integrator pct + provider slug so sellGoldSaga's
-          // recordSwapFeeMetadata surfaces 'Tarifa del proveedor' row in
-          // success + tx-details. Without these the saga sees undefined and
-          // defaults appFeeUsd='0' → row hides. See src/gold/saga.ts
-          // sellGoldSaga + buy path fix in GoldBuyConfirmation.
-          appFeePercentageIncludedInPrice,
-          swapProvider,
-        },
+        xautAmount: flow.parsedOunces.toString(),
+        quote: flow.quote.quote,
+        origin: 'gold',
       })
     )
   }
 
-  const insetsStyle = {
-    paddingBottom: Math.max(insets.bottom, Spacing.Regular16),
+  const onPressCta = () => {
+    if (phase === 'confirming') return
+    if (phase === 'expired') {
+      setShownReceive(null)
+      setPhase('review')
+      flow.refresh()
+      return
+    }
+    pressedStamp.current = flow.quoteStamp
+    setPhase('confirming')
+    flow.refresh()
   }
 
-  if (!toToken) {
+  const onCancel = () => {
+    dispatch(resetGoldFlow())
+    finishExchange('gold')
+  }
+
+  const status = submittedHere ? sellStatus : 'idle'
+
+  if (status === 'loading') {
     return (
-      <Screen padding={0}>
-        <CustomHeader style={{ paddingHorizontal: Spacing.Thick24 }} left={<BackButton />} />
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant="loading"
+            title={t('goldFlow.progress.sellTitle')}
+            subtitle={t('swapFlow.progress.keepOpen')}
+            testID="GoldSellConfirmation/Progress"
+          />
         </View>
       </Screen>
     )
   }
+  if (status === 'pending') {
+    return (
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant="info"
+            title={t('goldFlow.inCourse.sellTitle')}
+            subtitle={t('swapFlow.inCourse.body')}
+            testID="GoldSellConfirmation/InCourse"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('done')}
+            onPress={() => finishExchange('gold')}
+            size={BtnSizes.FULL}
+            testID="GoldSellConfirmation/InCourse/Done"
+          />
+          <Button
+            text={t('swapFlow.result.viewActivity')}
+            onPress={() => finishExchange('activity')}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            testID="GoldSellConfirmation/InCourse/Activity"
+          />
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+  if (status === 'error') {
+    return (
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant="error"
+            title={t('goldFlow.failed.sellTitle')}
+            subtitle={t('goldFlow.failed.sellBody')}
+            testID="GoldSellConfirmation/Failed"
+          >
+            {!!goldError && (
+              <Text style={styles.sub} testID="GoldSellConfirmation/Failed/Detail">
+                {goldError}
+              </Text>
+            )}
+          </StateCard>
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('swapFlow.retry')}
+            onPress={() => {
+              dispatch(resetGoldFlow())
+              setSubmittedHere(false)
+              setShownReceive(null)
+              flow.refresh()
+            }}
+            size={BtnSizes.FULL}
+            testID="GoldSellConfirmation/Failed/Retry"
+          />
+          <Button
+            text={t('cancel')}
+            onPress={onCancel}
+            type={BtnTypes.TERTIARY}
+            size={BtnSizes.FULL}
+            testID="GoldSellConfirmation/Failed/Cancel"
+          />
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+
+  const isExpired = phase === 'expired'
+  const busy = phase === 'confirming'
+  const rowsLoading = flow.loading && phase !== 'confirming'
+  const overBalance = balance.gt(0) && flow.parsedOunces.gt(balance)
+
+  const minReceive = flow.receiveAmount
+    ? flow.receiveAmount.multipliedBy(
+        new BigNumber(1).minus(new BigNumber(flow.slippagePercentage).dividedBy(100))
+      )
+    : null
+  const feeLabel = flow.networkFeeLocal
+    ? t('swapFlow.review.approx', {
+        amount: localAmountLabel(localCurrencySymbol, flow.networkFeeLocal),
+      })
+    : undefined
+  const feeTokenName = flow.networkFee ? exchangeTokenName(flow.networkFee.token) : ''
 
   return (
     <Screen padding={0}>
       <CustomHeader
         style={{ paddingHorizontal: Spacing.Thick24 }}
         left={<BackButton />}
-        title={t('goldFlow.sell.confirmTitle')}
+        title={t('goldFlow.sell.title')}
       />
-      <ScrollView contentContainerStyle={[styles.scrollContent, insetsStyle]}>
-        {/* Swap Summary */}
-        <View style={styles.summaryCard}>
-          <Text style={styles.cardLabel}>{t('goldFlow.sell.youSell')}</Text>
-          <View style={styles.tokenRow}>
-            <GoldIconSelector size={40} />
-            <View style={styles.tokenInfo}>
-              <Text style={styles.tokenAmount}>
-                {parsedXautAmount.toFormat(XAUT0_DECIMALS)} {t('goldFlow.gold')}
+      <ScrollView contentContainerStyle={styles.contentContainer}>
+        <StepProgress step={3} totalSteps={3} testID="GoldSellConfirmation/StepProgress" />
+        <View>
+          <Text style={styles.title}>{t('goldFlow.review.sellTitle')}</Text>
+          {!isExpired && <Text style={styles.subtitle}>{t('swapFlow.review.irreversible')}</Text>}
+        </View>
+        {isExpired && (
+          <InLineNotification
+            variant={NotificationVariant.Warning}
+            title={t('swapFlow.review.expiredTitle')}
+            description={t('swapFlow.review.expiredBody')}
+            testID="GoldSellConfirmation/Expired"
+          />
+        )}
+        <View style={styles.box}>
+          <View>
+            <LineItemRow
+              title={t('goldFlow.sell.youSell')}
+              amount={sellLabel}
+              testID="GoldSellConfirmation/YouSell"
+            />
+            <View style={styles.subContainer}>
+              <Text style={styles.sub}>
+                {t('goldFlow.review.ouncesOfGold', {
+                  amount: flow.parsedOunces.toFormat(OUNCES_DISPLAY_DECIMALS, BigNumber.ROUND_DOWN),
+                })}
               </Text>
-              {totalValueLocal && (
-                <Text style={styles.tokenLocalValue}>
-                  ≈ {localCurrencySymbol}
-                  {totalValueLocal.toFormat(2)}
+            </View>
+          </View>
+          <View>
+            <LineItemRow
+              title={t('swapFlow.review.youReceive')}
+              amount={receiveLabel ?? undefined}
+              textStyle={isExpired ? styles.stale : undefined}
+              isLoading={rowsLoading}
+              testID="GoldSellConfirmation/YouReceive"
+            />
+            <View style={styles.subContainer}>
+              {!!minReceive && (
+                <Text style={styles.sub}>
+                  {t('goldFlow.review.minimum', {
+                    amount: exchangeAmountLabel(flow.toToken, minReceive),
+                  })}
+                </Text>
+              )}
+              {!!previousReceive && !isExpired && (
+                <Text style={styles.before} testID="GoldSellConfirmation/Before">
+                  {t('swapFlow.review.before', { amount: previousReceive })}
                 </Text>
               )}
             </View>
           </View>
-        </View>
-
-        <View style={styles.arrowContainer}>
-          <Text style={styles.arrowText}>↓</Text>
-        </View>
-
-        <View style={styles.summaryCard}>
-          <Text style={styles.cardLabel}>{t('goldFlow.sell.youReceive')}</Text>
-          <View style={styles.tokenRow}>
-            <TokenIcon token={toToken} size={IconSize.MEDIUM} />
-            <View style={styles.tokenInfo}>
-              <TokenDisplay
-                tokenId={toTokenId}
-                amount={parsedToAmount}
-                showLocalAmount={false}
-                style={styles.tokenAmount}
+          <View style={styles.divider} />
+          {!!pricePerOunceLocal && (
+            <View>
+              <LineItemRow
+                title={t('goldFlow.review.goldPrice')}
+                amount={localAmountLabel(localCurrencySymbol, pricePerOunceLocal)}
+                textStyle={isExpired ? styles.stale : undefined}
+                isLoading={rowsLoading}
+                testID="GoldSellConfirmation/GoldPrice"
               />
-              <TokenDisplay
-                tokenId={toTokenId}
-                amount={parsedToAmount}
-                showLocalAmount
-                style={styles.tokenLocalValue}
-              />
+              <View style={styles.subContainer}>
+                <Text style={styles.sub}>{t('goldFlow.review.perOunce')}</Text>
+              </View>
             </View>
+          )}
+          <View>
+            <LineItemRow
+              title={t('swapFlow.review.networkFee')}
+              titleIcon={
+                <Touchable
+                  onPress={() => detailRef.current?.snapToIndex(0)}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
+                  testID="GoldSellConfirmation/FeeInfo"
+                >
+                  <InfoIcon size={16} color={Colors.gray4} />
+                </Touchable>
+              }
+              amount={feeLabel}
+              isLoading={rowsLoading}
+              testID="GoldSellConfirmation/NetworkFee"
+            />
+            {!!feeTokenName && (
+              <View style={styles.subContainer}>
+                <Text style={styles.sub}>
+                  {t('swapFlow.review.fromYour', { token: feeTokenName })}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
-
-        {/* Consolidated details panel: exchangeRate + fees (with info sheet
-            breakdown) + slippage + route reveal. Same component the buy path
-            + regular swap use, so all 3 previews read identically per the
-            unification standard. Previous bespoke detailsCard (goldPrice +
-            fees only) was inconsistent — missing tarifa breakdown, no route
-            row, hand-rolled styles. */}
-        {xaut0Token && toToken && (
-          <View style={styles.detailsWrapper}>
-            <SwapTransactionDetails
-              feeInfoBottomSheetRef={feeInfoBottomSheetRef}
-              slippageInfoBottomSheetRef={slippageInfoBottomSheetRef}
-              estimatedDurationBottomSheetRef={estimatedDurationBottomSheetRef}
-              exchangeRateInfoBottomSheetRef={exchangeRateInfoBottomSheetRef}
-              slippagePercentage="1"
-              fromToken={xaut0Token}
-              toToken={toToken}
-              exchangeRatePrice={detailsExchangeRate}
-              fetchingSwapQuote={isGettingQuote}
-              appFee={detailsAppFee}
-              networkFee={detailsNetworkFee}
-              swapProvider={swapProvider}
-              isBatched7702={false}
-            />
-          </View>
-        )}
-
-        {/* Quote Error */}
-        {!!quoteError && (
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('goldFlow.sell.quoteErrorTitle')}
-            description={quoteError}
-            style={styles.errorNotice}
-            testID="GoldSellConfirmation/QuoteError"
-          />
-        )}
-
-        {/* Info Notice */}
-        <InLineNotification
-          variant={NotificationVariant.Info}
-          title={t('goldFlow.sell.infoTitle')}
-          description={t('goldFlow.sell.infoDescription')}
-          style={styles.infoNotice}
-          testID="GoldSellConfirmation/Info"
-        />
-
-        {isPendingHere && (
-          <InLineNotification
-            variant={NotificationVariant.Info}
-            title={t('goldFlow.sell.pendingTitle')}
-            description={t('goldFlow.sell.pendingBody')}
-            style={styles.errorNotice}
-            testID="GoldSellConfirmation/Pending"
-          />
-        )}
-
-        {/* Error Notice */}
-        {!!error && (
+        {flow.issue && !flow.loading && (
           <InLineNotification
             variant={NotificationVariant.Error}
-            title={t('goldFlow.sell.errorTitle')}
-            description={error}
-            style={styles.errorNotice}
-            testID="GoldSellConfirmation/Error"
+            description={
+              flow.issue.kind === 'offline'
+                ? t('swapFlow.amount.offline')
+                : flow.issue.kind === 'rateLimited'
+                  ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
+                  : flow.issue.kind === 'feeMissing'
+                    ? t('swapScreen.notEnoughBalanceForGas.description', {
+                        feeCurrencies: `${t('assets.pesos')} / ${t('assets.dollars')}`,
+                      })
+                    : t('goldFlow.sell.noPrice')
+            }
+            testID="GoldSellConfirmation/Issue"
           />
         )}
-
-        {/* Action Buttons */}
-        <View style={styles.buttonContainer}>
-          <Button
-            onPress={onPressConfirm}
-            text={t('goldFlow.sell.confirm')}
-            size={BtnSizes.FULL}
-            type={BtnTypes.PRIMARY}
-            disabled={
-              isSubmitting ||
-              isPendingHere ||
-              isGettingQuote ||
-              !Array.isArray(preparedTransactions) ||
-              preparedTransactions.length === 0 ||
-              !estimatedGasFee ||
-              estimatedGasFee === '0' ||
-              !!quoteError ||
-              !toTokenId
-            }
-            showLoading={isSubmitting || isGettingQuote}
-            testID="GoldSellConfirmation/ConfirmButton"
-          />
-        </View>
+        <View style={styles.spacer} />
       </ScrollView>
-
-      {/* Info bottom sheets for the details panel rows. Same content the
-          GoldBuyConfirmation + SwapScreen render so the copy is uniform. */}
-      <BottomSheet
-        forwardedRef={exchangeRateInfoBottomSheetRef}
-        title={t('swapScreen.transactionDetails.exchangeRate')}
-        description={t('swapScreen.transactionDetails.exchangeRateInfoV1_90', {
-          context: detailsAppFee?.percentage?.isGreaterThan(0) ? 'withAppFee' : '',
-          networkName: NETWORK_NAMES[xaut0Token?.networkId || networkConfig.defaultNetworkId],
-          slippagePercentage: '1',
-          appFeePercentage: detailsAppFee?.percentage?.toFormat(),
-        })}
-        testId="ExchangeRateInfoBottomSheet"
-      >
+      <StickyCtaBottom>
         <Button
-          type={BtnTypes.SECONDARY}
+          text={
+            isExpired
+              ? t('swapFlow.review.refresh')
+              : t('goldFlow.review.sellCta', { amount: sellLabel })
+          }
+          onPress={onPressCta}
           size={BtnSizes.FULL}
-          style={styles.bottomSheetButton}
-          onPress={() => exchangeRateInfoBottomSheetRef.current?.close()}
-          text={t('swapScreen.transactionDetails.infoDismissButton')}
+          disabled={isExpired ? false : !flow.canContinue || busy || overBalance}
+          showLoading={busy}
+          testID="GoldSellConfirmation/Confirm"
         />
-      </BottomSheet>
-      <BottomSheet
-        forwardedRef={slippageInfoBottomSheetRef}
-        title={t('swapScreen.transactionDetails.slippagePercentage')}
-        description={t('swapScreen.transactionDetails.slippageToleranceInfoV1_90')}
-        testId="SlippageInfoBottomSheet"
-      >
         <Button
-          type={BtnTypes.SECONDARY}
+          text={t('cancel')}
+          onPress={onCancel}
+          type={BtnTypes.TERTIARY}
           size={BtnSizes.FULL}
-          style={styles.bottomSheetButton}
-          onPress={() => slippageInfoBottomSheetRef.current?.close()}
-          text={t('swapScreen.transactionDetails.infoDismissButton')}
+          disabled={busy}
+          testID="GoldSellConfirmation/Cancel"
         />
-      </BottomSheet>
-      <FeeInfoBottomSheet
-        forwardedRef={feeInfoBottomSheetRef}
-        networkFee={detailsNetworkFee}
-        appFee={detailsAppFee}
-        fetchingSwapQuote={isGettingQuote}
+      </StickyCtaBottom>
+      <ExchangeDetailSheet
+        forwardedRef={detailRef}
+        title={t('swapFlow.detail.titleSell')}
+        networkFee={flow.networkFee}
+        minReceive={minReceive}
+        receiveToken={flow.toToken}
+        slippagePercentage={flow.slippagePercentage}
+        isLoading={flow.loading}
       />
     </Screen>
   )
 }
 
-// Using inline CustomHeader with BackButton, so no navigationOptions needed
 GoldSellConfirmation.navigationOptions = {
   headerShown: false,
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    flexGrow: 1,
+  contentContainer: {
     paddingHorizontal: Spacing.Thick24,
     paddingTop: Spacing.Regular16,
+    paddingBottom: Spacing.Thick24,
+    flexGrow: 1,
+    gap: Spacing.Regular16,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  summaryCard: {
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Small12,
-    padding: Spacing.Regular16,
-  },
-  cardLabel: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.gray4,
-    marginBottom: Spacing.Smallest8,
-  },
-  tokenRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.Small12,
-  },
-  tokenInfo: {
-    flex: 1,
-  },
-  tokenAmount: {
-    ...typeScale.titleMedium,
+  title: {
+    ...typeScale.titleSmall,
     color: Colors.black,
   },
-  tokenLocalValue: {
-    ...typeScale.bodySmall,
+  subtitle: {
+    ...typeScale.bodyMedium,
     color: Colors.gray4,
     marginTop: Spacing.Tiny4,
   },
-  arrowContainer: {
-    alignItems: 'center',
-    paddingVertical: Spacing.Smallest8,
-  },
-  arrowText: {
-    ...typeScale.titleMedium,
-    color: Colors.gray3,
-  },
-  // Wrapper around the shared SwapTransactionDetails panel; keeps the same
-  // spacing + border treatment the previous bespoke detailsCard had so the
-  // sell screen still matches the buy screen visually.
-  detailsWrapper: {
-    marginTop: Spacing.Regular16,
-    padding: Spacing.Regular16,
-    borderWidth: 1,
+  box: {
+    backgroundColor: Colors.gray1,
     borderColor: Colors.gray2,
-    borderRadius: Spacing.Small12,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.Regular16,
+    gap: Spacing.Smallest8,
   },
-  bottomSheetButton: {
-    marginTop: Spacing.Regular16,
+  subContainer: {
+    alignItems: 'flex-end',
   },
-  infoNotice: {
-    marginTop: Spacing.Regular16,
+  sub: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
   },
-  errorNotice: {
-    marginTop: Spacing.Regular16,
+  before: {
+    ...typeScale.labelSmall,
+    color: Colors.black,
   },
-  buttonContainer: {
-    marginTop: 'auto',
-    paddingTop: Spacing.Thick24,
+  stale: {
+    color: Colors.gray4,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.gray2,
+  },
+  spacer: {
+    flex: 1,
+  },
+  stateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.Thick24,
   },
 })

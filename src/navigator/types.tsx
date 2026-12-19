@@ -235,6 +235,23 @@ export type StackParamList = {
         prefilledText: string
       }
     | undefined
+  [Screens.SwapEnterAmount]: {
+    fromTokenId: string
+    toTokenId: string
+    // Prefill, processing format ("1234.5"): retry of a failed swap.
+    amount?: string
+    origin: ExchangeOrigin
+    // 3 from the pair step, 2 when the pair came with the route.
+    totalSteps?: 2 | 3
+  }
+  [Screens.SwapReview]: {
+    fromTokenId: string
+    toTokenId: string
+    // Processing format ("1234.5").
+    amount: string
+    origin: ExchangeOrigin
+    totalSteps?: 2 | 3
+  }
   [Screens.SwapScreenWithBack]:
     | {
         fromTokenId?: string
@@ -349,7 +366,8 @@ export type StackParamList = {
   [Screens.DirectOrderDetailScreen]: DirectOrderRef
   // Digital Gold (XAUt0)
   [Screens.GoldHome]: undefined
-  [Screens.GoldInfoScreen]: undefined
+  [Screens.GoldInfoScreen]: { origin?: 'goldHome' } | undefined
+  [Screens.GoldBuyPayWith]: undefined
   [Screens.GoldBuyEnterAmount]: { fromTokenId?: string } | undefined
   [Screens.GoldBuyConfirmation]: {
     fromTokenId: string
@@ -364,16 +382,10 @@ export type StackParamList = {
     appFeePercentageIncludedInPrice?: string
   }
   [Screens.GoldSellEnterAmount]: undefined
+  [Screens.GoldSellReceive]: { xautAmount: string }
   [Screens.GoldSellConfirmation]: {
     toTokenId: string
     xautAmount: string
-    toAmount: string
-    pricePerOz: string
-    estimatedGasFee?: string
-    gasFeeTokenId?: string
-    preparedTransactions?: SerializableTransactionRequest[]
-    fromTokenId?: string
-    swapProvider?: string
   }
   [Screens.GoldPriceAlerts]: undefined
 }

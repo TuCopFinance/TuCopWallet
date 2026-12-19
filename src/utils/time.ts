@@ -32,6 +32,10 @@ export const formatHourMinute = (timestamp: number, i18next: i18nType) => {
 }
 
 // "Mié 16 dic, 9:12 a. m.": weekday, day, short month and time.
+export const formatWeekday = (timestamp: number, i18next: i18nType) => {
+  return quickFormat(timestamp, i18next, 'EEEE')
+}
+
 export const formatWeekdayDayMonthTime = (timestamp: number, i18next: i18nType) => {
   const text = quickFormat(timestamp, i18next, 'EEE d MMM, h:mm a')
   return text.charAt(0).toUpperCase() + text.slice(1)

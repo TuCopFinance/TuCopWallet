@@ -1,10 +1,11 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
-import { call, delay, put, race, select, take, takeEvery } from 'typed-redux-saga'
+import { call, delay, put, race, select, take, takeLeading } from 'typed-redux-saga'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FeeEvents } from 'src/analytics/Events'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
 import {
+  multiSwapCleared,
   multiSwapCompleted,
   multiSwapLegExecuting,
   multiSwapLegFailed,
@@ -855,6 +856,15 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
   }
 }
 
+function* clearMultiSwapOnPinCancel() {
+  yield* put(multiSwapCleared())
+}
+
 export function* dollarsSpendSaga() {
-  yield* takeEvery(executeMultiSwap.type, withPin(executeMultiSwapSaga))
+  // takeLeading: a second Confirm while the PIN is open must not queue a
+  // second execution.
+  yield* takeLeading(
+    executeMultiSwap.type,
+    withPin(executeMultiSwapSaga, { onCancel: clearMultiSwapOnPinCancel })
+  )
 }

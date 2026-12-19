@@ -1,3 +1,4 @@
+import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useHeaderHeight } from '@react-navigation/elements'
 import React, { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,11 +15,14 @@ import CircledIcon from 'src/icons/ui/CircledIcon'
 import GoldIconSelector from 'src/gold/GoldIconSelector'
 import Lock from 'src/icons/auth/Lock'
 import { headerWithCloseButton } from 'src/navigator/Headers'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+
+type Props = NativeStackScreenProps<StackParamList, Screens.GoldInfoScreen>
 
 const ICON_SIZE = 20
 const ICON_BACKGROUND_CIRCLE_SIZE = 32
@@ -49,7 +53,7 @@ function DetailsItem({
   )
 }
 
-export default function GoldInfoScreen() {
+export default function GoldInfoScreen({ route }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const headerHeight = useHeaderHeight()
@@ -68,6 +72,11 @@ export default function GoldInfoScreen() {
   const onPressGetStarted = () => {
     AppAnalytics.track(GoldEvents.gold_info_get_started_press)
     dispatch(setHasSeenGoldInfo())
+    // Opened from Oro's "¿Qué es el oro digital?": just go back there.
+    if (route.params?.origin === 'goldHome') {
+      navigateBack()
+      return
+    }
     navigate(Screens.GoldHome)
   }
 

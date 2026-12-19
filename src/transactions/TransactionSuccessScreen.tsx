@@ -18,14 +18,14 @@ import { noHeaderGestureDisabled } from 'src/navigator/Headers'
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { useDispatch, useSelector } from 'src/redux/hooks'
+import { useSelector } from 'src/redux/hooks'
 import SendSuccess from 'src/send/SendSuccess'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import ExchangeSuccess from 'src/swap/ExchangeSuccess'
 import { finishExchange } from 'src/swap/finishExchange'
 import { formatSwapProvider } from 'src/swap/formatSwapProvider'
-import { setLastSwapPair } from 'src/swap/slice'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { nativeFeeCurrencySelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TxFeeDetailsBottomSheet } from 'src/transactions/TxFeeDetailsBottomSheet'
@@ -54,11 +54,6 @@ function GenericTransactionSuccess({ route }: Props) {
     appFeeUsd,
     origin,
   } = route.params
-  const dispatch = useDispatch()
-  // The Cambiar pair step opens next time with the pair just swapped.
-  useEffect(() => {
-    if (type === 'swap') dispatch(setLastSwapPair({ fromTokenId, toTokenId }))
-  }, [])
   const hasLegs = Array.isArray(legs) && legs.length > 0
   const [routeDetailExpanded, setRouteDetailExpanded] = useState(false)
   const feeDetailsBottomSheetRef = useRef<BottomSheetModalRefType>(null)
@@ -407,8 +402,30 @@ function GenericTransactionSuccess({ route }: Props) {
 
 // Sends have their own v5 result (s2-16, s2-31); other types keep this layout.
 function TransactionSuccessScreen(props: Props) {
-  const { type, fromTokenId, fromAmount, transactionHash, recipientAddress, recipientName } =
-    props.route.params
+  const {
+    type,
+    fromTokenId,
+    toTokenId,
+    fromAmount,
+    toAmount,
+    transactionHash,
+    recipientAddress,
+    recipientName,
+    origin,
+  } = props.route.params
+  if (type === 'swap' || type === 'goldBuy' || type === 'goldSell') {
+    return (
+      <ExchangeSuccess
+        kind={type}
+        fromTokenId={fromTokenId}
+        toTokenId={toTokenId}
+        fromAmount={fromAmount}
+        toAmount={toAmount}
+        transactionHash={transactionHash}
+        origin={origin}
+      />
+    )
+  }
   if (type === 'send') {
     return (
       <SendSuccess

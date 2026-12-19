@@ -31,7 +31,7 @@ import { TransactionOrigin } from 'src/analytics/types'
 const TAG = 'gold/useGoldQuote'
 
 // Default slippage for gold swaps (1%)
-const DEFAULT_SLIPPAGE_PERCENTAGE = '1'
+export const DEFAULT_SLIPPAGE_PERCENTAGE = '1'
 
 /**
  * Extract token address from token object or tokenId

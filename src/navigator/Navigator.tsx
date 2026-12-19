@@ -33,11 +33,13 @@ import EarnEnterAmount from 'src/earn/EarnEnterAmount'
 import EarnHome from 'src/earn/EarnHome'
 import GoldBuyConfirmation from 'src/gold/GoldBuyConfirmation'
 import GoldBuyEnterAmount from 'src/gold/GoldBuyEnterAmount'
+import GoldBuyPayWith from 'src/gold/GoldBuyPayWith'
 import GoldHome from 'src/gold/GoldHome'
 import GoldInfoScreen from 'src/gold/GoldInfoScreen'
 import GoldPriceAlerts from 'src/gold/GoldPriceAlerts'
 import GoldSellConfirmation from 'src/gold/GoldSellConfirmation'
 import GoldSellEnterAmount from 'src/gold/GoldSellEnterAmount'
+import GoldSellReceive from 'src/gold/GoldSellReceive'
 import MarranitoStaking from 'src/earn/marranitos/MarranitoStaking'
 import MarranitoWithdrawReviewScreen from 'src/earn/marranitos/MarranitoWithdrawReviewScreen'
 import EarnPoolInfoScreen from 'src/earn/poolInfoScreen/EarnPoolInfoScreen'
@@ -104,6 +106,8 @@ import ValidateRecipientIntro, {
   validateRecipientIntroScreenNavOptions,
 } from 'src/send/ValidateRecipientIntro'
 import variables from 'src/styles/variables'
+import SwapEnterAmount from 'src/swap/SwapEnterAmount'
+import SwapReview from 'src/swap/SwapReview'
 import SwapScreen from 'src/swap/SwapScreen'
 import TokenDetailsScreen from 'src/tokens/TokenDetails'
 import TransactionDetailsScreen from 'src/transactions/feed/TransactionDetailsScreen'
@@ -545,6 +549,12 @@ const earnScreens = (Navigator: typeof Stack) => (
 const swapScreens = (Navigator: typeof Stack) => (
   <>
     <Navigator.Screen name={Screens.SwapScreenWithBack} component={SwapScreen} options={noHeader} />
+    <Navigator.Screen
+      name={Screens.SwapEnterAmount}
+      component={SwapEnterAmount}
+      options={noHeader}
+    />
+    <Navigator.Screen name={Screens.SwapReview} component={SwapReview} options={noHeader} />
   </>
 )
 
@@ -669,6 +679,12 @@ const goldScreens = (Navigator: typeof Stack) => (
       name={Screens.GoldHome}
       component={GoldHome}
       options={GoldHome.navigationOptions}
+    />
+    <Navigator.Screen name={Screens.GoldBuyPayWith} component={GoldBuyPayWith} options={noHeader} />
+    <Navigator.Screen
+      name={Screens.GoldSellReceive}
+      component={GoldSellReceive}
+      options={noHeader}
     />
     <Navigator.Screen
       name={Screens.GoldBuyEnterAmount}
