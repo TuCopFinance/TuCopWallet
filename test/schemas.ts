@@ -4037,11 +4037,11 @@ export const v257Schema = {
   },
 }
 
-export const v259Schema = {
+export const v258Schema = {
   ...v257Schema,
   _persist: {
     ...v257Schema._persist,
-    version: 259,
+    version: 258,
   },
   app: {
     ...v257Schema.app,
@@ -4050,5 +4050,5 @@ export const v259Schema = {
 }
 
 export function getLatestSchema(): Partial<RootState> {
-  return v259Schema as Partial<RootState>
+  return v258Schema as Partial<RootState>
 }

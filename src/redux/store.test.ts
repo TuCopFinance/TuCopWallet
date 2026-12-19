@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 259,
+          "version": 258,
         },
         "account": {
           "acceptedTerms": false,

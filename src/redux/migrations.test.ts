@@ -1950,17 +1950,17 @@ describe('Redux persist migrations', () => {
     expect(migrations[257](oldSchema)).toStrictEqual(oldSchema)
   })
 
-  it('works from 257 to 259: remembers the front balance card, Pesos by default', () => {
+  it('works from 257 to 258: remembers the front balance card, Pesos by default', () => {
     const oldSchema: any = _.cloneDeep(v257Schema)
-    const migratedSchema = migrations[259](oldSchema)
+    const migratedSchema = migrations[258](oldSchema)
     const expectedSchema: any = _.cloneDeep(oldSchema)
     expectedSchema.app.balanceCardFront = 'pesos'
     expect(migratedSchema).toStrictEqual(expectedSchema)
   })
 
-  it('works from the 1.118.13 store (255) up to 259', () => {
+  it('works from the 1.118.13 store (255) up to 258', () => {
     let schema: any = _.cloneDeep(v255Schema)
-    for (const version of [256, 257, 259] as const) {
+    for (const version of [256, 257, 258] as const) {
       schema = migrations[version](schema)
     }
     expect(schema.app.balanceCardFront).toBe('pesos')
@@ -1970,6 +1970,6 @@ describe('Redux persist migrations', () => {
   it('keeps a front card that is already stored', () => {
     const oldSchema: any = _.cloneDeep(v257Schema)
     oldSchema.app.balanceCardFront = 'dolares'
-    expect(migrations[259](oldSchema).app.balanceCardFront).toBe('dolares')
+    expect(migrations[258](oldSchema).app.balanceCardFront).toBe('dolares')
   })
 })
