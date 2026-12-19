@@ -539,6 +539,14 @@ describe('ReFiColombiaSubsidiesContract.getUBIStatus on slow or failing RPC', ()
     )
   })
 
+  it('a bare revert without claim history is unknown, never "puedes reclamar"', async () => {
+    client().simulateContract.mockRejectedValue(new Error('execution reverted'))
+    history().mockRejectedValue(new Error('history unavailable'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(30))).rejects.toThrow(
+      'subsidy claim window unknown'
+    )
+  })
+
   it('never reuses an earlier "puedes reclamar"', async () => {
     await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(9))).resolves.toEqual(
       expect.objectContaining({ hasClaimedThisWeek: false })

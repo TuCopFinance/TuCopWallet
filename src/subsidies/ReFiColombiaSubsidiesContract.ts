@@ -210,6 +210,12 @@ export class ReFiColombiaSubsidiesContract {
       }
     }
 
+    // A bare revert with no claim history to explain it could be this week's claim: unknown,
+    // so the caller shows a retry instead of offering Reclamar.
+    if (claimWindow === 'reverted' && lastClaimTimestamp === undefined) {
+      throw new Error('subsidy claim window unknown: bare revert and no claim history')
+    }
+
     const nextClaimAvailable =
       lastClaimTimestamp !== undefined ? lastClaimTimestamp + CLAIM_WEEK_SECONDS : undefined
     const claimedRecently =
