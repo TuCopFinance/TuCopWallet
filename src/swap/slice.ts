@@ -6,7 +6,9 @@ import { SwapInfo } from 'src/swap/types'
 import { Hash } from 'viem'
 import { NetworkId } from 'src/transactions/types'
 
-type SwapStatus = 'idle' | 'started' | 'success' | 'error'
+// 'pending': broadcast, but the receipt wait failed. Outcome unknown, so the
+// screen must not offer to submit the same swap again.
+type SwapStatus = 'idle' | 'started' | 'success' | 'error' | 'pending'
 
 interface SwapTask {
   id: string
@@ -136,6 +138,9 @@ export const slice = createSlice({
     swapCancel: (state, action: PayloadAction<string>) => {
       updateCurrentSwapStatus(state.currentSwap, action.payload, 'idle')
     },
+    swapPending: (state, action: PayloadAction<string>) => {
+      updateCurrentSwapStatus(state.currentSwap, action.payload, 'pending')
+    },
     // Sagas call this on every successful swap that reports a positive
     // integrator fee. Kept in a dedicated action (rather than tucked inside
     // swapSuccess) so the aggregated multi-swap flow — which fires one
@@ -185,7 +190,7 @@ export const slice = createSlice({
   },
 })
 
-export const { swapStart, swapSuccess, swapError, swapCancel, recordSwapFeeMetadata } =
+export const { swapStart, swapSuccess, swapError, swapCancel, swapPending, recordSwapFeeMetadata } =
   slice.actions
 
 export default slice.reducer

@@ -1907,6 +1907,10 @@
       "title": "Recarga tu cuenta",
       "description": "Para cambiar necesitas saldo. Recarga Pesos o Dólares y vuelve.",
       "addFundsButton": "Agregar fondos"
+    },
+    "confirmSwapPendingWarning": {
+      "title": "Tu cambio sigue en proceso",
+      "body": "Lo enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo."
     }
   },
   "swapTransactionDetailPage": {
@@ -3623,6 +3627,11 @@
     "legList": {
       "toggleDetail": "Ver detalles",
       "retryBadge": "Intento {{attempt}}"
+    },
+    "pending": {
+      "title": "Tu cambio sigue en proceso",
+      "body": "Lo enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo.",
+      "ok": "Entendido"
     }
   },
   "goldFlow": {
@@ -3689,7 +3698,9 @@
       "infoDescription": "Cada unidad de Oro Digital representa oro físico almacenado en bóvedas seguras. El precio puede variar según las condiciones del mercado.",
       "errorTitle": "Transacción Fallida",
       "error": "No se pudo completar la compra. Por favor intenta de nuevo.",
-      "successMessage": "¡Compra de oro exitosa!"
+      "successMessage": "¡Compra de oro exitosa!",
+      "pendingTitle": "Tu compra sigue en proceso",
+      "pendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo."
     },
     "sell": {
       "title": "Vender Oro",
@@ -3714,7 +3725,9 @@
       "error": "No se pudo completar la venta. Por favor intenta de nuevo.",
       "successMessage": "¡Venta de oro exitosa!",
       "quoteErrorTitle": "Venta no disponible",
-      "quoteErrorDescription": "No se puede vender este monto. Prueba con un monto mayor."
+      "quoteErrorDescription": "No se puede vender este monto. Prueba con un monto mayor.",
+      "pendingTitle": "Tu venta sigue en proceso",
+      "pendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo."
     },
     "priceAlerts": {
       "title": "Alertas de precio",

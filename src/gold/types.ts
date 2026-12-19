@@ -5,7 +5,9 @@ export const XAUT0_DECIMALS = 6
 export const XAUT0_SYMBOL = 'XAUt0'
 export const XAUT0_NAME = 'Tether Gold'
 
-export type GoldOperationStatus = 'idle' | 'loading' | 'success' | 'error'
+// 'pending': broadcast, but the receipt wait failed. Outcome unknown, so the
+// screen must not offer to submit the same operation again.
+export type GoldOperationStatus = 'idle' | 'loading' | 'success' | 'error' | 'pending'
 
 export type GoldIconVariant = 'bar' | 'vault'
 

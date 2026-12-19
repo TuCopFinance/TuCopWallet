@@ -25,6 +25,7 @@ import {
   useDollarBalanceSnapshots,
   useMultiSwapQuote,
 } from 'src/dollarsSpend'
+import { inFlightSelector, stepsLeftToRetry } from 'src/dollarsSpend/selectors'
 import TransactionFlowShell from 'src/dollarsSpend/TransactionFlowShell'
 import { goldBuyStatusSelector, goldErrorSelector, xaut0TokenSelector } from 'src/gold/selectors'
 import { buyGoldStart } from 'src/gold/slice'
@@ -251,6 +252,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
   // tap failed. Same pattern as SwapScreen.tsx. Optimistic click flag closes
   // the ms-to-seconds gap until the saga transitions inFlight to non-null.
   const multiSwapInFlight = useSelector((s) => s.dollarsSpend.inFlight !== null)
+  const multiSwapInFlightState = useSelector(inFlightSelector)
   const [multiSwapClickPending, setMultiSwapClickPending] = useState(false)
   useEffect(() => {
     if (multiSwapInFlight && multiSwapClickPending) {
@@ -263,6 +265,10 @@ export default function GoldBuyConfirmation({ route }: Props) {
     return () => clearTimeout(t)
   }, [multiSwapClickPending])
   const isSubmitting = buyStatus === 'loading' || multiSwapInFlight || multiSwapClickPending
+  // Scoped to a submit made on this screen, like SwapScreen's startedSwapId,
+  // so a pending buy from an earlier visit does not lock a new one.
+  const [submittedHere, setSubmittedHere] = useState(false)
+  const isPendingHere = submittedHere && buyStatus === 'pending'
   const error = goldError || quoteError
 
   // COP doesn't use decimals
@@ -451,6 +457,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
     if (!fromToken || !preparedTransactions || !toTokenId) return
 
     // Dispatch the buy action - saga will handle the transaction
+    setSubmittedHere(true)
     dispatch(
       buyGoldStart({
         fromTokenId,
@@ -623,6 +630,16 @@ export default function GoldBuyConfirmation({ route }: Props) {
           />
         )}
 
+        {isPendingHere && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            title={t('goldFlow.buy.pendingTitle')}
+            description={t('goldFlow.buy.pendingBody')}
+            style={styles.errorNotice}
+            testID="GoldBuyConfirmation/Pending"
+          />
+        )}
+
         {/* Error Notice */}
         {!!error && (
           <InLineNotification
@@ -643,6 +660,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
             type={BtnTypes.PRIMARY}
             disabled={
               isSubmitting ||
+              isPendingHere ||
               (isVirtualDolares
                 ? !multiSwapPlan || multiSwapPlan.shortfall.gt(0) || multiSwapQuote.marketPaused
                 : isGettingQuote ||
@@ -710,14 +728,16 @@ export default function GoldBuyConfirmation({ route }: Props) {
           when a multi-swap is running and never appears at the top. */}
       <TransactionFlowShell
         onRetry={() => {
-          const remaining = planSpend({ requestedUsd, balances: dollarSnapshots })
-          if (remaining.shortfall.gt(0)) return
+          if (!multiSwapInFlightState) return
+          // Retry only the legs that did not land, see SwapScreen.
+          const remainingSteps = stepsLeftToRetry(multiSwapInFlightState)
+          if (remainingSteps.length === 0) return
           // Same optimistic guard as onPressConfirm — the partial-success
           // retry re-enters the multi-swap saga, close the button race here
           // too so the user cannot double-tap Reintentar.
           setMultiSwapClickPending(true)
           dispatch(
-            executeMultiSwap({ steps: remaining.steps, toTokenId: networkConfig.xaut0TokenId })
+            executeMultiSwap({ steps: remainingSteps, toTokenId: networkConfig.xaut0TokenId })
           )
         }}
         onCancel={() => dispatch(multiSwapCleared())}

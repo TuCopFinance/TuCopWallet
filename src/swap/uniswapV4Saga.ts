@@ -22,6 +22,7 @@ import {
   recordSwapFeeMetadata,
   swapCancel,
   swapError,
+  swapPending,
   swapStart,
   swapSuccess,
 } from 'src/swap/slice'
@@ -497,15 +498,44 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
       swapSendOptions
     )
     submitted = true
-
-    for (const hash of followerHashes) {
-      trackedTxs.push({
-        tx: swapTxPrepared.transactions[followerHashes.indexOf(hash)],
-        txHash: hash,
-        txReceipt: undefined,
+    const lastFollowerHash = followerHashes[followerHashes.length - 1]
+    yield* put(
+      inFlightAdvance({
+        flowId,
+        toStatus: 'pending-confirmation',
+        patch: { pollContext: { hash: lastFollowerHash } },
       })
-      const receipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], { hash })
-      trackedTxs[trackedTxs.length - 1].txReceipt = receipt
+    )
+
+    // Once the swap is broadcast, only a reverted receipt fails it. A receipt
+    // wait error (timeout, RPC, offline) says nothing about the tx, so the
+    // swap stays pending and the screen never offers to submit it again.
+    try {
+      for (const hash of followerHashes) {
+        trackedTxs.push({
+          tx: swapTxPrepared.transactions[followerHashes.indexOf(hash)],
+          txHash: hash,
+          txReceipt: undefined,
+        })
+        const receipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], { hash })
+        trackedTxs[trackedTxs.length - 1].txReceipt = receipt
+      }
+    } catch (receiptError) {
+      Logger.warn(TAG, 'Receipt wait failed after broadcast', receiptError)
+      yield* put(swapPending(swapId))
+      yield* put(
+        inFlightAdvance({
+          flowId,
+          toStatus: 'pending-confirmation',
+          patch: { pollContext: { hash: lastFollowerHash, receiptWaitFailed: true } },
+        })
+      )
+      AppAnalytics.track(SwapEvents.swap_execute_error, {
+        ...defaultSwapExecuteProps,
+        ...getTimeMetrics(),
+        error: 'receipt_wait_failed',
+      })
+      return
     }
 
     const swapTxReceipt = trackedTxs[trackedTxs.length - 1].txReceipt

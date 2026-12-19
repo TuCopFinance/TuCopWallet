@@ -158,6 +158,7 @@ function StatusIcon({ status }: { status: LegStatus['status'] }) {
         </View>
       )
     case 'executing':
+    case 'submitted':
       return (
         <View
           style={[styles.iconBase, styles.iconExecuting]}

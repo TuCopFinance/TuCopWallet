@@ -110,6 +110,10 @@ export const slice = createSlice({
       state.buyStatus = 'error'
       state.error = action.payload
     },
+    buyGoldPending: (state, action: PayloadAction<{ txHash: string }>) => {
+      state.buyStatus = 'pending'
+      state.buyTxHash = action.payload.txHash
+    },
 
     // Sell actions
     sellGoldStart: (state, _action: PayloadAction<GoldSellInfo>) => {
@@ -124,6 +128,10 @@ export const slice = createSlice({
     sellGoldError: (state, action: PayloadAction<string>) => {
       state.sellStatus = 'error'
       state.error = action.payload
+    },
+    sellGoldPending: (state, action: PayloadAction<{ txHash: string }>) => {
+      state.sellStatus = 'pending'
+      state.sellTxHash = action.payload.txHash
     },
 
     // Price alerts
@@ -215,9 +223,11 @@ export const {
   buyGoldStart,
   buyGoldSuccess,
   buyGoldError,
+  buyGoldPending,
   sellGoldStart,
   sellGoldSuccess,
   sellGoldError,
+  sellGoldPending,
   addPriceAlert,
   removePriceAlert,
   updatePriceAlert,

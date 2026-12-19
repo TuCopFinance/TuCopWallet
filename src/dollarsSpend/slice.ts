@@ -13,7 +13,8 @@ export interface LegStatus {
   // 'executing' - fetch or submit in flight for this attempt
   // 'succeeded' - final leg tx mined
   // 'failed' - all retry attempts exhausted
-  status: 'pending' | 'executing' | 'succeeded' | 'failed'
+  // 'submitted' - broadcast, receipt wait failed; outcome unknown, never retried
+  status: 'pending' | 'executing' | 'succeeded' | 'failed' | 'submitted'
   // Current attempt (1-indexed), incremented on each retry.
   attempt: number
   // Tx hash of the mined swap (only set when status === 'succeeded').
@@ -149,6 +150,13 @@ const slice = createSlice({
       leg.errorMessage = null
       leg.errorEnvelope = null
     },
+    multiSwapLegSubmitted(state, action: PayloadAction<{ index: number; attempt: number }>) {
+      if (!state.inFlight) return
+      const leg = state.inFlight.legStatuses[action.payload.index]
+      if (!leg) return
+      leg.status = 'submitted'
+      leg.attempt = action.payload.attempt
+    },
     multiSwapLegFailed(
       state,
       action: PayloadAction<{
@@ -186,6 +194,7 @@ export const {
   multiSwapStepFailed,
   multiSwapLegExecuting,
   multiSwapLegSucceeded,
+  multiSwapLegSubmitted,
   multiSwapLegFailed,
   multiSwapTransitionComplete,
   multiSwapCompleted,

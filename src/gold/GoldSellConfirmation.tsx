@@ -198,6 +198,10 @@ export default function GoldSellConfirmation({ route }: Props) {
   // GoldBuyConfirmation.tsx for the rationale.
 
   const isSubmitting = sellStatus === 'loading'
+  // Scoped to a submit made on this screen, like SwapScreen's startedSwapId,
+  // so a pending sell from an earlier visit does not lock a new one.
+  const [submittedHere, setSubmittedHere] = useState(false)
+  const isPendingHere = submittedHere && sellStatus === 'pending'
 
   const onPressConfirm = () => {
     if (!toToken || !preparedTransactions) return
@@ -205,6 +209,7 @@ export default function GoldSellConfirmation({ route }: Props) {
     setError(null)
 
     // Dispatch the sell action - saga will handle the transaction
+    setSubmittedHere(true)
     dispatch(
       sellGoldStart({
         toTokenId,
@@ -344,6 +349,16 @@ export default function GoldSellConfirmation({ route }: Props) {
           testID="GoldSellConfirmation/Info"
         />
 
+        {isPendingHere && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            title={t('goldFlow.sell.pendingTitle')}
+            description={t('goldFlow.sell.pendingBody')}
+            style={styles.errorNotice}
+            testID="GoldSellConfirmation/Pending"
+          />
+        )}
+
         {/* Error Notice */}
         {!!error && (
           <InLineNotification
@@ -364,6 +379,7 @@ export default function GoldSellConfirmation({ route }: Props) {
             type={BtnTypes.PRIMARY}
             disabled={
               isSubmitting ||
+              isPendingHere ||
               isGettingQuote ||
               !Array.isArray(preparedTransactions) ||
               preparedTransactions.length === 0 ||

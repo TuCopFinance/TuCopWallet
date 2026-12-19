@@ -5,13 +5,14 @@ import { EffectProviders, StaticProvider } from 'redux-saga-test-plan/providers'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import {
   multiSwapCompleted,
+  multiSwapLegSubmitted,
   multiSwapStarted,
   multiSwapStepFailed,
   multiSwapStepSucceeded,
   multiSwapTransitionComplete,
 } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
-import { swapError, swapSuccess } from 'src/swap/slice'
+import { swapError, swapPending, swapStart, swapSuccess } from 'src/swap/slice'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -123,6 +124,39 @@ describe('executeMultiSwapSaga', () => {
       .put(multiSwapCompleted())
       .not.put.actionType(multiSwapStepFailed.type)
       .silentRun()
+  })
+
+  it('stops without retrying when a leg is broadcast but its receipt wait fails', async () => {
+    let raceCallIndex = 0
+    const raceProvider: EffectProviders = {
+      race(_effect, _next) {
+        raceCallIndex += 1
+        return { pending: { type: swapPending.type, payload: `mocked-${raceCallIndex}` } }
+      },
+    }
+
+    const providers: (EffectProviders | StaticProvider)[] = [
+      ...baseProviders(),
+      [matchers.call.fn(fetchSwapQuoteForExecution), mockQuoteResult('celo-mainnet:usat')],
+      raceProvider,
+    ]
+
+    const result = await expectSaga(
+      executeMultiSwapSaga,
+      executeMultiSwap({ steps: [stepUsat, stepUsdm], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide(providers)
+      .put(multiSwapLegSubmitted({ index: 0, attempt: 1 }))
+      .not.put.actionType(multiSwapStepFailed.type)
+      .not.put.actionType(multiSwapCompleted.type)
+      .not.put.actionType(multiSwapStepSucceeded.type)
+      .silentRun()
+
+    // One swapStart only: the pending leg is never re-sent and leg 1 never starts.
+    expect(
+      result.effects.put.filter((e: any) => e.payload.action.type === swapStart.type)
+    ).toHaveLength(1)
+    expect(raceCallIndex).toBe(1)
   })
 
   it('continues to the next leg when a step swap fails (post 2026-08-28 fix)', async () => {

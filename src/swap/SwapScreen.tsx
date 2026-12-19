@@ -51,6 +51,7 @@ import {
   useDollarBalanceSnapshots,
   useMultiSwapQuote,
 } from 'src/dollarsSpend'
+import { inFlightSelector, stepsLeftToRetry } from 'src/dollarsSpend/selectors'
 import TransactionFlowShell from 'src/dollarsSpend/TransactionFlowShell'
 import { currentSwapSelector, priceImpactWarningThresholdSelector } from 'src/swap/selectors'
 import { swapStart } from 'src/swap/slice'
@@ -512,6 +513,7 @@ export function SwapScreen({ route }: Props) {
   // saga's first put(multiSwapStarted) (the 7702 relay path can take a few
   // seconds before it dispatches).
   const multiSwapInFlight = useSelector((s) => s.dollarsSpend.inFlight !== null)
+  const multiSwapInFlightState = useSelector(inFlightSelector)
   const [multiSwapClickPending, setMultiSwapClickPending] = useState(false)
   useEffect(() => {
     // Once the saga confirms inFlight, drop the optimistic flag. Once the
@@ -532,6 +534,7 @@ export function SwapScreen({ route }: Props) {
   const confirmSwapIsLoading =
     swapStatus === 'started' || multiSwapInFlight || multiSwapClickPending
   const confirmSwapFailed = swapStatus === 'error'
+  const confirmSwapPending = swapStatus === 'pending'
 
   useEffect(() => {
     AppAnalytics.track(SwapEvents.swap_screen_open)
@@ -995,6 +998,7 @@ export function SwapScreen({ route }: Props) {
 
   const allowSwap = useMemo(() => {
     if (showBelowMinSwapWarning) return false
+    if (confirmSwapPending) return false
     // Virtual Dolares (multi-swap) fans out N parallel quotes. Some legs
     // may 502 (Squid weekend suspension of Mento pools) while others
     // (USDT via Uniswap V4) succeed. If the planner produces a valid
@@ -1043,6 +1047,7 @@ export function SwapScreen({ route }: Props) {
     showCrossChainFeeWarning,
     showBelowMinSwapWarning,
     isTransientUpstreamError,
+    confirmSwapPending,
     multiSwapQuote.marketPaused,
   ])
   // For the Dolares -> Pesos aggregate path the single `quote` is undefined
@@ -1545,6 +1550,15 @@ export function SwapScreen({ route }: Props) {
               style={styles.warning}
             />
           )}
+          {confirmSwapPending && (
+            <InLineNotification
+              variant={NotificationVariant.Info}
+              title={t('swapScreen.confirmSwapPendingWarning.title')}
+              description={t('swapScreen.confirmSwapPendingWarning.body')}
+              style={styles.warning}
+              testID="SwapScreen/PendingNotice"
+            />
+          )}
           {isVirtualDolares && multiSwapPlan && multiSwapPlan.shortfall.gt(0) && (
             <View testID="ShortfallBanner" style={styles.shortfallBanner}>
               <Text style={typeScale.labelSemiBoldMedium}>{t('dollarsSpend.shortfall.title')}</Text>
@@ -1681,14 +1695,17 @@ export function SwapScreen({ route }: Props) {
       />
       <TransactionFlowShell
         onRetry={() => {
-          if (!toTokenId) return
-          const remaining = planSpend({ requestedUsd: fromAmountUsd, balances: dollarSnapshots })
-          if (remaining.shortfall.gt(0)) return
+          if (!toTokenId || !multiSwapInFlightState) return
+          // Retry only the legs that did not land. Re-planning the whole
+          // amount from fresh balances would swap the landed legs' dollars
+          // a second time.
+          const remainingSteps = stepsLeftToRetry(multiSwapInFlightState)
+          if (remainingSteps.length === 0) return
           // Mirror onPressConfirm's optimistic guard so the Reintentar button
           // shows the spinner during the same race window (dispatch -> first
           // multiSwapStarted put in the 7702 relay path).
           setMultiSwapClickPending(true)
-          dispatch(executeMultiSwap({ steps: remaining.steps, toTokenId }))
+          dispatch(executeMultiSwap({ steps: remainingSteps, toTokenId }))
         }}
         onCancel={() => dispatch(multiSwapCleared())}
       />

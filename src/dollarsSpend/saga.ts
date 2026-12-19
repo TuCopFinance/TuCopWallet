@@ -8,6 +8,7 @@ import {
   multiSwapCompleted,
   multiSwapLegExecuting,
   multiSwapLegFailed,
+  multiSwapLegSubmitted,
   multiSwapLegSucceeded,
   multiSwapStarted,
   multiSwapStepFailed,
@@ -26,7 +27,13 @@ import {
 } from 'src/lib/useTransactionInFlight/actions'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
-import { recordSwapFeeMetadata, swapStart, swapSuccess, swapError } from 'src/swap/slice'
+import {
+  recordSwapFeeMetadata,
+  swapError,
+  swapPending,
+  swapStart,
+  swapSuccess,
+} from 'src/swap/slice'
 import { Field, SwapInfo } from 'src/swap/types'
 import { extractSquidEnvelope, fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { pickFeeCurrency } from 'src/tokens/feeCurrencyPicker'
@@ -544,10 +551,25 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
 
       // swapSuccess payload is SwapResult { swapId, ... }
       // swapError payload is a raw swapId string
-      const { success, error } = yield* race({
+      const { success, error, pending } = yield* race({
         success: take((a: any) => a.type === swapSuccess.type && a.payload?.swapId === swapId),
         error: take((a: any) => a.type === swapError.type && a.payload === swapId),
+        pending: take((a: any) => a.type === swapPending.type && a.payload === swapId),
       })
+
+      if (pending) {
+        // The leg was broadcast but its receipt wait failed, so the outcome is
+        // unknown. Retrying it could swap the same dollars twice, and later
+        // legs were planned assuming this one lands. Stop here; the sheet
+        // tells the user it is in progress and offers no retry.
+        Logger.warn(
+          TAG,
+          `step ${index} (${step.symbol}) broadcast with unknown outcome; stopping the multi-swap`
+        )
+        yield* put(multiSwapLegSubmitted({ index, attempt: attempt + 1 }))
+        yield* put(inFlightAdvance({ flowId, toStatus: 'pending-confirmation' }))
+        return
+      }
 
       if (success) {
         const successAction = success as unknown as { payload: { transactionHash: string } }

@@ -13,12 +13,14 @@ import {
 import { enabledPriceAlertsSelector } from 'src/gold/selectors'
 import {
   buyGoldError,
+  buyGoldPending,
   buyGoldStart,
   buyGoldSuccess,
   fetchGoldPrice,
   fetchGoldPriceError,
   markAlertTriggered,
   sellGoldError,
+  sellGoldPending,
   sellGoldStart,
   sellGoldSuccess,
   setGoldPrice,
@@ -205,7 +207,7 @@ function* checkPriceAlertsSaga(currentPrice: number) {
 /**
  * Execute gold buy transaction
  */
-function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
+export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
   const { fromTokenId, fromAmount, quote } = action.payload
   const { preparedTransactions: serializablePreparedTransactions, toAmount } = quote
   const flowId = `gold-buy-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
@@ -361,11 +363,35 @@ function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
 
     Logger.debug(TAG, 'Successfully sent gold buy transaction(s)', txHashes)
 
-    // Wait for the swap transaction receipt
     const swapTxHash = txHashes[txHashes.length - 1]
-    const txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
-      hash: swapTxHash,
-    })
+    yield* put(
+      inFlightAdvance({
+        flowId,
+        toStatus: 'pending-confirmation',
+        patch: { pollContext: { hash: swapTxHash } },
+      })
+    )
+
+    // Once broadcast, only a reverted receipt fails the buy. A receipt wait
+    // error (timeout, RPC, offline) says nothing about the tx, so it stays
+    // pending and the screen never offers to submit it again.
+    let txReceipt
+    try {
+      txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
+        hash: swapTxHash,
+      })
+    } catch (receiptError) {
+      Logger.warn(TAG, 'Gold buy receipt wait failed after broadcast', receiptError)
+      yield* put(buyGoldPending({ txHash: swapTxHash }))
+      yield* put(
+        inFlightAdvance({
+          flowId,
+          toStatus: 'pending-confirmation',
+          patch: { pollContext: { hash: swapTxHash, receiptWaitFailed: true } },
+        })
+      )
+      return
+    }
 
     if (txReceipt.status !== 'success') {
       // Tag the error with the tx hash + block on the error itself so the
@@ -535,7 +561,7 @@ function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
 /**
  * Execute gold sell transaction
  */
-function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
+export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
   const { toTokenId, xautAmount, quote } = action.payload
   const { preparedTransactions: serializablePreparedTransactions, toAmount, fromTokenId } = quote
   const flowId = `gold-sell-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
@@ -689,11 +715,35 @@ function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
 
     Logger.debug(TAG, 'Successfully sent gold sell transaction(s)', txHashes)
 
-    // Wait for the swap transaction receipt
     const swapTxHash = txHashes[txHashes.length - 1]
-    const txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
-      hash: swapTxHash,
-    })
+    yield* put(
+      inFlightAdvance({
+        flowId,
+        toStatus: 'pending-confirmation',
+        patch: { pollContext: { hash: swapTxHash } },
+      })
+    )
+
+    // Once broadcast, only a reverted receipt fails the sell. A receipt wait
+    // error (timeout, RPC, offline) says nothing about the tx, so it stays
+    // pending and the screen never offers to submit it again.
+    let txReceipt
+    try {
+      txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
+        hash: swapTxHash,
+      })
+    } catch (receiptError) {
+      Logger.warn(TAG, 'Gold sell receipt wait failed after broadcast', receiptError)
+      yield* put(sellGoldPending({ txHash: swapTxHash }))
+      yield* put(
+        inFlightAdvance({
+          flowId,
+          toStatus: 'pending-confirmation',
+          patch: { pollContext: { hash: swapTxHash, receiptWaitFailed: true } },
+        })
+      )
+      return
+    }
 
     if (txReceipt.status !== 'success') {
       // See buyGoldSaga above: attach revert tags so the catch handler can
