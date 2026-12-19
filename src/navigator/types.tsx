@@ -16,6 +16,8 @@ import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSeri
 import { ActionRequestProps } from 'src/walletConnect/screens/ActionRequest'
 import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
+import { StatusPillVariant } from 'src/components/StatusPill'
+import type { HomeNotice } from 'src/home/SystemNotices'
 import { LookalikeRecipient } from 'src/send/addressValidation'
 import type { ExchangeOrigin } from 'src/swap/types'
 import {
@@ -64,9 +66,12 @@ interface ValidateRecipientParams {
   defaultTokenIdOverride?: string
 }
 
+// Where a backup flow started, so it can return there.
+export type BackupOrigin = 'settings' | 'home'
+
 export type StackParamList = {
-  [Screens.BackupComplete]: { isAccountRemoval?: boolean } | undefined
-  [Screens.BackupIntroduction]: {} | undefined
+  [Screens.BackupComplete]: { isAccountRemoval?: boolean; origin?: BackupOrigin } | undefined
+  [Screens.BackupIntroduction]: { origin?: BackupOrigin } | undefined
   [Screens.AccountKeyEducation]:
     | undefined
     | {
@@ -74,8 +79,16 @@ export type StackParamList = {
         origin?: 'cabOnboarding'
       }
   [Screens.AccountSetupFailureScreen]: undefined
-  [Screens.BackupPhrase]: { isAccountRemoval?: boolean } | undefined
-  [Screens.BackupQuiz]: { isAccountRemoval?: boolean; origin?: 'onboarding' } | undefined
+  [Screens.BackupPhrase]:
+    | { isAccountRemoval?: boolean; origin?: BackupOrigin; revokePhone?: boolean }
+    | undefined
+  [Screens.BackupQuiz]:
+    | {
+        isAccountRemoval?: boolean
+        origin?: 'onboarding' | BackupOrigin
+        revokePhone?: boolean
+      }
+    | undefined
   [Screens.ChooseYourAdventure]: undefined
   [Screens.EarnBeforeDeposit]: { pool: EarnPosition }
   [Screens.EarnWithdrawChoose]: { pool: EarnPosition }
@@ -174,10 +187,12 @@ export type StackParamList = {
       }
     | undefined
   [Screens.Profile]: undefined
-  [Screens.ProfileSubmenu]: undefined
+  [Screens.ProfileSubmenu]: { notice?: 'nameSaved' } | undefined
   [Screens.LegalSubmenu]: undefined
-  [Screens.PreferencesSubmenu]: undefined
-  [Screens.SecuritySubmenu]: { promptConfirmRemovalModal?: boolean } | undefined
+  [Screens.PreferencesSubmenu]: { notice?: 'currencyChanged' } | undefined
+  [Screens.SecuritySubmenu]:
+    | { promptConfirmRemovalModal?: boolean; notice?: 'pinNotChanged' | 'backupSkipped' }
+    | undefined
   [Screens.SettingsMenu]: undefined
   [Screens.QRNavigator]: NestedNavigatorParams<QRTabParamList> | undefined
   [Screens.ReceiveFromExchange]: undefined
@@ -232,7 +247,12 @@ export type StackParamList = {
   [Screens.Support]: undefined
   [Screens.SupportContact]:
     | {
-        prefilledText: string
+        prefilledText?: string
+        order?: {
+          id: string
+          summary?: string
+          status?: { label: string; variant: StatusPillVariant }
+        }
       }
     | undefined
   [Screens.SwapEnterAmount]: {
@@ -257,9 +277,11 @@ export type StackParamList = {
         fromTokenId?: string
         toTokenId?: string
         toTokenNetworkId?: NetworkId
+        // Where the swap result offers to go next (Pagar without USDC).
+        returnTo?: Screens.BridgeRampPay
       }
     | undefined
-  [Screens.TabHome]: {} | undefined
+  [Screens.TabHome]: { notice?: HomeNotice } | undefined
   [Screens.TabActivity]: {} | undefined
   [Screens.TabWallet]: { activeAssetTab?: AssetTabType } | undefined
   [Screens.TabNavigator]: {
@@ -322,8 +344,14 @@ export type StackParamList = {
     verificationCompletionScreen: keyof StackParamList
   }
   [Screens.OnboardingSuccessScreen]: undefined
+  [Screens.WalletRemovalIntro]: { revokePhone: boolean }
+  [Screens.WalletRemovalConfirm]: { revokePhone: boolean }
   [Screens.WalletConnectRequest]:
-    | { type: WalletConnectRequestType.Loading; origin: WalletConnectPairingOrigin }
+    | {
+        type: WalletConnectRequestType.Loading
+        origin: WalletConnectPairingOrigin
+        cancellable?: boolean
+      }
     | ({
         type: WalletConnectRequestType.Action
       } & ActionRequestProps)
@@ -331,7 +359,16 @@ export type StackParamList = {
         type: WalletConnectRequestType.Session
       } & SessionRequestProps)
     | { type: WalletConnectRequestType.TimeOut }
-  [Screens.WalletConnectSessions]: undefined
+  [Screens.WalletConnectSessions]:
+    | { notice?: { kind: 'connected' | 'disconnected'; dappName: string } }
+    | undefined
+  [Screens.WalletConnectSessionDetail]: { topic: string }
+  [Screens.RampReturnResult]: undefined
+  [Screens.WalletConnectResult]: {
+    status: 'sent' | 'failed'
+    dappName: string
+    amountLabel?: string
+  }
   [Screens.WalletSecurityPrimer]: undefined
   [Screens.WebViewScreen]: { uri: string }
   [Screens.Welcome]: undefined

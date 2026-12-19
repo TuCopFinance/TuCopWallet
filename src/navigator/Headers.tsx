@@ -8,11 +8,10 @@ import CloseButton from 'src/components/CloseButton'
 import CurrencyDisplay from 'src/components/CurrencyDisplay'
 import LegacyTokenDisplay from 'src/components/LegacyTokenDisplay'
 import QrScanButton from 'src/components/QrScanButton'
-import HeaderQuickActions from 'src/home/HeaderQuickActions'
-import SendButton from 'src/components/SendButton'
 import SettingsGearButton from 'src/components/SettingsGearButton'
 import TokenDisplay from 'src/components/TokenDisplay'
 import i18n from 'src/i18n'
+import Logo from 'src/images/Logo'
 import DisconnectBanner from 'src/shared/DisconnectBanner'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -252,32 +251,17 @@ export const tabHeader: NativeStackNavigationOptions = {
   ...emptyHeader,
   headerRight: () => {
     return (
-      <View
-        style={[
-          styles.topElementsContainer,
-          { marginRight: Spacing.Regular16, paddingTop: Spacing.Thick24 },
-        ]}
-      >
-        <SendButton testID="TabHeader/SendButton" />
+      <View style={[styles.topElementsContainer, { marginRight: Spacing.Regular16 }]}>
         <QrScanButton testID="TabHeader/QRScanButton" />
-        {/* <ShopTokensButton testID="TabHeader/ShopTokenButton" /> */}
         <SettingsGearButton testID="TabHeader/SettingsGearButton" />
       </View>
     )
   },
-  // Logo dropped, quick actions promoted into the header (Envia / Recibe /
-  // Recarga / Gasta) so Home + Wallet open with a single top row.
-  // paddingTop = Thick24 pushes the row well below the notch/dynamic
-  // island. marginLeft/Right = Regular16 give edge breathing room so
-  // Envia and the settings gear don't hug the sim edges.
+  // Enviar / Recibir / Recargar / Retirar live under the balance cards now
+  // (HeaderQuickActions), so the header only carries the logo.
   headerLeft: () => (
-    <View
-      style={[
-        styles.topElementsContainer,
-        { marginLeft: Spacing.Regular16, paddingTop: Spacing.Thick24 },
-      ]}
-    >
-      <HeaderQuickActions />
+    <View style={[styles.topElementsContainer, { marginLeft: Spacing.Regular16 }]}>
+      <Logo testID="TabHeader/Logo" />
     </View>
   ),
 }

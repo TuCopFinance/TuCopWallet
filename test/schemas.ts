@@ -4043,16 +4043,28 @@ export const v258Schema = {
     ...v257Schema._persist,
     version: 258,
   },
+  app: {
+    ...v257Schema.app,
+    balanceCardFront: 'pesos',
+  },
+}
+
+export const v259Schema = {
+  ...v258Schema,
+  _persist: {
+    ...v258Schema._persist,
+    version: 259,
+  },
   swap: {
-    ...v257Schema.swap,
+    ...v258Schema.swap,
     lastPair: null,
   },
   gold: {
-    ...v257Schema.gold,
+    ...v258Schema.gold,
     lastSellReceive: null,
   },
 }
 
 export function getLatestSchema(): Partial<RootState> {
-  return v258Schema as Partial<RootState>
+  return v259Schema as Partial<RootState>
 }

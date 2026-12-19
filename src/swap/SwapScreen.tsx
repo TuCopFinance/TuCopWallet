@@ -152,7 +152,11 @@ export default function SwapScreen({ route }: Props) {
   }
 
   const origin: ExchangeOrigin =
-    route.params?.toTokenId && !route.params.fromTokenId ? 'earn' : 'home'
+    route.params?.returnTo === Screens.BridgeRampPay
+      ? 'payKey'
+      : route.params?.toTokenId && !route.params.fromTokenId
+        ? 'earn'
+        : 'home'
 
   const onContinue = () => {
     if (!fromTokenId || !toTokenId || isPaused) return

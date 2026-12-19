@@ -2208,6 +2208,16 @@ export const migrations = {
     }
   },
   258: (state: any) => {
+    // Inicio v5: the balance card the user brought to the front is remembered.
+    return {
+      ...state,
+      app: {
+        ...(state.app ?? {}),
+        balanceCardFront: state.app?.balanceCardFront ?? 'pesos',
+      },
+    }
+  },
+  259: (state: any) => {
     // Cambiar/Oro v5: the last swap pair and the last gold sell choice.
     return {
       ...state,

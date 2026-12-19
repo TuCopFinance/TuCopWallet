@@ -4,7 +4,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import * as React from 'react'
 import { WithTranslation } from 'react-i18next'
-import { StyleSheet } from 'react-native'
+import { AppState, AppStateStatus, NativeEventSubscription, StyleSheet, View } from 'react-native'
 import { BIOMETRY_TYPE } from 'react-native-keychain'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { connect } from 'react-redux'
@@ -14,12 +14,8 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { OnboardingEvents, SettingsEvents } from 'src/analytics/Events'
 import { supportedBiometryTypeSelector } from 'src/app/selectors'
 import DevSkipButton from 'src/components/DevSkipButton'
-import i18n, { withTranslation } from 'src/i18n'
-import {
-  HeaderTitleWithSubtitle,
-  nuxNavigationOptions,
-  nuxNavigationOptionsOnboarding,
-} from 'src/navigator/Headers'
+import { withTranslation } from 'src/i18n'
+import { nuxNavigationOptionsOnboarding } from 'src/navigator/Headers'
 import { navigateBack, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -30,17 +26,22 @@ import {
   onboardingPropsSelector,
 } from 'src/onboarding/steps'
 import {
+  checkPin,
   DEFAULT_CACHE_ACCOUNT,
   isPinValid,
   PinBlocklist,
   updatePin,
 } from 'src/pincode/authentication'
-import { getCachedPin, setCachedPin } from 'src/pincode/PasswordCache'
+import { setCachedPin } from 'src/pincode/PasswordCache'
 import Pincode from 'src/pincode/Pincode'
 import { RootState } from 'src/redux/reducers'
 import Colors from 'src/styles/colors'
-import { NotificationVariant } from 'src/components/InLineNotification'
-import { showToast } from 'src/components/showToast'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import StateCard from 'src/components/StateCard'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import { Spacing } from 'src/styles/styles'
+import Logger from 'src/utils/Logger'
 import { currentAccountSelector } from 'src/web3/selectors'
 
 interface StateProps {
@@ -58,7 +59,13 @@ interface DispatchProps {
   chooseRestoreAccount: typeof chooseRestoreAccount
 }
 
+// Steps of the change-PIN flow (settings). Onboarding does not use them.
+type ChangePinStep = 'current' | 'new' | 'repeat' | 'saving' | 'done' | 'failed'
+
 interface State {
+  changeStep: ChangePinStep
+  currentPin: string
+  resumed: boolean
   oldPin: string
   pin1: string
   pin2: string
@@ -90,31 +97,19 @@ const mapDispatchToProps = {
 }
 
 export class PincodeSet extends React.Component<Props, State> {
-  static navigationOptions = ({ route }: ScreenProps) => {
-    const changePin = route.params?.changePin
-    if (!changePin) {
-      // Onboarding: no title or step count, the close X lives in the PIN view.
-      return { ...nuxNavigationOptionsOnboarding, headerShown: false }
-    }
-    return {
-      ...(changePin ? nuxNavigationOptions : nuxNavigationOptionsOnboarding),
-      headerTitle: () => (
-        <HeaderTitleWithSubtitle
-          title={changePin ? '' : i18n.t('pincodeSet.pin')}
-          subTitle={
-            changePin || route.params?.choseToRestoreAccount
-              ? undefined
-              : i18n.t('registrationSteps', {
-                  step: route.params?.registrationStep?.step,
-                  totalSteps: route.params?.registrationStep?.totalSteps,
-                })
-          }
-        />
-      ),
-    }
+  static navigationOptions = () => {
+    // Onboarding has no title or step count and the close X lives in the PIN
+    // view; change PIN draws its own close / back row and step marker.
+    return { ...nuxNavigationOptionsOnboarding, headerShown: false }
   }
 
+  appStateSubscription: NativeEventSubscription | null = null
+  appState: AppStateStatus = AppState.currentState
+
   state: State = {
+    changeStep: 'current',
+    currentPin: '',
+    resumed: false,
     oldPin: '',
     pin1: '',
     pin2: '',
@@ -126,10 +121,7 @@ export class PincodeSet extends React.Component<Props, State> {
 
   componentDidMount = () => {
     if (this.isChangingPin()) {
-      // We're storing the PIN on the state because it will definitely be in the cache now
-      // but it might expire by the time the user enters their new PIN if they take more
-      // than 5 minutes to do so.
-      this.setState({ oldPin: getCachedPin(DEFAULT_CACHE_ACCOUNT) ?? '' })
+      this.appStateSubscription = AppState.addEventListener('change', this.onAppStateChange)
     }
     // Load the PIN blocklist from the bundle into the component state.
     if (this.props.useExpandedBlocklist) {
@@ -141,6 +133,24 @@ export class PincodeSet extends React.Component<Props, State> {
       choseToRestoreAccount: this.props.choseToRestoreAccount,
       registrationStep: this.props.registrationStep,
     })
+  }
+
+  componentWillUnmount() {
+    this.appStateSubscription?.remove()
+    this.setState({ currentPin: '', oldPin: '', pin1: '', pin2: '' })
+  }
+
+  // s9-90: the app lock covers the flow while away; on return the step is
+  // kept and a line says the PIN has not changed yet.
+  onAppStateChange = (next: AppStateStatus) => {
+    if (
+      this.appState === 'background' &&
+      next === 'active' &&
+      (this.state.changeStep === 'new' || this.state.changeStep === 'repeat')
+    ) {
+      this.setState({ resumed: true })
+    }
+    this.appState = next
   }
 
   componentDidUpdate(prevProps: Props) {
@@ -212,24 +222,16 @@ export class PincodeSet extends React.Component<Props, State> {
     return this.state.pin1 === pin
   }
 
+  // Onboarding only; change PIN uses onCompleteNewPin / onCompleteRepeatPin.
   onCompletePin1 = () => {
     if (this.isPin1Valid(this.state.pin1)) {
       this.setState({ isVerifying: true })
-      if (this.isChangingPin()) {
-        AppAnalytics.track(SettingsEvents.change_pin_new_pin_entered)
-      }
     } else {
       AppAnalytics.track(OnboardingEvents.pin_invalid, { error: 'Pin is invalid' })
-      if (this.isChangingPin()) {
-        AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
-      }
-
       this.setState({
         pin1: '',
         pin2: '',
-        errorText: this.isChangingPin()
-          ? this.props.t('pincodeSet.invalidPin')
-          : this.props.t('pincodeSet.weakPinV5'),
+        errorText: this.props.t('pincodeSet.weakPinV5'),
         errorSubtext: null,
       })
     }
@@ -238,44 +240,223 @@ export class PincodeSet extends React.Component<Props, State> {
   onCompletePin2 = async (pin2: string) => {
     const { pin1 } = this.state
     if (this.isPin1Valid(pin1) && this.isPin2Valid(pin2)) {
-      if (this.isChangingPin()) {
-        const updated = await updatePin(this.props.account, this.state.oldPin, pin2)
-        if (updated) {
-          AppAnalytics.track(SettingsEvents.change_pin_new_pin_confirmed)
-          showToast({ message: this.props.t('pinChanged') })
-        } else {
-          AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
-          showToast({
-            message: this.props.t('pinChangeFailed'),
-            variant: NotificationVariant.Error,
-          })
-        }
-      } else {
-        this.props.setPincodeSuccess(PincodeType.CustomPin)
-        setCachedPin(DEFAULT_CACHE_ACCOUNT, pin1)
-        AppAnalytics.track(OnboardingEvents.pin_set)
-      }
+      this.props.setPincodeSuccess(PincodeType.CustomPin)
+      setCachedPin(DEFAULT_CACHE_ACCOUNT, pin1)
+      AppAnalytics.track(OnboardingEvents.pin_set)
       this.navigateToNextScreen()
     } else {
-      if (this.isChangingPin()) {
-        AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
-      }
       AppAnalytics.track(OnboardingEvents.pin_invalid, { error: 'Pins do not match' })
-      if (this.isChangingPin()) {
-        this.setState({
-          isVerifying: false,
-          pin1: '',
-          pin2: '',
-          errorText: this.props.t('pincodeSet.pinsDontMatch'),
-        })
-      } else {
-        // Stay on the repeat step; "Elegir otro PIN" goes back to the first one.
-        this.setState({
-          pin2: '',
-          errorText: this.props.t('pincodeSet.mismatchV5'),
-          errorSubtext: this.props.t('pincodeSet.mismatchRetryV5'),
-        })
-      }
+      // Stay on the repeat step; "Elegir otro PIN" goes back to the first one.
+      this.setState({
+        pin2: '',
+        errorText: this.props.t('pincodeSet.mismatchV5'),
+        errorSubtext: this.props.t('pincodeSet.mismatchRetryV5'),
+      })
+    }
+  }
+
+  exitChangePin = () => {
+    this.props.navigation.navigate(Screens.SecuritySubmenu, { notice: 'pinNotChanged' })
+  }
+
+  onChangeCurrentPin = (currentPin: string) => {
+    this.setState({ currentPin, errorText: null })
+  }
+
+  onCompleteCurrentPin = async (pin: string) => {
+    let correct = false
+    try {
+      correct = await checkPin(pin, this.props.account)
+    } catch (error) {
+      Logger.warn('PincodeSet@onCompleteCurrentPin', 'checkPin failed', error)
+    }
+    if (correct) {
+      AppAnalytics.track(SettingsEvents.change_pin_current_pin_entered)
+      this.setState({ oldPin: pin, currentPin: '', changeStep: 'new', errorText: null })
+    } else {
+      AppAnalytics.track(SettingsEvents.change_pin_current_pin_error)
+      this.setState({ currentPin: '', errorText: this.props.t('changePinFlow.currentWrong') })
+    }
+  }
+
+  onChangeNewPin = (pin1: string) => {
+    this.setState({ pin1, errorText: null, resumed: false })
+  }
+
+  onCompleteNewPin = () => {
+    if (this.state.pin1 === this.state.oldPin) {
+      AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
+      this.setState({ pin1: '', errorText: this.props.t('changePinFlow.sameAsCurrent') })
+      return
+    }
+    if (this.isPin1Valid(this.state.pin1)) {
+      AppAnalytics.track(SettingsEvents.change_pin_new_pin_entered)
+      this.setState({ changeStep: 'repeat', pin2: '', errorText: null })
+    } else {
+      AppAnalytics.track(OnboardingEvents.pin_invalid, { error: 'Pin is invalid' })
+      AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
+      this.setState({ pin1: '', errorText: this.props.t('changePinFlow.weak') })
+    }
+  }
+
+  onChangeRepeatPin = (pin2: string) => {
+    this.setState({ pin2, errorText: null, resumed: false })
+  }
+
+  onCompleteRepeatPin = async (pin2: string) => {
+    if (this.state.pin1 !== pin2) {
+      AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
+      AppAnalytics.track(OnboardingEvents.pin_invalid, { error: 'Pins do not match' })
+      this.setState({
+        changeStep: 'new',
+        pin1: '',
+        pin2: '',
+        errorText: this.props.t('changePinFlow.mismatch'),
+      })
+      return
+    }
+    await this.saveNewPin()
+  }
+
+  saveNewPin = async () => {
+    this.setState({ changeStep: 'saving' })
+    let updated = false
+    try {
+      updated = !!(await updatePin(this.props.account, this.state.oldPin, this.state.pin2))
+    } catch (error) {
+      Logger.warn('PincodeSet@saveNewPin', 'updatePin failed', error)
+    }
+    if (updated) {
+      AppAnalytics.track(SettingsEvents.change_pin_new_pin_confirmed)
+      this.setState({ changeStep: 'done', oldPin: '', pin1: '', pin2: '' })
+    } else {
+      AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
+      this.setState({ changeStep: 'failed' })
+    }
+  }
+
+  backToCurrentStep = () => {
+    this.setState({
+      changeStep: 'current',
+      currentPin: '',
+      oldPin: '',
+      pin1: '',
+      pin2: '',
+      errorText: null,
+      resumed: false,
+    })
+  }
+
+  backToNewStep = () => {
+    this.setState({ changeStep: 'new', pin1: '', pin2: '', errorText: null, resumed: false })
+  }
+
+  renderChangePin() {
+    const { t } = this.props
+    const { changeStep, errorText, currentPin, pin1, pin2, resumed } = this.state
+    const stepNumber = changeStep === 'current' ? 1 : changeStep === 'new' ? 2 : 3
+    const stepMarker = <StepProgress step={stepNumber} totalSteps={3} />
+
+    switch (changeStep) {
+      case 'current':
+        return (
+          <Pincode
+            header={stepMarker}
+            title={t('changePinFlow.currentTitle')}
+            subtitle={t('changePinFlow.currentSubtitle')}
+            errorText={errorText}
+            pin={currentPin}
+            onChangePin={this.onChangeCurrentPin}
+            onCompletePin={this.onCompleteCurrentPin}
+            onClose={this.exitChangePin}
+          />
+        )
+      case 'new':
+        return (
+          <Pincode
+            header={stepMarker}
+            title={t('changePinFlow.newTitle')}
+            subtitle={resumed ? t('changePinFlow.resumed') : t('changePinFlow.newSubtitle')}
+            errorText={errorText}
+            pin={pin1}
+            onChangePin={this.onChangeNewPin}
+            onCompletePin={this.onCompleteNewPin}
+            onBack={this.backToCurrentStep}
+            onClose={this.exitChangePin}
+          />
+        )
+      case 'repeat':
+        return (
+          <Pincode
+            header={stepMarker}
+            title={t('changePinFlow.repeatTitle')}
+            subtitle={resumed ? t('changePinFlow.resumed') : t('changePinFlow.repeatSubtitle')}
+            errorText={errorText}
+            pin={pin2}
+            onChangePin={this.onChangeRepeatPin}
+            onCompletePin={this.onCompleteRepeatPin}
+            onBack={this.backToNewStep}
+            onClose={this.exitChangePin}
+          />
+        )
+      case 'saving':
+        return (
+          <View style={styles.stateContainer}>
+            <StateCard variant="loading" title={t('changePinFlow.savingTitle')} />
+          </View>
+        )
+      case 'done':
+        return (
+          <View style={styles.resultContainer}>
+            <View style={styles.stateContainer}>
+              <StateCard
+                variant="success"
+                title={t('changePinFlow.doneTitle')}
+                subtitle={t('changePinFlow.doneBody')}
+                testID="ChangePin/Done"
+              />
+            </View>
+            <StickyCtaBottom>
+              <Button
+                text={t('done')}
+                onPress={() => navigateBack()}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="ChangePin/DoneButton"
+              />
+            </StickyCtaBottom>
+          </View>
+        )
+      case 'failed':
+        return (
+          <View style={styles.resultContainer}>
+            <View style={styles.stateContainer}>
+              <StateCard
+                variant="error"
+                title={t('changePinFlow.failedTitle')}
+                subtitle={t('changePinFlow.failedBody')}
+                testID="ChangePin/Failed"
+              />
+            </View>
+            <StickyCtaBottom>
+              <Button
+                text={t('common.retry')}
+                onPress={this.saveNewPin}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="ChangePin/Retry"
+              />
+              <Button
+                text={t('cancel')}
+                onPress={this.exitChangePin}
+                size={BtnSizes.FULL}
+                type={BtnTypes.TERTIARY}
+                style={styles.secondaryButton}
+                testID="ChangePin/Cancel"
+              />
+            </StickyCtaBottom>
+          </View>
+        )
     }
   }
 
@@ -315,11 +496,7 @@ export class PincodeSet extends React.Component<Props, State> {
   }
 
   render() {
-    const { t } = this.props
-    const changingPin = this.isChangingPin()
-    const { errorText, isVerifying, pin1, pin2 } = this.state
-
-    if (!changingPin) {
+    if (!this.isChangingPin()) {
       return (
         <SafeAreaView style={styles.container}>
           <DevSkipButton onSkip={this.navigateToNextScreen} />
@@ -331,23 +508,7 @@ export class PincodeSet extends React.Component<Props, State> {
     return (
       <SafeAreaView style={styles.changePinContainer}>
         <DevSkipButton onSkip={this.navigateToNextScreen} />
-        {isVerifying ? (
-          <Pincode
-            subtitle={t('pincodeSet.verify')}
-            errorText={errorText}
-            pin={pin2}
-            onChangePin={this.onChangePin2}
-            onCompletePin={this.onCompletePin2}
-          />
-        ) : (
-          <Pincode
-            subtitle={t('pincodeSet.createNew')}
-            errorText={errorText}
-            pin={pin1}
-            onChangePin={this.onChangePin1}
-            onCompletePin={this.onCompletePin1}
-          />
-        )}
+        {this.renderChangePin()}
       </SafeAreaView>
     )
   }
@@ -363,6 +524,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.white,
     justifyContent: 'space-between',
+  },
+  resultContainer: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  stateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.Regular16,
+  },
+  secondaryButton: {
+    marginTop: Spacing.Smallest8,
   },
 })
 

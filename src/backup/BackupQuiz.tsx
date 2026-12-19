@@ -25,7 +25,7 @@ import Backspace from 'src/icons/auth/Backspace'
 import { emptyHeader } from 'src/navigator/Headers'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
-import { StackParamList } from 'src/navigator/types'
+import { BackupOrigin, StackParamList } from 'src/navigator/types'
 import {
   getRegistrationStep,
   goToNextOnboardingScreen,
@@ -104,7 +104,7 @@ export const navOptionsForQuiz = ({ route }: OwnProps) => {
           style={styles.cancelButton}
         />
       ) : (
-        <CancelConfirm screen={TAG} />
+        <CancelConfirm screen={TAG} origin={route.params?.origin as BackupOrigin | undefined} />
       )
     },
     headerTitle: i18n.t(`headerTitle`),
@@ -227,8 +227,16 @@ export class BackupQuiz extends React.Component<Props, State> {
       this.finishOnboarding()
       return
     }
-    const isAccountRemoval = this.props.route.params?.isAccountRemoval ?? false
-    navigate(Screens.BackupComplete, { isAccountRemoval })
+    const params = this.props.route.params
+    if (params?.isAccountRemoval) {
+      navigate(Screens.WalletRemovalConfirm, { revokePhone: !!params.revokePhone })
+      return
+    }
+    navigate(Screens.BackupComplete, { origin: params?.origin as BackupOrigin | undefined })
+  }
+
+  onPressCancelRemoval = () => {
+    navigate(Screens.SecuritySubmenu)
   }
 
   afterCheck = async () => {
@@ -321,9 +329,10 @@ export class BackupQuiz extends React.Component<Props, State> {
     const wrongIndexes =
       mode === Mode.Failed ? getWrongIndexes(userChosenWords, this.state.mnemonic) : []
     const slots = Array.from({ length: mnemonicLength }, (_, i) => userChosenWords[i]?.word ?? null)
+    const isAccountRemoval = this.props.route.params?.isAccountRemoval ?? false
     const registrationStep = this.isOnboarding()
       ? getRegistrationStep(QUIZ_ONBOARDING_STEP, this.props.onboardingProps)
-      : null
+      : { step: 3, totalSteps: isAccountRemoval ? 4 : 3 }
 
     return (
       <View style={styles.container}>
@@ -383,6 +392,15 @@ export class BackupQuiz extends React.Component<Props, State> {
               type={BtnTypes.PRIMARY}
               testID="QuizSubmit"
             />
+          )}
+          {isAccountRemoval && (
+            <Touchable
+              onPress={this.onPressCancelRemoval}
+              style={styles.skipButton}
+              testID="BackupQuiz/CancelRemoval"
+            >
+              <Text style={styles.linkText}>{t('walletRemoval.quizCancel')}</Text>
+            </Touchable>
           )}
           {this.isOnboarding() && (
             <Touchable

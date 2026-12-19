@@ -1,18 +1,23 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import type { TFunction } from 'i18next'
 import * as React from 'react'
-import { Share } from 'react-native'
 import { Provider } from 'react-redux'
-import { Payment } from 'src/bridgeramp/pay/api'
+import { Payment, PayQuote } from 'src/bridgeramp/pay/api'
+import { Destination } from 'src/bridgeramp/api'
+import networkConfig from 'src/web3/networkConfig'
 import BridgeRampPayScreen, { payErrorMessage } from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import { getPayState, resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
-import { navigateBack } from 'src/navigator/NavigationService'
+import Clipboard from '@react-native-clipboard/clipboard'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { BridgeRampSavedPayee } from 'src/bridgeramp/slice'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
 import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { createMockStore } from 'test/utils'
+import * as clientLimitsModule from 'src/tucopramp/clientLimits'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 jest.mock('src/navigator/useMoneyFlowLeaving', () => {
@@ -20,6 +25,8 @@ jest.mock('src/navigator/useMoneyFlowLeaving', () => {
   return { __esModule: true, default: jest.fn(actual.default) }
 })
 jest.mock('src/statsig')
+jest.mock('@react-native-clipboard/clipboard', () => ({ setString: jest.fn() }))
+jest.mock('src/components/showToast')
 jest.mock('src/fiatExchanges/useRampUnlock', () => ({
   useRampUnlock: jest.fn(() => ({ status: 'unlocked', retry: jest.fn() })),
 }))
@@ -45,12 +52,35 @@ const PAUSED: ClientLimitError = {
   resets_at: '2027-01-01T05:00:00.000Z',
 }
 
-function renderPay() {
+function renderPay(
+  usdcBalance?: string,
+  savedPayees: BridgeRampSavedPayee[] = [],
+  party?: RootState['bridgeramp']['party']
+) {
+  const usdc = networkConfig.usdcTokenId
   const store = createMockStore({
     web3: { account: USER },
+    ...(usdcBalance !== undefined
+      ? {
+          tokens: {
+            tokenBalances: {
+              [usdc]: {
+                tokenId: usdc,
+                networkId: 'celo-mainnet' as any,
+                address: usdc.split(':').at(-1),
+                symbol: 'USDC',
+                decimals: 6,
+                balance: usdcBalance,
+                priceUsd: '1',
+              },
+            },
+          },
+        }
+      : {}),
     bridgeramp: {
       ...bridgerampInitialState,
-      party: {
+      savedPayees,
+      party: party ?? {
         status: 'loaded',
         value: verifiedParty,
         needsOnboarding: false,
@@ -154,32 +184,146 @@ describe('BridgeRampPayScreen client limit refusals', () => {
   })
 })
 
-describe('BridgeRampPayScreen completed payment', () => {
+describe('BridgeRampPayScreen payment status', () => {
   const payment = {
     id: 'pay_1',
     status: 'completed',
-    destination_amount: { amount: '245500.00', asset: 'COP' },
+    destination_amount: { amount: '80948.00', asset: 'COP' },
   } as Payment
 
-  it('shows no step on the result and shares the receipt', () => {
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' })
-    updatePayState({ step: 'done', payment })
+  it('shows the paid amount and offers the order detail once completed', () => {
+    updatePayState({ step: 'done', payment, destination: HOLDER, quote: quote() })
     const { getByTestId, queryByTestId } = renderPay()
-
     expect(queryByTestId('StepLabel')).toBeNull()
-    fireEvent.press(getByTestId('bridgeramppay-share'))
-    expect(share).toHaveBeenCalledWith({
-      message: expect.stringContaining('bridgeRampPay.receipt'),
-    })
-    expect(share.mock.calls[0][0]).toMatchObject({
-      message: expect.stringContaining('"id":"pay_1"'),
+    expect(getByTestId('bridgeramppay-status-completed')).toHaveTextContent(
+      /bridgeRampPay\.status\.completed\.title, \{"amount":"US\$20\.00"\}/
+    )
+    expect(queryByTestId('bridgeramppay-share')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-view-order'))
+    expect(navigate).toHaveBeenCalledWith(Screens.DirectOrderDetailScreen, {
+      kind: 'pay',
+      paymentId: 'pay_1',
     })
   })
 
-  it('does not offer the receipt while the payment is on its way', () => {
-    updatePayState({ step: 'tracking', payment: { ...payment, status: 'processing' } })
+  it('finishes and drops the flow from Listo', () => {
+    updatePayState({ step: 'done', payment })
+    const { getByTestId, store } = renderPay()
+    fireEvent.press(getByTestId('bridgeramppay-done'))
+    expect(store.getActions().map((a: { type: string }) => a.type)).toContain(
+      'bridgeRampPay/abandon'
+    )
+    expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('shows the timeline and a refresh while the payment is on its way', () => {
+    updatePayState({
+      step: 'tracking',
+      payment: { ...payment, status: 'processing' },
+      destination: HOLDER,
+      quote: quote(),
+    })
+    const { getByTestId, queryByTestId, store } = renderPay()
+    expect(getByTestId('bridgeramppay-status-processing')).toBeTruthy()
+    expect(getByTestId('bridgeramppay-timeline')).toHaveTextContent(
+      /bridgeRampPay\.status\.timeline\.toBank/
+    )
+    expect(queryByTestId('bridgeramppay-view-order')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-refresh'))
+    const poll = store.getActions().find((a: { type: string }) => a.type === 'bridgeRampPay/poll')
+    expect(poll?.payload).toMatchObject({ paymentId: 'pay_1' })
+    fireEvent.press(getByTestId('bridgeramppay-leave'))
+    expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('tells the user when tracking gave up, keeping the refresh', () => {
+    updatePayState({
+      step: 'tracking',
+      payment: { ...payment, status: 'processing' },
+      error: { scope: 'tracking', code: 'poll_timeout' },
+    })
+    const { getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-poll-timeout')).toBeTruthy()
+    expect(getByTestId('bridgeramppay-refresh')).toBeTruthy()
+  })
+
+  it('shows the order number with a copy button and help when the payment failed', () => {
+    updatePayState({ step: 'done', payment: { ...payment, status: 'failed' } as Payment })
+    const { getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-order-id')).toHaveTextContent('pay_1')
+    fireEvent.press(getByTestId('bridgeramppay-copy-order'))
+    expect(Clipboard.setString).toHaveBeenCalledWith('pay_1')
+    fireEvent.press(getByTestId('bridgeramppay-help'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, { prefilledText: 'pay_1' })
+  })
+
+  it('offers to try again with the same key and name after a refund', () => {
+    updatePayState({
+      step: 'done',
+      payment: { ...payment, status: 'refunded' } as Payment,
+      breBKey: '@tienda.rosa',
+      ownerName: 'Rosa Martinez',
+      destination: HOLDER,
+    })
+    const { getByTestId, store } = renderPay()
+    expect(getByTestId('bridgeramppay-status-refunded')).toBeTruthy()
+    fireEvent.press(getByTestId('bridgeramppay-retry-pay'))
+    const register = store
+      .getActions()
+      .find((a: { type: string }) => a.type === 'bridgeRampPay/registerRecipient')
+    expect(register?.payload).toMatchObject({
+      breBKey: '@tienda.rosa',
+      ownerName: 'Rosa Martinez',
+    })
+  })
+
+  it('does not offer a retry for a refund resumed without the key', () => {
+    updatePayState({ step: 'done', payment: { ...payment, status: 'refunded' } as Payment })
+    const { queryByTestId, getByTestId } = renderPay()
+    expect(queryByTestId('bridgeramppay-retry-pay')).toBeNull()
+    expect(getByTestId('bridgeramppay-done')).toBeTruthy()
+  })
+})
+
+describe('BridgeRampPayScreen saved payees', () => {
+  const ROSA: BridgeRampSavedPayee = {
+    key: '@tienda.rosa',
+    name: 'Rosa Martinez',
+    walletAddress: USER.toLowerCase(),
+    lastPaidAt: Date.UTC(2026, 11, 10),
+    keyMasked: '@tie***osa',
+    lastPaidUsdc: '20',
+  }
+
+  it('lists only this wallet payees with the masked key', () => {
+    const other = { ...ROSA, key: '@otro', keyMasked: '@ot***ro', walletAddress: '0xother' }
+    const { getByTestId, queryByTestId, queryByText } = renderPay(undefined, [ROSA, other])
+    expect(getByTestId('bridgeramppay-saved')).toBeTruthy()
+    expect(getByTestId('bridgeramppay-payee-@tie***osa')).toHaveTextContent(/Rosa Martinez/)
+    expect(queryByTestId('bridgeramppay-payee-@ot***ro')).toBeNull()
+    expect(queryByText('@tienda.rosa')).toBeNull()
+  })
+
+  it('verifies the saved key again with the saved name on tap', () => {
+    const { getByTestId, store } = renderPay(undefined, [ROSA])
+    fireEvent.press(getByTestId('bridgeramppay-payee-@tie***osa'))
+    const register = store
+      .getActions()
+      .find((a: { type: string }) => a.type === 'bridgeRampPay/registerRecipient')
+    expect(register?.payload).toMatchObject({
+      breBKey: '@tienda.rosa',
+      ownerName: 'Rosa Martinez',
+    })
+  })
+
+  it('masks a payee saved without a masked key', () => {
+    const { getByTestId } = renderPay(undefined, [{ ...ROSA, keyMasked: undefined }])
+    expect(getByTestId('bridgeramppay-payee-***rosa')).toBeTruthy()
+  })
+
+  it('shows no list without saved payees', () => {
     const { queryByTestId } = renderPay()
-    expect(queryByTestId('bridgeramppay-share')).toBeNull()
+    expect(queryByTestId('bridgeramppay-saved')).toBeNull()
   })
 })
 
@@ -420,5 +564,292 @@ describe('BridgeRampPayScreen key and name steps', () => {
     fireEvent.press(getByTestId('bridgeramppay-cancel-verify'))
     expect(actions(store).map((a) => a.type)).toContain('bridgeRampPay/abandon')
     expect(navigateBack).toHaveBeenCalled()
+  })
+})
+
+const HOLDER = {
+  id: 'dst_1',
+  status: 'verified',
+  ownership: 'third_party',
+  key_masked: '@tienda.rosa',
+  owner_name: 'Rosa Martinez',
+  holder: { name: 'Rosa Elena Martinez', bank: 'Bancolombia', document_last4: '1234' },
+} as unknown as Destination
+
+function quote(overrides: Partial<PayQuote> = {}): PayQuote {
+  const now = new Date().toISOString()
+  return {
+    id: 'q_1',
+    product: 'pay',
+    destination_id: 'dst_1',
+    destination_amount: { amount: '80948', asset: 'COP' },
+    source_amount: { amount: '20', asset: 'USDC' },
+    fees: { tucop: { amount: '0.40', asset: 'USDC' } },
+    rate: { value: '4130', base: 'USDC', quote: 'COP' },
+    settlement_time: { min_minutes: 15, max_minutes: 30 },
+    expires_at: new Date(Date.now() + 120_000).toISOString(),
+    created_at: now,
+    ...overrides,
+  } as PayQuote
+}
+
+describe('BridgeRampPayScreen amount step', () => {
+  function typeAmount(getByTestId: (id: string) => any, digits: string) {
+    for (const digit of digits) {
+      fireEvent.press(getByTestId(`digit${digit}`))
+    }
+  }
+
+  it('titles with the first name and shows no limits before Revisar', () => {
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    expect(getByTestId('bridgeramppay-amount')).toHaveTextContent(
+      /bridgeRampPay\.amount\.title, \{"name":"Rosa"\}/
+    )
+    expect(getByTestId('StepLabel')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":4,"total":5}'
+    )
+    expect(queryByTestId('bridgeramppay-limit')).toBeNull()
+  })
+
+  it('shows the minimum after Revisar and fixes it with Usar minimo', () => {
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { getByTestId, store } = renderPay('60')
+    typeAmount(getByTestId, '1')
+    fireEvent.press(getByTestId('bridgeramppay-amount-continue'))
+    expect(getByTestId('bridgeramppay-limit')).toHaveTextContent(/bridgeRampPay\.limit\.min/)
+    expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
+      'bridgeRampPay/requestQuote'
+    )
+    fireEvent.press(getByTestId('bridgeramppay-limit-fix'))
+    expect(getByTestId('bridgeramppay-amount-continue')).not.toBeDisabled()
+  })
+
+  it('asks for a quote when the amount is in range', () => {
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { getByTestId, store } = renderPay('60')
+    typeAmount(getByTestId, '20')
+    fireEvent.press(getByTestId('bridgeramppay-amount-continue'))
+    const quoteAction = store
+      .getActions()
+      .find((a: { type: string }) => a.type === 'bridgeRampPay/requestQuote')
+    expect(quoteAction?.payload).toMatchObject({ usdc: '20' })
+  })
+
+  it('says the balance is short and offers the full balance', () => {
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { getByTestId } = renderPay('15')
+    typeAmount(getByTestId, '20')
+    expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
+      /sendFlow\.amount\.overBalance/
+    )
+    expect(getByTestId('bridgeramppay-amount-continue')).toBeDisabled()
+    fireEvent.press(getByTestId('bridgeramppay-use-balance'))
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+  })
+
+  it('shows the server minimum as a limit line', () => {
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      usdc: '3',
+      error: { scope: 'quote', code: 'amount_below_minimum', limit: '5' },
+    })
+    const { getByTestId } = renderPay('60')
+    expect(getByTestId('bridgeramppay-limit')).toHaveTextContent(
+      /bridgeRampPay\.limit\.min, \{"amount":"US\$5\.00"\}/
+    )
+  })
+})
+
+describe('BridgeRampPayScreen review step', () => {
+  it('shows what is paid with the fee, who gets it and the pay button with the amount', () => {
+    updatePayState({ step: 'review', destination: HOLDER, quote: quote(), usdc: '20' })
+    const { getByTestId } = renderPay('60')
+    expect(getByTestId('StepLabel')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":5,"total":5}'
+    )
+    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20\.00/)
+    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(
+      /bridgeRampPay\.review\.feeIncluded/
+    )
+    expect(getByTestId('bridgeramppay-review-recipient')).toHaveTextContent(
+      /Rosa Elena Martinez.*@tienda\.rosa/
+    )
+    expect(getByTestId('bridgeramppay-send')).toHaveTextContent(
+      /bridgeRampPay\.review\.cta, \{"amount":"US\$20\.00"\}/
+    )
+  })
+
+  it('never shows the pay button with an expired quote', () => {
+    jest.useFakeTimers()
+    try {
+      const created = Date.now()
+      updatePayState({
+        step: 'review',
+        destination: HOLDER,
+        quote: quote({
+          created_at: new Date(created).toISOString(),
+          expires_at: new Date(created + 1000).toISOString(),
+        }),
+        usdc: '20',
+      })
+      const { getByTestId, queryByTestId } = renderPay('60')
+      expect(getByTestId('bridgeramppay-send')).toBeTruthy()
+      void act(() => {
+        jest.advanceTimersByTime(2000)
+      })
+      expect(getByTestId('bridgeramppay-expired')).toBeTruthy()
+      expect(queryByTestId('bridgeramppay-send')).toBeNull()
+      expect(getByTestId('bridgeramppay-requote')).toBeTruthy()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('cancels from the review', () => {
+    updatePayState({ step: 'review', destination: HOLDER, quote: quote(), usdc: '20' })
+    const { getByTestId, store } = renderPay('60')
+    fireEvent.press(getByTestId('bridgeramppay-review-cancel'))
+    expect(store.getActions().map((a: { type: string }) => a.type)).toContain(
+      'bridgeRampPay/abandon'
+    )
+    expect(navigateBack).toHaveBeenCalled()
+  })
+})
+
+describe('BridgeRampPayScreen pre-checks', () => {
+  it('shows not available with Listo and fetches nothing when the gate is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderPay('0')
+    expect(getByTestId('bridgeramppay-unavailable')).toHaveTextContent(
+      /bridgeRampPay\.unavailable\.title/
+    )
+    expect(queryByTestId('bridgeramppay-no-usdc')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-unavailable-done'))
+    expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('asks for identity first, before the dollars check, with no step', () => {
+    const { getByTestId, queryByTestId } = renderPay('0', [], {
+      status: 'loaded',
+      value: null,
+      needsOnboarding: true,
+      errorCode: null,
+      onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
+    } as RootState['bridgeramp']['party'])
+    expect(getByTestId('bridgeramppay-identity')).toHaveTextContent(
+      /bridgeRampPay\.identity\.title/
+    )
+    expect(getByTestId('bridgeramppay-identity-steps/2')).toBeTruthy()
+    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('bridgeramppay-no-usdc')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-identity-start'))
+    expect(queryByTestId('bridgeramppay-identity')).toBeNull()
+  })
+
+  it('leaves from the identity check with Ahora no', () => {
+    const { getByTestId } = renderPay(undefined, [], {
+      status: 'loaded',
+      value: null,
+      needsOnboarding: true,
+      errorCode: null,
+      onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
+    } as RootState['bridgeramp']['party'])
+    fireEvent.press(getByTestId('bridgeramppay-identity-later'))
+    expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('sends a verified user without USDC to change Pesos and come back', () => {
+    const { getByTestId, queryByTestId } = renderPay('0')
+    expect(getByTestId('bridgeramppay-no-usdc')).toHaveTextContent(/bridgeRampPay\.noUsdc\.title/)
+    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('bridgeramppay-recipient')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-no-usdc-swap'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SwapScreenWithBack, {
+      fromTokenId: networkConfig.copmTokenId,
+      toTokenId: networkConfig.usdcTokenId,
+      returnTo: Screens.BridgeRampPay,
+    })
+  })
+
+  it('goes straight to the key with USDC', () => {
+    const { getByTestId, queryByTestId } = renderPay('5')
+    expect(queryByTestId('bridgeramppay-no-usdc')).toBeNull()
+    expect(getByTestId('bridgeramppay-recipient')).toBeTruthy()
+  })
+
+  it('never stops a payment on its way for the dollars check', () => {
+    updatePayState({
+      step: 'tracking',
+      payment: { id: 'pay_1', status: 'processing' } as Payment,
+    })
+    const { queryByTestId, getByTestId } = renderPay('0')
+    expect(queryByTestId('bridgeramppay-no-usdc')).toBeNull()
+    expect(getByTestId('bridgeramppay-status-processing')).toBeTruthy()
+  })
+})
+
+describe('BridgeRampPayScreen level limits', () => {
+  const HALF = {
+    level: 1,
+    level_name: 'nuevo',
+    manual: false,
+    blocked: false,
+    next_level: null,
+    services: {
+      pay: {
+        currency: 'USDC',
+        available: true,
+        min_per_operation: '15',
+        max_per_operation: '100',
+        day: { limit: '300', used: '0', remaining: '300' },
+        month: { limit: '1000', used: '0', remaining: '1000' },
+        open_operations: { limit: 1, current: 0 },
+      },
+    },
+  } as unknown as clientLimitsModule.ClientLimitsHalf
+
+  function withLevels(limits: clientLimitsModule.ClientLimitsHalf | null) {
+    jest
+      .spyOn(clientLimitsModule, 'useClientLimitsState')
+      .mockReturnValue({ limits, status: 'loaded' } as clientLimitsModule.ClientLimitsState)
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('opens the level card from a limit line when levels are on', () => {
+    withLevels(HALF)
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      usdc: '3',
+      error: { scope: 'quote', code: 'amount_below_minimum', limit: '5' },
+    })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-level')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-view-limits'))
+    expect(getByTestId('bridgeramppay-level')).toBeTruthy()
+  })
+
+  it('offers no level link without client levels', () => {
+    withLevels(null)
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      usdc: '3',
+      error: { scope: 'quote', code: 'amount_below_minimum', limit: '5' },
+    })
+    const { queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-view-limits')).toBeNull()
+  })
+
+  it('offers no level link before any limit is shown', () => {
+    withLevels(HALF)
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-view-limits')).toBeNull()
   })
 })

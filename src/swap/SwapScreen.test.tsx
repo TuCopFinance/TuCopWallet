@@ -121,6 +121,19 @@ describe('SwapScreen (pair step)', () => {
     )
   })
 
+  it('marks a swap started from Pagar with the pay origin', () => {
+    const { getByTestId } = renderScreen({
+      fromTokenId: networkConfig.copmTokenId,
+      toTokenId: networkConfig.usdtTokenId,
+      returnTo: Screens.BridgeRampPay,
+    })
+    fireEvent.press(getByTestId('SwapScreen/Continue'))
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.SwapEnterAmount,
+      expect.objectContaining({ origin: 'payKey' })
+    )
+  })
+
   it('pauses Dólares -> Pesos on the weekend', () => {
     jest.mocked(isCopFxWeekendPause).mockReturnValue(true)
     const { getByTestId } = renderScreen({

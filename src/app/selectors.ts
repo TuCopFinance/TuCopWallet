@@ -83,6 +83,8 @@ export const inAppReviewLastInteractionTimestampSelector = (state: RootState) =>
 
 export const hideWalletBalancesSelector = (state: RootState) => state.app.hideBalances
 
+export const balanceCardFrontSelector = (state: RootState) => state.app.balanceCardFront
+
 export const multichainBetaStatusSelector = (state: RootState) => state.app.multichainBetaStatus
 
 export const pendingDeepLinkSelector = (state: RootState) => state.app.pendingDeepLinks[0] ?? null

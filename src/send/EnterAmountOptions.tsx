@@ -23,6 +23,7 @@ export type EnterAmountOptionsFlow =
   | 'earn'
   | 'swap'
   | 'withdraw'
+  | 'pay'
 
 export default function EnterAmountOptions({
   onPressAmount,

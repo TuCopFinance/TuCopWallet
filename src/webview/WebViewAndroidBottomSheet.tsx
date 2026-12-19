@@ -48,14 +48,14 @@ export function WebViewAndroidBottomSheet({
           android_ripple={{ color: Colors.gray2, borderless: false }}
           testID="OpenInExternalBrowser"
         >
-          <Text style={styles.bottomSheetText}>{t('webView.openExternal')}</Text>
+          <Text style={styles.bottomSheetText}>{t('webView.openInBrowser')}</Text>
         </Pressable>
         <Pressable
           style={styles.pressable}
           onPress={onClose}
           android_ripple={{ color: Colors.gray2, borderless: false }}
         >
-          <Text style={styles.bottomSheetText}>{t('dismiss')}</Text>
+          <Text style={styles.bottomSheetText}>{t('cancel')}</Text>
         </Pressable>
       </View>
     </Modal>

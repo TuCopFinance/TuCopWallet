@@ -70,56 +70,51 @@ describe(SessionRequest, () => {
     store.clearActions()
   })
 
-  describe('new session', () => {
-    it('renders the correct elements', () => {
-      const { getByText, queryByText, queryByTestId } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={namespacesToApprove}
-            supportedChains={['eip155:1', 'eip155:42220']}
-          />
-        </Provider>
-      )
+  function renderRequest(namespaces: typeof namespacesToApprove | null) {
+    return render(
+      <Provider store={store}>
+        <SessionRequest
+          version={2}
+          pendingSession={pendingSession}
+          namespacesToApprove={namespaces}
+          supportedChains={supportedChains}
+        />
+      </Provider>
+    )
+  }
 
-      expect(getByText('connectToWallet, {"dappName":"React App"}')).toBeTruthy()
-      expect(getByText('shareInfo')).toBeTruthy()
-      expect(getByText('walletConnectRequest.connectWalletAction')).toBeTruthy()
-      expect(queryByText('dismiss')).toBeFalsy()
-      const networkChips = queryByTestId('SessionRequest/NetworkChips')
-      expect(networkChips?.children[0]).toHaveTextContent('Celo')
-      expect(networkChips?.children[1]).toHaveTextContent('Ethereum')
-      expect(getByText(mockAccount.toLowerCase())).toBeTruthy()
+  describe('new session', () => {
+    it('renders the permission sheet without address or networks', () => {
+      const { getByText, queryByText, queryByTestId } = renderRequest(namespacesToApprove)
+
+      expect(getByText('connectedApps.request.title, {"dappName":"React App"}')).toBeTruthy()
+      expect(getByText('react-app.walletconnect.com')).toBeTruthy()
+      expect(getByText('connectedApps.request.body')).toBeTruthy()
+      expect(getByText('connectedApps.request.connect')).toBeTruthy()
+      expect(getByText('connectedApps.request.reject')).toBeTruthy()
+      expect(queryByTestId('SessionRequest/NetworkChips')).toBeNull()
+      expect(queryByText(mockAccount.toLowerCase())).toBeNull()
     })
 
-    it('dispatches the correct action on press connect wallet', () => {
-      const { getByText } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={namespacesToApprove}
-            supportedChains={supportedChains}
-          />
-        </Provider>
-      )
+    it('dispatches the correct action on press connect', () => {
+      const { getByText } = renderRequest(namespacesToApprove)
 
-      fireEvent.press(getByText('walletConnectRequest.connectWalletAction'))
+      fireEvent.press(getByText('connectedApps.request.connect'))
       expect(store.getActions()).toEqual([acceptSession(pendingSession, namespacesToApprove)])
     })
 
+    it('rejects once on press do not connect', () => {
+      const { getByTestId, unmount } = renderRequest(namespacesToApprove)
+
+      fireEvent.press(getByTestId('WalletConnectSessionRequest/Reject'))
+      unmount()
+      expect(store.getActions()).toEqual([
+        denySession(pendingSession, getSdkError('USER_REJECTED')),
+      ])
+    })
+
     it('dispatches the correct action on dismiss bottom sheet', () => {
-      const { unmount } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={namespacesToApprove}
-            supportedChains={supportedChains}
-          />
-        </Provider>
-      )
+      const { unmount } = renderRequest(namespacesToApprove)
 
       unmount()
       expect(store.getActions()).toEqual([
@@ -129,146 +124,22 @@ describe(SessionRequest, () => {
   })
 
   describe('no namespace to approve', () => {
-    it('should show a warning', () => {
-      const { getByText, queryByText } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={null}
-            supportedChains={supportedChains}
-          />
-        </Provider>
-      )
+    it('shows the blocking status with a close button', () => {
+      const { getByText, queryByText } = renderRequest(null)
 
-      expect(getByText('connectToWallet, {"dappName":"React App"}')).toBeTruthy()
-      expect(getByText('shareInfo')).toBeTruthy()
-      expect(queryByText('allow')).toBeFalsy()
-      expect(getByText('dismiss')).toBeTruthy()
-      expect(queryByText(mockAccount.toLowerCase())).toBeFalsy()
-      expect(
-        getByText(
-          'walletConnectRequest.session.failUnsupportedNamespace.title, {"dappName":"React App"}'
-        )
-      ).toBeTruthy()
+      expect(getByText('connectedApps.unsupported.title')).toBeTruthy()
+      expect(getByText('connectedApps.unsupported.body, {"dappName":"React App"}')).toBeTruthy()
+      expect(queryByText('connectedApps.request.connect')).toBeNull()
+      expect(queryByText(mockAccount.toLowerCase())).toBeNull()
     })
 
-    it('dispatches the correct action on press dismiss', () => {
-      const { getByText } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={null}
-            supportedChains={supportedChains}
-          />
-        </Provider>
-      )
+    it('dispatches the correct action on press close', () => {
+      const { getByText } = renderRequest(null)
 
-      fireEvent.press(getByText('dismiss'))
+      fireEvent.press(getByText('close'))
       expect(store.getActions()).toEqual([
         denySession(pendingSession, getSdkError('UNSUPPORTED_NAMESPACE_KEY')),
       ])
-    })
-  })
-
-  describe('unsupported chain', () => {
-    it('should show a warning', () => {
-      const { getByText, queryByText } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={{
-              ...namespacesToApprove,
-              eip155: {
-                ...namespacesToApprove.eip155,
-                chains: ['eip155:1'],
-                accounts: [`eip155:1:${mockAccount}`],
-              },
-            }}
-            supportedChains={supportedChains}
-          />
-        </Provider>
-      )
-
-      expect(getByText('connectToWallet, {"dappName":"React App"}')).toBeTruthy()
-      expect(getByText('shareInfo')).toBeTruthy()
-      // We still want to allow connection
-      expect(getByText('walletConnectRequest.connectWalletAction')).toBeTruthy()
-      expect(queryByText('dismiss')).toBeFalsy()
-      expect(queryByText(mockAccount.toLowerCase())).toBeTruthy()
-      expect(
-        getByText(
-          'walletConnectRequest.session.warnUnsupportedChains.title, {"dappName":"React App"}'
-        )
-      ).toBeTruthy()
-    })
-  })
-
-  describe('unsupported method', () => {
-    it('should show a warning', () => {
-      const { getByText, queryByText } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={{
-              ...namespacesToApprove,
-              eip155: {
-                ...namespacesToApprove.eip155,
-                methods: [...namespacesToApprove.eip155.methods, 'some_unsupported_method'],
-              },
-            }}
-            supportedChains={supportedChains}
-          />
-        </Provider>
-      )
-
-      expect(getByText('connectToWallet, {"dappName":"React App"}')).toBeTruthy()
-      expect(getByText('shareInfo')).toBeTruthy()
-      // We still want to allow connection
-      expect(getByText('walletConnectRequest.connectWalletAction')).toBeTruthy()
-      expect(queryByText('dismiss')).toBeFalsy()
-      expect(queryByText(mockAccount.toLowerCase())).toBeTruthy()
-      expect(
-        getByText(
-          'walletConnectRequest.session.warnSomeUnsupportedMethods.title, {"dappName":"React App"}'
-        )
-      ).toBeTruthy()
-    })
-  })
-
-  describe('unsupported event', () => {
-    it('should show a warning', () => {
-      const { getByText, queryByText } = render(
-        <Provider store={store}>
-          <SessionRequest
-            version={2}
-            pendingSession={pendingSession}
-            namespacesToApprove={{
-              ...namespacesToApprove,
-              eip155: {
-                ...namespacesToApprove.eip155,
-                events: [...namespacesToApprove.eip155.events, 'some_unsupported_event'],
-              },
-            }}
-            supportedChains={supportedChains}
-          />
-        </Provider>
-      )
-
-      expect(getByText('connectToWallet, {"dappName":"React App"}')).toBeTruthy()
-      expect(getByText('shareInfo')).toBeTruthy()
-      // We still want to allow connection
-      expect(getByText('walletConnectRequest.connectWalletAction')).toBeTruthy()
-      expect(queryByText('dismiss')).toBeFalsy()
-      expect(queryByText(mockAccount.toLowerCase())).toBeTruthy()
-      expect(
-        getByText(
-          'walletConnectRequest.session.warnSomeUnsupportedEvents.title, {"dappName":"React App"}'
-        )
-      ).toBeTruthy()
     })
   })
 })

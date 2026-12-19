@@ -61,6 +61,10 @@ export const appViemTransports = {
   [Network.Arbitrum]: http(networkConfig.internalRpcUrl.arbitrum),
 } satisfies Record<(typeof INTERNAL_RPC_SUPPORTED_NETWORKS)[number], Transport>
 
+// Second Celo RPC for reads that must survive a slow or failing Forno (subsidy status on
+// low-end phones). Only used as the retry target, never for sends.
+const CELO_FALLBACK_RPC_URL = 'https://rpc.ankr.com/celo'
+
 export const publicClient = {
   [Network.Celo]: createPublicClient({
     chain: networkConfig.viemChain.celo,
@@ -100,3 +104,8 @@ export const appPublicClient = {
     transport: appViemTransports[Network.Arbitrum],
   }),
 } satisfies Record<(typeof INTERNAL_RPC_SUPPORTED_NETWORKS)[number], PublicClient>
+
+export const celoReadFallbackClient = createPublicClient({
+  chain: networkConfig.viemChain.celo,
+  transport: http(CELO_FALLBACK_RPC_URL),
+})

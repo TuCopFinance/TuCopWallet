@@ -5,7 +5,7 @@ import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
-import { publicClient } from 'src/viem'
+import { celoReadFallbackClient, publicClient } from 'src/viem'
 import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
 import getLockableViemWallet from 'src/viem/getLockableWallet'
 import { PreparedTransactionsResult, prepareTransactions } from 'src/viem/prepareTransactions'
@@ -14,6 +14,7 @@ import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { Address, encodeFunctionData, formatEther, Hash, parseEventLogs } from 'viem'
 
 import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
+import { isClaimBlocked } from 'src/subsidies/claimBlocked'
 import { getLastClaimTimestamp } from 'src/subsidies/subsidyEventHistory'
 
 const TAG = 'subsidies/ReFiColombiaSubsidiesContract'
@@ -43,6 +44,41 @@ export type SubsidyClaimResult =
   | { status: 'pending'; txHash: Hash }
   | { status: 'failed'; code: SubsidyClaimErrorCode; error: string; txHash?: Hash }
 
+const CLAIM_WEEK_SECONDS = 7 * 24 * 60 * 60
+// Low-end Android phones on slow networks hit the RPC timeouts reading the status
+// (Sentry TUCOPWALLET-1W / -1X): each read is bounded and the whole read retried once.
+const STATUS_CALL_TIMEOUT_MS = 8000
+const STATUS_ATTEMPTS = 2
+const STATUS_RETRY_DELAY_MS = 1000
+
+type CeloReadClient = typeof publicClient.celo
+
+const statusClientForAttempt = (attempt: number): CeloReadClient =>
+  attempt === 1 ? publicClient.celo : celoReadFallbackClient
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+class StatusTimeoutError extends Error {
+  constructor() {
+    super('subsidy status read timed out')
+    this.name = 'StatusTimeoutError'
+  }
+}
+
+const isStatusTimeout = (error: unknown) =>
+  error instanceof StatusTimeoutError ||
+  (error instanceof Error && /timed? ?out|TimeoutError/i.test(`${error.name} ${error.message}`))
+
+function withStatusTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new StatusTimeoutError()), STATUS_CALL_TIMEOUT_MS)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+const lastKnownStatus = new Map<string, UBIClaimStatus>()
+
 export class ReFiColombiaSubsidiesContract {
   private static instance: ReFiColombiaSubsidiesContract
   private client = publicClient.celo
@@ -52,18 +88,6 @@ export class ReFiColombiaSubsidiesContract {
       ReFiColombiaSubsidiesContract.instance = new ReFiColombiaSubsidiesContract()
     }
     return ReFiColombiaSubsidiesContract.instance
-  }
-
-  /**
-   * Verifica si el contrato está desplegado.
-   * Lanza el error original de viem (URL, método, etc.) si el RPC falla,
-   * para evitar el mensaje engañoso "No contract deployed" cuando el problema es de red.
-   */
-  async isContractDeployed(): Promise<boolean> {
-    const code = await this.client.getCode({ address: REFI_COLOMBIA_SUBSIDIES_ADDRESS })
-    const isDeployed = !!(code && code !== '0x')
-    Logger.debug(TAG, `Contract deployed: ${isDeployed}, code length: ${code?.length || 0}`)
-    return isDeployed
   }
 
   /**
@@ -109,72 +133,141 @@ export class ReFiColombiaSubsidiesContract {
   }
 
   /**
-   * Obtiene el estado completo del UBI para una dirección
+   * Status of the weekly subsidy for one wallet. The reads run in parallel, each bounded by
+   * STATUS_CALL_TIMEOUT_MS, and the whole read is tried STATUS_ATTEMPTS times, the retry
+   * after a short pause and on the second Celo RPC. When every
+   * attempt fails it throws, so callers show a retry instead of guessing; the only status
+   * reused from an earlier read is a claim that is still inside its week.
    */
   async getUBIStatus(walletAddress: Address): Promise<UBIClaimStatus> {
-    try {
-      Logger.debug(TAG, `Getting UBI status for address ${walletAddress}`)
-
-      // Verificar si el contrato está desplegado
-      const isDeployed = await this.isContractDeployed()
-      if (!isDeployed) {
-        Logger.warn(TAG, `Contract not deployed at ${REFI_COLOMBIA_SUBSIDIES_ADDRESS}`)
-        throw new Error(`No contract deployed at address ${REFI_COLOMBIA_SUBSIDIES_ADDRESS}`)
+    let lastError: unknown
+    for (let attempt = 1; attempt <= STATUS_ATTEMPTS; attempt++) {
+      if (attempt > 1) await wait(STATUS_RETRY_DELAY_MS * (attempt - 1))
+      try {
+        const status = await this.readUBIStatus(walletAddress, statusClientForAttempt(attempt))
+        lastKnownStatus.set(walletAddress.toLowerCase(), status)
+        return status
+      } catch (error) {
+        lastError = error
+        Logger.warn(TAG, `UBI status read failed (attempt ${attempt}/${STATUS_ATTEMPTS})`)
       }
+    }
+    captureBusinessError(lastError, {
+      feature: 'reficolombia',
+      provider: 'refi-colombia',
+      action: 'get_ubi_status',
+      errorCode: isStatusTimeout(lastError) ? 'timeout' : 'rpc_error',
+      extra: { attempts: STATUS_ATTEMPTS },
+    })
+    const stillClaimed = this.getLastKnownClaim(walletAddress)
+    if (stillClaimed) return stillClaimed
+    throw lastError
+  }
 
-      // Verificar si es beneficiario
-      const isBeneficiary = await this.isBeneficiary(walletAddress)
+  /**
+   * A claim seen by an earlier read (or just made on this phone) while its week has not
+   * ended. Anything else read earlier may have changed since, so it is never reused.
+   */
+  getLastKnownClaim(walletAddress: Address, now = Date.now()): UBIClaimStatus | null {
+    const status = lastKnownStatus.get(walletAddress.toLowerCase())
+    if (
+      !status?.isBeneficiary ||
+      !status.hasClaimedThisWeek ||
+      status.nextClaimAvailable === undefined ||
+      status.nextClaimAvailable * 1000 <= now
+    ) {
+      return null
+    }
+    return status
+  }
 
-      if (!isBeneficiary) {
-        return {
-          isBeneficiary: false,
-          hasClaimedThisWeek: false,
-          lastClaimTimestamp: undefined,
-          nextClaimAvailable: undefined,
-        }
-      }
+  recordClaim(walletAddress: Address, claimedAtSeconds: number) {
+    lastKnownStatus.set(walletAddress.toLowerCase(), {
+      isBeneficiary: true,
+      hasClaimedThisWeek: true,
+      lastClaimTimestamp: claimedAtSeconds,
+      nextClaimAvailable: claimedAtSeconds + CLAIM_WEEK_SECONDS,
+    })
+  }
 
-      // Verificar si puede reclamar esta semana
-      const canClaim = await this.canClaimThisWeek(walletAddress)
-      Logger.debug(TAG, `Can claim this week: ${canClaim}`)
+  private async readUBIStatus(
+    walletAddress: Address,
+    client: CeloReadClient
+  ): Promise<UBIClaimStatus> {
+    const [isBeneficiary, claimWindow, lastClaimTimestamp] = await Promise.all([
+      withStatusTimeout(this.isBeneficiary(walletAddress, client)),
+      withStatusTimeout(this.readClaimWindow(walletAddress, client)),
+      // The claim history only adds the dates; without it the status is still known.
+      withStatusTimeout(getLastClaimTimestamp(walletAddress)).catch(() => undefined),
+    ])
 
-      const lastClaimTimestamp = await getLastClaimTimestamp(walletAddress)
-      const nextClaimAvailable =
-        lastClaimTimestamp !== undefined ? lastClaimTimestamp + 7 * 24 * 60 * 60 : undefined
-
-      if (lastClaimTimestamp !== undefined) {
-        Logger.debug(TAG, `Last claim: ${new Date(lastClaimTimestamp * 1000).toISOString()}`)
-      }
-
+    if (!isBeneficiary) {
       return {
-        isBeneficiary: true,
-        hasClaimedThisWeek: !canClaim,
-        lastClaimTimestamp,
-        nextClaimAvailable,
+        isBeneficiary: false,
+        hasClaimedThisWeek: false,
+        lastClaimTimestamp: undefined,
+        nextClaimAvailable: undefined,
       }
-    } catch (error) {
-      Logger.warn(TAG, 'Error getting UBI status, falling back to basic status')
-      captureBusinessError(error, {
-        feature: 'reficolombia',
-        provider: 'refi-colombia',
-        action: 'get_ubi_status',
-        errorCode:
-          error instanceof Error && error.message.includes('No contract deployed')
-            ? 'contract_not_deployed'
-            : 'rpc_error',
+    }
+
+    // A bare revert with no claim history to explain it could be this week's claim: unknown,
+    // so the caller shows a retry instead of offering Reclamar.
+    if (claimWindow === 'reverted' && lastClaimTimestamp === undefined) {
+      throw new Error('subsidy claim window unknown: bare revert and no claim history')
+    }
+
+    const nextClaimAvailable =
+      lastClaimTimestamp !== undefined ? lastClaimTimestamp + CLAIM_WEEK_SECONDS : undefined
+    const claimedRecently =
+      nextClaimAvailable !== undefined && nextClaimAvailable * 1000 > Date.now()
+    // Forno can strip the revert reason; then the claim history decides.
+    const hasClaimedThisWeek =
+      claimWindow === 'closed' || (claimWindow === 'reverted' && claimedRecently)
+
+    return {
+      isBeneficiary: true,
+      hasClaimedThisWeek,
+      lastClaimTimestamp,
+      nextClaimAvailable,
+    }
+  }
+
+  /**
+   * Simulates the claim. Unlike canClaimThisWeek (used right before a claim), a failed
+   * request is thrown: a timeout says nothing about whether this week was claimed.
+   */
+  private async readClaimWindow(
+    address: Address,
+    client: CeloReadClient
+  ): Promise<'open' | 'closed' | 'reverted'> {
+    try {
+      await client.simulateContract({
+        address: REFI_COLOMBIA_SUBSIDIES_ADDRESS,
+        abi: ReFiColombiaSubsidies.abi,
+        functionName: 'claimSubsidy',
+        args: [],
+        account: address,
       })
-      return this.getBasicUBIStatus(walletAddress)
+      return 'open'
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (/Cannot claim yet|already claimed|too soon/i.test(message)) return 'closed'
+      if (/revert/i.test(message)) return 'reverted'
+      throw error
     }
   }
 
   /**
    * Verifica si la dirección es beneficiaria del UBI
    */
-  async isBeneficiary(walletAddress: Address): Promise<boolean> {
+  async isBeneficiary(
+    walletAddress: Address,
+    client: CeloReadClient = this.client
+  ): Promise<boolean> {
     try {
       Logger.debug(TAG, `Checking if address ${walletAddress} is beneficiary`)
 
-      const isBeneficiaryResult = (await this.client.readContract({
+      const isBeneficiaryResult = (await client.readContract({
         address: REFI_COLOMBIA_SUBSIDIES_ADDRESS,
         abi: ReFiColombiaSubsidies.abi,
         functionName: 'isBeneficiary',
@@ -377,6 +470,10 @@ export class ReFiColombiaSubsidiesContract {
       } else if (errorMessage.includes('No contract deployed')) {
         errorCode = 'contract_not_deployed'
       }
+      if (isClaimBlocked(errorCode)) {
+        Logger.info(TAG, `Claim refused by the contract [${errorCode}]`)
+        return { status: 'failed', code: errorCode, error: errorCode, txHash }
+      }
       captureBusinessError(error, {
         feature: 'reficolombia',
         provider: 'refi-colombia',
@@ -398,45 +495,6 @@ export class ReFiColombiaSubsidiesContract {
         error: errorCode === 'unknown' ? errorMessage : errorCode,
         txHash,
       }
-    }
-  }
-
-  /**
-   * Obtiene el estado básico del UBI (solo verifica si es beneficiario)
-   * Función de fallback cuando no se pueden obtener eventos
-   */
-  async getBasicUBIStatus(walletAddress: Address): Promise<UBIClaimStatus> {
-    try {
-      Logger.debug(TAG, `Getting basic UBI status for address ${walletAddress}`)
-
-      // Verificar si el contrato está desplegado
-      const isDeployed = await this.isContractDeployed()
-      if (!isDeployed) {
-        Logger.warn(TAG, `Contract not deployed at ${REFI_COLOMBIA_SUBSIDIES_ADDRESS}`)
-        throw new Error(`No contract deployed at address ${REFI_COLOMBIA_SUBSIDIES_ADDRESS}`)
-      }
-
-      // Verificar si es beneficiario
-      const isBeneficiary = await this.isBeneficiary(walletAddress)
-
-      return {
-        isBeneficiary,
-        hasClaimedThisWeek: false, // No podemos determinar esto sin eventos
-        lastClaimTimestamp: undefined,
-        nextClaimAvailable: undefined,
-      }
-    } catch (error) {
-      Logger.warn(TAG, 'Error getting basic UBI status')
-      captureBusinessError(error, {
-        feature: 'reficolombia',
-        provider: 'refi-colombia',
-        action: 'get_basic_ubi_status',
-        errorCode:
-          error instanceof Error && error.message.includes('No contract deployed')
-            ? 'contract_not_deployed'
-            : 'rpc_error',
-      })
-      throw error
     }
   }
 }

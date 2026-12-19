@@ -159,6 +159,7 @@ exports[`SettingsItemSwitch renders correctly 1`] = `
         </Text>
       </View>
       <AndroidSwitch
+        accessibilityLabel="title"
         accessibilityRole="switch"
         enabled={true}
         hitSlop={

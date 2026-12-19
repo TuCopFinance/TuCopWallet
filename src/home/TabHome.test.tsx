@@ -59,6 +59,15 @@ const mockBalances = {
   },
 }
 
+const mockSubsidy = {
+  status: 'loading' as string,
+  updating: false,
+  retry: jest.fn(),
+}
+jest.mock('src/home/useSubsidyCardStatus', () => ({
+  useSubsidyCardStatus: () => mockSubsidy,
+}))
+
 jest.mock('src/fiatExchanges/utils', () => ({
   ...(jest.requireActual('src/fiatExchanges/utils') as any),
   fetchProviders: jest.fn(),
@@ -77,6 +86,8 @@ describe('TabHome', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockSubsidy.status = 'loading'
+    mockSubsidy.updating = false
     mockFetch.mockResponse(
       JSON.stringify({
         data: {
@@ -145,12 +156,70 @@ describe('TabHome', () => {
     )
   })
 
-  // Quick-action tap tests moved to src/home/HeaderQuickActions.test.tsx
-  // after PR (this branch) promoted the 4 quick actions (Envia / Recibe /
-  // Recarga / Gasta) out of TabHome and into tabHeader.headerLeft. The
-  // buttons are no longer part of TabHome's render tree so testing them
-  // here would require booting the whole navigator stack; the dedicated
-  // test file renders HeaderQuickActions directly.
+  it('shows the quick actions inside Inicio', () => {
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('Header/SendMoney')).toBeTruthy()
+  })
+
+  it('shows a claimed subsidy as claimed', () => {
+    mockSubsidy.status = 'claimed'
+    const { getByText } = renderScreen()
+    expect(getByText('tabHome.reFiColombiaSubsidies.claimedTitle')).toBeTruthy()
+    expect(getByText('tabHome.reFiColombiaSubsidies.claimedSubtitle')).toBeTruthy()
+  })
+
+  it('keeps a known claim on screen with "actualizando" while it is re-read', () => {
+    mockSubsidy.status = 'claimed'
+    mockSubsidy.updating = true
+    const { getByText, queryByTestId } = renderScreen()
+    expect(getByText('tabHome.reFiColombiaSubsidies.claimedTitle')).toBeTruthy()
+    expect(getByText('tabHome.reFiColombiaSubsidies.updating')).toBeTruthy()
+    expect(queryByTestId('FlatCard/ReFiColombiaSubsidies/Retry')).toBeNull()
+  })
+
+  it('shows a retry, never a guessed status, when the subsidy cannot be read', () => {
+    mockSubsidy.status = 'error'
+    const { getByText, getByTestId, queryByText } = renderScreen()
+    expect(getByText('tabHome.reFiColombiaSubsidies.statusError')).toBeTruthy()
+    expect(queryByText('tabHome.reFiColombiaSubsidies.claimedTitle')).toBeNull()
+    fireEvent.press(getByTestId('FlatCard/ReFiColombiaSubsidies/Retry'))
+    expect(mockSubsidy.retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the last saved balance with a notice when offline', () => {
+    const { getByTestId, store } = renderScreen({ networkInfo: { connected: false } })
+    expect(getByTestId('TabHome/OfflineBar')).toBeTruthy()
+    fireEvent.press(getByTestId('TabHome/OfflineRetry'))
+    expect(store.getActions().map((action) => action.type)).toContain('HOME/REFRESH_BALANCES')
+  })
+
+  it('asks to save the recovery phrase until the backup is done', () => {
+    expect(
+      renderScreen({ account: { backupCompleted: false } }).queryByTestId('FlatCard/Backup')
+    ).toBeTruthy()
+    expect(
+      renderScreen({ account: { backupCompleted: true } }).queryByTestId('FlatCard/Backup')
+    ).toBeNull()
+  })
+
+  it('offers to top up an empty wallet', () => {
+    const empty = {
+      tokens: {
+        tokenBalances: {
+          [copmTokenId]: { ...mockBalances.tokens.tokenBalances[copmTokenId], balance: '0' },
+          [usdtTokenId]: { ...mockBalances.tokens.tokenBalances[usdtTokenId], balance: '0' },
+        },
+      },
+    }
+    const { getByTestId } = renderScreen(empty)
+    expect(getByTestId('FlatCard/Recharge')).toBeTruthy()
+  })
+
+  it('opens all movements from Inicio', () => {
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('TabHome/SeeAllMovements'))
+    expect(navigate).toHaveBeenCalledWith('TabActivity')
+  })
 
   it('Tapping the Swap card opens the Cambiar pair step with its default pair', async () => {
     const { getByTestId } = renderScreen()

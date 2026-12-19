@@ -556,6 +556,15 @@
             ],
             "type": "object"
         },
+        "BalanceCardId": {
+            "enum": [
+                "dolares",
+                "gold",
+                "investments",
+                "pesos"
+            ],
+            "type": "string"
+        },
         "BaseToken": {
             "additionalProperties": false,
             "properties": {
@@ -1027,8 +1036,14 @@
                 "key": {
                     "type": "string"
                 },
+                "keyMasked": {
+                    "type": "string"
+                },
                 "lastPaidAt": {
                     "type": "number"
+                },
+                "lastPaidUsdc": {
+                    "type": "string"
                 },
                 "name": {
                     "type": "string"
@@ -6388,6 +6403,7 @@
                 "QRCode",
                 "QRNavigator",
                 "QRScanner",
+                "RampReturnResult",
                 "ReFiColombiaSubsidies",
                 "ReceiveFromExchange",
                 "ReceiveTokens",
@@ -6431,7 +6447,11 @@
                 "VerificationCodeInputScreen",
                 "VerificationStartScreen",
                 "WalletConnectRequest",
+                "WalletConnectResult",
+                "WalletConnectSessionDetail",
                 "WalletConnectSessions",
+                "WalletRemovalConfirm",
+                "WalletRemovalIntro",
                 "WalletRestored",
                 "WalletSecurityPrimer",
                 "WebViewScreen",
@@ -7389,6 +7409,9 @@
                 "appState": {
                     "$ref": "#/definitions/AppState"
                 },
+                "balanceCardFront": {
+                    "$ref": "#/definitions/BalanceCardId"
+                },
                 "celoEducationUri": {
                     "type": [
                         "null",
@@ -7523,6 +7546,7 @@
                 "activeScreen",
                 "analyticsEnabled",
                 "appState",
+                "balanceCardFront",
                 "celoEducationUri",
                 "celoNews",
                 "coinbasePayEnabled",
@@ -9084,6 +9108,7 @@
                         "ProfileSubmenu",
                         "ProtectWallet",
                         "QRNavigator",
+                        "RampReturnResult",
                         "ReFiColombiaSubsidies",
                         "ReceiveFromExchange",
                         "ReceiveTokens",
@@ -9127,7 +9152,11 @@
                         "VerificationCodeInputScreen",
                         "VerificationStartScreen",
                         "WalletConnectRequest",
+                        "WalletConnectResult",
+                        "WalletConnectSessionDetail",
                         "WalletConnectSessions",
+                        "WalletRemovalConfirm",
+                        "WalletRemovalIntro",
                         "WalletRestored",
                         "WalletSecurityPrimer",
                         "WebViewScreen",

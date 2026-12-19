@@ -27,6 +27,7 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { isClaimBlocked } from 'src/subsidies/claimBlocked'
 import ReFiColombiaSubsidiesContract, {
   UBIClaimStatus,
 } from 'src/subsidies/ReFiColombiaSubsidiesContract'
@@ -193,6 +194,7 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
     try {
       const result = await ReFiColombiaSubsidiesContract.claimSubsidy(wallet)
       if (result.status === 'success') {
+        ReFiColombiaSubsidiesContract.recordClaim(wallet, claimedAt)
         AppAnalytics.track(TabHomeEvents.refi_medellin_ubi_pressed)
         AppAnalytics.track(SubsidiesEvents.subsidies_claim_success, {
           claimableAmountCopm: 'claimable',
@@ -207,17 +209,21 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
         setPhase({ kind: 'pending' })
         return
       }
-      AppAnalytics.track(SubsidiesEvents.subsidies_claim_error, {
-        claimableAmountCopm: 'claimable',
-        error: result.error,
-      })
       fail(flowId, classifyError(new Error(result.error)))
-      if (result.code === 'already_claimed_this_week' || result.code === 'not_beneficiary') {
+      if (isClaimBlocked(result.code)) {
+        AppAnalytics.track(SubsidiesEvents.subsidies_claim_blocked, {
+          claimableAmountCopm: 'claimable',
+          reason: result.code,
+        })
         // The status changed under us: show what the contract says now.
         setPhase({ kind: 'idle' })
         await checkUBIStatus()
         return
       }
+      AppAnalytics.track(SubsidiesEvents.subsidies_claim_error, {
+        claimableAmountCopm: 'claimable',
+        error: result.error,
+      })
       setPhase({ kind: 'failed' })
     } catch (error) {
       Logger.warn(TAG, 'Claim failed', error)

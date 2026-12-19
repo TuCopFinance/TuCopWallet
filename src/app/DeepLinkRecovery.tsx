@@ -25,8 +25,9 @@ const UNRESOLVED_STATUSES: ReadonlyArray<InFlightDescriptor['status']> = [
   'partial-failure',
 ]
 
-function DeepLinkRecovery() {
-  const { t } = useTranslation()
+// Oldest unresolved money flow that has been running for at least a minute, and whether it has
+// been running for more than a day.
+export function useOldestUnresolvedFlow() {
   const all = useSelector(allInFlightSelector)
   const [now, setNow] = useState(() => Date.now())
 
@@ -41,16 +42,21 @@ function DeepLinkRecovery() {
   const candidates = Object.values(all).filter(
     (flow) => UNRESOLVED_STATUSES.includes(flow.status) && now - flow.startedAt >= MIN_AGE_MS
   )
-
   if (candidates.length === 0) {
     return null
   }
-
-  // Surface the oldest unresolved flow first. If the user has multiple, the
-  // recovery screen (linked from this banner) will list all of them.
   const oldest = candidates.reduce((a, b) => (a.startedAt < b.startedAt ? a : b))
-  const isStale = now - oldest.startedAt >= STALE_AGE_MS
-  const messageKey = isStale ? 'recovery.staleBanner' : 'recovery.banner'
+  return { oldest, isStale: now - oldest.startedAt >= STALE_AGE_MS }
+}
+
+function DeepLinkRecovery() {
+  const { t } = useTranslation()
+  const flow = useOldestUnresolvedFlow()
+
+  // A flow older than a day is shown as a notice at the top of Inicio instead (SystemNotices).
+  if (!flow || flow.isStale) {
+    return null
+  }
 
   const onPress = () => {
     navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabActivity })
@@ -58,7 +64,7 @@ function DeepLinkRecovery() {
 
   return (
     <SafeAreaView
-      style={[styles.container, isStale ? styles.containerStale : styles.containerStandard]}
+      style={[styles.container, styles.containerStandard]}
       edges={['top']}
       testID="DeepLinkRecovery"
     >
@@ -68,7 +74,7 @@ function DeepLinkRecovery() {
         testID="DeepLinkRecovery/Open"
       >
         <Text style={styles.text} numberOfLines={2}>
-          {t(messageKey)}
+          {t('recovery.banner')}
         </Text>
       </Touchable>
     </SafeAreaView>
@@ -85,9 +91,6 @@ const styles = StyleSheet.create({
   },
   containerStandard: {
     backgroundColor: colors.warningDark,
-  },
-  containerStale: {
-    backgroundColor: colors.errorDark,
   },
   text: {
     ...typeScale.labelXSmall,

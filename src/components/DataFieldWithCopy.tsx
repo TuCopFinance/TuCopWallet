@@ -1,5 +1,6 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import Toast from 'react-native-simple-toast'
 import Touchable from 'src/components/Touchable'
@@ -17,9 +18,22 @@ interface Props {
   testID: string
   onCopy?: () => void
   style?: StyleProp<ViewStyle>
+  // Show the whole value on one line, shrinking the font instead of cutting it (addresses).
+  fullAddress?: boolean
+  onPress?: () => void
 }
 
-function DataFieldWithCopy({ label, value, copySuccessMessage, testID, onCopy, style }: Props) {
+function DataFieldWithCopy({
+  label,
+  value,
+  copySuccessMessage,
+  testID,
+  onCopy,
+  style,
+  fullAddress,
+  onPress,
+}: Props) {
+  const { t } = useTranslation()
   const handleCopy = () => {
     onCopy?.()
 
@@ -33,15 +47,39 @@ function DataFieldWithCopy({ label, value, copySuccessMessage, testID, onCopy, s
     <View style={[styles.container, style]} testID={testID}>
       <Text style={styles.transactionDataLabel}>{label}</Text>
       <View style={styles.transactionDataContainer}>
-        <Text
-          testID={`${testID}/Value`}
-          style={styles.transactionData}
-          numberOfLines={1}
-          ellipsizeMode="tail"
+        <Touchable
+          style={styles.valueTouchable}
+          onPress={onPress}
+          disabled={!onPress}
+          testID={`${testID}/Field`}
         >
-          {value}
-        </Text>
-        <Touchable hitSlop={variables.iconHitslop} onPress={handleCopy} testID={`${testID}/Copy`}>
+          {fullAddress ? (
+            <Text
+              testID={`${testID}/Value`}
+              style={styles.transactionData}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+            >
+              {value}
+            </Text>
+          ) : (
+            <Text
+              testID={`${testID}/Value`}
+              style={styles.transactionData}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {value}
+            </Text>
+          )}
+        </Touchable>
+        <Touchable
+          hitSlop={variables.iconHitslop}
+          onPress={handleCopy}
+          testID={`${testID}/Copy`}
+          accessibilityLabel={t('copy') ?? undefined}
+        >
           <CopyIcon color={Colors.gray4} />
         </Touchable>
       </View>
@@ -67,10 +105,12 @@ const styles = StyleSheet.create({
     color: Colors.black,
     marginBottom: Spacing.Smallest8,
   },
+  valueTouchable: {
+    flex: 1,
+  },
   transactionData: {
     ...typeScale.bodyMedium,
     color: Colors.black,
-    flex: 1,
   },
 })
 

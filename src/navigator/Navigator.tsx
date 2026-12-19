@@ -15,6 +15,8 @@ import PreferencesSubmenu from 'src/account/PreferencesSubmenu'
 import Profile from 'src/account/Profile'
 import ProfileSubmenu from 'src/account/ProfileSubmenu'
 import SecuritySubmenu from 'src/account/SecuritySubmenu'
+import WalletRemovalConfirm from 'src/account/WalletRemovalConfirm'
+import WalletRemovalIntro from 'src/account/WalletRemovalIntro'
 import StoreWipeRecoveryScreen from 'src/account/StoreWipeRecoveryScreen'
 import Support from 'src/account/Support'
 import SupportContact from 'src/account/SupportContact'
@@ -66,6 +68,7 @@ import {
   emptyHeader,
   headerWithBackButton,
   noHeader,
+  noHeaderGestureDisabled,
   nuxNavigationOptions,
 } from 'src/navigator/Headers'
 import QRNavigator from 'src/navigator/QRNavigator'
@@ -120,7 +123,10 @@ import Logger from 'src/utils/Logger'
 import { ExtractProps } from 'src/utils/typescript'
 import VerificationCodeInputScreen from 'src/verify/VerificationCodeInputScreen'
 import VerificationStartScreen from 'src/verify/VerificationStartScreen'
+import WalletConnectSessionDetail from 'src/walletConnect/screens/SessionDetail'
 import WalletConnectSessionsScreen from 'src/walletConnect/screens/Sessions'
+import WalletConnectResult from 'src/walletConnect/screens/WalletConnectResult'
+import RampReturnResult from 'src/fiatExchanges/RampReturnResult'
 import WalletConnectRequest from 'src/walletConnect/screens/WalletConnectRequest'
 import SelectRampProvider from 'src/fiatExchanges/SelectRampProvider'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
@@ -329,7 +335,11 @@ const backupScreens = (Navigator: typeof Stack) => (
       component={BackupQuiz}
       options={navOptionsForQuiz}
     />
-    <Navigator.Screen name={Screens.BackupComplete} component={BackupComplete} options={noHeader} />
+    <Navigator.Screen
+      name={Screens.BackupComplete}
+      component={BackupComplete}
+      options={noHeaderGestureDisabled}
+    />
     <Navigator.Screen
       name={Screens.StoreWipeRecoveryScreen}
       component={StoreWipeRecoveryScreen}
@@ -373,6 +383,16 @@ const settingsScreens = (Navigator: typeof Stack) => (
       options={noHeader}
     />
     <Navigator.Screen
+      name={Screens.WalletRemovalIntro}
+      component={WalletRemovalIntro}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.WalletRemovalConfirm}
+      component={WalletRemovalConfirm}
+      options={WalletRemovalConfirm.navigationOptions}
+    />
+    <Navigator.Screen
       name={Screens.Language}
       component={Language}
       options={Language.navigationOptions()}
@@ -386,6 +406,21 @@ const settingsScreens = (Navigator: typeof Stack) => (
       name={Screens.WalletConnectSessions}
       component={WalletConnectSessionsScreen}
       options={WalletConnectSessionsScreen.navigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.WalletConnectSessionDetail}
+      component={WalletConnectSessionDetail}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.WalletConnectResult}
+      component={WalletConnectResult}
+      options={noHeaderGestureDisabled}
+    />
+    <Navigator.Screen
+      name={Screens.RampReturnResult}
+      component={RampReturnResult}
+      options={noHeaderGestureDisabled}
     />
     <Navigator.Screen
       options={Licenses.navigationOptions}

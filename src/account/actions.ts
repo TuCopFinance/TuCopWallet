@@ -22,6 +22,8 @@ export enum Actions {
   SET_USER_CONTACT_DETAILS = 'ACCOUNT/SET_USER_CONTACT_DETAILS',
   ACCEPT_TERMS = 'ACCOUNT/ACCEPT_TERMS',
   CLEAR_STORED_ACCOUNT = 'ACCOUNT/CLEAR_STORED_ACCOUNT',
+  CLEAR_STORED_ACCOUNT_SUCCEEDED = 'ACCOUNT/CLEAR_STORED_ACCOUNT_SUCCEEDED',
+  CLEAR_STORED_ACCOUNT_FAILED = 'ACCOUNT/CLEAR_STORED_ACCOUNT_FAILED',
   PROFILE_UPLOADED = 'ACCOUNT/PROFILE_UPLOADED',
   SAVE_SIGNED_MESSAGE = 'ACCOUNT/SAVE_SIGNED_MESSAGE',
   SET_CELO_EDUCATION_COMPLETED = 'ACCOUNT/SET_CELO_EDUCATION_COMPLETED',
@@ -119,6 +121,22 @@ export interface ClearStoredAccountAction {
   account: string
 }
 
+export type ClearStoredAccountStep =
+  | 'removeAccountLocally'
+  | 'clearStoredMnemonic'
+  | 'resetAnalytics'
+  | 'clearStoredAccounts'
+  | 'flushPersistedState'
+
+export interface ClearStoredAccountSucceededAction {
+  type: Actions.CLEAR_STORED_ACCOUNT_SUCCEEDED
+}
+
+export interface ClearStoredAccountFailedAction {
+  type: Actions.CLEAR_STORED_ACCOUNT_FAILED
+  step: ClearStoredAccountStep
+}
+
 interface ProfileUploadedAction {
   type: Actions.PROFILE_UPLOADED
 }
@@ -161,6 +179,8 @@ export type ActionTypes =
   | SetContactDetailsAction
   | AcceptTermsAction
   | ClearStoredAccountAction
+  | ClearStoredAccountSucceededAction
+  | ClearStoredAccountFailedAction
   | ProfileUploadedAction
   | SaveSignedMessage
   | SetCeloEducationCompletedAction
@@ -254,6 +274,17 @@ export const setUserContactDetails = (
 export const clearStoredAccount = (account: string): ClearStoredAccountAction => ({
   type: Actions.CLEAR_STORED_ACCOUNT,
   account,
+})
+
+export const clearStoredAccountSucceeded = (): ClearStoredAccountSucceededAction => ({
+  type: Actions.CLEAR_STORED_ACCOUNT_SUCCEEDED,
+})
+
+export const clearStoredAccountFailed = (
+  step: ClearStoredAccountStep
+): ClearStoredAccountFailedAction => ({
+  type: Actions.CLEAR_STORED_ACCOUNT_FAILED,
+  step,
 })
 
 export const saveSignedMessage = (): SaveSignedMessage => ({

@@ -602,6 +602,15 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [TabHomeEvents.withdraw]: 'When a user taps "Withdraw from your wallet" on the home screen',
   [TabHomeEvents.refi_medellin_ubi_pressed]:
     'When a user taps "ReFi Colombia Subsidies" button on the home screen',
+  [TabHomeEvents.home_balance_card_front_changed]:
+    'When a user brings another balance card to the front on Inicio',
+  [TabHomeEvents.home_balance_card_opened]:
+    'When a user taps the front balance card on Inicio to open its detail',
+  [TabHomeEvents.home_in_progress_row_pressed]: 'When a user taps an "En curso" row',
+  [TabHomeEvents.home_backup_card_pressed]: 'When a user taps the "Guarda tu frase" card on Inicio',
+  [TabHomeEvents.home_recharge_card_pressed]:
+    'When a user taps the "Recarga tu billetera" card on Inicio',
+  [TabHomeEvents.home_see_all_movements]: 'When a user taps "Ver todos los movimientos" on Inicio',
   // Legacy event docs
   //  The below events had docs, but are no longer produced by the latest app version.
   // [HomeEvents.home_send]: `when "send" button is pressed from home screen send or request bar (NOT from home screen actions)`,
@@ -701,6 +710,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [SubsidiesEvents.subsidies_claim_press]: `User pressed the Reclamar CTA. Fires before the biometric prompt.`,
   [SubsidiesEvents.subsidies_claim_start]: `Claim flow started post-authentication (about to submit the on-chain claim).`,
   [SubsidiesEvents.subsidies_claim_success]: `Subsidy claim tx confirmed on-chain. transactionHash carries the tx.`,
-  [SubsidiesEvents.subsidies_claim_error]: `Subsidy claim failed. Error is a stable code (already_claimed_this_week, insufficient_gas, out_of_gas, base_fee_stale, not_beneficiary, wallet_locked, receipt_timeout...) or the raw message only when unclassified.`,
+  [SubsidiesEvents.subsidies_claim_error]: `Subsidy claim failed. Error is a stable code (insufficient_gas, out_of_gas, base_fee_stale, wallet_locked, receipt_timeout...) or the raw message only when unclassified. Claims the contract refuses by rule go to subsidies_claim_blocked instead.`,
+  [SubsidiesEvents.subsidies_claim_blocked]: `The contract refused the claim by rule, not by failure. reason is already_claimed_this_week or not_beneficiary. Not counted in the claim error rate.`,
   [SubsidiesEvents.subsidies_history_view]: `User viewed their claim history.`,
 }

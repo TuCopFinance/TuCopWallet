@@ -5,19 +5,22 @@ import { OnboardingEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import CancelButton from 'src/components/CancelButton'
 import Dialog from 'src/components/Dialog'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { BackupOrigin } from 'src/navigator/types'
 import colors from 'src/styles/colors'
 
 interface Props {
   screen: string
+  origin?: BackupOrigin
 }
 
-export default function CancelConfirm({ screen }: Props) {
+export default function CancelConfirm({ screen, origin }: Props) {
   const [isOpen, setOpenState] = React.useState(false)
   const { t } = useTranslation()
 
-  const actionText = t('cancelDialog.action')
-  const secondaryText = t('cancelDialog.secondary')
+  const actionText = t('backupFlow.leave.stay')
+  const secondaryText = t('backupFlow.leave.later')
 
   const onCancel = React.useCallback(() => {
     setOpenState(true)
@@ -31,22 +34,27 @@ export default function CancelConfirm({ screen }: Props) {
 
   const onProcrastinate = React.useCallback(() => {
     setOpenState(false)
-    // Specify fromModal to avoid app crash
-    navigateHome(true)
+    if (origin === 'settings') {
+      navigate(Screens.SecuritySubmenu)
+    } else {
+      // Specify fromModal to avoid app crash
+      navigateHome(true)
+    }
     AppAnalytics.track(OnboardingEvents.backup_delay_confirm)
-  }, [screen, secondaryText])
+  }, [screen, secondaryText, origin])
 
   return (
     <>
       <Dialog
-        title={t('cancelDialog.title')}
+        title={t('backupFlow.leave.title')}
         isVisible={isOpen}
         actionText={actionText}
+        isActionHighlighted
         actionPress={onComplete}
         secondaryActionPress={onProcrastinate}
         secondaryActionText={secondaryText}
       >
-        {t('cancelDialog.body')}
+        {t('backupFlow.leave.body')}
       </Dialog>
       <CancelButton onCancel={onCancel} style={styles.button} />
     </>

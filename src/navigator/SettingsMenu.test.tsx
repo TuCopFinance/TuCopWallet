@@ -38,6 +38,30 @@ describe('SettingsMenu', () => {
     expect(getByTestId('SettingsMenu/Legal')).toBeTruthy()
     expect(getByTestId('SettingsMenu/Version')).toBeTruthy()
   })
+  it('shows the full address and the unsaved-phrase notice only when the phrase is not saved', () => {
+    const address = '0x0000000000000000000000000000000000007e57'
+    const unsaved = render(
+      <Provider
+        store={createMockStore({ web3: { account: address }, account: { backupCompleted: false } })}
+      >
+        <MockedNavigator component={SettingsMenu}></MockedNavigator>
+      </Provider>
+    )
+    expect(unsaved.getByTestId('SettingsMenu/Address/Value')).toHaveTextContent(address)
+    expect(unsaved.getByTestId('SettingsMenu/BackupNotice')).toBeTruthy()
+    expect(unsaved.getByTestId('SettingsMenu/Security/Unsaved')).toBeTruthy()
+
+    const saved = render(
+      <Provider
+        store={createMockStore({ web3: { account: address }, account: { backupCompleted: true } })}
+      >
+        <MockedNavigator component={SettingsMenu}></MockedNavigator>
+      </Provider>
+    )
+    expect(saved.queryByTestId('SettingsMenu/BackupNotice')).toBeFalsy()
+    expect(saved.queryByTestId('SettingsMenu/Security/Unsaved')).toBeFalsy()
+  })
+
   it('does not show username if not set', () => {
     const store = createMockStore({
       account: {
@@ -73,7 +97,7 @@ describe('SettingsMenu', () => {
       screen: Screens.QRCode,
       params: { showSecureSendStyling: true },
     })
-    expect(navigate).toHaveBeenNthCalledWith(2, Screens.Support)
+    expect(navigate).toHaveBeenNthCalledWith(2, Screens.SupportContact)
     expect(navigate).toHaveBeenNthCalledWith(3, Screens.LegalSubmenu)
     expect(navigate).toHaveBeenNthCalledWith(4, Screens.WalletConnectSessions)
     expect(navigate).toHaveBeenNthCalledWith(5, Screens.PreferencesSubmenu)

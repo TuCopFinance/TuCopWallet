@@ -1,5 +1,8 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import { call, delay, put, select, spawn, take, takeEvery } from 'typed-redux-saga'
+import { NotificationVariant } from 'src/components/InLineNotification'
+import { showToast } from 'src/components/showToast'
+import i18n from 'src/i18n'
 import { REHYDRATE, type RehydrateAction } from 'src/redux/persist-helper'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -103,9 +106,11 @@ function* handleSetAccount() {
 //   skipped_no_adapter -> log warn (should not happen in production)
 //   relay_failed -> mark failed so the 24h debounce kicks in
 function* applyBootstrapResults(results: AdapterResult[]) {
+  let anySucceeded = false
   for (const r of results) {
     const adapter = r.tokenSymbol as AdapterSymbol
     if (r.status === 'approved' || r.status === 'already_approved') {
+      anySucceeded = true
       yield* put(bootstrapSucceeded({ adapter }))
       Logger.info(TAG, `${adapter} bootstrapped (${r.status}, tx=${r.txHash ?? 'none'})`)
     } else if (r.status === 'skipped_no_balance') {
@@ -127,6 +132,13 @@ function* applyBootstrapResults(results: AdapterResult[]) {
       )
       yield* put(bootstrapFailed({ adapter, errorMessage: `unknown status ${r.status as string}` }))
     }
+  }
+  if (anySucceeded) {
+    showToast({
+      title: i18n.t('feeAdapterBootstrap.doneTitle'),
+      message: i18n.t('feeAdapterBootstrap.doneBody'),
+      variant: NotificationVariant.Success,
+    })
   }
 }
 

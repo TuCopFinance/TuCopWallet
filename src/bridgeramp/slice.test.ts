@@ -11,7 +11,9 @@ import reducer, {
   depositDoneDismissed,
   initialState,
   MAX_RECORDED_PAYMENTS,
+  MAX_SAVED_PAYEES,
   onboardingFailed,
+  payeeSaved,
   payPendingCleared,
   payPendingSaved,
   payRecordDropped,
@@ -515,5 +517,46 @@ describe('bridgeramp savedPayees rehydrate', () => {
   it('starts empty for a store without the field', () => {
     expect(rehydrate({}).savedPayees).toEqual([])
     expect(rehydrate(undefined).savedPayees).toEqual([])
+  })
+})
+
+describe('bridgeramp payeeSaved', () => {
+  const rosa = {
+    key: '@tienda.rosa',
+    name: 'Rosa Martinez',
+    walletAddress: '0xABC',
+    lastPaidAt: 1,
+    keyMasked: '@tie***osa',
+    lastPaidUsdc: '20',
+  }
+
+  it('adds the payee first with the wallet lower cased', () => {
+    const state = reducer(initialState, payeeSaved(rosa))
+    expect(state.savedPayees).toEqual([{ ...rosa, walletAddress: '0xabc' }])
+  })
+
+  it('moves a payee paid again to the top with the new amount', () => {
+    let state = reducer(initialState, payeeSaved(rosa))
+    state = reducer(state, payeeSaved({ ...rosa, key: '@ana', name: 'Ana', lastPaidAt: 2 }))
+    state = reducer(state, payeeSaved({ ...rosa, lastPaidAt: 3, lastPaidUsdc: '35' }))
+    expect(state.savedPayees.map((p) => [p.key, p.lastPaidUsdc])).toEqual([
+      ['@tienda.rosa', '35'],
+      ['@ana', '20'],
+    ])
+  })
+
+  it('keeps the same key saved by another wallet apart', () => {
+    let state = reducer(initialState, payeeSaved(rosa))
+    state = reducer(state, payeeSaved({ ...rosa, walletAddress: '0xdef' }))
+    expect(state.savedPayees).toHaveLength(2)
+  })
+
+  it('keeps at most MAX_SAVED_PAYEES', () => {
+    let state = initialState
+    for (let i = 0; i < MAX_SAVED_PAYEES + 3; i++) {
+      state = reducer(state, payeeSaved({ ...rosa, key: `@k${i}` }))
+    }
+    expect(state.savedPayees).toHaveLength(MAX_SAVED_PAYEES)
+    expect(state.savedPayees[0].key).toBe(`@k${MAX_SAVED_PAYEES + 2}`)
   })
 })
