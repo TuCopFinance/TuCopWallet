@@ -883,7 +883,8 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
       toAmount: totalInAmount.toFixed(),
       transactionHash: hash,
       networkId: NetworkId['celo-mainnet'],
-      type: 'swap' as const,
+      type: toTokenId === networkConfig.xaut0TokenId ? ('goldBuy' as const) : ('swap' as const),
+      origin: action.payload.origin,
       appFeeUsd: new BigNumber(appFeeUsdTotal).gt(0) ? appFeeUsdTotal : undefined,
       ...(successLegs && { legs: successLegs }),
     })

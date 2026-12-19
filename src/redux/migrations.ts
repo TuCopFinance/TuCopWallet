@@ -2217,4 +2217,14 @@ export const migrations = {
       },
     }
   },
+  259: (state: any) => {
+    // Cambiar/Oro v5: the last swap pair and the last gold sell choice.
+    return {
+      ...state,
+      ...(state.swap ? { swap: { ...state.swap, lastPair: state.swap.lastPair ?? null } } : {}),
+      ...(state.gold
+        ? { gold: { ...state.gold, lastSellReceive: state.gold.lastSellReceive ?? null } }
+        : {}),
+    }
+  },
 }

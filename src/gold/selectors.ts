@@ -55,6 +55,8 @@ export const xaut0TokenSelector = (state: RootState): TokenBalance => {
 // Price selectors
 export const goldPriceUsdSelector = (state: RootState) => state.gold.goldPriceUsd
 
+export const lastSellReceiveSelector = (state: RootState) => state.gold.lastSellReceive
+
 export const goldPrice24hChangeSelector = (state: RootState) => state.gold.goldPrice24hChange
 
 export const goldPriceFetchedAtSelector = (state: RootState) => state.gold.goldPriceFetchedAt
@@ -78,6 +80,11 @@ export const goldPriceIsDegradedSelector = (state: RootState) => {
   if (state.gold.goldPriceIsStale && state.gold.goldPriceStaleAgeSeconds > 300) return true
   return false
 }
+
+// The price is the app's hardcoded fallback, not a market price: the screens
+// treat it as no price at all.
+export const goldPriceIsFallbackSelector = (state: RootState) =>
+  state.gold.goldPriceProviderSource === 'hardcoded'
 
 // Operation status selectors
 export const goldBuyStatusSelector = (state: RootState) => state.gold.buyStatus

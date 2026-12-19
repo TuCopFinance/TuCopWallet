@@ -13,12 +13,15 @@ import {
 import { enabledPriceAlertsSelector } from 'src/gold/selectors'
 import {
   buyGoldError,
+  buyGoldPending,
   buyGoldStart,
   buyGoldSuccess,
   fetchGoldPrice,
   fetchGoldPriceError,
   markAlertTriggered,
+  resetGoldFlow,
   sellGoldError,
+  sellGoldPending,
   sellGoldStart,
   sellGoldSuccess,
   setGoldPrice,
@@ -50,6 +53,7 @@ import { getSupportedNetworkIdsForSwap } from 'src/tokens/utils'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import networkConfig from 'src/web3/networkConfig'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -65,6 +69,7 @@ import type { NetworkId as _NID } from 'src/transactions/types'
 import type { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import type { TokenBalance } from 'src/tokens/slice'
 import type { BaseStandbyTransaction as _BST } from 'src/transactions/slice'
+import { withPin } from 'src/tucopramp/pinSaga'
 
 // Class of Forno / op-reth submit-time rejection that is safe to retry
 // with a freshly-fetched quote. Trigger observed 2026-08-26 on gold sell
@@ -205,7 +210,7 @@ function* checkPriceAlertsSaga(currentPrice: number) {
 /**
  * Execute gold buy transaction
  */
-function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
+export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
   const { fromTokenId, fromAmount, quote } = action.payload
   const { preparedTransactions: serializablePreparedTransactions, toAmount } = quote
   const flowId = `gold-buy-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
@@ -361,11 +366,35 @@ function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
 
     Logger.debug(TAG, 'Successfully sent gold buy transaction(s)', txHashes)
 
-    // Wait for the swap transaction receipt
     const swapTxHash = txHashes[txHashes.length - 1]
-    const txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
-      hash: swapTxHash,
-    })
+    yield* put(
+      inFlightAdvance({
+        flowId,
+        toStatus: 'pending-confirmation',
+        patch: { pollContext: { hash: swapTxHash } },
+      })
+    )
+
+    // Once broadcast, only a reverted receipt fails the buy. A receipt wait
+    // error (timeout, RPC, offline) says nothing about the tx, so it stays
+    // pending and the screen never offers to submit it again.
+    let txReceipt
+    try {
+      txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
+        hash: swapTxHash,
+      })
+    } catch (receiptError) {
+      Logger.warn(TAG, 'Gold buy receipt wait failed after broadcast', errorNameOnly(receiptError))
+      yield* put(buyGoldPending({ txHash: swapTxHash }))
+      yield* put(
+        inFlightAdvance({
+          flowId,
+          toStatus: 'pending-confirmation',
+          patch: { pollContext: { hash: swapTxHash, receiptWaitFailed: true } },
+        })
+      )
+      return
+    }
 
     if (txReceipt.status !== 'success') {
       // Tag the error with the tx hash + block on the error itself so the
@@ -471,6 +500,7 @@ function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
       transactionHash: swapTxHash,
       networkId,
       type: 'goldBuy' as const,
+      origin: action.payload.origin ?? 'gold',
     })
 
     AppAnalytics.track(GoldEvents.gold_buy_submit_success, {
@@ -535,7 +565,7 @@ function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
 /**
  * Execute gold sell transaction
  */
-function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
+export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
   const { toTokenId, xautAmount, quote } = action.payload
   const { preparedTransactions: serializablePreparedTransactions, toAmount, fromTokenId } = quote
   const flowId = `gold-sell-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
@@ -689,11 +719,35 @@ function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
 
     Logger.debug(TAG, 'Successfully sent gold sell transaction(s)', txHashes)
 
-    // Wait for the swap transaction receipt
     const swapTxHash = txHashes[txHashes.length - 1]
-    const txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
-      hash: swapTxHash,
-    })
+    yield* put(
+      inFlightAdvance({
+        flowId,
+        toStatus: 'pending-confirmation',
+        patch: { pollContext: { hash: swapTxHash } },
+      })
+    )
+
+    // Once broadcast, only a reverted receipt fails the sell. A receipt wait
+    // error (timeout, RPC, offline) says nothing about the tx, so it stays
+    // pending and the screen never offers to submit it again.
+    let txReceipt
+    try {
+      txReceipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
+        hash: swapTxHash,
+      })
+    } catch (receiptError) {
+      Logger.warn(TAG, 'Gold sell receipt wait failed after broadcast', errorNameOnly(receiptError))
+      yield* put(sellGoldPending({ txHash: swapTxHash }))
+      yield* put(
+        inFlightAdvance({
+          flowId,
+          toStatus: 'pending-confirmation',
+          patch: { pollContext: { hash: swapTxHash, receiptWaitFailed: true } },
+        })
+      )
+      return
+    }
 
     if (txReceipt.status !== 'success') {
       // See buyGoldSaga above: attach revert tags so the catch handler can
@@ -765,6 +819,7 @@ function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
       transactionHash: swapTxHash,
       networkId,
       type: 'goldSell' as const,
+      origin: action.payload.origin ?? 'gold',
     })
 
     AppAnalytics.track(GoldEvents.gold_sell_submit_success, {
@@ -820,9 +875,19 @@ function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
   }
 }
 
+function* resetGoldFlowOnPinCancel() {
+  yield* put(resetGoldFlow())
+}
+
 export function* goldSaga() {
   Logger.debug(TAG, 'Gold saga initialized')
   yield* takeLeading(fetchGoldPrice.type, safely(fetchGoldPriceSaga))
-  yield* takeEvery(buyGoldStart.type, safely(buyGoldSaga))
-  yield* takeEvery(sellGoldStart.type, safely(sellGoldSaga))
+  yield* takeEvery(
+    buyGoldStart.type,
+    safely(withPin(buyGoldSaga, { onCancel: resetGoldFlowOnPinCancel }))
+  )
+  yield* takeEvery(
+    sellGoldStart.type,
+    safely(withPin(sellGoldSaga, { onCancel: resetGoldFlowOnPinCancel }))
+  )
 }

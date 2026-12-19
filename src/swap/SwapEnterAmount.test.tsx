@@ -1,0 +1,245 @@
+import { fireEvent, render } from '@testing-library/react-native'
+import BigNumber from 'bignumber.js'
+import React from 'react'
+import { getNumberFormatSettings } from 'react-native-localize'
+import { Provider } from 'react-redux'
+import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import SwapEnterAmount from 'src/swap/SwapEnterAmount'
+import { useSwapFlowQuote, useSwapTokens } from 'src/swap/useSwapFlow'
+import { TokenBalance } from 'src/tokens/slice'
+import { NetworkId } from 'src/transactions/types'
+import networkConfig from 'src/web3/networkConfig'
+import MockedNavigator from 'test/MockedNavigator'
+import { createMockStore } from 'test/utils'
+
+jest.mock('react-native-localize')
+jest.mock('src/statsig')
+jest.mock('src/swap/useSwapFlow', () => ({
+  ...jest.requireActual('src/swap/useSwapFlow'),
+  useSwapTokens: jest.fn(),
+  useSwapFlowQuote: jest.fn(),
+}))
+
+const pesos = {
+  tokenId: networkConfig.copmTokenId,
+  networkId: NetworkId['celo-mainnet'],
+  address: '0x8a567e2ae79ca692bd748ab832081c45de4041ea',
+  symbol: 'COPm',
+  name: 'COPm',
+  decimals: 18,
+  balance: new BigNumber(100000),
+  priceUsd: new BigNumber(0.00025),
+  lastKnownPriceUsd: new BigNumber(0.00025),
+  priceFetchedAt: Date.now(),
+} as TokenBalance
+
+const dolares = {
+  tokenId: DOLARES_VIRTUAL_TOKEN_ID,
+  networkId: NetworkId['celo-mainnet'],
+  address: null,
+  symbol: 'Dolares',
+  name: 'Dolares',
+  decimals: 2,
+  balance: new BigNumber(85.2),
+  priceUsd: new BigNumber(1),
+  lastKnownPriceUsd: new BigNumber(1),
+  priceFetchedAt: Date.now(),
+} as TokenBalance
+
+const usdt = { ...dolares, tokenId: networkConfig.usdtTokenId, symbol: 'USDT', decimals: 6 }
+
+const mockRefresh = jest.fn()
+
+function mockFlow(overrides: Partial<ReturnType<typeof useSwapFlowQuote>> = {}) {
+  jest.mocked(useSwapFlowQuote).mockReturnValue({
+    fromToken: pesos,
+    toToken: dolares,
+    quoteToToken: usdt,
+    fromTokenBalance: pesos.balance,
+    isVirtualDolares: false,
+    parsedAmount: new BigNumber(0),
+    quote: null,
+    noQuoteForPair: false,
+    multiSwapPlan: null,
+    multiSwapQuote: {} as never,
+    loading: false,
+    receiveAmount: null,
+    networkFee: undefined,
+    networkFeeLocal: null,
+    appFee: undefined,
+    slippagePercentage: '0.3',
+    issue: null,
+    canContinue: false,
+    refresh: mockRefresh,
+    tokensById: {},
+    ...overrides,
+  } as ReturnType<typeof useSwapFlowQuote>)
+}
+
+function renderScreen(params: Record<string, unknown> = {}) {
+  return render(
+    <Provider store={createMockStore({})}>
+      <MockedNavigator
+        component={SwapEnterAmount}
+        params={{
+          fromTokenId: pesos.tokenId,
+          toTokenId: DOLARES_VIRTUAL_TOKEN_ID,
+          origin: 'home',
+          totalSteps: 3,
+          ...params,
+        }}
+      />
+    </Provider>
+  )
+}
+
+describe('SwapEnterAmount', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest
+      .mocked(getNumberFormatSettings)
+      .mockReturnValue({ decimalSeparator: '.', groupingSeparator: ',' })
+    jest.mocked(useSwapTokens).mockReturnValue({
+      pickerFromTokens: [dolares, pesos],
+      pickerToTokens: [dolares, pesos],
+      swappableToTokens: [pesos, usdt],
+      areSwapTokensShuffled: false,
+      dollarSnapshots: [],
+      dolaresVirtualTokenForPicker: dolares,
+    } as unknown as ReturnType<typeof useSwapTokens>)
+    mockFlow()
+  })
+
+  it('shows step 2 of 3, the question and a disabled Continuar with no amount', () => {
+    const { getByText, getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/StepProgress')).toBeTruthy()
+    expect(getByText('swapFlow.amount.title', { exact: false })).toBeTruthy()
+    expect(getByTestId('SwapEnterAmount/Continue')).toBeDisabled()
+  })
+
+  it('asks "how many {{token}}" on the 2-step flow from a currency detail', () => {
+    const { getByText } = renderScreen({ totalSteps: 2, origin: 'tokenDetails' })
+    expect(getByText('swapFlow.amount.titleFromToken', { exact: false })).toBeTruthy()
+  })
+
+  it('shows the receive and fee line and goes to the review with the amount', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(100000),
+      receiveAmount: new BigNumber(24.21),
+      networkFeeLocal: new BigNumber(12),
+      canContinue: true,
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineInfo')).toHaveTextContent('swapFlow.amount.receive')
+    expect(getByTestId('SwapEnterAmount/LineFee')).toHaveTextContent('swapFlow.amount.networkFee')
+    fireEvent.press(getByTestId('SwapEnterAmount/Continue'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SwapReview, {
+      fromTokenId: pesos.tokenId,
+      toTokenId: DOLARES_VIRTUAL_TOKEN_ID,
+      amount: '100000',
+      origin: 'home',
+      totalSteps: 3,
+    })
+  })
+
+  it('shows the quoting line while the price loads', () => {
+    mockFlow({ parsedAmount: new BigNumber(1000), loading: true })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/Quoting')).toBeTruthy()
+    expect(getByTestId('SwapEnterAmount/Continue')).toBeDisabled()
+  })
+
+  it('offers "Usar máximo" when the amount is over the balance', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(200000),
+      issue: { kind: 'overBalance', balance: pesos.balance },
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.amount.notEnough')
+    expect(getByTestId('SwapEnterAmount/UseMax')).toBeTruthy()
+    expect(getByTestId('SwapEnterAmount/Continue')).toBeDisabled()
+  })
+
+  it('offers "Usar mínimo" below the minimum', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(1000),
+      issue: { kind: 'belowMin', minAmount: new BigNumber(2000) },
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.amount.min')
+    expect(getByTestId('SwapEnterAmount/UseMin')).toBeTruthy()
+  })
+
+  it('offers to lower the amount when the fee does not fit', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(100000),
+      issue: { kind: 'feeShort', decreasedSpendAmount: new BigNumber(99950.4) },
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.amount.feeShort')
+    expect(getByTestId('SwapEnterAmount/UseMax')).toBeTruthy()
+  })
+
+  it('retries the price from the error line', () => {
+    mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'noPrice' } })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.amount.noPrice')
+    fireEvent.press(getByTestId('SwapEnterAmount/Retry'))
+    expect(mockRefresh).toHaveBeenCalled()
+  })
+
+  it('shows the offline text with the retry action', () => {
+    mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'offline' } })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.amount.offline')
+    expect(getByTestId('SwapEnterAmount/Retry')).toBeTruthy()
+  })
+
+  it('shows the rate limit countdown without an action', () => {
+    mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'rateLimited', seconds: 20 } })
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent(
+      'swapFlow.amount.rateLimited'
+    )
+    expect(queryByTestId('SwapEnterAmount/Retry')).toBeNull()
+  })
+
+  it('shows the weekend pause on the Dolares to Pesos pair', () => {
+    mockFlow({
+      fromToken: dolares,
+      toToken: pesos,
+      isVirtualDolares: true,
+      issue: { kind: 'paused', endsAt: new Date('2026-12-21T00:00:00Z') },
+    })
+    const { getByTestId } = renderScreen({
+      fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
+      toTokenId: pesos.tokenId,
+    })
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.pause.body')
+    expect(getByTestId('SwapEnterAmount/Continue')).toBeDisabled()
+  })
+
+  it('has no decimal key for Pesos and one for Dolares', () => {
+    const pesosTree = renderScreen()
+    expect(pesosTree.queryByTestId('digit.')).toBeNull()
+    pesosTree.unmount()
+
+    mockFlow({ fromToken: dolares, toToken: pesos, isVirtualDolares: true })
+    const dollarsTree = renderScreen({
+      fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
+      toTokenId: pesos.tokenId,
+    })
+    expect(dollarsTree.getByTestId('digit.')).toBeTruthy()
+  })
+
+  it('types the amount with the keypad', () => {
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('digit5'))
+    fireEvent.press(getByTestId('digit0'))
+    expect(jest.mocked(useSwapFlowQuote).mock.lastCall?.[0]).toEqual(
+      expect.objectContaining({ amount: '50' })
+    )
+  })
+})

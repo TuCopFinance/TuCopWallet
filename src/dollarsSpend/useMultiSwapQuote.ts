@@ -34,6 +34,8 @@ interface UseMultiSwapQuoteResult {
   // fail with squid_unavailable.
   marketPaused: boolean
   error?: Error
+  // Asks for the same quotes again (Reintentar).
+  refresh(): void
 }
 
 export function useMultiSwapQuote(
@@ -53,6 +55,7 @@ export function useMultiSwapQuote(
   const [unquotedUsd, setUnquotedUsd] = useState<BigNumber>(new BigNumber(0))
   const [aggregateAppFeeUsd, setAggregateAppFeeUsd] = useState<BigNumber>(new BigNumber(0))
   const [marketPaused, setMarketPaused] = useState(false)
+  const [refreshNonce, setRefreshNonce] = useState(0)
 
   const totalInUsd = steps.reduce((sum, s) => sum.plus(s.amountUsd), new BigNumber(0))
 
@@ -183,7 +186,7 @@ export function useMultiSwapQuote(
       controller.abort()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepsKey, toTokenId, walletAddress])
+  }, [stepsKey, toTokenId, walletAddress, refreshNonce])
 
   return {
     loading,
@@ -194,5 +197,6 @@ export function useMultiSwapQuote(
     aggregateAppFeeUsd,
     marketPaused,
     error,
+    refresh: () => setRefreshNonce((n) => n + 1),
   }
 }

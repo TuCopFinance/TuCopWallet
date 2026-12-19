@@ -1,24 +1,37 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import React, { useEffect } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
 import { hideWalletBalancesSelector } from 'src/app/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import Card from 'src/components/Card'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import { SettingsItemTextValue } from 'src/components/SettingsItem'
+import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
+import StateCard from 'src/components/StateCard'
+import { MIN_COPM_AMOUNT } from 'src/gold/consts'
+import GoldIconSelector from 'src/gold/GoldIconSelector'
 import {
-  goldIconVariantSelector,
-  goldPriceUsdSelector,
   goldPrice24hChangeSelector,
   goldPriceFetchStatusSelector,
+  goldPriceIsDegradedSelector,
+  goldPriceIsFallbackSelector,
+  goldPriceUsdSelector,
 } from 'src/gold/selectors'
 import { fetchGoldPrice, toggleGoldIconVariant } from 'src/gold/slice'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
-import GoldBarIcon from 'src/icons/tokens/GoldBarIcon'
-import GoldVaultIcon from 'src/icons/tokens/GoldVaultIcon'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { headerWithBackButton } from 'src/navigator/Headers'
 import { navigate } from 'src/navigator/NavigationService'
@@ -28,186 +41,259 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { localAmountLabel } from 'src/swap/exchangeFormat'
+import SwapFeedItem from 'src/transactions/feed/SwapFeedItem'
+import { transactionsSelector } from 'src/transactions/selectors'
+import { TokenExchange, TokenTransactionTypeV2 } from 'src/transactions/types'
+import networkConfig from 'src/web3/networkConfig'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldHome>
 
+const MAX_MOVEMENTS = 5
+const HIDDEN = '••••••'
+
+export function ouncesLabel(amount: BigNumber.Value) {
+  return new BigNumber(amount).toFormat(6, BigNumber.ROUND_DOWN)
+}
+
+// Oro (s5-02 family): your gold, today's price, last gold movements, and
+// Comprar / Vender.
 export default function GoldHome(_props: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const insets = useSafeAreaInsets()
-  const { decimalSeparator } = getNumberFormatSettings()
 
   const goldPriceUsd = useSelector(goldPriceUsdSelector)
   const goldPrice24hChange = useSelector(goldPrice24hChangeSelector)
   const priceFetchStatus = useSelector(goldPriceFetchStatusSelector)
-  const hideWalletBalances = useSelector(hideWalletBalancesSelector)
-  const iconVariant = useSelector(goldIconVariantSelector)
+  const priceIsDegraded = useSelector(goldPriceIsDegradedSelector)
+  const priceIsFallback = useSelector(goldPriceIsFallbackSelector)
+  const hideBalances = useSelector(hideWalletBalancesSelector)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
-
-  // Get XAUt0 balance directly from blockchain
-  const {
-    balance: xaut0Balance,
-    refetch: refetchBalance,
-    loading: balanceLoading,
-  } = useXaut0Balance()
-
+  const transactions = useSelector(transactionsSelector)
+  const { balance, refetch, loading: balanceLoading } = useXaut0Balance()
   const [refreshing, setRefreshing] = React.useState(false)
+  const [balanceLoaded, setBalanceLoaded] = React.useState(!balanceLoading)
 
   useEffect(() => {
+    AppAnalytics.track(GoldEvents.gold_home_view)
     dispatch(fetchGoldPrice())
   }, [dispatch])
 
-  const onRefresh = React.useCallback(async () => {
+  useEffect(() => {
+    if (!balanceLoading) setBalanceLoaded(true)
+  }, [balanceLoading])
+
+  const onRefresh = async () => {
     setRefreshing(true)
     dispatch(fetchGoldPrice())
-    await refetchBalance()
+    await refetch()
     setRefreshing(false)
-  }, [dispatch, refetchBalance])
+  }
 
-  // Convert USD price to local currency
-  const localPrice = React.useMemo(() => {
-    if (!goldPriceUsd || !usdToLocalRate) return null
+  const localPrice = useMemo(() => {
+    if (!goldPriceUsd || !usdToLocalRate || priceIsFallback) return null
     return new BigNumber(goldPriceUsd).multipliedBy(usdToLocalRate)
-  }, [goldPriceUsd, usdToLocalRate])
+  }, [goldPriceUsd, usdToLocalRate, priceIsFallback])
 
-  // Calculate holdings value in local currency
-  const holdingsValueLocal = React.useMemo(() => {
-    if (!localPrice || xaut0Balance.isZero()) return null
-    return xaut0Balance.multipliedBy(localPrice)
-  }, [localPrice, xaut0Balance])
+  const movements = useMemo(
+    () =>
+      transactions
+        .filter(
+          (tx): tx is TokenExchange =>
+            (tx.type === TokenTransactionTypeV2.SwapTransaction ||
+              tx.type === TokenTransactionTypeV2.Exchange ||
+              tx.type === TokenTransactionTypeV2.CrossChainSwapTransaction) &&
+            (tx.inAmount.tokenId === networkConfig.xaut0TokenId ||
+              tx.outAmount.tokenId === networkConfig.xaut0TokenId)
+        )
+        .slice(0, MAX_MOVEMENTS),
+    [transactions]
+  )
 
-  const priceDisplay = React.useMemo(() => {
-    if (hideWalletBalances) return `XX${decimalSeparator}XX`
-    if (!localPrice) return '--'
-    return localPrice.toFormat(2)
-  }, [hideWalletBalances, localPrice, decimalSeparator])
-
-  const holdingsDisplay = React.useMemo(() => {
-    if (hideWalletBalances) return `XX${decimalSeparator}XX`
-    if (!holdingsValueLocal) return '0.00'
-    return holdingsValueLocal.toFormat(2)
-  }, [hideWalletBalances, holdingsValueLocal, decimalSeparator])
-
-  const balanceDisplay = React.useMemo(() => {
-    if (hideWalletBalances) return `X${decimalSeparator}XXXXXX`
-    return xaut0Balance.toFormat(6)
-  }, [hideWalletBalances, xaut0Balance, decimalSeparator])
-
-  const changeDisplay = React.useMemo(() => {
-    if (!goldPrice24hChange) return null
-    const isPositive = goldPrice24hChange >= 0
-    const sign = isPositive ? '+' : ''
-    return {
-      text: `${sign}${goldPrice24hChange.toFixed(2)}%`,
-      color: isPositive ? Colors.accent : Colors.error,
-    }
-  }, [goldPrice24hChange])
+  const isLoading = !balanceLoaded || (priceFetchStatus === 'loading' && !goldPriceUsd)
+  const noPrice = !isLoading && !localPrice && (priceFetchStatus === 'error' || priceIsFallback)
+  const isEmpty = !isLoading && balance.isZero()
 
   const onPressBuy = () => {
     AppAnalytics.track(GoldEvents.gold_buy_press)
-    navigate(Screens.GoldBuyEnterAmount)
+    navigate(Screens.GoldBuyPayWith)
   }
-
   const onPressSell = () => {
     AppAnalytics.track(GoldEvents.gold_sell_press)
     navigate(Screens.GoldSellEnterAmount)
   }
 
-  const onPressIcon = () => {
-    dispatch(toggleGoldIconVariant())
-  }
+  const changeText =
+    goldPrice24hChange === null || goldPrice24hChange === undefined
+      ? null
+      : `${goldPrice24hChange >= 0 ? '+' : ''}${new BigNumber(goldPrice24hChange).toFormat(1)}%`
 
-  // TODO: Enable when price alerts feature is ready
-  // const onPressPriceAlerts = () => {
-  //   AppAnalytics.track(GoldEvents.gold_price_alerts_press)
-  //   navigate(Screens.GoldPriceAlerts)
-  // }
+  const priceCard = (
+    <Card rounded style={styles.card} testID="GoldHome/PriceCard">
+      <Text style={styles.cardLabel}>
+        {isLoading ? t('goldFlow.home.priceLabel') : t('goldFlow.home.pricePerOunce')}
+      </Text>
+      {isLoading ? (
+        <SkeletonPlaceholder>
+          <View style={styles.skeletonPrice} />
+        </SkeletonPlaceholder>
+      ) : (
+        <View style={styles.priceRow}>
+          <Text style={styles.price} testID="GoldHome/Price">
+            {localPrice ? localAmountLabel(localCurrencySymbol, localPrice) : '--'}
+          </Text>
+          {!!changeText && !!localPrice && (
+            <View style={[styles.pill, goldPrice24hChange! >= 0 ? styles.pillUp : styles.pillDown]}>
+              <Text
+                style={[
+                  styles.pillText,
+                  { color: goldPrice24hChange! >= 0 ? Colors.successDark : Colors.errorDark },
+                ]}
+              >
+                {t('goldFlow.home.changeToday', { change: changeText })}
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+      {priceIsDegraded && !priceIsFallback && !!localPrice && (
+        <Text style={styles.stale}>{t('goldFlow.stalePriceBadge')}</Text>
+      )}
+    </Card>
+  )
 
-  const insetsStyle = {
-    paddingBottom: Math.max(insets.bottom, Spacing.Regular16),
-  }
+  const holdingsCard = (
+    <Card rounded style={styles.card} testID="GoldHome/HoldingsCard">
+      <Pressable onPress={() => dispatch(toggleGoldIconVariant())} style={styles.holdingsHeader}>
+        <GoldIconSelector size={24} />
+        <Text style={styles.cardLabel}>{t('goldFlow.home.yourGold')}</Text>
+      </Pressable>
+      {isLoading ? (
+        <SkeletonPlaceholder>
+          <View>
+            <View style={styles.skeletonValue} />
+            <View style={styles.skeletonOunces} />
+          </View>
+        </SkeletonPlaceholder>
+      ) : noPrice ? (
+        <>
+          <Text style={styles.value} adjustsFontSizeToFit numberOfLines={1}>
+            {hideBalances ? HIDDEN : t('goldFlow.home.ounces', { amount: ouncesLabel(balance) })}
+          </Text>
+          <Text style={styles.sub}>{t('goldFlow.home.valueUnavailable')}</Text>
+        </>
+      ) : (
+        <>
+          <Text style={styles.value} adjustsFontSizeToFit numberOfLines={1} testID="GoldHome/Value">
+            {hideBalances
+              ? HIDDEN
+              : localAmountLabel(localCurrencySymbol, balance.multipliedBy(localPrice ?? 0))}
+          </Text>
+          <Text style={styles.sub} testID="GoldHome/Ounces">
+            {hideBalances ? HIDDEN : t('goldFlow.home.ounces', { amount: ouncesLabel(balance) })}
+          </Text>
+        </>
+      )}
+    </Card>
+  )
 
   return (
     <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing || priceFetchStatus === 'loading' || balanceLoading}
-            onRefresh={onRefresh}
+            refreshing={refreshing}
+            onRefresh={() => {
+              onRefresh().catch(() => setRefreshing(false))
+            }}
             tintColor={Colors.primary}
           />
         }
       >
-        {/* Gold Icon and Title - tap to change icon style */}
-        <View style={styles.headerSection}>
-          <Pressable onPress={onPressIcon} testID="GoldHome/IconToggle">
-            {iconVariant === 'vault' ? <GoldVaultIcon size={64} /> : <GoldBarIcon size={64} />}
-          </Pressable>
-          <Text style={styles.title}>{t('goldFlow.home.title')}</Text>
-        </View>
+        {isEmpty ? (
+          <>
+            {priceCard}
+            <StateCard
+              variant="info"
+              icon={<GoldIconSelector size={40} />}
+              title={t('goldFlow.home.emptyTitle')}
+              subtitle={t('goldFlow.home.emptyBody', {
+                amount: localAmountLabel(localCurrencySymbol, MIN_COPM_AMOUNT),
+              })}
+              testID="GoldHome/Empty"
+            />
+          </>
+        ) : (
+          <>
+            {holdingsCard}
+            {priceCard}
+          </>
+        )}
 
-        {/* Current Price Card */}
-        <View style={styles.priceCard}>
-          <Text style={styles.cardLabel}>{t('goldFlow.home.currentPrice')}</Text>
-          <View style={styles.priceRow}>
-            <Text style={styles.priceValue}>
-              {!hideWalletBalances && localCurrencySymbol}
-              {priceDisplay}
-            </Text>
-            <Text style={styles.priceUnit}> / oz</Text>
+        {isLoading && (
+          <View style={styles.loadingLine} accessibilityLiveRegion="polite">
+            <ActivityIndicator size="small" color={Colors.primary} />
+            <Text style={styles.sub}>{t('goldFlow.home.loading')}</Text>
           </View>
-          {changeDisplay && (
-            <Text style={[styles.changeText, { color: changeDisplay.color }]}>
-              {changeDisplay.text} {t('goldFlow.home.last24h')}
-            </Text>
-          )}
-        </View>
+        )}
 
-        {/* Holdings Card */}
-        <View style={styles.holdingsCard}>
-          <Text style={styles.cardLabel}>{t('goldFlow.home.yourHoldings')}</Text>
-          <Text style={styles.holdingsValue}>
-            {!hideWalletBalances && localCurrencySymbol}
-            {holdingsDisplay}
-          </Text>
-          <Text style={styles.holdingsBalance}>
-            {balanceDisplay} {t('goldFlow.gold')}
-          </Text>
-        </View>
+        {!isEmpty && !isLoading && movements.length > 0 && (
+          <View testID="GoldHome/Movements">
+            <Text style={styles.sectionTitle}>{t('goldFlow.home.movements')}</Text>
+            {movements.map((tx) => (
+              <SwapFeedItem key={tx.transactionHash} transaction={tx} />
+            ))}
+          </View>
+        )}
 
-        {/* Price Alerts Link - Coming Soon */}
-        <Button
-          // eslint-disable-next-line @typescript-eslint/no-empty-function
-          onPress={() => {}}
-          text={`${t('goldFlow.home.priceAlerts')} (Coming Soon)`}
-          type={BtnTypes.TERTIARY}
-          size={BtnSizes.MEDIUM}
-          style={styles.alertsButton}
-          disabled={true}
-          testID="GoldHome/PriceAlertsButton"
+        <SettingsItemTextValue
+          title={t('goldFlow.home.priceAlerts')}
+          value={t('rampProviders.comingSoon')}
+          testID="GoldHome/PriceAlerts"
+          borderless
+        />
+        <SettingsItemTextValue
+          title={t('goldFlow.home.whatIsGold')}
+          showChevron
+          onPress={() => navigate(Screens.GoldInfoScreen, { origin: 'goldHome' })}
+          testID="GoldHome/WhatIsGold"
+          borderless
         />
       </ScrollView>
 
-      {/* Action Buttons */}
-      <View style={[styles.buttonContainer, insetsStyle]}>
-        <View style={styles.buttonWrapper}>
+      {noPrice && (
+        <View style={styles.notice}>
+          <InLineNotification
+            variant={NotificationVariant.Error}
+            title={t('goldFlow.home.noPriceTitle')}
+            description={t('goldFlow.home.noPriceBody')}
+            ctaLabel={t('swapFlow.retry')}
+            onPressCta={() => dispatch(fetchGoldPrice())}
+            testID="GoldHome/NoPrice"
+          />
+        </View>
+      )}
+
+      <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}>
+        <View style={styles.button}>
           <Button
             onPress={onPressSell}
             text={t('goldFlow.home.sell')}
             type={BtnTypes.SECONDARY}
             size={BtnSizes.FULL}
-            disabled={xaut0Balance.isZero()}
+            disabled={isLoading || noPrice || balance.isZero()}
             testID="GoldHome/SellButton"
           />
         </View>
-        <View style={styles.buttonWrapper}>
+        <View style={styles.button}>
           <Button
             onPress={onPressBuy}
             text={t('goldFlow.home.buy')}
-            type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
+            disabled={isLoading || noPrice}
             testID="GoldHome/BuyButton"
           />
         </View>
@@ -225,67 +311,90 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.white,
   },
-  scrollContent: {
+  content: {
     flexGrow: 1,
     padding: Spacing.Regular16,
+    gap: Spacing.Regular16,
   },
-  headerSection: {
+  card: {
+    gap: Spacing.Tiny4,
+  },
+  holdingsHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.Thick24,
-    marginTop: Spacing.Regular16,
-  },
-  title: {
-    ...typeScale.titleMedium,
-    color: Colors.primary,
-    marginTop: Spacing.Regular16,
-  },
-  priceCard: {
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Small12,
-    padding: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
+    gap: Spacing.Smallest8,
   },
   cardLabel: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.gray4,
-    marginBottom: Spacing.Smallest8,
+  },
+  value: {
+    ...typeScale.titleLarge,
+    color: Colors.black,
+  },
+  sub: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
   },
   priceRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.Smallest8,
   },
-  priceValue: {
-    ...typeScale.titleMedium,
+  price: {
+    ...typeScale.titleSmall,
     color: Colors.black,
   },
-  priceUnit: {
-    ...typeScale.bodyMedium,
-    color: Colors.gray4,
+  pill: {
+    borderRadius: 100,
+    paddingHorizontal: Spacing.Smallest8,
+    paddingVertical: 2,
   },
-  changeText: {
-    ...typeScale.bodySmall,
+  pillUp: {
+    backgroundColor: Colors.successLight,
+  },
+  pillDown: {
+    backgroundColor: Colors.errorLight,
+  },
+  pillText: {
+    ...typeScale.labelXSmall,
+  },
+  stale: {
+    ...typeScale.bodyXSmall,
+    color: Colors.warningDark,
+  },
+  skeletonPrice: {
+    width: 160,
+    height: 24,
+    borderRadius: 4,
+  },
+  skeletonValue: {
+    width: 180,
+    height: 32,
+    borderRadius: 4,
+  },
+  skeletonOunces: {
+    width: 120,
+    height: 16,
+    borderRadius: 4,
     marginTop: Spacing.Tiny4,
   },
-  holdingsCard: {
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Small12,
-    padding: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
+  loadingLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
   },
-  holdingsValue: {
-    ...typeScale.titleMedium,
+  sectionTitle: {
+    ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
+    marginBottom: Spacing.Smallest8,
   },
-  holdingsBalance: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    marginTop: Spacing.Tiny4,
+  notice: {
+    paddingHorizontal: Spacing.Regular16,
+    paddingBottom: Spacing.Smallest8,
   },
-  alertsButton: {
-    alignSelf: 'center',
-    marginTop: Spacing.Smallest8,
-  },
-  buttonContainer: {
+  buttons: {
     flexDirection: 'row',
     gap: Spacing.Smallest8,
     paddingHorizontal: Spacing.Regular16,
@@ -293,7 +402,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.gray2,
   },
-  buttonWrapper: {
+  button: {
     flex: 1,
   },
 })

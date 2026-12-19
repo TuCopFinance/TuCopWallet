@@ -426,7 +426,7 @@
   "rateInfoBody": "El monto puede variar en función de las condiciones de mercado. El monto final no variará más de un 1% sobre el estimado.",
   "accountAddressLabel": "Dirección de cuenta",
   "celoAmountLabel": "Monto (CELO)",
-  "maxSymbol": "Max",
+  "maxSymbol": "Máx",
   "percentage": "{{percentage}}%",
   "withdrawCeloReview": "Revisar",
   "withdrawCeloTo": "Para",
@@ -1914,6 +1914,14 @@
       "title": "Recarga tu cuenta",
       "description": "Para cambiar necesitas saldo. Recarga Pesos o Dólares y vuelve.",
       "addFundsButton": "Agregar fondos"
+    },
+    "confirmSwapPendingWarning": {
+      "title": "Tu cambio sigue en proceso",
+      "body": "Lo enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo."
+    },
+    "autoReducedForFee": {
+      "title": "Bajamos el monto",
+      "body": "Dejamos un poco de {{feeTokenSymbol}} para pagar la comisión de red. Revisa el nuevo monto y continúa."
     }
   },
   "swapTransactionDetailPage": {
@@ -3683,6 +3691,11 @@
     "legList": {
       "toggleDetail": "Ver detalles",
       "retryBadge": "Intento {{attempt}}"
+    },
+    "pending": {
+      "title": "Tu cambio sigue en proceso",
+      "body": "Lo enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo.",
+      "ok": "Entendido"
     }
   },
   "goldFlow": {
@@ -3723,7 +3736,20 @@
       "last24h": "24h",
       "buy": "Comprar Oro",
       "sell": "Vender Oro",
-      "priceAlerts": "Alertas de precio"
+      "priceAlerts": "Alertas de precio",
+      "yourGold": "Tu oro",
+      "ounces": "{{amount}} onzas",
+      "pricePerOunce": "Precio de 1 onza de oro (31,1 gramos)",
+      "priceLabel": "Precio del oro",
+      "loading": "Consultando tu oro y el precio de hoy…",
+      "changeToday": "{{change}} hoy",
+      "movements": "Últimos movimientos de oro",
+      "whatIsGold": "¿Qué es el oro digital?",
+      "emptyTitle": "Todavía no tienes oro",
+      "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
+      "valueUnavailable": "Valor en pesos no disponible",
+      "noPriceTitle": "No pudimos cargar el precio del oro",
+      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy."
     },
     "buy": {
       "title": "Comprar Oro",
@@ -3750,7 +3776,16 @@
       "infoDescription": "Cada unidad de Oro Digital representa oro físico almacenado en bóvedas seguras. El precio puede variar según las condiciones del mercado.",
       "errorTitle": "Transacción Fallida",
       "error": "No se pudo completar la compra. Por favor intenta de nuevo.",
-      "successMessage": "¡Compra de oro exitosa!"
+      "successMessage": "¡Compra de oro exitosa!",
+      "pendingTitle": "Tu compra sigue en proceso",
+      "pendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo.",
+      "payWithTitle": "¿Con qué quieres pagar?",
+      "pauseTitle": "Dólares en pausa",
+      "pauseBody": "Pagar con Dólares está en pausa hasta el {{day}} a las {{time}}. Con Pesos puedes comprar ya.",
+      "emptyTitle": "Todavía no tienes plata para comprar oro",
+      "emptyBody": "Recarga tu billetera y vuelve para comprar.",
+      "amountTitle": "¿Cuánto quieres comprar?",
+      "receiveOunces": "Recibes ≈ {{amount}} onzas"
     },
     "sell": {
       "title": "Vender Oro",
@@ -3775,7 +3810,15 @@
       "error": "No se pudo completar la venta. Por favor intenta de nuevo.",
       "successMessage": "¡Venta de oro exitosa!",
       "quoteErrorTitle": "Venta no disponible",
-      "quoteErrorDescription": "No se puede vender este monto. Prueba con un monto mayor."
+      "quoteErrorDescription": "No se puede vender este monto. Prueba con un monto mayor.",
+      "pendingTitle": "Tu venta sigue en proceso",
+      "pendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo.",
+      "amountTitle": "¿Cuánto oro quieres vender?",
+      "sellOunces": "Vendes ≈ {{amount}} onzas",
+      "noPrice": "No pudimos cargar el precio. Tu oro no se movió.",
+      "receiveTitle": "¿En qué quieres recibir?",
+      "receiveSub": "Vendes {{amount}} de tu oro.",
+      "receiveApprox": "Recibes aprox."
     },
     "priceAlerts": {
       "title": "Alertas de precio",
@@ -3789,6 +3832,43 @@
       "priceAbove": "Notificar cuando el precio esté por encima de",
       "priceBelow": "Notificar cuando el precio esté por debajo de",
       "delete": "Eliminar"
+    },
+    "feeShortfall": {
+      "lowerAmountTitle": "Bajamos el monto",
+      "lowerAmountBody": "Dejamos un poco para pagar la comisión de red. Revisa el nuevo monto y toca Continuar.",
+      "notEnoughTitle": "No alcanza para la comisión de red",
+      "notEnoughBody": "Tu saldo no cubre la comisión de red en este momento. Agrega un poco más o intenta de nuevo en unos segundos."
+    },
+    "review": {
+      "buyTitle": "Revisa tu compra",
+      "ounces": "{{amount}} onzas",
+      "ofGold": "de oro",
+      "goldPrice": "Precio del oro",
+      "perOunce": "por onza (31,1 gramos)",
+      "buyCta": "Comprar {{amount}} de oro",
+      "sellTitle": "Revisa tu venta",
+      "ouncesOfGold": "{{amount}} onzas de oro",
+      "minimum": "Mínimo {{amount}}",
+      "sellCta": "Vender {{amount}} de oro"
+    },
+    "progress": {
+      "buyTitle": "Comprando tu oro",
+      "sellTitle": "Vendiendo tu oro"
+    },
+    "inCourse": {
+      "title": "Tu compra sigue en curso",
+      "sellTitle": "Tu venta sigue en curso"
+    },
+    "failed": {
+      "buyTitle": "No pudimos comprar tu oro",
+      "sellTitle": "No pudimos vender tu oro",
+      "sellBody": "Tu oro no se movió. Inténtalo otra vez."
+    },
+    "success": {
+      "buyTitle": "Compraste {{amount}} de oro",
+      "buyBody": "Recibiste {{ounces}} onzas. Ya está en tu Oro.",
+      "sellTitle": "Recibiste {{amount}}",
+      "sellBody": "Vendiste {{ounces}} onzas de oro. Ya están en tus {{token}}."
     }
   },
   "tucopramp": {
@@ -4809,6 +4889,11 @@
       "title": "No pudimos consultar la llave",
       "body": "Sin conexión o sin respuesta. Revisa tu internet e intenta de nuevo. Tu plata no se movió."
     },
+    "swapDone": {
+      "title": "Cambiaste {{amount}} a Dólares",
+      "body": "Recibiste {{amount}} en Dólares USDC. Ya puedes seguir con tu pago.",
+      "cta": "Seguir con el pago"
+    },
     "limit": {
       "min": "El mínimo es {{amount}}.",
       "max": "El máximo por pago es {{amount}}.",
@@ -5278,6 +5363,97 @@
       "warning": "Una moneda con otro contrato o de otra red se pierde al enviar.",
       "contractLabel": "Contrato: {{contract}}",
       "notYourAddress": "No es tu dirección. No envíes plata a estos contratos."
+    }
+  },
+  "swapFlow": {
+    "pair": {
+      "title": "¿Qué quieres cambiar?",
+      "flip": "Voltear",
+      "flipA11y": "Voltear: cambiar {{to}} a {{from}}",
+      "summary": "Vas a cambiar <0>{{from}}</0> a <0>{{to}}</0>."
+    },
+    "picker": {
+      "title": "Elige la moneda",
+      "more": "Ver otras monedas",
+      "moreTitle": "Otras monedas"
+    },
+    "pause": {
+      "title": "Cambio en pausa",
+      "body": "Cambiar {{from}} a {{to}} está en pausa hasta el {{day}} a las {{time}}."
+    },
+    "empty": {
+      "title": "Todavía no tienes plata para cambiar",
+      "body": "Recarga Pesos desde tu banco y cámbialos cuando quieras."
+    },
+    "amount": {
+      "title": "¿Cuánto quieres cambiar?",
+      "titleFromToken": "¿Cuántos {{token}} cambias?",
+      "titleToToken": "¿Cuánto cambias a {{token}}?",
+      "available": "Disponible: {{amount}}",
+      "receive": "Recibes ≈ {{amount}}",
+      "receiveToken": "Recibes ≈ {{amount}} {{symbol}}",
+      "networkFee": "Tarifa de red ≈ {{amount}}",
+      "quoting": "Buscando el mejor precio…",
+      "notEnough": "No te alcanza: tienes {{amount}} en {{token}}.",
+      "useMax": "Usar máximo",
+      "min": "El mínimo es {{amount}}.",
+      "useMin": "Usar mínimo",
+      "feeShort": "Para la tarifa de red necesitas {{amount}} más en {{token}}.",
+      "noPrice": "No pudimos cargar el precio. Tu plata no se movió.",
+      "offline": "Sin conexión. Revisa tu internet e intenta de nuevo.",
+      "rateLimited": "El servicio está saturado. Intenta de nuevo en {{seconds}} s."
+    },
+    "retry": "Reintentar",
+    "review": {
+      "title": "Revisa tu cambio",
+      "irreversible": "Esto no se puede deshacer.",
+      "youSwap": "Cambias",
+      "youReceive": "Recibes aprox.",
+      "inDollars": "{{amount}} en Dólares",
+      "inPesos": "En tus Pesos",
+      "arrivesAs": "Llegan como {{symbol}}",
+      "dollarPrice": "Precio del dólar",
+      "dollarPriceValue": "US$1 = {{amount}}",
+      "networkFee": "Tarifa de red",
+      "approx": "≈ {{amount}}",
+      "total": "Total",
+      "fromYour": "Sale de tus {{token}}",
+      "cta": "Cambiar {{amount}}",
+      "feeInfoA11y": "Detalle de la tarifa",
+      "priceImpactBody": "Con este monto el dólar sale más caro. Si cambias menos, puede mejorar.",
+      "expiredTitle": "Este valor venció",
+      "expiredBody": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
+      "refresh": "Actualizar valor",
+      "before": "Antes {{amount}}"
+    },
+    "detail": {
+      "titleSwap": "Detalle del cambio",
+      "estimatedFee": "Tarifa estimada",
+      "maxFee": "Tarifa máxima",
+      "minReceive": "Mínimo que recibes",
+      "maxPriceChange": "Cambio máximo de precio",
+      "explainer": "Si el precio se mueve más que eso, la operación no se hace y tu plata no se mueve.",
+      "titleBuy": "Detalle de la compra",
+      "titleSell": "Detalle de la venta"
+    },
+    "progress": {
+      "title": "Cambiando tus {{from}} a {{to}}",
+      "keepOpen": "No cierres la app."
+    },
+    "inCourse": {
+      "title": "Tu cambio sigue en curso",
+      "body": "No lo hagas otra vez. No necesitas dejar la app abierta: lo ves en Movimientos como “En curso”."
+    },
+    "failed": {
+      "title": "No pudimos cambiar",
+      "body": "Tu plata no se movió. Inténtalo otra vez."
+    },
+    "success": {
+      "title": "Cambiaste {{amount}}",
+      "body": "Recibiste {{amount}}. Ya están en tus {{token}}."
+    },
+    "result": {
+      "viewActivity": "Ver movimiento"
     }
   },
   "inProgress": {

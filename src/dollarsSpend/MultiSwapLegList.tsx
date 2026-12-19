@@ -3,8 +3,10 @@ import BigNumber from 'bignumber.js'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { resultMessageKeyForErrorKind } from 'src/components/TransactionResultSheet'
 import { LegStatus } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
+import { classifyError } from 'src/lib/errors'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -127,7 +129,9 @@ function LegRow({
             nestedScrollEnabled
           >
             <Text style={styles.detailText} selectable>
-              {legState.errorMessage}
+              {t(resultMessageKeyForErrorKind(classifyError(legState.errorMessage).kind), {
+                noun: 'cambio',
+              })}
             </Text>
           </ScrollView>
           <View style={styles.detailActions}>
@@ -158,6 +162,7 @@ function StatusIcon({ status }: { status: LegStatus['status'] }) {
         </View>
       )
     case 'executing':
+    case 'submitted':
       return (
         <View
           style={[styles.iconBase, styles.iconExecuting]}

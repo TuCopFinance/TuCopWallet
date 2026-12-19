@@ -1,13 +1,15 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
-import { call, delay, put, race, select, take, takeEvery } from 'typed-redux-saga'
+import { call, delay, put, race, select, take, takeLeading } from 'typed-redux-saga'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FeeEvents } from 'src/analytics/Events'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
 import {
+  multiSwapCleared,
   multiSwapCompleted,
   multiSwapLegExecuting,
   multiSwapLegFailed,
+  multiSwapLegSubmitted,
   multiSwapLegSucceeded,
   multiSwapStarted,
   multiSwapStepFailed,
@@ -24,10 +26,17 @@ import {
   inFlightFail,
   inFlightStart,
 } from 'src/lib/useTransactionInFlight/actions'
+import { allInFlightSelector } from 'src/lib/useTransactionInFlight/selectors'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
-import { recordSwapFeeMetadata, swapStart, swapSuccess, swapError } from 'src/swap/slice'
-import { Field, SwapInfo } from 'src/swap/types'
+import {
+  recordSwapFeeMetadata,
+  swapError,
+  swapPending,
+  swapStart,
+  swapSuccess,
+} from 'src/swap/slice'
+import { ExchangeOrigin, Field, SwapInfo } from 'src/swap/types'
 import { extractSquidEnvelope, fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { pickFeeCurrency } from 'src/tokens/feeCurrencyPicker'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
@@ -44,6 +53,7 @@ import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { Address } from 'viem'
+import { withPin } from 'src/tucopramp/pinSaga'
 
 const TAG = 'dollarsSpend/saga'
 
@@ -58,6 +68,7 @@ export const MULTI_SWAP_SLIPPAGE_PERCENTAGE = '1.5'
 export interface ExecuteMultiSwapPayload {
   steps: SpendStep[]
   toTokenId: string
+  origin?: ExchangeOrigin
 }
 
 export const executeMultiSwap = createAction<ExecuteMultiSwapPayload>(
@@ -292,6 +303,11 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
   // too, so the retry cost is ~3s per leg in the pathological case.
   const MAX_LEG_ATTEMPTS = 2
   const LEG_RETRY_DELAY_MS = 3000
+  // Two legs failing after their retries points at something that will not
+  // clear on its own (route down, fee currency drained); stop instead of
+  // spending fees on the remaining legs.
+  const MAX_FAILED_LEGS = 2
+  let failedLegs = 0
 
   for (let index = 0; index < steps.length; index++) {
     const step = steps[index]
@@ -544,10 +560,35 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
 
       // swapSuccess payload is SwapResult { swapId, ... }
       // swapError payload is a raw swapId string
-      const { success, error } = yield* race({
+      const { success, error, pending } = yield* race({
         success: take((a: any) => a.type === swapSuccess.type && a.payload?.swapId === swapId),
         error: take((a: any) => a.type === swapError.type && a.payload === swapId),
+        pending: take((a: any) => a.type === swapPending.type && a.payload === swapId),
       })
+
+      if (pending) {
+        // The leg was broadcast but its receipt wait failed, so the outcome is
+        // unknown. Retrying it could swap the same dollars twice, and later
+        // legs were planned assuming this one lands. Stop here; the sheet
+        // tells the user it is in progress and offers no retry.
+        Logger.warn(
+          TAG,
+          `step ${index} (${step.symbol}) broadcast with unknown outcome; stopping the multi-swap`
+        )
+        yield* put(multiSwapLegSubmitted({ index, attempt: attempt + 1 }))
+        const legFlows = yield* select(allInFlightSelector)
+        const legHash = legFlows[`swap-${swapId}`]?.pollContext?.hash
+        yield* put(
+          inFlightAdvance({
+            flowId,
+            toStatus: 'pending-confirmation',
+            ...(typeof legHash === 'string' && {
+              patch: { pollContext: { hash: legHash, receiptWaitFailed: true } },
+            }),
+          })
+        )
+        return
+      }
 
       if (success) {
         const successAction = success as unknown as { payload: { transactionHash: string } }
@@ -682,6 +723,11 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
       yield* put(
         inFlightAdvance({ flowId, toStatus: 'progress', patch: { currentStep: index + 1 } })
       )
+      failedLegs += 1
+      if (failedLegs >= MAX_FAILED_LEGS && index < steps.length - 1) {
+        Logger.warn(TAG, `${failedLegs} legs failed; skipping the remaining legs`)
+        break
+      }
     }
   }
 
@@ -802,13 +848,23 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
       toAmount: toAmountTotal,
       transactionHash: legs[legs.length - 1].transactionHash,
       networkId,
-      type: 'swap' as const,
+      type: toTokenId === networkConfig.xaut0TokenId ? ('goldBuy' as const) : ('swap' as const),
+      origin: action.payload.origin,
       appFeeUsd: appFeeUsdTotal,
       legs,
     })
   }
 }
 
+function* clearMultiSwapOnPinCancel() {
+  yield* put(multiSwapCleared())
+}
+
 export function* dollarsSpendSaga() {
-  yield* takeEvery(executeMultiSwap.type, executeMultiSwapSaga)
+  // takeLeading: a second Confirm while the PIN is open must not queue a
+  // second execution.
+  yield* takeLeading(
+    executeMultiSwap.type,
+    withPin(executeMultiSwapSaga, { onCancel: clearMultiSwapOnPinCancel })
+  )
 }

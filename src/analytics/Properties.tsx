@@ -1348,6 +1348,10 @@ interface SwapEventsProperties {
       estimatedAppFeeUsdValue: number | undefined
       areSwapTokensShuffled: boolean
     }
+  [SwapEvents.swap_execute_pending]: Omit<
+    SwapEventsProperties[SwapEvents.swap_execute_error],
+    'error'
+  >
   [SwapEvents.swap_learn_more]: undefined
   [SwapEvents.swap_price_impact_warning_displayed]: SwapEvent & {
     provider: string

@@ -68,6 +68,8 @@ export enum Screens {
   StoreWipeRecoveryScreen = 'StoreWipeRecoveryScreen',
   Support = 'Support',
   SupportContact = 'SupportContact',
+  SwapEnterAmount = 'SwapEnterAmount',
+  SwapReview = 'SwapReview',
   SwapScreenWithBack = 'SwapScreenWithBack',
   TabNavigator = 'TabNavigator',
   TabHome = 'TabHome',
@@ -116,9 +118,11 @@ export enum Screens {
   GoldHome = 'GoldHome',
   GoldInfoScreen = 'GoldInfoScreen',
   GoldBuyEnterAmount = 'GoldBuyEnterAmount',
+  GoldBuyPayWith = 'GoldBuyPayWith',
   GoldBuyConfirmation = 'GoldBuyConfirmation',
   GoldSellEnterAmount = 'GoldSellEnterAmount',
   GoldSellConfirmation = 'GoldSellConfirmation',
+  GoldSellReceive = 'GoldSellReceive',
   GoldPriceAlerts = 'GoldPriceAlerts',
 }
 

@@ -820,6 +820,129 @@ describe('prepareTransactions module', () => {
       )
     })
   })
+  describe('pesos-only wallet selling almost all its pesos', () => {
+    // Emulates the Celo node: eth_estimateGas caps the gas at
+    // feeBalance / maxFeePerGas (or the block gas limit) and debits that whole
+    // fee in the fee currency before running the call, so the swap's own
+    // transfer reverts when the debit eats into the amount being sold.
+    const COPM_DECIMALS = 18
+    const balanceRaw = new BigNumber(229_906).shiftedBy(COPM_DECIMALS)
+    const spendRaw = new BigNumber(229_000).shiftedBy(COPM_DECIMALS)
+    const maxFeePerGas = BigInt(1e14)
+    const BLOCK_GAS_LIMIT = BigInt(30_000_000)
+    const SWAP_GAS = BigInt(600_000)
+    const mockCopm: TokenBalanceWithAddress = {
+      address: '0xc0b1',
+      balance: balanceRaw.shiftedBy(-COPM_DECIMALS),
+      decimals: COPM_DECIMALS,
+      priceUsd: null,
+      lastKnownPriceUsd: null,
+      tokenId: 'celo-mainnet:0xc0b1',
+      symbol: 'COPm',
+      name: 'Pesos',
+      networkId: NetworkId['celo-mainnet'],
+      isNative: false,
+      isFeeCurrency: true,
+    }
+    const mockCeloEmpty = { ...mockNativeFeeCurrency, balance: new BigNumber(0) }
+    const swapRevert = new EstimateGasExecutionError(
+      new ExecutionRevertedError({ cause: new BaseError('execution reverted') }),
+      {}
+    )
+
+    beforeEach(() => {
+      mocked(estimateFeesPerGas).mockResolvedValue({
+        maxFeePerGas,
+        maxPriorityFeePerGas: BigInt(1e12),
+        baseFeePerGas: BigInt(5e13),
+      })
+      mocked(estimateGas).mockImplementation(async (_client, args: any) => {
+        const allowance = BigInt(balanceRaw.toFixed(0)) / maxFeePerGas
+        let hi = args.gas ?? BLOCK_GAS_LIMIT
+        if (hi > BLOCK_GAS_LIMIT) hi = BLOCK_GAS_LIMIT
+        if (hi > allowance) hi = allowance
+        const leftAfterDebit = BigInt(balanceRaw.toFixed(0)) - hi * maxFeePerGas
+        if (leftAfterDebit < BigInt(spendRaw.toFixed(0))) {
+          throw swapRevert
+        }
+        if (hi < SWAP_GAS) {
+          throw mockInvalidInputRpcError
+        }
+        return SWAP_GAS
+      })
+    })
+
+    it('caps the gas estimate so the fee leaves room for the amount sold', async () => {
+      const result = await prepareTransactions({
+        feeCurrencies: [mockCeloEmpty, mockCopm],
+        spendToken: mockCopm,
+        spendTokenAmount: spendRaw,
+        decreasedAmountGasFeeMultiplier: 1,
+        baseTransactions: [{ from: '0x123', to: '0xrouter' as Address, data: '0xabcdef' }],
+        throwOnSpendTokenAmountExceedsBalance: false,
+        origin: 'swap',
+      })
+      expect(result.type).toBe('possible')
+      expect(result.type === 'possible' && result.feeCurrency).toBe(mockCopm)
+      // (229_906 - 229_000) COPm / 1e14 per gas = 9_060_000 gas
+      expect(estimateGas).toHaveBeenCalledWith(
+        mockPublicClient,
+        expect.objectContaining({ gas: BigInt(9_060_000), feeCurrency: '0xc0b1' })
+      )
+    })
+
+    it('asks to lower the amount when nothing is left for the fee', async () => {
+      const result = await prepareTransactions({
+        feeCurrencies: [mockCeloEmpty, mockCopm],
+        spendToken: mockCopm,
+        spendTokenAmount: balanceRaw,
+        decreasedAmountGasFeeMultiplier: 1,
+        baseTransactions: [{ from: '0x123', to: '0xrouter' as Address, data: '0xabcdef' }],
+        throwOnSpendTokenAmountExceedsBalance: false,
+        origin: 'swap',
+      })
+      expect(result.type).toBe('need-decrease-spend-amount-for-gas')
+      expect(
+        result.type === 'need-decrease-spend-amount-for-gas' &&
+          result.decreasedSpendAmount.isLessThan(mockCopm.balance)
+      ).toBe(true)
+      expect(estimateGas).not.toHaveBeenCalled()
+    })
+
+    it('asks to lower the amount when the capped estimate runs out of gas', async () => {
+      // 229_900 of 229_906 COPm leaves room for 60_000 gas, the swap needs 600_000
+      const result = await prepareTransactions({
+        feeCurrencies: [mockCeloEmpty, mockCopm],
+        spendToken: mockCopm,
+        spendTokenAmount: new BigNumber(229_900).shiftedBy(COPM_DECIMALS),
+        decreasedAmountGasFeeMultiplier: 1,
+        baseTransactions: [{ from: '0x123', to: '0xrouter' as Address, data: '0xabcdef' }],
+        throwOnSpendTokenAmountExceedsBalance: false,
+        origin: 'swap',
+      })
+      expect(estimateGas).toHaveBeenCalledWith(
+        mockPublicClient,
+        expect.objectContaining({ gas: BigInt(60_000) })
+      )
+      expect(result.type).toBe('need-decrease-spend-amount-for-gas')
+    })
+
+    it('does not cap the estimate when the fee is paid in another token', async () => {
+      const celo = { ...mockNativeFeeCurrency, balance: new BigNumber(1_000_000) }
+      mocked(estimateGas).mockResolvedValue(SWAP_GAS)
+      await prepareTransactions({
+        feeCurrencies: [celo, mockCopm],
+        spendToken: mockCopm,
+        spendTokenAmount: spendRaw,
+        decreasedAmountGasFeeMultiplier: 1,
+        baseTransactions: [{ from: '0x123', to: '0xrouter' as Address, data: '0xabcdef' }],
+        throwOnSpendTokenAmountExceedsBalance: false,
+        origin: 'swap',
+      })
+      expect(mocked(estimateGas).mock.calls[0][1]).not.toHaveProperty('gas')
+    })
+  })
+
   describe('tryEstimateTransaction', () => {
     it('does not include feeCurrency if address is undefined', async () => {
       mocked(estimateGas).mockResolvedValue(BigInt(123))

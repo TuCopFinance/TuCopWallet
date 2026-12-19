@@ -22,6 +22,7 @@ import {
   recordSwapFeeMetadata,
   swapCancel,
   swapError,
+  swapPending,
   swapStart,
   swapSuccess,
 } from 'src/swap/slice'
@@ -52,6 +53,7 @@ import {
   getPrefixedTxAnalyticsProperties,
   getTxReceiptAnalyticsProperties,
 } from 'src/transactions/utils'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
@@ -72,6 +74,7 @@ import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, put, select, takeEvery } from 'typed-redux-saga'
 import { Address, encodeFunctionData, Hash, Hex, TypedDataDefinition } from 'viem'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { swapWithPin } from 'src/swap/pinGate'
 
 const TAG = 'swap/uniswapV4Saga'
 
@@ -497,15 +500,43 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
       swapSendOptions
     )
     submitted = true
-
-    for (const hash of followerHashes) {
-      trackedTxs.push({
-        tx: swapTxPrepared.transactions[followerHashes.indexOf(hash)],
-        txHash: hash,
-        txReceipt: undefined,
+    const lastFollowerHash = followerHashes[followerHashes.length - 1]
+    yield* put(
+      inFlightAdvance({
+        flowId,
+        toStatus: 'pending-confirmation',
+        patch: { pollContext: { hash: lastFollowerHash } },
       })
-      const receipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], { hash })
-      trackedTxs[trackedTxs.length - 1].txReceipt = receipt
+    )
+
+    // Once the swap is broadcast, only a reverted receipt fails it. A receipt
+    // wait error (timeout, RPC, offline) says nothing about the tx, so the
+    // swap stays pending and the screen never offers to submit it again.
+    try {
+      for (const hash of followerHashes) {
+        trackedTxs.push({
+          tx: swapTxPrepared.transactions[followerHashes.indexOf(hash)],
+          txHash: hash,
+          txReceipt: undefined,
+        })
+        const receipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], { hash })
+        trackedTxs[trackedTxs.length - 1].txReceipt = receipt
+      }
+    } catch (receiptError) {
+      Logger.warn(TAG, 'Receipt wait failed after broadcast', errorNameOnly(receiptError))
+      yield* put(swapPending(swapId))
+      yield* put(
+        inFlightAdvance({
+          flowId,
+          toStatus: 'pending-confirmation',
+          patch: { pollContext: { hash: lastFollowerHash, receiptWaitFailed: true } },
+        })
+      )
+      AppAnalytics.track(SwapEvents.swap_execute_pending, {
+        ...defaultSwapExecuteProps,
+        ...getTimeMetrics(),
+      })
+      return
     }
 
     const swapTxReceipt = trackedTxs[trackedTxs.length - 1].txReceipt
@@ -569,6 +600,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
         networkId,
         type: 'swap' as const,
         appFeeUsd: appFeeUsd > 0 ? appFeeUsd.toString() : undefined,
+        origin: action.payload.origin,
       })
     }
 
@@ -658,8 +690,9 @@ function* uniswapV4SwapSubmitSagaIfMatch(action: PayloadAction<SwapInfo>) {
   if (!isUniswapV4SwapInfo(action.payload)) {
     return
   }
-  yield* call(uniswapV4SwapSubmitSaga, action)
+  yield* call(uniswapV4SwapSubmitWithPin, action)
 }
+const uniswapV4SwapSubmitWithPin = swapWithPin(uniswapV4SwapSubmitSaga)
 
 // Re-exports for the test suite.
 export const __TESTING__ = {

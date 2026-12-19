@@ -221,17 +221,10 @@ describe('TabHome', () => {
     expect(navigate).toHaveBeenCalledWith('TabActivity')
   })
 
-  it('Tapping the Swap card opens the swap screen with Dolares (virtual) as FROM and Pesos as TO', async () => {
+  it('Tapping the Swap card opens the Cambiar pair step with its default pair', async () => {
     const { getByTestId } = renderScreen()
 
     fireEvent.press(getByTestId('FlatCard/Swap'))
-    // Default direction: Dolares (aggregate) -> Pesos. Users spend their
-    // full dollar balance via the multi-swap planner when FROM=virtual,
-    // or a single settlement token (USDT) when they drill into a concrete
-    // dollar. User can reverse the direction inside the swap screen.
-    expect(navigate).toHaveBeenCalledWith('SwapScreenWithBack', {
-      fromTokenId: 'virtual:dolares',
-      toTokenId: copmTokenId,
-    })
+    expect(navigate).toHaveBeenCalledWith('SwapScreenWithBack')
   })
 })

@@ -23,6 +23,8 @@ import SendSuccess from 'src/send/SendSuccess'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import ExchangeSuccess from 'src/swap/ExchangeSuccess'
+import { finishExchange } from 'src/swap/finishExchange'
 import { formatSwapProvider } from 'src/swap/formatSwapProvider'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { nativeFeeCurrencySelector, tokensByIdSelector } from 'src/tokens/selectors'
@@ -50,6 +52,7 @@ function GenericTransactionSuccess({ route }: Props) {
     poolName,
     legs,
     appFeeUsd,
+    origin,
   } = route.params
   const hasLegs = Array.isArray(legs) && legs.length > 0
   const [routeDetailExpanded, setRouteDetailExpanded] = useState(false)
@@ -186,6 +189,10 @@ function GenericTransactionSuccess({ route }: Props) {
   // The screens of the flow that sent this transaction are dropped, so back
   // can never return to a review that would send it again.
   const handleContinue = () => {
+    if (origin) {
+      finishExchange(origin)
+      return
+    }
     navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabActivity })
   }
 
@@ -395,8 +402,30 @@ function GenericTransactionSuccess({ route }: Props) {
 
 // Sends have their own v5 result (s2-16, s2-31); other types keep this layout.
 function TransactionSuccessScreen(props: Props) {
-  const { type, fromTokenId, fromAmount, transactionHash, recipientAddress, recipientName } =
-    props.route.params
+  const {
+    type,
+    fromTokenId,
+    toTokenId,
+    fromAmount,
+    toAmount,
+    transactionHash,
+    recipientAddress,
+    recipientName,
+    origin,
+  } = props.route.params
+  if (type === 'swap' || type === 'goldBuy' || type === 'goldSell') {
+    return (
+      <ExchangeSuccess
+        kind={type}
+        fromTokenId={fromTokenId}
+        toTokenId={toTokenId}
+        fromAmount={fromAmount}
+        toAmount={toAmount}
+        transactionHash={transactionHash}
+        origin={origin}
+      />
+    )
+  }
   if (type === 'send') {
     return (
       <SendSuccess

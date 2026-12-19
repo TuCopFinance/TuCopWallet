@@ -5,13 +5,16 @@ import { EffectProviders, StaticProvider } from 'redux-saga-test-plan/providers'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import {
   multiSwapCompleted,
+  multiSwapLegSubmitted,
   multiSwapStarted,
   multiSwapStepFailed,
   multiSwapStepSucceeded,
   multiSwapTransitionComplete,
 } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
-import { swapError, swapSuccess } from 'src/swap/slice'
+import { inFlightAdvance } from 'src/lib/useTransactionInFlight/actions'
+import { allInFlightSelector } from 'src/lib/useTransactionInFlight/selectors'
+import { swapError, swapPending, swapStart, swapSuccess } from 'src/swap/slice'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -125,6 +128,58 @@ describe('executeMultiSwapSaga', () => {
       .silentRun()
   })
 
+  it('stops without retrying when a leg is broadcast but its receipt wait fails', async () => {
+    let raceCallIndex = 0
+    const raceProvider: EffectProviders = {
+      race(_effect, _next) {
+        raceCallIndex += 1
+        return { pending: { type: swapPending.type, payload: `mocked-${raceCallIndex}` } }
+      },
+    }
+
+    const providers: (EffectProviders | StaticProvider)[] = [
+      ...baseProviders(),
+      [matchers.call.fn(fetchSwapQuoteForExecution), mockQuoteResult('celo-mainnet:usat')],
+      raceProvider,
+    ]
+    // The leg's flow id holds a random swap id, so answer any `swap-*` key.
+    const legFlows = new Proxy(
+      {},
+      {
+        get: (_target, key) =>
+          typeof key === 'string' && key.startsWith('swap-')
+            ? { pollContext: { hash: '0xleg' } }
+            : undefined,
+      }
+    )
+
+    const result = await expectSaga(
+      executeMultiSwapSaga,
+      executeMultiSwap({ steps: [stepUsat, stepUsdm], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([[matchers.select(allInFlightSelector), legFlows], ...providers])
+      .put(multiSwapLegSubmitted({ index: 0, attempt: 1 }))
+      .put.like({
+        action: {
+          type: inFlightAdvance.type,
+          payload: {
+            toStatus: 'pending-confirmation',
+            patch: { pollContext: { hash: '0xleg', receiptWaitFailed: true } },
+          },
+        },
+      })
+      .not.put.actionType(multiSwapStepFailed.type)
+      .not.put.actionType(multiSwapCompleted.type)
+      .not.put.actionType(multiSwapStepSucceeded.type)
+      .silentRun()
+
+    // One swapStart only: the pending leg is never re-sent and leg 1 never starts.
+    expect(
+      result.effects.put.filter((e: any) => e.payload.action.type === swapStart.type)
+    ).toHaveLength(1)
+    expect(raceCallIndex).toBe(1)
+  })
+
   it('continues to the next leg when a step swap fails (post 2026-08-28 fix)', async () => {
     // Previously the saga bailed on the first leg failure via `return`, leaving
     // subsequent legs untouched. That behaviour lost planned USDT legs when
@@ -171,6 +226,27 @@ describe('executeMultiSwapSaga', () => {
         // Timeout must cover: leg 0 (~50ms), leg 1 attempt 1 fail (~50ms),
         // 3s retry delay, leg 1 attempt 2 fail (~50ms), + margin.
         .silentRun(6000)
+    } finally {
+      jest.useFakeTimers()
+    }
+  })
+
+  it('stops after two failed legs instead of trying the rest', async () => {
+    jest.useRealTimers()
+    jest.mocked(fetchSwapQuoteForExecution).mockRejectedValue(new Error('Squid 500'))
+    try {
+      await expectSaga(
+        executeMultiSwapSaga,
+        executeMultiSwap({
+          steps: [stepUsat, stepUsdm, stepUsat],
+          toTokenId: 'celo-mainnet:copm',
+        })
+      )
+        .provide(baseProviders())
+        .put.actionType(multiSwapStepFailed.type)
+        .not.put.actionType(multiSwapCompleted.type)
+        .silentRun(500)
+      expect(fetchSwapQuoteForExecution).toHaveBeenCalledTimes(2)
     } finally {
       jest.useFakeTimers()
     }

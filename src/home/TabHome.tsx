@@ -43,7 +43,6 @@ import Warning from 'src/icons/status/Warning'
 import Swap from 'src/icons/tab-home/Swap'
 import Grow from 'src/icons/tab-home/Grow'
 import Recharge from 'src/icons/tab-home/Recharge'
-import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
 import { importContacts } from 'src/identity/actions'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -54,7 +53,6 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
-import { useCOPm } from 'src/tokens/hooks'
 import FeedItem from 'src/transactions/feed/FeedItem'
 import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
@@ -139,21 +137,10 @@ function TabHome({ route, navigation }: Props) {
     }
   }, [appState])
 
-  const COPmToken: any = useCOPm()
-
   function onPressSwap() {
     AppAnalytics.track(TabHomeEvents.hold_usd)
-    // Default direction: Dolares (aggregate) -> Pesos. The multi-swap saga
-    // consumes the user's full dollar balance via the multi-step planner
-    // (USDT -> USDm -> USDC spend order) when FROM=virtual, or a single
-    // settlement token (USDT) when the user drills into a concrete dollar.
-    // User can reverse the direction inside the swap screen if they want
-    // to buy dollars with pesos.
-    !!COPmToken &&
-      navigate(Screens.SwapScreenWithBack, {
-        fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
-        toTokenId: COPmToken.tokenId,
-      })
+    // The pair step picks the pair: last swapped, else Pesos -> Dólares.
+    navigate(Screens.SwapScreenWithBack)
   }
 
   function onPressEarn() {

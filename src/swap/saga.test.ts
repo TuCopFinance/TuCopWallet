@@ -1,14 +1,19 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
-import { EffectProviders, StaticProvider, dynamic } from 'redux-saga-test-plan/providers'
+import {
+  EffectProviders,
+  StaticProvider,
+  dynamic,
+  throwError,
+} from 'redux-saga-test-plan/providers'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SwapEvents } from 'src/analytics/Events'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getMultichainFeatures } from 'src/statsig'
 import { swapSubmitSaga } from 'src/swap/saga'
-import { swapCancel, swapError, swapStart, swapSuccess } from 'src/swap/slice'
+import { swapCancel, swapError, swapPending, swapStart, swapSuccess } from 'src/swap/slice'
 import { Field, SwapInfo } from 'src/swap/types'
 import { actions, addStandbyTransaction } from 'src/transactions/slice'
 import { Network, NetworkId, TokenTransactionTypeV2 } from 'src/transactions/types'
@@ -829,6 +834,48 @@ describe(swapSubmitSaga, () => {
       analyticsProps.approveTxMaxGasFeeUsd + analyticsProps.swapTxMaxGasFeeUsd,
       8
     )
+  })
+
+  it('keeps the swap pending when the receipt wait fails after broadcast', async () => {
+    await expectSaga(swapSubmitSaga, mockSwap)
+      .withState(store.getState())
+      .provide([
+        [
+          matchers.call.fn(publicClient[Network.Celo].waitForTransactionReceipt),
+          throwError(new Error('Timed out while waiting for transaction')),
+        ],
+        ...createDefaultProviders(Network.Celo),
+      ])
+      .put(swapPending('test-swap-id'))
+      .not.put(swapError('test-swap-id'))
+      .not.put.actionType(swapSuccess.type)
+      .run()
+    expect(mockViemWallet.sendRawTransaction).toHaveBeenCalledTimes(2)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      SwapEvents.swap_execute_pending,
+      expect.any(Object)
+    )
+    expect(AppAnalytics.track).not.toHaveBeenCalledWith(
+      SwapEvents.swap_execute_error,
+      expect.anything()
+    )
+  })
+
+  it('fails the swap when the receipt says it reverted', async () => {
+    await expectSaga(swapSubmitSaga, mockSwap)
+      .withState(store.getState())
+      .provide([
+        [
+          matchers.call.fn(publicClient[Network.Celo].waitForTransactionReceipt),
+          { ...mockSwapTxReceipt, status: 'reverted' },
+        ],
+        ...createDefaultProviders(Network.Celo),
+      ])
+      .put(swapError('test-swap-id'))
+      .not.put(swapPending('test-swap-id'))
+      .run()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('should set swap state correctly when PIN input is cancelled', async () => {

@@ -1,3 +1,4 @@
+import type { ExchangeOrigin } from 'src/swap/types'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 
 // XAUt0 token metadata (hardcoded since backend may not have it)
@@ -5,7 +6,9 @@ export const XAUT0_DECIMALS = 6
 export const XAUT0_SYMBOL = 'XAUt0'
 export const XAUT0_NAME = 'Tether Gold'
 
-export type GoldOperationStatus = 'idle' | 'loading' | 'success' | 'error'
+// 'pending': broadcast, but the receipt wait failed. Outcome unknown, so the
+// screen must not offer to submit the same operation again.
+export type GoldOperationStatus = 'idle' | 'loading' | 'success' | 'error' | 'pending'
 
 export type GoldIconVariant = 'bar' | 'vault'
 
@@ -72,10 +75,12 @@ export interface GoldBuyInfo {
   fromTokenId: string
   fromAmount: string
   quote: GoldSwapQuote
+  origin?: ExchangeOrigin
 }
 
 export interface GoldSellInfo {
   toTokenId: string
   xautAmount: string
   quote: GoldSwapQuote
+  origin?: ExchangeOrigin
 }

@@ -54,7 +54,12 @@ export interface State {
 
   // User preferred icon style
   preferredIconVariant: GoldIconVariant
+
+  // What the user chose to receive on the last gold sell; offered first next time.
+  lastSellReceive: GoldSellReceive | null
 }
+
+export type GoldSellReceive = 'pesos' | 'dolares'
 
 const initialState: State = {
   goldPriceUsd: null,
@@ -72,6 +77,7 @@ const initialState: State = {
   error: null,
   hasSeenGoldInfo: false,
   preferredIconVariant: 'bar',
+  lastSellReceive: null,
 }
 
 export const slice = createSlice({
@@ -110,6 +116,10 @@ export const slice = createSlice({
       state.buyStatus = 'error'
       state.error = action.payload
     },
+    buyGoldPending: (state, action: PayloadAction<{ txHash: string }>) => {
+      state.buyStatus = 'pending'
+      state.buyTxHash = action.payload.txHash
+    },
 
     // Sell actions
     sellGoldStart: (state, _action: PayloadAction<GoldSellInfo>) => {
@@ -124,6 +134,10 @@ export const slice = createSlice({
     sellGoldError: (state, action: PayloadAction<string>) => {
       state.sellStatus = 'error'
       state.error = action.payload
+    },
+    sellGoldPending: (state, action: PayloadAction<{ txHash: string }>) => {
+      state.sellStatus = 'pending'
+      state.sellTxHash = action.payload.txHash
     },
 
     // Price alerts
@@ -176,6 +190,9 @@ export const slice = createSlice({
     setGoldIconVariant: (state, action: PayloadAction<GoldIconVariant>) => {
       state.preferredIconVariant = action.payload
     },
+    setLastSellReceive: (state, action: PayloadAction<GoldSellReceive>) => {
+      state.lastSellReceive = action.payload
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(REHYDRATE, (state, action: RehydrateAction) => {
@@ -199,6 +216,7 @@ export const slice = createSlice({
         priceAlerts: persisted.priceAlerts ?? [],
         hasSeenGoldInfo: persisted.hasSeenGoldInfo ?? false,
         preferredIconVariant: persisted.preferredIconVariant ?? 'bar',
+        lastSellReceive: persisted.lastSellReceive ?? null,
         // Clear transient state
         buyTxHash: null,
         sellTxHash: null,
@@ -215,9 +233,11 @@ export const {
   buyGoldStart,
   buyGoldSuccess,
   buyGoldError,
+  buyGoldPending,
   sellGoldStart,
   sellGoldSuccess,
   sellGoldError,
+  sellGoldPending,
   addPriceAlert,
   removePriceAlert,
   updatePriceAlert,
@@ -226,6 +246,7 @@ export const {
   setHasSeenGoldInfo,
   toggleGoldIconVariant,
   setGoldIconVariant,
+  setLastSellReceive,
 } = slice.actions
 
 export default slice.reducer

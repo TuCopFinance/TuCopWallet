@@ -69,6 +69,7 @@ import {
   v255Schema,
   v256Schema,
   v257Schema,
+  v258Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -1971,5 +1972,24 @@ describe('Redux persist migrations', () => {
     const oldSchema: any = _.cloneDeep(v257Schema)
     oldSchema.app.balanceCardFront = 'dolares'
     expect(migrations[258](oldSchema).app.balanceCardFront).toBe('dolares')
+  })
+
+  it('works from 258 to 259: adds the last swap pair and the last gold sell choice', () => {
+    const oldSchema: any = _.cloneDeep(v258Schema)
+    const migratedSchema = migrations[259](oldSchema)
+    const expectedSchema: any = _.cloneDeep(oldSchema)
+    expectedSchema.swap.lastPair = null
+    expectedSchema.gold.lastSellReceive = null
+    expect(migratedSchema).toStrictEqual(expectedSchema)
+  })
+
+  it('works from the 1.118.13 store (255) up to 259', () => {
+    let schema: any = _.cloneDeep(v255Schema)
+    for (const version of [256, 257, 258, 259] as const) {
+      schema = migrations[version](schema)
+    }
+    expect(schema.swap.lastPair).toBeNull()
+    expect(schema.gold.lastSellReceive).toBeNull()
+    expect(schema.app.balanceCardFront).toBe('pesos')
   })
 })

@@ -60,6 +60,7 @@ import {
   isHistoricalPriceUpdated,
 } from 'src/tokens/utils'
 import networkConfig from 'src/web3/networkConfig'
+import { DOLLAR_TOKEN_IDS } from 'src/tokens/dollarGroup'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TokenDetails>
 
@@ -247,18 +248,27 @@ export const useActions = (token: TokenBalance) => {
       details: t('tokenDetails.actionDescriptions.swap'),
       iconComponent: SwapArrows,
       onPress: () => {
-        const params: { fromTokenId: string; toTokenId?: string } = {
-          fromTokenId: token.tokenId,
-        }
-
-        // Preload toTokenId based on current token
+        // Pesos and dollars go straight to the amount (Cambiar 1 de 2);
+        // anything else picks its pair first.
         if (token.tokenId === networkConfig.copmTokenId) {
-          params.toTokenId = networkConfig.usdtTokenId
-        } else if (token.tokenId === networkConfig.usdtTokenId) {
-          params.toTokenId = networkConfig.copmTokenId
+          navigate(Screens.SwapEnterAmount, {
+            fromTokenId: token.tokenId,
+            toTokenId: DOLARES_VIRTUAL_TOKEN_ID,
+            origin: 'tokenDetails',
+            totalSteps: 2,
+          })
+          return
         }
-
-        navigate(Screens.SwapScreenWithBack, params)
+        if (DOLLAR_TOKEN_IDS.has(token.tokenId)) {
+          navigate(Screens.SwapEnterAmount, {
+            fromTokenId: token.tokenId,
+            toTokenId: networkConfig.copmTokenId,
+            origin: 'tokenDetails',
+            totalSteps: 2,
+          })
+          return
+        }
+        navigate(Screens.SwapScreenWithBack, { fromTokenId: token.tokenId })
       },
       visible:
         isSwapEnabled &&

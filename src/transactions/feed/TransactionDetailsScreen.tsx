@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -17,7 +18,8 @@ import {
 } from 'src/transactions/feed/detailContent/EarnContent'
 import TokenApprovalDetails from 'src/transactions/feed/detailContent/TokenApprovalDetails'
 import TransferSentContent from 'src/transactions/feed/detailContent/TransferSentContent'
-import { TokenTransaction, TokenTransactionTypeV2 } from 'src/transactions/types'
+import { TokenExchange, TokenTransaction, TokenTransactionTypeV2 } from 'src/transactions/types'
+import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { Currency } from 'src/utils/currencies'
 import networkConfig from 'src/web3/networkConfig'
 import { DepositOrWithdrawContent } from './detailContent/DepositOrWithdrawContent'
@@ -116,7 +118,7 @@ function TransactionDetailsScreen({ route }: Props) {
     case TokenTransactionTypeV2.CrossChainSwapTransaction:
     case TokenTransactionTypeV2.SwapTransaction:
       content = <SwapContent transaction={transaction} />
-      retryHandler = () => navigate(Screens.SwapScreenWithBack)
+      retryHandler = () => navigate(Screens.SwapEnterAmount, swapRetryParams(transaction))
       break
     case TokenTransactionTypeV2.Deposit:
     case TokenTransactionTypeV2.Withdraw:
@@ -155,3 +157,20 @@ function TransactionDetailsScreen({ route }: Props) {
 }
 
 export default TransactionDetailsScreen
+
+// A failed swap retries with the same pair and amount; an atomic batch that
+// spent several dollars retries as one Dólares amount.
+function swapRetryParams(transaction: TokenExchange) {
+  const legs = transaction.fromTokenAmounts ?? []
+  const isBatch = legs.length > 1
+  const amount = isBatch
+    ? legs.reduce((sum, leg) => sum.plus(new BigNumber(leg.value).abs()), new BigNumber(0))
+    : new BigNumber(transaction.outAmount.value).abs()
+  return {
+    fromTokenId: isBatch ? DOLARES_VIRTUAL_TOKEN_ID : transaction.outAmount.tokenId,
+    toTokenId: transaction.inAmount.tokenId,
+    amount: amount.toString(),
+    origin: 'activity' as const,
+    totalSteps: 2 as const,
+  }
+}

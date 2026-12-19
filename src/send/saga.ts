@@ -283,15 +283,19 @@ function settledStatusForHash(
   return null
 }
 
-// A send whose receipt wait failed stays pending until its standby tx or the
-// feed shows the hash as complete or failed.
+// Flows that record the broadcast hash in pollContext when their receipt wait
+// fails. A multi-swap records the hash of the leg it stopped at.
+const SETTLED_FROM_FEED_FLOW_KINDS = new Set(['send', 'swap', 'gold', 'dollarsSpend'])
+
+// A send, swap or gold flow whose receipt wait failed stays pending until its
+// standby tx or the feed shows the hash as complete or failed.
 export function* settleBroadcastSendFlows() {
   const flows = yield* select(allInFlightSelector)
   const state = yield* select((s: RootState) => s)
   for (const flow of Object.values(flows)) {
     const hash = flow.pollContext?.hash
     if (
-      flow.flowKind !== 'send' ||
+      !SETTLED_FROM_FEED_FLOW_KINDS.has(flow.flowKind) ||
       flow.status !== 'pending-confirmation' ||
       !flow.pollContext?.receiptWaitFailed ||
       typeof hash !== 'string'
