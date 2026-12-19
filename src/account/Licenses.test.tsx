@@ -6,12 +6,13 @@ import Licenses from 'src/account/Licenses'
 import { createMockStore } from 'test/utils'
 
 describe('Licenses', () => {
-  it('renders correctly', () => {
-    const tree = render(
+  it('explains the notices above the license text', () => {
+    const { getByTestId, getByText } = render(
       <Provider store={createMockStore({})}>
         <Licenses />
       </Provider>
     )
-    expect(tree).toMatchSnapshot()
+    expect(getByTestId('Licenses/Intro')).toBeTruthy()
+    expect(getByText('legalScreen.licensesIntro')).toBeTruthy()
   })
 })

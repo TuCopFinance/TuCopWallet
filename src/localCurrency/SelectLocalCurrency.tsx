@@ -3,12 +3,17 @@ import { useTranslation } from 'react-i18next'
 import { FlatList, ListRenderItemInfo, ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import SelectionOption from 'src/components/SelectionOption'
-import i18n from 'src/i18n'
 import { selectPreferredCurrency } from 'src/localCurrency/actions'
-import { LOCAL_CURRENCY_CODES, LocalCurrencyCode } from 'src/localCurrency/consts'
+import {
+  LOCAL_CURRENCY_CODES,
+  LocalCurrencyCode,
+  LocalCurrencySymbol,
+} from 'src/localCurrency/consts'
 import { useLocalCurrencyCode } from 'src/localCurrency/hooks'
 import { headerWithBackButton } from 'src/navigator/Headers'
-import { navigateBack } from 'src/navigator/NavigationService'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import Colors from 'src/styles/colors'
 import { useDispatch } from 'src/redux/hooks'
 import { typeScale } from 'src/styles/fonts'
 
@@ -23,13 +28,18 @@ function SelectLocalCurrency() {
   const dispatch = useDispatch()
   const { t } = useTranslation()
 
-  const onSelect = (code: string) => {
-    dispatch(selectPreferredCurrency(code as LocalCurrencyCode))
+  const onSelect = (_text: string, code: LocalCurrencyCode) => {
+    const changed = code !== selectedCurrencyCode
+    dispatch(selectPreferredCurrency(code))
 
     // Wait for next frame before navigating back
     // so the user can see the changed selection briefly
     requestAnimationFrame(() => {
-      navigateBack()
+      if (changed) {
+        navigate(Screens.PreferencesSubmenu, { notice: 'currencyChanged' })
+      } else {
+        navigateBack()
+      }
     })
   }
 
@@ -37,7 +47,7 @@ function SelectLocalCurrency() {
     return (
       <SelectionOption
         key={code}
-        text={code}
+        text={`${t(`preferencesScreen.currencyName.${code}`)} (${LocalCurrencySymbol[code]})`}
         onSelect={onSelect}
         isSelected={code === selectedCurrencyCode}
         data={code}
@@ -50,8 +60,9 @@ function SelectLocalCurrency() {
     <ScrollView style={styles.container} testID="SelectLocalCurrencyScrollView">
       <SafeAreaView edges={['bottom']}>
         <Text style={styles.title} testID={'ChooseCurrencyTitle'}>
-          {t('selectCurrency')}
+          {t('preferencesScreen.currencyQuestion')}
         </Text>
+        <Text style={styles.subtitle}>{t('preferencesScreen.currencySubtitle')}</Text>
         <FlatList
           initialNumToRender={LOCAL_CURRENCY_CODES.length}
           style={styles.container}
@@ -70,14 +81,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    ...typeScale.titleMedium,
+    ...typeScale.titleSmall,
+    color: Colors.black,
+    marginHorizontal: 16,
+    marginTop: 16,
+  },
+  subtitle: {
+    ...typeScale.bodyMedium,
+    color: Colors.gray4,
     margin: 16,
+    marginTop: 8,
   },
 })
 
 SelectLocalCurrency.navigationOptions = () => ({
   ...headerWithBackButton,
-  headerTitle: i18n.t('localCurrencyTitle'),
+  headerTitle: '',
 })
 
 export default SelectLocalCurrency

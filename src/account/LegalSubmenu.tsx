@@ -14,7 +14,6 @@ import { DynamicConfigs } from 'src/statsig/constants'
 import { StatsigDynamicConfigs } from 'src/statsig/types'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
-import { navigateToURI } from 'src/utils/linking'
 
 const LegalSubmenu = () => {
   const { t } = useTranslation()
@@ -31,7 +30,11 @@ const LegalSubmenu = () => {
 
   const onTermsPress = () => {
     AppAnalytics.track(SettingsEvents.tos_view)
-    navigateToURI(links.tos)
+    navigate(Screens.WebViewScreen, { uri: links.tos })
+  }
+
+  const onPrivacyPress = () => {
+    navigate(Screens.WebViewScreen, { uri: links.privacy })
   }
 
   return (
@@ -39,23 +42,23 @@ const LegalSubmenu = () => {
       <CustomHeader left={<BackButton />} title={t('legal')} style={styles.header} />
       <ScrollView style={insetsStyle}>
         <SettingsItemTextValue
-          testID="LegalSubmenu/Licenses"
-          title={t('licenses')}
-          onPress={goToLicenses}
-          showChevron
-        />
-        <SettingsItemTextValue
           testID="LegalSubmenu/Terms"
           title={t('termsOfServiceLink')}
           onPress={onTermsPress}
-          isExternalLink
+          showChevron
         />
         <SettingsItemTextValue
           testID="LegalSubmenu/Privacy"
           title={t('privacyPolicy')}
-          onPress={() => navigateToURI(links.privacy)}
+          onPress={onPrivacyPress}
+          showChevron
+        />
+        <SettingsItemTextValue
+          testID="LegalSubmenu/Licenses"
+          title={t('licenses')}
+          onPress={goToLicenses}
           borderless
-          isExternalLink
+          showChevron
         />
       </ScrollView>
     </SafeAreaView>

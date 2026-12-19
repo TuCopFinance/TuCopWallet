@@ -6,39 +6,47 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { backupCompletedSelector } from 'src/account/selectors'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { OnboardingEvents } from 'src/analytics/Events'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import StateCard from 'src/components/StateCard'
-import Checkmark from 'src/icons/status/Checkmark'
-import Colors from 'src/styles/colors'
-import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import { navigate, navigateHome, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
+import Colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
-
-const CHECK_SIZE = 64
+import useBackHandler from 'src/utils/useBackHandler'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.BackupComplete>
 
 function BackupComplete({ route }: Props) {
   const isAccountRemoval = route.params?.isAccountRemoval ?? false
+  const origin = route.params?.origin
   const backupCompleted = useSelector(backupCompletedSelector)
   const { t } = useTranslation()
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (isAccountRemoval) {
-        navigate(Screens.SecuritySubmenu, { promptConfirmRemovalModal: true })
-      } else if (backupCompleted) {
-        AppAnalytics.track(OnboardingEvents.backup_complete)
-        navigateHome()
-      } else {
-        throw new Error('Backup complete screen should not be reachable without completing backup')
-      }
-    }, 2000)
-    return () => clearTimeout(timer)
+    // The removal flow goes straight to its confirm step; this keeps older callers working.
+    if (isAccountRemoval) {
+      replace(Screens.WalletRemovalConfirm, { revokePhone: false })
+    }
   }, [])
 
-  if (!backupCompleted) {
+  const onPressDone = () => {
+    AppAnalytics.track(OnboardingEvents.backup_complete)
+    if (origin === 'settings') {
+      navigate(Screens.SecuritySubmenu)
+    } else {
+      navigateHome()
+    }
+  }
+
+  useBackHandler(() => {
+    onPressDone()
+    return true
+  }, [origin])
+
+  if (!backupCompleted || isAccountRemoval) {
     return <SafeAreaView style={styles.container} edges={['top', 'bottom']} />
   }
 
@@ -48,11 +56,20 @@ function BackupComplete({ route }: Props) {
         <View testID="BackupComplete">
           <StateCard
             variant="success"
-            title={t('backupComplete.2')}
-            icon={<Checkmark height={CHECK_SIZE} color={Colors.successDark} />}
+            title={t('backupFlow.done.title')}
+            subtitle={t('backupFlow.done.body')}
           />
         </View>
       </ScrollView>
+      <StickyCtaBottom>
+        <Button
+          text={t('done')}
+          onPress={onPressDone}
+          size={BtnSizes.FULL}
+          type={BtnTypes.PRIMARY}
+          testID="BackupComplete/Done"
+        />
+      </StickyCtaBottom>
     </SafeAreaView>
   )
 }
@@ -60,6 +77,7 @@ function BackupComplete({ route }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.white,
   },
   scrollContent: {
     flexGrow: 1,

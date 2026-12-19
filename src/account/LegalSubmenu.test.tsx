@@ -9,11 +9,9 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getDynamicConfigParams } from 'src/statsig'
 import { StatsigDynamicConfigs } from 'src/statsig/types'
-import { navigateToURI } from 'src/utils/linking'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
 
-jest.mock('src/utils/linking')
 jest.mock('src/statsig')
 
 const mockTosLink = 'https://example.com/tos'
@@ -67,7 +65,7 @@ describe('LegalSubmenu', () => {
       </Provider>
     )
     fireEvent.press(getByText('termsOfServiceLink'))
-    expect(navigateToURI).toHaveBeenCalledWith(mockTosLink)
+    expect(navigate).toHaveBeenCalledWith(Screens.WebViewScreen, { uri: mockTosLink })
     expect(AppAnalytics.track).toHaveBeenCalledWith(SettingsEvents.tos_view)
   })
 
@@ -79,6 +77,6 @@ describe('LegalSubmenu', () => {
       </Provider>
     )
     fireEvent.press(getByText('privacyPolicy'))
-    expect(navigateToURI).toHaveBeenCalledWith(mockPrivacyLink)
+    expect(navigate).toHaveBeenCalledWith(Screens.WebViewScreen, { uri: mockPrivacyLink })
   })
 })

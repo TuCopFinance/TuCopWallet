@@ -1,27 +1,32 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import DeviceInfo from 'react-native-device-info'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { e164NumberSelector, nameSelector } from 'src/account/selectors'
 import { sendSupportRequest } from 'src/account/zendesk'
-import { showMessage } from 'src/alert/actions'
 import {
   multichainBetaStatusSelector,
   phoneNumberVerifiedSelector,
   sessionIdSelector,
 } from 'src/app/selectors'
-import Button, { BtnTypes } from 'src/components/Button'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
-import Switch from 'src/components/Switch'
+import OfflineState from 'src/components/OfflineState'
+import { SettingsItemSwitch } from 'src/components/SettingsItem'
+import StateCard from 'src/components/StateCard'
+import StatusPill from 'src/components/StatusPill'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextInput from 'src/components/TextInput'
 import { APP_NAME } from 'src/config'
-import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { userLocationDataSelector } from 'src/networkInfo/selectors'
+import { networkConnectedSelector, userLocationDataSelector } from 'src/networkInfo/selectors'
 import { hooksPreviewApiUrlSelector } from 'src/positions/selectors'
-import { useDispatch, useSelector } from 'src/redux/hooks'
+import { useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -29,6 +34,8 @@ import Logger from 'src/utils/Logger'
 import { anonymizedPhone } from 'src/utils/phoneNumbers'
 import { currentAccountSelector } from 'src/web3/selectors'
 type Props = NativeStackScreenProps<StackParamList, Screens.SupportContact>
+
+type Step = 'message' | 'email' | 'sent'
 
 // Language agnostic loose regex for email validation
 const tester =
@@ -56,15 +63,29 @@ export function validateEmail(email: string) {
   return tester.test(email)
 }
 
-function SupportContact({ route }: Props) {
+/** Error key for an email that does not validate, or null when it is valid. */
+export function emailErrorKey(email: string): string | null {
+  if (validateEmail(email)) {
+    return null
+  }
+  const [, domain] = email.split('@')
+  if (email.includes('@') && domain && !domain.includes('.')) {
+    return 'supportFlow.emailNoTld'
+  }
+  return 'tucopramp.emailInvalid'
+}
+
+function SupportContact({ route, navigation }: Props) {
   const { t } = useTranslation()
   const cachedName = useSelector(nameSelector)
 
+  const [step, setStep] = useState<Step>('message')
   const [message, setMessage] = useState('')
   const [email, setEmail] = useState('')
-  const [name, setName] = useState(cachedName ?? '')
+  const [emailTouched, setEmailTouched] = useState(false)
   const [attachLogs, setAttachLogs] = useState(true)
   const [inProgress, setInProgress] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const e164PhoneNumber = useSelector(e164NumberSelector)
   const currentAccount = useSelector(currentAccountSelector)
@@ -73,22 +94,39 @@ function SupportContact({ route }: Props) {
   const multichainBetaStatus = useSelector(multichainBetaStatusSelector)
   const { countryCodeAlpha2: country, region } = useSelector(userLocationDataSelector)
   const hooksPreviewApiUrl = useSelector(hooksPreviewApiUrlSelector)
-  const dispatch = useDispatch()
+  const isConnected = useSelector(networkConnectedSelector)
 
   const prefilledText = route.params?.prefilledText
+  const order = route.params?.order
   useEffect(() => {
     if (prefilledText) {
       setMessage(prefilledText)
     }
   }, [prefilledText])
 
-  const navigateBackAndToast = () => {
-    navigateBack()
-    dispatch(showMessage(t('contactSuccess')))
-  }
+  // The header back arrow and the hardware back return from step 2 to step 1, keeping the text.
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (event) => {
+        if (step !== 'email' || inProgress) {
+          return
+        }
+        event.preventDefault()
+        setFailed(false)
+        setStep('message')
+      }),
+    [navigation, step, inProgress]
+  )
+
+  const emailError = emailTouched ? emailErrorKey(email) : null
 
   const onPressSendEmail = useCallback(async () => {
+    setEmailTouched(true)
+    if (emailErrorKey(email)) {
+      return
+    }
     setInProgress(true)
+    setFailed(false)
     const userProperties = {
       appName: APP_NAME,
       version: DeviceInfo.getVersion(),
@@ -109,32 +147,156 @@ function SupportContact({ route }: Props) {
       network: 'mainnet',
     }
     const userId = e164PhoneNumber ? anonymizedPhone(e164PhoneNumber) : t('unknown')
-    const attachments = attachLogs ? await Logger.getLogsToAttach() : []
     try {
+      const attachments = attachLogs ? await Logger.getLogsToAttach() : []
       await sendSupportRequest({
-        message,
+        message: order
+          ? `${t('supportFlow.orderPrefix', { id: order.id })}\n\n${message}`
+          : message,
         userProperties,
         logFiles: attachments,
         userEmail: email,
-        userName: name,
+        userName: cachedName || t('unknown'),
         subject: t('supportEmailSubject', { appName: APP_NAME, user: userId }),
       })
-      // Used to prevent flickering of the activity indicator on quick uploads
-      // Also navigateBackAndToast is a bit slow, so the timeout helps ensure that the loadingSpinner stays until the user is redirected
-      setTimeout(() => setInProgress(false), 1000)
-      navigateBackAndToast()
+      setStep('sent')
     } catch (error) {
       Logger.error('SupportContact', 'Error while sending logs to support', error)
+      setFailed(true)
+    } finally {
+      setInProgress(false)
     }
-  }, [message, attachLogs, e164PhoneNumber, email, name])
+  }, [message, attachLogs, e164PhoneNumber, email, cachedName, order])
+
+  if (!isConnected && step !== 'sent') {
+    return <OfflineState testID="SupportContact/Offline" />
+  }
+
+  if (step === 'sent') {
+    return (
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <View style={styles.sentContainer}>
+          <StateCard
+            variant="success"
+            title={t('supportFlow.sentTitle')}
+            subtitle={t('supportFlow.sentBody', { email })}
+            testID="SupportContact/Sent"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('done')}
+            onPress={() => navigation.goBack()}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="SupportContact/Done"
+          />
+          <Button
+            text={t('supportFlow.changeEmail')}
+            onPress={() => setStep('email')}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            style={styles.secondaryButton}
+            testID="SupportContact/ChangeEmail"
+          />
+        </StickyCtaBottom>
+      </SafeAreaView>
+    )
+  }
+
+  if (step === 'email') {
+    return (
+      <SafeAreaView style={styles.container} edges={['bottom']}>
+        <ScrollView contentContainerStyle={styles.innerContainer}>
+          <StepProgress step={2} totalSteps={2} />
+          <Text style={styles.title} testID="ContactTitle">
+            {t('supportFlow.emailTitle')}
+          </Text>
+          <Text style={styles.headerText}>{t('supportFlow.emailLabel')}</Text>
+          <TextInput
+            textContentType="emailAddress"
+            keyboardType="email-address"
+            autoComplete="email"
+            autoCapitalize="none"
+            onChangeText={setEmail}
+            onBlur={() => setEmailTouched(!!email)}
+            multiline={false}
+            value={email}
+            style={[styles.singleLineTextInput, !!emailError && styles.inputError]}
+            placeholderTextColor={colors.gray4}
+            placeholder={t('Email') ?? undefined}
+            showClearButton={false}
+            testID="EmailEntry"
+          />
+          {!!emailError && (
+            <Text style={styles.errorText} testID="SupportContact/EmailError">
+              {t(emailError)}
+            </Text>
+          )}
+          <SettingsItemSwitch
+            title={t('supportFlow.attach')}
+            details={t('supportFlow.attachDetails')}
+            value={attachLogs}
+            onValueChange={setAttachLogs}
+            testID="SwitchLogs"
+          />
+          <Text testID="Legal" style={styles.disclaimerText}>
+            {t('supportLegalCheckbox')}
+          </Text>
+          {failed && (
+            <InLineNotification
+              variant={NotificationVariant.Error}
+              title={t('supportFlow.failedTitle')}
+              description={t('supportFlow.failedBody')}
+              style={styles.notification}
+              testID="SupportContact/Failed"
+            />
+          )}
+        </ScrollView>
+        <StickyCtaBottom>
+          <Button
+            disabled={!email || inProgress}
+            showLoading={inProgress}
+            onPress={onPressSendEmail}
+            text={t('submit')}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="SubmitContactForm"
+          />
+        </StickyCtaBottom>
+        <KeyboardSpacer />
+      </SafeAreaView>
+    )
+  }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.innerContainer}>
-        <Text style={styles.title} testID={'ContactTitle'}>
-          {t('contact')}
+        <StepProgress step={1} totalSteps={2} />
+        <Text style={styles.title} testID="ContactTitle">
+          {t('supportFlow.messageTitle')}
         </Text>
-        <Text style={styles.headerText}>{t('message')}</Text>
+        <Text style={styles.subtitle}>{t('supportFlow.messageSubtitle')}</Text>
+        {order && (
+          <View style={styles.orderCard} testID="SupportContact/Order">
+            <Text style={styles.orderLabel}>{t('supportFlow.orderLabel')}</Text>
+            <Text
+              style={styles.orderId}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+            >
+              {order.id}
+            </Text>
+            {!!order.summary && <Text style={styles.orderSummary}>{order.summary}</Text>}
+            {!!order.status && (
+              <View style={styles.orderStatus}>
+                <StatusPill label={order.status.label} variant={order.status.variant} />
+              </View>
+            )}
+          </View>
+        )}
+        <Text style={styles.headerText}>{t('supportFlow.messageLabel')}</Text>
         <TextInput
           onChangeText={setMessage}
           value={message}
@@ -145,90 +307,53 @@ function SupportContact({ route }: Props) {
           numberOfLines={10}
           placeholder={t('contactMessagePlaceholder') ?? undefined}
           showClearButton={false}
-          testID={'MessageEntry'}
-        />
-        <Text style={styles.headerText}>{t('Name')}</Text>
-        <TextInput
-          onChangeText={setName}
-          multiline={false}
-          value={name}
-          style={styles.singleLineTextInput}
-          showClearButton={false}
-          testID={'NameEntry'}
-        />
-        <Text style={styles.headerText}>{t('Email')}</Text>
-        <TextInput
-          textContentType="emailAddress"
-          keyboardType="email-address"
-          autoComplete="email"
-          onChangeText={setEmail}
-          multiline={false}
-          value={email}
-          style={styles.singleLineTextInput}
-          placeholderTextColor={colors.gray4}
-          placeholder={t('Email') ?? undefined}
-          showClearButton={false}
-          testID={'EmailEntry'}
-        />
-
-        <View style={styles.attachLogs}>
-          <Text style={typeScale.labelSemiBoldMedium}>{t('attachLogs')}</Text>
-          <Switch
-            testID="SwitchLogs"
-            style={styles.logsSwitch}
-            value={attachLogs}
-            onValueChange={setAttachLogs}
-          />
-        </View>
-        {inProgress && (
-          <View style={styles.loadingSpinnerContainer} testID="ImportWalletLoadingCircle">
-            <ActivityIndicator size="large" color={colors.accent} />
-          </View>
-        )}
-
-        <View style={styles.disclaimer}>
-          <Text testID="Legal" style={styles.disclaimerText}>
-            {t('supportLegalCheckbox')}
-          </Text>
-        </View>
-        <Button
-          disabled={!message || inProgress || !name || !email || !validateEmail(email)}
-          onPress={onPressSendEmail}
-          text={t('submit')}
-          type={BtnTypes.PRIMARY}
-          testID="SubmitContactForm"
+          testID="MessageEntry"
         />
       </ScrollView>
+      <StickyCtaBottom>
+        <Button
+          disabled={!message.trim()}
+          onPress={() => setStep('email')}
+          text={t('continue')}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="SupportContact/Continue"
+        />
+      </StickyCtaBottom>
       <KeyboardSpacer />
-    </View>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  disclaimer: {
-    marginBottom: Spacing.Thick24,
-  },
-  disclaimerText: {
-    ...typeScale.bodyMedium,
-    color: colors.gray4,
-  },
   container: {
     flex: 1,
   },
   innerContainer: {
     flexGrow: 1,
     paddingHorizontal: Spacing.Regular16,
+    paddingTop: Spacing.Regular16,
   },
-  attachLogs: {
-    flexShrink: 0,
-    flexDirection: 'row',
-    height: 40,
-    alignItems: 'center',
-    marginTop: Spacing.Tiny4,
+  sentContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: Spacing.Thick24,
   },
-  logsSwitch: {
-    marginBottom: Spacing.Tiny4,
-    marginRight: Spacing.Smallest8,
+  title: {
+    ...typeScale.titleMedium,
+    color: colors.black,
+    marginTop: Spacing.Thick24,
+  },
+  subtitle: {
+    ...typeScale.bodyMedium,
+    color: colors.gray4,
+    marginTop: Spacing.Smallest8,
+    marginBottom: Spacing.Thick24,
+  },
+  headerText: {
+    ...typeScale.labelSemiBoldSmall,
+    color: colors.black,
+    marginTop: Spacing.Regular16,
   },
   messageTextInput: {
     ...typeScale.bodyMedium,
@@ -236,35 +361,67 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.Tiny4,
     marginTop: Spacing.Smallest8,
     alignItems: 'flex-start',
-    borderColor: colors.black,
+    borderColor: colors.gray2,
     borderRadius: Spacing.Smallest8,
     borderWidth: 1,
     marginBottom: Spacing.Regular16,
     color: colors.black,
-    height: 80,
-    maxHeight: 150,
+    minHeight: 120,
+    maxHeight: 240,
   },
   singleLineTextInput: {
     ...typeScale.bodyMedium,
     paddingHorizontal: Spacing.Small12,
     marginTop: Spacing.Smallest8,
     alignItems: 'flex-start',
-    borderColor: colors.black,
+    borderColor: colors.gray2,
     borderRadius: Spacing.Smallest8,
     borderWidth: 1,
-    marginBottom: Spacing.Regular16,
     color: colors.black,
     maxHeight: 50,
   },
-  headerText: {
+  inputError: {
+    borderColor: colors.errorDark,
+  },
+  errorText: {
+    ...typeScale.bodySmall,
+    color: colors.errorDark,
+    marginTop: Spacing.Tiny4,
+  },
+  disclaimerText: {
+    ...typeScale.bodyXSmall,
+    color: colors.gray4,
+    marginBottom: Spacing.Regular16,
+  },
+  notification: {
+    marginBottom: Spacing.Regular16,
+  },
+  orderCard: {
+    backgroundColor: colors.gray1,
+    borderRadius: Spacing.Regular16,
+    padding: Spacing.Regular16,
+    marginBottom: Spacing.Smallest8,
+  },
+  orderLabel: {
+    ...typeScale.labelXSmall,
+    color: colors.gray4,
+  },
+  orderId: {
     ...typeScale.labelSemiBoldSmall,
+    color: colors.black,
+    marginTop: Spacing.Tiny4,
   },
-  loadingSpinnerContainer: {
-    marginVertical: Spacing.Thick24,
+  orderSummary: {
+    ...typeScale.bodySmall,
+    color: colors.black,
+    marginTop: Spacing.Tiny4,
   },
-  title: {
-    ...typeScale.titleMedium,
-    marginVertical: Spacing.Regular16,
+  orderStatus: {
+    flexDirection: 'row',
+    marginTop: Spacing.Smallest8,
+  },
+  secondaryButton: {
+    marginTop: Spacing.Smallest8,
   },
 })
 

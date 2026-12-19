@@ -18,6 +18,8 @@ export interface UseAppUpdateCheckerOptions {
   useBackend?: boolean
   /** Mostrar diálogo automáticamente cuando hay actualización */
   showDialogAutomatically?: boolean
+  /** Only show the automatic dialog for forced updates; optional ones are shown in the app */
+  dialogOnlyWhenForced?: boolean
   /** Verificar al abrir la app */
   checkOnAppStart?: boolean
   /** Verificar cuando la app vuelve del background */
@@ -49,6 +51,7 @@ export function useAppUpdateChecker(
     minRequiredVersion,
     useBackend = false,
     showDialogAutomatically = true,
+    dialogOnlyWhenForced = false,
     checkOnAppStart = true,
     checkOnAppResume = true,
     checkInterval = UPDATE_CHECK_INTERVAL,
@@ -133,7 +136,10 @@ export function useAppUpdateChecker(
         Logger.info(TAG, `🚫 Update dismissed: ${isDismissed}`)
 
         // Solo mostrar diálogo si no fue descartada o si es una actualización forzada
-        if (showDialogAutomatically && (!isDismissed || result.isForced)) {
+        if (
+          showDialogAutomatically &&
+          (result.isForced || (!isDismissed && !dialogOnlyWhenForced))
+        ) {
           Logger.info(TAG, `💬 Showing update dialog...`)
           showUpdateDialog(result)
         } else {
@@ -154,7 +160,14 @@ export function useAppUpdateChecker(
     } finally {
       setIsChecking(false)
     }
-  }, [isChecking, useBackend, minRequiredVersion, showDialogAutomatically, isUpdateDismissed])
+  }, [
+    isChecking,
+    useBackend,
+    minRequiredVersion,
+    showDialogAutomatically,
+    dialogOnlyWhenForced,
+    isUpdateDismissed,
+  ])
 
   // Función para mostrar el diálogo manualmente
   const showUpdateDialogManually = useCallback(() => {

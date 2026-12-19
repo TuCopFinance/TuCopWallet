@@ -61,14 +61,19 @@ import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
 import Logger from 'src/utils/Logger'
 import GoldEntrypoint from 'src/gold/GoldEntrypoint'
+import { useRouteNotice } from 'src/components/useRouteNotice'
+import SystemNotices from 'src/home/SystemNotices'
 
 const TAG = 'home/TabHome'
 const LAST_MOVEMENTS = 3
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TabHome>
 
-function TabHome(_props: Props) {
+function TabHome({ route, navigation }: Props) {
   const { t } = useTranslation()
+  const [homeNotice, dismissHomeNotice] = useRouteNotice(route.params?.notice, () =>
+    navigation.setParams({ notice: undefined })
+  )
 
   const appState = useSelector(appStateSelector)
   const recipientCache = useSelector(phoneRecipientCacheSelector)
@@ -248,6 +253,7 @@ function TabHome(_props: Props) {
 
   return (
     <View testID="TabHome" style={styles.container}>
+      <SystemNotices notice={homeNotice} onDismissNotice={dismissHomeNotice} />
       {showOfflineBar && (
         <View style={styles.offlineBar} accessibilityRole="alert" testID="TabHome/OfflineBar">
           <Text style={styles.offlineText}>{t('tabHome.offlineBalance')}</Text>

@@ -224,7 +224,7 @@
   "raiseLimit": "Raise Account Send Limit",
   "forum": "Forum",
   "contactText": "Can't find what you're looking for?",
-  "contactMessagePlaceholder": "Please type your message here...",
+  "contactMessagePlaceholder": "Write your message here",
   "attachLogs": "Attach logs",
   "supportLegalCheckbox": "By submitting, I agree to share the above information and any attached application log data with {{appName}} Support.",
   "contactSuccess": "Your issue has been successfully reported! Expect an email response soon!",
@@ -241,7 +241,7 @@
   "storeRecoveryBody": "There's been an error. We're aware of the issue and working to fix it. In the meantime, you will need to go through the setup process again.",
   "storeRecoveryButton": "Restore Account",
   "havingTrouble": "Having Trouble?",
-  "shakeForSupport": "This menu appears when you shake your device.",
+  "shakeForSupport": "This notice appears when you shake your phone.",
   "contactSupport": "Contact Support",
   "tapToCopy": "Tap to Copy",
   "headerTitle": "Recovery Phrase",
@@ -1726,7 +1726,14 @@
     }
   },
   "webView": {
-    "openExternal": "Open in External Browser"
+    "openExternal": "Open in External Browser",
+    "back": "Previous page",
+    "forward": "Next page",
+    "reload": "Reload",
+    "more": "More options",
+    "openInBrowser": "Open in the browser",
+    "errorTitle": "We could not open the page",
+    "errorBody": "Check your internet and try again."
   },
   "dappNotListed": "This app is not listed in {{appName}}. apps are third party applications. Use at your own risk.",
   "swapScreen": {
@@ -2001,7 +2008,13 @@
   "profileScreen": {
     "generateName": "Generate a name",
     "namePlaceholder": "Select a name, like \"{{exampleName}}\"",
-    "profilePictureDisclaimer": "Customize {{appName}} with your profile picture. Your image remains private, it is never shared or uploaded."
+    "profilePictureDisclaimer": "Customize {{appName}} with your profile picture. Your image remains private, it is never shared or uploaded.",
+    "editTitle": "What should we call you?",
+    "editSubtitle": "It is only used inside the app.",
+    "namePlaceholderV5": "Your name or a nickname",
+    "nameEmptyError": "Type a name to save.",
+    "savedTitle": "Name saved",
+    "savedBody": "This is what we will call you in the app."
   },
   "tokenBottomSheet": {
     "searchAssets": "Search Assets",
@@ -2045,10 +2058,10 @@
   },
   "hooksPreview": {
     "modal": {
-      "title": "Hooks Preview Mode",
-      "message": "Please confirm that you'd like to enable preview mode for hooks.\n\nThis feature is only intended for developers building hooks. If you're not a developer or didn't trigger this action, DO NOT CONFIRM.",
-      "cancel": "Cancel",
-      "confirm": "Confirm"
+      "title": "Developer mode",
+      "message": "This mode is only for people who build TuCOP features. If you did not ask for it, do not turn it on.",
+      "cancel": "Do not turn on",
+      "confirm": "Turn on"
     },
     "invalidApiUrl": "Invalid hooks preview API URL",
     "bannerTitle": "Hooks preview enabled, tap to disable"
@@ -2623,10 +2636,14 @@
   },
   "feeAdapterBootstrap": {
     "title": "Activate Dollars for fees",
-    "body": "To send and swap using your dollars (USDC, USDT) we run a quick activation.",
-    "reassure": "Only once. After this you can do every operation without seeing this screen again. Only the actual fee is charged each time. Never more than that.",
+    "body": "To send and exchange with your Dollars we do an activation. It is only once.",
+    "reassure": "After that only the exact fee is charged on each operation. Never more than that.",
     "activate": "Activate Dollars",
-    "later": "Not now"
+    "later": "Not now",
+    "progressTitle": "Activating your Dollars...",
+    "progressBody": "Do not close the app.",
+    "doneTitle": "Dollars activated",
+    "doneBody": "You can now send and exchange with your Dollars."
   },
   "earnFlow": {
     "gasSubsidized": "Transaction fees are covered for a limited time",
@@ -5166,5 +5183,380 @@
   "balanceCard": {
     "bringToFront": "Show {{label}} first",
     "hiddenA11y": "{{label}}, hidden amount"
+  },
+  "settingsMenu": {
+    "title": "Settings",
+    "walletAddress": "Your wallet address",
+    "preferencesDetails": "Language, currency and vibration",
+    "securityDetails": "PIN, fingerprint and phrase",
+    "connectedApps": "Connected apps",
+    "backupNotice": {
+      "title": "Save your recovery phrase",
+      "body": "Without it you cannot recover your money if you lose your phone.",
+      "cta": "Save now"
+    }
+  },
+  "preferencesScreen": {
+    "balanceCurrency": "Show balances in",
+    "currencyValue": {
+      "COP": "Pesos (COP$)",
+      "USD": "Dollars (US$)"
+    },
+    "haptics": "Vibrate on tap",
+    "languageQuestion": "Which language do you want the app in?",
+    "currencyQuestion": "Which currency do you see your balances in?",
+    "currencySubtitle": "It only changes how values are shown. Your money does not move.",
+    "currencyName": {
+      "COP": "Colombian pesos",
+      "USD": "Dollars"
+    },
+    "savedTitle": {
+      "COP": "Balances in Pesos",
+      "USD": "Balances in Dollars"
+    },
+    "savedBody": {
+      "COP": "You now see your balances in Pesos. Your money did not change.",
+      "USD": "You now see your balances in Dollars. Your money did not change."
+    }
+  },
+  "securitySettings": {
+    "phraseRow": "Recovery phrase",
+    "phraseSaved": "Saved",
+    "phraseUnsaved": "Not saved",
+    "biometryRow": {
+      "Fingerprint": "Sign in with fingerprint",
+      "TouchID": "Sign in with fingerprint",
+      "FaceID": "Sign in with Face ID",
+      "Face": "Sign in with your face",
+      "Iris": "Sign in with your iris"
+    },
+    "biometryDetails": "You sign in and approve payments without the PIN.",
+    "pinOnOpenRow": "Ask for PIN when opening the app",
+    "pinOnOpenDetails": "When you come back, it asks for your fingerprint or your PIN.",
+    "analyticsRow": "Share usage data",
+    "analyticsDetails": "Anonymous data to improve the app.",
+    "removeDetails": "Your money is not deleted. To sign in again you need your phrase.",
+    "confirmPinTitle": "Confirm with your PIN",
+    "biometryOffSubtitle": "You are about to turn off fingerprint sign-in.",
+    "pinOnOpenOffSubtitle": "You are about to stop asking for the PIN when opening the app.",
+    "notice": {
+      "pinNotChanged": {
+        "title": "You did not change your PIN",
+        "body": "Your usual PIN still works."
+      },
+      "biometryOn": {
+        "title": "Fingerprint turned on",
+        "titleOther": "{{biometryType}} turned on",
+        "body": "You sign in and approve payments with your fingerprint. Your PIN still works.",
+        "bodyOther": "You sign in and approve payments with {{biometryType}}. Your PIN still works."
+      },
+      "biometryNotEnrolled": {
+        "title": "Your phone has no fingerprint registered",
+        "body": "Register one in your phone settings and try again. Your PIN still works."
+      },
+      "biometryOff": {
+        "title": "Fingerprint turned off",
+        "titleOther": "{{biometryType}} turned off",
+        "body": "From now on you sign in only with your PIN."
+      },
+      "pinOnOpenOn": {
+        "title": "PIN on open turned on",
+        "body": "We will ask for your PIN every time you open the app."
+      },
+      "backupSkipped": {
+        "title": "You skipped the check",
+        "body": "Check your paper in \"Recovery phrase\" when you can."
+      }
+    }
+  },
+  "backupFlow": {
+    "pinSubtitle": "You are about to see your recovery phrase.",
+    "privacy": {
+      "title": "Are you somewhere private?",
+      "subtitle": "You are about to see the 12 words that open your wallet.",
+      "noOneLooks": {
+        "title": "Make sure no one sees your screen",
+        "body": "Anyone with the phrase can take your money."
+      },
+      "neverAsk": {
+        "title": "No one from TuCOP will ask for it",
+        "body": "Not by chat, phone call or email."
+      },
+      "show": "Show my phrase"
+    },
+    "view": {
+      "subtitle": "Compare it with the one you wrote down."
+    },
+    "howToSave": "How to keep it",
+    "clipboardHint": "If you copy it, clear it from the clipboard after pasting it.",
+    "tips": {
+      "paper": {
+        "title": "Write it on paper",
+        "body": "In order, in clear handwriting."
+      },
+      "place": {
+        "title": "Keep it where only you can reach it",
+        "body": "Not in photos or phone notes."
+      },
+      "share": {
+        "title": "Do not share it with anyone",
+        "body": "With it anyone can get into your wallet."
+      },
+      "recover": {
+        "title": "It gets your money back",
+        "body": "If you lose or change your phone."
+      }
+    },
+    "gotIt": "Got it",
+    "intro": {
+      "title": "What is your recovery phrase?",
+      "paper": {
+        "title": "Have paper and pen at hand",
+        "body": "You will write down 12 words in order."
+      },
+      "recover": {
+        "title": "They get your money back",
+        "body": "If you lose or change your phone."
+      },
+      "neverAsk": {
+        "title": "No one from TuCOP will ask for them",
+        "body": "Do not share them with anyone."
+      },
+      "cta": "See my phrase",
+      "later": "Not now"
+    },
+    "write": {
+      "title": "Write down these 12 words",
+      "subtitle": "On paper and in this order.",
+      "checkHint": "Tick the box once you have it on paper.",
+      "resumed": "You are where you left off: these are the same 12 words. Your phrase is not saved yet."
+    },
+    "leave": {
+      "title": "Leave it for later?",
+      "body": "Your phrase stays unsaved. Without it you cannot recover your money if you lose your phone.",
+      "later": "Later",
+      "stay": "Keep saving"
+    },
+    "done": {
+      "title": "Phrase saved",
+      "body": "With your 12 words you can recover your wallet on any phone."
+    }
+  },
+  "changePinFlow": {
+    "currentTitle": "Type your current PIN",
+    "currentSubtitle": "The one you use now. Then you choose the new one.",
+    "currentWrong": "That is not your current PIN. Try again.",
+    "newTitle": "Now choose your new PIN",
+    "newSubtitle": "4 numbers. Avoid 1234 or 0000.",
+    "weak": "That PIN is easy to guess. Try another one.",
+    "repeatTitle": "Repeat your new PIN",
+    "repeatSubtitle": "To confirm you typed it right.",
+    "mismatch": "They do not match. Choose the new PIN again.",
+    "savingTitle": "Saving your new PIN...",
+    "doneTitle": "You changed your PIN",
+    "doneBody": "From now on use the new PIN to sign in and approve payments.",
+    "failedTitle": "We could not change your PIN",
+    "failedBody": "Your previous PIN still works. Try again.",
+    "resumed": "You are where you left off. Your PIN has not changed yet.",
+    "sameAsCurrent": "Choose a PIN different from the current one"
+  },
+  "walletRemoval": {
+    "intro": {
+      "title": "Do you have your recovery phrase?",
+      "subtitle": "You are about to delete your wallet from this phone.",
+      "totalLabel": "Total in your wallet",
+      "totalCaption": "Pesos, Dollars, Gold and investments",
+      "moneyTitle": "Your money is not deleted",
+      "moneyBody": "To get back in you need your recovery phrase. No one, not even TuCOP, can recover it for you.",
+      "yes": "Yes, I have it",
+      "saveFirst": "Save it first"
+    },
+    "pinSubtitle": "You are about to delete the wallet from this phone.",
+    "compare": {
+      "title": "Check your phrase before deleting",
+      "subtitle": "Compare it with your paper, word by word.",
+      "cta": "It matches my paper"
+    },
+    "quizCancel": "Cancel and do not delete",
+    "resumed": {
+      "title": "You are where you left off",
+      "body": "Nothing was deleted. These are the same 12 words."
+    },
+    "confirm": {
+      "title": "Type DELETE to confirm",
+      "subtitle": "It is deleted from this phone. Your money is not deleted.",
+      "label": "Type DELETE",
+      "word": "DELETE",
+      "hint": "To get back in you will need your phrase.",
+      "cta": "Delete wallet",
+      "wrong": "Type the word DELETE."
+    },
+    "progress": {
+      "title": "Deleting the wallet from this phone...",
+      "body": "Do not close the app."
+    },
+    "done": {
+      "title": "Wallet deleted from this phone",
+      "body": "Your money was not deleted. To get back in choose \"I already have a wallet\" and type your phrase."
+    },
+    "failed": {
+      "title": "We could not delete the wallet",
+      "body": "Everything stays the same: your money, your PIN and your phrase did not change.",
+      "bodyPartial": "Your money did not move. Try again."
+    }
+  },
+  "connectedApps": {
+    "empty": {
+      "title": "You have no connected apps",
+      "body": "To connect one, scan its QR code."
+    },
+    "scan": "Scan code",
+    "connect": {
+      "title": "Connect app",
+      "loading": "Connecting..."
+    },
+    "timeout": {
+      "title": "We could not connect",
+      "body": "The app did not respond. Your money did not move. Create a new code in the app and scan it again."
+    },
+    "scanAgain": "Scan again",
+    "request": {
+      "title": "Connect with {{dappName}}?",
+      "body": "It can see your address and ask you for payments. You approve each one: it cannot move your money without your permission.",
+      "connect": "Connect",
+      "reject": "Don't connect"
+    },
+    "unsupported": {
+      "title": "This app cannot be connected",
+      "body": "{{dappName}} asks for something TuCOP does not support. It was not connected and your money did not move."
+    },
+    "notice": {
+      "connected": {
+        "title": "App connected",
+        "body": "Go back to {{dappName}} to continue."
+      },
+      "disconnected": {
+        "title": "{{dappName}} disconnected",
+        "body": "It can no longer ask you for payments."
+      }
+    },
+    "list": {
+      "subtitle": "They can see your address and ask you to approve payments."
+    },
+    "connectAnother": "Connect another app",
+    "detail": {
+      "canSee": "It can see your address.",
+      "canAsk": "It can ask you for payments. You approve each one.",
+      "cannotMove": "It cannot move your money without your permission."
+    },
+    "disconnect": {
+      "body": "It will no longer see your address or ask you for payments. You can connect it again whenever you want.",
+      "keep": "Keep connected"
+    },
+    "offline": {
+      "title": "No connection",
+      "body": "Connect to the internet to see your apps."
+    }
+  },
+  "dappRequest": {
+    "pay": {
+      "title": "{{dappName}} asks you for a payment",
+      "amount": "You send",
+      "to": "To",
+      "fee": "Network fee",
+      "total": "Total",
+      "from": "Comes from your {{tokenName}}",
+      "send": "Send {{amount}}",
+      "amountUnknown": "We could not read the amount. Check the technical details.",
+      "sendNoAmount": "Send"
+    },
+    "techDetails": "See technical details",
+    "reject": "Reject",
+    "sent": {
+      "title": "You sent {{amount}}",
+      "titleNoAmount": "Sent",
+      "body": "Go back to {{dappName}} to continue.",
+      "seeActivity": "See transaction"
+    },
+    "failed": {
+      "title": "We could not send the payment",
+      "body": "Your money did not move. Go back to {{dappName}} and request the payment again."
+    },
+    "noFee": {
+      "body": "You need more balance in {{tokenName}} for the network fee."
+    },
+    "sign": {
+      "title": "Confirm that this wallet is yours?",
+      "body": "Your money does not move. {{dappName}} only checks that you control this wallet."
+    },
+    "signTyped": {
+      "title": "{{dappName}} asks you to sign a message",
+      "body": "A signature can authorize moving your money. Sign only if you trust {{dappName}}."
+    },
+    "operation": {
+      "title": "{{dappName}} wants to make an operation with your wallet",
+      "confirm": "Confirm"
+    },
+    "allowance": {
+      "warning": "You authorize {{spender}} to move {{what}}.",
+      "warningNoSpender": "This authorizes moving {{what}}.",
+      "upTo": "up to {{amount}}",
+      "all": "all your {{tokenName}} balance",
+      "unknownToken": "coins of the contract {{address}}",
+      "unknownAmount": "your money"
+    }
+  },
+  "supportFlow": {
+    "messageTitle": "What happened?",
+    "messageSubtitle": "We answer by email. This is not a chat.",
+    "messageLabel": "Your message",
+    "orderLabel": "About your order",
+    "orderPrefix": "Order: {{id}}",
+    "emailTitle": "Which email should we answer to?",
+    "emailLabel": "Your email",
+    "attach": "Attach technical information",
+    "attachDetails": "Your wallet address, phone model and logs.",
+    "emailNoTld": "Check the email: it is missing the ending, like .com",
+    "failedTitle": "We could not send your message",
+    "failedBody": "Your message is still written. Try again.",
+    "sentTitle": "We received your message",
+    "sentBody": "The answer arrives at {{email}}, not inside the app. Also check your spam folder.",
+    "changeEmail": "Change email"
+  },
+  "systemNotices": {
+    "offline": {
+      "title": "No connection",
+      "body": "Check your internet and try again."
+    },
+    "update": {
+      "title": "There is a new version of the app",
+      "body": "You can keep using this version."
+    },
+    "staleSend": {
+      "title": "Your transfer is still in progress",
+      "body": "It has been more than a day. Check it in Activity before repeating it."
+    },
+    "seeActivity": "See activity",
+    "invalidLink": {
+      "title": "We could not open that link",
+      "body": "Ask whoever sent it to generate it again. Your money did not move."
+    },
+    "rampReturn": {
+      "title": "We received your order",
+      "body": "It is still in progress. You will see its progress in Activity."
+    },
+    "rampFailed": {
+      "title": "Your top-up was not completed",
+      "body": "Check in Activity what happened before trying again."
+    }
+  },
+  "legalScreen": {
+    "licensesIntro": "These are the legal notices of the third-party software the app uses. They are in English because that is how their authors publish them."
+  },
+  "errors": {
+    "sheet": {
+      "headline": "We could not finish",
+      "techDetailsToggle": "See technical details"
+    }
   }
 }

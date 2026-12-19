@@ -3,21 +3,11 @@ import { SessionTypes } from '@walletconnect/types'
 import { getSdkError } from '@walletconnect/utils'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import { useDispatch, useSelector } from 'src/redux/hooks'
-import { NETWORK_NAMES } from 'src/shared/conts'
-import Colors from 'src/styles/colors'
-import { typeScale } from 'src/styles/fonts'
-import { Spacing } from 'src/styles/styles'
+import { useDispatch } from 'src/redux/hooks'
 import { acceptSession, denySession } from 'src/walletConnect/actions'
-import { isSupportedAction, isSupportedEvent } from 'src/walletConnect/constants'
-import RequestContent, {
-  RequestDetail,
-  useDappMetadata,
-} from 'src/walletConnect/screens/RequestContent'
-import { walletConnectChainIdToNetworkId } from 'src/web3/networkConfig'
-import { currentAccountSelector } from 'src/web3/selectors'
+import RequestContent, { useDappMetadata } from 'src/walletConnect/screens/RequestContent'
+import { dappHost } from 'src/walletConnect/screens/DappTile'
+import SheetStatus from 'src/walletConnect/screens/SheetStatus'
 
 export type SessionRequestProps = {
   version: 2
@@ -27,66 +17,34 @@ export type SessionRequestProps = {
 }
 
 // do not destructure props or else the type inference is lost
-function SessionRequest({
-  pendingSession,
-  namespacesToApprove,
-  supportedChains,
-}: SessionRequestProps) {
+function SessionRequest({ pendingSession, namespacesToApprove }: SessionRequestProps) {
   const { metadata } = pendingSession.params.proposer
 
   const { t } = useTranslation()
   const dispatch = useDispatch()
 
-  const address = useSelector(currentAccountSelector)
-  const { dappName, dappImageUrl } = useDappMetadata(metadata)
+  const { url, dappName, dappImageUrl } = useDappMetadata(metadata)
 
-  const requestDetails: RequestDetail[] = [
-    {
-      label: t('address'),
-      value: address,
-    },
-  ]
-
-  const matchedSupportedChains = (namespacesToApprove?.['eip155']?.chains ?? []).filter((chainId) =>
-    supportedChains.includes(chainId)
-  )
-  const networkNames = matchedSupportedChains
-    .map((chain) => NETWORK_NAMES[walletConnectChainIdToNetworkId[chain]])
-    .sort()
-  if (networkNames.length > 0) {
-    requestDetails.push({
-      label: t('walletConnectRequest.networksList'),
-      value: <NetworkChips networkNames={networkNames} />,
-    })
-  }
-
-  const supportedNetworkNames = supportedChains
-    .map((chain) => NETWORK_NAMES[walletConnectChainIdToNetworkId[chain]])
-    .join(', ')
   if (!namespacesToApprove) {
-    // We couldn't build an namespace to approve, so we reject the session, showing the reason
-    // Note: for now it can only be because it's not an EVM chain
+    // We couldn't build a namespace to approve (not an EVM chain), so the session is rejected.
     return (
       <RequestContent
         type="dismiss"
         onDismiss={() => {
           dispatch(denySession(pendingSession, getSdkError('UNSUPPORTED_NAMESPACE_KEY')))
         }}
+        buttonText={t('close')}
         dappName={dappName}
         dappImageUrl={dappImageUrl}
-        title={t('connectToWallet', { dappName })}
-        description={t('shareInfo')}
+        hideLogos
+        title=""
+        description={null}
         testId="WalletConnectSessionRequest"
       >
-        <InLineNotification
-          variant={NotificationVariant.Warning}
-          title={t('walletConnectRequest.session.failUnsupportedNamespace.title', { dappName })}
-          description={t('walletConnectRequest.session.failUnsupportedNamespace.descriptionV1_74', {
-            dappName,
-            supportedNetworkNames,
-            count: supportedChains.length,
-          })}
-          style={styles.warning}
+        <SheetStatus
+          title={t('connectedApps.unsupported.title')}
+          body={t('connectedApps.unsupported.body', { dappName })}
+          testID="WalletConnectSessionRequest/Unsupported"
         />
       </RequestContent>
     )
@@ -95,7 +53,8 @@ function SessionRequest({
   return (
     <RequestContent
       type="confirm"
-      buttonText={t('walletConnectRequest.connectWalletAction')}
+      buttonText={t('connectedApps.request.connect')}
+      rejectText={t('connectedApps.request.reject')}
       onAccept={() => {
         dispatch(acceptSession(pendingSession, namespacesToApprove))
       }}
@@ -104,110 +63,12 @@ function SessionRequest({
       }}
       dappName={dappName}
       dappImageUrl={dappImageUrl}
-      title={t('connectToWallet', { dappName })}
-      description={t('shareInfo')}
-      requestDetails={requestDetails}
+      title={t('connectedApps.request.title', { dappName })}
+      subtitle={dappHost(url)}
+      description={t('connectedApps.request.body')}
       testId="WalletConnectSessionRequest"
-    >
-      <NamespacesWarning
-        namespacesToApprove={namespacesToApprove}
-        supportedChains={supportedChains}
-        supportedNetworkNames={supportedNetworkNames}
-        dappName={dappName}
-      />
-    </RequestContent>
-  )
-}
-
-function NamespacesWarning({
-  namespacesToApprove,
-  supportedChains,
-  supportedNetworkNames,
-  dappName,
-}: {
-  namespacesToApprove: SessionTypes.Namespaces
-  supportedChains: string[]
-  supportedNetworkNames: string
-  dappName: string
-}) {
-  const { t } = useTranslation()
-
-  let title: string | null = null
-  let description: string | null = null
-
-  const eip155NamespaceToApprove = namespacesToApprove['eip155']
-  const supportedChainsToApprove = (eip155NamespaceToApprove?.chains ?? []).filter((chainId) =>
-    supportedChains.includes(chainId)
-  )
-  const unsupportedMethods = (eip155NamespaceToApprove?.methods ?? []).filter(
-    (method) => !isSupportedAction(method)
-  )
-  const unsupportedEvents = (eip155NamespaceToApprove?.events ?? []).filter(
-    (event) => !isSupportedEvent(event)
-  )
-  if (supportedChainsToApprove.length === 0) {
-    title = t('walletConnectRequest.session.warnUnsupportedChains.title', { dappName })
-    description = t('walletConnectRequest.session.warnUnsupportedChains.descriptionV1_74', {
-      dappName,
-      supportedNetworkNames,
-      count: supportedChains.length,
-    })
-  } else if (unsupportedMethods.length > 0) {
-    title = t('walletConnectRequest.session.warnSomeUnsupportedMethods.title', { dappName })
-    description = t('walletConnectRequest.session.warnSomeUnsupportedMethods.description', {
-      dappName,
-    })
-  } else if (unsupportedEvents.length > 0) {
-    title = t('walletConnectRequest.session.warnSomeUnsupportedEvents.title', { dappName })
-    description = t('walletConnectRequest.session.warnSomeUnsupportedEvents.description', {
-      dappName,
-    })
-  }
-
-  if (!title || !description) {
-    return null
-  }
-
-  return (
-    <InLineNotification
-      variant={NotificationVariant.Warning}
-      title={title}
-      description={description}
-      style={styles.warning}
     />
   )
 }
-
-function NetworkChips({ networkNames }: { networkNames: string[] }) {
-  return (
-    <View style={styles.networkChipsContainer} testID="SessionRequest/NetworkChips">
-      {networkNames.map((networkName) => (
-        <Text key={networkName} style={styles.networkChip}>
-          {networkName}
-        </Text>
-      ))}
-    </View>
-  )
-}
-
-const styles = StyleSheet.create({
-  warning: {
-    marginBottom: Spacing.Thick24,
-  },
-  networkChipsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.Tiny4,
-  },
-  networkChip: {
-    ...typeScale.labelXSmall,
-    color: Colors.black,
-    backgroundColor: Colors.gray2,
-    paddingVertical: Spacing.Tiny4,
-    paddingHorizontal: Spacing.Smallest8,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-})
 
 export default SessionRequest

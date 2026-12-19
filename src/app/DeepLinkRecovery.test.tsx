@@ -48,15 +48,14 @@ describe('DeepLinkRecovery', () => {
     expect(getByText('recovery.banner')).toBeTruthy()
   })
 
-  it('renders stale banner for in-flight older than 24h', () => {
+  it('leaves a flow older than 24h to the Inicio notice', () => {
     const twoDaysAgo = Date.now() - 2 * 24 * 60 * 60 * 1000
-    const { getByText, getByTestId } = render(
+    const { queryByTestId } = render(
       <Provider store={createMockStore(stateWithFlow(twoDaysAgo))}>
         <DeepLinkRecovery />
       </Provider>
     )
-    expect(getByTestId('DeepLinkRecovery')).toBeTruthy()
-    expect(getByText('recovery.staleBanner')).toBeTruthy()
+    expect(queryByTestId('DeepLinkRecovery')).toBeNull()
   })
 
   it('does not render when in-flight is less than 60s old', () => {

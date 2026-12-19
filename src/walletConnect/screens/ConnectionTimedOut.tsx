@@ -1,33 +1,50 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text } from 'react-native'
-import Button, { BtnTypes } from 'src/components/Button'
+import { StyleSheet, View } from 'react-native'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import { navigateBack } from 'src/navigator/NavigationService'
-import colors from 'src/styles/colors'
-import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
+import SheetStatus from 'src/walletConnect/screens/SheetStatus'
+import { openScanner } from 'src/walletConnect/screens/Sessions'
 
 function ConnectionTimedOut() {
   const { t } = useTranslation()
+  const scanAgain = () => {
+    navigateBack()
+    openScanner()
+  }
   return (
-    <>
-      <Text style={styles.title}>{t('timeoutTitle')}</Text>
-      <Text style={styles.subtitle}>{t('timeoutSubtitle')}</Text>
-      <Button onPress={navigateBack} text={t('goBackButton')} type={BtnTypes.SECONDARY} />
-    </>
+    <View style={styles.container}>
+      <SheetStatus
+        title={t('connectedApps.timeout.title')}
+        body={t('connectedApps.timeout.body')}
+        testID="WalletConnectRequest/TimeOut"
+      />
+      <Button
+        onPress={scanAgain}
+        text={t('connectedApps.scanAgain')}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        testID="WalletConnectRequest/ScanAgain"
+      />
+      <Button
+        onPress={navigateBack}
+        text={t('cancel')}
+        type={BtnTypes.TERTIARY}
+        size={BtnSizes.FULL}
+        style={styles.cancel}
+        testID="WalletConnectRequest/TimeOutCancel"
+      />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  title: {
-    ...typeScale.titleMedium,
-    textAlign: 'center',
+  container: {
+    width: '100%',
   },
-  subtitle: {
-    ...typeScale.bodyMedium,
-    color: colors.gray4,
-    textAlign: 'center',
-    marginTop: 16,
-    marginBottom: 24,
+  cancel: {
+    marginTop: Spacing.Smallest8,
   },
 })
 
