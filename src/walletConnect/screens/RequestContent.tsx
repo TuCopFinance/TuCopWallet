@@ -21,23 +21,27 @@ interface BaseProps {
   dappUrl?: string
   dappImageUrl?: string
   title: string
+  subtitle?: string
   description: string | null
   requestDetails?: RequestDetail[]
   testId: string
   children?: React.ReactNode
   buttonText?: string | null
   buttonLoading?: boolean
+  hideLogos?: boolean
 }
 
 interface ConfirmProps extends BaseProps {
   type: 'confirm'
   onAccept(): void
   onDeny(): void
+  rejectText?: string
 }
 
 interface DismissProps extends BaseProps {
   type: 'dismiss'
   onDismiss(): void
+  rejectText?: undefined
 }
 
 type Props = ConfirmProps | DismissProps
@@ -87,26 +91,32 @@ function RequestContent(props: Props) {
     dappName,
     dappImageUrl,
     title,
+    subtitle,
     description,
     requestDetails,
     testId,
     children,
     buttonText,
     buttonLoading,
+    hideLogos,
   } = props
   const { t } = useTranslation()
-  const [isPressed, setIsPressed] = useState(false)
+  const [pressed, setPressed] = useState<'main' | 'reject' | null>(null)
   const isPressedRef = useRef(false)
 
-  const showButtonLoading = buttonLoading || isPressed
+  const showButtonLoading = buttonLoading || pressed === 'main'
 
   const onPress = () => {
-    setIsPressed(true)
+    setPressed('main')
+  }
+
+  const onPressReject = () => {
+    setPressed('reject')
   }
 
   useEffect(() => {
-    isPressedRef.current = isPressed
-    if (isPressed) {
+    isPressedRef.current = pressed !== null
+    if (pressed === 'main') {
       switch (props.type) {
         case 'confirm':
           props.onAccept()
@@ -117,8 +127,12 @@ function RequestContent(props: Props) {
         default:
           break
       }
+    } else if (pressed === 'reject') {
+      if (props.type === 'confirm') {
+        props.onDeny()
+      }
     }
-  }, [isPressed])
+  }, [pressed])
 
   useEffect(() => {
     // This makes sure that the onDeny/onDismiss callback is called when the component is unmounted
@@ -140,10 +154,13 @@ function RequestContent(props: Props) {
 
   return (
     <>
-      <Logos dappName={dappName} dappImageUrl={dappImageUrl} />
-      <Text style={styles.header} testID={`${testId}Header`}>
-        {title}
-      </Text>
+      {!hideLogos && <Logos dappName={dappName} dappImageUrl={dappImageUrl} />}
+      {!!title && (
+        <Text style={styles.header} testID={`${testId}Header`}>
+          {title}
+        </Text>
+      )}
+      {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       {!!description && <Text style={styles.description}>{description}</Text>}
 
       {requestDetails && (
@@ -162,7 +179,12 @@ function RequestContent(props: Props) {
                 {React.isValidElement(value) ? (
                   value
                 ) : (
-                  <Text style={styles.requestDetailValue} numberOfLines={1} ellipsizeMode="tail">
+                  <Text
+                    style={styles.requestDetailValue}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.6}
+                  >
                     {value}
                   </Text>
                 )}
@@ -180,7 +202,7 @@ function RequestContent(props: Props) {
           size={BtnSizes.FULL}
           text={buttonText ?? t('allow')}
           showLoading={showButtonLoading}
-          disabled={showButtonLoading}
+          disabled={pressed !== null}
           onPress={onPress}
           testID={`${testId}/Allow`}
         />
@@ -191,9 +213,20 @@ function RequestContent(props: Props) {
           size={BtnSizes.FULL}
           text={buttonText ?? t('dismiss')}
           showLoading={showButtonLoading}
-          disabled={showButtonLoading}
+          disabled={pressed !== null}
           onPress={onPress}
           testID={`${testId}/Dismiss`}
+        />
+      )}
+      {!!props.rejectText && (
+        <Button
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          text={props.rejectText}
+          disabled={pressed !== null}
+          onPress={onPressReject}
+          style={styles.rejectButton}
+          testID={`${testId}/Reject`}
         />
       )}
     </>
@@ -209,6 +242,12 @@ const styles = StyleSheet.create({
     color: Colors.black,
     paddingVertical: Spacing.Regular16,
   },
+  subtitle: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    marginTop: -Spacing.Smallest8,
+    marginBottom: Spacing.Regular16,
+  },
   description: {
     ...typeScale.bodySmall,
     color: Colors.black,
@@ -222,6 +261,9 @@ const styles = StyleSheet.create({
   requestDetailValue: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.black,
+  },
+  rejectButton: {
+    marginTop: Spacing.Smallest8,
   },
 })
 

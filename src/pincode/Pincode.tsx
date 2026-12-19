@@ -11,6 +11,7 @@ import { ErrorContext } from 'src/components/ErrorMessage/types'
 import NumberKeypad from 'src/components/NumberKeypad'
 import Touchable from 'src/components/Touchable'
 import Times from 'src/icons/navigation/Times'
+import BackChevron from 'src/icons/navigation/BackChevron'
 import { PIN_LENGTH } from 'src/pincode/authentication'
 import PincodeDisplay from 'src/pincode/PincodeDisplay'
 import Colors from 'src/styles/colors'
@@ -33,6 +34,10 @@ interface Props {
   linkLabel?: string | null
   onPressLink?: () => void
   onClose?: () => void
+  // Back arrow on the left of the top row (multi-step flows).
+  onBack?: () => void
+  // Rendered under the top row, above the logo (for example a step marker).
+  header?: React.ReactNode
 }
 
 function Pincode({
@@ -48,6 +53,8 @@ function Pincode({
   linkLabel,
   onPressLink,
   onClose,
+  onBack,
+  header,
 }: Props) {
   const { t } = useTranslation()
 
@@ -78,19 +85,33 @@ function Pincode({
 
   return (
     <View style={styles.container}>
-      {onClose && (
-        <View style={styles.closeRow}>
-          <Touchable
-            onPress={onClose}
-            style={styles.closeButton}
-            borderRadius={22}
-            accessibilityLabel={t('close') ?? undefined}
-            testID="Pincode/Close"
-          >
-            <Times />
-          </Touchable>
+      {(onClose || onBack) && (
+        <View style={[styles.closeRow, onBack && onClose && styles.closeRowSplit]}>
+          {onBack && (
+            <Touchable
+              onPress={onBack}
+              style={styles.closeButton}
+              borderRadius={22}
+              accessibilityLabel={t('goBack') ?? undefined}
+              testID="Pincode/Back"
+            >
+              <BackChevron />
+            </Touchable>
+          )}
+          {onClose && (
+            <Touchable
+              onPress={onClose}
+              style={styles.closeButton}
+              borderRadius={22}
+              accessibilityLabel={t('close') ?? undefined}
+              testID="Pincode/Close"
+            >
+              <Times />
+            </Touchable>
+          )}
         </View>
       )}
+      {header ? <View style={styles.header}>{header}</View> : null}
       <CenteredLogo style={styles.logo} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <Title style={styles.logo} />
@@ -146,6 +167,13 @@ const styles = StyleSheet.create({
   closeRow: {
     flexDirection: 'row',
     paddingHorizontal: Spacing.Smallest8,
+  },
+  closeRowSplit: {
+    justifyContent: 'space-between',
+  },
+  header: {
+    paddingHorizontal: Spacing.Thick24,
+    paddingBottom: Spacing.Regular16,
   },
   closeButton: {
     width: 44,

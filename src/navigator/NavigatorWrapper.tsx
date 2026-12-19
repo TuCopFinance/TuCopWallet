@@ -10,6 +10,7 @@ import ShakeForSupport from 'src/account/ShakeForSupport'
 import AlertBanner from 'src/alert/AlertBanner'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import DeepLinkRecovery from 'src/app/DeepLinkRecovery'
+import { AppUpdateContext } from 'src/app/AppUpdateContext'
 import UpgradeScreen from 'src/app/UpgradeScreen'
 import { activeScreenChanged } from 'src/app/actions'
 import { getAppLocked } from 'src/app/selectors'
@@ -78,6 +79,7 @@ export const NavigatorWrapper = () => {
     minRequiredVersion,
     useBackend: false, // Consultar tiendas directamente (más confiable)
     showDialogAutomatically: true,
+    dialogOnlyWhenForced: true,
     checkOnAppStart: true,
     checkOnAppResume: true,
     checkInterval: 60 * 60 * 1000,
@@ -231,36 +233,38 @@ export const NavigatorWrapper = () => {
   }
 
   return (
-    <NavigationContainer
-      navigationInChildEnabled
-      ref={navigationRef}
-      onReady={onReady}
-      onStateChange={handleStateChange}
-      initialState={initialState}
-      theme={appTheme}
-    >
-      <View style={styles.container}>
-        <Navigator />
-        <HooksPreviewModeBanner />
-        {(appLocked || shouldForceUpgrade) && (
-          <View style={styles.locked}>
-            {shouldForceUpgrade ? (
-              <UpgradeScreen
-                updateInfo={updateInfo || undefined}
-                onUpdate={() => {
-                  void navigateToAppStore()
-                }}
-              />
-            ) : (
-              <PincodeLock />
-            )}
-          </View>
-        )}
-        <AlertBanner />
-        <DeepLinkRecovery />
-        <ShakeForSupport />
-      </View>
-    </NavigationContainer>
+    <AppUpdateContext.Provider value={updateInfo}>
+      <NavigationContainer
+        navigationInChildEnabled
+        ref={navigationRef}
+        onReady={onReady}
+        onStateChange={handleStateChange}
+        initialState={initialState}
+        theme={appTheme}
+      >
+        <View style={styles.container}>
+          <Navigator />
+          <HooksPreviewModeBanner />
+          {(appLocked || shouldForceUpgrade) && (
+            <View style={styles.locked}>
+              {shouldForceUpgrade ? (
+                <UpgradeScreen
+                  updateInfo={updateInfo || undefined}
+                  onUpdate={() => {
+                    void navigateToAppStore()
+                  }}
+                />
+              ) : (
+                <PincodeLock />
+              )}
+            </View>
+          )}
+          <AlertBanner />
+          <DeepLinkRecovery />
+          <ShakeForSupport />
+        </View>
+      </NavigationContainer>
+    </AppUpdateContext.Provider>
   )
 }
 

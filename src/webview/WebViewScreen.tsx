@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
+  Text,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -15,7 +16,10 @@ import { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { DappExplorerEvents, WebViewEvents } from 'src/analytics/Events'
 import { openDeepLink } from 'src/app/actions'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
+import OfflineState from 'src/components/OfflineState'
+import StateCard from 'src/components/StateCard'
 import Touchable from 'src/components/Touchable'
 import WebView, { WebViewRef } from 'src/components/WebView'
 import { DEEP_LINK_URL_SCHEME } from 'src/config'
@@ -24,17 +28,19 @@ import { dappSessionEnded } from 'src/dapps/slice'
 import BackChevron from 'src/icons/navigation/BackChevron'
 import ForwardChevron from 'src/icons/navigation/ForwardChevron'
 import Refresh from 'src/icons/actions/Refresh'
+import Times from 'src/icons/navigation/Times'
 import TripleDotVertical from 'src/icons/ui/TripleDotVertical'
-import { HeaderTitleWithSubtitle } from 'src/navigator/Headers'
 import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
-import { TopBarTextButton } from 'src/navigator/TopBarButton'
+import { networkConnectedSelector } from 'src/networkInfo/selectors'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getDynamicConfigParams } from 'src/statsig'
 import { DynamicConfigs } from 'src/statsig/constants'
 import { StatsigDynamicConfigs } from 'src/statsig/types'
 import colors from 'src/styles/colors'
+import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
 import { iconHitslop } from 'src/styles/variables'
 import Logger from 'src/utils/Logger'
 import { navigateToURI } from 'src/utils/linking'
@@ -63,52 +69,53 @@ function WebViewScreen({ route, navigation }: Props) {
   const [canGoForward, setCanGoForward] = useState(false)
   const [showingBottomSheet, setShowingBottomSheet] = useState(false)
   const [currentUrl, setCurrentUrl] = useState('')
+  const [progress, setProgress] = useState(0)
+  const isConnected = useSelector(networkConnectedSelector)
 
-  const handleSetNavigationTitle = useCallback(
-    (url: string, title: string, loading: boolean) => {
+  const setHeaderTitle = useCallback(
+    (url: string) => {
       let hostname = ' '
-      let displayedTitle = ' '
-
       try {
-        setCurrentUrl(url)
         hostname = parse(url).hostname ?? ' '
-        // when first loading, the title of the webpage is unknown and the title
-        // defaults to the url - display a loading placeholder in this case
-        const parsedTitleUrl = parse(title)
-        displayedTitle =
-          loading || !title || (parsedTitleUrl.protocol && parsedTitleUrl.hostname)
-            ? t('loading')
-            : title
       } catch (error) {
         Logger.error(
           'WebViewScreen',
-          `could not parse url for screen header, with url ${url} and title ${title}`,
+          `could not parse url for screen header, with url ${url}`,
           error
         )
       }
-
       navigation.setOptions({
         headerTitle: () => (
-          <HeaderTitleWithSubtitle
-            testID="WebViewTitle"
-            title={displayedTitle}
-            subTitle={hostname}
-          />
+          <Text style={styles.headerTitle} numberOfLines={1} testID="WebViewTitle">
+            {hostname}
+          </Text>
         ),
       })
     },
     [navigation]
   )
 
+  const handleNavigationStateChange = useCallback(
+    (url: string) => {
+      setCurrentUrl(url)
+      setHeaderTitle(url)
+    },
+    [setHeaderTitle]
+  )
+
   useLayoutEffect(() => {
+    setHeaderTitle(uri)
     navigation.setOptions({
       headerLeft: () => (
-        <TopBarTextButton
-          title={t('close')}
+        <Touchable
           onPress={navigateBack}
-          titleStyle={{ color: colors.gray4, paddingHorizontal: 0 }}
+          hitSlop={iconHitslop}
+          borderless
+          accessibilityLabel={t('close')}
           testID="WebViewScreen/CloseButton"
-        />
+        >
+          <Times />
+        </Touchable>
       ),
     })
   }, [navigation])
@@ -172,7 +179,7 @@ function WebViewScreen({ route, navigation }: Props) {
   const openActionSheetiOS = () => {
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        options: [t('webView.openExternal'), t('dismiss')],
+        options: [t('webView.openInBrowser'), t('cancel')],
         cancelButtonIndex: 1,
       },
       (buttonIndex: number) => {
@@ -196,6 +203,32 @@ function WebViewScreen({ route, navigation }: Props) {
   const mediaPlaybackRequiresUserAction =
     !disabledMediaPlaybackRequiresUserActionOrigins.includes(origin)
 
+  const renderError = () => (
+    <View style={styles.errorContainer} testID="WebViewScreen/Error">
+      <StateCard variant="error" title={t('webView.errorTitle')} subtitle={t('webView.errorBody')}>
+        <Button
+          text={t('common.retry')}
+          onPress={handleRefresh}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="WebViewScreen/Retry"
+        />
+        <Button
+          text={t('webView.openInBrowser')}
+          onPress={() => navigateToURI(currentUrl || uri)}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.errorSecondary}
+          testID="WebViewScreen/OpenInBrowser"
+        />
+      </StateCard>
+    </View>
+  )
+
+  if (!isConnected) {
+    return <OfflineState testID="WebViewScreen/Offline" />
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <KeyboardAvoidingView
@@ -204,6 +237,11 @@ function WebViewScreen({ route, navigation }: Props) {
         keyboardVerticalOffset={headerHeight}
         testID="WebViewScreen/KeyboardAwareView"
       >
+        {progress < 1 && (
+          <View style={styles.progressTrack} testID="WebViewScreen/Progress">
+            <View style={[styles.progressBar, { width: `${Math.max(progress, 0.05) * 100}%` }]} />
+          </View>
+        )}
         <View style={styles.webViewContainer}>
           <WebView
             ref={webViewRef}
@@ -215,8 +253,10 @@ function WebViewScreen({ route, navigation }: Props) {
             onNavigationStateChange={(navState) => {
               setCanGoBack(navState.canGoBack)
               setCanGoForward(navState.canGoForward)
-              handleSetNavigationTitle(navState.url, navState.title, navState.loading)
+              handleNavigationStateChange(navState.url)
             }}
+            onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}
+            renderError={renderError}
             mediaPlaybackRequiresUserAction={mediaPlaybackRequiresUserAction}
             testID={activeDapp ? `WebViewScreen/${activeDapp.name}` : 'RNWebView'}
             style={styles.webView}
@@ -237,6 +277,8 @@ function WebViewScreen({ route, navigation }: Props) {
           onPress={handleGoBack}
           hitSlop={iconHitslop}
           disabled={!canGoBack}
+          style={styles.navCell}
+          accessibilityLabel={t('webView.back')}
           testID="WebViewScreen/GoBack"
         >
           <BackChevron color={canGoBack ? colors.black : colors.gray3} />
@@ -245,16 +287,26 @@ function WebViewScreen({ route, navigation }: Props) {
           onPress={handleGoForward}
           hitSlop={iconHitslop}
           disabled={!canGoForward}
+          style={styles.navCell}
+          accessibilityLabel={t('webView.forward')}
           testID="WebViewScreen/GoForward"
         >
           <ForwardChevron color={canGoForward ? colors.black : colors.gray3} />
         </Touchable>
-        <Touchable onPress={handleRefresh} hitSlop={iconHitslop} testID="WebViewScreen/Refresh">
+        <Touchable
+          onPress={handleRefresh}
+          hitSlop={iconHitslop}
+          style={styles.navCell}
+          accessibilityLabel={t('webView.reload')}
+          testID="WebViewScreen/Refresh"
+        >
           <Refresh height={20} color={colors.black} />
         </Touchable>
         <Touchable
           onPress={openActionSheet}
           hitSlop={iconHitslop}
+          style={styles.navCell}
+          accessibilityLabel={t('webView.more')}
           testID="WebViewScreen/OpenBottomSheet"
         >
           <TripleDotVertical color={colors.black} />
@@ -267,6 +319,33 @@ function WebViewScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  headerTitle: {
+    ...typeScale.labelSemiBoldMedium,
+    color: colors.black,
+  },
+  progressTrack: {
+    height: 4,
+    backgroundColor: colors.gray1,
+  },
+  progressBar: {
+    height: 4,
+    backgroundColor: colors.primary,
+  },
+  navCell: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 52,
+  },
+  errorContainer: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    padding: Spacing.Thick24,
+    backgroundColor: colors.white,
+  },
+  errorSecondary: {
+    marginTop: Spacing.Smallest8,
   },
   keyboardView: {
     flexGrow: 1,
@@ -293,7 +372,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 32,
     borderTopWidth: 1,
     borderColor: colors.gray2,
     backgroundColor: colors.white,

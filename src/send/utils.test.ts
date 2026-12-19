@@ -445,6 +445,15 @@ describe('send/utils', () => {
         .withState(createMockStore({}).getState())
         .provide([[matchers.call.fn(handleSendPaymentData), undefined]])
         .call(handleSendPaymentData, { data: parsed, isFromScan: true })
+        .returns(true)
+        .run()
+    })
+
+    it('returns false when the link is not a payment', async () => {
+      await expectSaga(handlePaymentDeeplink, 'celo://wallet/pay?address=nope')
+        .withState(createMockStore({}).getState())
+        .provide([[matchers.call.fn(handleSendPaymentData), undefined]])
+        .returns(false)
         .run()
     })
   })

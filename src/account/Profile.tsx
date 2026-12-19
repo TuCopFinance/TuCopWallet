@@ -1,23 +1,21 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { saveName } from 'src/account/actions'
 import { nameSelector } from 'src/account/selectors'
-import { showError, showMessage } from 'src/alert/actions'
 import { SettingsEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextInput from 'src/components/TextInput'
 import { generateRandomUsername } from 'src/nameGenerator'
 import { emptyHeader } from 'src/navigator/Headers'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import ContactCircleSelf from 'src/components/ContactCircleSelf'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -30,46 +28,45 @@ type Props = NativeStackScreenProps<StackParamList, Screens.Profile>
 function Profile({ navigation }: Props) {
   const { t } = useTranslation()
   const [newName, setNewName] = useState(useSelector(nameSelector) ?? '')
-  const exampleName = useMemo(() => generateRandomUsername(), [])
+  const isEmpty = newName.trim().length === 0
 
   const dispatch = useDispatch()
 
   const onSave = () => {
-    if (newName.length === 0) {
-      dispatch(showError(ErrorMessages.MISSING_FULL_NAME))
+    if (isEmpty) {
       return
     }
     AppAnalytics.track(SettingsEvents.profile_save)
-    dispatch(saveName(newName))
-    dispatch(showMessage(t('nameSaved')))
-    navigation.goBack()
-  }
-
-  const updateName = (updatedName: string) => {
-    setNewName(updatedName)
+    dispatch(saveName(newName.trim()))
+    navigation.navigate(Screens.ProfileSubmenu, { notice: 'nameSaved' })
   }
 
   const generateName = () => {
     AppAnalytics.track(SettingsEvents.profile_generate_name)
-    updateName(generateRandomUsername())
+    setNewName(generateRandomUsername())
   }
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <KeyboardAwareScrollView testID="ProfileScrollView">
-        <View style={styles.accountProfile}>
-          <ContactCircleSelf size={48} />
-        </View>
-        <Text style={styles.nameLabel}>{t('profileName')}</Text>
-        <View style={styles.inputContainer}>
+      <KeyboardAwareScrollView testID="ProfileScrollView" contentContainerStyle={styles.content}>
+        <Text style={styles.title}>{t('profileScreen.editTitle')}</Text>
+        <Text style={styles.subtitle}>{t('profileScreen.editSubtitle')}</Text>
+        <Text style={styles.nameLabel}>{t('yourName')}</Text>
+        <View style={[styles.inputContainer, isEmpty && styles.inputError]}>
           <TextInput
-            placeholder={t('profileScreen.namePlaceholder', { exampleName }) ?? undefined}
+            placeholder={t('profileScreen.namePlaceholderV5') ?? undefined}
             placeholderTextColor={colors.gray3}
             testID="ProfileEditName"
-            onChangeText={updateName}
-            value={newName ?? t('unknown')}
+            onChangeText={setNewName}
+            value={newName}
+            accessibilityLabel={t('yourName') ?? undefined}
           />
         </View>
+        {isEmpty && (
+          <Text style={styles.errorText} testID="ProfileEditName/Error">
+            {t('profileScreen.nameEmptyError')}
+          </Text>
+        )}
         <View style={styles.ctaContainer}>
           <TextButton
             style={styles.generateButton}
@@ -80,16 +77,16 @@ function Profile({ navigation }: Props) {
           </TextButton>
         </View>
       </KeyboardAwareScrollView>
-      <View style={styles.bottomSection}>
+      <StickyCtaBottom>
         <Button
           onPress={onSave}
           text={t('save')}
           testID="SaveButton"
-          style={styles.saveButton}
           size={BtnSizes.FULL}
           type={BtnTypes.PRIMARY}
+          disabled={isEmpty}
         />
-      </View>
+      </StickyCtaBottom>
       <KeyboardSpacer />
     </SafeAreaView>
   )
@@ -112,13 +109,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  accountProfile: {
-    paddingLeft: 10,
-    paddingTop: 24,
-    paddingRight: 15,
-    paddingBottom: 37,
-    flexDirection: 'column',
-    alignItems: 'center',
+  content: {
+    paddingHorizontal: Spacing.Thick24,
+    paddingTop: Spacing.Regular16,
+  },
+  title: {
+    ...typeScale.titleSmall,
+    color: colors.black,
+  },
+  subtitle: {
+    ...typeScale.bodyMedium,
+    color: colors.gray4,
+    marginTop: Spacing.Smallest8,
+    marginBottom: Spacing.Thick24,
   },
   inputContainer: {
     height: Spacing.XLarge48,
@@ -126,7 +129,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Spacing.Smallest8,
     borderColor: colors.gray2,
-    marginHorizontal: Spacing.Thick24,
+  },
+  inputError: {
+    borderColor: colors.errorDark,
+  },
+  errorText: {
+    ...typeScale.bodyXSmall,
+    color: colors.errorDark,
+    marginTop: Spacing.Smallest8,
   },
   ctaContainer: {
     alignItems: 'center',
@@ -136,19 +146,9 @@ const styles = StyleSheet.create({
     color: colors.black,
     marginTop: Spacing.Thick24,
   },
-  saveButton: {
-    ...typeScale.bodyMedium,
-    paddingHorizontal: Spacing.Thick24,
-    paddingBottom: Spacing.Thick24,
-  },
   nameLabel: {
     ...typeScale.labelSemiBoldSmall,
-    paddingLeft: Spacing.Thick24,
+    color: colors.black,
     paddingBottom: Spacing.Smallest8,
-  },
-  bottomSection: {
-    flexGrow: 1,
-    justifyContent: 'flex-end',
-    flex: 1,
   },
 })

@@ -31,7 +31,13 @@ jest.mock('src/onboarding/steps', () => ({
 
 const words = mockTwelveWordMnemonic.split(' ')
 
-function renderRaw(params: { isAccountRemoval?: boolean; origin?: 'onboarding' } = {}) {
+function renderRaw(
+  params: {
+    isAccountRemoval?: boolean
+    origin?: 'onboarding' | 'settings'
+    revokePhone?: boolean
+  } = {}
+) {
   const store = createMockStore()
   const props = {
     setBackupCompleted: jest.fn(),
@@ -86,20 +92,36 @@ describe('BackupQuiz', () => {
     expect(tree.getByTestId(`backupQuiz/${words[0]}`)).toBeTruthy()
   })
 
-  it.each([{ isAccountRemoval: false }, { isAccountRemoval: true }])(
-    'goes to BackupComplete outside onboarding (account removal: $isAccountRemoval)',
-    async ({ isAccountRemoval }) => {
-      const tree = renderRaw({ isAccountRemoval })
-      await placeWords(tree)
-      expect(tree.getByText('backupQuiz.v5.reviewTitle')).toBeTruthy()
-      jest.useFakeTimers()
-      fireEvent.press(tree.getByTestId('QuizSubmit'))
-      jest.advanceTimersByTime(2000)
-      expect(tree.props.setBackupCompleted).toHaveBeenCalled()
-      expect(tree.props.recoveryPhraseInOnboardingCompleted).not.toHaveBeenCalled()
-      expect(navigate).toHaveBeenCalledWith(Screens.BackupComplete, { isAccountRemoval })
-    }
-  )
+  it('goes to BackupComplete with its origin when saving from Ajustes', async () => {
+    const tree = renderRaw({ origin: 'settings' })
+    await placeWords(tree)
+    expect(tree.getByText('backupQuiz.v5.reviewTitle')).toBeTruthy()
+    expect(tree.getByTestId('StepProgress')).toBeTruthy()
+    jest.useFakeTimers()
+    fireEvent.press(tree.getByTestId('QuizSubmit'))
+    jest.advanceTimersByTime(2000)
+    expect(tree.props.setBackupCompleted).toHaveBeenCalled()
+    expect(tree.props.recoveryPhraseInOnboardingCompleted).not.toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledWith(Screens.BackupComplete, { origin: 'settings' })
+  })
+
+  it('goes to the removal confirm step when removing the wallet', async () => {
+    const tree = renderRaw({ isAccountRemoval: true, revokePhone: true })
+    await placeWords(tree)
+    jest.useFakeTimers()
+    fireEvent.press(tree.getByTestId('QuizSubmit'))
+    jest.advanceTimersByTime(2000)
+    expect(tree.props.setBackupCompleted).toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledWith(Screens.WalletRemovalConfirm, { revokePhone: true })
+    expect(navigate).not.toHaveBeenCalledWith(Screens.BackupComplete, expect.anything())
+  })
+
+  it('lets the user cancel the removal from the quiz', async () => {
+    const tree = renderRaw({ isAccountRemoval: true })
+    await waitFor(() => tree.getByTestId('BackupQuiz/CancelRemoval'))
+    fireEvent.press(tree.getByTestId('BackupQuiz/CancelRemoval'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SecuritySubmenu)
+  })
 
   it('finishes onboarding instead of BackupComplete when it comes from onboarding', async () => {
     const tree = renderRaw({ origin: 'onboarding' })
@@ -183,7 +205,7 @@ describe('BackupQuiz', () => {
       </Provider>
     )
     fireEvent.press(getByTestId('CancelButton'))
-    expect(getByText('cancelDialog.title')).toBeTruthy()
+    expect(getByText('backupFlow.leave.title')).toBeTruthy()
   })
 
   it('cancel in account removal goes back to security settings', () => {

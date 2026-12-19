@@ -2,13 +2,15 @@ import { BottomSheetScreenProps } from '@th3rdwave/react-navigation-bottom-sheet
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text } from 'react-native'
-import { WalletConnectPairingOrigin } from 'src/analytics/types'
 import BottomSheetScrollView from 'src/components/BottomSheetScrollView'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { cancelPairing } from 'src/walletConnect/pairingState'
 import ActionRequest from 'src/walletConnect/screens/ActionRequest'
 import ConnectionTimedOut from 'src/walletConnect/screens/ConnectionTimedOut'
 import SessionRequest from 'src/walletConnect/screens/SessionRequest'
@@ -18,6 +20,11 @@ type Props = BottomSheetScreenProps<StackParamList, Screens.WalletConnectRequest
 
 function WalletConnectRequest({ route: { params } }: Props) {
   const { t } = useTranslation()
+
+  const onCancelLoading = () => {
+    cancelPairing()
+    navigateBack()
+  }
 
   return (
     <BottomSheetScrollView
@@ -30,12 +37,19 @@ function WalletConnectRequest({ route: { params } }: Props) {
     >
       {params.type === WalletConnectRequestType.Loading && (
         <>
-          <ActivityIndicator color={colors.accent} />
-          <Text style={styles.connecting}>
-            {params.origin === WalletConnectPairingOrigin.Scan
-              ? t('loadingFromScan')
-              : t('loadingFromDeeplink')}
-          </Text>
+          <Text style={styles.title}>{t('connectedApps.connect.title')}</Text>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.connecting}>{t('connectedApps.connect.loading')}</Text>
+          {params.cancellable && (
+            <Button
+              onPress={onCancelLoading}
+              text={t('cancel')}
+              type={BtnTypes.TERTIARY}
+              size={BtnSizes.FULL}
+              style={styles.cancel}
+              testID="WalletConnectRequest/LoadingCancel"
+            />
+          )}
         </>
       )}
 
@@ -53,10 +67,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 370,
   },
+  title: {
+    ...typeScale.titleSmall,
+    color: colors.black,
+    marginBottom: Spacing.Thick24,
+  },
   connecting: {
     ...typeScale.labelSemiBoldSmall,
     color: colors.gray4,
     marginTop: Spacing.Thick24,
+  },
+  cancel: {
+    marginTop: Spacing.Thick24,
+    alignSelf: 'stretch',
   },
 })
 

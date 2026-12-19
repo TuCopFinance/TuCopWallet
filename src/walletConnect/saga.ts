@@ -20,6 +20,7 @@ import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import { isBottomSheetVisible, navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { getSupportedNetworkIdsForWalletConnect } from 'src/tokens/utils'
 import { Network } from 'src/transactions/types'
@@ -43,6 +44,7 @@ import {
   DenyRequest,
   denyRequest,
   DenySession,
+  denySession as denySessionAction,
   initialiseClient,
   InitialisePairing,
   initialisePairing,
@@ -60,6 +62,7 @@ import {
   getDefaultSessionTrackedProperties as getDefaultSessionTrackedPropertiesAnalytics,
 } from 'src/walletConnect/analytics'
 import { isSupportedAction, SupportedActions, SupportedEvents } from 'src/walletConnect/constants'
+import { getPairingOrigin, isPairingCancelled, recordPairing } from 'src/walletConnect/pairingState'
 import { handleRequest } from 'src/walletConnect/request'
 import {
   selectHasPendingState,
@@ -213,6 +216,7 @@ function* handleInitialisePairing({ uri, origin }: InitialisePairing) {
       throw new Error('missing client')
     }
 
+    recordPairing(parseUri(uri).topic, origin)
     Logger.debug(TAG + '@handleInitialisePairing', 'pair start')
     yield* call([client, 'pair'], { uri })
     Logger.debug(TAG + '@handleInitialisePairing', 'pair end')
@@ -254,6 +258,10 @@ function* handleIncomingActionRequest({ request }: SessionPayload) {
 }
 
 function* showSessionRequest(session: WalletKitTypes.EventArguments['session_proposal']) {
+  if (isPairingCancelled(session.params.pairingTopic)) {
+    yield* put(denySessionAction(session, getSdkError('USER_REJECTED')))
+    return
+  }
   const activeDapp = yield* select(activeDappSelector)
   AppAnalytics.track(WalletConnectEvents.wc_pairing_success, {
     dappRequestOrigin: activeDapp ? DappRequestOrigin.InAppWebView : DappRequestOrigin.External,
@@ -519,6 +527,7 @@ function* acceptSession({ session, approvedNamespaces }: AcceptSession) {
     getDefaultSessionTrackedProperties,
     session
   )
+  let connectedDappName: string | null = null
   try {
     AppAnalytics.track(WalletConnectEvents.wc_session_approve_start, defaultTrackedProperties)
 
@@ -548,7 +557,11 @@ function* acceptSession({ session, approvedNamespaces }: AcceptSession) {
     }
 
     yield* put(sessionCreated(newSession))
-    yield* call(showWalletConnectionSuccessMessage, proposer.metadata.name)
+    if (getPairingOrigin(session.params.pairingTopic) === WalletConnectPairingOrigin.Scan) {
+      connectedDappName = proposer.metadata.name
+    } else {
+      yield* call(showWalletConnectionSuccessMessage, proposer.metadata.name)
+    }
   } catch (err) {
     const e = ensureError(err)
     Logger.debug(TAG + '@acceptSession', e.message)
@@ -567,7 +580,12 @@ function* acceptSession({ session, approvedNamespaces }: AcceptSession) {
     })
   }
 
-  yield* call(handlePendingStateOrNavigateBack)
+  const showedPending = yield* call(handlePendingStateOrNavigateBack)
+  if (connectedDappName !== null && !showedPending) {
+    navigate(Screens.WalletConnectSessions, {
+      notice: { kind: 'connected', dappName: connectedDappName },
+    })
+  }
 }
 
 // Export for testing
@@ -649,8 +667,11 @@ function* getSessionFromRequest(request: WalletKitTypes.EventArguments['session_
   return session
 }
 
-function* handleAcceptRequest({ request, preparedTransaction }: AcceptRequest) {
+function* handleAcceptRequest({ request, preparedTransaction, amountLabel }: AcceptRequest) {
   const session: SessionTypes.Struct = yield* call(getSessionFromRequest, request)
+  const isSendTransaction = request.params.request.method === SupportedActions.eth_sendTransaction
+  const dappName = session.peer.metadata.name
+  let resultParams: StackParamList[Screens.WalletConnectResult] | null = null
   const defaultSessionTrackedProperties: WalletConnect2Properties = yield* call(
     getDefaultSessionTrackedProperties,
     session
@@ -680,7 +701,11 @@ function* handleAcceptRequest({ request, preparedTransaction }: AcceptRequest) {
     yield* call([client, 'respondSessionRequest'], { topic, response })
 
     AppAnalytics.track(WalletConnectEvents.wc_request_accept_success, defaultTrackedProperties)
-    yield* call(showWalletConnectionSuccessMessage, activeSession.peer.metadata.name)
+    if (isSendTransaction) {
+      resultParams = { status: 'sent', dappName, amountLabel }
+    } else {
+      yield* call(showWalletConnectionSuccessMessage, activeSession.peer.metadata.name)
+    }
   } catch (err) {
     const e = ensureError(err)
     Logger.debug(TAG + '@acceptRequest', e.message)
@@ -699,6 +724,9 @@ function* handleAcceptRequest({ request, preparedTransaction }: AcceptRequest) {
       action: 'accept_request',
       errorCode: classifyHttpError(e),
     })
+    if (isSendTransaction) {
+      resultParams = { status: 'failed', dappName }
+    }
 
     // Notify the client about the error if possible
     try {
@@ -717,8 +745,14 @@ function* handleAcceptRequest({ request, preparedTransaction }: AcceptRequest) {
     }
   }
 
-  yield* call(handlePendingStateOrNavigateBack)
+  const showedPending = yield* call(handlePendingStateOrNavigateBack)
+  if (resultParams && !showedPending) {
+    navigate(Screens.WalletConnectResult, resultParams)
+  }
 }
+
+// Export for testing
+export const _handleAcceptRequest = handleAcceptRequest
 
 function* handleDenyRequest({ request, reason }: DenyRequest) {
   const session: SessionTypes.Struct = yield* call(getSessionFromRequest, request)
@@ -784,14 +818,17 @@ function* closeSession({ session }: CloseSession) {
   }
 }
 
+/** Returns true when another pending request took over the sheet. */
 function* handlePendingStateOrNavigateBack() {
   const hasPendingState: boolean = yield* select(selectHasPendingState)
 
   if (hasPendingState) {
     yield* call(handlePendingState)
+    return true
   } else if (yield* call(isBottomSheetVisible, Screens.WalletConnectRequest)) {
     navigateBack()
   }
+  return false
 }
 
 function* handlePendingState() {
@@ -881,9 +918,13 @@ export function* initialiseWalletConnect(uri: string, origin: WalletConnectPairi
 }
 
 export function* showWalletConnectionSuccessMessage(dappName: string) {
-  const activeDapp = yield* select(activeDappSelector)
-  const successMessage = activeDapp
-    ? i18n.t('inAppConnectionSuccess', { dappName })
-    : i18n.t('connectionSuccess', { dappName })
-  yield* put(showMessage(successMessage))
+  yield* put(
+    showMessage(
+      i18n.t('connectedApps.notice.connected.body', { dappName }),
+      undefined,
+      null,
+      null,
+      i18n.t('connectedApps.notice.connected.title')
+    )
+  )
 }

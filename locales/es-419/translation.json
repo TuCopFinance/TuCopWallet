@@ -224,7 +224,7 @@
   "raiseLimit": "Aumentar el límite de envío de la cuenta",
   "forum": "Foro",
   "contactText": "¿No encuentras lo que estás buscando?",
-  "contactMessagePlaceholder": "Escribe tu mensaje aquí...",
+  "contactMessagePlaceholder": "Escribe tu mensaje aquí",
   "attachLogs": "Adjuntar registros",
   "supportLegalCheckbox": "Al enviar, acepto compartir la información anterior y cualquier otro dato de registro de la aplicación adjunto con el soporte técnico de {{appName}}.",
   "contactSuccess": "Tu problema ha sido informado con éxito. Espera una respuesta por correo electrónico pronto.",
@@ -241,7 +241,7 @@
   "storeRecoveryBody": "Ha habido un error. Estamos al tanto del problema y estamos trabajando para solucionarlo. Mientras tanto, tendrás que volver a completar el proceso de configuración.",
   "storeRecoveryButton": "Restaurar cuenta",
   "havingTrouble": "¿Tienes problemas?",
-  "shakeForSupport": "Este menú aparece cuando agitas tu dispositivo.",
+  "shakeForSupport": "Este aviso aparece cuando agitas tu celular.",
   "contactSupport": "Contactar a Soporte",
   "tapToCopy": "Toca para copiar",
   "headerTitle": "Recuperación",
@@ -1737,7 +1737,14 @@
     }
   },
   "webView": {
-    "openExternal": "Abrir en navegador externo"
+    "openExternal": "Abrir en navegador externo",
+    "back": "Página anterior",
+    "forward": "Página siguiente",
+    "reload": "Recargar",
+    "more": "Más opciones",
+    "openInBrowser": "Abrir en el navegador",
+    "errorTitle": "No pudimos abrir la página",
+    "errorBody": "Revisa tu internet e intenta de nuevo."
   },
   "dappNotListed": "Esta aplicación no se encuentra entre las seleccionadas por {{appName}}. Las aplicaciones son aplicaciones de terceros. Utilízalas bajo tu propia responsabilidad.",
   "swapScreen": {
@@ -2022,7 +2029,13 @@
   "profileScreen": {
     "generateName": "Generar un nombre",
     "namePlaceholder": "Selecciona un nombre, como \"{{exampleName}}\"",
-    "profilePictureDisclaimer": "Personaliza {{appName}} con tu foto de perfil. Tu imagen permanece privada, nunca se comparte ni se sube."
+    "profilePictureDisclaimer": "Personaliza {{appName}} con tu foto de perfil. Tu imagen permanece privada, nunca se comparte ni se sube.",
+    "editTitle": "¿Cómo quieres que te llamemos?",
+    "editSubtitle": "Solo se usa dentro de la app.",
+    "namePlaceholderV5": "Tu nombre o un apodo",
+    "nameEmptyError": "Escribe un nombre para guardar.",
+    "savedTitle": "Nombre guardado",
+    "savedBody": "Así te vamos a llamar en la app."
   },
   "tokenBottomSheet": {
     "searchAssets": "Buscar activos",
@@ -2066,10 +2079,10 @@
   },
   "hooksPreview": {
     "modal": {
-      "title": "Modo de vista previa de hooks",
-      "message": "Confirma que deseas activar el modo de vista previa para los hooks.\n\nEsta función solo está destinada a los desarrolladores que crean hooks. Si no eres desarrollador o no has activado esta acción, NO CONFIRMES.",
-      "cancel": "Cancelar",
-      "confirm": "Confirmar"
+      "title": "Modo para desarrolladores",
+      "message": "Este modo es solo para quienes construyen funciones de TuCOP. Si no lo pediste tú, no lo actives.",
+      "cancel": "No activar",
+      "confirm": "Activar"
     },
     "invalidApiUrl": "URL de API de vista previa de hooks inválida",
     "bannerTitle": "Vista previa de hooks activada, toca para desactivarla"
@@ -2659,10 +2672,14 @@
   },
   "feeAdapterBootstrap": {
     "title": "Activar Dólares para pagar tarifas",
-    "body": "Para enviar y hacer cambios usando tus Dólares (USDC, USDT), hacemos una activación rápida.",
-    "reassure": "Una sola vez. Después podés hacer todas las operaciones que quieras sin volver a aparecer esta pantalla. Solo se descuenta lo justo de tarifa en cada operación. Nunca más de eso.",
+    "body": "Para enviar y cambiar con tus Dólares hacemos una activación. Es una sola vez.",
+    "reassure": "Después solo se descuenta lo justo de tarifa en cada operación. Nunca más de eso.",
     "activate": "Activar Dólares",
-    "later": "Ahora no"
+    "later": "Ahora no",
+    "progressTitle": "Activando tus Dólares...",
+    "progressBody": "No cierres la app.",
+    "doneTitle": "Dólares activados",
+    "doneBody": "Ya puedes enviar y cambiar con tus Dólares."
   },
   "earnFlow": {
     "gasSubsidized": "Las tarifas de transacción están cubiertas por un tiempo limitado",
@@ -4568,11 +4585,12 @@
     },
     "sheet": {
       "title": "Detalle del error",
-      "techDetailsToggle": "Detalles técnicos",
+      "techDetailsToggle": "Ver detalle técnico",
       "copyButton": "Copiar",
       "copyConfirmation": "Copiado",
       "shareButton": "Compartir",
-      "shareSubject": "Reporte de error TuCop"
+      "shareSubject": "Reporte de error TuCop",
+      "headline": "No pudimos terminar"
     }
   },
   "preflight": {
@@ -5308,5 +5326,374 @@
       "title": "No tienes movimientos de {{filterName}}",
       "body": "Aquí verás tus {{filterName}}."
     }
+  },
+  "settingsMenu": {
+    "title": "Ajustes",
+    "walletAddress": "Dirección de tu billetera",
+    "preferencesDetails": "Idioma, moneda y vibración",
+    "securityDetails": "PIN, huella y frase",
+    "connectedApps": "Apps conectadas",
+    "backupNotice": {
+      "title": "Guarda tu frase de recuperación",
+      "body": "Sin ella no recuperas tu plata si pierdes el celular.",
+      "cta": "Guardar ahora"
+    }
+  },
+  "preferencesScreen": {
+    "balanceCurrency": "Ver saldos en",
+    "currencyValue": {
+      "COP": "Pesos (COP$)",
+      "USD": "Dólares (US$)"
+    },
+    "haptics": "Vibración al tocar",
+    "languageQuestion": "¿En qué idioma quieres la app?",
+    "currencyQuestion": "¿En qué moneda ves tus saldos?",
+    "currencySubtitle": "Solo cambia cómo se muestran los valores. Tu plata no se mueve.",
+    "currencyName": {
+      "COP": "Pesos colombianos",
+      "USD": "Dólares"
+    },
+    "savedTitle": {
+      "COP": "Saldos en Pesos",
+      "USD": "Saldos en Dólares"
+    },
+    "savedBody": {
+      "COP": "Ahora ves tus saldos en Pesos. Tu plata no cambió.",
+      "USD": "Ahora ves tus saldos en Dólares. Tu plata no cambió."
+    }
+  },
+  "securitySettings": {
+    "phraseRow": "Frase de recuperación",
+    "phraseSaved": "Guardada",
+    "phraseUnsaved": "Sin guardar",
+    "biometryRow": {
+      "Fingerprint": "Entrar con huella",
+      "TouchID": "Entrar con huella",
+      "FaceID": "Entrar con Face ID",
+      "Face": "Entrar con tu rostro",
+      "Iris": "Entrar con tu iris"
+    },
+    "biometryDetails": "Entras y apruebas pagos sin el PIN.",
+    "pinOnOpenRow": "Pedir PIN al abrir la app",
+    "pinOnOpenDetails": "Al volver, pide tu huella o tu PIN.",
+    "analyticsRow": "Compartir datos de uso",
+    "analyticsDetails": "Datos anónimos para mejorar la app.",
+    "removeDetails": "Tu plata no se borra. Para volver a entrar necesitas tu frase.",
+    "confirmPinTitle": "Confirma con tu PIN",
+    "biometryOffSubtitle": "Vas a apagar la entrada con huella.",
+    "pinOnOpenOffSubtitle": "Vas a dejar de pedir el PIN al abrir la app.",
+    "notice": {
+      "pinNotChanged": {
+        "title": "No cambiaste tu PIN",
+        "body": "Tu PIN de siempre sigue funcionando."
+      },
+      "biometryOn": {
+        "title": "Huella activada",
+        "titleOther": "{{biometryType}} activado",
+        "body": "Entras y apruebas pagos con tu huella. Tu PIN sigue funcionando.",
+        "bodyOther": "Entras y apruebas pagos con {{biometryType}}. Tu PIN sigue funcionando."
+      },
+      "biometryNotEnrolled": {
+        "title": "Tu celular no tiene una huella registrada",
+        "body": "Regístrala en los ajustes de tu celular e inténtalo otra vez. Tu PIN sigue funcionando."
+      },
+      "biometryOff": {
+        "title": "Huella apagada",
+        "titleOther": "{{biometryType}} apagado",
+        "body": "Desde ahora entras solo con tu PIN."
+      },
+      "pinOnOpenOn": {
+        "title": "PIN al abrir activado",
+        "body": "Te pediremos el PIN cada vez que abras la app."
+      },
+      "backupSkipped": {
+        "title": "Saltaste la comprobación",
+        "body": "Revisa tu papel en \"Frase de recuperación\" cuando puedas."
+      }
+    }
+  },
+  "backupFlow": {
+    "pinSubtitle": "Vas a ver tu frase de recuperación.",
+    "privacy": {
+      "title": "¿Estás en un lugar privado?",
+      "subtitle": "Vas a ver las 12 palabras que abren tu billetera.",
+      "noOneLooks": {
+        "title": "Que nadie vea tu pantalla",
+        "body": "Quien tenga la frase puede sacar tu plata."
+      },
+      "neverAsk": {
+        "title": "Nadie de TuCOP te la va a pedir",
+        "body": "Ni por chat, ni por llamada, ni por correo."
+      },
+      "show": "Mostrar mi frase"
+    },
+    "view": {
+      "subtitle": "Compárala con la que tienes anotada."
+    },
+    "howToSave": "Cómo guardarla",
+    "clipboardHint": "Si la copias, bórrala del portapapeles después de pegarla.",
+    "tips": {
+      "paper": {
+        "title": "Anótala en papel",
+        "body": "En orden, con buena letra."
+      },
+      "place": {
+        "title": "Guárdala donde solo tú llegues",
+        "body": "No en fotos ni en notas del celular."
+      },
+      "share": {
+        "title": "No la compartas con nadie",
+        "body": "Con ella cualquiera entra a tu billetera."
+      },
+      "recover": {
+        "title": "Con ella recuperas tu plata",
+        "body": "Si pierdes o cambias el celular."
+      }
+    },
+    "gotIt": "Entendido",
+    "intro": {
+      "title": "¿Qué es tu frase de recuperación?",
+      "paper": {
+        "title": "Ten papel y lápiz a la mano",
+        "body": "Vas a anotar 12 palabras en orden."
+      },
+      "recover": {
+        "title": "Con ellas recuperas tu plata",
+        "body": "Si pierdes o cambias el celular."
+      },
+      "neverAsk": {
+        "title": "Nadie de TuCOP te las va a pedir",
+        "body": "No las compartas con nadie."
+      },
+      "cta": "Ver mi frase",
+      "later": "Ahora no"
+    },
+    "write": {
+      "title": "Anota estas 12 palabras",
+      "subtitle": "En papel y en este orden.",
+      "checkHint": "Marca la casilla cuando la tengas en papel.",
+      "resumed": "Sigues donde ibas: son las mismas 12 palabras. Tu frase aún no está guardada."
+    },
+    "leave": {
+      "title": "¿Lo dejas para después?",
+      "body": "Tu frase queda sin guardar. Sin ella no recuperas tu plata si pierdes el celular.",
+      "later": "Después",
+      "stay": "Seguir guardando"
+    },
+    "done": {
+      "title": "Frase guardada",
+      "body": "Con tus 12 palabras puedes recuperar tu billetera en cualquier celular."
+    }
+  },
+  "changePinFlow": {
+    "currentTitle": "Escribe tu PIN de hoy",
+    "currentSubtitle": "El que usas ahora. Después eliges el nuevo.",
+    "currentWrong": "Ese no es tu PIN de hoy. Inténtalo otra vez.",
+    "newTitle": "Ahora elige tu PIN nuevo",
+    "newSubtitle": "4 números. Evita 1234 o 0000.",
+    "weak": "Ese PIN es fácil de adivinar. Prueba otro.",
+    "repeatTitle": "Repite tu PIN nuevo",
+    "repeatSubtitle": "Para confirmar que lo escribiste bien.",
+    "mismatch": "Los dos no coinciden. Elige el PIN nuevo otra vez.",
+    "savingTitle": "Guardando tu PIN nuevo...",
+    "doneTitle": "Cambiaste tu PIN",
+    "doneBody": "Desde ahora usa el nuevo PIN para entrar y aprobar pagos.",
+    "failedTitle": "No pudimos cambiar tu PIN",
+    "failedBody": "Tu PIN anterior sigue funcionando. Inténtalo otra vez.",
+    "resumed": "Sigues donde ibas. Tu PIN aún no cambia.",
+    "sameAsCurrent": "Elige un PIN distinto al actual"
+  },
+  "walletRemoval": {
+    "intro": {
+      "title": "¿Tienes tu frase de recuperación?",
+      "subtitle": "Vas a borrar tu billetera de este celular.",
+      "totalLabel": "Total en tu billetera",
+      "totalCaption": "Pesos, Dólares, Oro e inversiones",
+      "moneyTitle": "Tu plata no se borra",
+      "moneyBody": "Para volver a entrar necesitas tu frase de recuperación. Nadie, ni TuCOP, puede recuperarla por ti.",
+      "yes": "Sí, la tengo",
+      "saveFirst": "Guardarla primero"
+    },
+    "pinSubtitle": "Vas a borrar la billetera de este celular.",
+    "compare": {
+      "title": "Comprueba tu frase antes de borrar",
+      "subtitle": "Compárala con tu papel, palabra por palabra.",
+      "cta": "Es igual a mi papel"
+    },
+    "quizCancel": "Cancelar y no borrar",
+    "resumed": {
+      "title": "Sigues donde ibas",
+      "body": "No se borró nada. Son las mismas 12 palabras."
+    },
+    "confirm": {
+      "title": "Escribe BORRAR para confirmar",
+      "subtitle": "Se borra de este celular. Tu plata no se borra.",
+      "label": "Escribe BORRAR",
+      "word": "BORRAR",
+      "hint": "Para volver a entrar vas a necesitar tu frase.",
+      "cta": "Borrar billetera",
+      "wrong": "Escribe la palabra BORRAR."
+    },
+    "progress": {
+      "title": "Borrando la billetera de este celular...",
+      "body": "No cierres la app."
+    },
+    "done": {
+      "title": "Billetera borrada de este celular",
+      "body": "Tu plata no se borró. Para volver a entrar elige \"Ya tengo una billetera\" y escribe tu frase."
+    },
+    "failed": {
+      "title": "No pudimos borrar la billetera",
+      "body": "Todo sigue igual: tu plata, tu PIN y tu frase no cambiaron.",
+      "bodyPartial": "Tu plata no se movió. Inténtalo otra vez."
+    }
+  },
+  "connectedApps": {
+    "empty": {
+      "title": "No tienes apps conectadas",
+      "body": "Para conectar una, escanea su código QR."
+    },
+    "scan": "Escanear código",
+    "connect": {
+      "title": "Conectar app",
+      "loading": "Conectando..."
+    },
+    "timeout": {
+      "title": "No pudimos conectar",
+      "body": "La app no respondió. Tu plata no se movió. Genera un código nuevo en la app y escanéalo otra vez."
+    },
+    "scanAgain": "Escanear otra vez",
+    "request": {
+      "title": "¿Conectar con {{dappName}}?",
+      "body": "Puede ver tu dirección y pedirte pagos. Tú apruebas cada uno: no puede mover tu plata sin tu permiso.",
+      "connect": "Conectar",
+      "reject": "No conectar"
+    },
+    "unsupported": {
+      "title": "Esta app no se puede conectar",
+      "body": "{{dappName}} pide algo que TuCOP no admite. No se conectó y tu plata no se movió."
+    },
+    "notice": {
+      "connected": {
+        "title": "App conectada",
+        "body": "Vuelve a {{dappName}} para continuar."
+      },
+      "disconnected": {
+        "title": "{{dappName}} desconectada",
+        "body": "Ya no puede pedirte pagos."
+      }
+    },
+    "list": {
+      "subtitle": "Pueden ver tu dirección y pedirte aprobar pagos."
+    },
+    "connectAnother": "Conectar otra app",
+    "detail": {
+      "canSee": "Puede ver tu dirección.",
+      "canAsk": "Puede pedirte pagos. Tú apruebas cada uno.",
+      "cannotMove": "No puede mover tu plata sin tu permiso."
+    },
+    "disconnect": {
+      "body": "Ya no podrá ver tu dirección ni pedirte pagos. Puedes volver a conectarla cuando quieras.",
+      "keep": "Mantener conectada"
+    },
+    "offline": {
+      "title": "Sin conexión",
+      "body": "Conéctate a internet para ver tus apps."
+    }
+  },
+  "dappRequest": {
+    "pay": {
+      "title": "{{dappName}} te pide un pago",
+      "amount": "Envías",
+      "to": "Para",
+      "fee": "Tarifa de red",
+      "total": "Total",
+      "from": "Sale de tus {{tokenName}}",
+      "send": "Enviar {{amount}}",
+      "amountUnknown": "No pudimos leer el monto. Revisa el detalle técnico.",
+      "sendNoAmount": "Enviar"
+    },
+    "techDetails": "Ver detalle técnico",
+    "reject": "Rechazar",
+    "sent": {
+      "title": "Enviaste {{amount}}",
+      "titleNoAmount": "Listo, se envió",
+      "body": "Vuelve a {{dappName}} para continuar.",
+      "seeActivity": "Ver movimiento"
+    },
+    "failed": {
+      "title": "No pudimos enviar el pago",
+      "body": "Tu plata no se movió. Vuelve a {{dappName}} y pide el pago otra vez."
+    },
+    "noFee": {
+      "body": "Para la tarifa de red necesitas más saldo en {{tokenName}}."
+    },
+    "sign": {
+      "title": "¿Confirmar que esta billetera es tuya?",
+      "body": "Tu plata no se mueve. {{dappName}} solo comprueba que tú manejas esta billetera."
+    },
+    "signTyped": {
+      "title": "{{dappName}} te pide firmar un mensaje",
+      "body": "Una firma puede autorizar a mover tu plata. Firma solo si confías en {{dappName}}."
+    },
+    "operation": {
+      "title": "{{dappName}} quiere hacer una operación con tu billetera",
+      "confirm": "Confirmar"
+    },
+    "allowance": {
+      "warning": "Autorizas a {{spender}} a mover {{what}}.",
+      "warningNoSpender": "Esto autoriza a mover {{what}}.",
+      "upTo": "hasta {{amount}}",
+      "all": "todo tu saldo de {{tokenName}}",
+      "unknownToken": "monedas del contrato {{address}}",
+      "unknownAmount": "tu plata"
+    }
+  },
+  "supportFlow": {
+    "messageTitle": "¿Qué pasó?",
+    "messageSubtitle": "Te respondemos por correo. No es un chat.",
+    "messageLabel": "Tu mensaje",
+    "orderLabel": "Sobre tu orden",
+    "orderPrefix": "Orden: {{id}}",
+    "emailTitle": "¿A qué correo te respondemos?",
+    "emailLabel": "Tu correo",
+    "attach": "Adjuntar información técnica",
+    "attachDetails": "Dirección de tu billetera, modelo del celular y registros.",
+    "emailNoTld": "Revisa el correo: le falta la terminación, como .com",
+    "failedTitle": "No pudimos enviar tu mensaje",
+    "failedBody": "Tu mensaje sigue escrito. Inténtalo otra vez.",
+    "sentTitle": "Recibimos tu mensaje",
+    "sentBody": "La respuesta llega a {{email}}, no dentro de la app. Revisa también el correo no deseado.",
+    "changeEmail": "Cambiar correo"
+  },
+  "systemNotices": {
+    "offline": {
+      "title": "Sin conexión",
+      "body": "Revisa tu internet e intenta de nuevo."
+    },
+    "update": {
+      "title": "Hay una versión nueva de la app",
+      "body": "Puedes seguir usando esta versión."
+    },
+    "staleSend": {
+      "title": "Tu envío sigue en curso",
+      "body": "Lleva más de un día. Revísalo en Movimientos antes de repetirlo."
+    },
+    "seeActivity": "Ver movimientos",
+    "invalidLink": {
+      "title": "No pudimos abrir ese enlace",
+      "body": "Pide a quien te lo envió que lo genere otra vez. Tu plata no se movió."
+    },
+    "rampReturn": {
+      "title": "Recibimos tu orden",
+      "body": "Sigue en curso. Verás el avance en Movimientos."
+    },
+    "rampFailed": {
+      "title": "Tu recarga no se completó",
+      "body": "Revisa en Movimientos qué pasó antes de intentarlo otra vez."
+    }
+  },
+  "legalScreen": {
+    "licensesIntro": "Son los avisos legales de los programas de terceros que usa la app. Están en inglés porque así los publican sus autores."
   }
 }

@@ -1,4 +1,5 @@
 // (https://github.com/react-navigation/react-navigation/issues/1439)
+import type { HomeNotice } from 'src/home/SystemNotices'
 import {
   CommonActions,
   createNavigationContainerRef,
@@ -13,6 +14,7 @@ import { AuthenticationEvents, NavigationEvents, OnboardingEvents } from 'src/an
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
+import { PinPrompt } from 'src/pincode/pinPrompt'
 import {
   CANCELLED_PIN_INPUT,
   getPincodeWithBiometry,
@@ -133,7 +135,7 @@ export const navigateClearingStack: SafeNavigate = (...args) => {
     })
 }
 
-export async function ensurePincode(): Promise<boolean> {
+export async function ensurePincode(prompt?: PinPrompt): Promise<boolean> {
   AppAnalytics.track(AuthenticationEvents.get_pincode_start)
   const pincodeType = pincodeTypeSelector(store.getState())
 
@@ -164,7 +166,7 @@ export async function ensurePincode(): Promise<boolean> {
   }
 
   try {
-    await requestPincodeInput(true, false)
+    await requestPincodeInput(true, false, undefined, prompt)
     AppAnalytics.track(AuthenticationEvents.get_pincode_complete)
     return true
   } catch (error) {
@@ -228,6 +230,28 @@ export function navigateHome(fromModal?: boolean) {
   setTimeout(() => {
     navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabHome })
   }, timeout)
+}
+
+// Clears the stack to Inicio and shows a one-shot system notice at its top.
+export function navigateHomeWithNotice(notice: HomeNotice) {
+  ensureNavigator()
+    .then(() => {
+      navigationRef.current?.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [
+            {
+              name: Screens.TabNavigator,
+              params: { initialScreen: Screens.TabHome },
+              state: { routes: [{ name: Screens.TabHome, params: { notice } }] },
+            },
+          ],
+        })
+      )
+    })
+    .catch((reason) => {
+      Logger.error(`${TAG}@navigateHomeWithNotice`, 'Navigation failure', reason)
+    })
 }
 
 export function navigateToError(errorMessage: string, error?: Error) {

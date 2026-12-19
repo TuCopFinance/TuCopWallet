@@ -10,6 +10,7 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import Logger from 'src/utils/Logger'
 import { Actions } from 'src/walletConnect/actions'
+import { isPairingLoadingCancelled, startPairingLoading } from 'src/walletConnect/pairingState'
 import { initialiseWalletConnect } from 'src/walletConnect/saga'
 import { selectHasPendingState } from 'src/walletConnect/selectors'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
@@ -92,9 +93,11 @@ export function isWalletConnectDeepLink(deepLink: string) {
 }
 
 export function* handleLoadingWithTimeout(origin: WalletConnectPairingOrigin) {
+  startPairingLoading()
   navigate(Screens.WalletConnectRequest, {
     type: WalletConnectRequestType.Loading,
     origin,
+    cancellable: true,
   })
 
   const { timedOut } = yield* race({
@@ -103,7 +106,7 @@ export function* handleLoadingWithTimeout(origin: WalletConnectPairingOrigin) {
     actionRequestReceived: take(Actions.SESSION_PAYLOAD),
   })
 
-  if (timedOut) {
+  if (timedOut && !isPairingLoadingCancelled()) {
     const activeDapp: ActiveDapp | null = yield* select(activeDappSelector)
     AppAnalytics.track(WalletConnectEvents.wc_pairing_error, {
       dappRequestOrigin: getDappRequestOrigin(activeDapp),
