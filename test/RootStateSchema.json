@@ -1036,8 +1036,14 @@
                 "key": {
                     "type": "string"
                 },
+                "keyMasked": {
+                    "type": "string"
+                },
                 "lastPaidAt": {
                     "type": "number"
+                },
+                "lastPaidUsdc": {
+                    "type": "string"
                 },
                 "name": {
                     "type": "string"

@@ -4590,7 +4590,7 @@
     "done": "Listo",
     "unavailable": {
       "title": "No disponible por ahora",
-      "body": "Pagar a una llave Bre-B con dólares no está disponible por ahora. Vuelve a intentarlo más tarde."
+      "body": "Pagar a una llave Bre-B no está disponible en este momento. Tu plata no se movió."
     },
     "recipient": {
       "title": "¿A quién le vas a pagar?",
@@ -4604,7 +4604,7 @@
     },
     "confirm": {
       "title": "¿Es esta la persona correcta?",
-      "body": "Revisa los datos de la cuenta que recibe el pago. Si no la reconoces, no continúes.",
+      "body": "Revisa los datos de la cuenta. Si no la reconoces, no sigas.",
       "name": "Titular",
       "bank": "Banco",
       "document": "Documento",
@@ -4614,60 +4614,73 @@
       "no": "No, cambiar llave"
     },
     "amount": {
-      "title": "¿Cuánto le quieres pagar a {{name}}?",
+      "title": "¿Cuánto le pagas a {{name}}?",
       "label": "Monto en dólares",
       "balance": "Tienes {{amount}}",
       "limits": "Puedes pagar entre {{min}} y {{max}} dólares por pago.",
       "exceedsBalance": "No tienes suficientes dólares.",
       "estimate": "Recibe aproximadamente",
       "estimateNote": "Es un estimado. Verás el valor exacto antes de confirmar.",
-      "cta": "Ver resumen"
+      "cta": "Ver resumen",
+      "estimateLine": "{{name}} recibe aprox. {{amount}}"
     },
     "review": {
       "title": "Revisa tu pago",
       "recipient": "Para",
       "key": "Llave",
-      "youSend": "Envías",
+      "youSend": "Pagas",
       "fee": "Comisión incluida",
       "theyReceive": "Recibe",
-      "rate": "Tasa",
-      "rateValue": "1 dólar = {{rate}} pesos",
+      "rate": "Precio del dólar",
+      "rateValue": "US$1 = COP${{rate}}",
       "window": "El dinero suele llegar entre {{min}} y {{max}} minutos después de enviarlo.",
       "windowDefault": "El dinero suele llegar entre 15 y 30 minutos después de enviarlo.",
       "expiresIn": "Este valor es válido por {{time}}",
-      "expired": "Este valor venció. Actualízalo para continuar.",
+      "expired": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
       "requote": "Actualizar valor",
-      "cta": "Confirmar y pagar"
+      "cta": "Pagar {{amount}}",
+      "feeIncluded": "Incluye {{amount}} de comisión",
+      "windowShort": "Entre {{min}} y {{max}} minutos",
+      "expiredTitle": "Este valor venció"
     },
     "status": {
       "sending": {
-        "title": "Enviando tus dólares",
-        "body": "No cierres la app mientras enviamos tu pago."
+        "title": "Enviando {{amount}} a {{name}}",
+        "body": "No cierres la app."
       },
       "processing": {
-        "title": "Tu pago va en camino",
-        "body": "{{name}} recibirá {{amount}}. Puede tardar entre 15 y 30 minutos. Puedes salir de esta pantalla."
+        "title": "Tu pago sigue en curso",
+        "body": "{{name}} recibirá {{amount}}. Puedes salir: lo sigues en Movimientos, en “En curso”.",
+        "pill": "En curso"
       },
       "completed": {
-        "title": "Pago completado",
-        "body": "{{name}} recibió {{amount}} en su cuenta."
+        "title": "Pagaste {{amount}}",
+        "body": "{{name}} recibió {{amount}} en su banco."
       },
       "refunded": {
         "title": "Pago devuelto",
-        "body": "El pago no se pudo entregar y tus dólares volvieron a tu billetera."
+        "body": "Tu pago de {{amount}} del {{when}} a {{name}} ({{key}}) no se pudo entregar. Tus Dólares volvieron a tu billetera: revisa tu saldo."
       },
       "canceled": {
         "title": "Pago cancelado",
-        "body": "Este pago se canceló. No se movieron tus dólares."
+        "body": "No se movieron tus Dólares"
       },
       "failed": {
         "title": "El pago no se completó",
-        "body": "Hubo un problema con este pago. Si se descontaron tus dólares, contacta a soporte con el número de operación."
+        "body": "Hubo un problema con este pago. Si salieron tus Dólares, contáctanos con este número."
       },
       "pollTimeout": "Tu pago sigue en proceso. Consulta de nuevo en unos minutos.",
-      "refresh": "Consultar estado",
+      "refresh": "Actualizar",
       "tx": "Transacción",
-      "operationId": "Número de operación"
+      "operationId": "Número de operación",
+      "timeline": {
+        "paid": "Pagaste {{amount}}",
+        "toBank": "Enviando a su banco",
+        "received": "Recibido"
+      },
+      "orderNumber": "Número de orden",
+      "orderCopied": "Número copiado",
+      "copyOrder": "Copiar número de orden"
     },
     "cancelReasons": {
       "expired_unfunded": "Pasaron 30 minutos sin recibir tus dólares, así que se canceló.",
@@ -4734,7 +4747,10 @@
     },
     "key": {
       "title": "¿A qué llave le pagas?",
-      "body": "Pagas con tus Dólares. La persona recibe pesos en su banco."
+      "body": "Pagas con tus Dólares. La persona recibe pesos en su banco.",
+      "otherLabel": "Otra llave Bre-B",
+      "placeholder": "Escribe la llave",
+      "lastPaid": "Le pagaste {{amount}} el {{date}}"
     },
     "name": {
       "title": "¿Cómo se llama quien recibe?",
@@ -4756,7 +4772,30 @@
     "noResponse": {
       "title": "No pudimos consultar la llave",
       "body": "Sin conexión o sin respuesta. Revisa tu internet e intenta de nuevo. Tu plata no se movió."
-    }
+    },
+    "limit": {
+      "min": "El mínimo es {{amount}}.",
+      "max": "El máximo por pago es {{amount}}.",
+      "day": "El límite del día es {{amount}}.",
+      "useMin": "Usar mínimo",
+      "useMax": "Usar máximo"
+    },
+    "identity": {
+      "title": "Primero, verifica tu identidad",
+      "body": "Para pagar a una llave Bre-B lo haces una sola vez. Te vamos a pedir:",
+      "step1": "Tu nombre, tu documento y tu correo.",
+      "step2": "Fotos de tu documento y de tu rostro.",
+      "step3": "Cuando quede aprobada, sigues con tu pago.",
+      "cta": "Verificar identidad"
+    },
+    "noUsdc": {
+      "title": "Te faltan Dólares para pagar",
+      "body": "Este pago sale de tus Dólares USDC. Quien recibe ve pesos en su banco.",
+      "step1": "Cambia Pesos a Dólares USDC.",
+      "step2": "Al terminar, sigues con el pago aquí.",
+      "cta": "Cambiar Pesos a Dólares"
+    },
+    "notNow": "Ahora no"
   },
   "clientLimits": {
     "title": "Tu nivel: {{level}}",
