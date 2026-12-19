@@ -311,4 +311,32 @@ describe('clearStoredAccountSaga', () => {
     expect(listener).toHaveBeenCalledWith({ status: 'failed', step: 'clearStoredMnemonic' })
     unsubscribe()
   })
+
+  it('runs every step again on retry after a partial failure', async () => {
+    const listener = jest.fn()
+    const unsubscribe = walletRemovalStatus.subscribe(listener)
+    let failMnemonic = true
+    const provide = {
+      call: (effect: { fn: unknown }) => {
+        if (effect.fn === clearStoredMnemonic && failMnemonic) {
+          failMnemonic = false
+          throw new Error('keychain')
+        }
+        return undefined
+      },
+    }
+    await expectSaga(clearStoredAccountSaga, action)
+      .provide(provide)
+      .put(clearStoredAccountFailed('clearStoredMnemonic'))
+      .run()
+    await expectSaga(clearStoredAccountSaga, action)
+      .provide(provide)
+      .call(removeAccountLocally, '0xabc')
+      .call(clearStoredMnemonic)
+      .put(clearStoredAccountSucceeded())
+      .run()
+    expect(listener).toHaveBeenNthCalledWith(1, { status: 'failed', step: 'clearStoredMnemonic' })
+    expect(listener).toHaveBeenNthCalledWith(2, { status: 'succeeded' })
+    unsubscribe()
+  })
 })

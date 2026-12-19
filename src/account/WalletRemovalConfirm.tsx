@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -24,6 +24,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { restartApp } from 'src/utils/AppRestart'
+import Logger from 'src/utils/Logger'
 import useBackHandler from 'src/utils/useBackHandler'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -36,6 +37,7 @@ type RemovalState =
   | { kind: 'failed'; step: ClearStoredAccountStep }
 
 const MIN_CHARS_FOR_ERROR = 4
+const TAG = 'account/WalletRemovalConfirm'
 
 /** Step 4 of 4: type the confirm word, then remove the wallet from this phone. */
 function WalletRemovalConfirm({ navigation }: Props) {
@@ -47,13 +49,15 @@ function WalletRemovalConfirm({ navigation }: Props) {
   const [state, setState] = useState<RemovalState>({ kind: 'confirm' })
   const [typed, setTyped] = useState('')
   const [blurred, setBlurred] = useState(false)
+  // Once CLEAR_STORED_ACCOUNT is dispatched redux is empty, so leaving must restart the app.
+  const dispatchedRef = useRef(false)
 
   const confirmWord = t('walletRemoval.confirm.word')
   const normalized = typed.trim().toLocaleUpperCase()
   const matches = normalized === confirmWord.toLocaleUpperCase()
   const showWrong =
     !matches && typed.trim().length > 0 && (blurred || typed.trim().length >= MIN_CHARS_FOR_ERROR)
-  const locked = state.kind === 'removing' || state.kind === 'done'
+  const locked = state.kind !== 'confirm'
 
   useEffect(
     () =>
@@ -74,11 +78,30 @@ function WalletRemovalConfirm({ navigation }: Props) {
     })
   }, [navigation, locked, state.kind])
 
-  useBackHandler(() => locked, [locked])
+  const leaveAfterFailure = () => {
+    if (dispatchedRef.current) {
+      restartApp()
+    } else {
+      navigate(Screens.SecuritySubmenu)
+    }
+  }
+
+  useBackHandler(() => {
+    if (state.kind === 'failed') {
+      leaveAfterFailure()
+    }
+    return locked
+  }, [locked, state.kind])
 
   const remove = () => {
+    if (!account) {
+      Logger.warn(TAG, 'No wallet address to remove')
+      setState({ kind: 'failed', step: 'removeAccountLocally' })
+      return
+    }
     AppAnalytics.track(SettingsEvents.completed_account_removal)
     setState({ kind: 'removing' })
+    dispatchedRef.current = true
     dispatch(clearStoredAccount(account))
   }
 
@@ -146,7 +169,7 @@ function WalletRemovalConfirm({ navigation }: Props) {
           />
           <Button
             text={t('cancel')}
-            onPress={cancel}
+            onPress={leaveAfterFailure}
             size={BtnSizes.FULL}
             type={BtnTypes.TERTIARY}
             testID="WalletRemovalConfirm/CancelFailed"

@@ -13,8 +13,8 @@ import { mockAccount } from 'test/values'
 jest.mock('src/analytics/AppAnalytics')
 jest.mock('src/utils/AppRestart')
 
-function renderConfirm() {
-  const store = createMockStore({ web3: { account: mockAccount } })
+function renderConfirm(account: string | null = mockAccount) {
+  const store = createMockStore({ web3: { account } })
   const tree = render(
     <Provider store={store}>
       <WalletRemovalConfirm
@@ -80,6 +80,19 @@ describe('WalletRemovalConfirm', () => {
     )
     expect(getByText('walletRemoval.failed.bodyPartial')).toBeTruthy()
     fireEvent.press(getByTestId('WalletRemovalConfirm/CancelFailed'))
+    expect(restartApp).toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('does not dispatch the removal without a wallet address', () => {
+    const { getByTestId, store } = renderConfirm(null)
+    fireEvent.changeText(getByTestId('WalletRemovalConfirm/Input'), 'walletRemoval.confirm.word')
+    fireEvent.press(getByTestId('WalletRemovalConfirm/Remove'))
+
+    expect(store.getActions()).not.toContainEqual(expect.objectContaining({ account: '' }))
+    expect(getByTestId('WalletRemovalConfirm/Failed')).toBeTruthy()
+    fireEvent.press(getByTestId('WalletRemovalConfirm/CancelFailed'))
     expect(navigate).toHaveBeenCalledWith(Screens.SecuritySubmenu)
+    expect(restartApp).not.toHaveBeenCalled()
   })
 })
