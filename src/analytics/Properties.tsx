@@ -399,6 +399,7 @@ interface OnboardingEventsProperties {
   [OnboardingEvents.wallet_import_phrase_correction_failed]: {
     timeout: boolean
     error?: string
+    error_name?: string
   }
   [OnboardingEvents.wallet_import_error]: {
     error: string

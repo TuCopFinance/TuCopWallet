@@ -144,7 +144,8 @@ function* tryCorrectPhrase(mnemonic: string) {
     Logger.error(TAG + '@tryCorrectPhrase', `Error trying to correct a phrase: ${error.name}`)
     AppAnalytics.track(OnboardingEvents.wallet_import_phrase_correction_failed, {
       timeout: false,
-      error: error.message,
+      error: classifyError(error).kind,
+      error_name: error.name,
     })
   }
   return undefined
