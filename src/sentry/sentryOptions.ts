@@ -30,8 +30,23 @@ export function buildSentryRelease(
 
 // Debug-level console output (Logger.debug) fills the 100-breadcrumb buffer
 // and pushes out the HTTP / navigation crumbs that explain an issue.
+// Console lines from these tags can hold recovery phrase words; they never
+// leave the device, whatever level they were logged at.
+const PHRASE_LOG_TAGS = ['import/saga']
+
+function breadcrumbText(breadcrumb: Breadcrumb): string {
+  try {
+    return `${breadcrumb.message ?? ''} ${JSON.stringify(breadcrumb.data ?? {})}`
+  } catch {
+    return breadcrumb.message ?? ''
+  }
+}
+
 export function isNoiseBreadcrumb(breadcrumb: Breadcrumb): boolean {
-  return breadcrumb.category === 'console' && breadcrumb.level === 'debug'
+  if (breadcrumb.category !== 'console') return false
+  if (breadcrumb.level === 'debug') return true
+  const text = breadcrumbText(breadcrumb)
+  return PHRASE_LOG_TAGS.some((tag) => text.includes(tag))
 }
 
 const NETWORK_ERROR_CODES = new Set(['network_error', 'timeout'])

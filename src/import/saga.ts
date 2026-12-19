@@ -141,7 +141,7 @@ function* tryCorrectPhrase(mnemonic: string) {
     })
   } catch (err) {
     const error = ensureError(err)
-    Logger.error(TAG + '@tryCorrectPhrase', `Error trying to correct a phrase: ${error.message}`)
+    Logger.error(TAG + '@tryCorrectPhrase', `Error trying to correct a phrase: ${error.name}`)
     AppAnalytics.track(OnboardingEvents.wallet_import_phrase_correction_failed, {
       timeout: false,
       error: error.message,
@@ -232,7 +232,7 @@ export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckActi
     yield* put(importPhraseCheckResult({ status: 'found', address }))
   } catch (err) {
     const error = ensureError(err)
-    Logger.error(TAG + '@importPhraseCheckSaga', `Error checking backup phrase: ${error.message}`)
+    Logger.error(TAG + '@importPhraseCheckSaga', `Error checking backup phrase: ${error.name}`)
     // The phrase is in scope here: only a fixed message and the error class leave the device.
     captureBusinessError(new Error('Wallet import check failed'), {
       feature: 'onboarding',
@@ -268,7 +268,7 @@ function* removeAccountCreatedInThisRun(address: string, mnemonicStored: boolean
   } catch (err) {
     Logger.error(
       TAG + '@removeAccountCreatedInThisRun',
-      `Could not undo the new account: ${ensureError(err).message}`
+      `Could not undo the new account: ${ensureError(err).name}`
     )
   }
 }
@@ -323,7 +323,7 @@ export function* importPhraseCommitSaga() {
     yield* put(importBackupPhraseSuccess())
   } catch (err) {
     const error = ensureError(err)
-    Logger.error(TAG + '@importPhraseCommitSaga', `Error restoring wallet: ${error.message}`)
+    Logger.error(TAG + '@importPhraseCommitSaga', `Error restoring wallet: ${error.name}`)
     captureBusinessError(new Error('Wallet import failed'), {
       feature: 'onboarding',
       provider: 'internal',

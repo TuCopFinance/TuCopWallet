@@ -100,6 +100,32 @@ describe('isNoiseBreadcrumb', () => {
     expect(isNoiseBreadcrumb({ category: 'console', level: 'warning' })).toBe(false)
     expect(isNoiseBreadcrumb({ category: 'rpc.call', level: 'debug' })).toBe(false)
   })
+
+  it('drops every console breadcrumb from the wallet import saga', () => {
+    expect(
+      isNoiseBreadcrumb({
+        category: 'console',
+        level: 'error',
+        message: 'import/saga@importPhraseCheckSaga :: Error checking backup phrase: Error',
+      })
+    ).toBe(true)
+    expect(
+      isNoiseBreadcrumb({
+        category: 'console',
+        level: 'error',
+        message: 'Logger captured error: [object Object]',
+        data: {
+          arguments: [
+            'Logger captured error:',
+            { tag: 'import/saga@importPhraseCommitSaga', errorMsg: 'invalid word: apple' },
+          ],
+        },
+      })
+    ).toBe(true)
+    expect(
+      isNoiseBreadcrumb({ category: 'console', level: 'error', message: 'send/saga :: failed' })
+    ).toBe(false)
+  })
 })
 
 describe('scrubbing of URLs and raw transactions', () => {
