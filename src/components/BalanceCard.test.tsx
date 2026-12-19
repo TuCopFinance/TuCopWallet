@@ -203,6 +203,16 @@ describe('BalanceCard', () => {
       expect(navigate).toHaveBeenCalledWith(Screens.TokenDetails, { tokenId: copmId })
     })
 
+    it('opens the Dolares detail from the front card', () => {
+      const { getByTestId } = renderCard(
+        makeStore({ copmBalance: '10', usdtBalance: '10', front: 'dolares' })
+      )
+      fireEvent.press(getByTestId('BalanceCard/dolares/Open'))
+      expect(navigate).toHaveBeenCalledWith(Screens.TokenDetails, {
+        tokenId: 'virtual:dolares',
+      })
+    })
+
     it('opens Inversiones from the front card', () => {
       const { getByTestId } = renderCard(makeStore({ front: 'investments' }))
       fireEvent.press(getByTestId('BalanceCard/investments/Open'))

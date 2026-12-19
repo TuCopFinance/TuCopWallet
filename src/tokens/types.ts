@@ -7,6 +7,7 @@ export enum TokenActionName {
   Withdraw = 'Withdraw',
   More = 'More',
   Transfer = 'Transfer',
+  Receive = 'Receive',
 }
 
 export interface TokenAction {

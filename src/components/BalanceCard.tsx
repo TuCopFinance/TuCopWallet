@@ -25,6 +25,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { getDollarTokenTicker } from 'src/tokens/dollarGroup'
 import { useCOPm, useDollarTokensWithBalance, useDollarUsdBalance } from 'src/tokens/hooks'
 import { tokenBalanceToLocalCurrency } from 'src/tokens/utils'
@@ -234,7 +235,8 @@ export default function BalanceCard({ testID }: Props) {
       case 'investments':
         navigate(Screens.EarnHome)
         return
-      default:
+      case 'dolares':
+        navigate(Screens.TokenDetails, { tokenId: DOLARES_VIRTUAL_TOKEN_ID })
         return
     }
   }
@@ -408,7 +410,6 @@ export default function BalanceCard({ testID }: Props) {
         </View>
         <Touchable
           onPress={onOpenFront}
-          disabled={activeCard === 'dolares'}
           testID={`BalanceCard/${activeCard}/Open`}
           accessibilityRole="button"
           accessibilityLabel={amountA11y(meta)}
