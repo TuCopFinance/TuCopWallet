@@ -252,6 +252,8 @@ export type StackParamList = {
         fromTokenId?: string
         toTokenId?: string
         toTokenNetworkId?: NetworkId
+        // Where the swap result offers to go next (Pagar without USDC).
+        returnTo?: Screens.BridgeRampPay
       }
     | undefined
   [Screens.TabHome]: {} | undefined

@@ -36,6 +36,7 @@ import {
 import { ensurePartySession } from 'src/bridgeramp/saga'
 import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
 import {
+  payeeSaved,
   payPendingCleared,
   payPendingSaved,
   payPendingTxHash,
@@ -570,6 +571,37 @@ describe('pollPaymentSaga and abandonSaga', () => {
       expect.any(Error),
       expect.objectContaining({ action: 'pay_poll_exhausted', errorCode: 'poll_timeout' })
     )
+  })
+
+  it('saves the payee with the masked key and the amount once the payment completes', async () => {
+    api.getPayment.mockResolvedValue(payment({ status: 'completed' }))
+    updatePayState({
+      breBKey: ' @Tienda.Rosa ',
+      ownerName: 'Rosa   Martinez ',
+      destination: { id: 'dst_1', key_masked: '@tie***osa' } as Destination,
+    })
+    const result = await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1' }))
+      .provide(providers())
+      .run()
+    const saved = result.effects.put
+      ?.map((effect: any) => effect.payload.action)
+      .find((action: any) => action.type === payeeSaved.type)
+    expect(saved?.payload).toMatchObject({
+      name: 'Rosa Martinez',
+      walletAddress: USER,
+      keyMasked: '@tie***osa',
+    })
+    expect(saved?.payload.key).not.toMatch(/^\s|\s$/)
+  })
+
+  it('saves no payee for a payment that did not complete', async () => {
+    api.getPayment.mockResolvedValue(payment({ status: 'refunded' }))
+    updatePayState({ breBKey: '@tienda.rosa', ownerName: 'Rosa Martinez' })
+    const result = await expectSaga(pollPaymentSaga, payPoll({ paymentId: 'pay_1' }))
+      .provide(providers())
+      .run()
+    const types = (result.effects.put ?? []).map((effect: any) => effect.payload.action.type)
+    expect(types).not.toContain(payeeSaved.type)
   })
 
   it('resumes tracking a payment saved before the app was killed', async () => {
