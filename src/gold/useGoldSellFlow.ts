@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { xaut0TokenSelector } from 'src/gold/selectors'
 import {
@@ -109,11 +110,17 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
       : undefined
   }, [quote])
 
-  const networkFeeLocal = useMemo(() => {
-    const feePriceUsd = networkFee?.token?.priceUsd
-    if (!networkFee || !feePriceUsd || !usdToLocalRate) return null
-    return networkFee.amount.multipliedBy(feePriceUsd).multipliedBy(usdToLocalRate)
-  }, [networkFee, usdToLocalRate])
+  const networkFeeLocal = useMemo(
+    () =>
+      networkFee
+        ? convertTokenToLocalAmount({
+            tokenAmount: networkFee.amount,
+            tokenInfo: networkFee.token,
+            usdToLocalRate,
+          })
+        : null,
+    [networkFee, usdToLocalRate]
+  )
 
   const squidEnvelope = extractSquidEnvelope(quoteError ?? undefined)
 

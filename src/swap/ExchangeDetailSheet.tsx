@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
@@ -50,13 +51,14 @@ export default function ExchangeDetailSheet({
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
 
   const feeLocal = (amount: BigNumber | undefined) => {
-    const feePriceUsd = networkFee?.token?.priceUsd
-    if (!amount || !feePriceUsd || !usdToLocalRate) return undefined
+    const feeLocal = convertTokenToLocalAmount({
+      tokenAmount: amount ?? null,
+      tokenInfo: networkFee?.token,
+      usdToLocalRate,
+    })
+    if (!feeLocal) return undefined
     return t('swapFlow.review.approx', {
-      amount: localAmountLabel(
-        localCurrencySymbol,
-        amount.multipliedBy(feePriceUsd).multipliedBy(usdToLocalRate)
-      ),
+      amount: localAmountLabel(localCurrencySymbol, feeLocal),
     })
   }
 

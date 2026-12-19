@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   buildDolaresVirtualToken,
@@ -189,11 +190,17 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
     quote,
   ])
 
-  const networkFeeLocal = useMemo(() => {
-    const feePriceUsd = networkFee?.token?.priceUsd
-    if (!networkFee || !feePriceUsd || !usdToLocalRate) return null
-    return networkFee.amount.multipliedBy(feePriceUsd).multipliedBy(usdToLocalRate)
-  }, [networkFee, usdToLocalRate])
+  const networkFeeLocal = useMemo(
+    () =>
+      networkFee
+        ? convertTokenToLocalAmount({
+            tokenAmount: networkFee.amount,
+            tokenInfo: networkFee.token,
+            usdToLocalRate,
+          })
+        : null,
+    [networkFee, usdToLocalRate]
+  )
 
   const squidEnvelope = extractSquidEnvelope(quoteError ?? undefined)
   const minAmount = isVirtualDolares ? new BigNumber(0.01) : new BigNumber(MIN_COPM_AMOUNT)

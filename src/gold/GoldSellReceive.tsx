@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import BigNumber from 'bignumber.js'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -81,10 +82,11 @@ export default function GoldSellReceive({ route }: Props) {
   const pesosToken = useTokenInfo(networkConfig.copmTokenId)
   const dolaresToken = useDolaresPayToken()
 
-  const sellLocal =
-    usdToLocalRate && xaut0Token.priceUsd
-      ? new BigNumber(xautAmount).times(xaut0Token.priceUsd).times(usdToLocalRate)
-      : null
+  const sellLocal = convertTokenToLocalAmount({
+    tokenAmount: new BigNumber(xautAmount),
+    tokenInfo: xaut0Token,
+    usdToLocalRate,
+  })
 
   const order: ReceiveOption[] =
     lastSellReceive === 'dolares' ? ['dolares', 'pesos'] : ['pesos', 'dolares']

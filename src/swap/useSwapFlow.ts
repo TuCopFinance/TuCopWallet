@@ -26,7 +26,11 @@ import { DOLLAR_TOKEN_IDS } from 'src/tokens/dollarGroup'
 import { useSwappableTokens, useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
-import { getSupportedNetworkIdsForSwap, getTokenDisplayName } from 'src/tokens/utils'
+import {
+  convertTokenToLocalAmount,
+  getSupportedNetworkIdsForSwap,
+  getTokenDisplayName,
+} from 'src/tokens/utils'
 import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
@@ -295,12 +299,17 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
   }, [isVirtualDolares, multiSwapQuote, singleQuote, fromToken, parsedAmount, tokensById])
 
   // Network fee in the user's local currency, for "Tarifa de red ≈ COP$12".
-  const networkFeeLocal = useMemo(() => {
-    if (!networkFee || !usdToLocalRate) return null
-    const priceUsd = networkFee.token?.priceUsd
-    if (!priceUsd) return null
-    return networkFee.amount.multipliedBy(priceUsd).multipliedBy(usdToLocalRate)
-  }, [networkFee, usdToLocalRate])
+  const networkFeeLocal = useMemo(
+    () =>
+      networkFee
+        ? convertTokenToLocalAmount({
+            tokenAmount: networkFee.amount,
+            tokenInfo: networkFee.token,
+            usdToLocalRate,
+          })
+        : null,
+    [networkFee, usdToLocalRate]
+  )
 
   // Rate limit countdown from the service envelope (Retry-After seconds).
   const squidEnvelope =
