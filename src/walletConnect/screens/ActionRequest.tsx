@@ -22,7 +22,16 @@ import {
   chainAgnosticActions,
   getDisplayTextFromAction,
 } from 'src/walletConnect/constants'
-import { decodePayment, formatPaymentAmount, tokenName } from 'src/walletConnect/decodePayment'
+import {
+  DecodedAllowance,
+  decodeApproval,
+  decodeCallValue,
+  decodePayment,
+  decodeTypedDataAllowance,
+  describeAllowance,
+  formatPaymentAmount,
+  tokenName,
+} from 'src/walletConnect/decodePayment'
 import ActionRequestPayload from 'src/walletConnect/screens/ActionRequestPayload'
 import DappsDisclaimer from 'src/walletConnect/screens/DappsDisclaimer'
 import { getNetworkFee } from 'src/walletConnect/screens/EstimatedNetworkFee'
@@ -49,6 +58,32 @@ const TX_METHODS: string[] = [
   SupportedActions.eth_signTransaction,
   SupportedActions.eth_sendTransaction,
 ]
+
+const TYPED_DATA_METHODS: string[] = [
+  SupportedActions.eth_signTypedData,
+  SupportedActions.eth_signTypedData_v4,
+]
+
+function AllowanceWarning({ text, testID }: { text: string; testID: string }) {
+  return (
+    <InLineNotification
+      variant={NotificationVariant.Warning}
+      description={text}
+      style={styles.warning}
+      testID={testID}
+    />
+  )
+}
+
+function allowanceText(
+  t: ReturnType<typeof useTranslation>['t'],
+  allowance: DecodedAllowance,
+  what: string
+) {
+  return allowance.spender
+    ? t('dappRequest.allowance.warning', { spender: allowance.spender, what })
+    : t('dappRequest.allowance.warningNoSpender', { what })
+}
 
 function TechDetails({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
@@ -165,7 +200,11 @@ function ActionRequest({
         rejectText={t('dappRequest.reject')}
         dappName={dappName}
         dappImageUrl={dappImageUrl}
-        title={t('dappRequest.pay.title', { dappName })}
+        title={
+          payment
+            ? t('dappRequest.pay.title', { dappName })
+            : t('dappRequest.operation.title', { dappName })
+        }
         description={null}
         requestDetails={details}
         testId="WalletConnectActionRequest"
@@ -213,12 +252,20 @@ function ActionRequest({
   if (isTransaction && preparedTransaction) {
     const isSend = method === SupportedActions.eth_sendTransaction
     const payment = decodePayment(preparedTransaction, networkId, tokensById)
+    const approval = payment ? null : decodeApproval(preparedTransaction)
+    const callValue = payment ? null : decodeCallValue(preparedTransaction, networkId, tokensById)
     const fee = getNetworkFee([preparedTransaction], networkId, tokensById, nativeFeeCurrency)
     const amountLabel = payment ? formatPaymentAmount(t, payment.token, payment.amount) : undefined
     const details: RequestDetail[] = []
     if (payment) {
       details.push({ label: t('dappRequest.pay.amount'), value: amountLabel ?? null })
       details.push({ label: t('dappRequest.pay.to'), value: payment.to })
+    }
+    if (callValue) {
+      details.push({
+        label: t('dappRequest.pay.amount'),
+        value: formatPaymentAmount(t, callValue.token, callValue.amount),
+      })
     }
     if (fee) {
       details.push({
@@ -250,19 +297,31 @@ function ActionRequest({
             ? t('allow')
             : amountLabel
               ? t('dappRequest.pay.send', { amount: amountLabel })
-              : t('dappRequest.pay.sendNoAmount')
+              : t('dappRequest.operation.confirm')
         }
         rejectText={t('dappRequest.reject')}
         onAccept={() => dispatch(acceptRequest(pendingAction, preparedTransaction, amountLabel))}
         onDeny={deny}
         dappName={dappName}
         dappImageUrl={dappImageUrl}
-        title={isSend ? t('dappRequest.pay.title', { dappName }) : title}
+        title={
+          !isSend
+            ? title
+            : payment
+              ? t('dappRequest.pay.title', { dappName })
+              : t('dappRequest.operation.title', { dappName })
+        }
         description={null}
         requestDetails={details}
         testId="WalletConnectActionRequest"
       >
-        {!payment && (
+        {approval && (
+          <AllowanceWarning
+            text={allowanceText(t, approval, describeAllowance(t, approval, networkId, tokensById))}
+            testID="WalletConnectActionRequest/Approval"
+          />
+        )}
+        {!payment && !approval && !callValue && (
           <InLineNotification
             variant={NotificationVariant.Info}
             description={t('dappRequest.pay.amountUnknown')}
@@ -282,7 +341,41 @@ function ActionRequest({
     )
   }
 
-  // Message and typed-data signatures: nothing moves, the dapp checks wallet ownership.
+  if (TYPED_DATA_METHODS.includes(method)) {
+    // A typed-data signature can grant spending (Permit, Permit2, orders) with no transaction.
+    const allowance = decodeTypedDataAllowance(pendingAction.params.request.params)
+    return (
+      <RequestContent
+        type="confirm"
+        buttonText={action}
+        rejectText={t('dappRequest.reject')}
+        onAccept={() => dispatch(acceptRequest(pendingAction))}
+        onDeny={deny}
+        dappName={dappName}
+        dappImageUrl={dappImageUrl}
+        title={t('dappRequest.signTyped.title', { dappName })}
+        description={t('dappRequest.signTyped.body', { dappName })}
+        testId="WalletConnectActionRequest"
+      >
+        {allowance && (
+          <AllowanceWarning
+            text={allowanceText(
+              t,
+              allowance,
+              describeAllowance(t, allowance, networkId, tokensById)
+            )}
+            testID="WalletConnectActionRequest/Permit"
+          />
+        )}
+        <TechDetails>
+          <ActionRequestPayload session={activeSession} request={pendingAction} />
+        </TechDetails>
+        <DappsDisclaimer isDappListed={isDappListed} />
+      </RequestContent>
+    )
+  }
+
+  // personal_sign / eth_sign: nothing moves, the dapp checks wallet ownership.
   return (
     <RequestContent
       type="confirm"

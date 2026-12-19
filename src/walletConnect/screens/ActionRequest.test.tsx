@@ -23,7 +23,7 @@ import {
   mockCusdTokenId,
   mockTokenBalances,
 } from 'test/values'
-import { Address, encodeFunctionData, erc20Abi } from 'viem'
+import { Address, encodeFunctionData, erc20Abi, maxUint256 } from 'viem'
 
 jest.mock('src/fiatExchanges/rampEntry', () => ({ navigateToDeposit: jest.fn() }))
 
@@ -177,7 +177,10 @@ describe('ActionRequest with WalletConnect V2', () => {
     it('shows the recharge option when there is not enough for the fee', () => {
       const { getByText, getByTestId, queryByText } = renderSend({ hasInsufficientGasFunds: true })
 
-      expect(getByText('dappRequest.pay.title, {"dappName":"WalletConnect Example"}')).toBeTruthy()
+      // The raw request is not a readable transfer, so it is not called a payment
+      expect(
+        getByText('dappRequest.operation.title, {"dappName":"WalletConnect Example"}')
+      ).toBeTruthy()
       expect(getByText('dappRequest.noFee.body, {"tokenName":"CELO"}')).toBeTruthy()
       expect(queryByText('allow')).toBeFalsy()
 
@@ -257,14 +260,77 @@ describe('ActionRequest with WalletConnect V2', () => {
       expect(getByText('dappRequest.pay.from, {"tokenName":"CELO"}')).toBeTruthy()
     })
 
-    it('says so when the amount cannot be read', () => {
-      const { getByText } = renderSend({ preparedTransaction })
+    it('calls an unreadable transaction an operation, not a payment', () => {
+      const { getByText, queryByText } = renderSend({ preparedTransaction })
 
+      expect(
+        getByText('dappRequest.operation.title, {"dappName":"WalletConnect Example"}')
+      ).toBeTruthy()
+      expect(queryByText('dappRequest.pay.title, {"dappName":"WalletConnect Example"}')).toBeFalsy()
       expect(getByText('dappRequest.pay.amountUnknown')).toBeTruthy()
-      fireEvent.press(getByText('dappRequest.pay.sendNoAmount'))
+      fireEvent.press(getByText('dappRequest.operation.confirm'))
       expect(store.getActions()).toEqual([
         acceptRequestV2(sendTransactionAction, preparedTransaction, undefined),
       ])
+    })
+
+    it('warns about a token approval with its spender and amount', () => {
+      const approveTransaction = {
+        ...preparedTransaction,
+        to: mockCusdAddress as Address,
+        data: encodeFunctionData({
+          abi: erc20Abi,
+          functionName: 'approve',
+          args: [mockAccount2 as Address, transferAmount],
+        }),
+      }
+      const { getByText, getByTestId, queryByTestId } = renderSend({
+        preparedTransaction: approveTransaction,
+      })
+
+      expect(
+        getByText('dappRequest.operation.title, {"dappName":"WalletConnect Example"}')
+      ).toBeTruthy()
+      expect(
+        within(getByTestId('WalletConnectActionRequest/Approval')).getByText(
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"2.50 assets.dollars\\"}"}`
+        )
+      ).toBeTruthy()
+      expect(queryByTestId('WalletConnectActionRequest/AmountUnknown')).toBeFalsy()
+      expect(getByText('dappRequest.operation.confirm')).toBeTruthy()
+    })
+
+    it('says an unlimited approval covers the whole balance', () => {
+      const approveTransaction = {
+        ...preparedTransaction,
+        to: mockCusdAddress as Address,
+        data: encodeFunctionData({
+          abi: erc20Abi,
+          functionName: 'approve',
+          args: [mockAccount2 as Address, maxUint256],
+        }),
+      }
+      const { getByTestId } = renderSend({ preparedTransaction: approveTransaction })
+
+      expect(
+        within(getByTestId('WalletConnectActionRequest/Approval')).getByText(
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.all, {\\"tokenName\\":\\"assets.dollars\\"}"}`
+        )
+      ).toBeTruthy()
+    })
+
+    it('shows the native value sent with a contract call', () => {
+      const { getByText, queryByTestId } = renderSend({
+        preparedTransaction: { ...preparedTransaction, value: '2000000000000000000' },
+      })
+
+      expect(
+        getByText('dappRequest.operation.title, {"dappName":"WalletConnect Example"}')
+      ).toBeTruthy()
+      expect(getByText('dappRequest.pay.amount')).toBeTruthy()
+      expect(getByText('2.00 CELO')).toBeTruthy()
+      expect(queryByTestId('WalletConnectActionRequest/AmountUnknown')).toBeFalsy()
+      expect(getByText('dappRequest.operation.confirm')).toBeTruthy()
     })
   })
 
@@ -401,6 +467,125 @@ describe('ActionRequest with WalletConnect V2', () => {
       expect(store.getActions()).toEqual([
         denyRequestV2(pendingAction, getSdkError('USER_REJECTED')),
       ])
+    })
+  })
+
+  describe('eth_signTypedData_v4', () => {
+    const store = createMockStore({
+      walletConnect: {
+        sessions: [v2Session as any],
+      },
+      tokens: { tokenBalances: mockTokenBalances },
+    })
+
+    beforeEach(() => {
+      store.clearActions()
+    })
+
+    const typedDataAction = (typedData: object) => ({
+      ...pendingAction,
+      params: {
+        ...pendingAction.params,
+        request: {
+          method: 'eth_signTypedData_v4',
+          params: [mockAccount, JSON.stringify(typedData)],
+        },
+      },
+    })
+
+    const renderTyped = (action: WalletKitTypes.EventArguments['session_request']) =>
+      render(
+        <Provider store={store}>
+          <ActionRequest
+            version={2}
+            pendingAction={action}
+            supportedChains={supportedChains}
+            hasInsufficientGasFunds={false}
+            feeCurrenciesSymbols={['CELO']}
+          />
+        </Provider>
+      )
+
+    it('never says the money does not move', () => {
+      const action = typedDataAction({
+        primaryType: 'Mail',
+        domain: { name: 'Example' },
+        message: { contents: 'Hello' },
+      })
+      const { getByText, queryByText, queryByTestId } = renderTyped(action)
+
+      expect(
+        getByText('dappRequest.signTyped.title, {"dappName":"WalletConnect Example"}')
+      ).toBeTruthy()
+      expect(
+        getByText('dappRequest.signTyped.body, {"dappName":"WalletConnect Example"}')
+      ).toBeTruthy()
+      expect(queryByText('dappRequest.sign.title')).toBeFalsy()
+      expect(queryByTestId('WalletConnectActionRequest/Permit')).toBeFalsy()
+
+      fireEvent.press(getByText('dappRequest.reject'))
+      expect(store.getActions()).toEqual([denyRequestV2(action, getSdkError('USER_REJECTED'))])
+    })
+
+    it('warns about an EIP-2612 permit with spender, token and amount', () => {
+      const action = typedDataAction({
+        primaryType: 'Permit',
+        domain: { name: 'Dollar', verifyingContract: mockCusdAddress, chainId: 42220 },
+        message: {
+          owner: mockAccount,
+          spender: mockAccount2,
+          value: '2500000000000000000',
+          nonce: 0,
+          deadline: 1,
+        },
+      })
+      const { getByTestId } = renderTyped(action)
+
+      expect(
+        within(getByTestId('WalletConnectActionRequest/Permit')).getByText(
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"2.50 assets.dollars\\"}"}`
+        )
+      ).toBeTruthy()
+    })
+
+    it('warns about an unlimited Permit2 signature', () => {
+      const action = typedDataAction({
+        primaryType: 'PermitSingle',
+        domain: { name: 'Permit2' },
+        message: {
+          details: {
+            token: mockCusdAddress,
+            amount: '1461501637330902918203684832716283019655932542975',
+            expiration: 1,
+            nonce: 0,
+          },
+          spender: mockAccount2,
+          sigDeadline: 1,
+        },
+      })
+      const { getByTestId } = renderTyped(action)
+
+      expect(
+        within(getByTestId('WalletConnectActionRequest/Permit')).getByText(
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.all, {\\"tokenName\\":\\"assets.dollars\\"}"}`
+        )
+      ).toBeTruthy()
+    })
+
+    it('names the contract when the permit token is unknown', () => {
+      const unknownToken = '0x1111111111111111111111111111111111111111'
+      const action = typedDataAction({
+        primaryType: 'Permit',
+        domain: { verifyingContract: unknownToken },
+        message: { spender: mockAccount2, value: '1' },
+      })
+      const { getByTestId } = renderTyped(action)
+
+      expect(
+        within(getByTestId('WalletConnectActionRequest/Permit')).getByText(
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.unknownToken, {\\"address\\":\\"${unknownToken}\\"}"}`
+        )
+      ).toBeTruthy()
     })
   })
 

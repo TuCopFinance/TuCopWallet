@@ -5513,7 +5513,7 @@
     "reject": "Rechazar",
     "sent": {
       "title": "Enviaste {{amount}}",
-      "titleNoAmount": "Pago enviado",
+      "titleNoAmount": "Listo, se envió",
       "body": "Vuelve a {{dappName}} para continuar.",
       "seeActivity": "Ver movimiento"
     },
@@ -5527,6 +5527,22 @@
     "sign": {
       "title": "¿Confirmar que esta billetera es tuya?",
       "body": "Tu plata no se mueve. {{dappName}} solo comprueba que tú manejas esta billetera."
+    },
+    "signTyped": {
+      "title": "{{dappName}} te pide firmar un mensaje",
+      "body": "Una firma puede autorizar a mover tu plata. Firma solo si confías en {{dappName}}."
+    },
+    "operation": {
+      "title": "{{dappName}} quiere hacer una operación con tu billetera",
+      "confirm": "Confirmar"
+    },
+    "allowance": {
+      "warning": "Autorizas a {{spender}} a mover {{what}}.",
+      "warningNoSpender": "Esto autoriza a mover {{what}}.",
+      "upTo": "hasta {{amount}}",
+      "all": "todo tu saldo de {{tokenName}}",
+      "unknownToken": "monedas del contrato {{address}}",
+      "unknownAmount": "tu plata"
     }
   }
 }

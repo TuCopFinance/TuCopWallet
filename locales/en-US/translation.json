@@ -3517,7 +3517,7 @@
     "reject": "Reject",
     "sent": {
       "title": "You sent {{amount}}",
-      "titleNoAmount": "Payment sent",
+      "titleNoAmount": "Sent",
       "body": "Go back to {{dappName}} to continue.",
       "seeActivity": "See transaction"
     },
@@ -3531,6 +3531,22 @@
     "sign": {
       "title": "Confirm that this wallet is yours?",
       "body": "Your money does not move. {{dappName}} only checks that you control this wallet."
+    },
+    "signTyped": {
+      "title": "{{dappName}} asks you to sign a message",
+      "body": "A signature can authorize moving your money. Sign only if you trust {{dappName}}."
+    },
+    "operation": {
+      "title": "{{dappName}} wants to make an operation with your wallet",
+      "confirm": "Confirm"
+    },
+    "allowance": {
+      "warning": "You authorize {{spender}} to move {{what}}.",
+      "warningNoSpender": "This authorizes moving {{what}}.",
+      "upTo": "up to {{amount}}",
+      "all": "all your {{tokenName}} balance",
+      "unknownToken": "coins of the contract {{address}}",
+      "unknownAmount": "your money"
     }
   }
 }
