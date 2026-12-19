@@ -274,6 +274,7 @@ export enum AuthenticationEvents {
   get_pincode_with_biometry_start = 'get_pincode_with_biometry_start',
   get_pincode_with_biometry_complete = 'get_pincode_with_biometry_complete',
   get_pincode_with_biometry_error = 'get_pincode_with_biometry_error',
+  get_pincode_with_biometry_cancel = 'get_pincode_with_biometry_cancel',
 
   get_pincode_with_input_start = 'get_pincode_with_input_start',
   get_pincode_with_input_complete = 'get_pincode_with_input_complete',
@@ -302,6 +303,7 @@ export enum SendEvents {
   send_tx_start = 'send_tx_start',
   send_tx_complete = 'send_tx_complete',
   send_tx_error = 'send_tx_error',
+  send_tx_failed = 'send_tx_failed',
 
   token_dropdown_opened = 'token_dropdown_opened',
   send_percentage_selected = 'send_percentage_selected',
@@ -665,6 +667,7 @@ export enum EarnEvents {
   earn_deposit_cancel = 'earn_deposit_cancel',
   earn_deposit_submit_start = 'earn_deposit_submit_start',
   earn_deposit_submit_success = 'earn_deposit_submit_success',
+  earn_deposit_confirmed = 'earn_deposit_confirmed',
   earn_deposit_submit_error = 'earn_deposit_submit_error',
   earn_deposit_submit_cancel = 'earn_deposit_submit_cancel',
   earn_enter_amount_continue_press = 'earn_enter_amount_continue_press',
@@ -676,6 +679,9 @@ export enum EarnEvents {
   earn_withdraw_submit_error = 'earn_withdraw_submit_error',
   earn_withdraw_submit_cancel = 'earn_withdraw_submit_cancel',
   earn_withdraw_add_gas_press = 'earn_withdraw_add_gas_press',
+  earn_vault_withdraw_submit = 'earn_vault_withdraw_submit',
+  earn_vault_withdraw_success = 'earn_vault_withdraw_success',
+  earn_vault_withdraw_failed = 'earn_vault_withdraw_failed',
   earn_info_learn_press = 'earn_info_learn_press',
   earn_info_earn_press = 'earn_info_earn_press',
   earn_home_learn_more_press = 'earn_home_learn_more_press',

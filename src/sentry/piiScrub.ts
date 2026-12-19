@@ -25,8 +25,44 @@ function shortenHash(match: string): string {
   return `${match.slice(0, 6)}...${match.slice(-4)}`
 }
 
+// Signed raw transactions (eth_sendRawTransaction params) and full calldata
+// that viem embeds in error messages. Public once broadcast, but a failed tx
+// never is, and they leak amounts / recipients and bloat issue titles.
+const LONG_HEX_RE = /0x[a-fA-F0-9]{201,}/g
+
+const URL_RE = /\bhttps?:\/\/[^\s"'<>\\)\]]+/g
+// Hosted RPC providers carry the API key in the path (e.g. /v2/<key>).
+const RPC_PROVIDER_HOST_RE =
+  /(^|\.)(alchemy\.com|infura\.io|quiknode\.pro|quicknode\.com|ankr\.com|drpc\.org|blastapi\.io|chainstack\.com|getblock\.io|nodereal\.io)$/i
+// Opaque path segments long enough to be a key or token. 0x values are left
+// for the address / hash rules below.
+const SECRET_PATH_SEGMENT_RE = /^(?!0x)[A-Za-z0-9_-]{24,}$/
+
+// Keeps scheme, host and path (so our own backend routes stay readable in
+// breadcrumbs) but drops credentials, query strings and fragments, and the
+// whole path of hosted RPC providers.
+export function scrubUrl(url: string): string {
+  const match = /^(https?:\/\/)([^/?#]+)([^?#]*)(\?[^#]*)?(#.*)?$/.exec(url)
+  if (!match) return url
+  const [, scheme, authority, path = '', query] = match
+  const hostPort = authority.replace(/^[^@]*@/, '')
+  const host = hostPort.replace(/:\d+$/, '')
+  let safePath: string
+  if (RPC_PROVIDER_HOST_RE.test(host)) {
+    safePath = path && path !== '/' ? '/[rpc]' : path
+  } else {
+    safePath = path
+      .split('/')
+      .map((segment) => (SECRET_PATH_SEGMENT_RE.test(segment) ? '[id]' : segment))
+      .join('/')
+  }
+  return `${scheme}${hostPort}${safePath}${query ? '?[query]' : ''}`
+}
+
 export function scrubString(input: string): string {
   return input
+    .replace(LONG_HEX_RE, (match) => `<hex:${match.length - 2}>`)
+    .replace(URL_RE, scrubUrl)
     .replace(ADDRESS_RE, '<addr>')
     .replace(HASH_RE, shortenHash)
     .replace(LARGE_NUMBER_RE, '<amount>')

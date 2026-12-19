@@ -19,6 +19,7 @@ import { createMigrate } from 'src/redux/createMigrate'
 import { migrations } from 'src/redux/migrations'
 import rootReducer, { RootState as ReducersRootState } from 'src/redux/reducers'
 import { rootSaga } from 'src/redux/sagas'
+import { reportErrorToSentry } from 'src/sentry/reportError'
 import { transactionFeedV2Api } from 'src/transactions/api'
 import { resetStateOnInvalidStoredAccount } from 'src/utils/accountChecker'
 import Logger from 'src/utils/Logger'
@@ -161,9 +162,16 @@ declare var window: any
 export const setupStore = (initialState?: ReducersRootState, config = persistConfig) => {
   const sagaMiddleware = createSagaMiddleware({
     onError: (error, errorInfo) => {
-      // Log the uncaught error so it's captured by Sentry
-      // default just uses console.error
-      // TODO: would be nice if we could attach errorInfo as additional data to the error
+      // The saga stack goes in as structured context, not in the message,
+      // which would split the Sentry grouping per stack.
+      reportErrorToSentry(error, {
+        source: 'saga_middleware',
+        tag: 'redux/store',
+        feature: 'saga',
+        action: 'saga_uncaught',
+        message: 'Uncaught error in saga',
+        contexts: { saga: { sagaStack: errorInfo?.sagaStack } },
+      })
       Logger.error(
         'redux/store',
         `Uncaught error in saga with stack: ${errorInfo?.sagaStack}`,

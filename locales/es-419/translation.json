@@ -5309,6 +5309,7 @@
     "notEnough": "No te alcanza el saldo.",
     "useMax": "Usar máximo",
     "feeShort": "Te faltan {{amount}} para la tarifa de red.",
+    "feeAdjusted": "Bajamos el monto para cubrir la tarifa de red.",
     "networkFee": "Tarifa de red ≈ {{amount}}"
   },
   "reviewStep": {

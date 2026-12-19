@@ -75,6 +75,7 @@ import { AmountEnteredIn, QrCode } from 'src/send/types'
 import { Field, SwapType } from 'src/swap/types'
 import { TokenActionName } from 'src/tokens/types'
 import { NetworkId, TokenTransactionTypeV2, TransactionStatus } from 'src/transactions/types'
+import type { AppErrorCategory } from 'src/utils/errors/appError'
 
 type Web3LibraryProps = { web3Library: 'contract-kit' | 'viem' }
 
@@ -404,9 +405,11 @@ interface OnboardingEventsProperties {
   [OnboardingEvents.wallet_import_phrase_correction_failed]: {
     timeout: boolean
     error?: string
+    error_name?: string
   }
   [OnboardingEvents.wallet_import_error]: {
     error: string
+    error_name?: string
   }
   [OnboardingEvents.wallet_import_success]: undefined
 
@@ -492,7 +495,8 @@ interface AuthenticationEventsProperties {
 
   [AuthenticationEvents.get_pincode_with_biometry_start]: undefined
   [AuthenticationEvents.get_pincode_with_biometry_complete]: undefined
-  [AuthenticationEvents.get_pincode_with_biometry_error]: undefined
+  [AuthenticationEvents.get_pincode_with_biometry_error]: { error_code: string }
+  [AuthenticationEvents.get_pincode_with_biometry_cancel]: undefined
 
   [AuthenticationEvents.get_pincode_with_input_start]: undefined
   [AuthenticationEvents.get_pincode_with_input_complete]: undefined
@@ -586,6 +590,14 @@ interface SendEventsProperties {
   }
   [SendEvents.send_tx_error]: {
     error: string
+  }
+  [SendEvents.send_tx_failed]: {
+    error_code: string
+    category: AppErrorCategory
+    step: 'prepare' | 'submit' | 'receipt'
+    status?: number
+    host?: string
+    message: string
   }
   [SendEvents.token_dropdown_opened]: {
     currentTokenId: string
@@ -1555,6 +1567,10 @@ interface EarnDepositProperties extends EarnCommonProperties {
   fromTokenId: string
 }
 
+interface EarnVaultWithdrawProperties {
+  kind: 'close' | 'emergency'
+}
+
 interface EarnWithdrawProperties extends EarnCommonProperties {
   tokenAmount?: string
   rewards: SerializableRewardsInfo[]
@@ -1586,9 +1602,12 @@ interface EarnEventsProperties {
   [EarnEvents.earn_deposit_cancel]: EarnDepositProperties
   [EarnEvents.earn_deposit_submit_start]: EarnDepositProperties
   [EarnEvents.earn_deposit_submit_success]: EarnDepositProperties & EarnDepositTxsReceiptProperties
+  [EarnEvents.earn_deposit_confirmed]: EarnDepositProperties & EarnDepositTxsReceiptProperties
   [EarnEvents.earn_deposit_submit_error]: EarnDepositProperties &
     EarnDepositTxsReceiptProperties & {
       error: string
+      error_code: string
+      category: AppErrorCategory
     }
   [EarnEvents.earn_deposit_submit_cancel]: EarnDepositProperties
   [EarnEvents.earn_enter_amount_continue_press]: {
@@ -1615,9 +1634,19 @@ interface EarnEventsProperties {
   [EarnEvents.earn_withdraw_submit_success]: EarnWithdrawProperties
   [EarnEvents.earn_withdraw_submit_error]: EarnWithdrawProperties & {
     error: string
+    error_code: string
+    category: AppErrorCategory
   }
   [EarnEvents.earn_withdraw_submit_cancel]: EarnWithdrawProperties
   [EarnEvents.earn_withdraw_add_gas_press]: EarnCommonProperties & { gasTokenId: string }
+  [EarnEvents.earn_vault_withdraw_submit]: EarnVaultWithdrawProperties
+  [EarnEvents.earn_vault_withdraw_success]: EarnVaultWithdrawProperties
+  [EarnEvents.earn_vault_withdraw_failed]: EarnVaultWithdrawProperties & {
+    error_code: string
+    category: AppErrorCategory
+    step: 'trigger' | 'prepare' | 'send' | 'receipt'
+    message: string
+  }
   [EarnEvents.earn_info_learn_press]: undefined
   [EarnEvents.earn_info_earn_press]: undefined
   [EarnEvents.earn_home_learn_more_press]: undefined
