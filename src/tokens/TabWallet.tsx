@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { hideWalletBalancesSelector } from 'src/app/selectors'
 import BalanceCard from 'src/components/BalanceCard'
+import OfflineBar from 'src/components/OfflineBar'
 import SectionHead from 'src/components/SectionHead'
 import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
 import TextButton from 'src/components/TextButton'
@@ -142,6 +143,7 @@ function TabWallet() {
 
   return (
     <View style={styles.container} testID="TabWallet">
+      <OfflineBar testID="TabWallet" />
       <View style={styles.balanceCardWrapper}>
         <BalanceCard testID="TabWallet/BalanceCard" />
         <View style={styles.quickActions}>

@@ -83,4 +83,11 @@ describe('TabActivity', () => {
       filter: 'all',
     })
   })
+
+  it('shows the offline notice only when the network is down', () => {
+    expect(renderScreen().queryByTestId('TabActivity/OfflineBar')).toBeNull()
+    expect(
+      renderScreen({ networkInfo: { connected: false } }).getByTestId('TabActivity/OfflineBar')
+    ).toBeTruthy()
+  })
 })

@@ -141,4 +141,15 @@ describe('TabWallet', () => {
     fireEvent.press(getByTestId('TabWallet/GoldHowItWorks'))
     expect(navigate).toHaveBeenCalledWith('GoldInfoScreen')
   })
+
+  it('shows the offline notice with a retry when the network is down', () => {
+    const store = createMockStore({ ...getStore(), networkInfo: { connected: false } })
+    const { getByTestId } = renderWallet(store)
+    fireEvent.press(getByTestId('TabWallet/OfflineRetry'))
+    expect(store.getActions().map((action) => action.type)).toContain('HOME/REFRESH_BALANCES')
+  })
+
+  it('hides the offline notice when online', () => {
+    expect(renderWallet().queryByTestId('TabWallet/OfflineBar')).toBeNull()
+  })
 })

@@ -9,6 +9,7 @@ import { HomeEvents } from 'src/analytics/Events'
 import { AppState } from 'src/app/actions'
 import { appStateSelector } from 'src/app/selectors'
 import { useDepositArrivalCheck } from 'src/bridgeramp/useDepositArrivalCheck'
+import OfflineBar from 'src/components/OfflineBar'
 import FilterChipsCarousel, { BooleanFilterChip } from 'src/components/FilterChipsCarousel'
 import { ACTIVITY_FILTERS, ActivityFilterId } from 'src/home/activityFilters'
 import { refreshAllBalances } from 'src/home/actions'
@@ -83,6 +84,7 @@ function TabActivity(_props: Props) {
 
   return (
     <SafeAreaView testID="TabActivity" edges={[]} style={{ flex: 1 }}>
+      <OfflineBar testID="TabActivity" />
       <AnimatedSectionList
         // Workaround iOS setting an incorrect automatic inset at the top
         scrollIndicatorInsets={{ top: 0.01 }}
