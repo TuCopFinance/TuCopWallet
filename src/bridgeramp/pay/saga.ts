@@ -2,6 +2,7 @@ import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import { Address, Hex } from 'viem'
 import { Destination } from 'src/bridgeramp/api'
+import { usdLabel } from 'src/bridgeramp/display'
 import i18n from 'src/i18n'
 import { USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
@@ -28,6 +29,7 @@ import { usdcInRange, usdcTierRange } from 'src/bridgeramp/limits'
 import { ensurePartySession } from 'src/bridgeramp/saga'
 import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
 import {
+  payeeSaved,
   payPendingCleared,
   payPendingSaved,
   payRecordDropped,
@@ -630,6 +632,26 @@ export function* pollPaymentSaga(action: PayloadAction<{ paymentId: string; crea
   }
 }
 
+// Only a payment made in this session knows the full key and the typed name; a payment
+// resumed after a restart is not saved.
+function* savePayee() {
+  const { breBKey, ownerName, destination, quote } = getPayState()
+  const key = normalizeBreBKey(breBKey)
+  const name = ownerName.trim().replace(/\s+/g, ' ')
+  const walletAddress = yield* select(walletAddressSelector)
+  if (!key || !name || !walletAddress) return
+  yield* put(
+    payeeSaved({
+      key,
+      name,
+      walletAddress,
+      lastPaidAt: Date.now(),
+      ...(destination?.key_masked ? { keyMasked: destination.key_masked } : {}),
+      ...(quote ? { lastPaidUsdc: quoteUsdcToSend(quote) } : {}),
+    })
+  )
+}
+
 function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
   if (getPayState().error?.scope === 'tracking') updatePayState({ error: null })
   let attempts = 0
@@ -649,6 +671,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
         if (outcome === 'failed') {
           report(new Error(`pay payment ${payment.status}`), 'pay_not_completed', payment.status)
         }
+        if (outcome === 'completed') yield* call(savePayee)
         yield* put(payPendingCleared({ paymentId }))
         updatePayState({ payment, step: 'done', busy: false })
         return
@@ -715,7 +738,17 @@ export function* bridgeRampPaySaga() {
   )
   yield* takeLeading(payConfirmRecipient.type, withPin(confirmRecipientSaga))
   yield* takeLeading(payRequestQuote.type, withPin(requestQuoteSaga))
-  yield* takeLeading(paySend.type, withPin(sendSaga))
+  yield* takeLeading(
+    paySend.type,
+    withPin(sendSaga, {
+      reason: () => {
+        const { quote } = getPayState()
+        return quote
+          ? i18n.t('bridgeRampPay.pin.pay', { amount: usdLabel(quoteUsdcToSend(quote)) })
+          : undefined
+      },
+    })
+  )
   yield* takeLeading(payPoll.type, pollPaymentSaga)
   yield* takeLeading(payAbandon.type, abandonSaga)
   yield* takeLeading(payResume.type, resumePaymentSaga)

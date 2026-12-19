@@ -226,6 +226,9 @@ export interface BridgeRampSavedPayee {
   name: string
   walletAddress: string // lower case
   lastPaidAt: number // ms
+  // What lists show; the full key is only used to verify it again.
+  keyMasked?: string
+  lastPaidUsdc?: string
 }
 
 export const MAX_SAVED_PAYEES = 20
@@ -348,6 +351,15 @@ const slice = createSlice({
       if (state.pendingPayment?.paymentId === action.payload.paymentId) {
         state.pendingPayment.txHash = action.payload.txHash
       }
+    },
+    payeeSaved: (state, action: PayloadAction<BridgeRampSavedPayee>) => {
+      const payee = { ...action.payload, walletAddress: action.payload.walletAddress.toLowerCase() }
+      state.savedPayees = [
+        payee,
+        ...state.savedPayees.filter(
+          (saved) => !(saved.key === payee.key && saved.walletAddress === payee.walletAddress)
+        ),
+      ].slice(0, MAX_SAVED_PAYEES)
     },
     payPendingCleared: (state, action: PayloadAction<{ paymentId: string }>) => {
       if (state.pendingPayment?.paymentId === action.payload.paymentId) {
@@ -772,11 +784,13 @@ const slice = createSlice({
                 typeof payee.walletAddress === 'string' &&
                 typeof payee.lastPaidAt === 'number'
             )
-            .map(({ key, name, walletAddress, lastPaidAt }) => ({
+            .map(({ key, name, walletAddress, lastPaidAt, keyMasked, lastPaidUsdc }) => ({
               key,
               name,
               walletAddress: walletAddress.toLowerCase(),
               lastPaidAt,
+              ...(typeof keyMasked === 'string' ? { keyMasked } : {}),
+              ...(typeof lastPaidUsdc === 'string' ? { lastPaidUsdc } : {}),
             }))
             .slice(0, MAX_SAVED_PAYEES)
         : []
@@ -797,6 +811,7 @@ export const {
   payRecordDropped,
   payPendingTxHash,
   payPendingCleared,
+  payeeSaved,
   sessionOpened,
   sessionCleared,
   partyLoading,

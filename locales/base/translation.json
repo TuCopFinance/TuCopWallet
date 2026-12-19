@@ -2256,7 +2256,7 @@
     },
     "success": {
       "saveName": "Save with a name",
-      "viewTx": "View transaction",
+      "viewTx": "View activity",
       "title": "You sent {{amount}}",
       "body": "{{name}} already has it in their wallet.",
       "bodyNoName": "It's already in the destination wallet."
@@ -4430,7 +4430,7 @@
     "done": "Done",
     "unavailable": {
       "title": "Not available right now",
-      "body": "Paying a Bre-B key with dollars is not available right now. Please try again later."
+      "body": "Paying a Bre-B key is not available right now. Your money did not move."
     },
     "recipient": {
       "title": "Who are you paying?",
@@ -4444,7 +4444,7 @@
     },
     "confirm": {
       "title": "Is this the right person?",
-      "body": "Check the details of the account receiving the payment. If you do not recognize it, do not continue.",
+      "body": "Check the account details. If you don't recognize it, stop here.",
       "name": "Holder",
       "bank": "Bank",
       "document": "ID",
@@ -4454,60 +4454,73 @@
       "no": "No, change key"
     },
     "amount": {
-      "title": "How much do you want to pay {{name}}?",
+      "title": "How much are you paying {{name}}?",
       "label": "Amount in dollars",
       "balance": "You have {{amount}}",
       "limits": "You can pay between {{min}} and {{max}} dollars per payment.",
       "exceedsBalance": "You do not have enough dollars.",
       "estimate": "They receive about",
       "estimateNote": "This is an estimate. You will see the exact amount before confirming.",
-      "cta": "Review"
+      "cta": "Review",
+      "estimateLine": "{{name}} gets about {{amount}}"
     },
     "review": {
       "title": "Review your payment",
       "recipient": "To",
       "key": "Key",
-      "youSend": "You send",
+      "youSend": "You pay",
       "fee": "Fee included",
       "theyReceive": "They receive",
-      "rate": "Rate",
-      "rateValue": "1 dollar = {{rate}} pesos",
+      "rate": "Dollar price",
+      "rateValue": "US$1 = COP${{rate}}",
       "window": "The money usually arrives {{min}} to {{max}} minutes after you send it.",
       "windowDefault": "The money usually arrives 15 to 30 minutes after you send it.",
       "expiresIn": "This amount is valid for {{time}}",
-      "expired": "This amount expired. Refresh it to continue.",
+      "expired": "Refresh it to see the current price. Your money did not move.",
       "requote": "Refresh amount",
-      "cta": "Confirm and pay"
+      "cta": "Pay {{amount}}",
+      "feeIncluded": "Includes {{amount}} fee",
+      "windowShort": "Between {{min}} and {{max}} minutes",
+      "expiredTitle": "This price expired"
     },
     "status": {
       "sending": {
-        "title": "Sending your dollars",
-        "body": "Do not close the app while we send your payment."
+        "title": "Sending {{amount}} to {{name}}",
+        "body": "Don't close the app."
       },
       "processing": {
-        "title": "Your payment is on its way",
-        "body": "{{name}} will receive {{amount}}. It can take 15 to 30 minutes. You can leave this screen."
+        "title": "Your payment is still in progress",
+        "body": "{{name}} will get {{amount}}. You can leave: follow it in Activity, under \"In progress\".",
+        "pill": "In progress"
       },
       "completed": {
-        "title": "Payment completed",
-        "body": "{{name}} received {{amount}} in their account."
+        "title": "You paid {{amount}}",
+        "body": "{{name}} got {{amount}} in their bank."
       },
       "refunded": {
         "title": "Payment returned",
-        "body": "The payment could not be delivered and your dollars went back to your wallet."
+        "body": "Your payment of {{amount}} on {{when}} to {{name}} ({{key}}) could not be delivered. Your Dollars went back to your wallet: check your balance."
       },
       "canceled": {
         "title": "Payment canceled",
-        "body": "This payment was canceled. Your dollars did not move."
+        "body": "Your Dollars did not move"
       },
       "failed": {
         "title": "The payment did not complete",
-        "body": "There was a problem with this payment. If your dollars were taken, contact support with the operation number."
+        "body": "There was a problem with this payment. If your Dollars left, contact us with this number."
       },
       "pollTimeout": "Your payment is still in progress. Check again in a few minutes.",
-      "refresh": "Check status",
+      "refresh": "Refresh",
       "tx": "Transaction",
-      "operationId": "Operation number"
+      "operationId": "Operation number",
+      "timeline": {
+        "paid": "You paid {{amount}}",
+        "toBank": "Sending to their bank",
+        "received": "Received"
+      },
+      "orderNumber": "Order number",
+      "orderCopied": "Number copied",
+      "copyOrder": "Copy order number"
     },
     "cancelReasons": {
       "expired_unfunded": "30 minutes passed without receiving your dollars, so it was canceled.",
@@ -4574,7 +4587,10 @@
     },
     "key": {
       "title": "Which key are you paying?",
-      "body": "You pay with your Dollars. The person gets pesos in their bank."
+      "body": "You pay with your Dollars. The person gets pesos in their bank.",
+      "otherLabel": "Another Bre-B key",
+      "placeholder": "Type the key",
+      "lastPaid": "You paid {{amount}} on {{date}}"
     },
     "name": {
       "title": "What is the recipient's name?",
@@ -4596,7 +4612,30 @@
     "noResponse": {
       "title": "We couldn't look up the key",
       "body": "No connection or no answer. Check your internet and try again. Your money did not move."
-    }
+    },
+    "limit": {
+      "min": "The minimum is {{amount}}.",
+      "max": "The maximum per payment is {{amount}}.",
+      "day": "The daily limit is {{amount}}.",
+      "useMin": "Use minimum",
+      "useMax": "Use maximum"
+    },
+    "identity": {
+      "title": "First, verify your identity",
+      "body": "To pay a Bre-B key you do this only once. We will ask you for:",
+      "step1": "Your name, your ID and your email.",
+      "step2": "Photos of your ID and of your face.",
+      "step3": "Once it is approved, you continue with your payment.",
+      "cta": "Verify identity"
+    },
+    "noUsdc": {
+      "title": "You need Dollars to pay",
+      "body": "This payment comes from your USDC Dollars. The person you pay sees pesos in their bank.",
+      "step1": "Change Pesos to USDC Dollars.",
+      "step2": "When it is done, you continue with the payment here.",
+      "cta": "Change Pesos to Dollars"
+    },
+    "notNow": "Not now"
   },
   "clientLimits": {
     "title": "Your level: {{level}}",
