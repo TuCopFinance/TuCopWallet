@@ -70,6 +70,8 @@ export type ExchangeOrigin = 'home' | 'tokenDetails' | 'payKey' | 'activity' | '
 export interface SwapInfo {
   swapId: string
   origin?: ExchangeOrigin
+  // Purpose line on the PIN screen ("Vas a cambiar ..."). Not persisted.
+  pinReason?: string
   userInput: SwapUserInput
   quote: {
     preparedTransactions: SerializableTransactionRequest[]

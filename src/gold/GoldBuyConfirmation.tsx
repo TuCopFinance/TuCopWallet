@@ -22,6 +22,7 @@ import { executeMultiSwap, multiSwapCleared } from 'src/dollarsSpend'
 import { inFlightSelector, stepsLeftToRetry } from 'src/dollarsSpend/selectors'
 import TransactionFlowShell from 'src/dollarsSpend/TransactionFlowShell'
 import { goldBuyStatusSelector, goldErrorSelector } from 'src/gold/selectors'
+import { currentInFlightForKindSelector } from 'src/lib/useTransactionInFlight/selectors'
 import { buyGoldStart, resetGoldFlow } from 'src/gold/slice'
 import { useGoldBuyFlow } from 'src/gold/useGoldBuyFlow'
 import InfoIcon from 'src/icons/status/InfoIcon'
@@ -55,12 +56,14 @@ export default function GoldBuyConfirmation({ route }: Props) {
   const flow = useGoldBuyFlow({ fromTokenId, amount: fromAmount })
   const buyStatus = useSelector(goldBuyStatusSelector)
   const goldError = useSelector(goldErrorSelector)
+  const goldInFlight = useSelector((state) => currentInFlightForKindSelector(state, 'gold'))
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const multiSwapInFlight = useSelector(inFlightSelector)
   const detailRef = useRef<BottomSheetModalRefType>(null)
 
   const [phase, setPhase] = useState<Phase>('review')
+  const [requoteFailed, setRequoteFailed] = useState(false)
   const [submittedHere, setSubmittedHere] = useState(false)
   const [multiSwapPending, setMultiSwapPending] = useState(false)
   const [shownOunces, setShownOunces] = useState<string | null>(null)
@@ -78,6 +81,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
   useEffect(() => {
     if (phase !== 'confirming' || flow.loading || flow.quoteStamp === pressedStamp.current) return
     if (!flow.canContinue || !ouncesLabel) {
+      setRequoteFailed(true)
       setPhase('review')
       return
     }
@@ -129,6 +133,8 @@ export default function GoldBuyConfirmation({ route }: Props) {
   const pricePerOunceLocal =
     spendLocal && flow.receiveOunces?.gt(0) ? spendLocal.dividedBy(flow.receiveOunces) : null
 
+  const pinReason = t('goldFlow.pin.buyPurpose', { amount: amountLabel })
+
   function submit() {
     AppAnalytics.track(GoldEvents.gold_buy_confirm, { amount: flow.parsedAmount.toString() })
     if (flow.isVirtualDolares) {
@@ -139,6 +145,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
           steps: flow.multiSwapPlan.steps,
           toTokenId: networkConfig.xaut0TokenId,
           origin: 'gold',
+          pinReason,
         })
       )
       return
@@ -151,6 +158,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
         fromAmount: flow.parsedAmount.toString(),
         quote: flow.quote.quote,
         origin: 'gold',
+        pinReason,
       })
     )
   }
@@ -163,6 +171,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
       flow.refresh()
       return
     }
+    setRequoteFailed(false)
     pressedStamp.current = flow.quoteStamp
     setPhase('confirming')
     flow.refresh()
@@ -184,7 +193,12 @@ export default function GoldBuyConfirmation({ route }: Props) {
             title={t('goldFlow.progress.buyTitle')}
             subtitle={t('swapFlow.progress.keepOpen')}
             testID="GoldBuyConfirmation/Progress"
-          />
+          >
+            <BuyProgressRows
+              steps={goldInFlight?.steps ?? 1}
+              sent={goldInFlight?.currentStep ?? 0}
+            />
+          </StateCard>
         </View>
       </Screen>
     )
@@ -397,6 +411,13 @@ export default function GoldBuyConfirmation({ route }: Props) {
             </>
           )}
         </View>
+        {requoteFailed && !flow.issue && !flow.loading && (
+          <InLineNotification
+            variant={NotificationVariant.Error}
+            description={t('swapFlow.review.requoteFailed')}
+            testID="GoldBuyConfirmation/RequoteFailed"
+          />
+        )}
         {flow.issue &&
           !flow.loading &&
           ['offline', 'rateLimited', 'paused', 'noPrice'].includes(flow.issue.kind) && (
@@ -459,6 +480,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
               steps: remainingSteps,
               toTokenId: networkConfig.xaut0TokenId,
               origin: 'gold',
+              pinReason,
             })
           )
         }}
@@ -472,7 +494,53 @@ GoldBuyConfirmation.navigationOptions = {
   headerShown: false,
 }
 
+// s5-12: "Preparando la compra" (allowance) and "Comprando oro", each with
+// its status. With one prepared tx only the buy row is shown.
+export function BuyProgressRows({ steps, sent }: { steps: number; sent: number }) {
+  const { t } = useTranslation()
+  const status = (index: number) =>
+    sent > index ? t('done') : sent === index ? t('swapFlow.progress.inProgress') : ''
+  const rows =
+    steps >= 2
+      ? [
+          { key: 'prepare', label: t('goldFlow.progress.prepare'), status: status(0) },
+          { key: 'buy', label: t('goldFlow.progress.buy'), status: status(steps - 1) },
+        ]
+      : [{ key: 'buy', label: t('goldFlow.progress.buy'), status: status(0) }]
+  return (
+    <View style={styles.progressRows}>
+      {rows.map((row) => (
+        <View
+          key={row.key}
+          style={styles.progressRow}
+          testID={`GoldBuyConfirmation/Step/${row.key}`}
+        >
+          <Text style={styles.progressLabel}>{row.label}</Text>
+          <Text style={styles.progressStatus}>{row.status}</Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
+  progressRows: {
+    marginTop: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+    alignSelf: 'stretch',
+  },
+  progressRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  progressLabel: {
+    ...typeScale.bodySmall,
+    color: Colors.black,
+  },
+  progressStatus: {
+    ...typeScale.labelSmall,
+    color: Colors.gray4,
+  },
   contentContainer: {
     paddingHorizontal: Spacing.Thick24,
     paddingTop: Spacing.Regular16,

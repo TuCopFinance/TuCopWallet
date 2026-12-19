@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import { inFlightAdvance } from 'src/lib/useTransactionInFlight/slice'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
 import {
@@ -267,6 +268,27 @@ describe('sendPreparedTransactions', () => {
       .run()
 
     expect(mockViemWallet.sendRawTransaction).toHaveBeenCalledTimes(2)
+  })
+
+  it('moves the asking in-flight flow one step per sent tx', async () => {
+    await expectSaga(
+      sendPreparedTransactions,
+      serializablePreparedTransactions,
+      networkConfig.defaultNetworkId,
+      mockCreateBaseStandbyTransactions,
+      false,
+      'test-flow-progress',
+      { progressFlowId: 'gold-flow' }
+    )
+      .withState(createMockStore({}).getState())
+      .provide(createDefaultProviders())
+      .put(
+        inFlightAdvance({ flowId: 'gold-flow', toStatus: 'progress', patch: { currentStep: 1 } })
+      )
+      .put(
+        inFlightAdvance({ flowId: 'gold-flow', toStatus: 'progress', patch: { currentStep: 2 } })
+      )
+      .run()
   })
 
   it('skips re-sending on reentry when records are already confirmed', async () => {

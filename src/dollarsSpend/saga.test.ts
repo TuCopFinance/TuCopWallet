@@ -7,6 +7,7 @@ import {
   multiSwapCompleted,
   multiSwapLegSubmitted,
   multiSwapStarted,
+  multiSwapLegsSkipped,
   multiSwapStepFailed,
   multiSwapStepSucceeded,
   multiSwapTransitionComplete,
@@ -244,6 +245,7 @@ describe('executeMultiSwapSaga', () => {
       )
         .provide(baseProviders())
         .put.actionType(multiSwapStepFailed.type)
+        .put(multiSwapLegsSkipped({ fromIndex: 2 }))
         .not.put.actionType(multiSwapCompleted.type)
         .silentRun(500)
       expect(fetchSwapQuoteForExecution).toHaveBeenCalledTimes(2)

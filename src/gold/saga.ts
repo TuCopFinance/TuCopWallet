@@ -101,6 +101,7 @@ function* submitGoldTxsWithOpRethRetry({
   toTokenId,
   fromToken,
   amount,
+  progressFlowId,
 }: {
   serializablePreparedTransactions: SerializableTransactionRequest[]
   networkId: _NID
@@ -109,13 +110,17 @@ function* submitGoldTxsWithOpRethRetry({
   toTokenId: string
   fromToken: TokenBalance
   amount: string
+  progressFlowId?: string
 }) {
   try {
     return yield* call(
       sendPreparedTransactions,
       serializablePreparedTransactions,
       networkId,
-      createStandbyTxHandlers
+      createStandbyTxHandlers,
+      false,
+      undefined,
+      { progressFlowId }
     )
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
@@ -149,7 +154,15 @@ function* submitGoldTxsWithOpRethRetry({
     const freshTxs = getSerializablePreparedTransactions(
       freshQuote.preparedTransactions.transactions
     )
-    return yield* call(sendPreparedTransactions, freshTxs, networkId, createStandbyTxHandlers)
+    return yield* call(
+      sendPreparedTransactions,
+      freshTxs,
+      networkId,
+      createStandbyTxHandlers,
+      false,
+      undefined,
+      { progressFlowId }
+    )
   }
 }
 
@@ -239,7 +252,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
     inFlightStart({
       flowId,
       flowKind: 'gold',
-      steps: 1,
+      steps: serializablePreparedTransactions.length,
       currentStep: 0,
       status: 'preparing',
       preparedTransactions: serializablePreparedTransactions,
@@ -362,6 +375,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
       toTokenId: quote.toTokenId,
       fromToken,
       amount: new BigNumber(fromAmount).shiftedBy(fromToken.decimals).toFixed(0),
+      progressFlowId: flowId,
     })
 
     Logger.debug(TAG, 'Successfully sent gold buy transaction(s)', txHashes)
@@ -594,7 +608,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
     inFlightStart({
       flowId,
       flowKind: 'gold',
-      steps: 1,
+      steps: serializablePreparedTransactions.length,
       currentStep: 0,
       status: 'preparing',
       preparedTransactions: serializablePreparedTransactions,
@@ -709,6 +723,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
           toTokenId,
           fromToken: xaut0FromToken,
           amount: new BigNumber(xautAmount).shiftedBy(XAUT0_DECIMALS).toFixed(0),
+          progressFlowId: flowId,
         })
       : yield* call(
           sendPreparedTransactions,
@@ -884,10 +899,20 @@ export function* goldSaga() {
   yield* takeLeading(fetchGoldPrice.type, safely(fetchGoldPriceSaga))
   yield* takeEvery(
     buyGoldStart.type,
-    safely(withPin(buyGoldSaga, { onCancel: resetGoldFlowOnPinCancel }))
+    safely(
+      withPin(buyGoldSaga, {
+        reason: (action: PayloadAction<GoldBuyInfo>) => action.payload.pinReason,
+        onCancel: resetGoldFlowOnPinCancel,
+      })
+    )
   )
   yield* takeEvery(
     sellGoldStart.type,
-    safely(withPin(sellGoldSaga, { onCancel: resetGoldFlowOnPinCancel }))
+    safely(
+      withPin(sellGoldSaga, {
+        reason: (action: PayloadAction<GoldSellInfo>) => action.payload.pinReason,
+        onCancel: resetGoldFlowOnPinCancel,
+      })
+    )
   )
 }

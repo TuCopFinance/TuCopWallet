@@ -17,7 +17,10 @@ function* cancelSwapOnPinCancel(action: PayloadAction<SwapInfo>) {
 // Asks for the PIN before a swap the user started runs; a cancelled PIN puts
 // the swap back to idle and nothing is signed.
 export function swapWithPin(worker: (action: PayloadAction<SwapInfo>) => any) {
-  const guarded = withPin(worker, { onCancel: cancelSwapOnPinCancel })
+  const guarded = withPin(worker, {
+    reason: (action: PayloadAction<SwapInfo>) => action.payload.pinReason,
+    onCancel: cancelSwapOnPinCancel,
+  })
   return function* swapPinGuarded(action: PayloadAction<SwapInfo>) {
     if (isOrchestratedSwapLeg(action.payload)) {
       yield* call(worker, action)

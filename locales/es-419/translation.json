@@ -3690,7 +3690,8 @@
     },
     "legList": {
       "toggleDetail": "Ver detalles",
-      "retryBadge": "Intento {{attempt}}"
+      "retryBadge": "Intento {{attempt}}",
+      "skipped": "No se intentó"
     },
     "pending": {
       "title": "Tu cambio sigue en proceso",
@@ -3853,7 +3854,9 @@
     },
     "progress": {
       "buyTitle": "Comprando tu oro",
-      "sellTitle": "Vendiendo tu oro"
+      "sellTitle": "Vendiendo tu oro",
+      "prepare": "Preparando la compra",
+      "buy": "Comprando oro"
     },
     "inCourse": {
       "title": "Tu compra sigue en curso",
@@ -3869,6 +3872,10 @@
       "buyBody": "Recibiste {{ounces}} onzas. Ya está en tu Oro.",
       "sellTitle": "Recibiste {{amount}}",
       "sellBody": "Vendiste {{ounces}} onzas de oro. Ya están en tus {{token}}."
+    },
+    "pin": {
+      "buyPurpose": "Vas a comprar {{amount}} de oro",
+      "sellPurpose": "Vas a vender {{amount}} de oro"
     }
   },
   "tucopramp": {
@@ -5424,7 +5431,8 @@
       "expiredTitle": "Este valor venció",
       "expiredBody": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
       "refresh": "Actualizar valor",
-      "before": "Antes {{amount}}"
+      "before": "Antes {{amount}}",
+      "requoteFailed": "No pudimos confirmar el precio. Tu plata no se movió. Intenta de nuevo."
     },
     "detail": {
       "titleSwap": "Detalle del cambio",
@@ -5438,7 +5446,8 @@
     },
     "progress": {
       "title": "Cambiando tus {{from}} a {{to}}",
-      "keepOpen": "No cierres la app."
+      "keepOpen": "No cierres la app.",
+      "inProgress": "En curso…"
     },
     "inCourse": {
       "title": "Tu cambio sigue en curso",
@@ -5454,6 +5463,9 @@
     },
     "result": {
       "viewActivity": "Ver movimiento"
+    },
+    "pin": {
+      "purpose": "Vas a cambiar {{amount}} a {{token}}"
     }
   },
   "inProgress": {

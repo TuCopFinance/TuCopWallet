@@ -55,6 +55,7 @@ export default function GoldSellConfirmation({ route }: Props) {
   const detailRef = useRef<BottomSheetModalRefType>(null)
 
   const [phase, setPhase] = useState<Phase>('review')
+  const [requoteFailed, setRequoteFailed] = useState(false)
   const [submittedHere, setSubmittedHere] = useState(false)
   const [shownReceive, setShownReceive] = useState<string | null>(null)
   const [previousReceive, setPreviousReceive] = useState<string | null>(null)
@@ -71,6 +72,7 @@ export default function GoldSellConfirmation({ route }: Props) {
   useEffect(() => {
     if (phase !== 'confirming' || flow.loading || flow.quoteStamp === pressedStamp.current) return
     if (!flow.canContinue || !receiveLabel) {
+      setRequoteFailed(true)
       setPhase('review')
       return
     }
@@ -117,6 +119,7 @@ export default function GoldSellConfirmation({ route }: Props) {
         xautAmount: flow.parsedOunces.toString(),
         quote: flow.quote.quote,
         origin: 'gold',
+        pinReason: t('goldFlow.pin.sellPurpose', { amount: sellLabel }),
       })
     )
   }
@@ -129,6 +132,7 @@ export default function GoldSellConfirmation({ route }: Props) {
       flow.refresh()
       return
     }
+    setRequoteFailed(false)
     pressedStamp.current = flow.quoteStamp
     setPhase('confirming')
     flow.refresh()
@@ -342,6 +346,13 @@ export default function GoldSellConfirmation({ route }: Props) {
             )}
           </View>
         </View>
+        {requoteFailed && !flow.issue && !flow.loading && (
+          <InLineNotification
+            variant={NotificationVariant.Error}
+            description={t('swapFlow.review.requoteFailed')}
+            testID="GoldSellConfirmation/RequoteFailed"
+          />
+        )}
         {flow.issue && !flow.loading && (
           <InLineNotification
             variant={NotificationVariant.Error}

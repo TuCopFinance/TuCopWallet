@@ -96,6 +96,11 @@ function LegRow({
             ) : null}
           </Text>
           <Text style={styles.amount}>{amountUsdText}</Text>
+          {legState.status === 'skipped' && (
+            <Text style={styles.amount} testID={`MultiSwapLegList/leg-${index}/skipped`}>
+              {t('dollarsSpend.legList.skipped')}
+            </Text>
+          )}
         </View>
         <View style={styles.headerRight}>
           {legState.attempt > 1 && legState.status !== 'failed' && (
@@ -155,6 +160,12 @@ function LegRow({
 
 function StatusIcon({ status }: { status: LegStatus['status'] }) {
   switch (status) {
+    case 'skipped':
+      return (
+        <View style={[styles.iconBase, styles.iconPending]} testID="MultiSwapLegList/icon-skipped">
+          <Text style={styles.iconGlyph}>-</Text>
+        </View>
+      )
     case 'pending':
       return (
         <View style={[styles.iconBase, styles.iconPending]} testID="MultiSwapLegList/icon-pending">

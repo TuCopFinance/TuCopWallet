@@ -3625,7 +3625,8 @@
     },
     "legList": {
       "toggleDetail": "Ver detalles",
-      "retryBadge": "Intento {{attempt}}"
+      "retryBadge": "Intento {{attempt}}",
+      "skipped": "Not attempted"
     },
     "pending": {
       "title": "Your swap is still in progress",
@@ -3790,7 +3791,9 @@
     },
     "progress": {
       "buyTitle": "Buying your gold",
-      "sellTitle": "Selling your gold"
+      "sellTitle": "Selling your gold",
+      "prepare": "Preparing the purchase",
+      "buy": "Buying gold"
     },
     "inCourse": {
       "title": "Your purchase is still in progress",
@@ -3806,6 +3809,10 @@
       "buyBody": "You got {{ounces}} ounces. It's in your Gold now.",
       "sellTitle": "You got {{amount}}",
       "sellBody": "You sold {{ounces}} ounces of gold. It's in your {{token}} now."
+    },
+    "pin": {
+      "buyPurpose": "You are buying {{amount}} of gold",
+      "sellPurpose": "You are selling {{amount}} of gold"
     }
   },
   "preflight": {
@@ -5332,7 +5339,8 @@
       "expiredTitle": "This value expired",
       "expiredBody": "Refresh it to see the current value. Your money did not move.",
       "refresh": "Refresh value",
-      "before": "Before {{amount}}"
+      "before": "Before {{amount}}",
+      "requoteFailed": "We could not confirm the price. Your money did not move. Try again."
     },
     "detail": {
       "titleSwap": "Swap details",
@@ -5346,7 +5354,8 @@
     },
     "progress": {
       "title": "Swapping your {{from}} to {{to}}",
-      "keepOpen": "Do not close the app."
+      "keepOpen": "Do not close the app.",
+      "inProgress": "In progress…"
     },
     "inCourse": {
       "title": "Your swap is still in progress",
@@ -5362,6 +5371,9 @@
     },
     "result": {
       "viewActivity": "View activity"
+    },
+    "pin": {
+      "purpose": "You are swapping {{amount}} to {{token}}"
     }
   },
   "inProgress": {
