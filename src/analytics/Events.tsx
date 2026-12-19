@@ -330,6 +330,7 @@ export enum SendEvents {
 export enum QrScreenEvents {
   // Events for the QR screen redesign
   qr_screen_copy_address = 'qr_screen_copy_address',
+  qr_screen_share_address = 'qr_screen_share_address',
   qr_scanner_open = 'qr_scanner_open',
   qr_scanned = 'qr_scanned',
 }

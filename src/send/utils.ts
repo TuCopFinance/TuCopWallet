@@ -7,11 +7,14 @@ import {
 } from 'src/localCurrency/convert'
 import { fetchExchangeRate } from 'src/localCurrency/saga'
 import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { UriData, uriDataFromUrl } from 'src/qrcode/schema'
 import { AddressRecipient, Recipient, RecipientType } from 'src/recipients/recipient'
 import { updateAppRecipientCache } from 'src/recipients/reducer'
+import { findLookalikeRecipient } from 'src/send/addressValidation'
+import { savedRecipientsSelector } from 'src/send/selectors'
 import { navigateToSendTokenOrAmount } from 'src/send/sendFlowNavigation'
 import { TransactionDataInput } from 'src/send/types'
 import { tokensListSelector } from 'src/tokens/selectors'
@@ -28,15 +31,24 @@ export function* handleSendPaymentData({
   isFromScan,
   cachedRecipient,
   defaultTokenIdOverride,
+  replaceScanner = false,
 }: {
   data: UriData
   isFromScan: boolean
   cachedRecipient?: Recipient
   defaultTokenIdOverride?: string
+  // The scanner is replaced so Back does not return to a dead camera.
+  replaceScanner?: boolean
 }) {
+  const go = replaceScanner ? replace : navigate
+  const address = data.address.toLowerCase()
+  const saved = yield* select(savedRecipientsSelector)
+  const recentRecipients: Recipient[] = yield* select((state) => state.send.recentRecipients)
+  const savedMatch = saved.find((entry) => entry.address === address)
   const recipient: AddressRecipient = {
-    address: data.address.toLowerCase(),
-    name: data.displayName || cachedRecipient?.name,
+    address,
+    // A code cannot name itself: only a name the user saved is shown.
+    name: savedMatch?.name,
     e164PhoneNumber: data.e164PhoneNumber,
     displayNumber: cachedRecipient?.displayNumber,
     thumbnailPath: cachedRecipient?.thumbnailPath,
@@ -67,18 +79,8 @@ export function* handleSendPaymentData({
     : data.token
   const tokenInfo = tokens.find((token) => token?.symbol === requestedSymbol)
 
-  if (!tokenInfo?.priceUsd) {
-    navigateToSendTokenOrAmount({
-      recipient,
-      isFromScan,
-      origin: SendOrigin.AppSendFlow,
-      defaultTokenIdOverride: data.token ? tokenInfo?.tokenId : undefined,
-      forceTokenId: !!(data.token && tokenInfo?.tokenId),
-    })
-    return
-  }
-
-  if (data.amount && tokenInfo?.address) {
+  let confirmation: StackParamList[Screens.SendConfirmation] | undefined
+  if (tokenInfo?.priceUsd && data.amount && tokenInfo.address) {
     const currency: LocalCurrencyCode = data.currencyCode
       ? (data.currencyCode as LocalCurrencyCode)
       : yield* select(getLocalCurrencyCode)
@@ -104,22 +106,46 @@ export function* handleSendPaymentData({
       tokenAmount,
       tokenId: tokenInfo.tokenId,
     }
-
-    navigate(Screens.SendConfirmation, {
+    confirmation = {
       transactionData,
       isFromScan,
       origin: SendOrigin.AppSendFlow,
+      amountFromCode: true,
+    }
+  }
+
+  const defaultTokenId = defaultTokenIdOverride ?? (data.token ? tokenInfo?.tokenId : undefined)
+  const forceTokenId = !!(data.token && tokenInfo?.tokenId)
+
+  // Only a saved address skips the address check, for a scan and for any
+  // code that asks for an amount.
+  if (!savedMatch && (replaceScanner || confirmation)) {
+    go(Screens.SendConfirmAddress, {
+      address,
+      lookalike: findLookalikeRecipient(address, saved, recentRecipients) ?? undefined,
+      isFromScan,
+      forceTokenId,
+      defaultTokenIdOverride: defaultTokenId,
+      confirmation,
     })
-  } else {
-    navigateToSendTokenOrAmount({
+    return
+  }
+
+  if (confirmation) {
+    go(Screens.SendConfirmation, confirmation)
+    return
+  }
+
+  navigateToSendTokenOrAmount(
+    {
       recipient,
       isFromScan,
       origin: SendOrigin.AppSendFlow,
-      defaultTokenIdOverride:
-        defaultTokenIdOverride ?? (data.token ? tokenInfo?.tokenId : undefined),
-      forceTokenId: !!(data.token && tokenInfo?.tokenId),
-    })
-  }
+      defaultTokenIdOverride: defaultTokenId,
+      forceTokenId,
+    },
+    { replaceCurrent: replaceScanner }
+  )
 }
 
 export function* handlePaymentDeeplink(deeplink: string) {

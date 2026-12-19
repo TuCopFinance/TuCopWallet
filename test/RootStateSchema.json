@@ -1027,8 +1027,14 @@
                 "key": {
                     "type": "string"
                 },
+                "keyMasked": {
+                    "type": "string"
+                },
                 "lastPaidAt": {
                     "type": "number"
+                },
+                "lastPaidUsdc": {
+                    "type": "string"
                 },
                 "name": {
                     "type": "string"
@@ -6385,6 +6391,8 @@
                 "QRNavigator",
                 "QRScanner",
                 "ReFiColombiaSubsidies",
+                "ReceiveFromExchange",
+                "ReceiveTokens",
                 "RegulatoryTerms",
                 "SanctionedCountryErrorScreen",
                 "SecuritySubmenu",
@@ -6398,6 +6406,7 @@
                 "SendEnterAmount",
                 "SendSelectRecipient",
                 "SendSelectToken",
+                "SendStatus",
                 "SettingsMenu",
                 "SignInWithEmail",
                 "StoreWipeRecoveryScreen",
@@ -9048,6 +9057,8 @@
                         "ProtectWallet",
                         "QRNavigator",
                         "ReFiColombiaSubsidies",
+                        "ReceiveFromExchange",
+                        "ReceiveTokens",
                         "RegulatoryTerms",
                         "SanctionedCountryErrorScreen",
                         "SecuritySubmenu",
@@ -9061,6 +9072,7 @@
                         "SendEnterAmount",
                         "SendSelectRecipient",
                         "SendSelectToken",
+                        "SendStatus",
                         "SettingsMenu",
                         "SignInWithEmail",
                         "StoreWipeRecoveryScreen",

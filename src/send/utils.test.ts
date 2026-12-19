@@ -4,7 +4,7 @@ import * as matchers from 'redux-saga-test-plan/matchers'
 import { SendOrigin } from 'src/analytics/types'
 import { LocalCurrencyCode } from 'src/localCurrency/consts'
 import { fetchExchangeRate } from 'src/localCurrency/saga'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { UriData, urlFromUriData } from 'src/qrcode/schema'
 import { RecipientType } from 'src/recipients/recipient'
@@ -135,17 +135,19 @@ describe('send/utils', () => {
         ])
         .run()
       expect(navigate).toHaveBeenCalledWith(
-        Screens.SendConfirmation,
+        Screens.SendConfirmAddress,
         expect.objectContaining({
-          transactionData: {
-            recipient: { address: mockData.address, recipientType: RecipientType.Address },
-            inputAmount: new BigNumber(1), // 1 PHP
-            amountIsInLocalCurrency: true,
-            tokenAddress: mockCeurAddress,
-            tokenAmount: expectedTokenAmount,
-            tokenId: mockCeurTokenId,
-          },
-          origin: SendOrigin.AppSendFlow,
+          confirmation: expect.objectContaining({
+            transactionData: {
+              recipient: { address: mockData.address, recipientType: RecipientType.Address },
+              inputAmount: new BigNumber(1), // 1 PHP
+              amountIsInLocalCurrency: true,
+              tokenAddress: mockCeurAddress,
+              tokenAmount: expectedTokenAmount,
+              tokenId: mockCeurTokenId,
+            },
+            origin: SendOrigin.AppSendFlow,
+          }),
         })
       )
     })
@@ -170,17 +172,19 @@ describe('send/utils', () => {
         ])
         .run()
       expect(navigate).toHaveBeenCalledWith(
-        Screens.SendConfirmation,
+        Screens.SendConfirmAddress,
         expect.objectContaining({
-          transactionData: {
-            recipient: { address: mockData.address, recipientType: RecipientType.Address },
-            inputAmount: new BigNumber(1), // 1 PHP
-            amountIsInLocalCurrency: true,
-            tokenAddress: mockCusdAddress,
-            tokenId: mockCusdTokenId,
-            tokenAmount: expectedTokenAmount,
-          },
-          origin: SendOrigin.AppSendFlow,
+          confirmation: expect.objectContaining({
+            transactionData: {
+              recipient: { address: mockData.address, recipientType: RecipientType.Address },
+              inputAmount: new BigNumber(1), // 1 PHP
+              amountIsInLocalCurrency: true,
+              tokenAddress: mockCusdAddress,
+              tokenId: mockCusdTokenId,
+              tokenAmount: expectedTokenAmount,
+            },
+            origin: SendOrigin.AppSendFlow,
+          }),
         })
       )
     })
@@ -203,6 +207,81 @@ describe('send/utils', () => {
           forceTokenId: false,
         })
       )
+    })
+
+    it('goes straight to the review for a saved address with an amount', async () => {
+      await expectSaga(handleSendPaymentData, {
+        data: { ...mockData, amount: '1', token: 'cEUR' },
+        isFromScan: true,
+      })
+        .withState(
+          createMockStore({
+            send: { savedRecipients: [{ address: mockData.address, name: 'Mama', savedAt: 1 }] },
+          } as any).getState()
+        )
+        .provide([[matchers.call.fn(fetchExchangeRate), '1.33']])
+        .run()
+      expect(navigate).toHaveBeenCalledWith(
+        Screens.SendConfirmation,
+        expect.objectContaining({
+          amountFromCode: true,
+          transactionData: expect.objectContaining({
+            recipient: expect.objectContaining({ address: mockData.address, name: 'Mama' }),
+            tokenId: mockCeurTokenId,
+          }),
+        })
+      )
+      expect(navigate).not.toHaveBeenCalledWith(Screens.SendConfirmAddress, expect.anything())
+    })
+
+    it('checks an address that was only sent to before when the code has an amount', async () => {
+      await expectSaga(handleSendPaymentData, {
+        data: { ...mockData, amount: '1', token: 'cEUR' },
+        isFromScan: true,
+      })
+        .withState(
+          createMockStore({
+            send: {
+              recentRecipients: [
+                { address: mockData.address, recipientType: RecipientType.Address },
+              ],
+            },
+          } as any).getState()
+        )
+        .provide([[matchers.call.fn(fetchExchangeRate), '1.33']])
+        .run()
+      expect(navigate).toHaveBeenCalledWith(
+        Screens.SendConfirmAddress,
+        expect.objectContaining({ address: mockData.address })
+      )
+    })
+
+    it('flags a lookalike of a saved address when a scanned code has an amount', async () => {
+      const saved = mockData.address.slice(0, 10) + 'f'.repeat(28) + mockData.address.slice(-4)
+      await expectSaga(handleSendPaymentData, {
+        data: { ...mockData, amount: '1', token: 'cEUR' },
+        isFromScan: true,
+        replaceScanner: true,
+      })
+        .withState(
+          createMockStore({
+            send: { savedRecipients: [{ address: saved, name: 'Mama', savedAt: 1 }] },
+          } as any).getState()
+        )
+        .provide([[matchers.call.fn(fetchExchangeRate), '1.33']])
+        .run()
+      expect(replace).toHaveBeenCalledWith(
+        Screens.SendConfirmAddress,
+        expect.objectContaining({
+          address: mockData.address,
+          lookalike: expect.objectContaining({ address: saved }),
+          confirmation: expect.objectContaining({
+            amountFromCode: true,
+            transactionData: expect.objectContaining({ tokenId: mockCeurTokenId }),
+          }),
+        })
+      )
+      expect(replace).not.toHaveBeenCalledWith(Screens.SendConfirmation, expect.anything())
     })
 
     describe('deeplinks for sending cUSD', () => {
@@ -247,10 +326,12 @@ describe('send/utils', () => {
           ])
           .run()
         expect(navigate).toHaveBeenCalledWith(
-          Screens.SendConfirmation,
+          Screens.SendConfirmAddress,
           expect.objectContaining({
-            origin: SendOrigin.AppSendFlow,
-            transactionData: mockTransactionData,
+            confirmation: expect.objectContaining({
+              origin: SendOrigin.AppSendFlow,
+              transactionData: mockTransactionData,
+            }),
           })
         )
       })
@@ -275,10 +356,12 @@ describe('send/utils', () => {
           ])
           .run()
         expect(navigate).toHaveBeenCalledWith(
-          Screens.SendConfirmation,
+          Screens.SendConfirmAddress,
           expect.objectContaining({
-            origin: SendOrigin.AppSendFlow,
-            transactionData: mockTransactionData,
+            confirmation: expect.objectContaining({
+              origin: SendOrigin.AppSendFlow,
+              transactionData: mockTransactionData,
+            }),
           })
         )
       })
@@ -300,20 +383,22 @@ describe('send/utils', () => {
           ])
           .run()
         expect(navigate).toHaveBeenCalledWith(
-          Screens.SendConfirmation,
+          Screens.SendConfirmAddress,
           expect.objectContaining({
-            origin: SendOrigin.AppSendFlow,
-            transactionData: {
-              recipient: {
-                address: mockUriData[0].address.toLowerCase(),
-                recipientType: RecipientType.Address,
+            confirmation: expect.objectContaining({
+              origin: SendOrigin.AppSendFlow,
+              transactionData: {
+                recipient: {
+                  address: mockUriData[0].address.toLowerCase(),
+                  recipientType: RecipientType.Address,
+                },
+                tokenAddress: mockCeloAddress,
+                tokenId: mockCeloTokenId,
+                tokenAmount: new BigNumber(mockUriData[0].amount!).div(5), // 5 is the CELO price.
+                inputAmount: new BigNumber(mockUriData[0].amount!).times(1.33), // 1 USD in PHP
+                amountIsInLocalCurrency: true,
               },
-              tokenAddress: mockCeloAddress,
-              tokenId: mockCeloTokenId,
-              tokenAmount: new BigNumber(mockUriData[0].amount!).div(5), // 5 is the CELO price.
-              inputAmount: new BigNumber(mockUriData[0].amount!).times(1.33), // 1 USD in PHP
-              amountIsInLocalCurrency: true,
-            },
+            }),
           })
         )
       })

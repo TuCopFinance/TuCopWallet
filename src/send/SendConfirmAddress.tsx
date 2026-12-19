@@ -25,7 +25,8 @@ type Props = NativeStackScreenProps<StackParamList, Screens.SendConfirmAddress>
 // "Es la direccion correcta?" (s2-06) and the lookalike warning (s2-25).
 export default function SendConfirmAddress({ route }: Props) {
   const { t } = useTranslation()
-  const { address, lookalike, isFromScan, forceTokenId, defaultTokenIdOverride } = route.params
+  const { address, lookalike, isFromScan, forceTokenId, defaultTokenIdOverride, confirmation } =
+    route.params
 
   useEffect(() => {
     if (!lookalike) {
@@ -33,7 +34,12 @@ export default function SendConfirmAddress({ route }: Props) {
     }
   }, [])
 
-  const goNext = (to: string, name?: string | null) =>
+  const goNext = (to: string, name?: string | null) => {
+    // The code's amount only applies to the address the code named.
+    if (confirmation && to.toLowerCase() === address.toLowerCase()) {
+      navigate(Screens.SendConfirmation, confirmation)
+      return
+    }
     navigateToSendAmountStep({
       address: to,
       name,
@@ -41,6 +47,7 @@ export default function SendConfirmAddress({ route }: Props) {
       forceTokenId,
       defaultTokenIdOverride,
     })
+  }
 
   const lookalikeName = lookalike?.name ?? t('sendFlow.recipient.unnamed')
   // A recent has no name, so its copy talks about "an address you already sent to".

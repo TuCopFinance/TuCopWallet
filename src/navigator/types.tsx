@@ -36,6 +36,10 @@ interface SendConfirmationParams {
   origin: SendOrigin
   transactionData: TransactionDataInput
   isFromScan: boolean
+  // Steps in this send: 4 with the currency step, 3 without it.
+  totalSteps?: number
+  // The amount came inside a scanned code or link (s2-34): no step label.
+  amountFromCode?: boolean
 }
 
 type SendEnterAmountParams = {
@@ -47,6 +51,8 @@ type SendEnterAmountParams = {
   // True when the user picked the currency on its own step, so the amount
   // step shows "3 de 4" instead of "2 de 3".
   tokenStepShown?: boolean
+  // Token amount to prefill ("Cambiar monto" from a code with an amount).
+  initialAmount?: string
 }
 
 interface ValidateRecipientParams {
@@ -173,6 +179,8 @@ export type StackParamList = {
   [Screens.SecuritySubmenu]: { promptConfirmRemovalModal?: boolean } | undefined
   [Screens.SettingsMenu]: undefined
   [Screens.QRNavigator]: NestedNavigatorParams<QRTabParamList> | undefined
+  [Screens.ReceiveFromExchange]: undefined
+  [Screens.ReceiveTokens]: undefined
   [Screens.RegulatoryTerms]: undefined
   [Screens.ReFiColombiaSubsidies]: undefined
   [Screens.SanctionedCountryErrorScreen]: undefined
@@ -190,6 +198,13 @@ export type StackParamList = {
     | undefined
   [Screens.SendConfirmation]: SendConfirmationParams
   [Screens.SendConfirmationModal]: SendConfirmationParams
+  [Screens.SendStatus]: {
+    tokenId: string
+    amount: string
+    recipientName?: string
+    // Set right before the send is dispatched; picks this send's in-flight flow.
+    startedAt: number
+  }
   [Screens.SendEnterAmount]: SendEnterAmountParams
   [Screens.SendEnterAddress]:
     | {
@@ -205,6 +220,8 @@ export type StackParamList = {
     isFromScan: boolean
     forceTokenId?: boolean
     defaultTokenIdOverride?: string
+    // Set when the code carried an amount: confirming this address opens the review.
+    confirmation?: SendConfirmationParams
   }
   [Screens.SignInWithEmail]: {
     keylessBackupFlow: KeylessBackupFlow
@@ -222,6 +239,8 @@ export type StackParamList = {
         fromTokenId?: string
         toTokenId?: string
         toTokenNetworkId?: NetworkId
+        // Where the swap result offers to go next (Pagar without USDC).
+        returnTo?: Screens.BridgeRampPay
       }
     | undefined
   [Screens.TabHome]: {} | undefined

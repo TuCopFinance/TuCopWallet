@@ -163,5 +163,7 @@ describe('SendSelectToken', () => {
     expect(queryByTestId('SendSelectToken/Loading')).toBeNull()
     fireEvent.press(getByTestId('SendSelectToken/Loading/Retry'))
     expect(store.getActions()).toEqual([refreshAllBalances()])
+    // The spinner comes back while the retry runs.
+    expect(getByTestId('SendSelectToken/Loading')).toBeTruthy()
   })
 })

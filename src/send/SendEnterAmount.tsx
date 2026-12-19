@@ -1,10 +1,13 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
+import BackButton from 'src/components/BackButton'
+import CustomHeader from 'src/components/header/CustomHeader'
 import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -17,6 +20,7 @@ import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
 import { COPmFirstTokensListSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
+import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -25,8 +29,16 @@ type Props = NativeStackScreenProps<StackParamList, Screens.SendEnterAmount>
 const TAG = 'SendEnterAmount'
 
 function SendEnterAmount({ route }: Props) {
-  const { defaultTokenIdOverride, origin, recipient, isFromScan, forceTokenId, tokenStepShown } =
-    route.params
+  const { t } = useTranslation()
+  const {
+    defaultTokenIdOverride,
+    origin,
+    recipient,
+    isFromScan,
+    forceTokenId,
+    tokenStepShown,
+    initialAmount,
+  } = route.params
   const supportedNetworkIds = getSupportedNetworkIdsForTokenBalances()
   // explicitly allow zero state tokens to be shown for exploration purposes for
   // new users with no balance
@@ -55,6 +67,7 @@ function SendEnterAmount({ route }: Props) {
     navigate(Screens.SendConfirmation, {
       origin,
       isFromScan,
+      totalSteps: tokenStepShown ? 4 : 3,
       transactionData: {
         tokenId: token.tokenId,
         recipient,
@@ -115,6 +128,11 @@ function SendEnterAmount({ route }: Props) {
   if (!defaultToken) {
     return (
       <SafeAreaView style={styles.loading} edges={['top', 'bottom']}>
+        <CustomHeader
+          style={{ paddingHorizontal: Spacing.Thick24 }}
+          left={<BackButton testID="SendEnterAmount/Loading/Back" />}
+          title={t('sendSelectRecipient.header')}
+        />
         <BalancesLoading testID="SendEnterAmount/Loading" />
       </SafeAreaView>
     )
@@ -124,6 +142,7 @@ function SendEnterAmount({ route }: Props) {
     <EnterAmount
       tokens={tokens}
       defaultToken={defaultToken}
+      initialAmount={initialAmount}
       prepareTransactionsResult={prepareTransactionsResult}
       prepareTransactionsLoading={prepareTransactionLoading}
       onClearPreparedTransactions={clearPreparedTransactions}

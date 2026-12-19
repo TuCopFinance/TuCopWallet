@@ -57,16 +57,19 @@ const P2P_BUY: Record<OnrampFlowStatus, number> = {
   error: 5,
 }
 
-const PAY: Record<PayStep, number> = {
+// Waiting and result states show no step.
+const PAY: Record<PayStep, number | null> = {
   recipient: 1,
-  verifying: 1,
-  confirm_recipient: 2,
-  amount: 3,
-  review: 4,
-  sending: 5,
-  tracking: 5,
-  done: 5,
+  name: 2,
+  verifying: null,
+  confirm_recipient: 3,
+  amount: 4,
+  review: 5,
+  sending: null,
+  tracking: null,
+  done: null,
 }
+const PAY_TOTAL = 5
 
 const totalOf = (steps: Record<string, number>) => Math.max(...Object.values(steps))
 
@@ -78,4 +81,7 @@ const at = <S extends string>(steps: Record<S, number>, status: S): RampStep => 
 export const bridgeSellStep = (status: BridgeRampWithdrawStatus) => at(BRIDGE_SELL, status)
 export const p2pSellStep = (status: OfframpFlowStatus) => at(P2P_SELL, status)
 export const p2pBuyStep = (status: OnrampFlowStatus) => at(P2P_BUY, status)
-export const payStep = (step: PayStep) => at(PAY, step)
+export const payStep = (step: PayStep): RampStep | null => {
+  const n = PAY[step]
+  return n === null ? null : { step: n, total: PAY_TOTAL }
+}

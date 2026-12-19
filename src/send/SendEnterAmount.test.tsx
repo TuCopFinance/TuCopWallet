@@ -5,7 +5,7 @@ import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { SendOrigin } from 'src/analytics/types'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RecipientType } from 'src/recipients/recipient'
 import SendEnterAmount from 'src/send/SendEnterAmount'
@@ -178,6 +178,7 @@ describe('SendEnterAmount', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SendConfirmation, {
       origin: params.origin,
       isFromScan: params.isFromScan,
+      totalSteps: 3,
       transactionData: {
         tokenId: mockCeloTokenId,
         recipient: params.recipient,
@@ -237,5 +238,17 @@ describe('SendEnterAmount', () => {
     )
 
     expect(getByTestId('SendEnterAmount/TokenSelect')).toBeDisabled()
+  })
+
+  it('offers a way back while balances are loading', () => {
+    const { getByTestId } = render(
+      <Provider store={createMockStore({ tokens: { tokenBalances: {} } })}>
+        <MockedNavigator component={SendEnterAmount} params={params} />
+      </Provider>
+    )
+
+    expect(getByTestId('SendEnterAmount/Loading')).toBeTruthy()
+    fireEvent.press(getByTestId('SendEnterAmount/Loading/Back'))
+    expect(navigateBack).toHaveBeenCalled()
   })
 })

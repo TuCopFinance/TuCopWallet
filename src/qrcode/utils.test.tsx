@@ -14,7 +14,8 @@ import {
   e164NumberToAddressSelector,
   secureSendPhoneNumberMappingSelector,
 } from 'src/identity/selectors'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, replace } from 'src/navigator/NavigationService'
+import { onInvalidQrCode } from 'src/qrcode/invalidQrCode'
 import { Screens } from 'src/navigator/Screens'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
 import { allowHooksPreviewSelector } from 'src/positions/selectors'
@@ -26,7 +27,6 @@ import {
   handleSecureSend,
   useQRContent,
 } from 'src/qrcode/utils'
-import { RecipientType } from 'src/recipients/recipient'
 import { recipientInfoSelector } from 'src/recipients/reducer'
 import { handleQRCodeDetected, handleQRCodeDetectedSecureSend } from 'src/send/actions'
 import { QrCode } from 'src/send/types'
@@ -89,27 +89,22 @@ describe('handleQRCodeDefault', () => {
     )
     expect(AppAnalytics.track).toHaveBeenCalledWith(QrScreenEvents.qr_scanned, qrCode)
   })
-  it('navigates to the send amount screen with a valid QR code', async () => {
+  it('asks to confirm an unknown address from a valid QR code', async () => {
     const qrCode: QrCode = { type: QRCodeTypes.QR_CODE, data: urlFromUriData(mockQrCodeData) }
 
     await expectSaga(handleQRCodeDefault, handleQRCodeDetected({ qrCode }))
       .withState(createMockStore({}).getState())
       .provide([[select(recipientInfoSelector), mockRecipientInfo]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.SendSelectToken, {
-      origin: SendOrigin.AppSendFlow,
-      isFromScan: true,
-      recipient: {
+    expect(replace).toHaveBeenCalledWith(
+      Screens.SendConfirmAddress,
+      expect.objectContaining({
         address: mockAccount.toLowerCase(),
-        name: mockName,
-        e164PhoneNumber: mockE164Number,
-        contactId: 'contactId',
-        displayNumber: '14155550000',
-        thumbnailPath: undefined,
-        recipientType: RecipientType.Address,
-      },
-      forceTokenId: false,
-    })
+        isFromScan: true,
+        forceTokenId: false,
+      })
+    )
+    expect(navigate).not.toHaveBeenCalled()
     expect(AppAnalytics.track).toHaveBeenCalledWith(QrScreenEvents.qr_scanned, qrCode)
   })
   it.each([mockAccount, `ethereum:${mockAccount}`, `celo:${mockAccount}`])(
@@ -121,29 +116,58 @@ describe('handleQRCodeDefault', () => {
         .withState(createMockStore({}).getState())
         .provide([[select(recipientInfoSelector), mockRecipientInfo]])
         .run()
-      expect(navigate).toHaveBeenCalledWith(Screens.SendSelectToken, {
-        origin: SendOrigin.AppSendFlow,
+      expect(replace).toHaveBeenCalledWith(Screens.SendConfirmAddress, {
+        address: mockAccount.toLowerCase(),
+        lookalike: undefined,
         isFromScan: true,
-        recipient: {
-          address: mockAccount.toLowerCase(),
-          name: mockName,
-          contactId: 'contactId',
-          displayNumber: '14155550000',
-          thumbnailPath: undefined,
-          recipientType: RecipientType.Address,
-        },
         forceTokenId: false,
+        defaultTokenIdOverride: undefined,
       })
+      expect(navigate).not.toHaveBeenCalled()
       expect(AppAnalytics.track).toHaveBeenCalledWith(QrScreenEvents.qr_scanned, qrCode)
     }
   )
-  it('throws an error when the QR code data is invalid', async () => {
+  it('replaces the scanner with the amount step and the saved name for a saved address', async () => {
+    const qrCode: QrCode = {
+      type: QRCodeTypes.QR_CODE,
+      data: urlFromUriData({ address: mockAccount, displayName: 'Fake name' }),
+    }
+
+    await expectSaga(handleQRCodeDefault, handleQRCodeDetected({ qrCode }))
+      .withState(
+        createMockStore({
+          send: { savedRecipients: [{ address: mockAccount.toLowerCase(), name: 'Mama' }] },
+        }).getState()
+      )
+      .provide([[select(recipientInfoSelector), mockRecipientInfo]])
+      .run()
+    expect(replace).toHaveBeenCalledWith(
+      Screens.SendSelectToken,
+      expect.objectContaining({
+        isFromScan: true,
+        recipient: expect.objectContaining({ address: mockAccount.toLowerCase(), name: 'Mama' }),
+      })
+    )
+  })
+  it('shows a top error when the QR code data is invalid and no scanner listens', async () => {
     const qrCode: QrCode = { type: QRCodeTypes.QR_CODE, data: mockAccount.replace('0x', '') }
 
     await expectSaga(handleQRCodeDefault, handleQRCodeDetected({ qrCode }))
       .withState(createMockStore({}).getState())
       .put(showError(ErrorMessages.QR_FAILED_INVALID_ADDRESS))
       .run()
+  })
+  it('tells the scanner instead of a top error when the QR code data is invalid', async () => {
+    const qrCode: QrCode = { type: QRCodeTypes.QR_CODE, data: mockAccount.replace('0x', '') }
+    const listener = jest.fn()
+    const unsubscribe = onInvalidQrCode(listener)
+
+    await expectSaga(handleQRCodeDefault, handleQRCodeDetected({ qrCode }))
+      .withState(createMockStore({}).getState())
+      .not.put(showError(ErrorMessages.QR_FAILED_INVALID_ADDRESS))
+      .run()
+    unsubscribe()
+    expect(listener).toHaveBeenCalledTimes(1)
   })
   it('navigates to the send amount screen with a qr code with an empty display name and token override', async () => {
     const qrCode: QrCode = {
@@ -164,18 +188,12 @@ describe('handleQRCodeDefault', () => {
         [select(recipientInfoSelector), mockRecipientInfo],
       ])
       .silentRun()
-    expect(navigate).toHaveBeenCalledWith(Screens.SendEnterAmount, {
-      origin: SendOrigin.AppSendFlow,
+    expect(replace).toHaveBeenCalledWith(Screens.SendConfirmAddress, {
+      address: mockAccount3.toLowerCase(),
+      lookalike: undefined,
       isFromScan: true,
-      recipient: {
-        address: mockAccount3.toLowerCase(),
-        e164PhoneNumber: mockE164Number3,
-        contactId: undefined,
-        thumbnailPath: undefined,
-        recipientType: RecipientType.Address,
-      },
-      defaultTokenIdOverride: 'some-token-id',
       forceTokenId: false,
+      defaultTokenIdOverride: 'some-token-id',
     })
     expect(AppAnalytics.track).toHaveBeenCalledWith(QrScreenEvents.qr_scanned, qrCode)
   })
@@ -195,19 +213,12 @@ describe('handleQRCodeDefault', () => {
         [select(recipientInfoSelector), mockRecipientInfo],
       ])
       .silentRun()
-    expect(navigate).toHaveBeenCalledWith(Screens.SendSelectToken, {
-      origin: SendOrigin.AppSendFlow,
+    expect(replace).toHaveBeenCalledWith(Screens.SendConfirmAddress, {
+      address: mockAccount3.toLowerCase(),
+      lookalike: undefined,
       isFromScan: true,
-      recipient: {
-        address: mockAccount3.toLowerCase(),
-        name: mockName,
-        displayNumber: undefined,
-        e164PhoneNumber: undefined,
-        contactId: undefined,
-        thumbnailPath: undefined,
-        recipientType: RecipientType.Address,
-      },
       forceTokenId: false,
+      defaultTokenIdOverride: undefined,
     })
     expect(AppAnalytics.track).toHaveBeenCalledWith(QrScreenEvents.qr_scanned, qrCode)
   })

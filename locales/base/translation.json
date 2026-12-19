@@ -1148,8 +1148,8 @@
   "enterQRCode": "Enter QR Code",
   "writeStorageNeededForQrDownload": "Storage write permission is needed for downloading the QR code",
   "cameraScanInfo": "Center code in the box above",
-  "cameraNotAuthorizedTitle": "Enable Camera",
-  "cameraNotAuthorizedDescription": "Please enable the Camera in your phone's Settings. You'll need it to scan QR codes.",
+  "cameraNotAuthorizedTitle": "Turn on the camera",
+  "cameraNotAuthorizedDescription": "Turn it on in your phone's settings to read QR codes.",
   "cameraSettings": "Settings",
   "toSentOrRequestPayment": "to send or request payment",
   "reminderSent": "Reminder Sent",
@@ -2161,6 +2161,31 @@
     }
   },
   "sendFlow": {
+    "networkFee": "Network fee",
+    "retry": "Try again",
+    "review": {
+      "title": "Review your transfer",
+      "irreversible": "This cannot be undone.",
+      "youSend": "You send",
+      "to": "To",
+      "total": "Comes out of your {{coin}}",
+      "totalDetail": "{{amount}} + network fee",
+      "cta": "Send {{amount}}",
+      "coin": "Currency",
+      "network": "Network",
+      "networkCelo": "Celo",
+      "feeUnknown": "Not calculated",
+      "feeError": "We could not calculate the network fee. Your money did not move.",
+      "fromCode": "The code already had the amount. This cannot be undone.",
+      "changeAmount": "Change amount"
+    },
+    "feeSheet": {
+      "body": "It is what the Celo network charges to process your transfer. TuCOP charges no fee to send to an address.",
+      "paidFrom": "Comes out of your {{coin}}"
+    },
+    "pin": {
+      "context": "You are about to send {{amount}}"
+    },
     "balancesError": {
       "title": "We could not load your balances",
       "body": "Check your connection and try again.",
@@ -2230,7 +2255,11 @@
       "remove": "Remove from saved"
     },
     "success": {
-      "saveName": "Save with a name"
+      "saveName": "Save with a name",
+      "viewTx": "View activity",
+      "title": "You sent {{amount}}",
+      "body": "{{name}} already has it in their wallet.",
+      "bodyNoName": "It's already in the destination wallet."
     },
     "saveName": {
       "label": "Name",
@@ -2261,6 +2290,28 @@
       "missingFee": "For the network fee you need {{amount}} more in {{coin}}",
       "noFeeBalance": "You need a balance in {{coin}} for the network fee",
       "useAmount": "Use {{amount}}"
+    },
+    "status": {
+      "sending": "Sending {{amount}} to {{name}}",
+      "sendingNoName": "Sending {{amount}}",
+      "dontClose": "Don't close the app."
+    },
+    "failed": {
+      "title": "We couldn't send it",
+      "body": "Your money didn't move. Try again.",
+      "bodyOffline": "No connection. Check your internet and try again. Your money didn't move.",
+      "bodyReverted": "Only the network fee was charged. Try again."
+    },
+    "pending": {
+      "title": "Your transfer is still in progress",
+      "body": "{{amount}} to {{name}}. The network hasn't confirmed it yet. You can leave: you'll see it in Activity as “In progress”.",
+      "dontResend": "Don't send it again."
+    },
+    "scan": {
+      "pasteAddress": "Paste an address",
+      "invalidTitle": "This code doesn't work",
+      "invalidBody": "Ask for the one shown under “Receive” in the other wallet.",
+      "openSettings": "Open settings"
     }
   },
   "transactionStatus": {
@@ -4379,7 +4430,7 @@
     "done": "Done",
     "unavailable": {
       "title": "Not available right now",
-      "body": "Paying a Bre-B key with dollars is not available right now. Please try again later."
+      "body": "Paying a Bre-B key is not available right now. Your money did not move."
     },
     "recipient": {
       "title": "Who are you paying?",
@@ -4388,11 +4439,12 @@
       "nameLabel": "Recipient's name",
       "namePlaceholder": "First and last name",
       "nameHelper": "Write the name as it appears on their account: at least first and last name.",
-      "verifying": "We are checking the key. This can take a few minutes."
+      "verifying": "We are checking the key. This can take a few minutes.",
+      "keyHelper": "Phone, email, ID number or Bre-B @key."
     },
     "confirm": {
       "title": "Is this the right person?",
-      "body": "Check the details of the account receiving the payment. If you do not recognize it, do not continue.",
+      "body": "Check the account details. If you don't recognize it, stop here.",
       "name": "Holder",
       "bank": "Bank",
       "document": "ID",
@@ -4402,60 +4454,73 @@
       "no": "No, change key"
     },
     "amount": {
-      "title": "How much do you want to pay {{name}}?",
+      "title": "How much are you paying {{name}}?",
       "label": "Amount in dollars",
       "balance": "You have {{amount}}",
       "limits": "You can pay between {{min}} and {{max}} dollars per payment.",
       "exceedsBalance": "You do not have enough dollars.",
       "estimate": "They receive about",
       "estimateNote": "This is an estimate. You will see the exact amount before confirming.",
-      "cta": "Review"
+      "cta": "Review",
+      "estimateLine": "{{name}} gets about {{amount}}"
     },
     "review": {
       "title": "Review your payment",
       "recipient": "To",
       "key": "Key",
-      "youSend": "You send",
+      "youSend": "You pay",
       "fee": "Fee included",
       "theyReceive": "They receive",
-      "rate": "Rate",
-      "rateValue": "1 dollar = {{rate}} pesos",
+      "rate": "Dollar price",
+      "rateValue": "US$1 = COP${{rate}}",
       "window": "The money usually arrives {{min}} to {{max}} minutes after you send it.",
       "windowDefault": "The money usually arrives 15 to 30 minutes after you send it.",
       "expiresIn": "This amount is valid for {{time}}",
-      "expired": "This amount expired. Refresh it to continue.",
+      "expired": "Refresh it to see the current price. Your money did not move.",
       "requote": "Refresh amount",
-      "cta": "Confirm and pay"
+      "cta": "Pay {{amount}}",
+      "feeIncluded": "Includes {{amount}} fee",
+      "windowShort": "Between {{min}} and {{max}} minutes",
+      "expiredTitle": "This price expired"
     },
     "status": {
       "sending": {
-        "title": "Sending your dollars",
-        "body": "Do not close the app while we send your payment."
+        "title": "Sending {{amount}} to {{name}}",
+        "body": "Don't close the app."
       },
       "processing": {
-        "title": "Your payment is on its way",
-        "body": "{{name}} will receive {{amount}}. It can take 15 to 30 minutes. You can leave this screen."
+        "title": "Your payment is still in progress",
+        "body": "{{name}} will get {{amount}}. You can leave: follow it in Activity, under \"In progress\".",
+        "pill": "In progress"
       },
       "completed": {
-        "title": "Payment completed",
-        "body": "{{name}} received {{amount}} in their account."
+        "title": "You paid {{amount}}",
+        "body": "{{name}} got {{amount}} in their bank."
       },
       "refunded": {
         "title": "Payment returned",
-        "body": "The payment could not be delivered and your dollars went back to your wallet."
+        "body": "Your payment of {{amount}} on {{when}} to {{name}} ({{key}}) could not be delivered. Your Dollars went back to your wallet: check your balance."
       },
       "canceled": {
         "title": "Payment canceled",
-        "body": "This payment was canceled. Your dollars did not move."
+        "body": "Your Dollars did not move"
       },
       "failed": {
         "title": "The payment did not complete",
-        "body": "There was a problem with this payment. If your dollars were taken, contact support with the operation number."
+        "body": "There was a problem with this payment. If your Dollars left, contact us with this number."
       },
       "pollTimeout": "Your payment is still in progress. Check again in a few minutes.",
-      "refresh": "Check status",
+      "refresh": "Refresh",
       "tx": "Transaction",
-      "operationId": "Operation number"
+      "operationId": "Operation number",
+      "timeline": {
+        "paid": "You paid {{amount}}",
+        "toBank": "Sending to their bank",
+        "received": "Received"
+      },
+      "orderNumber": "Order number",
+      "orderCopied": "Number copied",
+      "copyOrder": "Copy order number"
     },
     "cancelReasons": {
       "expired_unfunded": "30 minutes passed without receiving your dollars, so it was canceled.",
@@ -4473,9 +4538,9 @@
       "invalid_input": "Check the key and the recipient's name.",
       "invalid_bre_b_key": "That key is not in a valid format. Check it.",
       "invalid_body": "Check the key and the recipient's name.",
-      "own_key": "This key is yours. To send pesos to yourself use Sell dollars.",
-      "destination_not_third_party": "This key is yours. To send pesos to yourself use Sell dollars.",
-      "directory_no_match": "We could not find an account with that key and name. Check the details.",
+      "own_key": "This key is yours. To move money to your bank use Withdraw",
+      "destination_not_third_party": "This key is yours. To move money to your bank use Withdraw",
+      "directory_no_match": "We couldn't find an account with that key and that name. Check both. Your money did not move.",
       "verification_timeout": "Checking the key took too long. Try again later.",
       "directory_unavailable": "We could not check the key right now. Try again in a few minutes.",
       "destination_conflict": "This key cannot be used for payments. Try another one.",
@@ -4519,7 +4584,58 @@
     "pinCancelled": {
       "title": "We need your PIN to continue",
       "body": "With it we show your limits and your payments. Your money did not move."
-    }
+    },
+    "key": {
+      "title": "Which key are you paying?",
+      "body": "You pay with your Dollars. The person gets pesos in their bank.",
+      "otherLabel": "Another Bre-B key",
+      "placeholder": "Type the key",
+      "lastPaid": "You paid {{amount}} on {{date}}"
+    },
+    "name": {
+      "title": "What is the recipient's name?",
+      "body": "First and last name, as it appears on their account.",
+      "cta": "Verify key"
+    },
+    "pin": {
+      "verify": "You are about to verify the key {{key}}",
+      "pay": "You are about to pay {{amount}}"
+    },
+    "verifying": {
+      "title": "Verifying the key"
+    },
+    "notFound": {
+      "title": "We couldn't verify the key",
+      "changeKey": "Change key",
+      "changeName": "Change name"
+    },
+    "noResponse": {
+      "title": "We couldn't look up the key",
+      "body": "No connection or no answer. Check your internet and try again. Your money did not move."
+    },
+    "limit": {
+      "min": "The minimum is {{amount}}.",
+      "max": "The maximum per payment is {{amount}}.",
+      "day": "The daily limit is {{amount}}.",
+      "useMin": "Use minimum",
+      "useMax": "Use maximum"
+    },
+    "identity": {
+      "title": "First, verify your identity",
+      "body": "To pay a Bre-B key you do this only once. We will ask you for:",
+      "step1": "Your name, your ID and your email.",
+      "step2": "Photos of your ID and of your face.",
+      "step3": "Once it is approved, you continue with your payment.",
+      "cta": "Verify identity"
+    },
+    "noUsdc": {
+      "title": "You need Dollars to pay",
+      "body": "This payment comes from your USDC Dollars. The person you pay sees pesos in their bank.",
+      "step1": "Change Pesos to USDC Dollars.",
+      "step2": "When it is done, you continue with the payment here.",
+      "cta": "Change Pesos to Dollars"
+    },
+    "notNow": "Not now"
   },
   "clientLimits": {
     "title": "Your level: {{level}}",
@@ -4979,5 +5095,34 @@
   "earthquakeDonationSuccess": {
     "title": "You donated {{amount}}",
     "subtitle": "Thank you! With ReFi Colombia's contribution, {{total}} reach the affected families."
+  },
+  "receiveFlow": {
+    "addressLabel": "Your wallet address",
+    "whoCanSend": "Share it with whoever sends to you from another wallet or an exchange, on the Celo network.",
+    "notFromBank": "From a bank or Nequi it doesn't arrive here: use <0>Top up</0>.",
+    "fromExchangeLink": "Sending from an exchange?",
+    "share": "Share address",
+    "shareShort": "Share",
+    "copyShort": "Copy",
+    "shareMessage": "My TuCOP address (Celo network): {{address}}",
+    "copiedTitle": "Address copied",
+    "copiedBody": "Paste it in the chat of whoever will send to you. When it arrives, you'll see it in Activity.",
+    "exchange": {
+      "title": "Receive from an exchange",
+      "body": "Do this in the exchange app.",
+      "step1": "Choose Withdraw and the coin.",
+      "step2": "Choose the Celo network.",
+      "step3": "Paste your address.",
+      "wrongNetwork": "If you pick another network, the money is lost.",
+      "whereToSee": "When it arrives, you’ll see it in Activity as “Received”.",
+      "seeCoins": "See which coins you can receive"
+    },
+    "tokens": {
+      "title": "Which coins you can receive",
+      "body": "This is how they are called on the exchange. Always on the Celo network. Each one shows its contract so you can compare it.",
+      "warning": "A coin with another contract or from another network is lost when sent.",
+      "contractLabel": "Contract: {{contract}}",
+      "notYourAddress": "This is not your address. Do not send money to these contracts."
+    }
   }
 }
