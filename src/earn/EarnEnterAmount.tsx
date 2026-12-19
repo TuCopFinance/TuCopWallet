@@ -115,7 +115,7 @@ interface LineAction {
 }
 
 type AmountLine =
-  | { kind: 'info'; left?: string; earned?: string; right?: string }
+  | { kind: 'info'; left?: string; earned?: string; right?: string; note?: string }
   | { kind: 'error'; text: string; action?: LineAction }
 
 function EarnEnterAmount({ route }: Props) {
@@ -140,6 +140,7 @@ function EarnEnterAmount({ route }: Props) {
 
   const [inputToken, setInputToken] = useState<TokenBalance>(() => availableInputTokens[0])
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
+  const [feeAdjusted, setFeeAdjusted] = useState(false)
 
   const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const inputRef = useRef<RNTextInput>(null)
@@ -273,6 +274,7 @@ function EarnEnterAmount({ route }: Props) {
         .decimalPlaces(isPesos ? 0 : inputToken.decimals, BigNumber.ROUND_DOWN)
         .toString()
     )
+    setFeeAdjusted(true)
   }, [prepareTransactionsResult, selectedPercentage])
 
   const onSelectPercentageAmount = (percentage: number) => {
@@ -286,6 +288,7 @@ function EarnEnterAmount({ route }: Props) {
       handleSelectPercentageAmount(percentage)
     }
     setSelectedPercentage(percentage)
+    setFeeAdjusted(false)
 
     AppAnalytics.track(SendEvents.send_percentage_selected, {
       tokenId: inputToken.tokenId,
@@ -298,6 +301,7 @@ function EarnEnterAmount({ route }: Props) {
 
   const setAmountFromKeypad = (next: string) => {
     setSelectedPercentage(null)
+    setFeeAdjusted(false)
     handleAmountInputChange(next === '' ? '' : formatNumber(next))
   }
 
@@ -310,6 +314,7 @@ function EarnEnterAmount({ route }: Props) {
     setInputToken(token)
     replaceAmount('')
     setSelectedPercentage(null)
+    setFeeAdjusted(false)
     tokenBottomSheetRef.current?.close()
     // NOTE: analytics is already fired by the bottom sheet, don't need one here
   }
@@ -453,7 +458,12 @@ function EarnEnterAmount({ route }: Props) {
     if (prepareTransactionsResult?.type === 'not-enough-balance-for-gas') {
       return { kind: 'error', text: t('earnFlow.amountStep.noFeeBalance') }
     }
-    if (prepareTransactionsResult?.type === 'possible') return possibleLine(tokenAmount)
+    if (prepareTransactionsResult?.type === 'possible') {
+      const possible = possibleLine(tokenAmount)
+      return feeAdjusted && possible.kind === 'info'
+        ? { ...possible, note: t('amountStep.feeAdjusted') }
+        : possible
+    }
     return idleLine()
   }
 
@@ -627,7 +637,7 @@ function AmountLineView({ line }: { line: AmountLine }) {
     )
   }
 
-  const { left, earned, right } = line
+  const { left, earned, right, note } = line
   let leftContent: React.ReactNode = left
   if (left && earned) {
     const at = left.indexOf(earned)
@@ -643,16 +653,23 @@ function AmountLineView({ line }: { line: AmountLine }) {
   }
 
   return (
-    <View style={styles.line} testID="EarnEnterAmount/Line">
-      <Text style={styles.lineInfo} testID="EarnEnterAmount/LineInfo">
-        {leftContent}
-      </Text>
-      {!!right && (
-        <Text style={styles.lineFee} testID="EarnEnterAmount/LineFee">
-          {right}
+    <>
+      <View style={styles.line} testID="EarnEnterAmount/Line">
+        <Text style={styles.lineInfo} testID="EarnEnterAmount/LineInfo">
+          {leftContent}
+        </Text>
+        {!!right && (
+          <Text style={styles.lineFee} testID="EarnEnterAmount/LineFee">
+            {right}
+          </Text>
+        )}
+      </View>
+      {!!note && (
+        <Text style={styles.lineInfo} testID="EarnEnterAmount/FeeAdjusted">
+          {note}
         </Text>
       )}
-    </View>
+    </>
   )
 }
 

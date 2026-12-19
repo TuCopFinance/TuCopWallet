@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import React from 'react'
 import { getNumberFormatSettings } from 'react-native-localize'
@@ -243,6 +243,22 @@ describe('EnterAmount', () => {
     expect(queryByTestId('SendEnterAmount/ReviewButton')).toBeNull()
     fireEvent.press(getByTestId('SendEnterAmount/UseAmountForFee'))
     expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('948,488')
+  })
+
+  it('lowers the amount on the first max tap when the fee comes out of it', () => {
+    const { getByTestId, queryByTestId } = renderAmount({
+      tokens: [pesosToken, ...defaultTokens],
+      prepareTransactionsResult: {
+        type: 'need-decrease-spend-amount-for-gas',
+        feeCurrency: pesosToken,
+        maxGasFeeInDecimal: new BigNumber(12),
+        estimatedGasFeeInDecimal: new BigNumber(10),
+        decreasedSpendAmount: new BigNumber(948488),
+      },
+    })
+    fireEvent.press(within(getByTestId('SendEnterAmount/AmountOptions')).getByText('maxSymbol'))
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('948,488')
+    expect(queryByTestId('SendEnterAmount/FeeAdjusted')).toBeNull()
   })
 
   it('names the fee currency when there is no balance for the fee', () => {

@@ -4,6 +4,7 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { AppEvents } from 'src/analytics/Events'
 import { ErrorMessage } from 'src/components/ErrorMessage'
 import { withTranslation } from 'src/i18n'
+import { reportErrorToSentry } from 'src/sentry/reportError'
 import { restartApp } from 'src/utils/AppRestart'
 
 interface State {
@@ -19,9 +20,17 @@ type Props = OwnProps & WithTranslation
 class ErrorBoundary extends React.Component<Props, State> {
   state: State = { childError: null }
 
-  componentDidCatch(error: Error, _info: any) {
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
     this.setState({ childError: error })
     AppAnalytics.track(AppEvents.error_displayed, { error: error.message })
+    reportErrorToSentry(error, {
+      source: 'error_boundary',
+      tag: 'app/ErrorBoundary',
+      feature: 'ui_render',
+      action: 'component_did_catch',
+      level: 'fatal',
+      contexts: { react: { componentStack: info?.componentStack ?? undefined } },
+    })
   }
 
   render() {

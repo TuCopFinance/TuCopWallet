@@ -8,6 +8,7 @@ import {
   getPasswordSaga,
   retrieveSignedMessage,
 } from 'src/pincode/authentication'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import Logger from 'src/utils/Logger'
 import { MnemonicLanguages, MnemonicStrength, generateMnemonic } from 'src/utils/account'
 import { privateKeyToAddress } from 'src/utils/address'
@@ -72,6 +73,13 @@ export function* getOrCreateAccount() {
     const error = ensureError(err)
     const sanitizedError = Logger.sanitizeError(error, privateKey)
     Logger.error(TAG + '@getOrCreateAccount', 'Error creating account', sanitizedError)
+    // Key material is in scope: only a fixed message and the error class leave the device.
+    captureBusinessError(new Error('Account creation failed'), {
+      feature: 'onboarding',
+      provider: 'internal',
+      action: 'create_account',
+      extra: { errorName: error.name },
+    })
     throw new Error(ErrorMessages.ACCOUNT_SETUP_FAILED)
   }
 }

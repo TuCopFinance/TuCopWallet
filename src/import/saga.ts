@@ -22,6 +22,8 @@ import { countChangedWords, phraseCorrectionNotice } from 'src/import/phraseCorr
 import { Screens } from 'src/navigator/Screens'
 import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { FetchedTokenBalance, fetchTokenBalancesForAddress } from 'src/tokens/saga'
+import { classifyError } from 'src/lib/errors'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import Logger from 'src/utils/Logger'
 import {
   invalidMnemonicWords,
@@ -231,6 +233,14 @@ export function* importPhraseCheckSaga({ useEmptyWallet }: ImportPhraseCheckActi
   } catch (err) {
     const error = ensureError(err)
     Logger.error(TAG + '@importPhraseCheckSaga', `Error checking backup phrase: ${error.message}`)
+    // The phrase is in scope here: only a fixed message and the error class leave the device.
+    captureBusinessError(new Error('Wallet import check failed'), {
+      feature: 'onboarding',
+      provider: 'internal',
+      action: 'import_check',
+      errorCode: classifyError(error).kind,
+      extra: { errorName: error.name },
+    })
     AppAnalytics.track(OnboardingEvents.wallet_import_error, { error: error.message })
     yield* put(importPhraseCheckResult({ status: 'checkFailed' }))
   }
@@ -310,6 +320,13 @@ export function* importPhraseCommitSaga() {
   } catch (err) {
     const error = ensureError(err)
     Logger.error(TAG + '@importPhraseCommitSaga', `Error restoring wallet: ${error.message}`)
+    captureBusinessError(new Error('Wallet import failed'), {
+      feature: 'onboarding',
+      provider: 'internal',
+      action: 'import_commit',
+      errorCode: classifyError(error).kind,
+      extra: { errorName: error.name, accountCreated: !!createdAddress },
+    })
     if (createdAddress) {
       yield* call(removeAccountCreatedInThisRun, createdAddress, mnemonicStoredInThisRun)
     }

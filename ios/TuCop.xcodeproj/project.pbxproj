@@ -392,7 +392,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n\nexport SENTRY_DISABLE_AUTO_UPLOAD=true\n\nWITH_ENVIRONMENT=\"../node_modules/react-native/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"../node_modules/react-native/scripts/react-native-xcode.sh\"\nSENTRY_XCODE=\"../node_modules/@sentry/react-native/scripts/sentry-xcode.sh\"\nBUNDLE_REACT_NATIVE=\"/bin/sh $SENTRY_XCODE $REACT_NATIVE_XCODE\"\n\nif [[ \"$APP_BUNDLE_ID\" = \"org.celo.mobile.test\" ]]; then\n    /bin/sh -c \"$WITH_ENVIRONMENT $REACT_NATIVE_XCODE\"\nelse\n    /bin/sh -c \"$WITH_ENVIRONMENT \\\"$BUNDLE_REACT_NATIVE\\\"\"\nfi\n";
+			shellScript = "set -e\n\n# Sentry source map / dSYM upload only runs when an auth token is available\n# (CI env or ios/sentry.properties written by scripts/populate_secrets.sh).\n# Without one (fresh clones, Debug builds) the upload stays disabled so the\n# build does not fail on sentry-cli auth.\nif [[ \"$CONFIGURATION\" = *Debug* ]] || { [ -z \"${SENTRY_AUTH_TOKEN:-}\" ] && ! grep -Eq '^auth[.]token=.+' \"${PROJECT_DIR}/sentry.properties\" 2>/dev/null; }; then\n    export SENTRY_DISABLE_AUTO_UPLOAD=true\nfi\n# An upload error (network, token scope) must never fail a release build.\nexport SENTRY_ALLOW_FAILURE=true\n\nWITH_ENVIRONMENT=\"../node_modules/react-native/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"../node_modules/react-native/scripts/react-native-xcode.sh\"\nSENTRY_XCODE=\"../node_modules/@sentry/react-native/scripts/sentry-xcode.sh\"\nBUNDLE_REACT_NATIVE=\"/bin/sh $SENTRY_XCODE $REACT_NATIVE_XCODE\"\n\nif [[ \"$APP_BUNDLE_ID\" = \"org.celo.mobile.test\" ]]; then\n    /bin/sh -c \"$WITH_ENVIRONMENT $REACT_NATIVE_XCODE\"\nelse\n    /bin/sh -c \"$WITH_ENVIRONMENT \\\"$BUNDLE_REACT_NATIVE\\\"\"\nfi\n";
 		};
 		149563BD194B11A96DCF2ED0 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -565,7 +565,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "export SENTRY_DISABLE_AUTO_UPLOAD=true\n\nif [[ \"$CONFIGURATION\" = *Debug* ]]; then\n    echo \"Debug build; skipping upload debug symbols.\"\n    exit 0\nfi\n\nif [[ \"$APP_BUNDLE_ID\" = \"org.celo.mobile.test\" ]]; then\n    echo \"Test build; skipping upload debug symbols.\"\n    exit 0\nfi\n\n/bin/sh ../node_modules/@sentry/react-native/scripts/sentry-xcode-debug-files.sh\n";
+			shellScript = "# Sentry source map / dSYM upload only runs when an auth token is available\n# (CI env or ios/sentry.properties written by scripts/populate_secrets.sh).\n# Without one (fresh clones, Debug builds) the upload stays disabled so the\n# build does not fail on sentry-cli auth.\nif [[ \"$CONFIGURATION\" = *Debug* ]] || { [ -z \"${SENTRY_AUTH_TOKEN:-}\" ] && ! grep -Eq '^auth[.]token=.+' \"${PROJECT_DIR}/sentry.properties\" 2>/dev/null; }; then\n    export SENTRY_DISABLE_AUTO_UPLOAD=true\nfi\n# An upload error (network, token scope) must never fail a release build.\nexport SENTRY_ALLOW_FAILURE=true\n\nif [[ \"$CONFIGURATION\" = *Debug* ]]; then\n    echo \"Debug build; skipping upload debug symbols.\"\n    exit 0\nfi\n\nif [[ \"$APP_BUNDLE_ID\" = \"org.celo.mobile.test\" ]]; then\n    echo \"Test build; skipping upload debug symbols.\"\n    exit 0\nfi\n\n/bin/sh ../node_modules/@sentry/react-native/scripts/sentry-xcode-debug-files.sh\n";
 		};
 		FB78E348ABB463689A76559F /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;

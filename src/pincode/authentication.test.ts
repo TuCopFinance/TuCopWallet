@@ -331,7 +331,35 @@ describe(getPincodeWithBiometry, () => {
       AuthenticationEvents.get_pincode_with_biometry_start
     )
     expect(AppAnalytics.track).toHaveBeenCalledWith(
-      AuthenticationEvents.get_pincode_with_biometry_error
+      AuthenticationEvents.get_pincode_with_biometry_error,
+      { error_code: 'item_missing' }
+    )
+  })
+
+  it('tracks a lockout with its code', async () => {
+    mockedKeychain.getGenericPassword.mockRejectedValue(
+      new Error('code: 7, msg: Too many attempts. Try again later.')
+    )
+
+    await expect(getPincodeWithBiometry()).rejects.toThrow()
+
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      AuthenticationEvents.get_pincode_with_biometry_error,
+      { error_code: 'lockout' }
+    )
+  })
+
+  it('tracks a dismissed prompt as a cancel, also with a localized button label', async () => {
+    mockedKeychain.getGenericPassword.mockRejectedValue(new Error('code: 13, msg: Usar mi PIN'))
+
+    await expect(getPincodeWithBiometry()).rejects.toThrow()
+
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      AuthenticationEvents.get_pincode_with_biometry_cancel
+    )
+    expect(AppAnalytics.track).not.toHaveBeenCalledWith(
+      AuthenticationEvents.get_pincode_with_biometry_error,
+      expect.anything()
     )
   })
 })

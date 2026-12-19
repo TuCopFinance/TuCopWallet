@@ -16,10 +16,42 @@ interface SecureStorage {
   options?: Keychain.Options
 }
 
+// Android BiometricPrompt error codes. The message after the code is the
+// localized button label or OS text, so only the number is reliable.
+const ANDROID_BIOMETRY_CODES: Record<number, string> = {
+  1: 'hw_unavailable',
+  3: 'timeout',
+  5: 'user_cancelled',
+  7: 'lockout',
+  9: 'lockout_permanent',
+  10: 'user_cancelled',
+  11: 'not_enrolled',
+  12: 'no_hardware',
+  13: 'user_cancelled',
+  14: 'no_device_credential',
+}
+
+// Stable, low-cardinality code for a failed biometric PIN read, for analytics.
+export function biometryErrorCode(error: Error): string {
+  const text = error.toString().toLowerCase()
+  const androidCode = /code:\s*(\d+)/.exec(text)
+  if (androidCode) {
+    return ANDROID_BIOMETRY_CODES[Number(androidCode[1])] ?? `android_${androidCode[1]}`
+  }
+  if (KEYCHAIN_USER_CANCELLED_ERRORS.some((cancelled) => text.includes(cancelled))) {
+    return 'user_cancelled'
+  }
+  if (text.includes('lockout')) return 'lockout'
+  if (text.includes('keypermanentlyinvalidated') || text.includes('key permanently invalidated')) {
+    return 'key_invalidated'
+  }
+  if (text.includes('errsecauthfailed') || text.includes('-25293')) return 'auth_failed'
+  if (text.includes('-25300') || text.includes('null value')) return 'item_missing'
+  return 'unknown'
+}
+
 export function isUserCancelledError(error: Error) {
-  return KEYCHAIN_USER_CANCELLED_ERRORS.some((userCancelledError) =>
-    error.toString().toLowerCase().includes(userCancelledError)
-  )
+  return biometryErrorCode(error) === 'user_cancelled'
 }
 
 export async function storeItem({ key, value, options = {} }: SecureStorage) {
