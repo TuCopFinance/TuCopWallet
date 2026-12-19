@@ -3447,5 +3447,90 @@
       "body": "Everything stays the same: your money, your PIN and your phrase did not change.",
       "bodyPartial": "Your money did not move. Try again."
     }
+  },
+  "connectedApps": {
+    "empty": {
+      "title": "You have no connected apps",
+      "body": "To connect one, scan its QR code."
+    },
+    "scan": "Scan code",
+    "connect": {
+      "title": "Connect app",
+      "loading": "Connecting..."
+    },
+    "timeout": {
+      "title": "We could not connect",
+      "body": "The app did not respond. Your money did not move. Create a new code in the app and scan it again."
+    },
+    "scanAgain": "Scan again",
+    "request": {
+      "title": "Connect with {{dappName}}?",
+      "body": "It can see your address and ask you for payments. You approve each one: it cannot move your money without your permission.",
+      "connect": "Connect",
+      "reject": "Don't connect"
+    },
+    "unsupported": {
+      "title": "This app cannot be connected",
+      "body": "{{dappName}} asks for something TuCOP does not support. It was not connected and your money did not move."
+    },
+    "notice": {
+      "connected": {
+        "title": "App connected",
+        "body": "Go back to {{dappName}} to continue."
+      },
+      "disconnected": {
+        "title": "{{dappName}} disconnected",
+        "body": "It can no longer ask you for payments."
+      }
+    },
+    "list": {
+      "subtitle": "They can see your address and ask you to approve payments."
+    },
+    "connectAnother": "Connect another app",
+    "detail": {
+      "canSee": "It can see your address.",
+      "canAsk": "It can ask you for payments. You approve each one.",
+      "cannotMove": "It cannot move your money without your permission."
+    },
+    "disconnect": {
+      "body": "It will no longer see your address or ask you for payments. You can connect it again whenever you want.",
+      "keep": "Keep connected"
+    },
+    "offline": {
+      "title": "No connection",
+      "body": "Connect to the internet to see your apps."
+    }
+  },
+  "dappRequest": {
+    "pay": {
+      "title": "{{dappName}} asks you for a payment",
+      "amount": "You send",
+      "to": "To",
+      "fee": "Network fee",
+      "total": "Total",
+      "from": "Comes from your {{tokenName}}",
+      "send": "Send {{amount}}",
+      "amountUnknown": "We could not read the amount. Check the technical details.",
+      "sendNoAmount": "Send"
+    },
+    "techDetails": "See technical details",
+    "reject": "Reject",
+    "sent": {
+      "title": "You sent {{amount}}",
+      "titleNoAmount": "Payment sent",
+      "body": "Go back to {{dappName}} to continue.",
+      "seeActivity": "See transaction"
+    },
+    "failed": {
+      "title": "We could not send the payment",
+      "body": "Your money did not move. Go back to {{dappName}} and request the payment again."
+    },
+    "noFee": {
+      "body": "You need more balance in {{tokenName}} for the network fee."
+    },
+    "sign": {
+      "title": "Confirm that this wallet is yours?",
+      "body": "Your money does not move. {{dappName}} only checks that you control this wallet."
+    }
   }
 }

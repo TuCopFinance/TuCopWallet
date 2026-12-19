@@ -318,7 +318,11 @@ export type StackParamList = {
   [Screens.WalletRemovalIntro]: { revokePhone: boolean }
   [Screens.WalletRemovalConfirm]: { revokePhone: boolean }
   [Screens.WalletConnectRequest]:
-    | { type: WalletConnectRequestType.Loading; origin: WalletConnectPairingOrigin }
+    | {
+        type: WalletConnectRequestType.Loading
+        origin: WalletConnectPairingOrigin
+        cancellable?: boolean
+      }
     | ({
         type: WalletConnectRequestType.Action
       } & ActionRequestProps)
@@ -326,7 +330,15 @@ export type StackParamList = {
         type: WalletConnectRequestType.Session
       } & SessionRequestProps)
     | { type: WalletConnectRequestType.TimeOut }
-  [Screens.WalletConnectSessions]: undefined
+  [Screens.WalletConnectSessions]:
+    | { notice?: { kind: 'connected' | 'disconnected'; dappName: string } }
+    | undefined
+  [Screens.WalletConnectSessionDetail]: { topic: string }
+  [Screens.WalletConnectResult]: {
+    status: 'sent' | 'failed'
+    dappName: string
+    amountLabel?: string
+  }
   [Screens.WalletSecurityPrimer]: undefined
   [Screens.WebViewScreen]: { uri: string }
   [Screens.Welcome]: undefined

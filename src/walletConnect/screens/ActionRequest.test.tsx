@@ -7,6 +7,7 @@ import * as React from 'react'
 import 'react-native'
 import { Provider } from 'react-redux'
 import { ActiveDapp, DappSection } from 'src/dapps/types'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import {
   acceptRequest as acceptRequestV2,
@@ -14,7 +15,17 @@ import {
 } from 'src/walletConnect/actions'
 import ActionRequest from 'src/walletConnect/screens/ActionRequest'
 import { createMockStore } from 'test/utils'
-import { mockAccount, mockAccount2 } from 'test/values'
+import {
+  mockAccount,
+  mockAccount2,
+  mockCeloTokenId,
+  mockCusdAddress,
+  mockCusdTokenId,
+  mockTokenBalances,
+} from 'test/values'
+import { Address, encodeFunctionData, erc20Abi } from 'viem'
+
+jest.mock('src/fiatExchanges/rampEntry', () => ({ navigateToDeposit: jest.fn() }))
 
 describe('ActionRequest with WalletConnect V2', () => {
   const v2Session: SessionTypes.Struct = {
@@ -121,103 +132,138 @@ describe('ActionRequest with WalletConnect V2', () => {
   const supportedChains = ['eip155:42220']
 
   describe('eth_sendTransaction', () => {
+    const transferAmount = BigInt('2500000000000000000')
+    const transferData = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'transfer',
+      args: [mockAccount2 as Address, transferAmount],
+    })
+    const transferTransaction: SerializableTransactionRequest = {
+      ...preparedTransaction,
+      to: mockCusdAddress as Address,
+      data: transferData,
+    }
     const store = createMockStore({
       walletConnect: {
         sessions: [v2Session as any],
       },
+      tokens: {
+        tokenBalances: {
+          [mockCusdTokenId]: { ...mockTokenBalances[mockCusdTokenId], balance: '10' },
+          [mockCeloTokenId]: { ...mockTokenBalances[mockCeloTokenId], balance: '10' },
+        },
+      },
     })
+
+    function renderSend(props: Partial<React.ComponentProps<typeof ActionRequest>>) {
+      return render(
+        <Provider store={store}>
+          <ActionRequest
+            version={2}
+            pendingAction={sendTransactionAction}
+            supportedChains={supportedChains}
+            hasInsufficientGasFunds={false}
+            feeCurrenciesSymbols={['CELO']}
+            {...props}
+          />
+        </Provider>
+      )
+    }
 
     beforeEach(() => {
       store.clearActions()
     })
 
-    it('should display a dismiss-only bottom sheet if the user has insufficient gas funds', () => {
-      const { getByText, queryByText } = render(
-        <Provider store={store}>
-          <ActionRequest
-            version={2}
-            pendingAction={sendTransactionAction}
-            supportedChains={supportedChains}
-            hasInsufficientGasFunds={true}
-            feeCurrenciesSymbols={['CELO']}
-          />
-        </Provider>
-      )
+    it('shows the recharge option when there is not enough for the fee', () => {
+      const { getByText, getByTestId, queryByText } = renderSend({ hasInsufficientGasFunds: true })
 
-      expect(getByText('walletConnectRequest.notEnoughBalanceForGas.title')).toBeTruthy()
-      expect(
-        getByText(
-          'walletConnectRequest.notEnoughBalanceForGas.description, {"feeCurrencies":"CELO"}'
-        )
-      ).toBeTruthy()
+      expect(getByText('dappRequest.pay.title, {"dappName":"WalletConnect Example"}')).toBeTruthy()
+      expect(getByText('dappRequest.noFee.body, {"tokenName":"CELO"}')).toBeTruthy()
       expect(queryByText('allow')).toBeFalsy()
 
-      fireEvent.press(getByText('dismiss'))
+      fireEvent.press(getByTestId('WalletConnectActionRequest/Reject'))
       expect(store.getActions()).toEqual([
         denyRequestV2(sendTransactionAction, getSdkError('USER_REJECTED')),
       ])
     })
 
-    it("should display a dismiss-only bottom sheet if the transaction couldn't be prepared", () => {
-      const { getByText, queryByText } = render(
-        <Provider store={store}>
-          <ActionRequest
-            version={2}
-            pendingAction={sendTransactionAction}
-            supportedChains={supportedChains}
-            hasInsufficientGasFunds={false}
-            feeCurrenciesSymbols={['CELO']}
-            preparedTransaction={undefined}
-            prepareTransactionErrorMessage="execution reverted"
-          />
-        </Provider>
-      )
+    it('opens the recharge flow after rejecting the request', () => {
+      const { getByText, unmount } = renderSend({ hasInsufficientGasFunds: true })
 
-      expect(getByText('walletConnectRequest.failedToPrepareTransaction.title')).toBeTruthy()
+      fireEvent.press(getByText('tabHome.addCOPm'))
+      expect(store.getActions()).toEqual([
+        denyRequestV2(sendTransactionAction, getSdkError('USER_REJECTED')),
+      ])
+      expect(navigateToDeposit).not.toHaveBeenCalled()
+      unmount()
+      expect(navigateToDeposit).toHaveBeenCalled()
+    })
+
+    it("shows the failure if the transaction couldn't be prepared", () => {
+      const { getByText, getByTestId, queryByText } = renderSend({
+        preparedTransaction: undefined,
+        prepareTransactionErrorMessage: 'execution reverted',
+      })
+
+      expect(getByText('dappRequest.failed.title')).toBeTruthy()
       expect(
-        getByText(
-          'walletConnectRequest.failedToPrepareTransaction.description, {"errorMessage":"execution reverted"}'
-        )
+        getByText('dappRequest.failed.body, {"dappName":"WalletConnect Example"}')
       ).toBeTruthy()
+      expect(queryByText('execution reverted')).toBeFalsy()
+      fireEvent.press(getByTestId('WalletConnectRequest/TechDetailsToggle'))
+      expect(getByText('execution reverted')).toBeTruthy()
       expect(queryByText('allow')).toBeFalsy()
 
-      fireEvent.press(getByText('dismiss'))
+      fireEvent.press(getByText('close'))
       expect(store.getActions()).toEqual([
         denyRequestV2(sendTransactionAction, getSdkError('USER_REJECTED')),
       ])
     })
 
-    it('should accept the request with the prepared transaction', () => {
-      const { getByText, getByTestId } = render(
-        <Provider store={store}>
-          <ActionRequest
-            version={2}
-            pendingAction={sendTransactionAction}
-            supportedChains={supportedChains}
-            hasInsufficientGasFunds={false}
-            feeCurrenciesSymbols={['CELO']}
-            preparedTransaction={preparedTransaction}
-          />
-        </Provider>
-      )
+    it('reviews a token transfer and accepts it with its amount', () => {
+      const { getByText, getByTestId, queryByText } = renderSend({
+        preparedTransaction: transferTransaction,
+      })
 
+      expect(getByText('dappRequest.pay.title, {"dappName":"WalletConnect Example"}')).toBeTruthy()
+      expect(getByText('2.50 assets.dollars')).toBeTruthy()
+      expect(getByText(mockAccount2)).toBeTruthy()
+      expect(getByText('≈ 0.0007 CELO')).toBeTruthy()
+      // The fee is paid in another token, so there is no total
+      expect(queryByText('dappRequest.pay.total')).toBeFalsy()
+
+      fireEvent.press(getByTestId('WalletConnectRequest/TechDetailsToggle'))
       expect(
         within(getByTestId('WalletConnectRequest/ActionRequestPayload/Value')).getByText(
-          JSON.stringify(preparedTransaction)
+          JSON.stringify(transferTransaction)
         )
       ).toBeTruthy()
-      expect(
-        getByText('walletConnectRequest.estimatedNetworkFee, {"networkName":"Celo"}')
-      ).toBeTruthy()
-      // Post FeeSummary refactor (2026-08-22): tokens on primary line,
-      // "≈ COP$X" as secondary line.
-      const fee = within(getByTestId('EstimatedNetworkFee'))
-      expect(fee.getByText('0.0007 CELO')).toBeTruthy() // gas * (_baseFeePerGas + maxPriorityFeePerGas)
-      expect(fee.getByText('≈ COP$0.0047')).toBeTruthy()
 
-      fireEvent.press(getByText('walletConnectRequest.sendTransactionAction'))
+      fireEvent.press(getByText('dappRequest.pay.send, {"amount":"2.50 assets.dollars"}'))
       expect(store.getActions()).toEqual([
-        acceptRequestV2(sendTransactionAction, preparedTransaction),
+        acceptRequestV2(sendTransactionAction, transferTransaction, '2.50 assets.dollars'),
+      ])
+    })
+
+    it('shows a total when the fee is paid in the sent token', () => {
+      const { getByText, getAllByText } = renderSend({
+        preparedTransaction: { ...preparedTransaction, data: '0x', value: '1000000000000000000' },
+      })
+
+      expect(getByText(mockAccount2)).toBeTruthy()
+      expect(getByText('dappRequest.pay.total')).toBeTruthy()
+      // Amount and total (1 + 0.0007 fee) both round to two decimals
+      expect(getAllByText('1.00 CELO')).toHaveLength(2)
+      expect(getByText('dappRequest.pay.from, {"tokenName":"CELO"}')).toBeTruthy()
+    })
+
+    it('says so when the amount cannot be read', () => {
+      const { getByText } = renderSend({ preparedTransaction })
+
+      expect(getByText('dappRequest.pay.amountUnknown')).toBeTruthy()
+      fireEvent.press(getByText('dappRequest.pay.sendNoAmount'))
+      expect(store.getActions()).toEqual([
+        acceptRequestV2(sendTransactionAction, preparedTransaction, undefined),
       ])
     })
   })
@@ -234,7 +280,7 @@ describe('ActionRequest with WalletConnect V2', () => {
     })
 
     it('renders the correct elements', () => {
-      const { getByText, getByTestId, queryByTestId } = render(
+      const { getByText, getByTestId } = render(
         <Provider store={store}>
           <ActionRequest
             version={2}
@@ -246,18 +292,17 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
-      expect(getByText('walletConnectRequest.signPayloadTitle')).toBeTruthy()
-      expect(
-        getByText('walletConnectRequest.signPayload, {"dappName":"WalletConnect Example"}')
-      ).toBeTruthy()
+      expect(getByText('dappRequest.sign.title')).toBeTruthy()
+      expect(getByText('dappRequest.sign.body, {"dappName":"WalletConnect Example"}')).toBeTruthy()
       expect(getByText('allow')).toBeTruthy()
+      expect(getByText('dappRequest.reject')).toBeTruthy()
+      fireEvent.press(getByTestId('WalletConnectRequest/TechDetailsToggle'))
       expect(
         within(getByTestId('WalletConnectRequest/ActionRequestPayload/Value')).getByText(
           'Message to sign'
         )
       ).toBeTruthy()
       expect(getByText('dappsDisclaimerUnlistedDapp')).toBeTruthy()
-      expect(queryByTestId('EstimatedNetworkFee')).toBeFalsy()
     })
 
     it('copies the request payload', () => {
@@ -273,6 +318,7 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
+      fireEvent.press(getByTestId('WalletConnectRequest/TechDetailsToggle'))
       fireEvent.press(getByTestId('WalletConnectRequest/ActionRequestPayload/Copy'))
       expect(Clipboard.setString).toHaveBeenCalledWith('Message to sign')
     })
@@ -291,6 +337,7 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
+      fireEvent.press(getByTestId('WalletConnectRequest/TechDetailsToggle'))
       expect(
         within(getByTestId('WalletConnectRequest/ActionRequestPayload/Value')).getByText(
           'invalid hex'
@@ -312,6 +359,7 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
+      fireEvent.press(getByTestId('WalletConnectRequest/TechDetailsToggle'))
       expect(
         within(getByTestId('WalletConnectRequest/ActionRequestPayload/Value')).getByText(
           'action.emptyMessage'
@@ -403,10 +451,8 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
-      expect(getByText('walletConnectRequest.signPayloadTitle')).toBeTruthy()
-      expect(
-        getByText('walletConnectRequest.signPayload, {"dappName":"someDappName"}')
-      ).toBeTruthy()
+      expect(getByText('dappRequest.sign.title')).toBeTruthy()
+      expect(getByText('dappRequest.sign.body, {"dappName":"someDappName"}')).toBeTruthy()
     })
 
     it("should use the payload domain if activeDapp doesn't match", () => {
@@ -445,10 +491,8 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
-      expect(getByText('walletConnectRequest.signPayloadTitle')).toBeTruthy()
-      expect(
-        getByText('walletConnectRequest.signPayload, {"dappName":"some.dapp.com"}')
-      ).toBeTruthy()
+      expect(getByText('dappRequest.sign.title')).toBeTruthy()
+      expect(getByText('dappRequest.sign.body, {"dappName":"some.dapp.com"}')).toBeTruthy()
     })
 
     it('should display an empty fallback', () => {
@@ -487,65 +531,54 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
-      expect(getByText('walletConnectRequest.signPayloadTitle')).toBeTruthy()
-      expect(getByText('walletConnectRequest.signPayload, {"dappName":""}')).toBeTruthy()
+      expect(getByText('dappRequest.sign.title')).toBeTruthy()
+      expect(getByText('dappRequest.sign.body, {"dappName":""}')).toBeTruthy()
     })
   })
 
   describe('unsupported chain', () => {
-    it.each([
-      [
-        'eth_sendTransaction',
-        'walletConnectRequest.sendTransactionTitle',
-        'walletConnectRequest.sendDappTransactionUnknownNetwork',
-      ],
-      [
-        'eth_signTransaction',
-        'walletConnectRequest.signTransactionTitle',
-        'walletConnectRequest.signDappTransactionUnknownNetwork',
-      ],
-    ])('%s: should show a warning if the chain is not supported', (method, title, description) => {
-      const store = createMockStore({
-        walletConnect: {
-          sessions: [v2Session as any],
-        },
-      })
+    it.each(['eth_sendTransaction', 'eth_signTransaction'])(
+      '%s: shows the blocking status if the chain is not supported',
+      (method) => {
+        const store = createMockStore({
+          walletConnect: {
+            sessions: [v2Session as any],
+          },
+        })
+        const action = {
+          ...pendingAction,
+          params: {
+            ...pendingAction.params,
+            request: { ...pendingAction.params.request, method },
+            chainId: 'eip155:123456', // unsupported chain
+          },
+        }
 
-      const { getByText, queryByText, queryByTestId } = render(
-        <Provider store={store}>
-          <ActionRequest
-            version={2}
-            pendingAction={{
-              ...pendingAction,
-              params: {
-                ...pendingAction.params,
-                request: {
-                  ...pendingAction.params.request,
-                  method,
-                },
-                chainId: 'eip155:123456', // unsupported chain
-              },
-            }}
-            supportedChains={supportedChains}
-            hasInsufficientGasFunds={false}
-            feeCurrenciesSymbols={['CELO']}
-          />
-        </Provider>
-      )
-
-      expect(getByText(title)).toBeTruthy()
-      expect(getByText(`${description}, {"dappName":"WalletConnect Example"}`)).toBeTruthy()
-      expect(queryByText('allow')).toBeFalsy()
-      expect(getByText('dismiss')).toBeTruthy()
-      expect(
-        getByText(
-          'walletConnectRequest.unsupportedChain.title, {"dappName":"WalletConnect Example","chainId":"eip155:123456"}'
+        const { getByText, queryByText } = render(
+          <Provider store={store}>
+            <ActionRequest
+              version={2}
+              pendingAction={action}
+              supportedChains={supportedChains}
+              hasInsufficientGasFunds={false}
+              feeCurrenciesSymbols={['CELO']}
+            />
+          </Provider>
         )
-      ).toBeTruthy()
-      expect(queryByTestId('EstimatedNetworkFee')).toBeFalsy()
-    })
 
-    it('should not show a warning if the chain is not supported and the method is personal_sign', () => {
+        expect(getByText('connectedApps.unsupported.title')).toBeTruthy()
+        expect(
+          getByText('connectedApps.unsupported.body, {"dappName":"WalletConnect Example"}')
+        ).toBeTruthy()
+        expect(queryByText('allow')).toBeFalsy()
+        fireEvent.press(getByText('close'))
+        expect(store.getActions()).toEqual([
+          denyRequestV2(action, getSdkError('UNSUPPORTED_CHAINS')),
+        ])
+      }
+    )
+
+    it('allows personal_sign on an unsupported chain', () => {
       const store = createMockStore({
         walletConnect: {
           sessions: [v2Session as any],
@@ -574,17 +607,9 @@ describe('ActionRequest with WalletConnect V2', () => {
         </Provider>
       )
 
-      expect(getByText('walletConnectRequest.signPayloadTitle')).toBeTruthy()
-      expect(
-        getByText('walletConnectRequest.signPayload, {"dappName":"WalletConnect Example"}')
-      ).toBeTruthy()
+      expect(getByText('dappRequest.sign.title')).toBeTruthy()
       expect(getByText('allow')).toBeTruthy()
-      expect(queryByText('dismiss')).toBeFalsy()
-      expect(
-        queryByText(
-          'walletConnectRequest.unsupportedChain.title, {"dappName":"WalletConnect Example","chainId":"eip155:1"}'
-        )
-      ).toBeFalsy()
+      expect(queryByText('connectedApps.unsupported.title')).toBeFalsy()
     })
   })
 })

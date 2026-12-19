@@ -373,6 +373,7 @@ describe('WalletConnect deeplinks', () => {
     expect(navigate).toHaveBeenNthCalledWith(1, Screens.WalletConnectRequest, {
       type: WalletConnectRequestType.Loading,
       origin: WalletConnectPairingOrigin.Deeplink,
+      cancellable: true,
     })
     expect(navigate).toHaveBeenNthCalledWith(2, Screens.WalletConnectRequest, {
       type: WalletConnectRequestType.TimeOut,
@@ -399,6 +400,7 @@ describe('WalletConnect deeplinks', () => {
       expect(navigate).toHaveBeenCalledWith(Screens.WalletConnectRequest, {
         type: WalletConnectRequestType.Loading,
         origin: WalletConnectPairingOrigin.Deeplink,
+        cancellable: true,
       })
     })
 
@@ -446,6 +448,7 @@ describe('WalletConnect deeplinks', () => {
       expect(navigate).toHaveBeenCalledWith(Screens.WalletConnectRequest, {
         type: WalletConnectRequestType.Loading,
         origin: WalletConnectPairingOrigin.Deeplink,
+        cancellable: true,
       })
     })
 

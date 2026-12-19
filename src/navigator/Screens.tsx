@@ -87,6 +87,8 @@ export enum Screens {
   VerificationStartScreen = 'VerificationStartScreen',
   WalletConnectRequest = 'WalletConnectRequest',
   WalletConnectSessions = 'WalletConnectSessions',
+  WalletConnectSessionDetail = 'WalletConnectSessionDetail',
+  WalletConnectResult = 'WalletConnectResult',
   WalletSecurityPrimer = 'WalletSecurityPrimer',
   WebViewScreen = 'WebViewScreen',
   Welcome = 'Welcome',

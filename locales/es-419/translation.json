@@ -5403,5 +5403,90 @@
       "body": "Todo sigue igual: tu plata, tu PIN y tu frase no cambiaron.",
       "bodyPartial": "Tu plata no se movió. Inténtalo otra vez."
     }
+  },
+  "connectedApps": {
+    "empty": {
+      "title": "No tienes apps conectadas",
+      "body": "Para conectar una, escanea su código QR."
+    },
+    "scan": "Escanear código",
+    "connect": {
+      "title": "Conectar app",
+      "loading": "Conectando..."
+    },
+    "timeout": {
+      "title": "No pudimos conectar",
+      "body": "La app no respondió. Tu plata no se movió. Genera un código nuevo en la app y escanéalo otra vez."
+    },
+    "scanAgain": "Escanear otra vez",
+    "request": {
+      "title": "¿Conectar con {{dappName}}?",
+      "body": "Puede ver tu dirección y pedirte pagos. Tú apruebas cada uno: no puede mover tu plata sin tu permiso.",
+      "connect": "Conectar",
+      "reject": "No conectar"
+    },
+    "unsupported": {
+      "title": "Esta app no se puede conectar",
+      "body": "{{dappName}} pide algo que TuCOP no admite. No se conectó y tu plata no se movió."
+    },
+    "notice": {
+      "connected": {
+        "title": "App conectada",
+        "body": "Vuelve a {{dappName}} para continuar."
+      },
+      "disconnected": {
+        "title": "{{dappName}} desconectada",
+        "body": "Ya no puede pedirte pagos."
+      }
+    },
+    "list": {
+      "subtitle": "Pueden ver tu dirección y pedirte aprobar pagos."
+    },
+    "connectAnother": "Conectar otra app",
+    "detail": {
+      "canSee": "Puede ver tu dirección.",
+      "canAsk": "Puede pedirte pagos. Tú apruebas cada uno.",
+      "cannotMove": "No puede mover tu plata sin tu permiso."
+    },
+    "disconnect": {
+      "body": "Ya no podrá ver tu dirección ni pedirte pagos. Puedes volver a conectarla cuando quieras.",
+      "keep": "Mantener conectada"
+    },
+    "offline": {
+      "title": "Sin conexión",
+      "body": "Conéctate a internet para ver tus apps."
+    }
+  },
+  "dappRequest": {
+    "pay": {
+      "title": "{{dappName}} te pide un pago",
+      "amount": "Envías",
+      "to": "Para",
+      "fee": "Tarifa de red",
+      "total": "Total",
+      "from": "Sale de tus {{tokenName}}",
+      "send": "Enviar {{amount}}",
+      "amountUnknown": "No pudimos leer el monto. Revisa el detalle técnico.",
+      "sendNoAmount": "Enviar"
+    },
+    "techDetails": "Ver detalle técnico",
+    "reject": "Rechazar",
+    "sent": {
+      "title": "Enviaste {{amount}}",
+      "titleNoAmount": "Pago enviado",
+      "body": "Vuelve a {{dappName}} para continuar.",
+      "seeActivity": "Ver movimiento"
+    },
+    "failed": {
+      "title": "No pudimos enviar el pago",
+      "body": "Tu plata no se movió. Vuelve a {{dappName}} y pide el pago otra vez."
+    },
+    "noFee": {
+      "body": "Para la tarifa de red necesitas más saldo en {{tokenName}}."
+    },
+    "sign": {
+      "title": "¿Confirmar que esta billetera es tuya?",
+      "body": "Tu plata no se mueve. {{dappName}} solo comprueba que tú manejas esta billetera."
+    }
   }
 }

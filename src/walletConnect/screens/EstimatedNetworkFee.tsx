@@ -30,7 +30,7 @@ interface Props {
   transactions: SerializableTransactionRequest[]
 }
 
-function getNetworkFee(
+export function getNetworkFee(
   transactions: SerializableTransactionRequest[],
   networkId: NetworkId,
   tokensById: TokenBalances,

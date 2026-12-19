@@ -119,7 +119,9 @@ import Logger from 'src/utils/Logger'
 import { ExtractProps } from 'src/utils/typescript'
 import VerificationCodeInputScreen from 'src/verify/VerificationCodeInputScreen'
 import VerificationStartScreen from 'src/verify/VerificationStartScreen'
+import WalletConnectSessionDetail from 'src/walletConnect/screens/SessionDetail'
 import WalletConnectSessionsScreen from 'src/walletConnect/screens/Sessions'
+import WalletConnectResult from 'src/walletConnect/screens/WalletConnectResult'
 import WalletConnectRequest from 'src/walletConnect/screens/WalletConnectRequest'
 import SelectRampProvider from 'src/fiatExchanges/SelectRampProvider'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
@@ -399,6 +401,16 @@ const settingsScreens = (Navigator: typeof Stack) => (
       name={Screens.WalletConnectSessions}
       component={WalletConnectSessionsScreen}
       options={WalletConnectSessionsScreen.navigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.WalletConnectSessionDetail}
+      component={WalletConnectSessionDetail}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.WalletConnectResult}
+      component={WalletConnectResult}
+      options={noHeaderGestureDisabled}
     />
     <Navigator.Screen
       options={Licenses.navigationOptions}
