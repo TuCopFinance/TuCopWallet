@@ -4796,7 +4796,8 @@
       "max": "El máximo por pago es {{amount}}.",
       "day": "El límite del día es {{amount}}.",
       "useMin": "Usar mínimo",
-      "useMax": "Usar máximo"
+      "useMax": "Usar máximo",
+      "viewLimits": "Ver límites"
     },
     "identity": {
       "title": "Primero, verifica tu identidad",

@@ -2,7 +2,7 @@ import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
@@ -59,6 +59,7 @@ import { Spacing } from 'src/styles/styles'
 import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
+import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import networkConfig from 'src/web3/networkConfig'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
@@ -443,7 +444,7 @@ function KeyStep() {
           <Text style={styles.sectionLabel}>{t('sendFlow.recipient.saved')}</Text>
           {payees.map((payee) => (
             <PayeeRow
-              key={payee.key}
+              key={`${payee.walletAddress}:${payee.key}`}
               payee={payee}
               onPress={() => {
                 // A saved payee skips the name step, never the verification.
@@ -729,6 +730,10 @@ function AmountStep() {
       : null
   const name = firstName(pay)
   const limit = limitLine(t, pay.error, rangeError, range)
+  // "Ver limites" only with client levels active and a limit line or level refusal shown.
+  const clientLimits = useContext(ClientLimitsContext)
+  const [showLevel, setShowLevel] = useState(false)
+  const canViewLimits = !!clientLimits && (!!limit || pay.error?.code === CLIENT_LIMIT_EXCEEDED)
   const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy
 
   const changeAmount = (next: string) => {
@@ -798,6 +803,19 @@ function AmountStep() {
         </View>
       )}
       {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
+      {canViewLimits && (
+        <Touchable
+          style={styles.viewLimits}
+          onPress={() => setShowLevel((shown) => !shown)}
+          accessibilityRole="button"
+          testID="bridgeramppay-view-limits"
+        >
+          <Text style={styles.viewLimitsText}>{t('bridgeRampPay.limit.viewLimits')}</Text>
+        </Touchable>
+      )}
+      {canViewLimits && showLevel && (
+        <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
+      )}
       <EnterAmountOptions
         inline
         onPressAmount={(percentage) => {
@@ -1246,6 +1264,17 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     minHeight: 44,
     textAlignVertical: 'center',
+  },
+  viewLimits: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.Smallest8,
+  },
+  viewLimitsText: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
   },
   reviewRow: {
     flexDirection: 'row',
