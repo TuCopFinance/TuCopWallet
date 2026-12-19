@@ -9,8 +9,6 @@ import { decodeFunctionData, erc20Abi } from 'viem'
 
 const UNLIMITED_THRESHOLD = new BigNumber(2).pow(159)
 
-const PERMIT_TYPES = ['Permit', 'PermitSingle', 'PermitBatch', 'PermitTransferFrom']
-
 interface DecodedPayment {
   token: TokenBalance
   amount: BigNumber
@@ -171,7 +169,7 @@ export function decodeTypedDataAllowance(params: unknown): DecodedAllowance | nu
   const primaryType = asString(typedData.primaryType) ?? ''
   const spender = asString(message.spender) ?? asString(message.operator) ?? ''
   const amount = asString(message.value) ?? asString(message.amount)
-  if (!PERMIT_TYPES.includes(primaryType) && !(spender && amount !== undefined)) {
+  if (!primaryType.startsWith('Permit') && !(spender && amount !== undefined)) {
     return null
   }
 

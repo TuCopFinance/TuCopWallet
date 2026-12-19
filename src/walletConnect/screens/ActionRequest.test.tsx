@@ -572,6 +572,30 @@ describe('ActionRequest with WalletConnect V2', () => {
       ).toBeTruthy()
     })
 
+    it('warns about a Permit2 batch transfer signature', () => {
+      const unknownToken = '0x2222222222222222222222222222222222222222'
+      const action = typedDataAction({
+        primaryType: 'PermitBatchTransferFrom',
+        domain: { name: 'Permit2' },
+        message: {
+          permitted: [
+            { token: mockCusdAddress, amount: '1000000000000000000' },
+            { token: unknownToken, amount: '5' },
+          ],
+          spender: mockAccount2,
+          nonce: 0,
+          deadline: 1,
+        },
+      })
+      const { getByTestId } = renderTyped(action)
+
+      expect(
+        within(getByTestId('WalletConnectActionRequest/Permit')).getByText(
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"1.00 assets.dollars\\"}, dappRequest.allowance.unknownToken, {\\"address\\":\\"${unknownToken}\\"}"}`
+        )
+      ).toBeTruthy()
+    })
+
     it('names the contract when the permit token is unknown', () => {
       const unknownToken = '0x1111111111111111111111111111111111111111'
       const action = typedDataAction({
