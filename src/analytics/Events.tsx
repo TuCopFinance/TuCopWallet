@@ -748,5 +748,6 @@ export enum SubsidiesEvents {
   subsidies_claim_start = 'subsidies_claim_start',
   subsidies_claim_success = 'subsidies_claim_success',
   subsidies_claim_error = 'subsidies_claim_error',
+  subsidies_claim_blocked = 'subsidies_claim_blocked',
   subsidies_history_view = 'subsidies_history_view',
 }

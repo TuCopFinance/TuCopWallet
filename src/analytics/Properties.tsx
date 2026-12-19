@@ -1703,6 +1703,10 @@ interface SubsidiesEventsProperties {
     claimableAmountCopm: string
     error: string
   }
+  [SubsidiesEvents.subsidies_claim_blocked]: {
+    claimableAmountCopm: string
+    reason: 'already_claimed_this_week' | 'not_beneficiary'
+  }
   [SubsidiesEvents.subsidies_history_view]: { itemCount: number }
 }
 

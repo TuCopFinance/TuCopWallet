@@ -700,6 +700,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [SubsidiesEvents.subsidies_claim_press]: `User pressed the Reclamar CTA. Fires before the biometric prompt.`,
   [SubsidiesEvents.subsidies_claim_start]: `Claim flow started post-authentication (about to submit the on-chain claim).`,
   [SubsidiesEvents.subsidies_claim_success]: `Subsidy claim tx confirmed on-chain. transactionHash carries the tx.`,
-  [SubsidiesEvents.subsidies_claim_error]: `Subsidy claim failed. Error is a stable code (already_claimed_this_week, insufficient_gas, out_of_gas, base_fee_stale, not_beneficiary, wallet_locked, receipt_timeout...) or the raw message only when unclassified.`,
+  [SubsidiesEvents.subsidies_claim_error]: `Subsidy claim failed. Error is a stable code (insufficient_gas, out_of_gas, base_fee_stale, wallet_locked, receipt_timeout...) or the raw message only when unclassified. Claims the contract refuses by rule go to subsidies_claim_blocked instead.`,
+  [SubsidiesEvents.subsidies_claim_blocked]: `The contract refused the claim by rule, not by failure. reason is already_claimed_this_week or not_beneficiary. Not counted in the claim error rate.`,
   [SubsidiesEvents.subsidies_history_view]: `User viewed their claim history.`,
 }

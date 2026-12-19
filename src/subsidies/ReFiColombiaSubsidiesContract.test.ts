@@ -2,6 +2,7 @@ import BigNumber from 'bignumber.js'
 import ReFiColombiaSubsidiesContract, {
   REFI_COLOMBIA_SUBSIDIES_ADDRESS,
 } from 'src/subsidies/ReFiColombiaSubsidiesContract'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { NetworkId } from 'src/transactions/types'
 import { prepareTransactions } from 'src/viem/prepareTransactions'
 import { signAndBroadcast } from 'src/viem/signAndBroadcast'
@@ -10,6 +11,7 @@ import { Address, encodeEventTopics, encodeAbiParameters, parseEther } from 'vie
 import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
 
 jest.mock('src/viem/signAndBroadcast', () => ({ signAndBroadcast: jest.fn() }))
+jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
 jest.mock('src/subsidies/subsidyEventHistory', () => ({
   getLastClaimTimestamp: jest.fn().mockResolvedValue(undefined),
 }))
@@ -30,19 +32,26 @@ jest.mock('src/redux/store', () => ({
   },
 }))
 
-jest.mock('src/viem', () => ({
-  publicClient: {
-    celo: {
-      getCode: jest.fn(),
-      readContract: jest.fn(),
-      simulateContract: jest.fn(),
-      waitForTransactionReceipt: jest.fn(),
-      getBlockNumber: jest.fn(),
-      getLogs: jest.fn(),
-      getTransactionCount: jest.fn(),
+jest.mock('src/viem', () => {
+  const celo = {
+    getCode: jest.fn(),
+    readContract: jest.fn(),
+    simulateContract: jest.fn(),
+    waitForTransactionReceipt: jest.fn(),
+    getBlockNumber: jest.fn(),
+    getLogs: jest.fn(),
+    getTransactionCount: jest.fn(),
+  }
+  return {
+    publicClient: { celo },
+    // Answers like the main client so call counts cover both RPCs; its own mocks show
+    // which attempt reached it.
+    celoReadFallbackClient: {
+      readContract: jest.fn((...args: unknown[]) => celo.readContract(...args)),
+      simulateContract: jest.fn((...args: unknown[]) => celo.simulateContract(...args)),
     },
-  },
-}))
+  }
+})
 
 jest.mock('src/viem/prepareTransactions', () => ({
   prepareTransactions: jest.fn(),
@@ -370,17 +379,184 @@ describe('ReFiColombiaSubsidiesContract claim outcomes and status', () => {
   })
 
   it('checks the cooldown before preparing anything', async () => {
+    jest.mocked(captureBusinessError).mockClear()
     client().simulateContract.mockRejectedValue(new Error('Cannot claim yet'))
     await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual(
       expect.objectContaining({ status: 'failed', code: 'already_claimed_this_week' })
     )
     expect(prepareTransactions).not.toHaveBeenCalled()
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('keeps a cooldown refused at send time out of Sentry', async () => {
+    jest.mocked(captureBusinessError).mockClear()
+    jest.mocked(signAndBroadcast).mockRejectedValue(new Error('execution reverted'))
+    client()
+      .simulateContract.mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error('Cannot claim yet'))
+    await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual(
+      expect.objectContaining({ status: 'failed', code: 'already_claimed_this_week' })
+    )
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('keeps a beneficiary refusal at send time out of Sentry', async () => {
+    jest.mocked(captureBusinessError).mockClear()
+    jest.mocked(signAndBroadcast).mockRejectedValue(new Error('Not beneficiary'))
+    await expect(ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)).resolves.toEqual(
+      expect.objectContaining({ status: 'failed', code: 'not_beneficiary' })
+    )
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('still reports a real send failure to Sentry', async () => {
+    jest.mocked(captureBusinessError).mockClear()
+    jest.mocked(signAndBroadcast).mockRejectedValue(new Error('insufficient funds for gas'))
+    await ReFiColombiaSubsidiesContract.claimSubsidy(mockWalletAddress)
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ action: 'claim_subsidy', errorCode: 'insufficient_gas' })
+    )
   })
 
   it('a network failure on the beneficiary check is an error, not "not eligible"', async () => {
     client().readContract.mockRejectedValue(new Error('HTTP request failed'))
-    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(mockWalletAddress)).rejects.toThrow(
+    const failure = ReFiColombiaSubsidiesContract.getUBIStatus(mockWalletAddress).catch(
+      (error: Error) => error
+    )
+    // The retry waits before its second attempt.
+    await jest.advanceTimersByTimeAsync(1000)
+    expect(((await failure) as Error).message).toBe('HTTP request failed')
+  })
+})
+
+describe('ReFiColombiaSubsidiesContract.getUBIStatus on slow or failing RPC', () => {
+  const DAY = 24 * 60 * 60
+  const wallet = (n: number) => `0x${n.toString(16).padStart(40, '0')}` as Address
+  const client = () => require('src/viem').publicClient.celo
+  const history = () => require('src/subsidies/subsidyEventHistory').getLastClaimTimestamp
+
+  beforeEach(() => {
+    // Real timers unless a test fakes them: the retry pause is part of what is tested.
+    jest.useRealTimers()
+    jest.clearAllMocks()
+    client().readContract.mockReset().mockResolvedValue(true)
+    client().simulateContract.mockReset().mockResolvedValue({})
+    history().mockReset().mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('a failed claim simulation is an error, never "puedes reclamar"', async () => {
+    client().simulateContract.mockRejectedValue(new Error('HTTP request failed'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(1))).rejects.toThrow(
       'HTTP request failed'
     )
+    expect(client().simulateContract).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries once and returns the status when the second read answers', async () => {
+    client().simulateContract.mockRejectedValueOnce(new Error('HTTP request failed'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(2))).resolves.toEqual(
+      expect.objectContaining({ isBeneficiary: true, hasClaimedThisWeek: false })
+    )
+    expect(client().simulateContract).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends the retry to the second Celo RPC', async () => {
+    const fallback = require('src/viem').celoReadFallbackClient
+    client().simulateContract.mockRejectedValueOnce(new Error('HTTP request failed'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(20))).resolves.toEqual(
+      expect.objectContaining({ isBeneficiary: true, hasClaimedThisWeek: false })
+    )
+    expect(fallback.simulateContract).toHaveBeenCalledTimes(1)
+    expect(fallback.readContract).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives up after two bounded attempts when the RPC never answers', async () => {
+    jest.useFakeTimers()
+    client().simulateContract.mockReturnValue(new Promise(() => undefined))
+    const result = ReFiColombiaSubsidiesContract.getUBIStatus(wallet(3))
+    const failure = result.catch((error: Error) => error)
+    await jest.advanceTimersByTimeAsync(8000)
+    await jest.advanceTimersByTimeAsync(1000)
+    await jest.advanceTimersByTimeAsync(8000)
+    expect(((await failure) as Error).message).toContain('timed out')
+    expect(client().simulateContract).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads the beneficiary, the claim window and the history in parallel', async () => {
+    jest.useFakeTimers()
+    const answerAfter = (ms: number, value: unknown) =>
+      new Promise((resolve) => setTimeout(() => resolve(value), ms))
+    client().readContract.mockImplementation(() => answerAfter(6000, true))
+    client().simulateContract.mockImplementation(() => answerAfter(6000, {}))
+    history().mockImplementation(() => answerAfter(6000, undefined))
+    let status: unknown = null
+    void ReFiColombiaSubsidiesContract.getUBIStatus(wallet(4)).then((value) => {
+      status = value
+    })
+    await jest.advanceTimersByTimeAsync(6000)
+    expect(status).toEqual(
+      expect.objectContaining({ isBeneficiary: true, hasClaimedThisWeek: false })
+    )
+  })
+
+  it('a bare revert counts as claimed only when the history shows a claim this week', async () => {
+    const now = Math.floor(Date.now() / 1000)
+    client().simulateContract.mockRejectedValue(new Error('execution reverted'))
+    history().mockResolvedValueOnce(now - DAY)
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(5))).resolves.toEqual(
+      expect.objectContaining({ hasClaimedThisWeek: true, nextClaimAvailable: now + 6 * DAY })
+    )
+    history().mockResolvedValueOnce(now - 8 * DAY)
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(6))).resolves.toEqual(
+      expect.objectContaining({ hasClaimedThisWeek: false })
+    )
+  })
+
+  it('a slow claim history does not block the status', async () => {
+    history().mockRejectedValue(new Error('backend down'))
+    client().simulateContract.mockRejectedValue(new Error('Cannot claim yet'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(7))).resolves.toEqual({
+      isBeneficiary: true,
+      hasClaimedThisWeek: true,
+      lastClaimTimestamp: undefined,
+      nextClaimAvailable: undefined,
+    })
+  })
+
+  it('reuses a claim from an earlier read while its week lasts', async () => {
+    const now = Math.floor(Date.now() / 1000)
+    client().simulateContract.mockRejectedValueOnce(new Error('Cannot claim yet'))
+    history().mockResolvedValueOnce(now - DAY)
+    await ReFiColombiaSubsidiesContract.getUBIStatus(wallet(8))
+    client().simulateContract.mockRejectedValue(new Error('HTTP request failed'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(8))).resolves.toEqual(
+      expect.objectContaining({ hasClaimedThisWeek: true })
+    )
+  })
+
+  it('never reuses an earlier "puedes reclamar"', async () => {
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(9))).resolves.toEqual(
+      expect.objectContaining({ hasClaimedThisWeek: false })
+    )
+    client().simulateContract.mockRejectedValue(new Error('HTTP request failed'))
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(9))).rejects.toThrow(
+      'HTTP request failed'
+    )
+  })
+
+  it('a claim made on this phone is kept for its week, not after', () => {
+    const now = Math.floor(Date.now() / 1000)
+    ReFiColombiaSubsidiesContract.recordClaim(wallet(10), now)
+    expect(ReFiColombiaSubsidiesContract.getLastKnownClaim(wallet(10))).toEqual(
+      expect.objectContaining({ hasClaimedThisWeek: true })
+    )
+    expect(
+      ReFiColombiaSubsidiesContract.getLastKnownClaim(wallet(10), (now + 7 * DAY + 1) * 1000)
+    ).toBeNull()
   })
 })
