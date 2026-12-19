@@ -1,4 +1,5 @@
 import { endTransactional, pinTransactional } from 'src/pincode/PasswordCache'
+import { inFlightAdvance } from 'src/lib/useTransactionInFlight/slice'
 import { addFeeCurrencyBreadcrumb, addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
 import {
   BusinessFeature,
@@ -92,6 +93,9 @@ export interface SendPreparedTransactionsOptions {
   // Token amount the flow spends, so the spent token is only used as fee
   // currency when amount + gas fit in its balance.
   spend?: SpendInfo
+  // In-flight descriptor to move one step forward after each tx is sent
+  // (gold progress rows). Only flows that ask for it are touched.
+  progressFlowId?: string
 }
 
 function* readLiveFeeCurrencies(networkId: NetworkId, network: Network, address: Address) {
@@ -417,6 +421,15 @@ export function* sendPreparedTransactions(
         networkId,
       })
       txHashes.push(hash)
+      if (options.progressFlowId) {
+        yield* put(
+          inFlightAdvance({
+            flowId: options.progressFlowId,
+            toStatus: 'progress',
+            patch: { currentStep: i + 1 },
+          })
+        )
+      }
     }
 
     return txHashes

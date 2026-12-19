@@ -76,6 +76,7 @@ export interface GoldBuyInfo {
   fromAmount: string
   quote: GoldSwapQuote
   origin?: ExchangeOrigin
+  pinReason?: string
 }
 
 export interface GoldSellInfo {
@@ -83,4 +84,5 @@ export interface GoldSellInfo {
   xautAmount: string
   quote: GoldSwapQuote
   origin?: ExchangeOrigin
+  pinReason?: string
 }

@@ -9,6 +9,7 @@ import {
   multiSwapCompleted,
   multiSwapLegExecuting,
   multiSwapLegFailed,
+  multiSwapLegsSkipped,
   multiSwapLegSubmitted,
   multiSwapLegSucceeded,
   multiSwapStarted,
@@ -69,6 +70,7 @@ export interface ExecuteMultiSwapPayload {
   steps: SpendStep[]
   toTokenId: string
   origin?: ExchangeOrigin
+  pinReason?: string
 }
 
 export const executeMultiSwap = createAction<ExecuteMultiSwapPayload>(
@@ -726,6 +728,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
       failedLegs += 1
       if (failedLegs >= MAX_FAILED_LEGS && index < steps.length - 1) {
         Logger.warn(TAG, `${failedLegs} legs failed; skipping the remaining legs`)
+        yield* put(multiSwapLegsSkipped({ fromIndex: index + 1 }))
         break
       }
     }
@@ -865,6 +868,9 @@ export function* dollarsSpendSaga() {
   // second execution.
   yield* takeLeading(
     executeMultiSwap.type,
-    withPin(executeMultiSwapSaga, { onCancel: clearMultiSwapOnPinCancel })
+    withPin(executeMultiSwapSaga, {
+      reason: (action: PayloadAction<ExecuteMultiSwapPayload>) => action.payload.pinReason,
+      onCancel: clearMultiSwapOnPinCancel,
+    })
   )
 }

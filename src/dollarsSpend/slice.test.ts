@@ -6,6 +6,9 @@ import reducer, {
   multiSwapTransitionComplete,
   multiSwapCompleted,
   multiSwapCleared,
+  multiSwapLegFailed,
+  multiSwapLegSucceeded,
+  multiSwapLegsSkipped,
 } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
 
@@ -39,6 +42,18 @@ describe('dollarsSpend slice', () => {
     expect(state.inFlight?.completedSteps).toBe(0)
     expect(state.inFlight?.failedAtIndex).toBeNull()
     expect(state.inFlight?.lastError).toBeNull()
+  })
+
+  it('marks the legs that were never tried as skipped', () => {
+    let state = reducer(undefined, multiSwapStarted({ steps: [stepUsat, stepUsdm, stepUsat] }))
+    state = reducer(state, multiSwapLegFailed({ index: 0, attempt: 1, errorMessage: 'x' }))
+    state = reducer(state, multiSwapLegSucceeded({ index: 1, attempt: 1, txHash: '0x1' } as any))
+    state = reducer(state, multiSwapLegsSkipped({ fromIndex: 1 }))
+    expect(state.inFlight?.legStatuses.map((leg) => leg.status)).toEqual([
+      'failed',
+      'succeeded',
+      'skipped',
+    ])
   })
 
   it('increments completedSteps on step success', () => {

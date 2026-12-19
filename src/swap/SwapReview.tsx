@@ -69,6 +69,7 @@ export default function SwapReview({ route }: Props) {
   const detailRef = useRef<BottomSheetModalRefType>(null)
 
   const [phase, setPhase] = useState<Phase>('review')
+  const [requoteFailed, setRequoteFailed] = useState(false)
   const [swapId, setSwapId] = useState<string | null>(null)
   const [multiSwapPending, setMultiSwapPending] = useState(false)
   const [shownReceiveLabel, setShownReceiveLabel] = useState<string | null>(null)
@@ -94,6 +95,7 @@ export default function SwapReview({ route }: Props) {
   useEffect(() => {
     if (phase !== 'confirming' || flow.loading || quoteStamp === pressedStamp.current) return
     if (!flow.canContinue || !receiveLabel) {
+      setRequoteFailed(true)
       setPhase('review')
       return
     }
@@ -153,13 +155,20 @@ export default function SwapReview({ route }: Props) {
     })
   }, [showPriceImpact || showMissingPriceImpact])
 
+  const pinReason = t('swapFlow.pin.purpose', { amount: amountLabel, token: toName })
+
   function submit() {
     if (flow.isVirtualDolares) {
       const settlementTokenId = flow.quoteToToken?.tokenId
       if (!flow.multiSwapPlan || flow.multiSwapPlan.shortfall.gt(0) || !settlementTokenId) return
       setMultiSwapPending(true)
       dispatch(
-        executeMultiSwap({ steps: flow.multiSwapPlan.steps, toTokenId: settlementTokenId, origin })
+        executeMultiSwap({
+          steps: flow.multiSwapPlan.steps,
+          toTokenId: settlementTokenId,
+          origin,
+          pinReason,
+        })
       )
       return
     }
@@ -200,6 +209,7 @@ export default function SwapReview({ route }: Props) {
       swapStart({
         swapId: id,
         origin,
+        pinReason,
         quote: {
           preparedTransactions: getSerializablePreparedTransactions(
             quote.preparedTransactions.transactions
@@ -236,6 +246,7 @@ export default function SwapReview({ route }: Props) {
       flow.refresh()
       return
     }
+    setRequoteFailed(false)
     pressedStamp.current = quoteStamp
     setPhase('confirming')
     flow.refresh()
@@ -488,6 +499,13 @@ export default function SwapReview({ route }: Props) {
             </>
           )}
         </View>
+        {requoteFailed && !flow.issue && !flow.loading && (
+          <InLineNotification
+            variant={NotificationVariant.Error}
+            description={t('swapFlow.review.requoteFailed')}
+            testID="SwapReview/RequoteFailed"
+          />
+        )}
         {flow.issue && !flow.loading && (
           <InLineNotification
             variant={NotificationVariant.Error}
@@ -570,6 +588,7 @@ export default function SwapReview({ route }: Props) {
               steps: remainingSteps,
               toTokenId: flow.quoteToToken.tokenId,
               origin,
+              pinReason,
             })
           )
         }}

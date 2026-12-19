@@ -23,6 +23,18 @@ function failedLeg(errorMessage: string): LegStatus {
 }
 
 describe('MultiSwapLegList', () => {
+  it('shows legs that were never tried as skipped, not as waiting', () => {
+    const skipped = { status: 'skipped', attempt: 0, txHash: null, errorMessage: null } as LegStatus
+    const { getByTestId, queryByTestId } = render(
+      <MultiSwapLegList plannedSteps={[step]} legStatuses={[skipped]} />
+    )
+    expect(getByTestId('MultiSwapLegList/icon-skipped')).toBeTruthy()
+    expect(getByTestId('MultiSwapLegList/leg-0/skipped')).toHaveTextContent(
+      'dollarsSpend.legList.skipped'
+    )
+    expect(queryByTestId('MultiSwapLegList/icon-pending')).toBeNull()
+  })
+
   it('shows a plain message instead of the raw error in the leg detail', () => {
     const raw =
       'Execution reverted for an unknown reason. Details: execution reverted Version: viem@2'

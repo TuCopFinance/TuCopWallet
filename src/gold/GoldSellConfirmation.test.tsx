@@ -114,6 +114,7 @@ describe('GoldSellConfirmation', () => {
       xautAmount: '0.1',
       quote: fresh.quote,
       origin: 'gold',
+      pinReason: expect.stringContaining('goldFlow.pin.sellPurpose'),
     })
   })
 
@@ -131,6 +132,20 @@ describe('GoldSellConfirmation', () => {
     expect(store.getActions().filter((a) => a.type === sellGoldStart.type)).toHaveLength(0)
     expect(getByTestId('GoldSellConfirmation/Expired')).toBeTruthy()
     expect(getByTestId('GoldSellConfirmation/Confirm')).toHaveTextContent('swapFlow.review.refresh')
+  })
+
+  it('says so when the re-quote on the CTA fails', () => {
+    const { getByTestId, store, rerender } = renderScreen()
+    fireEvent.press(getByTestId('GoldSellConfirmation/Confirm'))
+    const fresh = { quote: { id: 'q3' } }
+    mockFlow({ quote: fresh, quoteStamp: fresh, canContinue: false })
+    rerender(
+      <Provider store={store}>
+        <GoldSellConfirmation {...getMockStackScreenProps(Screens.GoldSellConfirmation, params)} />
+      </Provider>
+    )
+    expect(store.getActions().filter((a) => a.type === sellGoldStart.type)).toHaveLength(0)
+    expect(getByTestId('GoldSellConfirmation/RequoteFailed')).toBeTruthy()
   })
 
   it('Cancelar resets the flow and goes back to Oro', () => {
