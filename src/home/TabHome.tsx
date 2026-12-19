@@ -1,27 +1,53 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Image, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Image,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { Shadow } from 'react-native-shadow-2'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TabHomeEvents } from 'src/analytics/Events'
+import { backupCompletedSelector } from 'src/account/selectors'
 import { AppState } from 'src/app/actions'
-import { appStateSelector, phoneNumberVerifiedSelector } from 'src/app/selectors'
+import {
+  appStateSelector,
+  hideWalletBalancesSelector,
+  phoneNumberVerifiedSelector,
+} from 'src/app/selectors'
 import { PostHogMaskView } from 'posthog-react-native'
 import RadialGradientBackground from 'src/components/RadialGradientBackground'
 import BalanceCard from 'src/components/BalanceCard'
+import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
 import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { refreshAllBalances, visitHome } from 'src/home/actions'
+import HeaderQuickActions from 'src/home/HeaderQuickActions'
+import InProgressBlock from 'src/home/InProgressBlock'
+import { balancesLoadingSelector } from 'src/home/selectors'
+import { useHomeTotalLocalBalance } from 'src/home/useHomeTotalLocalBalance'
+import { useInProgressItems } from 'src/home/useInProgressItems'
+import { useSubsidyCardStatus } from 'src/home/useSubsidyCardStatus'
 import { useDepositArrivalCheck } from 'src/bridgeramp/useDepositArrivalCheck'
+import HiddenEyeIcon from 'src/icons/auth/HiddenEyeIcon'
+import Warning from 'src/icons/status/Warning'
 import Swap from 'src/icons/tab-home/Swap'
 import Grow from 'src/icons/tab-home/Grow'
+import Recharge from 'src/icons/tab-home/Recharge'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
 import { importContacts } from 'src/identity/actions'
-import { navigate } from 'src/navigator/NavigationService'
+import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
+import { networkConnectedSelector } from 'src/networkInfo/selectors'
 import { phoneRecipientCacheSelector } from 'src/recipients/reducer'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
@@ -29,10 +55,17 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import { useCOPm } from 'src/tokens/hooks'
+import { tokenFetchErrorSelector } from 'src/tokens/selectors'
+import FeedItem from 'src/transactions/feed/FeedItem'
+import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
+import Logger from 'src/utils/Logger'
 import GoldEntrypoint from 'src/gold/GoldEntrypoint'
 import { useRouteNotice } from 'src/components/useRouteNotice'
 import SystemNotices from 'src/home/SystemNotices'
+
+const TAG = 'home/TabHome'
+const LAST_MOVEMENTS = 3
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TabHome>
 
@@ -45,6 +78,11 @@ function TabHome({ route, navigation }: Props) {
   const appState = useSelector(appStateSelector)
   const recipientCache = useSelector(phoneRecipientCacheSelector)
   const isNumberVerified = useSelector(phoneNumberVerifiedSelector)
+  const hideBalances = useSelector(hideWalletBalancesSelector)
+  const balancesLoading = useSelector(balancesLoadingSelector)
+  const isConnected = useSelector(networkConnectedSelector)
+  const tokenFetchError = useSelector(tokenFetchErrorSelector)
+  const backupCompleted = useSelector(backupCompletedSelector)
 
   const dispatch = useDispatch()
   // Statsig gate is reactive so the card becomes visible as soon as
@@ -56,6 +94,16 @@ function TabHome({ route, navigation }: Props) {
   const earthquakeDonationEnabled = useFeatureGate(
     StatsigFeatureGates.SHOW_EARTHQUAKE_DONATION_2026_08
   )
+
+  const totalBalance = useHomeTotalLocalBalance()
+  const inProgressItems = useInProgressItems()
+  const { confirmed: movements } = useStoredActivityFeed()
+  const lastMovements = movements.slice(0, LAST_MOVEMENTS)
+  const {
+    status: subsidyStatus,
+    updating: subsidyUpdating,
+    retry: retrySubsidyStatus,
+  } = useSubsidyCardStatus()
 
   const [refreshing, setRefreshing] = React.useState(false)
   useDepositArrivalCheck()
@@ -120,20 +168,104 @@ function TabHome({ route, navigation }: Props) {
     navigate(Screens.ReFiColombiaSubsidies)
   }
 
+  function onPressBackup() {
+    AppAnalytics.track(TabHomeEvents.home_backup_card_pressed)
+    ensurePincode()
+      .then((pinIsCorrect) => {
+        if (pinIsCorrect) {
+          navigate(Screens.BackupIntroduction)
+        }
+      })
+      .catch((error) => {
+        Logger.error(TAG, 'PIN ensure error', error)
+      })
+  }
+
+  function onPressRecharge() {
+    AppAnalytics.track(TabHomeEvents.home_recharge_card_pressed)
+    navigateToDeposit()
+  }
+
+  function onPressSeeAllMovements() {
+    AppAnalytics.track(TabHomeEvents.home_see_all_movements)
+    navigate(Screens.TabActivity)
+  }
+
+  const isEmptyWallet = totalBalance !== null && totalBalance.isZero()
+  const showRechargeCard = isEmptyWallet && inProgressItems.length === 0
+  // An empty wallet that can claim this week sees the subsidy before the recharge card.
+  const subsidyFirst = isEmptyWallet && subsidyStatus === 'claimable'
+  const showOfflineBar = !isConnected || !!tokenFetchError
+
+  const subsidyCard = (
+    <FlatCard testID="FlatCard/ReFiColombiaSubsidies" onPress={onPressReFiColombiaSubsidies}>
+      <View style={styles.cardRow}>
+        <View style={styles.cardIconBox}>
+          <Image source={require('./refi-colombia-logo.webp')} style={styles.refiLogo} />
+        </View>
+        <View style={styles.cardTextBox}>
+          {subsidyStatus === 'claimed' ? (
+            <>
+              <Text style={styles.cardText}>{t('tabHome.reFiColombiaSubsidies.claimedTitle')}</Text>
+              <Text style={styles.cardSubText}>
+                {subsidyUpdating
+                  ? t('tabHome.reFiColombiaSubsidies.updating')
+                  : t('tabHome.reFiColombiaSubsidies.claimedSubtitle')}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.cardText}>{t('tabHome.reFiColombiaSubsidies.button')}</Text>
+              <Text style={styles.cardSubText}>
+                {subsidyStatus === 'error'
+                  ? t('tabHome.reFiColombiaSubsidies.statusError')
+                  : t('tabHome.reFiColombiaSubsidies.subtitle')}
+              </Text>
+            </>
+          )}
+        </View>
+      </View>
+      {subsidyStatus === 'error' && (
+        <TextButton
+          onPress={retrySubsidyStatus}
+          style={styles.retryText}
+          testID="FlatCard/ReFiColombiaSubsidies/Retry"
+        >
+          {t('tabHome.reFiColombiaSubsidies.retry')}
+        </TextButton>
+      )}
+    </FlatCard>
+  )
+
+  const rechargeCard = showRechargeCard && (
+    <FlatCard testID="FlatCard/Recharge" onPress={onPressRecharge}>
+      <View style={styles.cardRow}>
+        <View style={[styles.cardIconBox, styles.cardIconBoxPrimary]}>
+          <Recharge size={25} />
+        </View>
+        <View style={styles.cardTextBox}>
+          <Text style={styles.cardText}>{t('tabHome.rechargeCard.title')}</Text>
+          <Text style={styles.cardSubText}>{t('tabHome.rechargeCard.subtitle')}</Text>
+        </View>
+      </View>
+    </FlatCard>
+  )
+
   return (
     <View testID="TabHome" style={styles.container}>
       <SystemNotices notice={homeNotice} onDismissNotice={dismissHomeNotice} />
-      {/* BalanceCard rendered OUTSIDE the ScrollView so it stays fixed at
-          the top of Home while the user scrolls through the feature
-          cards below. Matches TabWallet where the balance carousel is
-          also fixed. Wrapped in PostHogMaskView because the card is the
-          headline balance display — Pesos / Dolares / Oro amounts should
-          never land in a session replay upload even when the replay gate
-          is on. Layout is unaffected (masking uses accessibilityLabel). */}
-      <PostHogMaskView>
-        <BalanceCard testID="TabHome/BalanceCard" />
-      </PostHogMaskView>
-
+      {showOfflineBar && (
+        <View style={styles.offlineBar} accessibilityRole="alert" testID="TabHome/OfflineBar">
+          <Text style={styles.offlineText}>{t('tabHome.offlineBalance')}</Text>
+          <TextButton
+            onPress={() => dispatch(refreshAllBalances())}
+            style={styles.offlineRetry}
+            testID="TabHome/OfflineRetry"
+          >
+            {t('tabHome.retry')}
+          </TextButton>
+        </View>
+      )}
       <ScrollView
         style={styles.scrollStyle}
         contentContainerStyle={styles.scrollContainer}
@@ -146,18 +278,65 @@ function TabHome({ route, navigation }: Props) {
           />
         }
       >
-        {/* Wrapper container without its own border/shadow so balance and
-            feature cards read as one continuous stack. Individual feature
-            cards (FlatCard) still carry their own shadow so each row keeps
-            visible affordance. */}
+        {/* Wrapped in PostHogMaskView because the card is the headline balance
+            display: Pesos / Dolares / Oro amounts never land in a session replay. */}
+        <PostHogMaskView>
+          <BalanceCard testID="TabHome/BalanceCard" />
+        </PostHogMaskView>
+
+        <View style={styles.quickActions}>
+          <HeaderQuickActions />
+        </View>
+
+        {balancesLoading ? (
+          <View
+            style={styles.statusLine}
+            accessibilityLiveRegion="polite"
+            accessibilityRole="progressbar"
+            testID="TabHome/Updating"
+          >
+            <ActivityIndicator size="small" color={Colors.primary} />
+            <Text style={styles.statusText}>{t('tabHome.updatingBalance')}</Text>
+          </View>
+        ) : (
+          hideBalances && (
+            <View style={styles.statusLine} testID="TabHome/BalanceHidden">
+              <HiddenEyeIcon color={Colors.gray4} />
+              <Text style={styles.statusText}>{t('tabHome.balanceHidden')}</Text>
+            </View>
+          )
+        )}
+
         <View style={styles.featureCardsWrap}>
+          <InProgressBlock items={inProgressItems} />
+
+          {!backupCompleted && (
+            <FlatCard testID="FlatCard/Backup" onPress={onPressBackup}>
+              <View style={styles.cardRow}>
+                <View style={[styles.cardIconBox, styles.cardIconBoxWarning]}>
+                  <Warning size={22} color={Colors.warningDark} />
+                </View>
+                <View style={styles.cardTextBox}>
+                  <Text style={styles.cardText}>{t('tabHome.backupCard.title')}</Text>
+                  <Text style={styles.cardSubText}>{t('tabHome.backupCard.subtitle')}</Text>
+                </View>
+              </View>
+            </FlatCard>
+          )}
+
+          {subsidyFirst ? (
+            <>
+              {subsidyCard}
+              {rechargeCard}
+            </>
+          ) : (
+            <>
+              {rechargeCard}
+              {subsidyCard}
+            </>
+          )}
+
           {earthquakeDonationEnabled && (
-            // Donation card first so it is the very first entrypoint users
-            // see under the balance / quick actions. Placed above the swap
-            // card intentionally: pinning the campaign to the top of the
-            // list is the whole point of the always-visible surface (the
-            // popup is one-per-session, but the card has to earn a look
-            // every time someone scrolls Home).
             <FlatCard
               testID="FlatCard/EarthquakeDonation"
               onPress={() => navigate(Screens.EarthquakeDonationIntro)}
@@ -183,8 +362,8 @@ function TabHome({ route, navigation }: Props) {
                 <Swap />
               </View>
               <View style={styles.cardTextBox}>
-                <Text style={styles.cardText}>{t('tabHome.swap')}</Text>
-                <Text style={styles.cardSubText}>{t('tabHome.swapSubtitle')}</Text>
+                <Text style={styles.cardText}>{t('tabHome.swapCard.title')}</Text>
+                <Text style={styles.cardSubText}>{t('tabHome.swapCard.subtitle')}</Text>
               </View>
             </View>
           </FlatCard>
@@ -202,27 +381,26 @@ function TabHome({ route, navigation }: Props) {
           </FlatCard>
 
           <GoldEntrypoint />
+        </View>
 
-          <FlatCard testID="FlatCard/ReFiColombiaSubsidies" onPress={onPressReFiColombiaSubsidies}>
-            <View style={styles.cardRow}>
-              <View style={styles.cardIconBox}>
-                <Image source={require('./refi-colombia-logo.webp')} style={styles.refiLogo} />
-              </View>
-              <View style={styles.cardTextBox}>
-                <Text style={styles.cardText}>{t('tabHome.reFiColombiaSubsidies.button')}</Text>
-                <Text style={styles.cardSubText}>
-                  {t('tabHome.reFiColombiaSubsidies.subtitle')}
-                </Text>
-              </View>
-            </View>
-          </FlatCard>
-
-          {/* <FlatCard testID="FlatCard/Withdraw" onPress={onPressWithdraw}>
-              <View style={styles.row}>
-                <Withdraw />
-                <Text style={styles.ctaText}>{t('tabHome.withdraw')}</Text>
-              </View>
-            </FlatCard> */}
+        <View style={styles.lastMovements} testID="TabHome/LastMovements">
+          <Text style={styles.sectionTitle}>{t('tabHome.lastMovements')}</Text>
+          {lastMovements.length === 0 ? (
+            <Text style={styles.emptyText}>{t('tabHome.lastMovementsEmpty')}</Text>
+          ) : (
+            <PostHogMaskView>
+              {lastMovements.map((tx) => (
+                <FeedItem key={tx.transactionHash} transaction={tx} />
+              ))}
+            </PostHogMaskView>
+          )}
+          <TextButton
+            onPress={onPressSeeAllMovements}
+            style={styles.seeAll}
+            testID="TabHome/SeeAllMovements"
+          >
+            {t('tabHome.seeAllMovements')}
+          </TextButton>
         </View>
       </ScrollView>
     </View>
@@ -371,14 +549,78 @@ const styles = StyleSheet.create({
   },
   cardSubText: {
     ...typeScale.bodySmall,
-    color: Colors.gray3,
+    color: Colors.gray4,
     textAlign: 'right',
     marginTop: 2,
   },
   donationHighlight: {
-    ...typeScale.bodyXXSmall,
-    color: Colors.gray3,
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
     textAlign: 'right',
+  },
+  cardIconBoxPrimary: {
+    backgroundColor: Colors.primary10,
+  },
+  cardIconBoxWarning: {
+    backgroundColor: Colors.warningLight,
+  },
+  retryText: {
+    ...typeScale.labelMedium,
+    color: Colors.primary,
+    alignSelf: 'flex-end',
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Small12,
+  },
+  quickActions: {
+    marginTop: Spacing.Thick24,
+  },
+  statusLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.Smallest8,
+    marginTop: Spacing.Small12,
+  },
+  statusText: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  offlineBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.warningLight,
+    paddingLeft: Spacing.Regular16,
+    marginHorizontal: -variables.contentPadding,
+  },
+  offlineText: {
+    ...typeScale.bodySmall,
+    color: Colors.warningDark,
+    flex: 1,
+  },
+  offlineRetry: {
+    ...typeScale.labelSmall,
+    color: Colors.warningDark,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Small12,
+  },
+  lastMovements: {
+    marginTop: Spacing.Thick24,
+    marginBottom: Spacing.Thick24,
+  },
+  sectionTitle: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.black,
+    marginBottom: Spacing.Smallest8,
+  },
+  emptyText: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    paddingVertical: Spacing.Regular16,
+  },
+  seeAll: {
+    ...typeScale.labelMedium,
+    color: Colors.primary,
+    paddingVertical: Spacing.Small12,
   },
 })
 

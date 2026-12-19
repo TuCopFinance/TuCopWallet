@@ -63,11 +63,11 @@ describe('SystemNotices', () => {
 
   it('shows a send stuck for more than a day first, with a link to Activity', () => {
     const { getByTestId, toJSON } = renderNotices({
-      state: { ...staleFlow, networkInfo: { connected: false } },
+      state: staleFlow,
       notice: 'invalidLink',
     })
     const tree = JSON.stringify(toJSON())
-    const positions = ['StaleSend', 'Offline', 'InvalidLink'].map((id) =>
+    const positions = ['StaleSend', 'InvalidLink'].map((id) =>
       tree.indexOf(`"SystemNotices/${id}"`)
     )
     expect(positions.every((position) => position >= 0)).toBe(true)

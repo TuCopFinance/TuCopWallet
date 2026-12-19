@@ -4,11 +4,8 @@ import { StyleSheet, View } from 'react-native'
 import { useAppUpdateInfo } from 'src/app/AppUpdateContext'
 import { useOldestUnresolvedFlow } from 'src/app/DeepLinkRecovery'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import { retryConnection } from 'src/components/OfflineState'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
-import { networkConnectedSelector } from 'src/networkInfo/selectors'
-import { useDispatch, useSelector } from 'src/redux/hooks'
 import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { navigateToAppStore } from 'src/utils/appUpdateChecker'
@@ -22,13 +19,12 @@ interface Props {
 
 /**
  * System notices at the top of Inicio, in priority order: a send stuck for more than a day,
- * no connection, a one-shot notice from a link or a ramp return, and an optional update.
+ * a one-shot notice from a link or a ramp return, and an optional update. Inicio shows its
+ * own offline bar.
  */
 export default function SystemNotices({ notice, onDismissNotice }: Props) {
   const { t } = useTranslation()
-  const dispatch = useDispatch()
   const flow = useOldestUnresolvedFlow()
-  const isConnected = useSelector(networkConnectedSelector)
   const updateInfo = useAppUpdateInfo()
 
   const seeActivity = () => navigate(Screens.TabActivity)
@@ -44,19 +40,6 @@ export default function SystemNotices({ notice, onDismissNotice }: Props) {
         ctaLabel={t('systemNotices.seeActivity')}
         onPressCta={seeActivity}
         testID="SystemNotices/StaleSend"
-      />
-    )
-  }
-  if (!isConnected) {
-    notices.push(
-      <InLineNotification
-        key="offline"
-        variant={NotificationVariant.Warning}
-        title={t('systemNotices.offline.title')}
-        description={t('systemNotices.offline.body')}
-        ctaLabel={t('common.retry')}
-        onPressCta={() => retryConnection(dispatch)}
-        testID="SystemNotices/Offline"
       />
     )
   }

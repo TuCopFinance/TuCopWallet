@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect } from 'react'
-import { RefreshControl, RefreshControlProps, SectionList } from 'react-native'
+import { RefreshControl, RefreshControlProps, SectionList, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppState } from 'src/app/actions'
@@ -11,6 +11,8 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
+import { Spacing } from 'src/styles/styles'
+import HeaderQuickActions from 'src/home/HeaderQuickActions'
 import TransactionFeed from 'src/transactions/feed/TransactionFeed'
 
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList)
@@ -72,6 +74,12 @@ function TabActivity(_props: Props) {
         // smaller than the screen.
         contentContainerStyle={{ marginBottom: insets.bottom }}
         sections={sections}
+        // The four quick actions lived in the shared tab header; they stay reachable here.
+        ListHeaderComponent={
+          <View style={styles.quickActions}>
+            <HeaderQuickActions />
+          </View>
+        }
         keyExtractor={keyExtractor}
         testID="TabActivity/SectionList"
       />
@@ -80,3 +88,11 @@ function TabActivity(_props: Props) {
 }
 
 export default TabActivity
+
+const styles = StyleSheet.create({
+  quickActions: {
+    paddingHorizontal: Spacing.Regular16,
+    paddingTop: Spacing.Regular16,
+    paddingBottom: Spacing.Smallest8,
+  },
+})

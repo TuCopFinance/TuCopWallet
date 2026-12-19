@@ -16,16 +16,8 @@ import Touchable from 'src/components/Touchable'
 import { useCOPm } from 'src/tokens/hooks'
 
 /**
- * Compact icon-only version of HomeQuickActions rendered inside the
- * tab-header `headerLeft` slot. Replaces the standalone bar that used
- * to live below the balance card so Home / Wallet tabs open with a
- * single top row (quick actions on the left, send / QR / settings on
- * the right) instead of stacking a full-width bar under the header.
- *
- * Handlers duplicated from HomeQuickActions so both surfaces can move
- * independently in the future if the design splits again. Small enough
- * to not warrant a shared hook yet - if a third consumer appears,
- * extract `useQuickActionHandlers` into src/home/quickActionHandlers.ts.
+ * Enviar / Recibir / Recargar / Retirar as one row of four equal columns under the balance
+ * cards on Inicio and Billetera, and on top of Movimientos. Each whole column is the tap target.
  */
 export default function HeaderQuickActions() {
   const { t } = useTranslation()
@@ -57,7 +49,7 @@ export default function HeaderQuickActions() {
       <Touchable style={styles.item} onPress={onPressSendMoney} testID="Header/SendMoney">
         <View style={styles.itemInner}>
           <View style={styles.iconWrap}>
-            <Send size={22} />
+            <Send size={24} />
           </View>
           <Text style={styles.label} numberOfLines={1}>
             {t('tabHome.sendMoney')}
@@ -67,7 +59,7 @@ export default function HeaderQuickActions() {
       <Touchable style={styles.item} onPress={onPressReceiveMoney} testID="Header/ReceiveMoney">
         <View style={styles.itemInner}>
           <View style={styles.iconWrap}>
-            <Receive size={22} />
+            <Receive size={24} />
           </View>
           <Text style={styles.label} numberOfLines={1}>
             {t('tabHome.receiveMoney')}
@@ -77,7 +69,7 @@ export default function HeaderQuickActions() {
       <Touchable style={styles.item} onPress={onPressRecharge} testID="Header/AddCOPm">
         <View style={styles.itemInner}>
           <View style={styles.iconWrap}>
-            <Recharge size={22} />
+            <Recharge size={24} />
           </View>
           <Text style={styles.label} numberOfLines={1}>
             {t('tabHome.addCOPm')}
@@ -101,26 +93,28 @@ export default function HeaderQuickActions() {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    justifyContent: 'space-between',
   },
   item: {
-    minWidth: 44,
+    flex: 1,
+    minHeight: 72,
   },
   itemInner: {
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
   iconWrap: {
-    width: 22,
-    height: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: Colors.primary10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
-    ...typeScale.bodyXXSmall,
-    color: Colors.primary,
+    ...typeScale.labelSmall,
+    color: Colors.black,
     textAlign: 'center',
-    marginTop: 2,
   },
 })

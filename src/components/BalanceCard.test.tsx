@@ -2,6 +2,8 @@ import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { Provider } from 'react-redux'
 import BalanceCard from 'src/components/BalanceCard'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { NetworkId } from 'src/transactions/types'
 import networkConfig from 'src/web3/networkConfig'
 import { createMockStore } from 'test/utils'
@@ -34,6 +36,7 @@ function makeStore({
   usdmBalance = '0',
   usdToLocalRate = '4000',
   hideBalances = false,
+  front = 'pesos',
 }: {
   copmBalance?: string
   usdtBalance?: string
@@ -41,6 +44,7 @@ function makeStore({
   usdmBalance?: string
   usdToLocalRate?: string
   hideBalances?: boolean
+  front?: 'pesos' | 'dolares' | 'gold' | 'investments'
 } = {}) {
   const makeToken = (tokenId: string, balance: string, priceUsd: string, decimals: number) => ({
     tokenId,
@@ -70,7 +74,7 @@ function makeStore({
       },
     },
     localCurrency: { usdToLocalRate },
-    app: { hideBalances },
+    app: { hideBalances, balanceCardFront: front },
     gold: { goldPriceUsd: null },
   })
 }
@@ -112,35 +116,41 @@ describe('BalanceCard', () => {
 
   describe('dolares card', () => {
     it('shows dolares behind card when dolaresBalance > 0', () => {
-      const { getByTestId } = renderCard(makeStore({ usdtBalance: '10' }))
+      const { getByTestId } = renderCard(makeStore({ copmBalance: '10', usdtBalance: '10' }))
       expect(getByTestId('BalanceCard/dolares/Behind')).toBeTruthy()
     })
 
-    it('does not show dolares behind card when dolaresBalance = 0', () => {
-      const { queryByTestId } = renderCard(
-        makeStore({ usdtBalance: '0', usdcBalance: '0', usdmBalance: '0' })
+    it('shows the dolares behind card even when dolaresBalance = 0', () => {
+      const { getByTestId } = renderCard(
+        makeStore({ copmBalance: '10', usdtBalance: '0', usdcBalance: '0', usdmBalance: '0' })
       )
-      expect(queryByTestId('BalanceCard/dolares/Behind')).toBeNull()
+      expect(getByTestId('BalanceCard/dolares/Behind')).toBeTruthy()
     })
 
-    it('tapping dolares behind card brings it to front', () => {
-      const { getByTestId } = renderCard(makeStore({ usdtBalance: '10' }))
+    it('tapping dolares behind card remembers it as the front card', () => {
+      const store = makeStore({ copmBalance: '10', usdtBalance: '10' })
+      const { getByTestId } = renderCard(store)
       fireEvent.press(getByTestId('BalanceCard/dolares/Behind'))
+      expect(store.getActions()).toEqual([{ type: 'APP/SET_BALANCE_CARD_FRONT', card: 'dolares' }])
+    })
+
+    it('shows the remembered front card', () => {
+      const { getByTestId } = renderCard(
+        makeStore({ copmBalance: '10', usdtBalance: '10', front: 'dolares' })
+      )
       expect(getByTestId('BalanceCard/dolares')).toBeTruthy()
     })
 
     it('shows toggle arrow on dolares front card', () => {
-      const { getByTestId } = renderCard(makeStore({ usdtBalance: '10' }))
-      fireEvent.press(getByTestId('BalanceCard/dolares/Behind'))
+      const { getByTestId } = renderCard(makeStore({ usdtBalance: '10', front: 'dolares' }))
       expect(getByTestId('BalanceCard/Toggle')).toBeTruthy()
     })
 
     it('expand shows breakdown rows for tokens with balance > 0', () => {
       // The i18n mock returns the key string, e.g. 'assets.tetherUsd'
       const { getByTestId, queryByText } = renderCard(
-        makeStore({ usdtBalance: '10', usdcBalance: '0', usdmBalance: '5' })
+        makeStore({ usdtBalance: '10', usdcBalance: '0', usdmBalance: '5', front: 'dolares' })
       )
-      fireEvent.press(getByTestId('BalanceCard/dolares/Behind'))
       fireEvent.press(getByTestId('BalanceCard/Toggle'))
       expect(getByTestId('BalanceCard/Breakdown')).toBeTruthy()
       // USDT row present (balance=10) - concrete ticker used as label
@@ -151,9 +161,8 @@ describe('BalanceCard', () => {
 
     it('does not show USDC row in breakdown when USDC balance is 0', () => {
       const { getByTestId, queryByText } = renderCard(
-        makeStore({ usdtBalance: '10', usdcBalance: '0', usdmBalance: '0' })
+        makeStore({ usdtBalance: '10', usdcBalance: '0', usdmBalance: '0', front: 'dolares' })
       )
-      fireEvent.press(getByTestId('BalanceCard/dolares/Behind'))
       fireEvent.press(getByTestId('BalanceCard/Toggle'))
       // i18n mock returns the key, 'assets.usdCoin' should not appear
       expect(queryByText('assets.usdCoin')).toBeNull()
@@ -161,13 +170,56 @@ describe('BalanceCard', () => {
 
     it('masks breakdown amounts when hide balances is true', () => {
       const { getByTestId, getAllByText } = renderCard(
-        makeStore({ usdtBalance: '10', usdmBalance: '5', hideBalances: true })
+        makeStore({ usdtBalance: '10', usdmBalance: '5', hideBalances: true, front: 'dolares' })
       )
-      fireEvent.press(getByTestId('BalanceCard/dolares/Behind'))
       fireEvent.press(getByTestId('BalanceCard/Toggle'))
       // All amounts in the breakdown should be masked
       const masked = getAllByText(/XX/)
       expect(masked.length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('front card choice', () => {
+    it('shows the only card with money in front when the remembered one is empty', () => {
+      const { getByTestId } = renderCard(makeStore({ copmBalance: '0', usdtBalance: '10' }))
+      expect(getByTestId('BalanceCard/dolares')).toBeTruthy()
+    })
+
+    it('keeps the remembered card when more than one card has money', () => {
+      const { getByTestId } = renderCard(
+        makeStore({ copmBalance: '0', usdtBalance: '10', front: 'gold' })
+      )
+      expect(getByTestId('BalanceCard/dolares')).toBeTruthy()
+    })
+
+    it('keeps Pesos in front when every card is empty', () => {
+      const { getByTestId } = renderCard(makeStore())
+      expect(getByTestId('BalanceCard/pesos')).toBeTruthy()
+    })
+
+    it('opens the Pesos detail from the front card', () => {
+      const { getByTestId } = renderCard(makeStore({ copmBalance: '100' }))
+      fireEvent.press(getByTestId('BalanceCard/pesos/Open'))
+      expect(navigate).toHaveBeenCalledWith(Screens.TokenDetails, { tokenId: copmId })
+    })
+
+    it('opens Inversiones from the front card', () => {
+      const { getByTestId } = renderCard(makeStore({ front: 'investments' }))
+      fireEvent.press(getByTestId('BalanceCard/investments/Open'))
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnHome)
+    })
+
+    it('reads the front amount for screen readers, or that it is hidden', () => {
+      const { getByTestId, rerender } = renderCard(makeStore({ copmBalance: '100' }))
+      expect(getByTestId('BalanceCard/pesos/Open').props.accessibilityLabel).toContain('100.00')
+      rerender(
+        <Provider store={makeStore({ copmBalance: '100', hideBalances: true })}>
+          <BalanceCard testID="BalanceCardRoot" />
+        </Provider>
+      )
+      expect(getByTestId('BalanceCard/pesos/Open').props.accessibilityLabel).toBe(
+        'balanceCard.hiddenA11y, {"label":"tabHome.pesosBalance"}'
+      )
     })
   })
 

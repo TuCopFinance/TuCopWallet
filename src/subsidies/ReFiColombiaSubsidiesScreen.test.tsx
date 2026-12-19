@@ -2,6 +2,8 @@ import BigNumber from 'bignumber.js'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { Linking } from 'react-native'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { SubsidiesEvents } from 'src/analytics/Events'
 import { Provider } from 'react-redux'
 import { goToActivity } from 'src/earn/resultNavigation'
 import { navigateHome } from 'src/navigator/NavigationService'
@@ -20,6 +22,7 @@ jest.mock('src/subsidies/ReFiColombiaSubsidiesContract', () => ({
     getUBIStatus: (...args: unknown[]) => mockGetUBIStatus(...args),
     prepareClaimTransaction: (...args: unknown[]) => mockPrepare(...args),
     claimSubsidy: (...args: unknown[]) => mockClaim(...args),
+    recordClaim: jest.fn(),
   },
 }))
 jest.mock('src/tucopramp/unlock', () => ({ unlockWallet: jest.fn() }))
@@ -236,5 +239,41 @@ describe('ReFiColombiaSubsidiesScreen', () => {
     await pressClaim(utils)
     expect(mockGetUBIStatus).toHaveBeenCalledTimes(2)
     expect(utils.getByTestId('ReFiColombiaSubsidies/Claimed')).toBeTruthy()
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SubsidiesEvents.subsidies_claim_blocked, {
+      claimableAmountCopm: 'claimable',
+      reason: 'already_claimed_this_week',
+    })
+    expect(AppAnalytics.track).not.toHaveBeenCalledWith(
+      SubsidiesEvents.subsidies_claim_error,
+      expect.anything()
+    )
+  })
+
+  it('counts a beneficiary refusal as blocked, not as a claim error', async () => {
+    mockClaim.mockResolvedValueOnce({
+      status: 'failed',
+      code: 'not_beneficiary',
+      error: 'not_beneficiary',
+    })
+    const utils = await renderReady()
+    await pressClaim(utils)
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SubsidiesEvents.subsidies_claim_blocked, {
+      claimableAmountCopm: 'claimable',
+      reason: 'not_beneficiary',
+    })
+    expect(AppAnalytics.track).not.toHaveBeenCalledWith(
+      SubsidiesEvents.subsidies_claim_error,
+      expect.anything()
+    )
+  })
+
+  it('counts a real send failure as a claim error', async () => {
+    mockClaim.mockResolvedValueOnce({ status: 'failed', code: 'out_of_gas', error: 'out_of_gas' })
+    const utils = await renderReady()
+    await pressClaim(utils)
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SubsidiesEvents.subsidies_claim_error, {
+      claimableAmountCopm: 'claimable',
+      error: 'out_of_gas',
+    })
   })
 })

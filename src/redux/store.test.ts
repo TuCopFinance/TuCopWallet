@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 257,
+          "version": 258,
         },
         "account": {
           "acceptedTerms": false,
@@ -179,6 +179,7 @@ describe('store state', () => {
           "activeScreen": "Main",
           "analyticsEnabled": true,
           "appState": "Active",
+          "balanceCardFront": "pesos",
           "celoEducationUri": null,
           "celoNews": {},
           "coinbasePayEnabled": false,

@@ -62,6 +62,12 @@ export enum TabHomeEvents {
   hold_usd = 'hold_usd',
   withdraw = 'withdraw',
   refi_medellin_ubi_pressed = 'refi_medellin_ubi_pressed',
+  home_balance_card_front_changed = 'home_balance_card_front_changed',
+  home_balance_card_opened = 'home_balance_card_opened',
+  home_in_progress_row_pressed = 'home_in_progress_row_pressed',
+  home_backup_card_pressed = 'home_backup_card_pressed',
+  home_recharge_card_pressed = 'home_recharge_card_pressed',
+  home_see_all_movements = 'home_see_all_movements',
 }
 
 export enum SettingsEvents {
@@ -748,5 +754,6 @@ export enum SubsidiesEvents {
   subsidies_claim_start = 'subsidies_claim_start',
   subsidies_claim_success = 'subsidies_claim_success',
   subsidies_claim_error = 'subsidies_claim_error',
+  subsidies_claim_blocked = 'subsidies_claim_blocked',
   subsidies_history_view = 'subsidies_history_view',
 }
