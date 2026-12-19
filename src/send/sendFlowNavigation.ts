@@ -1,5 +1,5 @@
 import { SendOrigin } from 'src/analytics/types'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { RecipientType } from 'src/recipients/recipient'
@@ -11,11 +11,15 @@ export interface SendFlowTokenParams {
 
 // "Que moneda" (step 2) unless the token is already chosen; the token step
 // itself skips to the amount when only one token has balance.
-export function navigateToSendTokenOrAmount(params: StackParamList[Screens.SendEnterAmount]) {
+export function navigateToSendTokenOrAmount(
+  params: StackParamList[Screens.SendEnterAmount],
+  options: { replaceCurrent?: boolean } = {}
+) {
+  const go = options.replaceCurrent ? replace : navigate
   if (params.forceTokenId || params.defaultTokenIdOverride) {
-    navigate(Screens.SendEnterAmount, params)
+    go(Screens.SendEnterAmount, params)
   } else {
-    navigate(Screens.SendSelectToken, params)
+    go(Screens.SendSelectToken, params)
   }
 }
 

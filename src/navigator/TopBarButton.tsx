@@ -10,6 +10,7 @@ import variables from 'src/styles/variables'
 interface CommonProps {
   disabled?: boolean
   testID?: string
+  accessibilityLabel?: string
   onPress: () => void
   eventName?: AnalyticsEventType
   eventProperties?: AnalyticsPropertiesList[AnalyticsEventType]
@@ -25,6 +26,7 @@ function Wrapper({
   onPress,
   disabled,
   testID,
+  accessibilityLabel,
   children,
   style,
   eventProperties,
@@ -42,6 +44,7 @@ function Wrapper({
     <Touchable
       disabled={disabled}
       testID={testID}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPressLocal}
       borderless={true}
       hitSlop={variables.iconHitslop}

@@ -37,6 +37,7 @@ export interface HandleQRCodeDetectedSecureSendAction {
 export interface ShareQRCodeAction {
   type: Actions.QRCODE_SHARE
   qrCodeSvg: SVG
+  message?: string
 }
 
 export interface SendPaymentAction {
@@ -114,9 +115,10 @@ export const handleQRCodeDetectedSecureSend = (
   defaultTokenIdOverride,
 })
 
-export const shareQRCode = (qrCodeSvg: SVG): ShareQRCodeAction => ({
+export const shareQRCode = (qrCodeSvg: SVG, message?: string): ShareQRCodeAction => ({
   type: Actions.QRCODE_SHARE,
   qrCodeSvg,
+  ...(message ? { message } : {}),
 })
 
 export const sendPayment = (

@@ -1,28 +1,30 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useLayoutEffect } from 'react'
+import BigNumber from 'bignumber.js'
+import React, { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, StyleSheet, Text, View } from 'react-native'
-import Screen from 'src/components/Screen'
-import { SendEvents } from 'src/analytics/Events'
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { ErrorMessages } from 'src/app/ErrorMessages'
-import { showErrorMessage } from 'src/components/ErrorMessage'
+import { SendEvents } from 'src/analytics/Events'
+import { copLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
-import ContactCircle from 'src/components/ContactCircle'
-import FeeSummary from 'src/components/FeeSummary'
-import LineItemRow from 'src/components/LineItemRow'
-import ReviewFrame from 'src/components/ReviewFrame'
-import ShortenedAddress from 'src/components/ShortenedAddress'
-import TokenDisplay from 'src/components/TokenDisplay'
-import TokenTotalLineItem from 'src/components/TokenTotalLineItem'
+import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import FullAddress from 'src/components/FullAddress'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import Screen from 'src/components/Screen'
+import StepLabel from 'src/components/StepLabel'
+import TokenIcon, { IconSize } from 'src/components/TokenIcon'
+import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
-import { e164NumberToAddressSelector } from 'src/identity/selectors'
-import { getLocalCurrencyCode } from 'src/localCurrency/selectors'
+import InfoIcon from 'src/icons/status/InfoIcon'
+import { getLocalCurrencyCode, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { noHeader } from 'src/navigator/Headers'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { getDisplayName } from 'src/recipients/recipient'
+import { setNextPinPrompt } from 'src/pincode/pinPrompt'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { formatSendAmount, useSendTokenName } from 'src/send/SendTokenChoices'
 import { sendPayment } from 'src/send/actions'
 import { isSendingSelector } from 'src/send/selectors'
 import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
@@ -32,31 +34,42 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { useAmountAsUsd, useTokenInfo, useTokenToLocalAmount } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
+import useBackHandler from 'src/utils/useBackHandler'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransaction } from 'src/viem/preparedTransactionSerialization'
-import useBackHandler from 'src/utils/useBackHandler'
+import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
-type OwnProps = NativeStackScreenProps<
+type Props = NativeStackScreenProps<
   StackParamList,
   Screens.SendConfirmation | Screens.SendConfirmationModal
 >
-type Props = OwnProps
 
 const DEBOUNCE_TIME_MS = 250
 
 export const sendConfirmationScreenNavOptions = noHeader
 
+// "Revisa tu envio" (s2-14, s2-58) with the fee sheet (s2-30) and the fee
+// error state (s2-28).
 function SendConfirmation(props: Props) {
   const { t } = useTranslation()
 
   const {
     origin,
+    totalSteps = 4,
+    amountFromCode = false,
+    isFromScan,
     transactionData: { recipient, tokenAmount, tokenAddress, tokenId },
   } = props.route.params
 
-  const { prepareTransactionsResult, refreshPreparedTransactions, clearPreparedTransactions } =
-    usePrepareSendTransactions()
+  const {
+    prepareTransactionsResult,
+    refreshPreparedTransactions,
+    clearPreparedTransactions,
+    prepareTransactionError,
+    prepareTransactionLoading,
+  } = usePrepareSendTransactions()
 
   const { maxFeeAmount, feeCurrency: feeTokenInfo } =
     getFeeCurrencyAndAmounts(prepareTransactionsResult)
@@ -73,67 +86,86 @@ function SendConfirmation(props: Props) {
   const localCurrencyCode = useSelector(getLocalCurrencyCode)
   const localAmount = useTokenToLocalAmount(tokenAmount, tokenId)
   const usdAmount = useAmountAsUsd(tokenAmount, tokenId)
+  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
+  const tokenName = useSendTokenName()
+  const feeSheetRef = useRef<BottomSheetModalRefType>(null)
 
   const walletAddress = useSelector(walletAddressSelector)
   const feeCurrencies = useSelector((state) => feeCurrenciesSelector(state, tokenInfo!.networkId))
 
   const dispatch = useDispatch()
 
-  useEffect(() => {
+  const refresh = () => {
     if (!walletAddress || !tokenInfo) {
       return // should never happen
     }
+    return refreshPreparedTransactions({
+      amount: tokenAmount,
+      token: tokenInfo,
+      recipientAddress: recipient.address,
+      walletAddress,
+      feeCurrencies,
+    })
+  }
+
+  useEffect(() => {
+    if (!walletAddress || !tokenInfo) {
+      return
+    }
     clearPreparedTransactions()
-    const debouncedRefreshTransactions = setTimeout(() => {
-      return refreshPreparedTransactions({
-        amount: tokenAmount,
-        token: tokenInfo,
-        recipientAddress: recipient.address,
-        walletAddress,
-        feeCurrencies,
-      })
-    }, DEBOUNCE_TIME_MS)
+    const debouncedRefreshTransactions = setTimeout(refresh, DEBOUNCE_TIME_MS)
     return () => clearTimeout(debouncedRefreshTransactions)
   }, [tokenInfo, tokenAmount, recipient, walletAddress, feeCurrencies])
 
-  const e164NumberToAddress = useSelector(e164NumberToAddressSelector)
-  const showAddress =
-    !!recipient.e164PhoneNumber && (e164NumberToAddress[recipient.e164PhoneNumber]?.length ?? 0) > 1
+  // The PIN context is one-shot; drop it if the wallet was unlocked and no PIN
+  // screen consumed it.
+  useEffect(() => {
+    if (!isSending) {
+      setNextPinPrompt(null)
+    }
+  }, [isSending])
+
+  if (!tokenInfo) {
+    return null
+  }
+
+  const isPesos = tokenId === networkConfig.copmTokenId
+  const amountLabel = formatSendAmount(tokenInfo, tokenAmount)
+  const amountLocalLabel = !isPesos && localAmount ? `\u2248 ${copLabel(localAmount)}` : null
+
+  const feeLocal =
+    maxFeeAmount && feeTokenInfo
+      ? convertTokenToLocalAmount({
+          tokenAmount: maxFeeAmount,
+          tokenInfo: feeTokenInfo,
+          usdToLocalRate,
+        })
+      : null
+  const feeLabel = feeLocal
+    ? copLabel(feeLocal.integerValue(BigNumber.ROUND_UP))
+    : maxFeeAmount && feeTokenInfo
+      ? formatSendAmount(feeTokenInfo, maxFeeAmount)
+      : null
+
+  const prepareDone = !prepareTransactionLoading && !!prepareTransactionsResult
+  const feeFailed =
+    !prepareTransactionLoading &&
+    (!!prepareTransactionError || (prepareDone && prepareTransactionsResult?.type !== 'possible'))
+  const feeLoading = !feeFailed && !feeLabel
+
+  const feePaidFromSent = !!feeTokenInfo && feeTokenInfo.tokenId === tokenId
+  const totalLabel =
+    !feeFailed && feePaidFromSent && maxFeeAmount
+      ? `\u2248 ${formatSendAmount(tokenInfo, tokenAmount.plus(maxFeeAmount))}`
+      : null
+  const feeCoin = feeTokenInfo ? tokenName(feeTokenInfo) : tokenName(tokenInfo)
 
   const disableSend =
     isSending || !prepareTransactionsResult || prepareTransactionsResult.type !== 'possible'
 
-  const feeInUsd =
-    maxFeeAmount && feeTokenInfo?.priceUsd ? maxFeeAmount.times(feeTokenInfo.priceUsd) : undefined
-
-  const FeeContainer = () => {
-    return (
-      <View style={styles.feeContainer}>
-        <LineItemRow
-          testID="SendConfirmation/fee"
-          title={t('feeEstimate')}
-          textStyle={typeScale.bodyMedium}
-          amount={
-            maxFeeAmount && feeTokenInfo ? (
-              <FeeSummary
-                layout="inline"
-                components={[{ amount: maxFeeAmount, token: feeTokenInfo }]}
-                testID="SendConfirmation/FeeSummary"
-              />
-            ) : undefined
-          }
-          isLoading={!maxFeeAmount}
-        />
-        <TokenTotalLineItem
-          tokenAmount={tokenAmount}
-          tokenId={tokenId}
-          feeToAddInUsd={feeInUsd}
-          showLocalAmountForTotal={false}
-          showApproxTotalBalance={true}
-          showApproxExchangeRate={true}
-        />
-      </View>
-    )
+  const onCancel = () => {
+    AppAnalytics.track(SendEvents.send_cancel)
+    navigateHome()
   }
 
   const onSend = () => {
@@ -142,13 +174,7 @@ function SendConfirmation(props: Props) {
       prepareTransactionsResult.type === 'possible' &&
       prepareTransactionsResult.transactions[0]
     if (!preparedTransaction) {
-      // Defensive guard - button should be disabled when no prepared transaction.
-      showErrorMessage({
-        error: new Error(ErrorMessages.SEND_PAYMENT_FAILED),
-        context: { screen: 'SendConfirmation', action: 'onSend' },
-        variant: 'sheet',
-      })
-      return
+      return // the button is disabled without a prepared transaction
     }
 
     AppAnalytics.track(SendEvents.send_confirm_send, {
@@ -159,13 +185,15 @@ function SendConfirmation(props: Props) {
       usdAmount: usdAmount?.toString() ?? null,
       localCurrencyAmount: localAmount?.toString() ?? null,
       tokenAmount: tokenAmount.toString(),
-      tokenSymbol: tokenInfo?.symbol ?? '',
+      tokenSymbol: tokenInfo.symbol,
       tokenAddress: tokenAddress ?? null,
-      networkId: tokenInfo?.networkId ?? null,
+      networkId: tokenInfo.networkId,
       tokenId,
-      isTokenManuallyImported: !!tokenInfo?.isManuallyImported,
+      isTokenManuallyImported: !!tokenInfo.isManuallyImported,
     })
 
+    setNextPinPrompt({ subtitle: t('sendFlow.pin.context', { amount: amountLabel }) })
+    const startedAt = Date.now()
     dispatch(
       sendPayment(
         tokenAmount,
@@ -176,11 +204,30 @@ function SendConfirmation(props: Props) {
         getSerializablePreparedTransaction(preparedTransaction)
       )
     )
+    navigate(Screens.SendStatus, {
+      tokenId,
+      amount: tokenAmount.toString(),
+      recipientName: recipient.name || undefined,
+      startedAt,
+    })
+  }
+
+  // From a code, an unsaved recipient is shown by address only.
+  const name = recipient.name || (amountFromCode ? null : t('sendFlow.recipient.unnamed'))
+
+  const onChangeAmount = () => {
+    navigate(Screens.SendEnterAmount, {
+      recipient,
+      isFromScan,
+      origin,
+      defaultTokenIdOverride: tokenId,
+      forceTokenId: true,
+      initialAmount: tokenAmount.toString(),
+    })
   }
 
   return (
     <Screen
-      padding="Smallest8"
       // No modal display on android so we fall back to the Screen default (top+bottom)
       edges={
         props.route.name === Screens.SendConfirmationModal && Platform.OS === 'ios'
@@ -189,98 +236,282 @@ function SendConfirmation(props: Props) {
       }
     >
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Smallest8 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton eventName={SendEvents.send_confirm_back} disabled={isSending} />}
-        title={t('reviewPayment')}
+        title={t('review')}
       />
+      {!amountFromCode && <StepLabel step={totalSteps} total={totalSteps} />}
       <DisconnectBanner />
-      <ReviewFrame
-        FooterComponent={FeeContainer}
-        confirmButton={{
-          action: onSend,
-          text: t('send'),
-          disabled: disableSend,
-        }}
-        isSending={isSending}
-      >
-        <View style={styles.transferContainer}>
-          <View style={styles.headerContainer}>
-            <ContactCircle recipient={recipient} />
-            <View style={styles.recipientInfoContainer}>
-              <Text style={styles.headerText} testID="HeaderText">
-                {t('sending')}
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.title}>{t('sendFlow.review.title')}</Text>
+        <Text style={styles.body}>
+          {amountFromCode ? t('sendFlow.review.fromCode') : t('sendFlow.review.irreversible')}
+        </Text>
+
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('sendFlow.review.youSend')}</Text>
+            <View style={styles.valueColumn}>
+              <Text style={styles.amount} testID="SendConfirmation/Amount">
+                {amountLabel}
               </Text>
-              <Text testID="DisplayName" style={styles.displayName}>
-                {getDisplayName(recipient, t)}
-              </Text>
-              {showAddress && (
-                <View style={styles.addressContainer} testID="RecipientAddress">
-                  <ShortenedAddress style={styles.address} address={recipient.address} />
-                </View>
+              {!!amountLocalLabel && (
+                <Text style={styles.sub} testID="SendConfirmation/AmountLocal">
+                  {amountLocalLabel}
+                </Text>
+              )}
+              {amountFromCode && (
+                <Touchable
+                  onPress={onChangeAmount}
+                  disabled={isSending}
+                  style={styles.changeAmount}
+                  testID="SendConfirmation/ChangeAmount"
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.link}>{t('sendFlow.review.changeAmount')}</Text>
+                </Touchable>
               )}
             </View>
           </View>
-          <TokenDisplay
-            testID="SendAmount"
-            style={styles.amount}
-            amount={tokenAmount}
-            tokenId={tokenId}
-            showLocalAmount={false}
+
+          <View style={styles.recipient}>
+            <View style={styles.row}>
+              <Text style={styles.label}>{t('sendFlow.review.to')}</Text>
+              {!!name && (
+                <Text style={styles.value} testID="SendConfirmation/RecipientName">
+                  {name}
+                </Text>
+              )}
+            </View>
+            <FullAddress
+              address={recipient.address}
+              emphasizeEnds
+              style={styles.address}
+              testID="SendConfirmation/Address"
+            />
+          </View>
+
+          {!isPesos && (
+            <>
+              <View style={styles.row}>
+                <Text style={styles.label}>{t('sendFlow.review.coin')}</Text>
+                <View style={styles.coin}>
+                  <TokenIcon token={tokenInfo} size={IconSize.XSMALL} />
+                  <Text style={styles.value} testID="SendConfirmation/Coin">
+                    {tokenName(tokenInfo)}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.label}>{t('sendFlow.review.network')}</Text>
+                <Text style={styles.value}>{t('sendFlow.review.networkCelo')}</Text>
+              </View>
+            </>
+          )}
+
+          <View style={styles.divider} />
+
+          <View style={styles.row}>
+            <Touchable
+              onPress={() => feeSheetRef.current?.snapToIndex(0)}
+              accessibilityRole="button"
+              accessibilityLabel={t('sendFlow.networkFee')}
+              testID="SendConfirmation/FeeInfo"
+            >
+              <View style={styles.feeLabel}>
+                <Text style={styles.label}>{t('sendFlow.networkFee')}</Text>
+                <InfoIcon size={16} color={colors.gray4} />
+              </View>
+            </Touchable>
+            {feeLoading ? (
+              <ActivityIndicator color={colors.primary} testID="SendConfirmation/FeeLoading" />
+            ) : feeFailed ? (
+              <Text style={styles.muted} testID="SendConfirmation/FeeUnknown">
+                {t('sendFlow.review.feeUnknown')}
+              </Text>
+            ) : (
+              <Text style={styles.value} testID="SendConfirmation/Fee">
+                {`\u2248 ${feeLabel}`}
+              </Text>
+            )}
+          </View>
+
+          {!!totalLabel && (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.row}>
+                <Text style={styles.label}>
+                  {t('sendFlow.review.total', { coin: tokenName(tokenInfo) })}
+                </Text>
+                <View style={styles.valueColumn}>
+                  <Text style={styles.value} testID="SendConfirmation/Total">
+                    {totalLabel}
+                  </Text>
+                  <Text style={styles.sub}>
+                    {t('sendFlow.review.totalDetail', { amount: amountLabel })}
+                  </Text>
+                </View>
+              </View>
+            </>
+          )}
+        </View>
+
+        {feeFailed && (
+          <InLineNotification
+            variant={NotificationVariant.Error}
+            description={t('sendFlow.review.feeError')}
+            testID="SendConfirmation/FeeError"
           />
-          <TokenDisplay
-            testID="SendAmountFiat"
-            style={styles.amountSubscript}
-            amount={tokenAmount}
-            tokenId={tokenInfo?.tokenId}
-            showLocalAmount={true}
+        )}
+      </ScrollView>
+
+      <View style={styles.buttons}>
+        {feeFailed ? (
+          <Button
+            text={t('sendFlow.retry')}
+            onPress={refresh}
+            size={BtnSizes.FULL}
+            testID="SendConfirmation/Retry"
+          />
+        ) : (
+          <Button
+            text={t('sendFlow.review.cta', { amount: amountLabel })}
+            onPress={onSend}
+            disabled={disableSend}
+            showLoading={isSending}
+            size={BtnSizes.FULL}
+            testID="ConfirmButton"
+          />
+        )}
+        <Button
+          text={t('cancel')}
+          onPress={onCancel}
+          disabled={isSending}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          testID="SendConfirmation/Cancel"
+        />
+      </View>
+
+      <BottomSheet
+        forwardedRef={feeSheetRef}
+        title={t('sendFlow.networkFee')}
+        testId="SendConfirmation/FeeSheet"
+      >
+        <View style={styles.sheet}>
+          <Text style={styles.body}>{t('sendFlow.feeSheet.body')}</Text>
+          {!!feeLabel && (
+            <View style={styles.row}>
+              <Text style={styles.label}>{t('sendFlow.networkFee')}</Text>
+              <View style={styles.valueColumn}>
+                <Text style={styles.value}>{`\u2248 ${feeLabel}`}</Text>
+                <Text style={styles.sub}>{t('sendFlow.feeSheet.paidFrom', { coin: feeCoin })}</Text>
+              </View>
+            </View>
+          )}
+          <Button
+            text={t('swapScreen.transactionDetails.networkFeeInfoDismissButton')}
+            onPress={() => feeSheetRef.current?.close()}
+            size={BtnSizes.FULL}
+            testID="SendConfirmation/FeeSheet/Dismiss"
           />
         </View>
-      </ReviewFrame>
+      </BottomSheet>
     </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  feeContainer: {
+  content: {
     padding: Spacing.Regular16,
-    paddingBottom: Spacing.Smallest8,
+    gap: Spacing.Regular16,
   },
-  transferContainer: {
-    alignItems: 'flex-start',
-    paddingBottom: Spacing.Thick24,
+  title: {
+    ...typeScale.titleMedium,
+    color: colors.black,
   },
-  headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  recipientInfoContainer: {
-    paddingLeft: Spacing.Smallest8,
-  },
-  headerText: {
-    ...typeScale.labelMedium,
+  body: {
+    ...typeScale.bodyMedium,
     color: colors.gray4,
   },
-  displayName: {
-    ...typeScale.labelMedium,
-    color: colors.black,
+  card: {
+    backgroundColor: colors.gray1,
+    borderRadius: 16,
+    padding: Spacing.Regular16,
+    gap: Spacing.Regular16,
   },
-  addressContainer: {
+  row: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: Spacing.Smallest8,
+    minHeight: 24,
   },
-  address: {
-    ...typeScale.labelSmall,
-    color: colors.gray5,
-    paddingRight: Spacing.Tiny4,
+  recipient: {
+    gap: Spacing.Tiny4,
+  },
+  valueColumn: {
+    alignItems: 'flex-end',
+    flexShrink: 1,
+  },
+  label: {
+    ...typeScale.bodyMedium,
+    color: colors.gray4,
+  },
+  value: {
+    ...typeScale.labelSemiBoldMedium,
+    color: colors.black,
+    textAlign: 'right',
+    flexShrink: 1,
+  },
+  muted: {
+    ...typeScale.bodyMedium,
+    color: colors.gray4,
   },
   amount: {
-    ...typeScale.titleLarge,
-    paddingVertical: Spacing.Smallest8,
+    ...typeScale.titleMedium,
+    color: colors.black,
+    textAlign: 'right',
+  },
+  sub: {
+    ...typeScale.bodySmall,
+    color: colors.gray4,
+    textAlign: 'right',
+  },
+  address: {
+    ...typeScale.bodySmall,
     color: colors.black,
   },
-  amountSubscript: {
-    ...typeScale.bodyMedium,
-    color: colors.gray5,
-    paddingBottom: Spacing.Regular16,
+  changeAmount: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  link: {
+    ...typeScale.labelSemiBoldMedium,
+    color: colors.primary,
+    textDecorationLine: 'underline',
+  },
+  coin: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Tiny4,
+  },
+  feeLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Tiny4,
+    minHeight: 44,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.gray2,
+  },
+  buttons: {
+    padding: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  sheet: {
+    gap: Spacing.Regular16,
   },
 })
 

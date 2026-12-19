@@ -309,6 +309,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [SendEvents.send_lookalike_shown]: `When the user leaves the lookalike address warning, with the choice made`,
   // Events for the QR screen redesign
   [QrScreenEvents.qr_screen_copy_address]: ``,
+  [QrScreenEvents.qr_screen_share_address]: `When "Compartir direccion" is pressed on Recibir`,
   [QrScreenEvents.qr_scanner_open]: `When unique "QR scanner" button is pressed`,
   [QrScreenEvents.qr_scanned]: `When a QR code has been successfully scanned`,
   [FeeEvents.estimate_fee_failed]: ``,

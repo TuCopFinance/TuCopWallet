@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { notifyInvalidQrCode } from 'src/qrcode/invalidQrCode'
 import * as RNFS from 'react-native-fs'
 import Share from 'react-native-share'
 import { showError, showMessage } from 'src/alert/actions'
@@ -61,7 +62,7 @@ export function useQRContent(data: {
   return useMemo(() => data.address, [data.address, data.displayName, data.e164PhoneNumber, data])
 }
 
-export async function shareSVGImage(svg: SVG) {
+export async function shareSVGImage(svg: SVG, message?: string) {
   if (!svg) {
     return
   }
@@ -81,6 +82,7 @@ export async function shareSVGImage(svg: SVG) {
   return Share.open({
     url: 'file://' + path,
     type: 'image/png',
+    ...(message ? { message } : {}),
     failOnCancel: false, // don't throw if user cancels share
   })
 }
@@ -137,8 +139,11 @@ function* extractQRAddressData(qrCode: QrCode) {
   try {
     qrData = uriDataFromUrl(qrCode.data)
   } catch (e) {
-    yield* put(showError(ErrorMessages.QR_FAILED_INVALID_ADDRESS))
-    Logger.error(TAG, 'qr scan failed', e)
+    const shownInScanner = yield* call(notifyInvalidQrCode)
+    if (!shownInScanner) {
+      yield* put(showError(ErrorMessages.QR_FAILED_INVALID_ADDRESS))
+    }
+    Logger.warn(TAG, 'qr scan failed', e)
     qrData = null
   }
   return qrData
@@ -181,6 +186,7 @@ export function* handleQRCodeDefault({
     isFromScan: true,
     cachedRecipient,
     defaultTokenIdOverride,
+    replaceScanner: true,
   })
 }
 

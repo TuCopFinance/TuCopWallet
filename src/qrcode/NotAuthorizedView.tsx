@@ -9,12 +9,14 @@ import colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
 import { navigateToURI } from 'src/utils/linking'
 
-// Rendered by the QR scanner when camera permission is denied. Follows
-// the wallet's standard "empty / state" pattern using StateCard so the
-// visual language matches every other error / info surface in the app
-// (subsidies, transaction success, etc): icon + title + subtitle + full
-// width primary CTA + full width secondary CTA stacked.
-export default function NotAuthorizedView() {
+interface Props {
+  onPasteAddress?: () => void
+}
+
+// Rendered by the QR scanner when camera permission is denied (s2-09). The
+// background stays dark like the camera so the white close icon and the
+// "Mi codigo | Escanear" switch on top remain readable.
+export default function NotAuthorizedView({ onPasteAddress }: Props) {
   const { t } = useTranslation()
   const onPressSettings = useCallback(() => {
     if (Platform.OS === 'ios') {
@@ -34,19 +36,29 @@ export default function NotAuthorizedView() {
       >
         <View style={styles.actions}>
           <Button
-            text={t('cameraSettings')}
+            text={t('sendFlow.scan.openSettings')}
             onPress={onPressSettings}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
             testID="NotAuthorizedView/OpenSettings"
           />
-          <Button
-            text={t('goBack')}
-            onPress={navigateBack}
-            type={BtnTypes.SECONDARY}
-            size={BtnSizes.FULL}
-            testID="NotAuthorizedView/GoBack"
-          />
+          {onPasteAddress ? (
+            <Button
+              text={t('sendFlow.scan.pasteAddress')}
+              onPress={onPasteAddress}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              testID="NotAuthorizedView/PasteAddress"
+            />
+          ) : (
+            <Button
+              text={t('goBack')}
+              onPress={navigateBack}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              testID="NotAuthorizedView/GoBack"
+            />
+          )}
         </View>
       </StateCard>
     </View>
@@ -56,17 +68,12 @@ export default function NotAuthorizedView() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.white,
-    // Vertically centered card. Horizontal padding matches the wallet's
-    // standard content padding used by Home / Wallet screens.
+    backgroundColor: colors.black,
     justifyContent: 'center',
     paddingHorizontal: Spacing.Regular16,
   },
   actions: {
-    // Full width column stack. width 100% needed inside StateCard which
-    // uses alignItems: 'center' - without it the children collapse to
-    // their intrinsic content width and the FULL buttons would render
-    // at button-text width instead of card width.
+    // width 100% so the FULL buttons span the card (StateCard centers items).
     width: '100%',
     gap: Spacing.Small12,
   },

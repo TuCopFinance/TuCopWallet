@@ -987,6 +987,7 @@ interface FiatExchangeEventsProperties {
 
 interface QrScreenProperties {
   [QrScreenEvents.qr_screen_copy_address]: undefined
+  [QrScreenEvents.qr_screen_share_address]: undefined
   [QrScreenEvents.qr_scanner_open]: undefined
   [QrScreenEvents.qr_scanned]: QrCode
 }

@@ -67,6 +67,8 @@ import {
   nuxNavigationOptions,
 } from 'src/navigator/Headers'
 import QRNavigator from 'src/navigator/QRNavigator'
+import ReceiveFromExchange from 'src/qrcode/ReceiveFromExchange'
+import ReceiveTokens from 'src/qrcode/ReceiveTokens'
 import { Screens } from 'src/navigator/Screens'
 import SettingsMenu from 'src/navigator/SettingsMenu'
 import TabNavigator from 'src/navigator/TabNavigator'
@@ -89,6 +91,7 @@ import { RootState } from 'src/redux/reducers'
 import { store } from 'src/redux/store'
 import ReFiColombiaSubsidiesScreen from 'src/subsidies/ReFiColombiaSubsidiesScreen'
 import SendConfirmation, { sendConfirmationScreenNavOptions } from 'src/send/SendConfirmation'
+import SendStatus from 'src/send/SendStatus'
 import SendEnterAmount from 'src/send/SendEnterAmount'
 import SendSelectRecipient from 'src/send/SendSelectRecipient'
 import SendEnterAddress from 'src/send/SendEnterAddress'
@@ -143,6 +146,10 @@ const withdrawHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('tokenDetails.actions.withdraw') ?? '',
 })
+const payHeader = (): NativeStackNavigationOptions => ({
+  ...headerWithBackButton,
+  headerTitle: i18n.t('rampProviders.actions.pay') ?? '',
+})
 const ModalStack = createNativeStackNavigator<StackParamList>()
 const RootStack = createBottomSheetNavigator<StackParamList>()
 
@@ -169,6 +176,16 @@ const commonScreens = (Navigator: typeof Stack) => {
         name={Screens.QRNavigator}
         component={QRNavigator}
         options={QRNavigator.navigationOptions}
+      />
+      <Navigator.Screen
+        name={Screens.ReceiveFromExchange}
+        component={ReceiveFromExchange}
+        options={ReceiveFromExchange.navigationOptions}
+      />
+      <Navigator.Screen
+        name={Screens.ReceiveTokens}
+        component={ReceiveTokens}
+        options={ReceiveTokens.navigationOptions}
       />
     </>
   )
@@ -272,6 +289,11 @@ const sendScreens = (Navigator: typeof Stack) => (
       name={Screens.SendConfirmation}
       component={SendConfirmation}
       options={sendConfirmationScreenNavOptions as NativeStackNavigationOptions}
+    />
+    <Navigator.Screen
+      name={Screens.SendStatus}
+      component={SendStatus}
+      options={SendStatus.navigationOptions as NativeStackNavigationOptions}
     />
     <Navigator.Screen
       name={Screens.ValidateRecipientIntro}
@@ -576,7 +598,7 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.BridgeRampPay}
       component={BridgeRampPayScreen}
-      options={headerWithBackButton}
+      options={payHeader}
     />
     <Navigator.Screen
       name={Screens.TuCOPRampOfframpFlow}

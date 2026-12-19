@@ -1,35 +1,26 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Keyboard,
-  LayoutChangeEvent,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native'
 import { RNCamera } from 'react-native-camera'
-import DeviceInfo from 'react-native-device-info'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Defs, Mask, Rect, Svg } from 'react-native-svg'
-import Modal from 'src/components/Modal'
-import TextButton from 'src/components/TextButton'
+import Touchable from 'src/components/Touchable'
 import NotAuthorizedView from 'src/qrcode/NotAuthorizedView'
 import { QrCode } from 'src/send/types'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
 
 interface QRScannerProps {
   onQRCodeDetected: (qrCode: QrCode) => void
+  // Shown in place of the help text when the last code could not be used.
+  invalidCode?: boolean
+  onPasteAddress?: () => void
 }
 
 const SeeThroughOverlay = () => {
-  // Measures the actual camera viewport (below the QRTabBar/header and
-  // above the safe-area bottom) via onLayout so the scan cutout is
-  // centered relative to WHAT THE USER SEES, not to useSafeAreaFrame
-  // which reports the whole screen height and pushes the cutout below
-  // the visible midline.
+  // Measures the actual camera viewport via onLayout so the scan cutout is
+  // centered relative to what the user sees.
   const [layout, setLayout] = useState<{ width: number; height: number }>({ width: 0, height: 0 })
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout
@@ -67,49 +58,13 @@ const SeeThroughOverlay = () => {
   )
 }
 
-export default function QRScanner({ onQRCodeDetected }: QRScannerProps) {
+export default function QRScanner({
+  onQRCodeDetected,
+  invalidCode,
+  onPasteAddress,
+}: QRScannerProps) {
   const { t } = useTranslation()
   const inset = useSafeAreaInsets()
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const isEmulator = DeviceInfo.useIsEmulator ? DeviceInfo.useIsEmulator().result : false
-
-  /**
-   * Emulator only. When in the emulator we want to be able
-   * to enter QR codes manually.
-   */
-  const [value, setValue] = useState('')
-  const [displayEntryModal, setDisplayEntryModal] = useState(false)
-
-  const openModal = () => {
-    setDisplayEntryModal(true)
-  }
-
-  const closeModal = () => {
-    setDisplayEntryModal(false)
-    setValue('')
-  }
-
-  const submitModal = () => {
-    Keyboard.dismiss()
-    closeModal()
-    // add a delay to allow modal to close before calling onQRCodeDetected,
-    // otherwise nothing is clickable in the next screen this navigates to. A
-    // better solution is to use onModalHide prop of Modal, but this is an
-    // emulator only feature, so this is good enough.
-    setTimeout(() => {
-      onQRCodeDetected({ type: '', data: value })
-    }, 500)
-  }
-
-  const onModalTextChange = (text: string) => {
-    setValue(text)
-  }
-
-  const cameraScanInfo = (
-    <Text testID="CameraScanInfo" style={[styles.infoText, { marginBottom: inset.bottom }]}>
-      {t('cameraScanInfo')}
-    </Text>
-  )
 
   return (
     <RNCamera
@@ -123,40 +78,33 @@ export default function QRScanner({ onQRCodeDetected }: QRScannerProps) {
       // Passing null here since we want the default system message
       // @ts-ignore
       androidCameraPermissionOptions={null}
-      notAuthorizedView={<NotAuthorizedView />}
+      notAuthorizedView={<NotAuthorizedView onPasteAddress={onPasteAddress} />}
       testID={'Camera'}
     >
       <SeeThroughOverlay />
 
-      <View>
-        {isEmulator ? (
-          <TouchableOpacity testID="ManualInputButton" onPress={openModal}>
-            {cameraScanInfo}
-          </TouchableOpacity>
+      <View style={[styles.bottom, { paddingBottom: inset.bottom + Spacing.Regular16 }]}>
+        {invalidCode ? (
+          <View style={styles.notice} testID="QRScanner/Invalid" accessibilityLiveRegion="polite">
+            <Text style={styles.noticeTitle}>{t('sendFlow.scan.invalidTitle')}</Text>
+            <Text style={styles.noticeBody}>{t('sendFlow.scan.invalidBody')}</Text>
+          </View>
         ) : (
-          cameraScanInfo
+          <Text testID="CameraScanInfo" style={styles.infoText}>
+            {t('cameraScanInfo')}
+          </Text>
+        )}
+        {!!onPasteAddress && (
+          <Touchable
+            onPress={onPasteAddress}
+            style={styles.pasteButton}
+            testID="QRScanner/PasteAddress"
+            accessibilityRole="button"
+          >
+            <Text style={styles.pasteText}>{t('sendFlow.scan.pasteAddress')}</Text>
+          </Touchable>
         )}
       </View>
-
-      <Modal isVisible={displayEntryModal}>
-        <Text style={styles.manualTitle}>{t('enterQRCode')}</Text>
-        <TextInput
-          autoFocus={true}
-          value={value}
-          style={styles.manualInput}
-          autoCapitalize="none"
-          onChangeText={onModalTextChange}
-          testID="ManualInput"
-        />
-        <View style={styles.actions}>
-          <TextButton style={styles.cancelButton} onPress={closeModal}>
-            {t('cancel')}
-          </TextButton>
-          <TextButton onPress={submitModal} testID="ManualSubmit">
-            {t('submit')}
-          </TextButton>
-        </View>
-      </Modal>
     </RNCamera>
   )
 }
@@ -166,42 +114,46 @@ const styles = StyleSheet.create({
     flex: 1,
     overflow: 'hidden',
   },
-  infoText: {
+  bottom: {
     position: 'absolute',
-    left: 9,
-    right: 9,
-    bottom: 32,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    paddingHorizontal: Spacing.Thick24,
+    gap: Spacing.Small12,
+  },
+  infoText: {
     ...typeScale.labelSemiBoldSmall,
     lineHeight: undefined,
     color: colors.white,
     textAlign: 'center',
-    paddingHorizontal: 30,
   },
-  manualInput: {
-    ...typeScale.bodyMedium,
-    marginBottom: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 0,
-    marginTop: 8,
-    alignItems: 'flex-start',
-    borderColor: colors.gray3,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    color: colors.black,
-    height: 80,
-    maxHeight: 150,
+  notice: {
+    backgroundColor: colors.black,
+    borderRadius: 12,
+    paddingVertical: Spacing.Small12,
+    paddingHorizontal: Spacing.Regular16,
+    gap: Spacing.Tiny4,
   },
-  manualTitle: {
-    marginBottom: 6,
-    ...typeScale.titleSmall,
+  noticeTitle: {
+    ...typeScale.labelSemiBoldMedium,
+    color: colors.white,
+    textAlign: 'center',
   },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    maxWidth: '100%',
-    flexWrap: 'wrap',
+  noticeBody: {
+    ...typeScale.bodySmall,
+    color: colors.white,
+    textAlign: 'center',
   },
-  cancelButton: {
-    color: colors.gray5,
+  pasteButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.Regular16,
+  },
+  pasteText: {
+    ...typeScale.labelSemiBoldMedium,
+    color: colors.white,
+    textDecorationLine: 'underline',
   },
 })

@@ -101,4 +101,41 @@ describe('SendConfirmAddress', () => {
       expect.objectContaining({ recipient: expect.objectContaining({ address }) })
     )
   })
+
+  describe('code with an amount', () => {
+    const confirmation = {
+      transactionData: { recipient: { address } },
+      isFromScan: true,
+      origin: 'app_send_flow',
+      amountFromCode: true,
+    }
+
+    it('opens the review after confirming the address', () => {
+      const { getByTestId } = renderScreen({ confirmation })
+      fireEvent.press(getByTestId('SendConfirmAddress/Continue'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SendConfirmation, confirmation)
+    })
+
+    it('opens the review only for the address the code named', () => {
+      const { getByTestId } = renderScreen({
+        confirmation,
+        lookalike: { address: known, name: 'Mama', source: 'saved' },
+      })
+      fireEvent.press(getByTestId('SendConfirmAddress/UseSaved'))
+      expect(navigate).not.toHaveBeenCalledWith(Screens.SendConfirmation, expect.anything())
+      expect(navigate).toHaveBeenCalledWith(
+        Screens.SendSelectToken,
+        expect.objectContaining({ recipient: expect.objectContaining({ address: known }) })
+      )
+    })
+
+    it('opens the review when the user keeps the code address over a lookalike', () => {
+      const { getByTestId } = renderScreen({
+        confirmation,
+        lookalike: { address: known, name: 'Mama', source: 'saved' },
+      })
+      fireEvent.press(getByTestId('SendConfirmAddress/UseNew'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SendConfirmation, confirmation)
+    })
+  })
 })
