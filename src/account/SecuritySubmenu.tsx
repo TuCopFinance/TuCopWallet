@@ -1,11 +1,15 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { clearStoredAccount, setPincodeSuccess } from 'src/account/actions'
 import { PincodeType } from 'src/account/reducer'
-import { cloudBackupCompletedSelector, pincodeTypeSelector } from 'src/account/selectors'
+import {
+  backupCompletedSelector,
+  cloudBackupCompletedSelector,
+  pincodeTypeSelector,
+} from 'src/account/selectors'
 import { showError } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SettingsEvents } from 'src/analytics/Events'
@@ -21,7 +25,8 @@ import BackButton from 'src/components/BackButton'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Dialog from 'src/components/Dialog'
-import { NotificationVariant } from 'src/components/InLineNotification'
+import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
+import StatusPill from 'src/components/StatusPill'
 import {
   SettingsExpandedItem,
   SettingsItemCta,
@@ -31,6 +36,8 @@ import {
 import Toast from 'src/components/Toast'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
+import Lock from 'src/icons/auth/Lock'
+import Fingerprint from 'src/icons/biometry/Fingerprint'
 import LoadingSpinner from 'src/icons/loading/LoadingSpinner'
 import {
   deleteKeylessBackupStatusSelector,
@@ -42,23 +49,60 @@ import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { ToggleableOnboardingFeatures } from 'src/onboarding/types'
-import { removeStoredPin, setPincodeWithBiometry } from 'src/pincode/authentication'
+import {
+  removeStoredPin,
+  requestPincodeInput,
+  setPincodeWithBiometry,
+} from 'src/pincode/authentication'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
+import { isBiometryNotEnrolledError, isUserCancelledError } from 'src/storage/keychain'
+import { ensureError } from 'src/utils/ensureError'
 import Logger from 'src/utils/Logger'
 import { useRevokeCurrentPhoneNumber } from 'src/verify/hooks'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.SecuritySubmenu>
 
+type SecurityNotice =
+  | 'pinNotChanged'
+  | 'backupSkipped'
+  | 'biometryOn'
+  | 'biometryNotEnrolled'
+  | 'biometryOff'
+  | 'pinOnOpenOn'
+
+const NOTICE_VARIANT: Record<SecurityNotice, NotificationVariant> = {
+  pinNotChanged: NotificationVariant.Info,
+  backupSkipped: NotificationVariant.Warning,
+  biometryOn: NotificationVariant.Success,
+  biometryNotEnrolled: NotificationVariant.Warning,
+  biometryOff: NotificationVariant.Success,
+  pinOnOpenOn: NotificationVariant.Success,
+}
+
+const FINGERPRINT_TYPES = ['Fingerprint', 'TouchID']
+
 const SecuritySubmenu = ({ route, navigation }: Props) => {
   const { t } = useTranslation()
   const dispatch = useDispatch()
 
   const promptConfirmRemovalModal = route.params?.promptConfirmRemovalModal
+  const routeNotice = route.params?.notice
+  // Only one notice at a time, the newest wins.
+  const [notice, setNotice] = useState<SecurityNotice | null>(null)
+
+  useEffect(() => {
+    if (routeNotice) {
+      setNotice(routeNotice)
+      navigation.setParams({ notice: undefined })
+    }
+  }, [routeNotice])
+
+  const backupCompleted = useSelector(backupCompletedSelector)
 
   const account = useSelector(walletAddressSelector)
 
@@ -133,11 +177,29 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
     })
   }
 
-  const handleRequirePinToggle = (value: boolean) => {
+  // Turning a protection off needs the typed PIN (not biometry).
+  const confirmWithTypedPin = async (subtitle: string) => {
+    try {
+      await requestPincodeInput(true, true, undefined, {
+        title: t('securitySettings.confirmPinTitle'),
+        subtitle,
+      })
+      return true
+    } catch (error) {
+      Logger.warn('SecuritySubmenu@confirmWithTypedPin', 'PIN not confirmed', error)
+      return false
+    }
+  }
+
+  const handleRequirePinToggle = async (value: boolean) => {
+    if (!value && !(await confirmWithTypedPin(t('securitySettings.pinOnOpenOffSubtitle')))) {
+      return
+    }
     dispatch(setRequirePinOnAppOpen(value))
     AppAnalytics.track(SettingsEvents.pin_require_on_load, {
       enabled: value,
     })
+    setNotice(value ? 'pinOnOpenOn' : null)
   }
 
   const handleUseBiometryToggle = async (turnBiometryOn: boolean) => {
@@ -147,31 +209,33 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         await setPincodeWithBiometry()
         dispatch(setPincodeSuccess(PincodeType.PhoneAuth))
         AppAnalytics.track(SettingsEvents.settings_biometry_opt_in_complete)
+        setNotice('biometryOn')
       } else {
+        if (!(await confirmWithTypedPin(t('securitySettings.biometryOffSubtitle')))) {
+          return
+        }
         AppAnalytics.track(SettingsEvents.settings_biometry_opt_in_disable)
         await removeStoredPin()
         dispatch(setPincodeSuccess(PincodeType.CustomPin))
+        setNotice('biometryOff')
       }
-    } catch (error) {
-      Logger.error('SettingsItem@onPress', 'Toggle use biometry error', error)
+    } catch (err) {
+      const error = ensureError(err)
+      if (!isUserCancelledError(error)) {
+        Logger.error('SettingsItem@onPress', 'Toggle use biometry error', error)
+      }
       AppAnalytics.track(SettingsEvents.settings_biometry_opt_in_error)
+      if (turnBiometryOn && isBiometryNotEnrolledError(error)) {
+        setNotice('biometryNotEnrolled')
+      }
     }
   }
 
-  const goToChangePin = async () => {
-    try {
-      AppAnalytics.track(SettingsEvents.change_pin_start)
-      const pinIsCorrect = await ensurePincode()
-      if (pinIsCorrect) {
-        AppAnalytics.track(SettingsEvents.change_pin_current_pin_entered)
-        navigate(Screens.PincodeSet, {
-          changePin: true,
-        })
-      }
-    } catch (error) {
-      AppAnalytics.track(SettingsEvents.change_pin_current_pin_error)
-      Logger.error('NavigationService@onPress', 'PIN ensure error', error)
-    }
+  // The current PIN is typed as step 1 inside the flow, so biometry cannot skip it.
+  const goToChangePin = () => {
+    AppAnalytics.track(SettingsEvents.change_pin_start)
+    setNotice(null)
+    navigate(Screens.PincodeSet, { changePin: true })
   }
 
   const onPressDeleteKeylessBackup = () => {
@@ -193,10 +257,14 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
 
   const goToRecoveryPhrase = async () => {
     try {
-      const pinIsCorrect = await ensurePincode()
+      const pinIsCorrect = await ensurePincode({
+        title: t('securitySettings.confirmPinTitle'),
+        subtitle: t('backupFlow.pinSubtitle'),
+      })
       if (pinIsCorrect) {
         AppAnalytics.track(SettingsEvents.settings_recovery_phrase)
-        navigate(Screens.BackupIntroduction)
+        setNotice(null)
+        navigate(Screens.BackupIntroduction, { origin: 'settings' })
       }
     } catch (error) {
       Logger.error('SecurityItem@onPress', 'PIN ensure error', error)
@@ -210,6 +278,40 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
 
   const hideConfirmRemovalModal = () => {
     navigation.setParams({ promptConfirmRemovalModal: false })
+  }
+
+  const biometryName = supportedBiometryType ? t(`biometryType.${supportedBiometryType}`) : ''
+  const isFingerprint = FINGERPRINT_TYPES.includes(supportedBiometryType ?? '')
+
+  const noticeText = (kind: SecurityNotice) => {
+    switch (kind) {
+      case 'biometryOn':
+        return isFingerprint
+          ? {
+              title: t('securitySettings.notice.biometryOn.title'),
+              body: t('securitySettings.notice.biometryOn.body'),
+            }
+          : {
+              title: t('securitySettings.notice.biometryOn.titleOther', {
+                biometryType: biometryName,
+              }),
+              body: t('securitySettings.notice.biometryOn.bodyOther', {
+                biometryType: biometryName,
+              }),
+            }
+      case 'biometryOff':
+        return {
+          title: isFingerprint
+            ? t('securitySettings.notice.biometryOff.title')
+            : t('securitySettings.notice.biometryOff.titleOther', { biometryType: biometryName }),
+          body: t('securitySettings.notice.biometryOff.body'),
+        }
+      default:
+        return {
+          title: t(`securitySettings.notice.${kind}.title`),
+          body: t(`securitySettings.notice.${kind}.body`),
+        }
+    }
   }
 
   const getKeylessBackupItem = () => {
@@ -275,20 +377,42 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         left={<BackButton />}
         title={
           <Text style={styles.title} testID="SecurityTitle">
-            {t('securityPrivacy')}
+            {t('security')}
           </Text>
         }
         style={styles.header}
       />
       <ScrollView style={insetsStyle}>
+        {notice && (
+          <InLineNotification
+            variant={NOTICE_VARIANT[notice]}
+            title={noticeText(notice).title}
+            description={noticeText(notice).body}
+            style={styles.notice}
+            testID={`SecuritySubmenu/Notice/${notice}`}
+          />
+        )}
         <SettingsItemTextValue
-          title={t('accountKey')}
+          icon={<Lock width={24} height={24} color={colors.black} />}
+          title={t('securitySettings.phraseRow')}
           onPress={goToRecoveryPhrase}
           testID="RecoveryPhrase"
+          badge={
+            <StatusPill
+              variant={backupCompleted ? 'success' : 'warning'}
+              label={
+                backupCompleted
+                  ? t('securitySettings.phraseSaved')
+                  : t('securitySettings.phraseUnsaved')
+              }
+              testID="RecoveryPhrase/Status"
+            />
+          }
           showChevron
         />
         {getKeylessBackupItem()}
         <SettingsItemTextValue
+          icon={<Lock width={24} height={24} color={colors.black} />}
           title={t('changePin')}
           onPress={goToChangePin}
           testID="ChangePIN"
@@ -296,37 +420,40 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         />
         {supportedBiometryType && (
           <SettingsItemSwitch
-            title={t('useBiometryType', {
-              biometryType: t(`biometryType.${supportedBiometryType}`),
-            })}
+            icon={<Fingerprint />}
+            title={t(`securitySettings.biometryRow.${supportedBiometryType}`)}
+            details={t('securitySettings.biometryDetails')}
             value={pincodeType === PincodeType.PhoneAuth}
             onValueChange={handleUseBiometryToggle}
             testID="useBiometryToggle"
           />
         )}
         <SettingsItemSwitch
-          title={t('requirePinOnAppOpen')}
+          title={t('securitySettings.pinOnOpenRow')}
+          details={t('securitySettings.pinOnOpenDetails')}
           value={requirePinOnAppOpen}
           onValueChange={handleRequirePinToggle}
           testID="requirePinOnAppOpenToggle"
         />
         <SettingsItemSwitch
-          title={t('shareAnalytics')}
+          title={t('securitySettings.analyticsRow')}
           value={analyticsEnabled}
           onValueChange={handleToggleAnalytics}
-          details={t('shareAnalytics_detail')}
+          details={t('securitySettings.analyticsDetails')}
         />
         <SettingsExpandedItem
           title={t('removeAccountTitle')}
-          details={t('removeAccountDetails')}
+          details={t('securitySettings.removeDetails')}
           onPress={onRemoveAccountPress}
           testID="ResetAccount"
+          danger
         />
         <SettingsExpandedItem
           title={t('deleteAccountTitle')}
-          details={t('deleteAccountDetails')}
+          details={t('securitySettings.removeDetails')}
           onPress={onDeleteAccountPress}
           testID="DeleteAccount"
+          danger
         />
         <Dialog
           isVisible={!!promptConfirmRemovalModal}
@@ -402,6 +529,10 @@ const styles = StyleSheet.create({
   title: {
     ...typeScale.labelSemiBoldMedium,
     margin: Spacing.Regular16,
+  },
+  notice: {
+    marginHorizontal: Spacing.Regular16,
+    marginVertical: Spacing.Smallest8,
   },
   bottomSheetButton: {
     marginTop: Spacing.Regular16,

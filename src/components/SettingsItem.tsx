@@ -24,8 +24,21 @@ function Wrapper({ testID, onPress, borderless, children }: WrapperProps) {
   )
 }
 
-function Title({ value }: { value: string }) {
-  return <View style={[styles.left]}>{<Text style={styles.title}>{value}</Text>}</View>
+function Title({ value, danger }: { value: string; danger?: boolean }) {
+  return (
+    <View style={[styles.left]}>
+      {<Text style={danger ? [styles.title, styles.danger] : styles.title}>{value}</Text>}
+    </View>
+  )
+}
+
+function TitleWithDetails({ value, details }: { value: string; details: string }) {
+  return (
+    <View style={styles.left}>
+      <Text style={styles.title}>{value}</Text>
+      <Text style={styles.inlineDetails}>{details}</Text>
+    </View>
+  )
 }
 
 type BaseProps = {
@@ -35,6 +48,8 @@ type BaseProps = {
 
 type SettingsItemTextValueProps = {
   value?: string | null
+  details?: string | null
+  badge?: React.ReactNode
   showChevron?: boolean
   isValueActionable?: boolean
   isExternalLink?: boolean
@@ -50,13 +65,16 @@ export function SettingsItemTextValue({
   icon,
   borderless,
   isExternalLink,
+  details,
+  badge,
 }: SettingsItemTextValueProps) {
   return (
     <Wrapper borderless={borderless} testID={testID} onPress={onPress}>
       <View style={styles.container}>
         {!!icon && <View style={styles.iconContainer}>{icon}</View>}
-        <Title value={title} />
+        {details ? <TitleWithDetails value={title} details={details} /> : <Title value={title} />}
         <View style={styles.right}>
+          {!!badge && <View style={styles.badge}>{badge}</View>}
           {!!value && (
             <Text
               testID={testID ? `${testID}/value` : `${title}/value`}
@@ -65,7 +83,7 @@ export function SettingsItemTextValue({
               {value}
             </Text>
           )}
-          {(!!value || showChevron) && (
+          {(!!value || showChevron || !!badge) && (
             <ForwardChevron height={12} color={isValueActionable ? colors.accent : colors.gray3} />
           )}
           {isExternalLink && <OpenLinkIcon size={16} color={colors.black} />}
@@ -87,12 +105,19 @@ export function SettingsItemSwitch({
   onValueChange,
   value,
   details,
+  icon,
 }: SettingsItemSwitchProps) {
   return (
     <Wrapper>
       <View style={styles.container}>
+        {!!icon && <View style={styles.iconContainer}>{icon}</View>}
         <Title value={title} />
-        <Switch testID={testID} value={value} onValueChange={onValueChange} />
+        <Switch
+          testID={testID}
+          value={value}
+          onValueChange={onValueChange}
+          accessibilityLabel={title}
+        />
       </View>
       {!!details && (
         <View>
@@ -105,6 +130,7 @@ export function SettingsItemSwitch({
 
 type SettingsExpandedItemProps = {
   details?: string | null
+  danger?: boolean
 } & BaseProps
 
 export function SettingsExpandedItem({
@@ -114,12 +140,13 @@ export function SettingsExpandedItem({
   onPress,
   borderless,
   icon,
+  danger,
 }: SettingsExpandedItemProps) {
   return (
     <Wrapper testID={testID} onPress={onPress} borderless={borderless}>
       <View style={styles.container}>
         {!!icon && <View style={styles.iconContainer}>{icon}</View>}
-        <Title value={title} />
+        <Title value={title} danger={danger} />
       </View>
       {!!details && (
         <View>
@@ -208,6 +235,17 @@ const styles = StyleSheet.create({
   title: {
     ...typeScale.bodyMedium,
     color: colors.black,
+  },
+  danger: {
+    color: colors.errorDark,
+  },
+  inlineDetails: {
+    ...typeScale.bodySmall,
+    color: colors.gray4,
+    paddingTop: Spacing.Tiny4,
+  },
+  badge: {
+    marginRight: Spacing.Smallest8,
   },
   value: {
     ...typeScale.bodyMedium,

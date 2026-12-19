@@ -2001,7 +2001,13 @@
   "profileScreen": {
     "generateName": "Generate a name",
     "namePlaceholder": "Select a name, like \"{{exampleName}}\"",
-    "profilePictureDisclaimer": "Customize {{appName}} with your profile picture. Your image remains private, it is never shared or uploaded."
+    "profilePictureDisclaimer": "Customize {{appName}} with your profile picture. Your image remains private, it is never shared or uploaded.",
+    "editTitle": "What should we call you?",
+    "editSubtitle": "It is only used inside the app.",
+    "namePlaceholderV5": "Your name or a nickname",
+    "nameEmptyError": "Type a name to save.",
+    "savedTitle": "Name saved",
+    "savedBody": "This is what we will call you in the app."
   },
   "tokenBottomSheet": {
     "searchAssets": "Search Assets",
@@ -5085,5 +5091,110 @@
       "contractLabel": "Contract: {{contract}}",
       "notYourAddress": "This is not your address. Do not send money to these contracts."
     }
+  },
+  "settingsMenu": {
+    "title": "Settings",
+    "walletAddress": "Your wallet address",
+    "preferencesDetails": "Language, currency and vibration",
+    "securityDetails": "PIN, fingerprint and phrase",
+    "connectedApps": "Connected apps",
+    "backupNotice": {
+      "title": "Save your recovery phrase",
+      "body": "Without it you cannot recover your money if you lose your phone.",
+      "cta": "Save now"
+    }
+  },
+  "preferencesScreen": {
+    "balanceCurrency": "Show balances in",
+    "currencyValue": {
+      "COP": "Pesos (COP$)",
+      "USD": "Dollars (US$)"
+    },
+    "haptics": "Vibrate on tap",
+    "languageQuestion": "Which language do you want the app in?",
+    "currencyQuestion": "Which currency do you see your balances in?",
+    "currencySubtitle": "It only changes how values are shown. Your money does not move.",
+    "currencyName": {
+      "COP": "Colombian pesos",
+      "USD": "Dollars"
+    },
+    "savedTitle": {
+      "COP": "Balances in Pesos",
+      "USD": "Balances in Dollars"
+    },
+    "savedBody": {
+      "COP": "You now see your balances in Pesos. Your money did not change.",
+      "USD": "You now see your balances in Dollars. Your money did not change."
+    }
+  },
+  "securitySettings": {
+    "phraseRow": "Recovery phrase",
+    "phraseSaved": "Saved",
+    "phraseUnsaved": "Not saved",
+    "biometryRow": {
+      "Fingerprint": "Sign in with fingerprint",
+      "TouchID": "Sign in with fingerprint",
+      "FaceID": "Sign in with Face ID",
+      "Face": "Sign in with your face",
+      "Iris": "Sign in with your iris"
+    },
+    "biometryDetails": "You sign in and approve payments without the PIN.",
+    "pinOnOpenRow": "Ask for PIN when opening the app",
+    "pinOnOpenDetails": "When you come back, it asks for your fingerprint or your PIN.",
+    "analyticsRow": "Share usage data",
+    "analyticsDetails": "Anonymous data to improve the app.",
+    "removeDetails": "Your money is not deleted. To sign in again you need your phrase.",
+    "confirmPinTitle": "Confirm with your PIN",
+    "biometryOffSubtitle": "You are about to turn off fingerprint sign-in.",
+    "pinOnOpenOffSubtitle": "You are about to stop asking for the PIN when opening the app.",
+    "notice": {
+      "pinNotChanged": {
+        "title": "You did not change your PIN",
+        "body": "Your usual PIN still works."
+      },
+      "biometryOn": {
+        "title": "Fingerprint turned on",
+        "titleOther": "{{biometryType}} turned on",
+        "body": "You sign in and approve payments with your fingerprint. Your PIN still works.",
+        "bodyOther": "You sign in and approve payments with {{biometryType}}. Your PIN still works."
+      },
+      "biometryNotEnrolled": {
+        "title": "Your phone has no fingerprint registered",
+        "body": "Register one in your phone settings and try again. Your PIN still works."
+      },
+      "biometryOff": {
+        "title": "Fingerprint turned off",
+        "titleOther": "{{biometryType}} turned off",
+        "body": "From now on you sign in only with your PIN."
+      },
+      "pinOnOpenOn": {
+        "title": "PIN on open turned on",
+        "body": "We will ask for your PIN every time you open the app."
+      },
+      "backupSkipped": {
+        "title": "You skipped the check",
+        "body": "Check your paper in \"Recovery phrase\" when you can."
+      }
+    }
+  },
+  "backupFlow": {
+    "pinSubtitle": "You are about to see your recovery phrase."
+  },
+  "changePinFlow": {
+    "currentTitle": "Type your current PIN",
+    "currentSubtitle": "The one you use now. Then you choose the new one.",
+    "currentWrong": "That is not your current PIN. Try again.",
+    "newTitle": "Now choose your new PIN",
+    "newSubtitle": "4 numbers. Avoid 1234 or 0000.",
+    "weak": "That PIN is easy to guess. Try another one.",
+    "repeatTitle": "Repeat your new PIN",
+    "repeatSubtitle": "To confirm you typed it right.",
+    "mismatch": "They do not match. Choose the new PIN again.",
+    "savingTitle": "Saving your new PIN...",
+    "doneTitle": "You changed your PIN",
+    "doneBody": "From now on use the new PIN to sign in and approve payments.",
+    "failedTitle": "We could not change your PIN",
+    "failedBody": "Your previous PIN still works. Try again.",
+    "resumed": "You are where you left off. Your PIN has not changed yet."
   }
 }

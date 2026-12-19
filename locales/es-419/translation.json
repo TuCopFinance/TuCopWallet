@@ -2022,7 +2022,13 @@
   "profileScreen": {
     "generateName": "Generar un nombre",
     "namePlaceholder": "Selecciona un nombre, como \"{{exampleName}}\"",
-    "profilePictureDisclaimer": "Personaliza {{appName}} con tu foto de perfil. Tu imagen permanece privada, nunca se comparte ni se sube."
+    "profilePictureDisclaimer": "Personaliza {{appName}} con tu foto de perfil. Tu imagen permanece privada, nunca se comparte ni se sube.",
+    "editTitle": "¿Cómo quieres que te llamemos?",
+    "editSubtitle": "Solo se usa dentro de la app.",
+    "namePlaceholderV5": "Tu nombre o un apodo",
+    "nameEmptyError": "Escribe un nombre para guardar.",
+    "savedTitle": "Nombre guardado",
+    "savedBody": "Así te vamos a llamar en la app."
   },
   "tokenBottomSheet": {
     "searchAssets": "Buscar activos",
@@ -5176,5 +5182,110 @@
       "contractLabel": "Contrato: {{contract}}",
       "notYourAddress": "No es tu dirección. No envíes plata a estos contratos."
     }
+  },
+  "settingsMenu": {
+    "title": "Ajustes",
+    "walletAddress": "Dirección de tu billetera",
+    "preferencesDetails": "Idioma, moneda y vibración",
+    "securityDetails": "PIN, huella y frase",
+    "connectedApps": "Apps conectadas",
+    "backupNotice": {
+      "title": "Guarda tu frase de recuperación",
+      "body": "Sin ella no recuperas tu plata si pierdes el celular.",
+      "cta": "Guardar ahora"
+    }
+  },
+  "preferencesScreen": {
+    "balanceCurrency": "Ver saldos en",
+    "currencyValue": {
+      "COP": "Pesos (COP$)",
+      "USD": "Dólares (US$)"
+    },
+    "haptics": "Vibración al tocar",
+    "languageQuestion": "¿En qué idioma quieres la app?",
+    "currencyQuestion": "¿En qué moneda ves tus saldos?",
+    "currencySubtitle": "Solo cambia cómo se muestran los valores. Tu plata no se mueve.",
+    "currencyName": {
+      "COP": "Pesos colombianos",
+      "USD": "Dólares"
+    },
+    "savedTitle": {
+      "COP": "Saldos en Pesos",
+      "USD": "Saldos en Dólares"
+    },
+    "savedBody": {
+      "COP": "Ahora ves tus saldos en Pesos. Tu plata no cambió.",
+      "USD": "Ahora ves tus saldos en Dólares. Tu plata no cambió."
+    }
+  },
+  "securitySettings": {
+    "phraseRow": "Frase de recuperación",
+    "phraseSaved": "Guardada",
+    "phraseUnsaved": "Sin guardar",
+    "biometryRow": {
+      "Fingerprint": "Entrar con huella",
+      "TouchID": "Entrar con huella",
+      "FaceID": "Entrar con Face ID",
+      "Face": "Entrar con tu rostro",
+      "Iris": "Entrar con tu iris"
+    },
+    "biometryDetails": "Entras y apruebas pagos sin el PIN.",
+    "pinOnOpenRow": "Pedir PIN al abrir la app",
+    "pinOnOpenDetails": "Al volver, pide tu huella o tu PIN.",
+    "analyticsRow": "Compartir datos de uso",
+    "analyticsDetails": "Datos anónimos para mejorar la app.",
+    "removeDetails": "Tu plata no se borra. Para volver a entrar necesitas tu frase.",
+    "confirmPinTitle": "Confirma con tu PIN",
+    "biometryOffSubtitle": "Vas a apagar la entrada con huella.",
+    "pinOnOpenOffSubtitle": "Vas a dejar de pedir el PIN al abrir la app.",
+    "notice": {
+      "pinNotChanged": {
+        "title": "No cambiaste tu PIN",
+        "body": "Tu PIN de siempre sigue funcionando."
+      },
+      "biometryOn": {
+        "title": "Huella activada",
+        "titleOther": "{{biometryType}} activado",
+        "body": "Entras y apruebas pagos con tu huella. Tu PIN sigue funcionando.",
+        "bodyOther": "Entras y apruebas pagos con {{biometryType}}. Tu PIN sigue funcionando."
+      },
+      "biometryNotEnrolled": {
+        "title": "Tu celular no tiene una huella registrada",
+        "body": "Regístrala en los ajustes de tu celular e inténtalo otra vez. Tu PIN sigue funcionando."
+      },
+      "biometryOff": {
+        "title": "Huella apagada",
+        "titleOther": "{{biometryType}} apagado",
+        "body": "Desde ahora entras solo con tu PIN."
+      },
+      "pinOnOpenOn": {
+        "title": "PIN al abrir activado",
+        "body": "Te pediremos el PIN cada vez que abras la app."
+      },
+      "backupSkipped": {
+        "title": "Saltaste la comprobación",
+        "body": "Revisa tu papel en \"Frase de recuperación\" cuando puedas."
+      }
+    }
+  },
+  "backupFlow": {
+    "pinSubtitle": "Vas a ver tu frase de recuperación."
+  },
+  "changePinFlow": {
+    "currentTitle": "Escribe tu PIN de hoy",
+    "currentSubtitle": "El que usas ahora. Después eliges el nuevo.",
+    "currentWrong": "Ese no es tu PIN de hoy. Inténtalo otra vez.",
+    "newTitle": "Ahora elige tu PIN nuevo",
+    "newSubtitle": "4 números. Evita 1234 o 0000.",
+    "weak": "Ese PIN es fácil de adivinar. Prueba otro.",
+    "repeatTitle": "Repite tu PIN nuevo",
+    "repeatSubtitle": "Para confirmar que lo escribiste bien.",
+    "mismatch": "Los dos no coinciden. Elige el PIN nuevo otra vez.",
+    "savingTitle": "Guardando tu PIN nuevo...",
+    "doneTitle": "Cambiaste tu PIN",
+    "doneBody": "Desde ahora usa el nuevo PIN para entrar y aprobar pagos.",
+    "failedTitle": "No pudimos cambiar tu PIN",
+    "failedBody": "Tu PIN anterior sigue funcionando. Inténtalo otra vez.",
+    "resumed": "Sigues donde ibas. Tu PIN aún no cambia."
   }
 }

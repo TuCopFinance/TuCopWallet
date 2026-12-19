@@ -13,6 +13,7 @@ import { AuthenticationEvents, NavigationEvents, OnboardingEvents } from 'src/an
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
+import { PinPrompt } from 'src/pincode/pinPrompt'
 import {
   CANCELLED_PIN_INPUT,
   getPincodeWithBiometry,
@@ -133,7 +134,7 @@ export const navigateClearingStack: SafeNavigate = (...args) => {
     })
 }
 
-export async function ensurePincode(): Promise<boolean> {
+export async function ensurePincode(prompt?: PinPrompt): Promise<boolean> {
   AppAnalytics.track(AuthenticationEvents.get_pincode_start)
   const pincodeType = pincodeTypeSelector(store.getState())
 
@@ -164,7 +165,7 @@ export async function ensurePincode(): Promise<boolean> {
   }
 
   try {
-    await requestPincodeInput(true, false)
+    await requestPincodeInput(true, false, undefined, prompt)
     AppAnalytics.track(AuthenticationEvents.get_pincode_complete)
     return true
   } catch (error) {
