@@ -1,6 +1,12 @@
 import { Platform } from 'react-native'
 import { BIOMETRY_TYPE } from 'react-native-keychain'
-import { Actions, ActionTypes, AppState, MultichainBetaStatus } from 'src/app/actions'
+import {
+  Actions,
+  ActionTypes,
+  AppState,
+  BalanceCardId,
+  MultichainBetaStatus,
+} from 'src/app/actions'
 import { PublicAppConfig } from 'src/app/selectors'
 import { CeloNewsConfig } from 'src/celoNews/types'
 import { DEEP_LINK_URL_SCHEME } from 'src/config'
@@ -48,6 +54,7 @@ interface State {
   inAppReviewLastInteractionTimestamp: number | null
   showNotificationSpotlight: boolean
   hideBalances: boolean
+  balanceCardFront: BalanceCardId
   multichainBetaStatus: MultichainBetaStatus
   pendingDeepLinks: PendingDeepLink[]
   publicConfig?: PublicAppConfig
@@ -91,6 +98,7 @@ const initialState = {
   inAppReviewLastInteractionTimestamp: null,
   showNotificationSpotlight: false,
   hideBalances: false,
+  balanceCardFront: 'pesos' as BalanceCardId,
   multichainBetaStatus: MultichainBetaStatus.NotSeen,
   pendingDeepLinks: [],
   publicConfig: undefined,
@@ -246,6 +254,11 @@ export const appReducer = (
       return {
         ...state,
         hideBalances: !state.hideBalances,
+      }
+    case Actions.SET_BALANCE_CARD_FRONT:
+      return {
+        ...state,
+        balanceCardFront: action.card,
       }
     case Actions.OPT_MULTICHAIN_BETA:
       return {

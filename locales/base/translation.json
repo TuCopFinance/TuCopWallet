@@ -3446,13 +3446,38 @@
     "earnSubtitle": "Invest in Pesos and Dollars",
     "reFiColombiaSubsidies": {
       "button": "Claim your subsidy",
-      "subtitle": "Weekly program"
+      "subtitle": "Weekly program",
+      "claimedTitle": "Subsidy claimed",
+      "claimedSubtitle": "You already claimed it this week",
+      "statusError": "We couldn't check your subsidy",
+      "retry": "Retry",
+      "updating": "Updating..."
     },
     "addCKESBottomSheet": {
       "addCKESFromCUSD": "From My Dollars Balance",
       "bySwapping": "Add Pesos by swapping from your Dollars",
       "purchase": "Purchase Pesos",
       "purchaseDescription": "Add Pesos by purchasing through one of our trusted providers"
+    },
+    "updatingBalance": "Updating your balance...",
+    "balanceHidden": "Balance hidden. Tap the eye to see it.",
+    "balanceHiddenA11y": "hidden amount",
+    "offlineBalance": "No connection. You see your last saved balance.",
+    "retry": "Retry",
+    "lastMovements": "Latest activity",
+    "seeAllMovements": "See all activity",
+    "lastMovementsEmpty": "Here you'll see what comes in and goes out.",
+    "swapCard": {
+      "title": "Swap your currencies",
+      "subtitle": "Between Pesos and Dollars"
+    },
+    "rechargeCard": {
+      "title": "Top up your wallet",
+      "subtitle": "Move pesos from your bank"
+    },
+    "backupCard": {
+      "title": "Save your phrase",
+      "subtitle": "Don't lose your wallet"
     }
   },
   "tokenEnterAmount": {
@@ -3566,7 +3591,8 @@
     "entrypoint": {
       "title": "Digital Gold",
       "investTitle": "Invest in Digital Gold",
-      "subtitle": "Digital Gold by Tether"
+      "subtitle": "Digital Gold by Tether",
+      "ouncePrice": "Ounce price: {{price}}"
     },
     "info": {
       "title": "Digital Gold",
@@ -5125,5 +5151,20 @@
       "contractLabel": "Contract: {{contract}}",
       "notYourAddress": "This is not your address. Do not send money to these contracts."
     }
+  },
+  "inProgress": {
+    "pill": "In progress",
+    "sending": "Sending",
+    "inReview": "In review",
+    "sendTo": "Send to {{name}}",
+    "aWallet": "a wallet",
+    "recharge": "Top-up",
+    "withdraw": "Withdrawal to your bank",
+    "payment": "Payment",
+    "seeAll": "See all"
+  },
+  "balanceCard": {
+    "bringToFront": "Show {{label}} first",
+    "hiddenA11y": "{{label}}, hidden amount"
   }
 }

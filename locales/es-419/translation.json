@@ -3467,12 +3467,17 @@
     "swap": "Cambia entre Pesos y Dólares",
     "swapSubtitle": "Cambia entre tus activos",
     "earn": "Haz crecer <0>tu dinero</0>",
-    "earnSimple": "Haz crecer tu dinero",
+    "earnSimple": "Haz crecer tu plata",
     "earnSubtitle": "Invierte en Pesos y Dólares",
     "withdraw": "Retirar de tu billetera",
     "reFiColombiaSubsidies": {
       "button": "Reclama tu subsidio",
-      "subtitle": "Programa semanal"
+      "subtitle": "Programa semanal",
+      "claimedTitle": "Subsidio reclamado",
+      "claimedSubtitle": "Ya lo reclamaste esta semana",
+      "statusError": "No pudimos revisar tu subsidio",
+      "retry": "Reintentar",
+      "updating": "Actualizando..."
     },
     "earthquakeDonation": {
       "button": "Dona al terremoto",
@@ -3484,6 +3489,26 @@
       "bySwapping": "Recarga cambiando desde tus Dólares",
       "purchase": "Comprar Pesos",
       "purchaseDescription": "Recarga por transferencia desde tu banco"
+    },
+    "updatingBalance": "Actualizando tu saldo...",
+    "balanceHidden": "Saldo oculto. Toca el ojo para verlo.",
+    "balanceHiddenA11y": "monto oculto",
+    "offlineBalance": "Sin conexión. Ves tu último saldo guardado.",
+    "retry": "Reintentar",
+    "lastMovements": "Últimos movimientos",
+    "seeAllMovements": "Ver todos los movimientos",
+    "lastMovementsEmpty": "Aquí verás lo que entra y sale.",
+    "swapCard": {
+      "title": "Cambia tus monedas",
+      "subtitle": "Entre Pesos y Dólares"
+    },
+    "rechargeCard": {
+      "title": "Recarga tu billetera",
+      "subtitle": "Pasa pesos desde tu banco"
+    },
+    "backupCard": {
+      "title": "Guarda tu frase",
+      "subtitle": "No pierdas tu billetera"
     }
   },
   "earthquakeDonation": {
@@ -3630,8 +3655,9 @@
     "stalePriceBadge": "Cotización desactualizada",
     "entrypoint": {
       "title": "Oro Digital",
-      "investTitle": "Invierte en Oro Digital",
-      "subtitle": "Ahorra en oro"
+      "investTitle": "Invierte en Oro",
+      "subtitle": "Ahorra en oro",
+      "ouncePrice": "Precio de la onza: {{price}}"
     },
     "info": {
       "title": "Oro Digital",
@@ -5216,5 +5242,20 @@
       "contractLabel": "Contrato: {{contract}}",
       "notYourAddress": "No es tu dirección. No envíes plata a estos contratos."
     }
+  },
+  "inProgress": {
+    "pill": "En curso",
+    "sending": "Enviando",
+    "inReview": "En revisión",
+    "sendTo": "Envío a {{name}}",
+    "aWallet": "una billetera",
+    "recharge": "Recarga",
+    "withdraw": "Retiro a tu banco",
+    "payment": "Pago",
+    "seeAll": "Ver todos"
+  },
+  "balanceCard": {
+    "bringToFront": "Mostrar {{label}} primero",
+    "hiddenA11y": "{{label}}, monto oculto"
   }
 }
