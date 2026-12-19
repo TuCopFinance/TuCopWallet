@@ -1,248 +1,274 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { PostHogMaskView } from 'posthog-react-native'
-import * as React from 'react'
-import { useTranslation, WithTranslation } from 'react-i18next'
+import React, { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { connect } from 'react-redux'
+import { backupCompletedSelector } from 'src/account/selectors'
 import { hideAlert, showError } from 'src/alert/actions'
-import { OnboardingEvents } from 'src/analytics/Events'
 import AppAnalytics from 'src/analytics/AppAnalytics'
+import { OnboardingEvents } from 'src/analytics/Events'
+import BackupHowToSheet from 'src/backup/BackupHowToSheet'
 import BackupPhraseContainer, {
   BackupPhraseContainerMode,
   BackupPhraseType,
 } from 'src/backup/BackupPhraseContainer'
 import CancelConfirm from 'src/backup/CancelConfirm'
 import { getStoredMnemonic, onGetMnemonicFail } from 'src/backup/utils'
+import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import CancelButton from 'src/components/CancelButton'
 import CustomHeader from 'src/components/header/CustomHeader'
+import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import { showToast } from 'src/components/showToast'
-import Switch from 'src/components/Switch'
+import StepProgress from 'src/components/StepProgress'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import Touchable from 'src/components/Touchable'
 import CopyIcon from 'src/icons/actions/CopyIcon'
-import { withTranslation } from 'src/i18n'
+import CheckBox from 'src/icons/ui/CheckBox'
 import { noHeader } from 'src/navigator/Headers'
-import { navigate, pushToStack } from 'src/navigator/NavigationService'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
-import { TopBarTextButton } from 'src/navigator/TopBarButton'
 import { StackParamList } from 'src/navigator/types'
-import { RootState } from 'src/redux/reducers'
-import colors from 'src/styles/colors'
+import { useDispatch, useSelector } from 'src/redux/hooks'
+import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { vibrateInformative } from 'src/styles/hapticFeedback'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
+import { useResumedFromBackground } from 'src/utils/useResumedFromBackground'
 import { currentAccountSelector } from 'src/web3/selectors'
 
 const TAG = 'backup/BackupPhrase'
 
-interface State {
-  mnemonic: string
-  isConfirmChecked: boolean
-}
+type Props = NativeStackScreenProps<StackParamList, Screens.BackupPhrase>
 
-interface StateProps {
-  account: string | null
-  backupCompleted: boolean
-}
+function BackupPhrase({ route }: Props) {
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const account = useSelector(currentAccountSelector)
+  const backupCompleted = useSelector(backupCompletedSelector)
+  const [mnemonic, setMnemonic] = useState('')
+  const [isConfirmChecked, setIsConfirmChecked] = useState(false)
+  const howToRef = useRef<BottomSheetModalRefType>(null)
+  const resumed = useResumedFromBackground()
 
-interface DispatchProps {
-  showError: typeof showError
-  hideAlert: typeof hideAlert
-}
+  const isAccountRemoval = route.params?.isAccountRemoval ?? false
+  const origin = route.params?.origin
+  const revokePhone = route.params?.revokePhone
+  const showSaveFlow = isAccountRemoval || !backupCompleted
 
-type Props = StateProps &
-  DispatchProps &
-  WithTranslation &
-  NativeStackScreenProps<StackParamList, Screens.BackupPhrase>
-
-const mapStateToProps = (state: RootState): StateProps => {
-  return {
-    account: currentAccountSelector(state),
-    backupCompleted: state.account.backupCompleted,
-  }
-}
-
-class BackupPhrase extends React.Component<Props, State> {
-  state = {
-    mnemonic: '',
-    isConfirmChecked: false,
-  }
-
-  async componentDidMount() {
-    await this.retrieveMnemonic()
-  }
-
-  componentWillUnmount() {
-    this.props.hideAlert()
-  }
-
-  retrieveMnemonic = async () => {
-    if (this.state.mnemonic) {
-      return
+  useEffect(() => {
+    let cancelled = false
+    void getStoredMnemonic(account)
+      .then((stored) => {
+        if (cancelled) return
+        if (stored) {
+          setMnemonic(stored)
+        } else {
+          onGetMnemonicFail((error) => dispatch(showError(error)), 'BackupPhrase')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          onGetMnemonicFail((error) => dispatch(showError(error)), 'BackupPhrase')
+        }
+      })
+    return () => {
+      cancelled = true
+      dispatch(hideAlert())
     }
-    const mnemonic = await getStoredMnemonic(this.props.account)
+  }, [])
 
-    if (mnemonic) {
-      this.setState({ mnemonic })
-    } else {
-      onGetMnemonicFail(this.props.showError, 'BackupPhrase')
-    }
-  }
-
-  onPressConfirmSwitch = (value: boolean) => {
-    this.setState({
-      isConfirmChecked: value,
-    })
-  }
-
-  onPressConfirmArea = () => {
-    this.onPressConfirmSwitch(!this.state.isConfirmChecked)
-  }
-
-  onPressContinue = () => {
+  const onPressContinue = () => {
     AppAnalytics.track(OnboardingEvents.backup_continue)
-    navigate(Screens.BackupQuiz, { isAccountRemoval: this.isAccountRemoval() })
+    navigate(Screens.BackupQuiz, { isAccountRemoval, origin, revokePhone })
   }
 
-  isAccountRemoval = () => {
-    return this.props.route.params?.isAccountRemoval ?? false
-  }
-
-  onPressCopy = () => {
-    const { mnemonic } = this.state
+  const onPressCopy = () => {
     if (!mnemonic) return
     Clipboard.setString(mnemonic)
-    showToast({ message: this.props.t('copied') })
+    showToast({ message: t('copied') })
     vibrateInformative()
   }
 
-  render() {
-    const { t, backupCompleted } = this.props
-    const { mnemonic, isConfirmChecked } = this.state
-    return (
-      <SafeAreaView style={styles.container}>
-        <CustomHeader
-          style={{ paddingHorizontal: variables.contentPadding }}
-          left={
-            this.isAccountRemoval() ? (
-              <CancelButton style={styles.cancelButton} />
-            ) : (
-              <CancelConfirm screen={TAG} />
-            )
-          }
-          right={<HeaderRight />}
-        />
-        <ScrollView contentContainerStyle={styles.scrollContainer}>
-          {/* Recovery mnemonic MUST NOT leak into session replay. Even if
-              the SDK-level maskAllTextInputs is on, the phrase is
-              rendered as <Text>, not <TextInput>, so we mask this whole
-              container explicitly. Anything else in the screen — the
-              "Guarda esto" copy, the copy button, the warning — is fine
-              to record. */}
-          <PostHogMaskView>
-            <BackupPhraseContainer
-              value={mnemonic}
-              mode={BackupPhraseContainerMode.READONLY}
-              type={BackupPhraseType.BACKUP_KEY}
-            />
-          </PostHogMaskView>
-          <Touchable borderless onPress={this.onPressCopy} testID="BackupPhrase/Copy">
-            <View style={styles.copyButton}>
-              <CopyIcon color={colors.accent} size={20} />
-              <Text style={styles.copyText}>{t('copy')}</Text>
-            </View>
-          </Touchable>
-          <Text style={styles.body}>{t('backupKeyWarning')}</Text>
-        </ScrollView>
-        {(!backupCompleted || this.isAccountRemoval()) && (
-          <>
-            <View style={styles.confirmationSwitchContainer}>
-              <Switch
-                value={isConfirmChecked}
-                onValueChange={this.onPressConfirmSwitch}
-                testID="backupKeySavedSwitch"
-              />
-              <Text onPress={this.onPressConfirmArea} style={styles.confirmationSwitchLabel}>
-                {t('savedConfirmation')}
-              </Text>
-            </View>
-            <Button
-              disabled={!isConfirmChecked}
-              onPress={this.onPressContinue}
-              text={t('continue')}
-              size={BtnSizes.FULL}
-              type={BtnTypes.SECONDARY}
-              testID="backupKeyContinue"
-              style={styles.continueButton}
-            />
-          </>
+  const onPressCancelRemoval = () => navigate(Screens.SecuritySubmenu)
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <CustomHeader
+        style={{ paddingHorizontal: variables.contentPadding }}
+        left={
+          isAccountRemoval ? (
+            <CancelButton onCancel={onPressCancelRemoval} style={styles.cancelButton} />
+          ) : (
+            <CancelConfirm screen={TAG} origin={origin} />
+          )
+        }
+      />
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        {resumed && showSaveFlow && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            title={isAccountRemoval ? t('walletRemoval.resumed.title') : undefined}
+            description={
+              isAccountRemoval ? t('walletRemoval.resumed.body') : t('backupFlow.write.resumed')
+            }
+            testID="BackupPhrase/Resumed"
+          />
         )}
-      </SafeAreaView>
-    )
-  }
+        {showSaveFlow && <StepProgress step={2} totalSteps={isAccountRemoval ? 4 : 3} />}
+        <Text style={styles.title}>
+          {isAccountRemoval ? t('walletRemoval.compare.title') : t('backupFlow.write.title')}
+        </Text>
+        <Text style={styles.subtitle}>
+          {isAccountRemoval ? t('walletRemoval.compare.subtitle') : t('backupFlow.write.subtitle')}
+        </Text>
+        {/* The phrase is rendered as Text, so session replay needs an explicit mask. */}
+        <PostHogMaskView>
+          <BackupPhraseContainer
+            value={mnemonic}
+            mode={BackupPhraseContainerMode.READONLY}
+            type={BackupPhraseType.BACKUP_KEY}
+            includeHeader={false}
+          />
+        </PostHogMaskView>
+        {!isAccountRemoval && (
+          <View style={styles.linksRow}>
+            <Touchable borderless onPress={onPressCopy} testID="BackupPhrase/Copy">
+              <View style={styles.link}>
+                <CopyIcon color={Colors.primary} size={20} />
+                <Text style={styles.linkText}>{t('copy')}</Text>
+              </View>
+            </Touchable>
+            <Touchable
+              borderless
+              onPress={() => {
+                AppAnalytics.track(OnboardingEvents.backup_more_info)
+                howToRef.current?.snapToIndex(0)
+              }}
+              testID="BackupPhrase/HowToSave"
+            >
+              <View style={styles.link}>
+                <Text style={styles.linkText}>{t('backupFlow.howToSave')}</Text>
+              </View>
+            </Touchable>
+          </View>
+        )}
+      </ScrollView>
+      {showSaveFlow && (
+        <StickyCtaBottom>
+          {isAccountRemoval ? (
+            <>
+              <Button
+                onPress={onPressContinue}
+                disabled={!mnemonic}
+                text={t('walletRemoval.compare.cta')}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="backupKeyContinue"
+              />
+              <Button
+                onPress={onPressCancelRemoval}
+                text={t('cancel')}
+                size={BtnSizes.FULL}
+                type={BtnTypes.TERTIARY}
+                testID="BackupPhrase/CancelRemoval"
+              />
+            </>
+          ) : (
+            <>
+              <Touchable
+                onPress={() => setIsConfirmChecked(!isConfirmChecked)}
+                testID="backupKeySavedSwitch"
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isConfirmChecked }}
+              >
+                <View style={styles.checkRow}>
+                  <CheckBox
+                    checked={isConfirmChecked}
+                    checkedColor={Colors.primary}
+                    testID="BackupPhrase/CheckBox"
+                  />
+                  <Text style={styles.checkLabel}>{t('savedConfirmation')}</Text>
+                </View>
+              </Touchable>
+              {!isConfirmChecked && (
+                <Text style={styles.checkHint}>{t('backupFlow.write.checkHint')}</Text>
+              )}
+              <Button
+                disabled={!isConfirmChecked || !mnemonic}
+                onPress={onPressContinue}
+                text={t('continue')}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="backupKeyContinue"
+              />
+            </>
+          )}
+        </StickyCtaBottom>
+      )}
+      <BackupHowToSheet forwardedRef={howToRef} />
+    </SafeAreaView>
+  )
 }
 
 export const navOptionsForBackupPhrase = {
   ...noHeader,
 }
 
-function HeaderRight() {
-  const { t } = useTranslation()
-  const onMoreInfoPressed = () => {
-    AppAnalytics.track(OnboardingEvents.backup_more_info)
-    pushToStack(Screens.AccountKeyEducation)
-  }
-  return <TopBarTextButton onPress={onMoreInfoPressed} title={t('moreInfo')} />
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'space-between',
+    backgroundColor: Colors.white,
   },
   scrollContainer: {
     flexGrow: 1,
-    padding: variables.contentPadding,
+    padding: Spacing.Thick24,
+    gap: Spacing.Regular16,
   },
-  body: {
+  title: {
+    ...typeScale.titleSmall,
+    color: Colors.black,
+  },
+  subtitle: {
     ...typeScale.bodyMedium,
-    marginTop: 16,
+    color: Colors.gray4,
   },
-  confirmationSwitchContainer: {
-    marginVertical: 16,
+  linksRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  link: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: variables.contentPadding,
+    gap: Spacing.Smallest8,
+    minHeight: 44,
   },
-  confirmationSwitchLabel: {
-    flex: 1,
+  linkText: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Small12,
+    minHeight: 44,
+  },
+  checkLabel: {
     ...typeScale.bodyMedium,
-    paddingLeft: 8,
+    color: Colors.black,
+    flex: 1,
+  },
+  checkHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
   },
   cancelButton: {
-    color: colors.gray4,
-  },
-  continueButton: {
-    paddingHorizontal: variables.contentPadding,
-    paddingBottom: variables.contentPadding,
-  },
-  copyButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    gap: Spacing.Smallest8,
-    paddingVertical: Spacing.Regular16,
-  },
-  copyText: {
-    ...typeScale.labelSemiBoldMedium,
-    color: colors.accent,
+    color: Colors.gray4,
   },
 })
 
-export default connect<StateProps, DispatchProps, {}, RootState>(mapStateToProps, {
-  showError,
-  hideAlert,
-})(withTranslation<Props>()(BackupPhrase))
+export default BackupPhrase

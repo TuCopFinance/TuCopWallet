@@ -267,6 +267,14 @@ describe('Pincode', () => {
       expect(getByText('changePinFlow.weak')).toBeTruthy()
     })
 
+    it('rejects a new PIN equal to the current one', async () => {
+      const { getByText, typePin } = renderChangePin()
+      await typePin(oldPin)
+      await typePin(oldPin)
+      expect(getByText('changePinFlow.sameAsCurrent')).toBeTruthy()
+      expect(getByText('changePinFlow.newTitle')).toBeTruthy()
+    })
+
     it('shows the failure state and retries', async () => {
       jest.mocked(updatePin).mockResolvedValueOnce(false)
       const { getByTestId, typePin } = renderChangePin()

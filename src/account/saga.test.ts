@@ -5,6 +5,7 @@ import * as matchers from 'redux-saga-test-plan/matchers'
 import { throwError } from 'redux-saga-test-plan/providers'
 import { call, select } from 'redux-saga/effects'
 import {
+  clearStoredAccountSaga,
   generateSignedMessage,
   handleUpdateAccountRegistration,
   initializeAccountSaga,
@@ -24,13 +25,26 @@ import { getKeychainAccounts } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { UnlockResult, getOrCreateAccount, unlockAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { initializeAccount, initializeAccountSuccess, saveSignedMessage } from './actions'
+import {
+  clearStoredAccount,
+  clearStoredAccountFailed,
+  clearStoredAccountSucceeded,
+  initializeAccount,
+  initializeAccountSuccess,
+  saveSignedMessage,
+} from './actions'
+import { walletRemovalStatus } from 'src/account/walletRemovalStatus'
+import { clearStoredMnemonic } from 'src/backup/utils'
+import { removeAccountLocally } from 'src/pincode/authentication'
+import { restartApp } from 'src/utils/AppRestart'
 import { navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboarding/steps'
 import { mockOnboardingProps } from 'test/values'
 
 const loggerErrorSpy = jest.spyOn(Logger, 'error')
+jest.mock('src/utils/AppRestart')
+
 const mockedKeychain = jest.mocked(Keychain)
 
 const mockFetch = fetch as FetchMock
@@ -254,5 +268,47 @@ describe('initializeAccountSaga result', () => {
       })
       .run()
     expect(returnValue).toBe(true)
+  })
+})
+
+describe('clearStoredAccountSaga', () => {
+  const action = clearStoredAccount('0xabc')
+
+  beforeEach(() => {
+    // The automock of the AppAnalytics instance has no reset method.
+    ;(AppAnalytics as any).reset = jest.fn()
+  })
+
+  it('reports success without restarting the app', async () => {
+    const listener = jest.fn()
+    const unsubscribe = walletRemovalStatus.subscribe(listener)
+    await expectSaga(clearStoredAccountSaga, action)
+      .provide({ call: () => undefined })
+      .call(removeAccountLocally, '0xabc')
+      .call(clearStoredMnemonic)
+      .put(clearStoredAccountSucceeded())
+      .run()
+    expect(listener).toHaveBeenCalledWith({ status: 'succeeded' })
+    expect(restartApp).not.toHaveBeenCalled()
+    unsubscribe()
+  })
+
+  it('reports the step that failed', async () => {
+    const listener = jest.fn()
+    const unsubscribe = walletRemovalStatus.subscribe(listener)
+    await expectSaga(clearStoredAccountSaga, action)
+      .provide({
+        call: (effect) => {
+          if (effect.fn === clearStoredMnemonic) {
+            throw new Error('keychain')
+          }
+          return undefined
+        },
+      })
+      .put(clearStoredAccountFailed('clearStoredMnemonic'))
+      .not.put(clearStoredAccountSucceeded())
+      .run()
+    expect(listener).toHaveBeenCalledWith({ status: 'failed', step: 'clearStoredMnemonic' })
+    unsubscribe()
   })
 })

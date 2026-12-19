@@ -284,6 +284,11 @@ export class PincodeSet extends React.Component<Props, State> {
   }
 
   onCompleteNewPin = () => {
+    if (this.state.pin1 === this.state.oldPin) {
+      AppAnalytics.track(SettingsEvents.change_pin_new_pin_error)
+      this.setState({ pin1: '', errorText: this.props.t('changePinFlow.sameAsCurrent') })
+      return
+    }
     if (this.isPin1Valid(this.state.pin1)) {
       AppAnalytics.track(SettingsEvents.change_pin_new_pin_entered)
       this.setState({ changeStep: 'repeat', pin2: '', errorText: null })

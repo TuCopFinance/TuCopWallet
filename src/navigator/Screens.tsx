@@ -22,6 +22,8 @@ export enum Screens {
   ImportWallet = 'ImportWallet',
   ImportWalletProgress = 'ImportWalletProgress',
   WalletRestored = 'WalletRestored',
+  WalletRemovalIntro = 'WalletRemovalIntro',
+  WalletRemovalConfirm = 'WalletRemovalConfirm',
   KeylessBackupPhoneInput = 'KeylessBackupPhoneInput',
   KeylessBackupPhoneCodeInput = 'KeylessBackupPhoneCodeInput',
   KeylessBackupProgress = 'KeylessBackupProgress',

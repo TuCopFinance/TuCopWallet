@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -10,20 +10,15 @@ import {
   cloudBackupCompletedSelector,
   pincodeTypeSelector,
 } from 'src/account/selectors'
-import { showError } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SettingsEvents } from 'src/analytics/Events'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import { setAnalyticsEnabled, setRequirePinOnAppOpen } from 'src/app/actions'
 import {
   analyticsEnabledSelector,
   getRequirePinOnAppOpen,
-  phoneNumberVerifiedSelector,
   supportedBiometryTypeSelector,
 } from 'src/app/selectors'
 import BackButton from 'src/components/BackButton'
-import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
-import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Dialog from 'src/components/Dialog'
 import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import StatusPill from 'src/components/StatusPill'
@@ -62,7 +57,6 @@ import variables from 'src/styles/variables'
 import { isBiometryNotEnrolledError, isUserCancelledError } from 'src/storage/keychain'
 import { ensureError } from 'src/utils/ensureError'
 import Logger from 'src/utils/Logger'
-import { useRevokeCurrentPhoneNumber } from 'src/verify/hooks'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.SecuritySubmenu>
@@ -111,8 +105,6 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
   const deleteKeylessBackupStatus = useSelector(deleteKeylessBackupStatusSelector)
   const cloudBackupCompleted = useSelector(cloudBackupCompletedSelector)
 
-  const revokeNumberAsync = useRevokeCurrentPhoneNumber()
-
   const supportedBiometryType = useSelector(supportedBiometryTypeSelector)
 
   const pincodeType = useSelector(pincodeTypeSelector)
@@ -120,54 +112,21 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
 
   const analyticsEnabled = useSelector(analyticsEnabledSelector)
 
-  const resetAccountBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-  const deleteAccountBottomSheetRef = useRef<BottomSheetModalRefType>(null)
-
   const showDeleteKeylessBackupError = useSelector(showDeleteKeylessBackupErrorSelector)
-
-  const numberVerified = useSelector(phoneNumberVerifiedSelector)
 
   const insets = useSafeAreaInsets()
   const insetsStyle = { marginBottom: insets.bottom }
 
-  const onPressContinueWithAccountRemoval = async () => {
-    try {
-      resetAccountBottomSheetRef.current?.close()
-      const pinIsCorrect = await ensurePincode()
-      if (pinIsCorrect) {
-        AppAnalytics.track(SettingsEvents.start_account_removal)
-        navigate(Screens.BackupPhrase, { isAccountRemoval: true })
-      }
-    } catch (error) {
-      Logger.error('SettingsItem@onPress', 'PIN ensure error', error)
-    }
-  }
   const onDismissKeylessBackupError = () => {
     dispatch(hideDeleteKeylessBackupError())
   }
   const onRemoveAccountPress = () => {
-    resetAccountBottomSheetRef.current?.snapToIndex(0)
+    navigate(Screens.WalletRemovalIntro, { revokePhone: false })
   }
 
   const onDeleteAccountPress = () => {
     AppAnalytics.track(SettingsEvents.settings_delete_account)
-    deleteAccountBottomSheetRef.current?.snapToIndex(0)
-  }
-
-  const handleDeleteAccount = async () => {
-    AppAnalytics.track(SettingsEvents.settings_delete_account_confirm)
-
-    if (numberVerified) {
-      try {
-        await revokeNumberAsync.execute()
-      } catch (error) {
-        dispatch(showError(ErrorMessages.PHONE_NUMBER_REVOKE_FAILED))
-        return
-      }
-    }
-
-    deleteAccountBottomSheetRef.current?.close()
-    return onPressContinueWithAccountRemoval()
+    navigate(Screens.WalletRemovalIntro, { revokePhone: true })
   }
 
   const handleToggleAnalytics = (value: boolean) => {
@@ -479,42 +438,6 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         title={t('error')}
         testID="KeylessBackupDeleteError"
       />
-      <BottomSheet
-        forwardedRef={resetAccountBottomSheetRef}
-        title={t('accountKeyModal.header')}
-        description={`${t('accountKeyModal.body1')}\n\n${t('accountKeyModal.body2')}`}
-        testId="ResetAccountBottomSheet"
-      >
-        <Button
-          style={{ marginTop: Spacing.Regular16 }}
-          size={BtnSizes.FULL}
-          type={BtnTypes.SECONDARY}
-          onPress={onPressContinueWithAccountRemoval}
-          text={t('continue')}
-          disabled={revokeNumberAsync.loading}
-          testID="ResetAccountButton"
-        />
-      </BottomSheet>
-      <BottomSheet
-        forwardedRef={deleteAccountBottomSheetRef}
-        title={t('deleteAccountWarning.title')}
-        description={t('deleteAccountWarning.description')}
-        testId="DeleteAccountBottomSheet"
-      >
-        <Button
-          style={styles.bottomSheetButton}
-          size={BtnSizes.FULL}
-          type={BtnTypes.SECONDARY}
-          onPress={handleDeleteAccount}
-          text={
-            revokeNumberAsync.loading
-              ? t('deleteAccountWarning.buttonLabelRevokingPhoneNumber')
-              : t('deleteAccountWarning.buttonLabel')
-          }
-          disabled={revokeNumberAsync.loading}
-          testID="DeleteAccountButton"
-        />
-      </BottomSheet>
     </SafeAreaView>
   )
 }
@@ -533,9 +456,6 @@ const styles = StyleSheet.create({
   notice: {
     marginHorizontal: Spacing.Regular16,
     marginVertical: Spacing.Smallest8,
-  },
-  bottomSheetButton: {
-    marginTop: Spacing.Regular16,
   },
   value: {
     ...typeScale.bodyMedium,

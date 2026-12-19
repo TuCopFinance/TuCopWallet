@@ -315,6 +315,8 @@ export type StackParamList = {
     verificationCompletionScreen: keyof StackParamList
   }
   [Screens.OnboardingSuccessScreen]: undefined
+  [Screens.WalletRemovalIntro]: { revokePhone: boolean }
+  [Screens.WalletRemovalConfirm]: { revokePhone: boolean }
   [Screens.WalletConnectRequest]:
     | { type: WalletConnectRequestType.Loading; origin: WalletConnectPairingOrigin }
     | ({

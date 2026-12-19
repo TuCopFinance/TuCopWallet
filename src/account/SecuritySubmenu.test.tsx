@@ -5,15 +5,11 @@ import SecuritySubmenu from 'src/account/SecuritySubmenu'
 import { Screens } from 'src/navigator/Screens'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
-import { fireEvent, render, waitFor, act } from '@testing-library/react-native'
+import { fireEvent, render, act } from '@testing-library/react-native'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
-import { FetchMock } from 'jest-fetch-mock/types'
 import * as Keychain from 'react-native-keychain'
 import { setAnalyticsEnabled, setRequirePinOnAppOpen } from 'src/app/actions'
-import { showError } from 'src/alert/actions'
-import { ErrorMessages } from 'src/app/ErrorMessages'
 import { setPincodeSuccess } from 'src/account/actions'
-import { mockE164Number } from 'test/values'
 import { BIOMETRY_TYPE } from 'react-native-keychain'
 import { PincodeType } from 'src/account/reducer'
 import {
@@ -26,10 +22,8 @@ import { SettingsEvents } from 'src/analytics/Events'
 import { getFeatureGate } from 'src/statsig/index'
 import { deleteKeylessBackupStarted, hideDeleteKeylessBackupError } from 'src/keylessBackup/slice'
 import { KeylessBackupDeleteStatus } from 'src/keylessBackup/types'
-import networkConfig from 'src/web3/networkConfig'
 
 const mockedEnsurePincode = jest.mocked(ensurePincode)
-const mockFetch = fetch as FetchMock
 const mockedKeychain = jest.mocked(Keychain)
 mockedKeychain.getGenericPassword.mockResolvedValue({
   username: 'some username',
@@ -369,47 +363,17 @@ describe('SecuritySubmenu', () => {
     expect(store.getActions()).toContainEqual(hideDeleteKeylessBackupError())
   })
 
-  it('fails the delete account request if phone number revoke fails', async () => {
-    mockFetch.mockResponseOnce(JSON.stringify({ message: 'something went wrong' }), {
-      status: 500,
-    })
-    const store = createMockStore({
-      app: { phoneNumberVerified: true },
-      account: {
-        e164PhoneNumber: mockE164Number,
-      },
-    })
-
-    const { getByText } = render(
-      <Provider store={store}>
+  it('opens the removal intro from both removal rows', () => {
+    const { getByTestId } = render(
+      <Provider store={createMockStore()}>
         <MockedNavigator component={SecuritySubmenu}></MockedNavigator>
       </Provider>
     )
+    fireEvent.press(getByTestId('ResetAccount'))
+    expect(navigate).toHaveBeenCalledWith(Screens.WalletRemovalIntro, { revokePhone: false })
 
-    // ignore dispatched actions on initial render
-    store.clearActions()
-
-    fireEvent.press(getByText('deleteAccountTitle'))
-    fireEvent.press(getByText('deleteAccountWarning.buttonLabel'))
-
-    await waitFor(() =>
-      expect(getByText('deleteAccountWarning.buttonLabelRevokingPhoneNumber')).toBeTruthy()
-    )
-
-    expect(mockFetch).toHaveBeenNthCalledWith(
-      1,
-      `${networkConfig.revokePhoneNumberUrl}/${mockE164Number}`,
-      {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': 'tu-cop-intechchain-1234567890',
-        },
-      }
-    )
-    expect(store.getActions()).toEqual([
-      showError('revokePhoneNumber.revokeError' as ErrorMessages),
-    ])
-    expect(navigate).not.toHaveBeenCalled()
+    fireEvent.press(getByTestId('DeleteAccount'))
+    expect(AppAnalytics.track).toHaveBeenCalledWith(SettingsEvents.settings_delete_account)
+    expect(navigate).toHaveBeenCalledWith(Screens.WalletRemovalIntro, { revokePhone: true })
   })
 })

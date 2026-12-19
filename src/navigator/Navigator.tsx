@@ -15,6 +15,8 @@ import PreferencesSubmenu from 'src/account/PreferencesSubmenu'
 import Profile from 'src/account/Profile'
 import ProfileSubmenu from 'src/account/ProfileSubmenu'
 import SecuritySubmenu from 'src/account/SecuritySubmenu'
+import WalletRemovalConfirm from 'src/account/WalletRemovalConfirm'
+import WalletRemovalIntro from 'src/account/WalletRemovalIntro'
 import StoreWipeRecoveryScreen from 'src/account/StoreWipeRecoveryScreen'
 import Support from 'src/account/Support'
 import SupportContact from 'src/account/SupportContact'
@@ -64,6 +66,7 @@ import {
   emptyHeader,
   headerWithBackButton,
   noHeader,
+  noHeaderGestureDisabled,
   nuxNavigationOptions,
 } from 'src/navigator/Headers'
 import QRNavigator from 'src/navigator/QRNavigator'
@@ -325,7 +328,11 @@ const backupScreens = (Navigator: typeof Stack) => (
       component={BackupQuiz}
       options={navOptionsForQuiz}
     />
-    <Navigator.Screen name={Screens.BackupComplete} component={BackupComplete} options={noHeader} />
+    <Navigator.Screen
+      name={Screens.BackupComplete}
+      component={BackupComplete}
+      options={noHeaderGestureDisabled}
+    />
     <Navigator.Screen
       name={Screens.StoreWipeRecoveryScreen}
       component={StoreWipeRecoveryScreen}
@@ -367,6 +374,16 @@ const settingsScreens = (Navigator: typeof Stack) => (
       name={Screens.SecuritySubmenu}
       component={SecuritySubmenu}
       options={noHeader}
+    />
+    <Navigator.Screen
+      name={Screens.WalletRemovalIntro}
+      component={WalletRemovalIntro}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.WalletRemovalConfirm}
+      component={WalletRemovalConfirm}
+      options={WalletRemovalConfirm.navigationOptions}
     />
     <Navigator.Screen
       name={Screens.Language}

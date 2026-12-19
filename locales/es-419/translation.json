@@ -5269,7 +5269,77 @@
     }
   },
   "backupFlow": {
-    "pinSubtitle": "Vas a ver tu frase de recuperación."
+    "pinSubtitle": "Vas a ver tu frase de recuperación.",
+    "privacy": {
+      "title": "¿Estás en un lugar privado?",
+      "subtitle": "Vas a ver las 12 palabras que abren tu billetera.",
+      "noOneLooks": {
+        "title": "Que nadie vea tu pantalla",
+        "body": "Quien tenga la frase puede sacar tu plata."
+      },
+      "neverAsk": {
+        "title": "Nadie de TuCOP te la va a pedir",
+        "body": "Ni por chat, ni por llamada, ni por correo."
+      },
+      "show": "Mostrar mi frase"
+    },
+    "view": {
+      "subtitle": "Compárala con la que tienes anotada."
+    },
+    "howToSave": "Cómo guardarla",
+    "clipboardHint": "Si la copias, bórrala del portapapeles después de pegarla.",
+    "tips": {
+      "paper": {
+        "title": "Anótala en papel",
+        "body": "En orden, con buena letra."
+      },
+      "place": {
+        "title": "Guárdala donde solo tú llegues",
+        "body": "No en fotos ni en notas del celular."
+      },
+      "share": {
+        "title": "No la compartas con nadie",
+        "body": "Con ella cualquiera entra a tu billetera."
+      },
+      "recover": {
+        "title": "Con ella recuperas tu plata",
+        "body": "Si pierdes o cambias el celular."
+      }
+    },
+    "gotIt": "Entendido",
+    "intro": {
+      "title": "¿Qué es tu frase de recuperación?",
+      "paper": {
+        "title": "Ten papel y lápiz a la mano",
+        "body": "Vas a anotar 12 palabras en orden."
+      },
+      "recover": {
+        "title": "Con ellas recuperas tu plata",
+        "body": "Si pierdes o cambias el celular."
+      },
+      "neverAsk": {
+        "title": "Nadie de TuCOP te las va a pedir",
+        "body": "No las compartas con nadie."
+      },
+      "cta": "Ver mi frase",
+      "later": "Ahora no"
+    },
+    "write": {
+      "title": "Anota estas 12 palabras",
+      "subtitle": "En papel y en este orden.",
+      "checkHint": "Marca la casilla cuando la tengas en papel.",
+      "resumed": "Sigues donde ibas: son las mismas 12 palabras. Tu frase aún no está guardada."
+    },
+    "leave": {
+      "title": "¿Lo dejas para después?",
+      "body": "Tu frase queda sin guardar. Sin ella no recuperas tu plata si pierdes el celular.",
+      "later": "Después",
+      "stay": "Seguir guardando"
+    },
+    "done": {
+      "title": "Frase guardada",
+      "body": "Con tus 12 palabras puedes recuperar tu billetera en cualquier celular."
+    }
   },
   "changePinFlow": {
     "currentTitle": "Escribe tu PIN de hoy",
@@ -5286,6 +5356,52 @@
     "doneBody": "Desde ahora usa el nuevo PIN para entrar y aprobar pagos.",
     "failedTitle": "No pudimos cambiar tu PIN",
     "failedBody": "Tu PIN anterior sigue funcionando. Inténtalo otra vez.",
-    "resumed": "Sigues donde ibas. Tu PIN aún no cambia."
+    "resumed": "Sigues donde ibas. Tu PIN aún no cambia.",
+    "sameAsCurrent": "Elige un PIN distinto al actual"
+  },
+  "walletRemoval": {
+    "intro": {
+      "title": "¿Tienes tu frase de recuperación?",
+      "subtitle": "Vas a borrar tu billetera de este celular.",
+      "totalLabel": "Total en tu billetera",
+      "totalCaption": "Pesos, Dólares, Oro e inversiones",
+      "moneyTitle": "Tu plata no se borra",
+      "moneyBody": "Para volver a entrar necesitas tu frase de recuperación. Nadie, ni TuCOP, puede recuperarla por ti.",
+      "yes": "Sí, la tengo",
+      "saveFirst": "Guardarla primero"
+    },
+    "pinSubtitle": "Vas a borrar la billetera de este celular.",
+    "compare": {
+      "title": "Comprueba tu frase antes de borrar",
+      "subtitle": "Compárala con tu papel, palabra por palabra.",
+      "cta": "Es igual a mi papel"
+    },
+    "quizCancel": "Cancelar y no borrar",
+    "resumed": {
+      "title": "Sigues donde ibas",
+      "body": "No se borró nada. Son las mismas 12 palabras."
+    },
+    "confirm": {
+      "title": "Escribe BORRAR para confirmar",
+      "subtitle": "Se borra de este celular. Tu plata no se borra.",
+      "label": "Escribe BORRAR",
+      "word": "BORRAR",
+      "hint": "Para volver a entrar vas a necesitar tu frase.",
+      "cta": "Borrar billetera",
+      "wrong": "Escribe la palabra BORRAR."
+    },
+    "progress": {
+      "title": "Borrando la billetera de este celular...",
+      "body": "No cierres la app."
+    },
+    "done": {
+      "title": "Billetera borrada de este celular",
+      "body": "Tu plata no se borró. Para volver a entrar elige \"Ya tengo una billetera\" y escribe tu frase."
+    },
+    "failed": {
+      "title": "No pudimos borrar la billetera",
+      "body": "Todo sigue igual: tu plata, tu PIN y tu frase no cambiaron.",
+      "bodyPartial": "Tu plata no se movió. Inténtalo otra vez."
+    }
   }
 }

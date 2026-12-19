@@ -3313,7 +3313,77 @@
     }
   },
   "backupFlow": {
-    "pinSubtitle": "You are about to see your recovery phrase."
+    "pinSubtitle": "You are about to see your recovery phrase.",
+    "privacy": {
+      "title": "Are you somewhere private?",
+      "subtitle": "You are about to see the 12 words that open your wallet.",
+      "noOneLooks": {
+        "title": "Make sure no one sees your screen",
+        "body": "Anyone with the phrase can take your money."
+      },
+      "neverAsk": {
+        "title": "No one from TuCOP will ask for it",
+        "body": "Not by chat, phone call or email."
+      },
+      "show": "Show my phrase"
+    },
+    "view": {
+      "subtitle": "Compare it with the one you wrote down."
+    },
+    "howToSave": "How to keep it",
+    "clipboardHint": "If you copy it, clear it from the clipboard after pasting it.",
+    "tips": {
+      "paper": {
+        "title": "Write it on paper",
+        "body": "In order, in clear handwriting."
+      },
+      "place": {
+        "title": "Keep it where only you can reach it",
+        "body": "Not in photos or phone notes."
+      },
+      "share": {
+        "title": "Do not share it with anyone",
+        "body": "With it anyone can get into your wallet."
+      },
+      "recover": {
+        "title": "It gets your money back",
+        "body": "If you lose or change your phone."
+      }
+    },
+    "gotIt": "Got it",
+    "intro": {
+      "title": "What is your recovery phrase?",
+      "paper": {
+        "title": "Have paper and pen at hand",
+        "body": "You will write down 12 words in order."
+      },
+      "recover": {
+        "title": "They get your money back",
+        "body": "If you lose or change your phone."
+      },
+      "neverAsk": {
+        "title": "No one from TuCOP will ask for them",
+        "body": "Do not share them with anyone."
+      },
+      "cta": "See my phrase",
+      "later": "Not now"
+    },
+    "write": {
+      "title": "Write down these 12 words",
+      "subtitle": "On paper and in this order.",
+      "checkHint": "Tick the box once you have it on paper.",
+      "resumed": "You are where you left off: these are the same 12 words. Your phrase is not saved yet."
+    },
+    "leave": {
+      "title": "Leave it for later?",
+      "body": "Your phrase stays unsaved. Without it you cannot recover your money if you lose your phone.",
+      "later": "Later",
+      "stay": "Keep saving"
+    },
+    "done": {
+      "title": "Phrase saved",
+      "body": "With your 12 words you can recover your wallet on any phone."
+    }
   },
   "changePinFlow": {
     "currentTitle": "Type your current PIN",
@@ -3330,6 +3400,52 @@
     "doneBody": "From now on use the new PIN to sign in and approve payments.",
     "failedTitle": "We could not change your PIN",
     "failedBody": "Your previous PIN still works. Try again.",
-    "resumed": "You are where you left off. Your PIN has not changed yet."
+    "resumed": "You are where you left off. Your PIN has not changed yet.",
+    "sameAsCurrent": "Choose a PIN different from the current one"
+  },
+  "walletRemoval": {
+    "intro": {
+      "title": "Do you have your recovery phrase?",
+      "subtitle": "You are about to delete your wallet from this phone.",
+      "totalLabel": "Total in your wallet",
+      "totalCaption": "Pesos, Dollars, Gold and investments",
+      "moneyTitle": "Your money is not deleted",
+      "moneyBody": "To get back in you need your recovery phrase. No one, not even TuCOP, can recover it for you.",
+      "yes": "Yes, I have it",
+      "saveFirst": "Save it first"
+    },
+    "pinSubtitle": "You are about to delete the wallet from this phone.",
+    "compare": {
+      "title": "Check your phrase before deleting",
+      "subtitle": "Compare it with your paper, word by word.",
+      "cta": "It matches my paper"
+    },
+    "quizCancel": "Cancel and do not delete",
+    "resumed": {
+      "title": "You are where you left off",
+      "body": "Nothing was deleted. These are the same 12 words."
+    },
+    "confirm": {
+      "title": "Type DELETE to confirm",
+      "subtitle": "It is deleted from this phone. Your money is not deleted.",
+      "label": "Type DELETE",
+      "word": "DELETE",
+      "hint": "To get back in you will need your phrase.",
+      "cta": "Delete wallet",
+      "wrong": "Type the word DELETE."
+    },
+    "progress": {
+      "title": "Deleting the wallet from this phone...",
+      "body": "Do not close the app."
+    },
+    "done": {
+      "title": "Wallet deleted from this phone",
+      "body": "Your money was not deleted. To get back in choose \"I already have a wallet\" and type your phrase."
+    },
+    "failed": {
+      "title": "We could not delete the wallet",
+      "body": "Everything stays the same: your money, your PIN and your phrase did not change.",
+      "bodyPartial": "Your money did not move. Try again."
+    }
   }
 }
