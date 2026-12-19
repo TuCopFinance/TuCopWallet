@@ -37,7 +37,7 @@ import {
   currentLanguageSelector,
   otaTranslationsAppVersionSelector,
 } from 'src/i18n/selectors'
-import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome, navigateHomeWithNotice } from 'src/navigator/NavigationService'
 import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 import { Screens } from 'src/navigator/Screens'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
@@ -143,7 +143,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+    expect(navigate).toHaveBeenCalledWith(Screens.RampReturnResult)
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cash-in-success',
       fullPath: '/cash-in-success/simplex',
@@ -156,7 +156,7 @@ describe('handleDeepLink', () => {
     await expectSaga(handleDeepLink, openDeepLink(deepLink))
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
-    expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+    expect(navigate).toHaveBeenCalledWith(Screens.RampReturnResult)
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'cash-in-success',
       fullPath: '/cash-in-success/simplex',
@@ -306,11 +306,40 @@ describe('handleDeepLink', () => {
       .provide([[select(walletAddressSelector), mockAccount]])
       .run()
     expect(navigate).not.toHaveBeenCalled()
+    expect(navigateHomeWithNotice).toHaveBeenCalledWith('invalidLink')
     expect(AppAnalytics.track).toHaveBeenCalledWith(AppEvents.handle_deeplink, {
       pathStartsWith: 'openScreen',
       fullPath: '/openScreen',
       query: 'screen=Profile&flow=CashIn',
     })
+  })
+
+  it('shows the ramp failure notice on cash-in-failure', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/cash-in-failure/simplex`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigateHomeWithNotice).toHaveBeenCalledWith('rampFailed')
+    expect(navigateHome).not.toHaveBeenCalled()
+  })
+
+  it('shows the invalid link notice for an unknown path', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/something-else`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigateHomeWithNotice).toHaveBeenCalledWith('invalidLink')
+  })
+
+  it('shows the invalid link notice when a pay link cannot be read', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/pay?address=notanaddress`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink))
+      .provide([
+        [matchers.call.fn(handlePaymentDeeplink), false],
+        [select(walletAddressSelector), mockAccount],
+      ])
+      .run()
+    expect(navigateHomeWithNotice).toHaveBeenCalledWith('invalidLink')
   })
 
   it('Handles hooks enable preview links', async () => {

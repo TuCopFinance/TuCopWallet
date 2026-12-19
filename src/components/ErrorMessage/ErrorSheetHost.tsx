@@ -46,7 +46,11 @@ export default function ErrorSheetHost() {
       backdropComponent={renderBackdrop}
       onDismiss={handleDismiss}
     >
-      <BottomSheetView>{active && <ErrorSheet classified={active.classified} />}</BottomSheetView>
+      <BottomSheetView>
+        {active && (
+          <ErrorSheet classified={active.classified} onClose={() => sheetRef.current?.dismiss()} />
+        )}
+      </BottomSheetView>
     </BottomSheetModal>
   )
 }

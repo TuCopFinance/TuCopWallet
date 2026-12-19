@@ -148,11 +148,14 @@ export function* handleSendPaymentData({
   )
 }
 
+/** Returns false when the link could not be read as a payment. */
 export function* handlePaymentDeeplink(deeplink: string) {
   try {
     const paymentData = uriDataFromUrl(deeplink)
     yield* call(handleSendPaymentData, { data: paymentData, isFromScan: true })
+    return true
   } catch (e) {
     Logger.warn('handlePaymentDeepLink', `deeplink ${deeplink} failed with ${e}`)
+    return false
   }
 }

@@ -1,4 +1,5 @@
 // (https://github.com/react-navigation/react-navigation/issues/1439)
+import type { HomeNotice } from 'src/home/SystemNotices'
 import {
   CommonActions,
   createNavigationContainerRef,
@@ -229,6 +230,28 @@ export function navigateHome(fromModal?: boolean) {
   setTimeout(() => {
     navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabHome })
   }, timeout)
+}
+
+// Clears the stack to Inicio and shows a one-shot system notice at its top.
+export function navigateHomeWithNotice(notice: HomeNotice) {
+  ensureNavigator()
+    .then(() => {
+      navigationRef.current?.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [
+            {
+              name: Screens.TabNavigator,
+              params: { initialScreen: Screens.TabHome },
+              state: { routes: [{ name: Screens.TabHome, params: { notice } }] },
+            },
+          ],
+        })
+      )
+    })
+    .catch((reason) => {
+      Logger.error(`${TAG}@navigateHomeWithNotice`, 'Navigation failure', reason)
+    })
 }
 
 export function navigateToError(errorMessage: string, error?: Error) {

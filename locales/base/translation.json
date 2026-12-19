@@ -224,7 +224,7 @@
   "raiseLimit": "Raise Account Send Limit",
   "forum": "Forum",
   "contactText": "Can't find what you're looking for?",
-  "contactMessagePlaceholder": "Please type your message here...",
+  "contactMessagePlaceholder": "Write your message here",
   "attachLogs": "Attach logs",
   "supportLegalCheckbox": "By submitting, I agree to share the above information and any attached application log data with {{appName}} Support.",
   "contactSuccess": "Your issue has been successfully reported! Expect an email response soon!",
@@ -241,7 +241,7 @@
   "storeRecoveryBody": "There's been an error. We're aware of the issue and working to fix it. In the meantime, you will need to go through the setup process again.",
   "storeRecoveryButton": "Restore Account",
   "havingTrouble": "Having Trouble?",
-  "shakeForSupport": "This menu appears when you shake your device.",
+  "shakeForSupport": "This notice appears when you shake your phone.",
   "contactSupport": "Contact Support",
   "tapToCopy": "Tap to Copy",
   "headerTitle": "Recovery Phrase",
@@ -1726,7 +1726,14 @@
     }
   },
   "webView": {
-    "openExternal": "Open in External Browser"
+    "openExternal": "Open in External Browser",
+    "back": "Previous page",
+    "forward": "Next page",
+    "reload": "Reload",
+    "more": "More options",
+    "openInBrowser": "Open in the browser",
+    "errorTitle": "We could not open the page",
+    "errorBody": "Check your internet and try again."
   },
   "dappNotListed": "This app is not listed in {{appName}}. apps are third party applications. Use at your own risk.",
   "swapScreen": {
@@ -2051,10 +2058,10 @@
   },
   "hooksPreview": {
     "modal": {
-      "title": "Hooks Preview Mode",
-      "message": "Please confirm that you'd like to enable preview mode for hooks.\n\nThis feature is only intended for developers building hooks. If you're not a developer or didn't trigger this action, DO NOT CONFIRM.",
-      "cancel": "Cancel",
-      "confirm": "Confirm"
+      "title": "Developer mode",
+      "message": "This mode is only for people who build TuCOP features. If you did not ask for it, do not turn it on.",
+      "cancel": "Do not turn on",
+      "confirm": "Turn on"
     },
     "invalidApiUrl": "Invalid hooks preview API URL",
     "bannerTitle": "Hooks preview enabled, tap to disable"
@@ -2629,10 +2636,14 @@
   },
   "feeAdapterBootstrap": {
     "title": "Activate Dollars for fees",
-    "body": "To send and swap using your dollars (USDC, USDT) we run a quick activation.",
-    "reassure": "Only once. After this you can do every operation without seeing this screen again. Only the actual fee is charged each time. Never more than that.",
+    "body": "To send and exchange with your Dollars we do an activation. It is only once.",
+    "reassure": "After that only the exact fee is charged on each operation. Never more than that.",
     "activate": "Activate Dollars",
-    "later": "Not now"
+    "later": "Not now",
+    "progressTitle": "Activating your Dollars...",
+    "progressBody": "Do not close the app.",
+    "doneTitle": "Dollars activated",
+    "doneBody": "You can now send and exchange with your Dollars."
   },
   "earnFlow": {
     "gasSubsidized": "Transaction fees are covered for a limited time",
@@ -5452,6 +5463,59 @@
       "all": "all your {{tokenName}} balance",
       "unknownToken": "coins of the contract {{address}}",
       "unknownAmount": "your money"
+    }
+  },
+  "supportFlow": {
+    "messageTitle": "What happened?",
+    "messageSubtitle": "We answer by email. This is not a chat.",
+    "messageLabel": "Your message",
+    "orderLabel": "About your order",
+    "orderPrefix": "Order: {{id}}",
+    "emailTitle": "Which email should we answer to?",
+    "emailLabel": "Your email",
+    "attach": "Attach technical information",
+    "attachDetails": "Your wallet address, phone model and logs.",
+    "emailNoTld": "Check the email: it is missing the ending, like .com",
+    "failedTitle": "We could not send your message",
+    "failedBody": "Your message is still written. Try again.",
+    "sentTitle": "We received your message",
+    "sentBody": "The answer arrives at {{email}}, not inside the app. Also check your spam folder.",
+    "changeEmail": "Change email"
+  },
+  "systemNotices": {
+    "offline": {
+      "title": "No connection",
+      "body": "Check your internet and try again."
+    },
+    "update": {
+      "title": "There is a new version of the app",
+      "body": "You can keep using this version."
+    },
+    "staleSend": {
+      "title": "Your transfer is still in progress",
+      "body": "It has been more than a day. Check it in Activity before repeating it."
+    },
+    "seeActivity": "See activity",
+    "invalidLink": {
+      "title": "We could not open that link",
+      "body": "Ask whoever sent it to generate it again. Your money did not move."
+    },
+    "rampReturn": {
+      "title": "We received your order",
+      "body": "It is still in progress. You will see its progress in Activity."
+    },
+    "rampFailed": {
+      "title": "Your top-up was not completed",
+      "body": "Check in Activity what happened before trying again."
+    }
+  },
+  "legalScreen": {
+    "licensesIntro": "These are the legal notices of the third-party software the app uses. They are in English because that is how their authors publish them."
+  },
+  "errors": {
+    "sheet": {
+      "headline": "We could not finish",
+      "techDetailsToggle": "See technical details"
     }
   }
 }

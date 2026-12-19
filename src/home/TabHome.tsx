@@ -31,11 +31,16 @@ import variables from 'src/styles/variables'
 import { useCOPm } from 'src/tokens/hooks'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
 import GoldEntrypoint from 'src/gold/GoldEntrypoint'
+import { useRouteNotice } from 'src/components/useRouteNotice'
+import SystemNotices from 'src/home/SystemNotices'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TabHome>
 
-function TabHome(_props: Props) {
+function TabHome({ route, navigation }: Props) {
   const { t } = useTranslation()
+  const [homeNotice, dismissHomeNotice] = useRouteNotice(route.params?.notice, () =>
+    navigation.setParams({ notice: undefined })
+  )
 
   const appState = useSelector(appStateSelector)
   const recipientCache = useSelector(phoneRecipientCacheSelector)
@@ -117,6 +122,7 @@ function TabHome(_props: Props) {
 
   return (
     <View testID="TabHome" style={styles.container}>
+      <SystemNotices notice={homeNotice} onDismissNotice={dismissHomeNotice} />
       {/* BalanceCard rendered OUTSIDE the ScrollView so it stays fixed at
           the top of Home while the user scrolls through the feature
           cards below. Matches TabWallet where the balance carousel is

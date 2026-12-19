@@ -285,6 +285,7 @@ function confirmEnableHooksPreview() {
           onPress: () => {
             resolve(true)
           },
+          style: 'destructive',
         },
       ]
     )

@@ -1,6 +1,8 @@
 import BigNumber from 'bignumber.js'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
+import { NotificationVariant } from 'src/components/InLineNotification'
+import { showToast } from 'src/components/showToast'
 import { getFeatureGate } from 'src/statsig'
 import { feeCurrenciesWithPositiveBalancesSelector } from 'src/tokens/selectors'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -25,6 +27,7 @@ import {
 jest.mock('src/statsig', () => ({
   getFeatureGate: jest.fn(),
 }))
+jest.mock('src/components/showToast', () => ({ showToast: jest.fn() }))
 jest.mock('src/wri/feeAdapterBootstrap/api', () => ({
   ...jest.requireActual('src/wri/feeAdapterBootstrap/api'),
   postFeeAdapterBootstrap: jest.fn(),
@@ -83,6 +86,12 @@ describe('handleAccept', () => {
       .put(bootstrapSucceeded({ adapter: 'USDT' }))
       .put(bootstrapSheetHidden())
       .run()
+    expect(showToast).toHaveBeenCalledTimes(1)
+    expect(showToast).toHaveBeenCalledWith({
+      title: 'feeAdapterBootstrap.doneTitle',
+      message: 'feeAdapterBootstrap.doneBody',
+      variant: NotificationVariant.Success,
+    })
   })
 
   it('marks failed when backend returns relay_failed', async () => {
@@ -107,6 +116,7 @@ describe('handleAccept', () => {
       .put.actionType(bootstrapFailed.type)
       .put(bootstrapSheetHidden())
       .run()
+    expect(showToast).not.toHaveBeenCalled()
   })
 
   it('marks failed for non-412 BootstrapApiError without invoking delegate-relay', async () => {

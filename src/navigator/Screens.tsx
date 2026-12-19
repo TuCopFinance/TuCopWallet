@@ -89,6 +89,7 @@ export enum Screens {
   WalletConnectSessions = 'WalletConnectSessions',
   WalletConnectSessionDetail = 'WalletConnectSessionDetail',
   WalletConnectResult = 'WalletConnectResult',
+  RampReturnResult = 'RampReturnResult',
   WalletSecurityPrimer = 'WalletSecurityPrimer',
   WebViewScreen = 'WebViewScreen',
   Welcome = 'Welcome',

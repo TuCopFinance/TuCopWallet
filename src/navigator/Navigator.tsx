@@ -122,6 +122,7 @@ import VerificationStartScreen from 'src/verify/VerificationStartScreen'
 import WalletConnectSessionDetail from 'src/walletConnect/screens/SessionDetail'
 import WalletConnectSessionsScreen from 'src/walletConnect/screens/Sessions'
 import WalletConnectResult from 'src/walletConnect/screens/WalletConnectResult'
+import RampReturnResult from 'src/fiatExchanges/RampReturnResult'
 import WalletConnectRequest from 'src/walletConnect/screens/WalletConnectRequest'
 import SelectRampProvider from 'src/fiatExchanges/SelectRampProvider'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
@@ -410,6 +411,11 @@ const settingsScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.WalletConnectResult}
       component={WalletConnectResult}
+      options={noHeaderGestureDisabled}
+    />
+    <Navigator.Screen
+      name={Screens.RampReturnResult}
+      component={RampReturnResult}
       options={noHeaderGestureDisabled}
     />
     <Navigator.Screen

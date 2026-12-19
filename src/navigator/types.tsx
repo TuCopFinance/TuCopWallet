@@ -16,6 +16,8 @@ import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSeri
 import { ActionRequestProps } from 'src/walletConnect/screens/ActionRequest'
 import { SessionRequestProps } from 'src/walletConnect/screens/SessionRequest'
 import { WalletConnectRequestType } from 'src/walletConnect/types'
+import { StatusPillVariant } from 'src/components/StatusPill'
+import type { HomeNotice } from 'src/home/SystemNotices'
 import { LookalikeRecipient } from 'src/send/addressValidation'
 import {
   DirectWithdrawPrefill,
@@ -244,7 +246,12 @@ export type StackParamList = {
   [Screens.Support]: undefined
   [Screens.SupportContact]:
     | {
-        prefilledText: string
+        prefilledText?: string
+        order?: {
+          id: string
+          summary?: string
+          status?: { label: string; variant: StatusPillVariant }
+        }
       }
     | undefined
   [Screens.SwapScreenWithBack]:
@@ -256,7 +263,7 @@ export type StackParamList = {
         returnTo?: Screens.BridgeRampPay
       }
     | undefined
-  [Screens.TabHome]: {} | undefined
+  [Screens.TabHome]: { notice?: HomeNotice } | undefined
   [Screens.TabActivity]: {} | undefined
   [Screens.TabWallet]: { activeAssetTab?: AssetTabType } | undefined
   [Screens.TabNavigator]: {
@@ -336,6 +343,7 @@ export type StackParamList = {
     | { notice?: { kind: 'connected' | 'disconnected'; dappName: string } }
     | undefined
   [Screens.WalletConnectSessionDetail]: { topic: string }
+  [Screens.RampReturnResult]: undefined
   [Screens.WalletConnectResult]: {
     status: 'sent' | 'failed'
     dappName: string

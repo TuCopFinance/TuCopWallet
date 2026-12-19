@@ -224,7 +224,7 @@
   "raiseLimit": "Aumentar el límite de envío de la cuenta",
   "forum": "Foro",
   "contactText": "¿No encuentras lo que estás buscando?",
-  "contactMessagePlaceholder": "Escribe tu mensaje aquí...",
+  "contactMessagePlaceholder": "Escribe tu mensaje aquí",
   "attachLogs": "Adjuntar registros",
   "supportLegalCheckbox": "Al enviar, acepto compartir la información anterior y cualquier otro dato de registro de la aplicación adjunto con el soporte técnico de {{appName}}.",
   "contactSuccess": "Tu problema ha sido informado con éxito. Espera una respuesta por correo electrónico pronto.",
@@ -241,7 +241,7 @@
   "storeRecoveryBody": "Ha habido un error. Estamos al tanto del problema y estamos trabajando para solucionarlo. Mientras tanto, tendrás que volver a completar el proceso de configuración.",
   "storeRecoveryButton": "Restaurar cuenta",
   "havingTrouble": "¿Tienes problemas?",
-  "shakeForSupport": "Este menú aparece cuando agitas tu dispositivo.",
+  "shakeForSupport": "Este aviso aparece cuando agitas tu celular.",
   "contactSupport": "Contactar a Soporte",
   "tapToCopy": "Toca para copiar",
   "headerTitle": "Recuperación",
@@ -1737,7 +1737,14 @@
     }
   },
   "webView": {
-    "openExternal": "Abrir en navegador externo"
+    "openExternal": "Abrir en navegador externo",
+    "back": "Página anterior",
+    "forward": "Página siguiente",
+    "reload": "Recargar",
+    "more": "Más opciones",
+    "openInBrowser": "Abrir en el navegador",
+    "errorTitle": "No pudimos abrir la página",
+    "errorBody": "Revisa tu internet e intenta de nuevo."
   },
   "dappNotListed": "Esta aplicación no se encuentra entre las seleccionadas por {{appName}}. Las aplicaciones son aplicaciones de terceros. Utilízalas bajo tu propia responsabilidad.",
   "swapScreen": {
@@ -2072,10 +2079,10 @@
   },
   "hooksPreview": {
     "modal": {
-      "title": "Modo de vista previa de hooks",
-      "message": "Confirma que deseas activar el modo de vista previa para los hooks.\n\nEsta función solo está destinada a los desarrolladores que crean hooks. Si no eres desarrollador o no has activado esta acción, NO CONFIRMES.",
-      "cancel": "Cancelar",
-      "confirm": "Confirmar"
+      "title": "Modo para desarrolladores",
+      "message": "Este modo es solo para quienes construyen funciones de TuCOP. Si no lo pediste tú, no lo actives.",
+      "cancel": "No activar",
+      "confirm": "Activar"
     },
     "invalidApiUrl": "URL de API de vista previa de hooks inválida",
     "bannerTitle": "Vista previa de hooks activada, toca para desactivarla"
@@ -2647,10 +2654,14 @@
   },
   "feeAdapterBootstrap": {
     "title": "Activar Dólares para pagar tarifas",
-    "body": "Para enviar y hacer cambios usando tus Dólares (USDC, USDT), hacemos una activación rápida.",
-    "reassure": "Una sola vez. Después podés hacer todas las operaciones que quieras sin volver a aparecer esta pantalla. Solo se descuenta lo justo de tarifa en cada operación. Nunca más de eso.",
+    "body": "Para enviar y cambiar con tus Dólares hacemos una activación. Es una sola vez.",
+    "reassure": "Después solo se descuenta lo justo de tarifa en cada operación. Nunca más de eso.",
     "activate": "Activar Dólares",
-    "later": "Ahora no"
+    "later": "Ahora no",
+    "progressTitle": "Activando tus Dólares...",
+    "progressBody": "No cierres la app.",
+    "doneTitle": "Dólares activados",
+    "doneBody": "Ya puedes enviar y cambiar con tus Dólares."
   },
   "earnFlow": {
     "gasSubsidized": "Las tarifas de transacción están cubiertas por un tiempo limitado",
@@ -4530,11 +4541,12 @@
     },
     "sheet": {
       "title": "Detalle del error",
-      "techDetailsToggle": "Detalles técnicos",
+      "techDetailsToggle": "Ver detalle técnico",
       "copyButton": "Copiar",
       "copyConfirmation": "Copiado",
       "shareButton": "Compartir",
-      "shareSubject": "Reporte de error TuCop"
+      "shareSubject": "Reporte de error TuCop",
+      "headline": "No pudimos terminar"
     }
   },
   "preflight": {
@@ -5544,5 +5556,52 @@
       "unknownToken": "monedas del contrato {{address}}",
       "unknownAmount": "tu plata"
     }
+  },
+  "supportFlow": {
+    "messageTitle": "¿Qué pasó?",
+    "messageSubtitle": "Te respondemos por correo. No es un chat.",
+    "messageLabel": "Tu mensaje",
+    "orderLabel": "Sobre tu orden",
+    "orderPrefix": "Orden: {{id}}",
+    "emailTitle": "¿A qué correo te respondemos?",
+    "emailLabel": "Tu correo",
+    "attach": "Adjuntar información técnica",
+    "attachDetails": "Dirección de tu billetera, modelo del celular y registros.",
+    "emailNoTld": "Revisa el correo: le falta la terminación, como .com",
+    "failedTitle": "No pudimos enviar tu mensaje",
+    "failedBody": "Tu mensaje sigue escrito. Inténtalo otra vez.",
+    "sentTitle": "Recibimos tu mensaje",
+    "sentBody": "La respuesta llega a {{email}}, no dentro de la app. Revisa también el correo no deseado.",
+    "changeEmail": "Cambiar correo"
+  },
+  "systemNotices": {
+    "offline": {
+      "title": "Sin conexión",
+      "body": "Revisa tu internet e intenta de nuevo."
+    },
+    "update": {
+      "title": "Hay una versión nueva de la app",
+      "body": "Puedes seguir usando esta versión."
+    },
+    "staleSend": {
+      "title": "Tu envío sigue en curso",
+      "body": "Lleva más de un día. Revísalo en Movimientos antes de repetirlo."
+    },
+    "seeActivity": "Ver movimientos",
+    "invalidLink": {
+      "title": "No pudimos abrir ese enlace",
+      "body": "Pide a quien te lo envió que lo genere otra vez. Tu plata no se movió."
+    },
+    "rampReturn": {
+      "title": "Recibimos tu orden",
+      "body": "Sigue en curso. Verás el avance en Movimientos."
+    },
+    "rampFailed": {
+      "title": "Tu recarga no se completó",
+      "body": "Revisa en Movimientos qué pasó antes de intentarlo otra vez."
+    }
+  },
+  "legalScreen": {
+    "licensesIntro": "Son los avisos legales de los programas de terceros que usa la app. Están en inglés porque así los publican sus autores."
   }
 }

@@ -107,30 +107,34 @@ export default function BootstrapSheetHost() {
           <Text style={styles.title}>{t('feeAdapterBootstrap.title')}</Text>
           <Text style={styles.body}>{t('feeAdapterBootstrap.body')}</Text>
           <Text style={styles.reassure}>{t('feeAdapterBootstrap.reassure')}</Text>
-          <View style={styles.buttons}>
-            <Button
-              type={BtnTypes.PRIMARY}
-              size={BtnSizes.FULL}
-              onPress={handleActivate}
-              text={
-                inFlight ? (
-                  <ActivityIndicator color={colors.white} testID="BootstrapSheet/Spinner" />
-                ) : (
-                  t('feeAdapterBootstrap.activate')
-                )
-              }
-              disabled={inFlight}
-              testID="BootstrapSheet/Activate"
-            />
-            <Button
-              type={BtnTypes.SECONDARY}
-              size={BtnSizes.FULL}
-              onPress={handleLater}
-              text={t('feeAdapterBootstrap.later')}
-              disabled={inFlight}
-              testID="BootstrapSheet/Later"
-            />
-          </View>
+          {inFlight ? (
+            <View style={styles.progress} testID="BootstrapSheet/Progress">
+              <ActivityIndicator
+                size="large"
+                color={colors.primary}
+                testID="BootstrapSheet/Spinner"
+              />
+              <Text style={styles.progressTitle}>{t('feeAdapterBootstrap.progressTitle')}</Text>
+              <Text style={styles.body}>{t('feeAdapterBootstrap.progressBody')}</Text>
+            </View>
+          ) : (
+            <View style={styles.buttons}>
+              <Button
+                type={BtnTypes.PRIMARY}
+                size={BtnSizes.FULL}
+                onPress={handleActivate}
+                text={t('feeAdapterBootstrap.activate')}
+                testID="BootstrapSheet/Activate"
+              />
+              <Button
+                type={BtnTypes.SECONDARY}
+                size={BtnSizes.FULL}
+                onPress={handleLater}
+                text={t('feeAdapterBootstrap.later')}
+                testID="BootstrapSheet/Later"
+              />
+            </View>
+          )}
         </View>
       </BottomSheetView>
     </BottomSheetModal>
@@ -154,6 +158,15 @@ const styles = StyleSheet.create({
   reassure: {
     ...typeScale.labelSemiBoldSmall,
     color: colors.gray4,
+  },
+  progress: {
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
+    marginTop: Spacing.Regular16,
+  },
+  progressTitle: {
+    ...typeScale.labelSemiBoldMedium,
+    color: colors.black,
   },
   buttons: {
     gap: Spacing.Smallest8,
