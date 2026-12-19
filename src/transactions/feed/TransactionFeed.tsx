@@ -1,8 +1,14 @@
 import React, { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, SectionList, StyleSheet, View } from 'react-native'
 import { Shadow } from 'react-native-shadow-2'
 import SectionHead from 'src/components/SectionHead'
+import StateCard from 'src/components/StateCard'
+import TextButton from 'src/components/TextButton'
 import GetStarted from 'src/home/GetStarted'
+import { ActivityFilterId, matchesActivityFilter } from 'src/home/activityFilters'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
 import NoActivity from 'src/transactions/NoActivity'
@@ -12,11 +18,25 @@ import { useActivityFeedItems } from 'src/transactions/feed/useActivityFeed'
 import { TokenTransaction } from 'src/transactions/types'
 import { groupFeedItemsInSections } from 'src/transactions/utils'
 
-function TransactionFeed() {
+interface Props {
+  filter?: ActivityFilterId
+  onShowAll?: () => void
+}
+
+function TransactionFeed({ filter = 'all', onShowAll }: Props) {
+  const { t } = useTranslation()
   const { loading, error, transactions, fetchingMoreTransactions, fetchMoreTransactions } =
     useFetchTransactions()
-  const { confirmed: confirmedFeedTransactions, pending: pendingTransactions } =
-    useActivityFeedItems(transactions)
+  const { confirmed: allConfirmed, pending: allPending } = useActivityFeedItems(transactions)
+  const confirmedFeedTransactions = useMemo(
+    () => allConfirmed.filter((tx) => matchesActivityFilter(tx, filter)),
+    [allConfirmed, filter]
+  )
+  const pendingTransactions = useMemo(
+    () => allPending.filter((tx) => matchesActivityFilter(tx, filter)),
+    [allPending, filter]
+  )
+  const hasAnyMovement = allConfirmed.length > 0 || allPending.length > 0
 
   const showGetStarted = false
   const showUKCompliantVariant = false
@@ -30,6 +50,33 @@ function TransactionFeed() {
 
   function renderItem({ item: tx }: { item: TokenTransaction; index: number }) {
     return <FeedItem key={tx.transactionHash} transaction={tx} />
+  }
+
+  if (!sections.length && filter !== 'all' && hasAnyMovement) {
+    const filterName = t(`activityTab.filterLower.${filter}`)
+    return (
+      <View style={styles.filterEmpty} testID="TransactionFeed/FilterEmpty">
+        <StateCard
+          variant="info"
+          title={t('activityTab.filterEmpty.title', { filterName })}
+          subtitle={t('activityTab.filterEmpty.body', { filterName })}
+        >
+          {filter === 'ramps' && (
+            <TextButton
+              onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
+              testID="TransactionFeed/RampOrders"
+            >
+              {t('rampOrders.entry')}
+            </TextButton>
+          )}
+          {!!onShowAll && (
+            <TextButton onPress={onShowAll} testID="TransactionFeed/ShowAll">
+              {t('tokenDetails.seeAll')}
+            </TextButton>
+          )}
+        </StateCard>
+      </View>
+    )
   }
 
   if (!sections.length) {
@@ -68,6 +115,9 @@ function TransactionFeed() {
 }
 
 const styles = StyleSheet.create({
+  filterEmpty: {
+    padding: Spacing.Regular16,
+  },
   loadingIcon: {
     marginVertical: Spacing.Thick24,
     height: 108,

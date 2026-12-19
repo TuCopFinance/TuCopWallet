@@ -1,11 +1,11 @@
 import { store } from 'src/redux/store'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
-import { addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
+import { addSubsidyStatusBreadcrumb, addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
-import { celoReadFallbackClient, publicClient } from 'src/viem'
+import { publicClient } from 'src/viem'
 import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
 import getLockableViemWallet from 'src/viem/getLockableWallet'
 import { PreparedTransactionsResult, prepareTransactions } from 'src/viem/prepareTransactions'
@@ -15,6 +15,7 @@ import { Address, encodeFunctionData, formatEther, Hash, parseEventLogs } from '
 
 import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
 import { isClaimBlocked } from 'src/subsidies/claimBlocked'
+import { ClaimWindowUnknownError, StatusTimeoutError } from 'src/subsidies/statusErrors'
 import { getLastClaimTimestamp } from 'src/subsidies/subsidyEventHistory'
 
 const TAG = 'subsidies/ReFiColombiaSubsidiesContract'
@@ -53,17 +54,7 @@ const STATUS_RETRY_DELAY_MS = 1000
 
 type CeloReadClient = typeof publicClient.celo
 
-const statusClientForAttempt = (attempt: number): CeloReadClient =>
-  attempt === 1 ? publicClient.celo : celoReadFallbackClient
-
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
-class StatusTimeoutError extends Error {
-  constructor() {
-    super('subsidy status read timed out')
-    this.name = 'StatusTimeoutError'
-  }
-}
 
 const isStatusTimeout = (error: unknown) =>
   error instanceof StatusTimeoutError ||
@@ -135,19 +126,26 @@ export class ReFiColombiaSubsidiesContract {
   /**
    * Status of the weekly subsidy for one wallet. The reads run in parallel, each bounded by
    * STATUS_CALL_TIMEOUT_MS, and the whole read is tried STATUS_ATTEMPTS times, the retry
-   * after a short pause and on the second Celo RPC. When every
-   * attempt fails it throws, so callers show a retry instead of guessing; the only status
-   * reused from an earlier read is a claim that is still inside its week.
+   * after a short pause. When every attempt fails it throws, so callers show a retry
+   * instead of guessing; the only status reused from an earlier read is a claim that is
+   * still inside its week. An unknown claim window is not retried nor reported as an error.
    */
   async getUBIStatus(walletAddress: Address): Promise<UBIClaimStatus> {
     let lastError: unknown
     for (let attempt = 1; attempt <= STATUS_ATTEMPTS; attempt++) {
       if (attempt > 1) await wait(STATUS_RETRY_DELAY_MS * (attempt - 1))
       try {
-        const status = await this.readUBIStatus(walletAddress, statusClientForAttempt(attempt))
+        const status = await this.readUBIStatus(walletAddress, publicClient.celo)
         lastKnownStatus.set(walletAddress.toLowerCase(), status)
         return status
       } catch (error) {
+        if (error instanceof ClaimWindowUnknownError) {
+          Logger.warn(TAG, 'UBI claim window unknown')
+          addSubsidyStatusBreadcrumb({ errorCode: error.code })
+          const stillClaimed = this.getLastKnownClaim(walletAddress)
+          if (stillClaimed) return stillClaimed
+          throw error
+        }
         lastError = error
         Logger.warn(TAG, `UBI status read failed (attempt ${attempt}/${STATUS_ATTEMPTS})`)
       }
@@ -213,7 +211,7 @@ export class ReFiColombiaSubsidiesContract {
     // A bare revert with no claim history to explain it could be this week's claim: unknown,
     // so the caller shows a retry instead of offering Reclamar.
     if (claimWindow === 'reverted' && lastClaimTimestamp === undefined) {
-      throw new Error('subsidy claim window unknown: bare revert and no claim history')
+      throw new ClaimWindowUnknownError()
     }
 
     const nextClaimAvailable =

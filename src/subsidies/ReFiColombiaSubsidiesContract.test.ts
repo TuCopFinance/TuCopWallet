@@ -2,6 +2,7 @@ import BigNumber from 'bignumber.js'
 import ReFiColombiaSubsidiesContract, {
   REFI_COLOMBIA_SUBSIDIES_ADDRESS,
 } from 'src/subsidies/ReFiColombiaSubsidiesContract'
+import { addSubsidyStatusBreadcrumb } from 'src/sentry/breadcrumbs'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { NetworkId } from 'src/transactions/types'
 import { prepareTransactions } from 'src/viem/prepareTransactions'
@@ -12,6 +13,10 @@ import ReFiColombiaSubsidies from 'src/abis/IReFiColombiaSubsidies'
 
 jest.mock('src/viem/signAndBroadcast', () => ({ signAndBroadcast: jest.fn() }))
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
+jest.mock('src/sentry/breadcrumbs', () => ({
+  addTxSubmittedBreadcrumb: jest.fn(),
+  addSubsidyStatusBreadcrumb: jest.fn(),
+}))
 jest.mock('src/subsidies/subsidyEventHistory', () => ({
   getLastClaimTimestamp: jest.fn().mockResolvedValue(undefined),
 }))
@@ -44,12 +49,6 @@ jest.mock('src/viem', () => {
   }
   return {
     publicClient: { celo },
-    // Answers like the main client so call counts cover both RPCs; its own mocks show
-    // which attempt reached it.
-    celoReadFallbackClient: {
-      readContract: jest.fn((...args: unknown[]) => celo.readContract(...args)),
-      simulateContract: jest.fn((...args: unknown[]) => celo.simulateContract(...args)),
-    },
   }
 })
 
@@ -465,16 +464,6 @@ describe('ReFiColombiaSubsidiesContract.getUBIStatus on slow or failing RPC', ()
     expect(client().simulateContract).toHaveBeenCalledTimes(2)
   })
 
-  it('sends the retry to the second Celo RPC', async () => {
-    const fallback = require('src/viem').celoReadFallbackClient
-    client().simulateContract.mockRejectedValueOnce(new Error('HTTP request failed'))
-    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(20))).resolves.toEqual(
-      expect.objectContaining({ isBeneficiary: true, hasClaimedThisWeek: false })
-    )
-    expect(fallback.simulateContract).toHaveBeenCalledTimes(1)
-    expect(fallback.readContract).toHaveBeenCalledTimes(1)
-  })
-
   it('gives up after two bounded attempts when the RPC never answers', async () => {
     jest.useFakeTimers()
     client().simulateContract.mockReturnValue(new Promise(() => undefined))
@@ -542,9 +531,13 @@ describe('ReFiColombiaSubsidiesContract.getUBIStatus on slow or failing RPC', ()
   it('a bare revert without claim history is unknown, never "puedes reclamar"', async () => {
     client().simulateContract.mockRejectedValue(new Error('execution reverted'))
     history().mockRejectedValue(new Error('history unavailable'))
-    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(30))).rejects.toThrow(
-      'subsidy claim window unknown'
-    )
+    await expect(ReFiColombiaSubsidiesContract.getUBIStatus(wallet(30))).rejects.toMatchObject({
+      code: 'claim_window_unknown',
+    })
+    // Not retried and not reported as an RPC failure: only a breadcrumb.
+    expect(client().simulateContract).toHaveBeenCalledTimes(1)
+    expect(captureBusinessError).not.toHaveBeenCalled()
+    expect(addSubsidyStatusBreadcrumb).toHaveBeenCalledWith({ errorCode: 'claim_window_unknown' })
   })
 
   it('never reuses an earlier "puedes reclamar"', async () => {

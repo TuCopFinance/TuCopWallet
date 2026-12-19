@@ -1,7 +1,9 @@
-import { render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { FetchMock } from 'jest-fetch-mock/types'
 import * as React from 'react'
 import { Provider } from 'react-redux'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { HomeEvents } from 'src/analytics/Events'
 import TabActivity from 'src/home/TabActivity'
 import { RootState } from 'src/redux/reducers'
 import MockedNavigator from 'test/MockedNavigator'
@@ -67,5 +69,25 @@ describe('TabActivity', () => {
     const { getByTestId } = renderScreen()
     expect(getByTestId('Header/SendMoney')).toBeTruthy()
     expect(getByTestId('Header/ReceiveMoney')).toBeTruthy()
+  })
+
+  it('filters with single-select chips; tapping the selected one goes back to Todos', () => {
+    const { getByText } = renderScreen()
+    expect(getByText('activityTab.filter.all')).toBeTruthy()
+    fireEvent.press(getByText('activityTab.filter.sent'))
+    expect(AppAnalytics.track).toHaveBeenLastCalledWith(HomeEvents.activity_filter_changed, {
+      filter: 'sent',
+    })
+    fireEvent.press(getByText('activityTab.filter.sent'))
+    expect(AppAnalytics.track).toHaveBeenLastCalledWith(HomeEvents.activity_filter_changed, {
+      filter: 'all',
+    })
+  })
+
+  it('shows the offline notice only when the network is down', () => {
+    expect(renderScreen().queryByTestId('TabActivity/OfflineBar')).toBeNull()
+    expect(
+      renderScreen({ networkInfo: { connected: false } }).getByTestId('TabActivity/OfflineBar')
+    ).toBeTruthy()
   })
 })

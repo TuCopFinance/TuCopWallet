@@ -2105,7 +2105,7 @@
     "tetherAmericaUsd": "Dólares",
     "tetherUsd": "USDT",
     "usdCoin": "USDC",
-    "yourMoney": "Tu dinero",
+    "yourMoney": "Tu plata",
     "yourInvestments": "Tus inversiones",
     "otherInvestments": "Otras inversiones"
   },
@@ -2123,7 +2123,12 @@
       "swap": "Cambiar",
       "add": "Comprar",
       "withdraw": "Retirar",
-      "more": "Más"
+      "more": "Más",
+      "receive": "Recibir",
+      "receiveDetails": "Muestra tu código o tu dirección",
+      "recharge": "Recargar",
+      "rechargeDetails": "Pasa pesos desde tu banco",
+      "withdrawDetails": "Pasa tu plata a tu banco"
     },
     "moreActions": "Más acciones",
     "actionDescriptions": {
@@ -2133,6 +2138,19 @@
       "swap": "Intercambia tokens sin salir de tu billetera",
       "add": "Compra tokens a uno de nuestros proveedores de confianza",
       "withdraw": "Transfiere tokens a una cuenta bancaria, dinero móvil, tarjeta de regalo, etc."
+    },
+    "lastMovementsOf": "Últimos movimientos de {{tokenName}}",
+    "seeAll": "Ver todos",
+    "noMovements": "Todavía no tienes movimientos de {{tokenName}}.",
+    "dollarPrice": {
+      "title": "Precio del dólar",
+      "value": "US$1 = {{localAmount}}"
+    },
+    "details": {
+      "title": "Detalles",
+      "subtitle": "Las monedas que forman tus dólares",
+      "description": "Tus dólares son la suma de estas monedas. Para la app todas valen como Dólares.",
+      "total": "Total"
     }
   },
   "sendSelectRecipient": {
@@ -2542,7 +2560,7 @@
       "tabName": "Explorar"
     },
     "activity": {
-      "tabName": "Actividad",
+      "tabName": "Movimientos",
       "title": "Actividad"
     }
   },
@@ -5276,6 +5294,39 @@
   "balanceCard": {
     "bringToFront": "Mostrar {{label}} primero",
     "hiddenA11y": "{{label}}, monto oculto"
+  },
+  "walletTab": {
+    "checkingBalance": "Consultando tu saldo…",
+    "totalLabel": "Tienes en total",
+    "totalHelper": "Todo sumado en pesos",
+    "seeMoreCoins": "Ver más monedas",
+    "goldHowItWorks": "Cómo funciona",
+    "investmentsRow": "Inversiones",
+    "investmentsSubtitle": "Fijo y flexible",
+    "seeOptions": "Ver opciones",
+    "noMoneyYet": "Todavía no tienes plata"
+  },
+  "activityTab": {
+    "filter": {
+      "all": "Todos",
+      "sent": "Enviados",
+      "received": "Recibidos",
+      "swaps": "Cambios",
+      "ramps": "Recargas y retiros",
+      "investments": "Inversiones"
+    },
+    "filterLower": {
+      "all": "todos",
+      "sent": "enviados",
+      "received": "recibidos",
+      "swaps": "cambios",
+      "ramps": "recargas y retiros",
+      "investments": "inversiones"
+    },
+    "filterEmpty": {
+      "title": "No tienes movimientos de {{filterName}}",
+      "body": "Aquí verás tus {{filterName}}."
+    }
   },
   "settingsMenu": {
     "title": "Ajustes",

@@ -81,6 +81,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [HomeEvents.notification_center_spotlight_dismiss]: `when the user taps "got it" on the app update notification center spotlight`,
   [HomeEvents.transaction_feed_item_select]: ``,
   [HomeEvents.transaction_feed_address_copy]: ``,
+  [HomeEvents.activity_filter_changed]: `When the user picks a Movimientos filter chip`,
   [HomeEvents.view_token_balances]: ``,
   [HomeEvents.home_action_pressed]: ``,
   [HomeEvents.notification_bell_pressed]: ``,
