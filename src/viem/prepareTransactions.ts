@@ -166,6 +166,7 @@ export async function tryEstimateTransaction({
   baseFeePerGas,
   feeCurrencySymbol,
   feeCurrencyAddress,
+  gasCap,
 }: {
   client: Client
   baseTransaction: TransactionRequest
@@ -174,6 +175,7 @@ export async function tryEstimateTransaction({
   baseFeePerGas: bigint
   feeCurrencySymbol: string
   feeCurrencyAddress?: Address
+  gasCap?: bigint
 }) {
   const tx = {
     ...baseTransaction,
@@ -188,6 +190,7 @@ export async function tryEstimateTransaction({
   try {
     tx.gas = await estimateGas(client, {
       ...(tx as any), // TODO: fix type, probably related to the generic client type
+      ...(gasCap !== undefined && { gas: gasCap }),
       account: tx.from,
     })
     tx._baseFeePerGas = baseFeePerGas
@@ -311,10 +314,55 @@ export async function tryEstimateTransaction({
   return tx
 }
 
+/**
+ * Highest gas limit whose fee (gas * maxFeePerGas) still leaves `reservedAmount`
+ * of the fee currency untouched, in the fee currency's smallest units.
+ *
+ * Celo nodes cap eth_estimateGas by `feeCurrencyBalance / maxFeePerGas` and
+ * debit that whole fee before running the call. When the call itself spends the
+ * fee currency (selling almost all pesos while paying the fee in pesos), the
+ * pre-debit leaves too little for the transfer and estimation reverts.
+ */
+export function getGasCapForReservedAmount({
+  feeCurrency,
+  feeCurrencyAddress,
+  reservedAmount,
+  maxFeePerGas,
+}: {
+  feeCurrency: TokenBalance
+  feeCurrencyAddress?: Address
+  reservedAmount: BigNumber
+  maxFeePerGas: bigint
+}): bigint {
+  const feeDecimals =
+    feeCurrencyAddress &&
+    feeCurrencyAddress === feeCurrency.feeCurrencyAdapterAddress &&
+    feeCurrency.feeCurrencyAdapterDecimals !== undefined
+      ? feeCurrency.feeCurrencyAdapterDecimals
+      : feeCurrency.decimals
+  const available = feeCurrency.balance
+    .minus(reservedAmount.shiftedBy(-feeCurrency.decimals))
+    .shiftedBy(feeDecimals)
+    .integerValue(BigNumber.ROUND_FLOOR)
+  if (available.isLessThanOrEqualTo(0) || maxFeePerGas <= BigInt(0)) {
+    return BigInt(0)
+  }
+  return BigInt(available.toFixed(0)) / maxFeePerGas
+}
+
+// Gas assumed for a call that spends the fee currency when the node cannot
+// estimate it because the amount leaves no room for the fee. It is only used
+// to size the fee so prepareTransactions can offer a lower amount; the
+// same-token balance check always rejects it for signing.
+const SAME_TOKEN_FALLBACK_GAS = BigInt(1_000_000)
+
 export async function tryEstimateTransactions(
   baseTransactions: TransactionRequest[],
   feeCurrency: TokenBalance,
-  useAppTransport: boolean = false
+  useAppTransport: boolean = false,
+  // Amount of the fee currency (smallest units) the transactions themselves
+  // spend. Set only when the spend token is the fee currency.
+  reservedFeeCurrencyAmount?: BigNumber
 ) {
   const transactions: TransactionRequest[] = []
 
@@ -348,6 +396,17 @@ export async function tryEstimateTransactions(
   // actual submission, so this is not an over-charge risk.
   const POST_APPROVE_FALLBACK_GAS = BigInt(300_000)
 
+  let gasCap: bigint | undefined
+  if (reservedFeeCurrencyAmount && reservedFeeCurrencyAmount.isGreaterThan(0)) {
+    gasCap = getGasCapForReservedAmount({
+      feeCurrency,
+      feeCurrencyAddress,
+      reservedAmount: reservedFeeCurrencyAmount,
+      maxFeePerGas,
+    })
+  }
+  const gasCapTooSmall = gasCap !== undefined && gasCap <= BigInt(0)
+
   for (let i = 0; i < baseTransactions.length; i++) {
     const baseTx = baseTransactions[i]
     if (baseTx.gas) {
@@ -375,15 +434,37 @@ export async function tryEstimateTransactions(
         _nativeGas: baseTx.gas,
       })
     } else {
-      const tx = await tryEstimateTransaction({
-        client,
-        baseTransaction: baseTx,
-        feeCurrencySymbol: feeCurrency.symbol,
-        feeCurrencyAddress,
-        maxFeePerGas,
-        maxPriorityFeePerGas,
-        baseFeePerGas,
-      })
+      const tx = gasCapTooSmall
+        ? null
+        : await tryEstimateTransaction({
+            client,
+            baseTransaction: baseTx,
+            feeCurrencySymbol: feeCurrency.symbol,
+            feeCurrencyAddress,
+            maxFeePerGas,
+            maxPriorityFeePerGas,
+            baseFeePerGas,
+            gasCap,
+          })
+      if (!tx && gasCap !== undefined) {
+        const fallbackGas =
+          (gasCap >= SAME_TOKEN_FALLBACK_GAS ? gasCap + BigInt(1) : SAME_TOKEN_FALLBACK_GAS) +
+          BigInt(feeCurrency.isNative ? 0 : STATIC_GAS_PADDING)
+        Logger.warn(TAG, `No room for gas in ${feeCurrency.symbol} after the spend amount`, {
+          gasCap: gasCap.toString(),
+          fallbackGas: fallbackGas.toString(),
+        })
+        transactions.push({
+          ...baseTx,
+          maxFeePerGas,
+          maxPriorityFeePerGas,
+          ...(feeCurrencyAddress && { feeCurrency: feeCurrencyAddress }),
+          gas: fallbackGas,
+          _estimatedGasUse: fallbackGas,
+          _baseFeePerGas: baseFeePerGas,
+        })
+        continue
+      }
       if (!tx) {
         // Post-approve fallback: if a prior tx in this batch was an ERC-20
         // approve, the revert is almost certainly the LATEST-state allowance
@@ -489,10 +570,16 @@ export async function prepareTransactions({
       // No balance, try next fee currency
       continue
     }
+    const spendsFeeCurrency =
+      !isGasSubsidized &&
+      !!spendToken &&
+      spendToken.tokenId === feeCurrency.tokenId &&
+      spendTokenAmount.isGreaterThan(0)
     const estimatedTransactions = await tryEstimateTransactions(
       baseTransactions,
       feeCurrency,
-      isGasSubsidized
+      isGasSubsidized,
+      spendsFeeCurrency ? spendTokenAmount : undefined
     )
     if (!estimatedTransactions) {
       // Not enough balance to pay for gas, try next fee currency
