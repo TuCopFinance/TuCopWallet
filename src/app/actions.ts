@@ -41,6 +41,7 @@ export enum Actions {
   IN_APP_REVIEW_REQUESTED = 'APP/IN_APP_REVIEW_REQUESTED',
   NOTIFICATION_SPOTLIGHT_SEEN = 'APP/NOTIFICATION_SPOTLIGHT_SEEN',
   TOGGLE_HIDE_BALANCES = 'APP/TOGGLE_HIDE_BALANCES',
+  SET_BALANCE_CARD_FRONT = 'APP/SET_BALANCE_CARD_FRONT',
   OPT_MULTICHAIN_BETA = 'APP/OPT_MULTICHAIN_BETA',
   SET_PUBLIC_CONFIG = 'APP/SET_PUBLIC_CONFIG',
 }
@@ -166,6 +167,13 @@ interface ToggleHideBalances {
   type: Actions.TOGGLE_HIDE_BALANCES
 }
 
+export type BalanceCardId = 'pesos' | 'dolares' | 'gold' | 'investments'
+
+interface SetBalanceCardFront {
+  type: Actions.SET_BALANCE_CARD_FRONT
+  card: BalanceCardId
+}
+
 interface OptMultichainBeta {
   type: Actions.OPT_MULTICHAIN_BETA
   optedIn: boolean
@@ -200,6 +208,7 @@ export type ActionTypes =
   | inAppReviewRequested
   | NotificationSpotlightSeen
   | ToggleHideBalances
+  | SetBalanceCardFront
   | OptMultichainBeta
   | DeepLinkDeferred
   | SetPublicConfig
@@ -359,6 +368,13 @@ export const notificationSpotlightSeen = (): NotificationSpotlightSeen => {
 export const toggleHideBalances = (): ToggleHideBalances => {
   return {
     type: Actions.TOGGLE_HIDE_BALANCES,
+  }
+}
+
+export const setBalanceCardFront = (card: BalanceCardId): SetBalanceCardFront => {
+  return {
+    type: Actions.SET_BALANCE_CARD_FRONT,
+    card,
   }
 }
 

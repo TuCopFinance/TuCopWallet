@@ -164,6 +164,12 @@ interface TabHomeEventsProperties {
   [TabHomeEvents.send_money]: undefined
   [TabHomeEvents.withdraw]: undefined
   [TabHomeEvents.refi_medellin_ubi_pressed]: undefined
+  [TabHomeEvents.home_balance_card_front_changed]: { card: string }
+  [TabHomeEvents.home_balance_card_opened]: { card: string }
+  [TabHomeEvents.home_in_progress_row_pressed]: { kind: string }
+  [TabHomeEvents.home_backup_card_pressed]: undefined
+  [TabHomeEvents.home_recharge_card_pressed]: undefined
+  [TabHomeEvents.home_see_all_movements]: undefined
 }
 
 interface HomeEventsProperties {

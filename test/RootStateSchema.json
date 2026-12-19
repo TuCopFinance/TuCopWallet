@@ -556,6 +556,15 @@
             ],
             "type": "object"
         },
+        "BalanceCardId": {
+            "enum": [
+                "dolares",
+                "gold",
+                "investments",
+                "pesos"
+            ],
+            "type": "string"
+        },
         "BaseToken": {
             "additionalProperties": false,
             "properties": {
@@ -7383,6 +7392,9 @@
                 "appState": {
                     "$ref": "#/definitions/AppState"
                 },
+                "balanceCardFront": {
+                    "$ref": "#/definitions/BalanceCardId"
+                },
                 "celoEducationUri": {
                     "type": [
                         "null",
@@ -7517,6 +7529,7 @@
                 "activeScreen",
                 "analyticsEnabled",
                 "appState",
+                "balanceCardFront",
                 "celoEducationUri",
                 "celoNews",
                 "coinbasePayEnabled",

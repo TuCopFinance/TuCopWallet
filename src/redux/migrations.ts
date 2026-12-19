@@ -2207,4 +2207,14 @@ export const migrations = {
       },
     }
   },
+  259: (state: any) => {
+    // Inicio v5: the balance card the user brought to the front is remembered.
+    return {
+      ...state,
+      app: {
+        ...(state.app ?? {}),
+        balanceCardFront: state.app?.balanceCardFront ?? 'pesos',
+      },
+    }
+  },
 }

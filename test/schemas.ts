@@ -4037,6 +4037,18 @@ export const v257Schema = {
   },
 }
 
+export const v259Schema = {
+  ...v257Schema,
+  _persist: {
+    ...v257Schema._persist,
+    version: 259,
+  },
+  app: {
+    ...v257Schema.app,
+    balanceCardFront: 'pesos',
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v257Schema as Partial<RootState>
+  return v259Schema as Partial<RootState>
 }
