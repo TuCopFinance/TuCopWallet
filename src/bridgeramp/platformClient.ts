@@ -1,7 +1,18 @@
 import { v4 as uuidv4 } from 'uuid'
 import { Address, Hex } from 'viem'
+import {
+  deviceSessionHeaders,
+  forgetDeviceSession,
+  isDeviceSessionError,
+  needsDeviceSession,
+} from 'src/deviceAttestation/session'
 import { getSiweSigningFunction } from 'src/fiatconnect/clients'
-import { FetchImpl, HttpMethod, parseErrorEnvelope } from 'src/tucopramp/client'
+import {
+  FetchImpl,
+  HttpMethod,
+  parseErrorEnvelope,
+  signTucopRampRequest,
+} from 'src/tucopramp/client'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -63,7 +74,14 @@ export interface PlatformFetchArgs {
   requestId?: string
 }
 
-export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
+export function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
+  return platformFetchAttempt<T>(args, false)
+}
+
+async function platformFetchAttempt<T>(
+  args: PlatformFetchArgs,
+  isDeviceRetry: boolean
+): Promise<T> {
   const isBackendPath = BACKEND_PATH_PREFIXES.some(
     (p) => args.path === p || args.path.startsWith(`${p}?`)
   )
@@ -89,6 +107,11 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
   if (args.idempotencyKey) {
     headers['Idempotency-Key'] = args.idempotencyKey
   }
+  const deviceHeaders = () =>
+    isBackendPath || !needsDeviceSession(args.path)
+      ? Promise.resolve({})
+      : deviceSessionHeaders({ baseUrl: args.baseUrl, fetchImpl: args.fetchImpl })
+  Object.assign(headers, await deviceHeaders())
 
   const pathPrefix = isBackendPath ? '' : DIRECT_PATH_PREFIX
   const response = await doFetch(`${baseUrl}${pathPrefix}${args.path}`, {
@@ -113,6 +136,11 @@ export async function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
     // Ours is the fallback so a failure always leaves an id support can use.
     `request_id=${envelope.request_id ?? requestId}`
   )
+  // Refused before reaching the ramp, so a request sent again is not repeated.
+  if (isDeviceSessionError(envelope.code) && !isDeviceRetry) {
+    forgetDeviceSession()
+    if (Object.keys(await deviceHeaders()).length > 0) return platformFetchAttempt<T>(args, true)
+  }
   rememberClientLimitError(envelope)
   throw new TucopRampError({
     httpStatus: response.status,
@@ -162,6 +190,13 @@ export async function openWalletPartySession(
   keychainAccounts: KeychainAccounts,
   opts: Pick<PlatformFetchArgs, 'baseUrl' | 'fetchImpl'> = {}
 ): Promise<PartySession> {
+  // The calls that follow carry no wallet of their own and go with the device
+  // session opened here. Both last about an hour.
+  await deviceSessionHeaders({
+    ...opts,
+    auth: { walletAddress, keychainAccounts, sign: signTucopRampRequest },
+    fresh: true,
+  })
   const { nonce, message } = await platformFetch<WalletNonceResponse>({
     ...opts,
     method: 'POST',

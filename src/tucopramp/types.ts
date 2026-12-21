@@ -158,6 +158,13 @@ export type TucopRampErrorCode =
   // Wallet-backend proxy specific (not emitted by TuCOPRamp)
   | 'proxy_disabled'
   | 'proxy_misconfigured'
+  | 'device_session_required'
+  | 'device_session_invalid'
+  | 'device_session_expired'
+  | 'device_session_stale'
+  | 'device_check_unavailable'
+  | 'order_already_open'
+  | 'order_limit_reached'
 
 // Structured error thrown by the client on non-2xx responses.
 

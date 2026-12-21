@@ -1,5 +1,10 @@
 import crypto from 'crypto'
 import * as RNFS from 'react-native-fs'
+import {
+  deviceSessionHeaders,
+  forgetDeviceSession,
+  isDeviceSessionError,
+} from 'src/deviceAttestation/session'
 import { Address, Hex } from 'viem'
 import {
   parseCacheControlMaxAgeMs,
@@ -350,7 +355,7 @@ export function uploadProof(
   file: ProofFile,
   opts?: UploadProofOpts
 ): Promise<UploadProofResponse> {
-  return uploadProofAttempt(auth, orderId, file, opts, false)
+  return uploadProofAttempt(auth, orderId, file, opts, false, false)
 }
 
 // The transport sends a signed upload once. An expired or replayed signature
@@ -361,7 +366,8 @@ async function uploadProofAttempt(
   orderId: string,
   file: ProofFile,
   opts: UploadProofOpts | undefined,
-  isSignatureRetry: boolean
+  isSignatureRetry: boolean,
+  isDeviceRetry: boolean
 ): Promise<UploadProofResponse> {
   const baseUrl = opts?.baseUrl ?? TUCOPRAMP_API_BASE_URL
   const doFetch: FetchImpl =
@@ -369,6 +375,11 @@ async function uploadProofAttempt(
   const upstreamPath = `/p2p/orders/${encodeURIComponent(orderId)}/proof`
 
   const address = auth.walletAddress.toLowerCase() as Address
+  const deviceHeaders = await deviceSessionHeaders({
+    auth: { ...auth, sign: signTucopRampRequest },
+    baseUrl: opts?.baseUrl,
+    fetchImpl: opts?.fetchImpl,
+  })
   const contentSha256 = (await (opts?.hashFile ?? sha256OfFile)(file.uri)).toLowerCase()
   const signed = await signTucopRampRequest({
     method: 'POST',
@@ -389,6 +400,7 @@ async function uploadProofAttempt(
   const response = await doFetch(url, {
     method: 'POST',
     headers: {
+      ...deviceHeaders,
       'X-Wallet-Address': address,
       'X-Wallet-Timestamp': signed.timestamp,
       'X-Wallet-Nonce': signed.nonce,
@@ -419,7 +431,11 @@ async function uploadProofAttempt(
     (envelope.code === 'signature_expired' || envelope.code === 'signature_replayed') &&
     !isSignatureRetry
   ) {
-    return uploadProofAttempt(auth, orderId, file, opts, true)
+    return uploadProofAttempt(auth, orderId, file, opts, true, isDeviceRetry)
+  }
+  if (isDeviceSessionError(envelope.code) && !isDeviceRetry) {
+    forgetDeviceSession()
+    return uploadProofAttempt(auth, orderId, file, opts, isSignatureRetry, true)
   }
   throw new TucopRampError({
     httpStatus: response.status,

@@ -22,7 +22,8 @@ class MainApplication : MultiDexApplication(), ShareApplication, ReactApplicatio
     override val reactNativeHost: ReactNativeHost = object : DefaultReactNativeHost(this) {
         override fun getUseDeveloperSupport(): Boolean = BuildConfig.DEBUG
 
-        override fun getPackages(): List<ReactPackage> = PackageList(this).packages
+        override fun getPackages(): List<ReactPackage> =
+            PackageList(this).packages.apply { add(DeviceIntegrityPackage()) }
 
         override fun getJSMainModuleName(): String = "index"
 
