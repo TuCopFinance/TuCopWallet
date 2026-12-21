@@ -10,7 +10,7 @@ import { Address } from 'viem'
 
 // The backend lets ramp calls through only from a genuine app on a real phone.
 // The proof (Play Integrity / App Attest) is exchanged for a session of about
-// an hour that travels in a header. See docs/p2p-attestation.md.
+// an hour that travels in a header.
 //
 // Everything here is best effort: when no session can be had the call goes out
 // without the header, and the backend is the one that decides.

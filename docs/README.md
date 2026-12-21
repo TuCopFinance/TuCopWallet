@@ -85,7 +85,6 @@ Task-oriented walkthroughs: how to accomplish a specific job.
 | ------------------------------------------------------------------ | ----------------------------------------------------------- |
 | [guides/wallet-setup.md](guides/wallet-setup.md)                   | Development setup                                           |
 | [guides/phone-verification.md](guides/phone-verification.md)       | Phone verification how-to                                   |
-| [p2p-attestation.md](p2p-attestation.md)                           | Device check on ramp calls (Play Integrity, App Attest)     |
 | [guides/connecting-dapps.md](guides/connecting-dapps.md)           | WalletConnect v2 integration                                |
 | [guides/navigation-flows.md](guides/navigation-flows.md)           | User-facing navigation flows                                |
 | [guides/ci-cd.md](guides/ci-cd.md)                                 | CI/CD pipeline architecture                                 |
