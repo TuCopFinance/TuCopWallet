@@ -102,7 +102,7 @@ export function createPayQuote(
     body: {
       product: 'pay',
       destination_id: request.destinationId,
-      amount_cop: { amount: request.amountCop, asset: 'COP' },
+      destination_amount: { amount: request.amountCop, asset: 'COP' },
     },
     partySession,
     idempotencyKey,

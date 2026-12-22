@@ -45,6 +45,7 @@ import {
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TucopRampError } from 'src/tucopramp/types'
+import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
 import { sendPreparedTransactions } from 'src/viem/saga'
 import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
@@ -166,6 +167,9 @@ function providers(receiptStatus: 'success' | 'reverted' = 'success') {
       if (effect.fn === prepareERC20TransferTransaction) {
         return { type: 'possible', transactions: [{ from: USER, to: USDC_ADDRESS_CELO }] }
       }
+      if (effect.fn === withLiveSpendBalances) {
+        return { spendToken: effect.args[0].spendToken, feeCurrencies: effect.args[0].feeCurrencies }
+      }
       if (effect.fn === sendPreparedTransactions) return ['0xabc']
       if (effect.args?.[0]?.hash === '0xabc') return { status: receiptStatus }
       return next()
@@ -284,6 +288,10 @@ describe('helpers', () => {
 
   it('guards the deposit before sending', () => {
     expect(assertPayDeposit(payment(), '50.00')).toBe('50000000')
+    expect(assertPayDeposit(payment(), '50.00', 'qt_1')).toBe('50000000')
+    expect(() => assertPayDeposit(payment({ quote_id: 'qt_other' }), '50.00', 'qt_1')).toThrow(
+      'another quote'
+    )
     expect(() =>
       assertPayDeposit(payment({ deposit: { ...payment().deposit!, amount: '51.00' } }), '50.00')
     ).toThrow('above the reviewed')
@@ -426,6 +434,35 @@ describe('confirm, estimate and quote', () => {
     })
     expect(getPayState().step).toBe('amount')
   })
+
+  it('shows a limit error from the estimate instead of a missing rate', async () => {
+    updatePayState({ step: 'amount', destination: confirmedDestination, effectiveRate: null })
+    api.createPayQuote.mockRejectedValue(
+      apiError(422, 'pay_limit_exceeded', { check: 'per_operation', limit: '500' })
+    )
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(api.createPayQuote).toHaveBeenCalledTimes(1)
+    expect(getPayState().error).toMatchObject({
+      scope: 'estimate',
+      code: 'pay_limit_exceeded',
+      check: 'per_operation',
+    })
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed quote by name and code only', async () => {
+    updatePayState({ step: 'amount', destination: confirmedDestination, effectiveRate: '4000' })
+    api.createPayQuote.mockRejectedValue(apiError(500, 'internal_error'))
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'pay_quote_failed: internal_error' }),
+      expect.objectContaining({ action: 'pay_quote_failed', errorCode: 'internal_error' })
+    )
+  })
 })
 
 describe('sendSaga', () => {
@@ -521,6 +558,40 @@ describe('sendSaga', () => {
       .run()
     expect(api.cancelPayment).toHaveBeenCalledWith('tps_1', 'pay_1', 'cancel-pay_1')
     expect(getPayState().error?.code).toBe('invalid_deposit')
+  })
+
+  it('cancels the payment when it cannot be read after creation', async () => {
+    review()
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment.mockRejectedValue(apiError(500, 'internal_error'))
+    api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers())
+      .not.call.fn(sendPreparedTransactions)
+      .not.put.like({ action: { type: payPendingSaved.type } })
+      .run()
+    expect(api.cancelPayment).toHaveBeenCalledWith('tps_1', 'pay_1', 'cancel-pay_1')
+    expect(getPayState().error?.code).toBe('payment_create_failed')
+    expect(getPayState().step).toBe('amount')
+  })
+
+  it('creates no payment when the network fee cannot be paid', async () => {
+    review()
+    const base = providers()
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide({
+        ...base,
+        call(effect: any, next: () => any) {
+          if (effect.fn === prepareERC20TransferTransaction) {
+            return { type: 'not-enough-balance-for-gas', feeCurrencies: [usdcToken] }
+          }
+          return base.call(effect, next)
+        },
+      })
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState().error).toMatchObject({ scope: 'send', code: 'insufficient_gas' })
+    expect(getPayState().step).toBe('amount')
   })
 
   it('cancels the payment when the transfer reverts', async () => {
