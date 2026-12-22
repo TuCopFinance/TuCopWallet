@@ -12,7 +12,7 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { checkPin } from 'src/pincode/authentication'
+import { checkPinWithLimit } from 'src/pincode/pinAttempts'
 import Pincode from 'src/pincode/Pincode'
 import { useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
@@ -24,6 +24,7 @@ export const PincodeEnter = ({ route }: Props) => {
   const { t } = useTranslation()
   const [pin, setPin] = useState('')
   const [errorText, setErrorText] = useState<string | null>(null)
+  const [errorSubtext, setErrorSubtext] = useState<string | null>(null)
   const [pinIsCorrect, setPinIsCorrect] = useState(false)
   const currentAccount = useSelector(currentAccountSelector)
 
@@ -51,20 +52,31 @@ export const PincodeEnter = ({ route }: Props) => {
     }
   }
 
-  const onWrongPin = () => {
+  const onWrongPin = (attemptsLeft: number) => {
     setPin('')
     setErrorText(t('pincodeEnter.wrongV5'))
+    setErrorSubtext(
+      attemptsLeft <= 2
+        ? t('pincodeEnter.attemptsLeft', { count: attemptsLeft })
+        : t('pincodeEnter.wrongRetryV5')
+    )
     AppAnalytics.track(AuthenticationEvents.get_pincode_with_input_error)
   }
 
+  const account = currentAccount ?? route.params.account
+  const verifies = !!(route.params.withVerification && account)
+
   const onPressConfirm = async () => {
-    const withVerification = route.params.withVerification
-    const account = currentAccount ?? route.params.account
-    if (withVerification && account) {
-      if (await checkPin(pin, account)) {
+    if (verifies && account) {
+      const result = await checkPinWithLimit(pin, account)
+      if (result.status === 'correct') {
         onCorrectPin(pin)
+      } else if (result.status === 'wrong') {
+        onWrongPin(result.attemptsLeft)
       } else {
-        onWrongPin()
+        setPin('')
+        setErrorText(null)
+        AppAnalytics.track(AuthenticationEvents.get_pincode_with_input_error)
       }
     } else {
       onCorrectPin(pin)
@@ -77,13 +89,14 @@ export const PincodeEnter = ({ route }: Props) => {
         title={route.params.title ?? t('confirmPin.title')}
         subtitle={route.params.subtitle}
         errorText={errorText}
-        errorSubtext={errorText ? t('pincodeEnter.wrongRetryV5') : null}
+        errorSubtext={errorText ? errorSubtext : null}
         errorContext={{ screen: 'PincodeEnter', action: 'confirmPin' }}
         pin={pin}
         onChangePin={onChangePin}
         onCompletePin={onPressConfirm}
         // Leaving the screen runs onCancel in the unmount effect above.
         onClose={navigateBack}
+        honorPinLock={verifies}
       />
     </SafeAreaView>
   )

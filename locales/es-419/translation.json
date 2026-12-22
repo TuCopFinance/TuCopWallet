@@ -5081,7 +5081,9 @@
     "reason": {
       "send": "Vas a enviar {{amount}}",
       "restore": "Vas a restaurar tu billetera"
-    }
+    },
+    "attemptsLeft_one": "Te queda 1 intento antes de una espera.",
+    "attemptsLeft_other": "Te quedan {{count}} intentos antes de una espera."
   },
   "pincodeLock": {
     "biometryTitleV5": "Entra a TuCOP",
@@ -5884,5 +5886,11 @@
   },
   "legalScreen": {
     "licensesIntro": "Son los avisos legales de los programas de terceros que usa la app. Están en inglés porque así los publican sus autores."
+  },
+  "pinLock": {
+    "wait": "Demasiados intentos. Intenta de nuevo en {{time}}.",
+    "minutes": "{{count}} min",
+    "seconds": "{{count}} s",
+    "safe": "Tu billetera está segura. No se borró nada."
   }
 }

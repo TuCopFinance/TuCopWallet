@@ -26,13 +26,18 @@ import {
   onboardingPropsSelector,
 } from 'src/onboarding/steps'
 import {
-  checkPin,
   DEFAULT_CACHE_ACCOUNT,
   isPinValid,
   PinBlocklist,
   updatePin,
 } from 'src/pincode/authentication'
 import { setCachedPin } from 'src/pincode/PasswordCache'
+import {
+  checkPinWithLimit,
+  FREE_PIN_ATTEMPTS,
+  PinCheckResult,
+  resetPinAttempts,
+} from 'src/pincode/pinAttempts'
 import Pincode from 'src/pincode/Pincode'
 import { RootState } from 'src/redux/reducers'
 import Colors from 'src/styles/colors'
@@ -240,6 +245,11 @@ export class PincodeSet extends React.Component<Props, State> {
   onCompletePin2 = async (pin2: string) => {
     const { pin1 } = this.state
     if (this.isPin1Valid(pin1) && this.isPin2Valid(pin2)) {
+      // A new wallet or a restore starts with a clean count, even if a previous install
+      // left a wait in the keychain.
+      resetPinAttempts().catch((error) =>
+        Logger.warn('PincodeSet@onCompletePin2', 'Could not reset PIN attempts', error)
+      )
       this.props.setPincodeSuccess(PincodeType.CustomPin)
       setCachedPin(DEFAULT_CACHE_ACCOUNT, pin1)
       AppAnalytics.track(OnboardingEvents.pin_set)
@@ -264,18 +274,28 @@ export class PincodeSet extends React.Component<Props, State> {
   }
 
   onCompleteCurrentPin = async (pin: string) => {
-    let correct = false
+    let result: PinCheckResult = { status: 'wrong', attemptsLeft: FREE_PIN_ATTEMPTS }
     try {
-      correct = await checkPin(pin, this.props.account)
+      result = await checkPinWithLimit(pin, this.props.account)
     } catch (error) {
       Logger.warn('PincodeSet@onCompleteCurrentPin', 'checkPin failed', error)
     }
-    if (correct) {
+    if (result.status === 'correct') {
       AppAnalytics.track(SettingsEvents.change_pin_current_pin_entered)
       this.setState({ oldPin: pin, currentPin: '', changeStep: 'new', errorText: null })
+    } else if (result.status === 'wrong') {
+      AppAnalytics.track(SettingsEvents.change_pin_current_pin_error)
+      const { t } = this.props
+      this.setState({
+        currentPin: '',
+        errorText:
+          result.attemptsLeft <= 2
+            ? `${t('changePinFlow.currentWrong')} ${t('pincodeEnter.attemptsLeft', { count: result.attemptsLeft })}`
+            : t('changePinFlow.currentWrong'),
+      })
     } else {
       AppAnalytics.track(SettingsEvents.change_pin_current_pin_error)
-      this.setState({ currentPin: '', errorText: this.props.t('changePinFlow.currentWrong') })
+      this.setState({ currentPin: '', errorText: null })
     }
   }
 
@@ -369,6 +389,7 @@ export class PincodeSet extends React.Component<Props, State> {
             onChangePin={this.onChangeCurrentPin}
             onCompletePin={this.onCompleteCurrentPin}
             onClose={this.exitChangePin}
+            honorPinLock
           />
         )
       case 'new':
