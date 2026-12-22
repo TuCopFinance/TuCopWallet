@@ -585,7 +585,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
         : classifyError(error).kind
     AppAnalytics.track(GoldEvents.gold_buy_submit_error, {
       amount: fromAmount,
-      error: error.message,
+      error: errorNameOnly(error),
       errorCode,
       revertSelector,
       revertName: revertNameForSelector(revertSelector),
@@ -915,7 +915,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
         : classifyError(error).kind
     AppAnalytics.track(GoldEvents.gold_sell_submit_error, {
       amount: xautAmount,
-      error: error.message,
+      error: errorNameOnly(error),
       errorCode,
       revertSelector,
       revertName: revertNameForSelector(revertSelector),

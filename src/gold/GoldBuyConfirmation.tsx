@@ -246,7 +246,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
             {!!goldError && (
               <Text style={styles.sub} testID="GoldBuyConfirmation/Failed/Detail">
                 {goldError === SPEND_BALANCE_SHORT
-                  ? t('goldFlow.feeShortfall.lowerAmountBody')
+                  ? t('goldFlow.feeShortfall.notEnoughBody')
                   : goldError}
               </Text>
             )}

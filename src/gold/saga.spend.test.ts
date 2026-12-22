@@ -114,7 +114,11 @@ describe('buyGoldSaga spend check', () => {
       .put(buyGoldError(SPEND_BALANCE_SHORT))
       .run()
     expect(trackedProps(GoldEvents.gold_buy_submit_error)).toEqual([
-      expect.objectContaining({ errorCode: SPEND_BALANCE_SHORT, txCount: 1 }),
+      expect.objectContaining({
+        error: 'SpendBalanceShortError',
+        errorCode: SPEND_BALANCE_SHORT,
+        txCount: 1,
+      }),
     ])
   })
 
