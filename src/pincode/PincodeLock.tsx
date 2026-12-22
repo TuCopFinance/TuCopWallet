@@ -19,7 +19,8 @@ import Lock from 'src/icons/auth/Lock'
 import { Fingerprint } from 'src/icons/biometry/Fingerprint'
 import Warning from 'src/icons/status/Warning'
 import Pincode from 'src/pincode/Pincode'
-import { checkPin, getPincodeWithBiometry } from 'src/pincode/authentication'
+import { getPincodeWithBiometry } from 'src/pincode/authentication'
+import { checkPinWithLimit } from 'src/pincode/pinAttempts'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
@@ -36,6 +37,7 @@ function exitApp() {
 function PincodeLock() {
   const [pin, setPin] = useState('')
   const [errorText, setErrorText] = useState<string | null>(null)
+  const [errorSubtext, setErrorSubtext] = useState<string | null>(null)
   const forgotSheetRef = useRef<BottomSheetModalRefType>(null)
   const dispatch = useDispatch()
   const { t } = useTranslation()
@@ -46,24 +48,33 @@ function PincodeLock() {
   const usesBiometry = pincodeType === PincodeType.PhoneAuth
   const shouldGetPinWithBiometry = supportedBiometryType !== null && usesBiometry
 
-  const onWrongPin = () => {
+  const onWrongPin = (attemptsLeft: number) => {
     setPin('')
     setErrorText(t('pincodeEnter.wrongV5'))
+    setErrorSubtext(
+      attemptsLeft <= 2
+        ? t('pincodeEnter.attemptsLeft', { count: attemptsLeft })
+        : t('pincodeEnter.wrongRetryV5')
+    )
   }
 
   const onCorrectPin = () => {
     dispatch(appUnlock())
   }
 
-  const onCompletePin = async (enteredPin: string) => {
+  const onCompletePin = async (enteredPin: string, fromBiometry = false) => {
     if (!account) {
       throw new Error('Attempting to unlock pin before account initialized')
     }
 
-    if (await checkPin(enteredPin, account)) {
+    const result = await checkPinWithLimit(enteredPin, account, { ignoreLock: fromBiometry })
+    if (result.status === 'correct') {
       onCorrectPin()
+    } else if (result.status === 'wrong') {
+      onWrongPin(result.attemptsLeft)
     } else {
-      onWrongPin()
+      setPin('')
+      setErrorText(null)
     }
   }
 
@@ -92,7 +103,7 @@ function PincodeLock() {
         title: t('pincodeLock.biometryTitleV5'),
         cancel: t('pincodeLock.usePinV5'),
       })
-      void onCompletePin(pin)
+      await onCompletePin(pin, true)
     }
   }, [])
 
@@ -114,13 +125,14 @@ function PincodeLock() {
         title={t('confirmPin.title')}
         subtitle={t('pincodeLock.subtitleV5')}
         errorText={errorText}
-        errorSubtext={errorText ? t('pincodeEnter.wrongRetryV5') : null}
+        errorSubtext={errorText ? errorSubtext : null}
         pin={pin}
         onChangePin={onChangePin}
         onCompletePin={onCompletePin}
         linkLabel={t('pincodeLock.forgotV5')}
         onPressLink={openForgotSheet}
         onClose={Platform.OS === 'android' ? exitApp : undefined}
+        honorPinLock
       />
       <BottomSheet
         forwardedRef={forgotSheetRef}

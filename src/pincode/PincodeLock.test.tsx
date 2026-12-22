@@ -6,8 +6,14 @@ import { BIOMETRY_TYPE } from 'react-native-keychain'
 import { Provider } from 'react-redux'
 import { PincodeType } from 'src/account/reducer'
 import { appUnlock } from 'src/app/actions'
-import { checkPin, getPincodeWithBiometry } from 'src/pincode/authentication'
+import * as Keychain from 'react-native-keychain'
+import {
+  checkPin,
+  getPincodeWithBiometry,
+  PIN_ATTEMPTS_STORAGE_KEY,
+} from 'src/pincode/authentication'
 import PincodeLock from 'src/pincode/PincodeLock'
+import { _resetPinAttemptsCacheForTests, getPinLockRemainingMs } from 'src/pincode/pinAttempts'
 import { navigateToURI } from 'src/utils/linking'
 import { createMockStore } from 'test/utils'
 
@@ -19,7 +25,26 @@ const mockedGetPincodeWithBiometry = jest.mocked(getPincodeWithBiometry)
 
 const pin = '123456'
 
+async function lockOutStoredAttempts() {
+  await Keychain.setGenericPassword(
+    'CELO',
+    JSON.stringify({
+      failures: 6,
+      lockUntil: Date.now() + 5 * 60 * 1000,
+      lockMs: 5 * 60 * 1000,
+      lastSeen: Date.now(),
+    }),
+    { service: PIN_ATTEMPTS_STORAGE_KEY }
+  )
+  _resetPinAttemptsCacheForTests()
+}
+
 describe('PincodeLock', () => {
+  beforeEach(async () => {
+    await Keychain.resetGenericPassword({ service: PIN_ATTEMPTS_STORAGE_KEY })
+    _resetPinAttemptsCacheForTests()
+  })
+
   describe('with biometry enabled', () => {
     const store = createMockStore({
       account: {
@@ -73,6 +98,18 @@ describe('PincodeLock', () => {
         expect(mockedGetPincodeWithBiometry).toHaveBeenCalledTimes(1)
       })
       expect(store.getActions()).toEqual([appUnlock()])
+    })
+
+    it('still unlocks with biometry during a wrong-PIN wait and clears the wait', async () => {
+      await lockOutStoredAttempts()
+      mockedCheckPin.mockResolvedValueOnce(true)
+      mockedGetPincodeWithBiometry.mockResolvedValueOnce(pin)
+      renderComponentWithMockStore()
+
+      await waitFor(() => {
+        expect(store.getActions()).toEqual([appUnlock()])
+      })
+      expect(await getPinLockRemainingMs()).toBe(0)
     })
 
     it('displays PIN input if failed to unlock with biometry', async () => {
@@ -135,6 +172,40 @@ describe('PincodeLock', () => {
 
       expect(getByText('pincodeEnter.wrongV5')).toBeDefined()
       expect(getByText('pincodeEnter.wrongRetryV5')).toBeDefined()
+      expect(store.getActions()).toEqual([])
+    })
+
+    it('keeps a wait from before the restart and keeps the forgot PIN help', async () => {
+      await lockOutStoredAttempts()
+      const { findByTestId, getByTestId } = renderComponentWithMockStore()
+
+      expect(await findByTestId('Pincode/Locked')).toHaveTextContent(
+        'pinLock.wait, {"time":"pinLock.minutes, {\\"count\\":5}"}'
+      )
+      pin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+      await act(async () => {
+        jest.runOnlyPendingTimers()
+      })
+      expect(mockedCheckPin).not.toHaveBeenCalled()
+
+      fireEvent.press(getByTestId('Pincode/Link'))
+      expect(getByTestId('ForgotPin/WithPhrase')).toBeTruthy()
+      expect(store.getActions()).toEqual([])
+    })
+
+    it('locks after five wrong PINs', async () => {
+      mockedCheckPin.mockResolvedValue(false)
+      const { getByTestId } = renderComponentWithMockStore()
+
+      for (let i = 0; i < 5; i++) {
+        pin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+        await act(async () => {
+          jest.runOnlyPendingTimers()
+        })
+      }
+
+      expect(getByTestId('Pincode/Locked')).toBeTruthy()
+      expect(mockedCheckPin).toHaveBeenCalledTimes(5)
       expect(store.getActions()).toEqual([])
     })
 
