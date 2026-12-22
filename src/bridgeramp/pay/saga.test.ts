@@ -168,7 +168,10 @@ function providers(receiptStatus: 'success' | 'reverted' = 'success') {
         return { type: 'possible', transactions: [{ from: USER, to: USDC_ADDRESS_CELO }] }
       }
       if (effect.fn === withLiveSpendBalances) {
-        return { spendToken: effect.args[0].spendToken, feeCurrencies: effect.args[0].feeCurrencies }
+        return {
+          spendToken: effect.args[0].spendToken,
+          feeCurrencies: effect.args[0].feeCurrencies,
+        }
       }
       if (effect.fn === sendPreparedTransactions) return ['0xabc']
       if (effect.args?.[0]?.hash === '0xabc') return { status: receiptStatus }

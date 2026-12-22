@@ -622,10 +622,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       // leaving an open payment that blocks the next one.
       report(err, 'pay_payment_read_failed', 'payment_read_failed')
       yield* call(tryCancel, createdId)
-      fail(
-        { scope: 'payment', code: 'payment_create_failed' },
-        { step: 'amount', quote: null }
-      )
+      fail({ scope: 'payment', code: 'payment_create_failed' }, { step: 'amount', quote: null })
       return
     }
     const error = toPayError(err, 'payment', 'payment_create_failed')
