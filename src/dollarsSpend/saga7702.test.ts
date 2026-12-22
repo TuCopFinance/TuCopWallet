@@ -7,14 +7,19 @@ import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
 import {
   multiSwapCompleted,
+  multiSwapLegFailed,
+  multiSwapLegSubmitted,
   multiSwapStarted,
   multiSwapStepFailed,
   multiSwapStepSucceeded,
 } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { getFeatureGate } from 'src/statsig'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
+import { publicClient } from 'src/viem'
+import { extractRevertReason } from 'src/viem/extractRevertSelector'
 import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
 import { tryEstimateTransactions } from 'src/viem/prepareTransactions'
 import { getViemWallet } from 'src/web3/contracts'
@@ -23,6 +28,10 @@ import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 jest.mock('src/statsig')
+jest.mock('src/sentry/captureBusinessError', () => ({
+  ...jest.requireActual('src/sentry/captureBusinessError'),
+  captureBusinessError: jest.fn(),
+}))
 jest.mock('src/swap/useSwapQuote', () => ({
   ...jest.requireActual('src/swap/useSwapQuote'),
   fetchSwapQuoteForExecution: jest.fn(),
@@ -40,6 +49,7 @@ jest.mock('src/viem', () => ({
       readContract: jest.fn().mockResolvedValue(BigInt('100000000')), // matches stepUsat amount
       getBalance: jest.fn().mockResolvedValue(BigInt(1)), // > 0 -> picks CELO native
       getCode: jest.fn().mockResolvedValue('0x'),
+      waitForTransactionReceipt: jest.fn().mockResolvedValue({ status: 'success' }),
     },
   },
 }))
@@ -579,5 +589,101 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
       expect(preflightHandler).toHaveBeenCalledTimes(3)
       expect(wallet.sendTransaction).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('7702 batch receipt', () => {
+  const batchProviders = (wallet: any) => [
+    [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+    [matchers.select.selector(tokensByIdSelector), mockTokensById],
+    [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative]],
+    [matchers.call.fn(fetchSwapQuoteForExecution), mockQuoteResult],
+    [matchers.call.fn(getViemWallet), dynamic(() => wallet)],
+    [matchers.call.fn(getConnectedUnlockedAccount), MOCK_WALLET],
+    [matchers.call.fn(preflightBatchSimulate), { ok: true }],
+  ]
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+    jest.mocked(fetchSwapQuoteForExecution).mockResolvedValue(mockQuoteResult as any)
+  })
+
+  it('fails the legs, shows no success and reports the revert name when the batch reverts', async () => {
+    jest.useRealTimers()
+    jest
+      .mocked(publicClient.celo.waitForTransactionReceipt)
+      .mockResolvedValueOnce({ status: 'reverted' } as any)
+    const wallet = mockWallet()
+    try {
+      await expectSaga(
+        executeDollarsSpend7702Saga,
+        executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+      )
+        .provide([
+          ...(batchProviders(wallet) as any),
+          [matchers.call.fn(extractRevertReason), { selector: '0xd81b2f2e' }],
+        ])
+        .put.like({ action: { type: multiSwapLegFailed.type, payload: { index: 0 } } })
+        .put.actionType(multiSwapStepFailed.type)
+        .not.put.actionType(multiSwapStepSucceeded.type)
+        .not.put.actionType(multiSwapCompleted.type)
+        .silentRun(500)
+    } finally {
+      jest.useFakeTimers()
+    }
+    expect(wallet.sendTransaction).toHaveBeenCalledTimes(1)
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({
+        feature: 'dollars_spend',
+        action: 'atomic_batch_7702_reverted',
+        errorCode: 'reverted_onchain',
+        extra: expect.objectContaining({ revertName: 'AllowanceExpired' }),
+      })
+    )
+  })
+
+  it('keeps the legs submitted (no failure, no retry) when the receipt wait fails', async () => {
+    jest.useRealTimers()
+    jest
+      .mocked(publicClient.celo.waitForTransactionReceipt)
+      .mockRejectedValueOnce(new Error('timed out'))
+    const wallet = mockWallet()
+    try {
+      await expectSaga(
+        executeDollarsSpend7702Saga,
+        executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+      )
+        .provide(batchProviders(wallet) as any)
+        .put(multiSwapLegSubmitted({ index: 0, attempt: 1 }))
+        .not.put.actionType(multiSwapStepFailed.type)
+        .not.put.actionType(multiSwapStepSucceeded.type)
+        .not.put.actionType(multiSwapCompleted.type)
+        .silentRun(500)
+    } finally {
+      jest.useFakeTimers()
+    }
+  })
+
+  it('marks the legs succeeded only after a success receipt, waiting at most a minute', async () => {
+    jest.useRealTimers()
+    const wallet = mockWallet()
+    try {
+      await expectSaga(
+        executeDollarsSpend7702Saga,
+        executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+      )
+        .provide(batchProviders(wallet) as any)
+        .put(multiSwapStepSucceeded({ index: 0 }))
+        .not.put.actionType(multiSwapStepFailed.type)
+        .silentRun(500)
+    } finally {
+      jest.useFakeTimers()
+    }
+    expect(publicClient.celo.waitForTransactionReceipt).toHaveBeenCalledWith(
+      expect.objectContaining({ timeout: 60_000 })
+    )
+    expect(captureBusinessError).not.toHaveBeenCalled()
   })
 })
