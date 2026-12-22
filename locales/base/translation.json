@@ -4946,7 +4946,9 @@
     "reason": {
       "send": "You are sending {{amount}}",
       "restore": "You are restoring your wallet"
-    }
+    },
+    "attemptsLeft_one": "You have 1 attempt left before a wait.",
+    "attemptsLeft_other": "You have {{count}} attempts left before a wait."
   },
   "pincodeLock": {
     "biometryTitleV5": "Open TuCOP",
@@ -5798,5 +5800,11 @@
       "headline": "We could not finish",
       "techDetailsToggle": "See technical details"
     }
+  },
+  "pinLock": {
+    "wait": "Too many attempts. Try again in {{time}}.",
+    "minutes": "{{count}} min",
+    "seconds": "{{count}} s",
+    "safe": "Your wallet is safe. Nothing was deleted."
   }
 }

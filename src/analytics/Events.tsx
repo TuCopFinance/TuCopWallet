@@ -280,6 +280,8 @@ export enum AuthenticationEvents {
   get_pincode_with_input_start = 'get_pincode_with_input_start',
   get_pincode_with_input_complete = 'get_pincode_with_input_complete',
   get_pincode_with_input_error = 'get_pincode_with_input_error',
+
+  pin_lockout_started = 'pin_lockout_started',
 }
 
 export enum SendEvents {

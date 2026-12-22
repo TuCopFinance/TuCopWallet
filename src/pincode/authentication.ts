@@ -60,6 +60,8 @@ enum STORAGE_KEYS {
   SIGNED_MESSAGE = 'SIGNED_MESSAGE',
 }
 
+export const PIN_ATTEMPTS_STORAGE_KEY = 'PIN_ATTEMPTS'
+
 const PEPPER_LENGTH = 64
 export const PIN_LENGTH = 4
 // Pepper and pin not currently generalized to be per account
@@ -497,5 +499,6 @@ export async function removeAccountLocally(account: string) {
     removeStoredItem(passwordHashStorageKey(account)),
     removeStoredItem(STORAGE_KEYS.PIN),
     removeStoredItem(STORAGE_KEYS.SIGNED_MESSAGE),
+    removeStoredItem(PIN_ATTEMPTS_STORAGE_KEY),
   ])
 }
