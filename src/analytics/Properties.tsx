@@ -506,6 +506,11 @@ interface AuthenticationEventsProperties {
   [AuthenticationEvents.get_pincode_with_input_start]: undefined
   [AuthenticationEvents.get_pincode_with_input_complete]: undefined
   [AuthenticationEvents.get_pincode_with_input_error]: undefined
+
+  [AuthenticationEvents.pin_lockout_started]: {
+    failures: number
+    lockout_seconds: number
+  }
 }
 
 interface SendEventsProperties {

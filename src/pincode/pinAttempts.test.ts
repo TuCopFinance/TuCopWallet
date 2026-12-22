@@ -1,4 +1,6 @@
 import * as Keychain from 'react-native-keychain'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { AuthenticationEvents } from 'src/analytics/Events'
 import { checkPin, PIN_ATTEMPTS_STORAGE_KEY } from 'src/pincode/authentication'
 import {
   _resetPinAttemptsCacheForTests,
@@ -7,6 +9,8 @@ import {
   lockMsForFailures,
   resetPinAttempts,
 } from 'src/pincode/pinAttempts'
+
+jest.mock('src/analytics/AppAnalytics')
 
 const MINUTE = 60 * 1000
 const account = '0xabc'
@@ -85,6 +89,21 @@ describe('pinAttempts', () => {
       { status: 'wrong', attemptsLeft: 1 },
       { status: 'locked', lockMs: MINUTE },
     ])
+  })
+
+  it('reports each started wait without any PIN data', async () => {
+    await reachFailures(6)
+    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
+    expect(AppAnalytics.track).toHaveBeenNthCalledWith(
+      1,
+      AuthenticationEvents.pin_lockout_started,
+      { failures: 5, lockout_seconds: 60 }
+    )
+    expect(AppAnalytics.track).toHaveBeenNthCalledWith(
+      2,
+      AuthenticationEvents.pin_lockout_started,
+      { failures: 6, lockout_seconds: 300 }
+    )
   })
 
   it('does not check the PIN at all while the wait runs', async () => {

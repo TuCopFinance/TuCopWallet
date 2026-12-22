@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { AuthenticationEvents } from 'src/analytics/Events'
 import { checkPin, PIN_ATTEMPTS_STORAGE_KEY } from 'src/pincode/authentication'
 import { removeStoredItem, retrieveStoredItem, storeItem } from 'src/storage/keychain'
 import Logger from 'src/utils/Logger'
@@ -127,6 +129,12 @@ export async function recordWrongPin() {
     lockMs,
     lastSeen: Math.max(now, current.lastSeen),
   })
+  if (lockMs > 0) {
+    AppAnalytics.track(AuthenticationEvents.pin_lockout_started, {
+      failures,
+      lockout_seconds: lockMs / 1000,
+    })
+  }
   return { lockMs, attemptsLeft: Math.max(FREE_PIN_ATTEMPTS - failures, 0) }
 }
 

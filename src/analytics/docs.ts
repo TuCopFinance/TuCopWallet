@@ -261,6 +261,7 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [AuthenticationEvents.get_pincode_with_input_start]: ``,
   [AuthenticationEvents.get_pincode_with_input_complete]: ``,
   [AuthenticationEvents.get_pincode_with_input_error]: ``,
+  [AuthenticationEvents.pin_lockout_started]: `when a wrong PIN starts a wait before the next attempt (after 5 wrong PINs)`,
   [SendEvents.send_scan]: `when scan QR icon is selected from the send screen`,
   [SendEvents.send_select_recipient]: `when recipient was selected`,
   [SendEvents.send_cancel]: `when user x's out of Send screen`,
