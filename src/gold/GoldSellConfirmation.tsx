@@ -17,6 +17,7 @@ import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
+import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
 import { goldErrorSelector, goldSellStatusSelector } from 'src/gold/selectors'
 import { resetGoldFlow, sellGoldStart } from 'src/gold/slice'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
@@ -200,7 +201,9 @@ export default function GoldSellConfirmation({ route }: Props) {
           >
             {!!goldError && (
               <Text style={styles.sub} testID="GoldSellConfirmation/Failed/Detail">
-                {goldError}
+                {goldError === SPEND_BALANCE_SHORT
+                  ? t('goldFlow.feeShortfall.notEnoughBody')
+                  : goldError}
               </Text>
             )}
           </StateCard>

@@ -27,6 +27,7 @@ import {
 } from 'src/viem/prepareTransactions'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
 
 // Apply a multiplier for the decreased swap amount to account for the
@@ -499,9 +500,15 @@ async function prepareSwapTransactions(
       feeCurrency,
     }
   }
-  return prepareTransactions({
-    feeCurrencies,
+  const live = await withLiveSpendBalances({
+    network: networkIdToNetwork[fromToken.networkId],
     spendToken: fromToken,
+    feeCurrencies,
+    address: walletAddress as Address,
+  })
+  return prepareTransactions({
+    feeCurrencies: live.feeCurrencies,
+    spendToken: live.spendToken,
     spendTokenAmount: new BigNumber(amountToApprove.toString()),
     decreasedAmountGasFeeMultiplier: DECREASED_SWAP_AMOUNT_GAS_FEE_MULTIPLIER,
     baseTransactions,

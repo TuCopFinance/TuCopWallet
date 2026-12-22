@@ -8,7 +8,7 @@ import {
   throwError,
 } from 'redux-saga-test-plan/providers'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { SwapEvents } from 'src/analytics/Events'
+import { SwapEvents, TransactionEvents } from 'src/analytics/Events'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getMultichainFeatures } from 'src/statsig'
@@ -211,18 +211,20 @@ const mockCrossChainSwap: PayloadAction<SwapInfo> = {
   },
 }
 
+// Balances cover the swapped amounts: the send-time check refuses to sign a
+// swap the spent token cannot cover.
 const store = createMockStore({
   tokens: {
     tokenBalances: {
       [mockCeurTokenId]: {
         ...mockTokenBalances[mockCeurTokenId],
         priceUsd: '1',
-        balance: '10',
+        balance: '500',
       },
       [mockCeloTokenId]: {
         ...mockTokenBalances[mockCeloTokenId],
         priceUsd: '0.5',
-        balance: '10',
+        balance: '500',
       },
       [mockWBTCTokenId]: {
         ...mockTokenBalances[mockCeloTokenId], // these values don't matter
@@ -240,19 +242,19 @@ const store = createMockStore({
         symbol: 'USDC',
         decimals: 18,
         imageUrl: '',
-        balance: '10',
+        balance: '500',
         priceUsd: '1',
         priceFetchedAt: Date.now(),
       },
       [mockEthTokenId]: {
         ...mockTokenBalances[mockEthTokenId],
         priceUsd: '0.5',
-        balance: '10',
+        balance: '500',
       },
       [mockCrealTokenId]: {
         ...mockTokenBalances[mockCrealTokenId],
         priceUsd: '0.5',
-        balance: '10',
+        balance: '500',
       },
       [mockTestTokenTokenId]: {
         ...mockTokenBalances[mockTestTokenTokenId],
@@ -468,7 +470,11 @@ describe(swapSubmitSaga, () => {
         expect.objectContaining({ type: 'swap' })
       )
 
-      expect(AppAnalytics.track).toHaveBeenCalledTimes(1)
+      expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
+      expect(AppAnalytics.track).toHaveBeenCalledWith(
+        TransactionEvents.tx_confirmed,
+        expect.objectContaining({ flow: 'swap', status: 'success' })
+      )
       expect(AppAnalytics.track).toHaveBeenCalledWith(SwapEvents.swap_execute_success, {
         toToken: toTokenAddress,
         toTokenId: toTokenId,
@@ -485,7 +491,7 @@ describe(swapSubmitSaga, () => {
         allowanceTarget: '0xdef1c0ded9bec7f1a1670819833240f027b25eff',
         estimatedPriceImpact: '0.1',
         provider: '0x',
-        fromTokenBalance: '10000000000000000000',
+        fromTokenBalance: '500000000000000000000',
         swapApproveTxId: 'id-swap/saga-Swap/Approve',
         swapExecuteTxId: 'id-swap/saga-Swap/Execute',
         quoteToUserConfirmsSwapElapsedTimeInMs: 2_500,
@@ -535,7 +541,9 @@ describe(swapSubmitSaga, () => {
         swapType: 'same-chain',
       })
 
-      const analyticsProps = (AppAnalytics.track as jest.Mock).mock.calls[0][1]
+      const analyticsProps = (AppAnalytics.track as jest.Mock).mock.calls.find(
+        ([event]) => event === SwapEvents.swap_execute_success
+      )?.[1]
       expect(analyticsProps.gas).toBeCloseTo(
         analyticsProps.approveTxGas + analyticsProps.swapTxGas,
         8
@@ -731,7 +739,7 @@ describe(swapSubmitSaga, () => {
       expect.objectContaining({ type: 'swap' })
     )
 
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(1)
+    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
     expect(AppAnalytics.track).toHaveBeenLastCalledWith(
       SwapEvents.swap_execute_success,
       expect.objectContaining({ fromTokenIsImported: false, toTokenIsImported: true })
@@ -771,7 +779,7 @@ describe(swapSubmitSaga, () => {
       allowanceTarget: '0xdef1c0ded9bec7f1a1670819833240f027b25eff',
       estimatedPriceImpact: '0.1',
       provider: '0x',
-      fromTokenBalance: '10000000000000000000',
+      fromTokenBalance: '500000000000000000000',
       swapApproveTxId: 'id-swap/saga-Swap/Approve',
       swapExecuteTxId: 'id-swap/saga-Swap/Execute',
       quoteToUserConfirmsSwapElapsedTimeInMs: 2_500,

@@ -323,6 +323,8 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [TransactionEvents.transaction_confirmed]: `when a transaction is confirmed by the blockchain`,
   [TransactionEvents.transaction_error]: `when a transaction submission emits an error (only for contract-kit)`,
   [TransactionEvents.transaction_exception]: `when a transaction submission throws`,
+  [TransactionEvents.tx_confirmed]: `When the receipt of a broadcast send, swap, gold buy, gold sell or claim arrives. durationMs is the time from broadcast to receipt; status is success or reverted`,
+  [TransactionEvents.tx_pending]: `When a broadcast send, swap, gold buy, gold sell or claim could not read its receipt (timeout, RPC, offline), so the outcome is settled later from the feed. waitedMs is the time waited`,
   [TransactionEvents.transaction_prepare_insufficient_gas]: `when a transaction cannot be prepared due to insufficient gas. Includes networkId and origin props to identify the transaction being attempted. For swaps, the networkId is always the source network`,
   [CeloExchangeEvents.celo_withdraw_completed]: `when the transaction for the withdrawal is completed`,
 
