@@ -10,7 +10,7 @@ import {
 import { call } from 'redux-saga/effects'
 import { Actions as AlertActions } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { CeloExchangeEvents, SendEvents } from 'src/analytics/Events'
+import { CeloExchangeEvents, SendEvents, TransactionEvents } from 'src/analytics/Events'
 import { inFlightAdvance, inFlightFail } from 'src/lib/useTransactionInFlight/actions'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -163,8 +163,12 @@ describe(sendPaymentSaga, () => {
       Screens.TransactionSuccessScreen,
       expect.objectContaining({ type: 'send' })
     )
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(2)
+    expect(AppAnalytics.track).toHaveBeenCalledTimes(3)
     expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_tx_start)
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      TransactionEvents.tx_confirmed,
+      expect.objectContaining({ flow: 'send', status: 'success' })
+    )
     expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_tx_complete, {
       txId: mockContext.id,
       recipientAddress: mockQRCodeRecipient.address,
@@ -180,7 +184,19 @@ describe(sendPaymentSaga, () => {
   it('sends a payment successfully for celo and logs a withdrawal event', async () => {
     await expectSaga(sendPaymentSaga, { ...sendAction, tokenId: mockCeloTokenId })
       .withState(createMockStore({}).getState())
-      .provide(createDefaultProviders())
+      .provide([
+        // The send-time check refuses to sign a send the live CELO balance
+        // cannot cover, so the live read reports enough CELO.
+        [
+          matchers.call.fn(readLiveFeeCurrencyBalances),
+          dynamic(({ args }: any) =>
+            args[1].map((token: any) =>
+              token.tokenId === mockCeloTokenId ? { ...token, balance: new BigNumber(100) } : token
+            )
+          ),
+        ],
+        ...createDefaultProviders(),
+      ])
       .call(getViemWallet, networkConfig.viemChain.celo, false)
       .put(
         addStandbyTransaction({
@@ -201,7 +217,7 @@ describe(sendPaymentSaga, () => {
       .put(sendPaymentSuccess({ amount, tokenId: mockCeloTokenId, recipient: mockQRCodeRecipient }))
       .run()
 
-    expect(AppAnalytics.track).toHaveBeenCalledTimes(3)
+    expect(AppAnalytics.track).toHaveBeenCalledTimes(4)
     expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_tx_start)
     expect(AppAnalytics.track).toHaveBeenCalledWith(SendEvents.send_tx_complete, {
       txId: mockContext.id,

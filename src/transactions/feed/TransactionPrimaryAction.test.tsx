@@ -59,4 +59,23 @@ describe('TransactionPrimaryAction', () => {
       })
     }
   )
+
+  it('sends the age of the transaction with check status', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1_700_000_090_000)
+    const { getByTestId } = render(
+      <TransactionPrimaryAction
+        status={TransactionStatus.Complete}
+        type={TokenTransactionTypeV2.SwapTransaction}
+        onPress={jest.fn}
+        timestamp={1_700_000_000_000}
+        testID="test-primary-action"
+      />
+    )
+    fireEvent.press(getByTestId('test-primary-action'))
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      TransactionDetailsEvents.transaction_details_tap_check_status,
+      expect.objectContaining({ txAgeSeconds: 90 })
+    )
+    jest.restoreAllMocks()
+  })
 })

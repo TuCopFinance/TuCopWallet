@@ -2,6 +2,7 @@ import { PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import * as Sentry from '@sentry/react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { SwapEvents } from 'src/analytics/Events'
 import { SwapTimeMetrics, SwapTxsReceiptProperties } from 'src/analytics/Properties'
 import { SENTRY_ENABLED } from 'src/config'
@@ -509,6 +510,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
       })
     )
 
+    const broadcastAt = Date.now()
     // Once the swap is broadcast, only a reverted receipt fails it. A receipt
     // wait error (timeout, RPC, offline) says nothing about the tx, so the
     // swap stays pending and the screen never offers to submit it again.
@@ -532,6 +534,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
           patch: { pollContext: { hash: lastFollowerHash, receiptWaitFailed: true } },
         })
       )
+      trackTxPending({ flow: 'swap', broadcastAt })
       AppAnalytics.track(SwapEvents.swap_execute_pending, {
         ...defaultSwapExecuteProps,
         ...getTimeMetrics(),
@@ -540,6 +543,11 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
     }
 
     const swapTxReceipt = trackedTxs[trackedTxs.length - 1].txReceipt
+    trackTxConfirmed({
+      flow: 'swap',
+      broadcastAt,
+      status: swapTxReceipt?.status === 'success' ? 'success' : 'reverted',
+    })
     if (swapTxReceipt?.status !== 'success') {
       const revertError = new Error(
         `swap tx reverted: ${swapTxReceipt?.transactionHash}`

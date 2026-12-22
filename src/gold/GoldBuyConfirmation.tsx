@@ -21,6 +21,7 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import { executeMultiSwap, multiSwapCleared } from 'src/dollarsSpend'
 import { inFlightSelector, stepsLeftToRetry } from 'src/dollarsSpend/selectors'
 import TransactionFlowShell from 'src/dollarsSpend/TransactionFlowShell'
+import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
 import { goldBuyStatusSelector, goldErrorSelector } from 'src/gold/selectors'
 import { currentInFlightForKindSelector } from 'src/lib/useTransactionInFlight/selectors'
 import { buyGoldStart, resetGoldFlow } from 'src/gold/slice'
@@ -244,7 +245,9 @@ export default function GoldBuyConfirmation({ route }: Props) {
           >
             {!!goldError && (
               <Text style={styles.sub} testID="GoldBuyConfirmation/Failed/Detail">
-                {goldError}
+                {goldError === SPEND_BALANCE_SHORT
+                  ? t('goldFlow.feeShortfall.lowerAmountBody')
+                  : goldError}
               </Text>
             )}
           </StateCard>

@@ -1,6 +1,7 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import AppAnalytics from 'src/analytics/AppAnalytics'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { SwapEvents } from 'src/analytics/Events'
 import { SwapTimeMetrics, SwapTxsReceiptProperties } from 'src/analytics/Properties'
 import { navigate } from 'src/navigator/NavigationService'
@@ -431,6 +432,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
     })
 
     Logger.debug(TAG, 'Successfully sent swap transaction(s) to the network', txHashes)
+    const broadcastAt = Date.now()
 
     submitted = true
 
@@ -465,6 +467,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
           },
         })
       )
+      trackTxPending({ flow: 'swap', broadcastAt })
       AppAnalytics.track(SwapEvents.swap_execute_pending, {
         ...defaultSwapExecuteProps,
         ...getTimeMetrics(),
@@ -473,6 +476,11 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
     }
 
     const swapTxReceipt = trackedTxs[trackedTxs.length - 1].txReceipt
+    trackTxConfirmed({
+      flow: 'swap',
+      broadcastAt,
+      status: swapTxReceipt?.status === 'success' ? 'success' : 'reverted',
+    })
     if (swapTxReceipt?.status !== 'success') {
       throw new Error(`Swap transaction reverted: ${swapTxReceipt?.transactionHash}`)
     }

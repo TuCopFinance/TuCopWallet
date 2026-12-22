@@ -60,8 +60,12 @@ import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { safely } from 'src/utils/safely'
 import { publicClient } from 'src/viem'
 import { extractRevertReason } from 'src/viem/extractRevertSelector'
+import { SpendBalanceShortError } from 'src/viem/feeCurrencyAtSend'
+import { revertNameForSelector } from 'src/viem/revertNames'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
+import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
 import { getPreparedTransactions } from 'src/viem/preparedTransactionSerialization'
-import { sendPreparedTransactions } from 'src/viem/saga'
+import { SendPreparedTransactionsOptions, sendPreparedTransactions } from 'src/viem/saga'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, put, select, takeEvery, takeLeading } from 'typed-redux-saga'
 import { Hash, decodeFunctionData, erc20Abi } from 'viem'
@@ -112,6 +116,18 @@ function* submitGoldTxsWithOpRethRetry({
   amount: string
   progressFlowId?: string
 }) {
+  // With the spend, the send-time check refuses to sign when the Pesos left
+  // cannot cover amount + fee (store gold buys reverted that way).
+  const spend = {
+    tokenId: fromTokenId,
+    amount: new BigNumber(amount).shiftedBy(-fromToken.decimals),
+  }
+  const sendOptions: SendPreparedTransactionsOptions = {
+    progressFlowId,
+    spend,
+    feature: 'gold',
+    provider: 'squid',
+  }
   try {
     return yield* call(
       sendPreparedTransactions,
@@ -120,7 +136,7 @@ function* submitGoldTxsWithOpRethRetry({
       createStandbyTxHandlers,
       false,
       undefined,
-      { progressFlowId }
+      sendOptions
     )
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
@@ -161,7 +177,7 @@ function* submitGoldTxsWithOpRethRetry({
       createStandbyTxHandlers,
       false,
       undefined,
-      { progressFlowId }
+      sendOptions
     )
   }
 }
@@ -379,6 +395,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
     })
 
     Logger.debug(TAG, 'Successfully sent gold buy transaction(s)', txHashes)
+    const broadcastAt = Date.now()
 
     const swapTxHash = txHashes[txHashes.length - 1]
     yield* put(
@@ -399,6 +416,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
       })
     } catch (receiptError) {
       Logger.warn(TAG, 'Gold buy receipt wait failed after broadcast', errorNameOnly(receiptError))
+      trackTxPending({ flow: 'gold_buy', broadcastAt })
       yield* put(buyGoldPending({ txHash: swapTxHash }))
       yield* put(
         inFlightAdvance({
@@ -410,6 +428,11 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
       return
     }
 
+    trackTxConfirmed({
+      flow: 'gold_buy',
+      broadcastAt,
+      status: txReceipt.status === 'success' ? 'success' : 'reverted',
+    })
     if (txReceipt.status !== 'success') {
       // Tag the error with the tx hash + block on the error itself so the
       // catch handler can extract them and pass to captureBusinessError as
@@ -532,13 +555,10 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
     const error = ensureError(err)
     Logger.error(TAG, 'Error buying gold', error)
     vibrateError()
-    yield* put(buyGoldError(error.message))
+    const spendShort = error instanceof SpendBalanceShortError
+    yield* put(buyGoldError(spendShort ? SPEND_BALANCE_SHORT : error.message))
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
 
-    AppAnalytics.track(GoldEvents.gold_buy_submit_error, {
-      amount: fromAmount,
-      error: error.message,
-    })
     // Extract on-chain revert tags added by the throw above; keep them as
     // structured extras so backend can look up the reverted tx by hash +
     // block without parsing message strings that go through piiScrub.
@@ -558,7 +578,19 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
         revertReason = decoded.reason
       }
     }
-    const errorCode = revertTx ? 'reverted_onchain' : classifyError(error).kind
+    const errorCode = spendShort
+      ? SPEND_BALANCE_SHORT
+      : revertTx
+        ? 'reverted_onchain'
+        : classifyError(error).kind
+    AppAnalytics.track(GoldEvents.gold_buy_submit_error, {
+      amount: fromAmount,
+      error: error.message,
+      errorCode,
+      revertSelector,
+      revertName: revertNameForSelector(revertSelector),
+      txCount: serializablePreparedTransactions.length,
+    })
     captureBusinessError(error, {
       feature: 'gold',
       provider: 'squid',
@@ -733,6 +765,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
         )
 
     Logger.debug(TAG, 'Successfully sent gold sell transaction(s)', txHashes)
+    const broadcastAt = Date.now()
 
     const swapTxHash = txHashes[txHashes.length - 1]
     yield* put(
@@ -753,6 +786,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
       })
     } catch (receiptError) {
       Logger.warn(TAG, 'Gold sell receipt wait failed after broadcast', errorNameOnly(receiptError))
+      trackTxPending({ flow: 'gold_sell', broadcastAt })
       yield* put(sellGoldPending({ txHash: swapTxHash }))
       yield* put(
         inFlightAdvance({
@@ -764,6 +798,11 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
       return
     }
 
+    trackTxConfirmed({
+      flow: 'gold_sell',
+      broadcastAt,
+      status: txReceipt.status === 'success' ? 'success' : 'reverted',
+    })
     if (txReceipt.status !== 'success') {
       // See buyGoldSaga above: attach revert tags so the catch handler can
       // surface them as structured Sentry extras (survives piiScrub as
@@ -852,13 +891,10 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
     const error = ensureError(err)
     Logger.error(TAG, 'Error selling gold', error)
     vibrateError()
-    yield* put(sellGoldError(error.message))
+    const spendShort = error instanceof SpendBalanceShortError
+    yield* put(sellGoldError(spendShort ? SPEND_BALANCE_SHORT : error.message))
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
 
-    AppAnalytics.track(GoldEvents.gold_sell_submit_error, {
-      amount: xautAmount,
-      error: error.message,
-    })
     // Same revert-tag extraction as buyGoldSaga so backend can classify
     // sell reverts by hash + block from Sentry extras.
     const revertTx = (error as Error & { goldRevertedTxHash?: string }).goldRevertedTxHash
@@ -872,7 +908,19 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
         revertReason = decoded.reason
       }
     }
-    const errorCode = revertTx ? 'reverted_onchain' : classifyError(error).kind
+    const errorCode = spendShort
+      ? SPEND_BALANCE_SHORT
+      : revertTx
+        ? 'reverted_onchain'
+        : classifyError(error).kind
+    AppAnalytics.track(GoldEvents.gold_sell_submit_error, {
+      amount: xautAmount,
+      error: error.message,
+      errorCode,
+      revertSelector,
+      revertName: revertNameForSelector(revertSelector),
+      txCount: serializablePreparedTransactions.length,
+    })
     captureBusinessError(error, {
       feature: 'gold',
       provider: 'squid',

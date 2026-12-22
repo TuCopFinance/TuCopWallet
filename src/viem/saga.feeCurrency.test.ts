@@ -8,7 +8,11 @@ import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
-import { lookupBroadcastTransaction, readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
+import {
+  SpendBalanceShortError,
+  lookupBroadcastTransaction,
+  readLiveFeeCurrencyBalances,
+} from 'src/viem/feeCurrencyAtSend'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
@@ -247,6 +251,32 @@ describe('sendPreparedTransactions fee currency at send time', () => {
       spend: { tokenId: 'celo-mainnet:COPm', amount: new BigNumber(50) },
     })
     expect(signed[0].feeCurrency).toBe(USDM)
+  })
+
+  it('refuses to sign when the Pesos balance is below the amount', async () => {
+    liveReads = [feeCurrencies({ CELO: 1, COPm: 49 })]
+    await expect(
+      run([approveTx, swapTx], {
+        spend: { tokenId: 'celo-mainnet:COPm', amount: new BigNumber(50) },
+      })
+    ).rejects.toThrow(SpendBalanceShortError)
+    expect(signed).toHaveLength(0)
+  })
+
+  it('refuses to sign a swap paying its fee in Pesos when amount + fee do not fit', async () => {
+    // The store gold buys: only Pesos, fee in Pesos, amount = almost all of it.
+    const swapTxInPesos = {
+      ...swapTx,
+      feeCurrency: COPM,
+      gas: nonNativeGas(swapTx.gas!),
+    } as TransactionRequest
+    liveReads = [feeCurrencies({ COPm: 50.001 })]
+    await expect(
+      run([swapTxInPesos], {
+        spend: { tokenId: 'celo-mainnet:COPm', amount: new BigNumber(50) },
+      })
+    ).rejects.toThrow(SpendBalanceShortError)
+    expect(signed).toHaveLength(0)
   })
 
   it('retries in the order Pesos, USDm, USDC, USDT when the node rejects for gas', async () => {

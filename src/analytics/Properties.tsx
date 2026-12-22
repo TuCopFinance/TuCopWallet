@@ -79,6 +79,8 @@ import type { AppErrorCategory } from 'src/utils/errors/appError'
 
 type Web3LibraryProps = { web3Library: 'contract-kit' | 'viem' }
 
+export type TxFlow = 'send' | 'swap' | 'gold_buy' | 'gold_sell' | 'claim'
+
 interface AppEventsProperties {
   [AppEvents.app_launched]: {
     // TODO: Figure out how to measure loadingDuration iOS and make param required
@@ -730,6 +732,15 @@ interface TransactionEventsProperties {
     networkId: NetworkId
     origin: TransactionOrigin
   }
+  [TransactionEvents.tx_confirmed]: {
+    flow: TxFlow
+    status: 'success' | 'reverted'
+    durationMs: number
+  }
+  [TransactionEvents.tx_pending]: {
+    flow: TxFlow
+    waitedMs: number
+  }
 }
 
 interface CeloExchangeEventsProperties {
@@ -1235,6 +1246,16 @@ export interface TxReceiptProperties {
   txFeeCurrencySymbol: string | undefined // Fee currency symbol used
 }
 
+// revertName is the decoded error name only (no args, no addresses).
+type GoldSubmitErrorProperties = {
+  amount: string
+  error: string
+  errorCode?: string
+  revertSelector?: string
+  revertName?: string
+  txCount?: number
+}
+
 export type PrefixedTxReceiptProperties<Prefix extends string> = {
   [Property in keyof TxReceiptProperties as `${Prefix}${Capitalize<
     string & Property
@@ -1517,14 +1538,17 @@ interface TransactionDetailsProperties {
   [TransactionDetailsEvents.transaction_details_tap_details]: {
     transactionType: TokenTransactionTypeV2
     transactionStatus: TransactionStatus
+    txAgeSeconds?: number
   }
   [TransactionDetailsEvents.transaction_details_tap_check_status]: {
     transactionType: TokenTransactionTypeV2
     transactionStatus: TransactionStatus
+    txAgeSeconds?: number
   }
   [TransactionDetailsEvents.transaction_details_tap_retry]: {
     transactionType: TokenTransactionTypeV2
     transactionStatus: TransactionStatus
+    txAgeSeconds?: number
   }
   [TransactionDetailsEvents.transaction_details_tap_block_explorer]: {
     transactionType: TokenTransactionTypeV2
@@ -1690,7 +1714,7 @@ interface GoldEventsProperties {
   [GoldEvents.gold_buy_confirm]: { amount: string }
   [GoldEvents.gold_buy_submit_start]: { amount: string }
   [GoldEvents.gold_buy_submit_success]: { amount: string; txHash: string }
-  [GoldEvents.gold_buy_submit_error]: { amount: string; error: string }
+  [GoldEvents.gold_buy_submit_error]: GoldSubmitErrorProperties
   [GoldEvents.gold_buy_submit_cancel]: undefined
   [GoldEvents.gold_sell_start]: undefined
   [GoldEvents.gold_sell_enter_amount]: { amount: string }
@@ -1698,7 +1722,7 @@ interface GoldEventsProperties {
   [GoldEvents.gold_sell_confirm]: { amount: string }
   [GoldEvents.gold_sell_submit_start]: { amount: string }
   [GoldEvents.gold_sell_submit_success]: { amount: string; txHash: string }
-  [GoldEvents.gold_sell_submit_error]: { amount: string; error: string }
+  [GoldEvents.gold_sell_submit_error]: GoldSubmitErrorProperties
   [GoldEvents.gold_sell_submit_cancel]: undefined
   [GoldEvents.gold_price_alert_create]: { targetPrice: number; direction: 'above' | 'below' }
   [GoldEvents.gold_price_alert_delete]: { alertId: string }

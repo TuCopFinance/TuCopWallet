@@ -10,6 +10,8 @@ import {
   readLiveFeeCurrencyBalances,
   repriceForFeeCurrency,
   sendWithLiveFeeCurrency,
+  spendTokenIsShort,
+  withLiveSpendBalances,
 } from 'src/viem/feeCurrencyAtSend'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
 import { TransactionNotFoundError, keccak256 } from 'viem'
@@ -77,6 +79,118 @@ describe('readLiveFeeCurrencyBalances', () => {
     mockReadContract.mockResolvedValue(BigInt(1_000_000))
     const live = await readLiveFeeCurrencyBalances(Network.Celo, [celo, usdc], account)
     expect(live.map((t) => t.balance.toString())).toEqual(['5', '1'])
+  })
+})
+
+describe('withLiveSpendBalances', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('uses the on-chain balance of a spent token that is also a fee currency', async () => {
+    mockGetBalance.mockResolvedValue(BigInt('2000000000000000000'))
+    mockReadContract.mockResolvedValue(BigInt(3_000_000))
+    const live = await withLiveSpendBalances({
+      network: Network.Celo,
+      spendToken: usdc,
+      feeCurrencies: [celo, usdc],
+      address: account,
+    })
+    expect(live.spendToken.balance.toString()).toBe('3')
+    expect(live.feeCurrencies.map((t) => t.balance.toString())).toEqual(['2', '3'])
+    expect(mockReadContract).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads a spent token that is not a fee currency on its own', async () => {
+    mockGetBalance.mockResolvedValue(BigInt('1000000000000000000'))
+    mockReadContract.mockResolvedValue(BigInt(1_500_000))
+    const xaut = {
+      ...usdc,
+      tokenId: 'celo-mainnet:xaut0',
+      symbol: 'XAUt0',
+      address: '0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff',
+    } as unknown as TokenBalance
+    const live = await withLiveSpendBalances({
+      network: Network.Celo,
+      spendToken: xaut,
+      feeCurrencies: [celo],
+      address: account,
+    })
+    expect(live.spendToken.balance.toString()).toBe('1.5')
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({ address: xaut.address, functionName: 'balanceOf' })
+    )
+  })
+})
+
+describe('spendTokenIsShort', () => {
+  // Fee in CELO: 100k gas at 10 gwei = 0.001 CELO.
+  const txInCelo = {
+    from: account,
+    to: account,
+    gas: BigInt(100_000),
+    maxFeePerGas: BigInt(10_000_000_000),
+  } as TransactionRequest
+
+  it('is true when the spent token balance is below the amount', () => {
+    expect(
+      spendTokenIsShort({
+        tx: txInCelo,
+        liveFeeCurrencies: [celo, usdc],
+        spend: { tokenId: usdc.tokenId, amount: new BigNumber(10) },
+        noOtherFeeCurrency: false,
+      })
+    ).toBe(true)
+  })
+
+  it('is false when the amount fits and another currency pays the fee', () => {
+    expect(
+      spendTokenIsShort({
+        tx: txInCelo,
+        liveFeeCurrencies: [celo, usdc],
+        spend: { tokenId: usdc.tokenId, amount: new BigNumber(9) },
+        noOtherFeeCurrency: false,
+      })
+    ).toBe(false)
+  })
+
+  it('is true when the fee is paid in the spent token, amount + fee do not fit and nothing else pays', () => {
+    expect(
+      spendTokenIsShort({
+        tx: txInCelo,
+        liveFeeCurrencies: [celo],
+        spend: { tokenId: celo.tokenId, amount: new BigNumber(5) },
+        noOtherFeeCurrency: true,
+      })
+    ).toBe(true)
+    expect(
+      spendTokenIsShort({
+        tx: txInCelo,
+        liveFeeCurrencies: [celo],
+        spend: { tokenId: celo.tokenId, amount: new BigNumber(4.99) },
+        noOtherFeeCurrency: true,
+      })
+    ).toBe(false)
+  })
+
+  it('is false when the tx has no gas fields to price the fee', () => {
+    expect(
+      spendTokenIsShort({
+        tx: { from: account, to: account } as TransactionRequest,
+        liveFeeCurrencies: [celo],
+        spend: { tokenId: celo.tokenId, amount: new BigNumber(4.99) },
+        noOtherFeeCurrency: true,
+      })
+    ).toBe(false)
+  })
+
+  it('is false when the spent token is not a fee currency', () => {
+    expect(
+      spendTokenIsShort({
+        tx: txInCelo,
+        liveFeeCurrencies: [celo, usdc],
+        spend: { tokenId: 'celo-mainnet:xaut0', amount: new BigNumber(100) },
+        noOtherFeeCurrency: true,
+      })
+    ).toBe(false)
   })
 })
 

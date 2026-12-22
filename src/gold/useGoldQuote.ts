@@ -23,6 +23,7 @@ import {
   prepareTransactions,
 } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
+import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
@@ -383,9 +384,15 @@ export function useGoldQuote() {
         const origin: TransactionOrigin = direction === 'buy' ? 'gold-buy' : 'gold-sell'
 
         // Prepare transactions with fee estimation
-        const preparedTransactions = await prepareTransactions({
-          feeCurrencies,
+        const live = await withLiveSpendBalances({
+          network: networkIdToNetwork[fromToken.networkId],
           spendToken: fromToken,
+          feeCurrencies,
+          address: walletAddress as Address,
+        })
+        const preparedTransactions = await prepareTransactions({
+          feeCurrencies: live.feeCurrencies,
+          spendToken: live.spendToken,
           // Smallest units, as prepareTransactions expects. A whole-unit value
           // here made the same-token fee check and the gas cap ignore the
           // amount being spent.
@@ -496,57 +503,4 @@ export function calculateFromGoldAmount(
 
   const goldValueUsd = goldAmount.multipliedBy(goldPriceUsd)
   return goldValueUsd.dividedBy(outputPriceUsd)
-}
-
-/**
- * Estimate gas for a gold swap transaction using the swap API
- */
-export async function estimateGoldSwapGas(
-  fromToken: TokenBalance,
-  toToken: TokenBalance,
-  amount: BigNumber,
-  walletAddress: string,
-  feeCurrencies: TokenBalance[]
-): Promise<{ estimatedGasFee: string; gasFeeTokenId: string } | null> {
-  try {
-    // Fetch quote from backend API to get accurate gas estimation
-    const { transaction: swapTransaction, worstCaseSellAmount } = await fetchSwapQuote(
-      fromToken,
-      toToken,
-      amount,
-      walletAddress
-    )
-
-    // Create transactions from the quote
-    const { baseTransactions, amountToApprove } = await createSwapTransactionsFromQuote(
-      fromToken,
-      swapTransaction,
-      walletAddress,
-      worstCaseSellAmount
-    )
-
-    // Prepare transactions with fee estimation
-    const preparedTransactions = await prepareTransactions({
-      feeCurrencies,
-      spendToken: fromToken,
-      spendTokenAmount: new BigNumber(amountToApprove.toString()).shiftedBy(-fromToken.decimals),
-      decreasedAmountGasFeeMultiplier: 1.2,
-      baseTransactions,
-      throwOnSpendTokenAmountExceedsBalance: false,
-      origin: 'gold-buy' as TransactionOrigin,
-    })
-
-    if (preparedTransactions.type === 'possible' && preparedTransactions.transactions.length > 0) {
-      const gasFee = getEstimatedGasFee(preparedTransactions.transactions)
-      return {
-        estimatedGasFee: gasFee.toFixed(0),
-        gasFeeTokenId: preparedTransactions.feeCurrency.tokenId,
-      }
-    }
-
-    return null
-  } catch (error: any) {
-    Logger.warn(TAG, 'Failed to estimate gold swap gas', error)
-    return null
-  }
 }
