@@ -225,6 +225,13 @@ describe('helpers', () => {
         'x'
       ).limit
     ).toBe('15.00')
+    expect(
+      toPayError(
+        apiError(422, 'amount_below_minimum', { minimum: { amount: '4000.00', asset: 'COP' } }),
+        'quote',
+        'x'
+      )
+    ).toMatchObject({ limit: '4000.00', limitAsset: 'COP' })
     expect(toPayError(apiError(409, 'payment_open_for_payer'), 'payment', 'x').code).toBe(
       'open_payment'
     )

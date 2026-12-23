@@ -660,6 +660,19 @@ describe('BridgeRampPayScreen amount step', () => {
       /bridgeRampPay\.limit\.min, \{"amount":"US\$5\.00"\}/
     )
   })
+
+  it('shows a minimum in pesos in pesos, with no dollar fill-in', () => {
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      usdc: '3',
+      error: { scope: 'quote', code: 'amount_below_minimum', limit: '4000.00', limitAsset: 'COP' },
+    })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    expect(getByTestId('bridgeramppay-limit')).toHaveTextContent(/COP/)
+    expect(getByTestId('bridgeramppay-limit')).not.toHaveTextContent(/US\$/)
+    expect(queryByTestId('bridgeramppay-limit-fix')).toBeNull()
+  })
 })
 
 describe('BridgeRampPayScreen review step', () => {

@@ -30,7 +30,7 @@ import {
   getWithdrawal,
   listDestinations,
 } from 'src/bridgeramp/api'
-import { moneyAmountOf } from 'src/bridgeramp/money'
+import { moneyOf } from 'src/bridgeramp/money'
 import { openWalletPartySession } from 'src/bridgeramp/platformClient'
 import { revokeBridgeRampSessionSaga } from 'src/bridgeramp/revokeSession'
 import {
@@ -484,16 +484,18 @@ function requestIdOf(err: unknown): string | undefined {
 }
 
 // What a refused withdraw quote leaves on screen: the code, the request id
-// and, for amount_below_minimum, the minimum in dollars the API answered.
+// and, for amount_below_minimum, the minimum the API answered when it is in
+// dollars. A minimum in pesos is the address floor the screen already shows.
 function withdrawQuoteFailure(err: unknown) {
   const minimum =
     err instanceof TucopRampError && err.code === 'amount_below_minimum'
-      ? moneyAmountOf((err.envelope as unknown as Record<string, unknown>)?.minimum)
+      ? moneyOf((err.envelope as unknown as Record<string, unknown>)?.minimum)
       : undefined
+  const minimumUsd = minimum && (minimum.asset ?? 'USDC') === 'USDC' ? minimum.amount : undefined
   return {
     code: errorCodeOf(err, 'quote_failed'),
     requestId: requestIdOf(err),
-    ...(minimum ? { minimumUsd: minimum } : {}),
+    ...(minimumUsd ? { minimumUsd } : {}),
   }
 }
 
