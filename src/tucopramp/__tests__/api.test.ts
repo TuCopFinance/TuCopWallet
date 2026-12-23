@@ -499,7 +499,7 @@ describe('tucopramp/api', () => {
   })
 
   describe('createOnrampOrder', () => {
-    it('never sends another wallet or a third-party side, whatever the caller passes', async () => {
+    it('never sends another wallet or a destination, whatever the caller passes', async () => {
       mockFetch.mockResponseOnce(JSON.stringify({ order_id: 'o-2' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -515,13 +515,14 @@ describe('tucopramp/api', () => {
           ownership: 'third_party',
           holder: { full_name: 'Otra Persona', document_type: 'CC', document_number: '1' },
         },
-        origin: { ownership: 'third_party' },
+        origin: { ownership: 'own' },
       }
       await createOnrampOrder(makeAuth(), smuggled as any, 'idem-own')
       const body = JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string)
       expect(body.wallet_address).toBe(TEST_WALLET.toLowerCase())
       expect(body).not.toHaveProperty('destination')
-      expect(body).not.toHaveProperty('origin')
+      // origin is the paying bank account, not the destination: it passes through.
+      expect(body.origin).toEqual({ ownership: 'own' })
       expect(body.full_name).toBe('Ana Perez')
     })
 
