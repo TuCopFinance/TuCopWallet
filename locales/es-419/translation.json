@@ -5172,7 +5172,6 @@
     "fee": "Comisión",
     "iTransferred": "Ya transferí",
     "moneyNotMoved": "Tu plata no se movió. Inténtalo otra vez.",
-    "providerReason": "Motivo: {{reason}}",
     "viewActivity": "Ver movimiento",
     "doneDeposit": {
       "title": "Recargaste {{amount}}",
@@ -5199,7 +5198,8 @@
     "serviceErrors": {
       "paused": "El servicio está en pausa por ahora. Intenta más tarde.",
       "limitReached": "Se alcanzó el límite del servicio por hoy. Intenta más tarde.",
-      "tryLater": "No pudimos completar esto ahora. Intenta de nuevo más tarde."
+      "tryLater": "No pudimos completar esto ahora. Intenta de nuevo más tarde.",
+      "checking": "Estamos confirmando tu operación. Espera un momento y vuelve a intentar: si ya quedó hecha, no se repite."
     }
   },
   "rampWithdraw": {

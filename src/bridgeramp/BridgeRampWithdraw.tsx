@@ -91,7 +91,6 @@ import {
 } from 'src/tucopramp/limits'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
-import { withProviderReason } from 'src/bridgeramp/providerRejection'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { userProfileSelector } from 'src/tucopramp/selectors'
 import { BRIDGE_RAMP_KYC_REDIRECT_URL, COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
@@ -336,25 +335,21 @@ function AmountStep({ oracleStale }: Props) {
           variant={NotificationVariant.Error}
           description={withSupportCode(
             t,
-            withProviderReason(
-              t,
-              withdraw.errorCode,
-              clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
-                serviceErrorCopy(t, withdraw.errorCode) ??
-                (withdraw.errorCode === 'amount_below_minimum' && withdraw.errorMinimumUsd
-                  ? t('bridgeramp.withdraw.startError.amount_below_minimum_usd', {
-                      minUsd: dollarsLabel(t, withdraw.errorMinimumUsd),
-                    })
-                  : null) ??
-                t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
-                  defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
-                  min: formatCop(
-                    withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0
-                  ),
-                  minUsd: dollarsLabel(t, range.min),
-                  maxUsd: dollarsLabel(t, range.max),
-                })
-            ),
+            clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
+              serviceErrorCopy(t, withdraw.errorCode) ??
+              (withdraw.errorCode === 'amount_below_minimum' && withdraw.errorMinimumUsd
+                ? t('bridgeramp.withdraw.startError.amount_below_minimum_usd', {
+                    minUsd: dollarsLabel(t, withdraw.errorMinimumUsd),
+                  })
+                : null) ??
+              t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
+                defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
+                min: formatCop(
+                  withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0
+                ),
+                minUsd: dollarsLabel(t, range.min),
+                maxUsd: dollarsLabel(t, range.max),
+              }),
             withdraw.errorRequestId
           )}
           style={styles.noticeTop}
@@ -769,13 +764,9 @@ function destinationErrorMessage(t: TFunction, code: string | null): string {
   // The directory did not answer while we polled; same advice as a rejection.
   if (code === 'verification_timeout')
     return t('bridgeramp.destination.rejected.verification_timeout')
-  return withProviderReason(
-    t,
-    code,
-    t(`bridgeramp.destination.error.${code}`, {
-      defaultValue: t('bridgeramp.destination.registerFailed', { code }),
-    })
-  )
+  return t(`bridgeramp.destination.error.${code}`, {
+    defaultValue: t('bridgeramp.destination.registerFailed', { code }),
+  })
 }
 
 // ---------------------------------------------------------------------------

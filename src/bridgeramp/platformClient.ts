@@ -7,8 +7,8 @@ import {
   isDeviceSessionError,
   needsDeviceSession,
 } from 'src/deviceAttestation/session'
-import { rememberProviderRejection } from 'src/bridgeramp/providerRejection'
 import { getSiweSigningFunction } from 'src/fiatconnect/clients'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
   FetchImpl,
   HttpMethod,
@@ -30,12 +30,31 @@ const REQUEST_TIMEOUT_MS = 30_000
 // bare paths are gone. Callers keep naming the bare path; the prefix is added
 // on the wire only.
 const DIRECT_PATH_PREFIX = '/direct'
-// 502 provider_unavailable stores nothing against the Idempotency-Key, so the
-// same write with the same key is safe to send again. Each wait is at least
-// the backoff step and at least Retry-After, capped so a stuck provider
-// cannot hold a screen for long.
+// 502 provider_unavailable (the ramp's provider) and 502 upstream_unavailable
+// (our proxy timed out on the ramp) leave the outcome unknown: the write may
+// already have landed. Nothing is stored against the Idempotency-Key for a
+// 5xx, so the same write with the same key either runs once or returns what
+// already happened. Each wait is at least the backoff step and at least
+// Retry-After. When the ramp asks for longer than the cap we stop instead of
+// retrying early, so a stuck provider cannot hold a screen for long.
+const AMBIGUOUS_CODES = new Set(['provider_unavailable', 'upstream_unavailable'])
 const PROVIDER_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]
 const MAX_PROVIDER_WAIT_MS = 10_000
+// When the retries run out (or the request itself failed) the operation is
+// still unsettled. Screens mint a key per tap, so a second tap on the same
+// write would otherwise go out with a new key and could run twice. Within
+// this window it goes out with the unsettled key instead. Keys belong to the
+// party session, so the session is part of the match.
+const UNSETTLED_KEY_TTL_MS = 15 * 60_000
+const unsettledWriteKeys = new Map<string, { key: string; at: number }>()
+// 422 refusals from the provider. Final: the copy is ours per code, and the
+// provider's free-text message (English, may name the provider or carry
+// personal data) goes neither on screen nor to Sentry.
+const PROVIDER_REJECTION_CODES = new Set([
+  'provider_rejected',
+  'payment_rejected',
+  'destination_invalid',
+])
 
 // Bridge Ramp talks to TuCOPRamp's platform API (/sessions, /parties,
 // /destinations, /quotes, ...), not to the /p2p/* routes TuCOP Ramp
@@ -85,7 +104,54 @@ export interface PlatformFetchArgs {
 }
 
 export function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
-  return platformFetchAttempt<T>(args, false, 0)
+  if (args.method === 'GET' || !args.idempotencyKey) {
+    return platformFetchAttempt<T>(args, false, 0)
+  }
+  const fingerprint = [
+    args.method,
+    args.path,
+    args.partySession ?? '',
+    args.body === undefined ? '' : JSON.stringify(args.body),
+  ].join('\n')
+  const unsettled = unsettledWriteKeys.get(fingerprint)
+  const live = unsettled && Date.now() - unsettled.at < UNSETTLED_KEY_TTL_MS ? unsettled : null
+  const key = live?.key ?? args.idempotencyKey
+  return platformFetchAttempt<T>({ ...args, idempotencyKey: key }, false, 0).then(
+    (result) => {
+      unsettledWriteKeys.delete(fingerprint)
+      return result
+    },
+    (err: unknown) => {
+      const settled = err instanceof TucopRampError && !AMBIGUOUS_CODES.has(err.code)
+      if (settled) unsettledWriteKeys.delete(fingerprint)
+      else unsettledWriteKeys.set(fingerprint, { key, at: live?.at ?? Date.now() })
+      throw err
+    }
+  )
+}
+
+export function forgetUnsettledWrites(): void {
+  unsettledWriteKeys.clear()
+}
+
+function reportProviderRejection(error: TucopRampError, envelope: ErrorEnvelope, method: string) {
+  if (!PROVIDER_REJECTION_CODES.has(error.code)) return
+  const reason = (envelope as unknown as { provider_reason?: { code?: unknown; fields?: unknown } })
+    .provider_reason
+  captureBusinessError(error, {
+    feature: 'bridgeramp',
+    provider: 'bridge',
+    action: 'provider_rejected',
+    errorCode: error.code,
+    extra: {
+      httpStatus: error.httpStatus,
+      method,
+      reasonCode: typeof reason?.code === 'string' ? reason.code : undefined,
+      reasonFields: Array.isArray(reason?.fields)
+        ? reason.fields.filter((f): f is string => typeof f === 'string').slice(0, 10)
+        : undefined,
+    },
+  })
 }
 
 function providerRetryDelayMs(
@@ -95,7 +161,7 @@ function providerRetryDelayMs(
   retryAfterSeconds: number | undefined,
   retriesSoFar: number
 ): number | null {
-  if (status !== 502 || envelope.code !== 'provider_unavailable') return null
+  if (status !== 502 || !AMBIGUOUS_CODES.has(envelope.code)) return null
   if (args.method === 'GET' || !args.idempotencyKey) return null
   if (retriesSoFar >= PROVIDER_RETRY_DELAYS_MS.length) return null
   const bodySeconds = Number((envelope as unknown as Record<string, unknown>).retry_after_seconds)
@@ -105,10 +171,8 @@ function providerRetryDelayMs(
       : Number.isFinite(bodySeconds)
         ? bodySeconds
         : 0
-  return Math.min(
-    MAX_PROVIDER_WAIT_MS,
-    Math.max(PROVIDER_RETRY_DELAYS_MS[retriesSoFar], askedSeconds * 1000)
-  )
+  const waitMs = Math.max(PROVIDER_RETRY_DELAYS_MS[retriesSoFar], askedSeconds * 1000)
+  return waitMs > MAX_PROVIDER_WAIT_MS ? null : waitMs
 }
 
 async function platformFetchAttempt<T>(
@@ -189,7 +253,6 @@ async function platformFetchAttempt<T>(
     return platformFetchAttempt<T>(args, isDeviceRetry, providerRetries + 1)
   }
   rememberClientLimitError(envelope)
-  rememberProviderRejection(envelope)
   const error = new TucopRampError({
     httpStatus: response.status,
     code: envelope.code,
@@ -199,6 +262,7 @@ async function platformFetchAttempt<T>(
     envelope,
   })
   reportServiceError(error, { api: 'direct', method: args.method })
+  reportProviderRejection(error, envelope, args.method)
   throw error
 }
 

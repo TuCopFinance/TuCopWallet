@@ -32,7 +32,6 @@ import { vibrateInformative } from 'src/styles/hapticFeedback'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
-import { withProviderReason } from 'src/bridgeramp/providerRejection'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 // How often the screen refreshes balances while waiting for the ramp's payout.
@@ -123,11 +122,7 @@ function DepositKeyBody({
           <StateCard
             variant="error"
             title={t('bridgeramp.v5.key.errorTitle')}
-            subtitle={withProviderReason(
-              t,
-              deposit.errorCode,
-              limitCopy ?? t('rampCommon.moneyNotMoved')
-            )}
+            subtitle={limitCopy ?? t('rampCommon.moneyNotMoved')}
             testID="deposit-key-error"
           />
           {!!deposit.errorRequestId && (
