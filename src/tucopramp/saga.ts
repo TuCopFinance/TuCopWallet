@@ -986,9 +986,20 @@ export function* uploadOnrampProofSaga(
       err instanceof TucopRampError &&
       err.code === 'proof_not_acceptable_in_state' &&
       err.envelope.details?.reason === 'late_proof_window_closed'
+    // A ramp that does not take late receipts yet answers any 409 here: say so once,
+    // with no retry, and keep the order expired.
+    const lateRefused =
+      !lateWindowClosed &&
+      priorStatus === 'expired' &&
+      err instanceof TucopRampError &&
+      err.httpStatus === 409
     yield* put(
       onrampProofUploadFailed({
-        code: lateWindowClosed ? 'late_proof_window_closed' : errorCode(err),
+        code: lateWindowClosed
+          ? 'late_proof_window_closed'
+          : lateRefused
+            ? 'late_proof_not_accepted'
+            : errorCode(err),
         ...(lateWindowClosed || priorStatus === 'expired' ? { status: 'expired' as const } : {}),
       })
     )

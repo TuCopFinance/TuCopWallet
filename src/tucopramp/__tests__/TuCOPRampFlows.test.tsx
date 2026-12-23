@@ -1001,6 +1001,24 @@ describe('TuCOPRampOnrampFlow', () => {
       expect(queryByTestId('tucopramp-onramp-upload-proof')).toBeNull()
     })
 
+    it('hides the late upload after the current ramp refuses it', () => {
+      const { getByTestId, queryByTestId } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'expired'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.currentOrder = { ...twoHourOrder, status: 'EXPIRED' }
+          s.onramp.proofUploadErrorCode = 'late_proof_not_accepted'
+        })
+      )
+      expect(getByTestId('tucopramp-onramp-upload-error')).toHaveTextContent(
+        'tucopramp.errors.late_proof_not_accepted'
+      )
+      expect(queryByTestId('tucopramp-onramp-late-upload')).toBeNull()
+      expect(getByTestId('tucopramp-onramp-reference')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-close')).toBeTruthy()
+      expect(queryByTestId('tucopramp-onramp-transfer-to')).toBeNull()
+    })
+
     it('says to write to support once the late window is closed', () => {
       const { getByTestId, queryByTestId } = renderOnramp(
         tucopramp((s) => {

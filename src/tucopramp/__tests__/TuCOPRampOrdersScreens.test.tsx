@@ -206,16 +206,14 @@ describe('TuCOPRampOrderDetailScreen', () => {
 
   it('offers no late receipt once the 7 days are over, nor on a sale', async () => {
     const longAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
-    jest
-      .mocked(getOrder)
-      .mockResolvedValueOnce(
-        detail({
-          order_type: 'onramp',
-          status: 'EXPIRED',
-          expires_at: longAgo,
-          proofs_available: [],
-        })
-      )
+    jest.mocked(getOrder).mockResolvedValueOnce(
+      detail({
+        order_type: 'onramp',
+        status: 'EXPIRED',
+        expires_at: longAgo,
+        proofs_available: [],
+      })
+    )
     const first = renderDetail()
     expect(await first.findByTestId('p2p-order-status-EXPIRED')).toBeTruthy()
     expect(first.queryByTestId('p2p-order-late-proof')).toBeNull()

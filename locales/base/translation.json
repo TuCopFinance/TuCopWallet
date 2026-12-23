@@ -3957,6 +3957,7 @@
       "proof_invalid_type": "The receipt must be a PNG or JPG image.",
       "proof_too_large": "The file is too large. The maximum is 10 MB.",
       "proof_not_acceptable_in_state": "The receipt cannot be uploaded right now.",
+      "late_proof_not_accepted": "We could not take the receipt for this expired order. If you already paid, write to support with the order id and we will review it. Do not pay again.",
       "late_proof_window_closed": "We can no longer take the receipt for this order: more than 7 days have passed since it expired. Write to support with the order id.",
       "proof_url_expired": "The link expired. Reload to get a new one.",
       "rate_limited_ip": "Too many requests. Wait a moment.",

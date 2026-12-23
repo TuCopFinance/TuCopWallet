@@ -929,6 +929,35 @@ describe('late receipt and retry deadline', () => {
       .run()
   })
 
+  it('turns any 409 of a ramp without late receipts into one clear refusal', async () => {
+    const today = rampError('proof_not_acceptable_in_state', 409)
+    await expectSaga(uploadOnrampProofSaga, { type: 'x', payload: { orderId: 'on-7', file } })
+      .withState(
+        rootState((s) => {
+          s.onramp.currentOrder = { ...onrampOrder, order_id: 'on-7' }
+          s.onramp.status = 'expired'
+        })
+      )
+      .provide([
+        [matchers.call.fn(api.uploadProof), throwError(today)],
+        [matchers.call.fn(api.getOrder), expired],
+      ])
+      .put(onrampProofUploadFailed({ code: 'late_proof_not_accepted', status: 'expired' }))
+      .run()
+
+    const other = rampError('order_not_cancelable', 409)
+    await expectSaga(uploadOnrampProofSaga, { type: 'x', payload: { orderId: 'on-7', file } })
+      .withState(
+        rootState((s) => {
+          s.onramp.currentOrder = { ...onrampOrder, order_id: 'on-7' }
+          s.onramp.status = 'expired'
+        })
+      )
+      .provide([[matchers.call.fn(api.uploadProof), throwError(other)]])
+      .put(onrampProofUploadFailed({ code: 'late_proof_not_accepted', status: 'expired' }))
+      .run()
+  })
+
   it('keeps a failed late upload on the expired step, never the pay step', () => {
     const state = baseSliceState()
     state.onramp.status = 'expired'

@@ -3994,6 +3994,7 @@
       "proof_invalid_type": "El comprobante debe ser una imagen PNG o JPG.",
       "proof_too_large": "El archivo es muy grande. El máximo es 10 MB.",
       "proof_not_acceptable_in_state": "El comprobante no se puede subir en este momento.",
+      "late_proof_not_accepted": "No pudimos recibir el comprobante de esta orden vencida. Si ya pagaste, escribe a soporte con el id de la orden y lo revisamos. No pagues otra vez.",
       "late_proof_window_closed": "Ya no podemos recibir el comprobante de esta orden: pasaron más de 7 días desde que venció. Escribe a soporte con el id de la orden.",
       "proof_url_expired": "El enlace expiró. Recarga para obtener uno nuevo.",
       "rate_limited_ip": "Muchas peticiones. Espera un momento.",

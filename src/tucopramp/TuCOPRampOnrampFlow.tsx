@@ -134,6 +134,8 @@ function proofFileName(uri: string, type: string): string {
 
 // The ramp takes the receipt of an EXPIRED purchase for this long after expires_at.
 const LATE_PROOF_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+// Answers after which another late upload would only fail again.
+const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_accepted']
 
 function TuCOPRampOnrampFlow({ route }: Props) {
   const lateProofOrderId = route.params?.lateProofOrderId
@@ -802,7 +804,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 testID="tucopramp-onramp-upload-error"
               />
             )}
-            {proofUploadErrorCode !== 'late_proof_window_closed' && (
+            {!LATE_PROOF_REFUSED_CODES.includes(proofUploadErrorCode ?? '') && (
               <Button
                 text={t('tucopramp.lateProof.uploadCta')}
                 onPress={onUploadProof}
