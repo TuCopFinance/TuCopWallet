@@ -20,7 +20,9 @@ const isTucoprampAction = (action: { type?: unknown }) =>
 // Wallet removal step. Safe to run again: removing a missing item is a no-op.
 export function* clearTucoprampPrivateData() {
   privateDataCleared = true
-  setTucoprampPrivateDataInKeychain(false)
+  // Stays true: the flush that follows removal must not write the profiles,
+  // whatever order the state reset runs in.
+  setTucoprampPrivateDataInKeychain(true)
   yield* call(removeStoredItem, TUCOPRAMP_PRIVATE_DATA_KEY)
 }
 
@@ -65,7 +67,8 @@ export function* tucoprampPrivateDataSaga() {
 
   let written: string | null = null
   while (true) {
-    if (privateDataCleared || (yield* select(walletAddressSelector)) !== account) {
+    if (privateDataCleared) return
+    if ((yield* select(walletAddressSelector)) !== account) {
       setTucoprampPrivateDataInKeychain(false)
       return
     }

@@ -256,12 +256,28 @@ describe('tucoprampPrivateDataSaga', () => {
       .withReducer(reducer, rootState())
       .silentRun(50)
     expect(await stored()).toBeUndefined()
+    // The flush after removal writes no profile fields, even with them still in memory.
+    const persisted = (tucoprampPrivateDataTransform as any).in(
+      {
+        ...rootState().tucopramp,
+        userProfile: me,
+        offramp: { ...rootState().tucopramp.offramp, savedPayoutProfiles: [profile] },
+      },
+      'tucopramp',
+      {}
+    )
+    expect(persisted.userProfile).toBeNull()
+    expect(persisted.offramp.savedPayoutProfiles).toEqual([])
+  })
+
+  it('wallet removal keeps profiles off disk even if the keychain never held them', async () => {
+    await expectSaga(clearTucoprampPrivateData).run()
     const persisted = (tucoprampPrivateDataTransform as any).in(
       { ...rootState().tucopramp, userProfile: me },
       'tucopramp',
       {}
     )
-    expect(persisted.userProfile).toEqual(me)
+    expect(persisted.userProfile).toBeNull()
   })
 
   it('wallet removal can run again when there is no copy', async () => {
