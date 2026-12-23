@@ -16,18 +16,12 @@ import {
   cedulaUpdateSucceeded,
   cedulaUpdating,
   limitsFetched,
-  offrampCreatingOrder,
-  offrampError,
   offrampOrderCreated,
   offrampProofUrlFailed,
   offrampProofUrlLoaded,
   offrampProofUrlLoading,
-  offrampQuoteReady,
   offrampQuoting,
-  onrampCreatingOrder,
-  onrampError,
   onrampOrderCreated,
-  onrampQuoteReady,
   onrampQuoting,
 } from 'src/tucopramp/slice'
 import type {
@@ -154,7 +148,23 @@ describe('fetchLimitsSaga', () => {
   })
 })
 
-describe('submitOfframpOrderSaga quote expiry guard', () => {
+function expiredQuote(): QuoteResponse {
+  return {
+    quote_id: 'q-old',
+    gross_amount_cop: 100_000,
+    gross_amount_copm: 100_000,
+    fee_percent: 0,
+    fee_amount_cop: 0,
+    fee_absorbed_by: 'tucop',
+    net_amount_to_user_cop: 100_000,
+    display_text: '',
+    remaining_daily_cop: 900_000,
+    remaining_monthly_cop: 2_900_000,
+    expires_at: new Date(Date.now() - 60_000).toISOString(),
+  }
+}
+
+describe('submitOfframpOrderSaga body', () => {
   ;(getKeychainAccounts as jest.Mock).mockResolvedValue(mockKeychainAccounts)
 
   const baseBody: OfframpOrderRequest = {
@@ -167,7 +177,6 @@ describe('submitOfframpOrderSaga quote expiry guard', () => {
     bank_account_type: 'savings',
     bank_account_number: '12345678',
     consent_accepted: true,
-    quote_id: 'q-old',
   }
 
   const orderResponse = {
@@ -179,104 +188,35 @@ describe('submitOfframpOrderSaga quote expiry guard', () => {
     expires_at: new Date(Date.now() + 3_600_000).toISOString(),
   }
 
-  function makeQuote(quote_id: string, secondsFromNow: number): QuoteResponse {
-    return {
-      quote_id,
-      gross_amount_cop: 100_000,
-      gross_amount_copm: 100_000,
-      fee_percent: 0,
-      fee_amount_cop: 0,
-      fee_absorbed_by: 'tucop',
-      net_amount_to_user_cop: 100_000,
-      display_text: '',
-      remaining_daily_cop: 900_000,
-      remaining_monthly_cop: 2_900_000,
-      expires_at: new Date(Date.now() + secondsFromNow * 1000).toISOString(),
-    }
-  }
-
   beforeEach(() => {
     jest.clearAllMocks()
   })
 
-  it('refetches the quote and swaps quote_id when the stored quote has expired', async () => {
-    const expiredQuote = makeQuote('q-old', -60) // 60s in the past
-    const freshQuote = makeQuote('q-new', 300) // 5min in the future
-
+  // The create body is strict (400 invalid_body on any extra field, quote_id
+  // included) and the server prices the order again, so an expired quote is
+  // never refetched and the body goes out exactly as built.
+  it('sends the body as is, with no quote_id and no refetch, even after the quote expired', async () => {
     const { effects } = await expectSaga(submitOfframpOrderSaga, {
       type: 'x',
       payload: { body: baseBody, idempotencyKey: 'idem-1' },
     })
-      .withState(buildState({ offrampLastQuote: expiredQuote }))
-      .provide([
-        [matchers.call.fn(api.getOfframpQuote), freshQuote],
-        [matchers.call.fn(api.createOfframpOrder), orderResponse],
-      ])
-      .put(offrampQuoting())
-      .put(offrampQuoteReady(freshQuote))
-      .put(offrampOrderCreated(orderResponse))
-      .run()
-
-    // The createOrder effect args prove the fresh quote_id was spliced into
-    // the body before submit. redux-saga-test-plan's .call.like matcher does
-    // not survive asymmetric matchers, so we inspect the effect log directly.
-    const createOrderEffect = (effects.call ?? []).find(
-      (e: any) => e.payload.fn === api.createOfframpOrder
-    )
-    expect(createOrderEffect?.payload.args[1]).toMatchObject({ quote_id: 'q-new' })
-    expect(createOrderEffect?.payload.args[2]).toBe('idem-1')
-  })
-
-  it('proceeds without refetch when the stored quote is still valid', async () => {
-    const validQuote = makeQuote('q-old', 300) // 5min in the future
-
-    await expectSaga(submitOfframpOrderSaga, {
-      type: 'x',
-      payload: { body: baseBody, idempotencyKey: 'idem-2' },
-    })
-      .withState(buildState({ offrampLastQuote: validQuote }))
+      .withState(buildState({ offrampLastQuote: expiredQuote() }))
       .provide([[matchers.call.fn(api.createOfframpOrder), orderResponse]])
       .not.put(offrampQuoting())
       .not.call.fn(api.getOfframpQuote)
-      .put.like({
-        action: { type: offrampCreatingOrder.type, payload: { idempotencyKey: 'idem-2' } },
-      })
+      .put(offrampOrderCreated(orderResponse))
       .run()
-  })
 
-  it('skips the expiry check when expires_at is malformed (isFinite guard)', async () => {
-    const badQuote: QuoteResponse = { ...makeQuote('q-old', 300), expires_at: 'not-a-date' }
-
-    await expectSaga(submitOfframpOrderSaga, {
-      type: 'x',
-      payload: { body: baseBody, idempotencyKey: 'idem-3' },
-    })
-      .withState(buildState({ offrampLastQuote: badQuote }))
-      .provide([[matchers.call.fn(api.createOfframpOrder), orderResponse]])
-      .not.put(offrampQuoting())
-      .put.like({
-        action: { type: offrampCreatingOrder.type, payload: { idempotencyKey: 'idem-3' } },
-      })
-      .run()
-  })
-
-  it('dispatches offrampError and aborts when the refetch itself fails', async () => {
-    const expiredQuote = makeQuote('q-old', -60)
-
-    await expectSaga(submitOfframpOrderSaga, {
-      type: 'x',
-      payload: { body: baseBody, idempotencyKey: 'idem-4' },
-    })
-      .withState(buildState({ offrampLastQuote: expiredQuote }))
-      .provide([[matchers.call.fn(api.getOfframpQuote), throwError(new Error('boom'))]])
-      .put(offrampQuoting())
-      .not.call.fn(api.createOfframpOrder)
-      .put.actionType(offrampError.type)
-      .run()
+    const createOrderEffect = (effects.call ?? []).find(
+      (e: any) => e.payload.fn === api.createOfframpOrder
+    )
+    expect(createOrderEffect?.payload.args[1]).toStrictEqual(baseBody)
+    expect(createOrderEffect?.payload.args[1]).not.toHaveProperty('quote_id')
+    expect(createOrderEffect?.payload.args[2]).toBe('idem-1')
   })
 })
 
-describe('submitOnrampOrderSaga quote expiry guard', () => {
+describe('submitOnrampOrderSaga body', () => {
   ;(getKeychainAccounts as jest.Mock).mockResolvedValue(mockKeychainAccounts)
 
   // The screen-facing payload: wallet_address is injected by the api layer
@@ -287,7 +227,6 @@ describe('submitOnrampOrderSaga quote expiry guard', () => {
     full_name: 'Test User',
     email: 'test@example.com',
     consent_accepted: true,
-    quote_id: 'q-old',
   }
 
   const orderResponse = {
@@ -304,81 +243,28 @@ describe('submitOnrampOrderSaga quote expiry guard', () => {
     instructions: 'transfer',
   }
 
-  function makeQuote(quote_id: string, secondsFromNow: number): QuoteResponse {
-    return {
-      quote_id,
-      gross_amount_cop: 100_000,
-      gross_amount_copm: 100_000,
-      fee_percent: 0,
-      fee_amount_cop: 0,
-      fee_absorbed_by: 'tucop',
-      net_amount_to_user_cop: 100_000,
-      display_text: '',
-      remaining_daily_cop: 900_000,
-      remaining_monthly_cop: 2_900_000,
-      expires_at: new Date(Date.now() + secondsFromNow * 1000).toISOString(),
-    }
-  }
-
   beforeEach(() => {
     jest.clearAllMocks()
   })
 
-  it('refetches the quote and swaps quote_id when the stored quote has expired', async () => {
-    const expiredQuote = makeQuote('q-old', -60)
-    const freshQuote = makeQuote('q-new', 300)
-
+  it('sends the body as is, with no quote_id and no refetch, even after the quote expired', async () => {
     const { effects } = await expectSaga(submitOnrampOrderSaga, {
       type: 'x',
       payload: { body: baseBody, idempotencyKey: 'idem-5' },
     })
-      .withState(buildState({ onrampLastQuote: expiredQuote }))
-      .provide([
-        [matchers.call.fn(api.getOnrampQuote), freshQuote],
-        [matchers.call.fn(api.createOnrampOrder), orderResponse],
-      ])
-      .put(onrampQuoting())
-      .put(onrampQuoteReady(freshQuote))
+      .withState(buildState({ onrampLastQuote: expiredQuote() }))
+      .provide([[matchers.call.fn(api.createOnrampOrder), orderResponse]])
+      .not.put(onrampQuoting())
+      .not.call.fn(api.getOnrampQuote)
       .put(onrampOrderCreated(orderResponse))
       .run()
 
     const createOrderEffect = (effects.call ?? []).find(
       (e: any) => e.payload.fn === api.createOnrampOrder
     )
-    expect(createOrderEffect?.payload.args[1]).toMatchObject({ quote_id: 'q-new' })
+    expect(createOrderEffect?.payload.args[1]).toStrictEqual(baseBody)
+    expect(createOrderEffect?.payload.args[1]).not.toHaveProperty('quote_id')
     expect(createOrderEffect?.payload.args[2]).toBe('idem-5')
-  })
-
-  it('proceeds without refetch when the stored quote is still valid', async () => {
-    const validQuote = makeQuote('q-old', 300)
-
-    await expectSaga(submitOnrampOrderSaga, {
-      type: 'x',
-      payload: { body: baseBody, idempotencyKey: 'idem-6' },
-    })
-      .withState(buildState({ onrampLastQuote: validQuote }))
-      .provide([[matchers.call.fn(api.createOnrampOrder), orderResponse]])
-      .not.put(onrampQuoting())
-      .not.call.fn(api.getOnrampQuote)
-      .put.like({
-        action: { type: onrampCreatingOrder.type, payload: { idempotencyKey: 'idem-6' } },
-      })
-      .run()
-  })
-
-  it('dispatches onrampError and aborts when the refetch itself fails', async () => {
-    const expiredQuote = makeQuote('q-old', -60)
-
-    await expectSaga(submitOnrampOrderSaga, {
-      type: 'x',
-      payload: { body: baseBody, idempotencyKey: 'idem-7' },
-    })
-      .withState(buildState({ onrampLastQuote: expiredQuote }))
-      .provide([[matchers.call.fn(api.getOnrampQuote), throwError(new Error('boom'))]])
-      .put(onrampQuoting())
-      .not.call.fn(api.createOnrampOrder)
-      .put.actionType(onrampError.type)
-      .run()
   })
 })
 
@@ -484,7 +370,6 @@ describe('submitOfframpOrderSaga idempotency persist', () => {
     bank_account_type: 'savings',
     bank_account_number: '12345678',
     consent_accepted: true,
-    quote_id: 'q-fresh',
   }
   const orderResponse = {
     order_id: 'o-1',

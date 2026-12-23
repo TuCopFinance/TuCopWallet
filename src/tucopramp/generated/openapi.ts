@@ -542,8 +542,8 @@ export interface components {
     /** @description RFC 7807 problem details, sent as application/problem+json. Every platform route answers errors in this shape. */
     Error: {
       /**
-       * @description URI derived from `code`. An identifier, not a page.
-       * @example https://errors.tucopramp.xyz/invalid-api-key
+       * @description URI derived from `code`; it opens the errors page of the docs. Branch on `code`.
+       * @example https://admin.ramp.tucop.xyz/docs/errors#invalid-api-key
        */
       type?: string
       /** @example Invalid api key */
@@ -563,25 +563,32 @@ export interface components {
         | 'amount_limit_exceeded'
         | 'amount_not_settleable'
         | 'api_key_already_revoked'
+        | 'api_key_already_suspended'
         | 'api_key_cidrs_invalid'
         | 'api_key_conflict'
         | 'api_key_expires_at_invalid'
         | 'api_key_ip_not_allowed'
+        | 'api_key_limit_reached'
         | 'api_key_name_invalid'
         | 'api_key_not_found'
+        | 'api_key_not_suspended'
         | 'api_key_origin_not_allowed'
         | 'api_key_origins_not_supported'
         | 'api_key_rate_limit_invalid'
         | 'api_key_scope_missing'
         | 'api_key_scopes_invalid'
+        | 'api_key_signing_not_applicable'
+        | 'api_key_suspended'
         | 'area_not_allowed'
-        | 'bridge_customer_in_use'
-        | 'bridge_customer_not_found'
-        | 'bridge_customer_not_set'
-        | 'bridge_unavailable'
+        | 'blocked_origin_not_active'
+        | 'blocked_origin_not_found'
+        | 'cedula_change_requires_support'
         | 'cedula_invalid_format'
         | 'cedula_locked_by_active_order'
         | 'chain_not_supported'
+        | 'chain_read_failed'
+        | 'chain_required'
+        | 'client_ip_required'
         | 'client_not_found'
         | 'code_expired'
         | 'consent_required'
@@ -591,7 +598,10 @@ export interface components {
         | 'console_login_required'
         | 'console_metrics_unavailable'
         | 'console_operator_exists'
+        | 'console_operator_last'
+        | 'console_operator_limit_reached'
         | 'console_operator_not_found'
+        | 'console_operator_self'
         | 'console_payments_unavailable'
         | 'console_sandbox_unavailable'
         | 'console_sandbox_unreachable'
@@ -600,9 +610,12 @@ export interface components {
         | 'console_view_read_only'
         | 'console_view_unavailable'
         | 'console_webhooks_unavailable'
-        | 'consumer_bridge_key_alias_invalid'
+        | 'console_withdrawals_unavailable'
         | 'consumer_contact_email_invalid'
+        | 'consumer_deposit_chains_invalid'
         | 'consumer_fee_bps_invalid'
+        | 'consumer_fiat_currencies_invalid'
+        | 'consumer_junk_thresholds_invalid'
         | 'consumer_max_deposit_accounts_per_wallet_invalid'
         | 'consumer_max_first_party_destinations_cap_invalid'
         | 'consumer_name_already_exists'
@@ -611,21 +624,43 @@ export interface components {
         | 'consumer_override_amount_invalid'
         | 'consumer_override_bre_b_incomplete'
         | 'consumer_override_bre_b_invalid'
+        | 'consumer_own_integrator_invalid'
+        | 'consumer_p2p_fee_invalid'
         | 'consumer_product_unknown'
+        | 'consumer_provider_key_alias_invalid'
         | 'consumer_return_url_invalid'
         | 'consumer_scope_unknown'
         | 'consumer_scopes_required'
+        | 'consumer_source_chains_invalid'
+        | 'consumer_trusted_client_ip_invalid'
         | 'consumer_tucop_fee_bps_invalid'
         | 'consumer_update_empty'
         | 'crypto_unavailable'
+        | 'currency_mismatch'
+        | 'currency_not_enabled'
+        | 'deposit_amount_mismatch'
+        | 'deposit_amount_too_low'
+        | 'deposit_chain_not_enabled'
+        | 'deposit_check_unavailable'
         | 'deposit_deactivated'
         | 'deposit_in_flight'
+        | 'deposit_limit_reached'
         | 'deposit_not_found'
+        | 'deposit_not_in_custody'
         | 'deposit_not_owned'
+        | 'deposit_not_swept'
         | 'deposit_pool_limit'
+        | 'deposit_recipient_mismatch'
+        | 'deposit_tx_already_used'
+        | 'deposit_tx_mismatch'
+        | 'deposit_tx_not_confirmed'
+        | 'deposit_tx_not_copm'
+        | 'deposit_tx_not_found'
+        | 'deposit_tx_reverted'
         | 'deposit_wallet_in_use'
         | 'destination_already_registered'
         | 'destination_conflict'
+        | 'destination_deactivated'
         | 'destination_in_use'
         | 'destination_invalid'
         | 'destination_limit_reached'
@@ -642,9 +677,12 @@ export interface components {
         | 'email_not_verified'
         | 'email_required'
         | 'email_reserved'
+        | 'email_session_required'
+        | 'external_reference_required'
         | 'fee_above_max'
         | 'fee_wallet_required'
         | 'first_party_not_available'
+        | 'full_name_incomplete'
         | 'github_signature_invalid'
         | 'github_signature_required'
         | 'google_account_mismatch'
@@ -657,21 +695,28 @@ export interface components {
         | 'idempotency_key_invalid'
         | 'idempotency_key_required'
         | 'idempotency_key_reuse'
+        | 'identity_not_found'
         | 'integrator_customer_mismatch'
+        | 'integrator_limit_exceeded'
         | 'integrator_not_linked'
         | 'internal_error'
         | 'invalid_amount'
         | 'invalid_api_key'
         | 'invalid_body'
+        | 'invalid_br_code'
         | 'invalid_bre_b_key'
+        | 'invalid_clabe'
         | 'invalid_code'
         | 'invalid_consent'
         | 'invalid_consumer_fee_bps'
         | 'invalid_consumer_fee_wallet'
+        | 'invalid_consumer_fee_wallet_stellar'
         | 'invalid_country'
         | 'invalid_credentials'
+        | 'invalid_deposit_memo'
         | 'invalid_document'
         | 'invalid_email'
+        | 'invalid_holder_document'
         | 'invalid_json'
         | 'invalid_key'
         | 'invalid_link_request'
@@ -686,21 +731,30 @@ export interface components {
         | 'invalid_oauth_state'
         | 'invalid_owner_name'
         | 'invalid_party_type'
+        | 'invalid_pix_key'
         | 'invalid_product'
         | 'invalid_query'
         | 'invalid_return_address'
+        | 'invalid_return_memo'
         | 'invalid_signature'
         | 'invalid_signup_token'
+        | 'invalid_status'
         | 'invalid_token'
+        | 'invalid_tx_hash'
         | 'invalid_upload'
         | 'invalid_wallet_address'
         | 'key_already_revoked'
         | 'key_not_found'
         | 'key_not_stored'
+        | 'key_permission_not_available'
         | 'kyc_name_missing'
         | 'kyc_not_approved'
         | 'ledger_account_not_found'
+        | 'legacy_key_already_retired'
+        | 'legacy_key_is_only_key'
         | 'limit_above_cap'
+        | 'limit_amounts_invalid'
+        | 'limit_cap_not_found'
         | 'nonce_invalid'
         | 'not_found'
         | 'not_registered'
@@ -710,7 +764,6 @@ export interface components {
         | 'operator_area_system_requires_admin'
         | 'operator_areas_empty'
         | 'operator_areas_locked_to_role'
-        | 'operator_cannot_delete_bound'
         | 'operator_cannot_delete_self'
         | 'operator_cannot_modify_self'
         | 'operator_email_already_exists'
@@ -721,13 +774,29 @@ export interface components {
         | 'operator_outranked'
         | 'operator_role_above_actor'
         | 'operator_role_insufficient'
+        | 'order_already_has_deposit'
         | 'order_claim_required'
         | 'order_claimed_by_other'
+        | 'order_not_awaiting_deposit'
         | 'order_not_cancelable'
         | 'order_not_found'
+        | 'order_stale'
         | 'order_state_transition_not_allowed'
         | 'order_wrong_status'
         | 'order_wrong_type'
+        | 'origin_blocked'
+        | 'outgoing_tx_already_used'
+        | 'own_integrator_only'
+        | 'p2p_account_locked'
+        | 'p2p_account_required'
+        | 'p2p_chain_unavailable'
+        | 'p2p_document_registered'
+        | 'p2p_email_session_required'
+        | 'p2p_integrator_key_not_allowed'
+        | 'p2p_mode_conflict'
+        | 'p2p_mode_not_enabled'
+        | 'p2p_not_enabled'
+        | 'p2p_offramp_integrator_unavailable'
         | 'party_identity_not_proven'
         | 'party_not_linked'
         | 'party_not_verified'
@@ -740,6 +809,7 @@ export interface components {
         | 'payment_not_cancelable'
         | 'payment_not_found'
         | 'payment_rejected'
+        | 'payout_bank_not_supported'
         | 'payout_invalid_shape'
         | 'prereg_email_in_use'
         | 'prereg_email_unchanged'
@@ -747,6 +817,7 @@ export interface components {
         | 'product_not_available'
         | 'product_not_enabled'
         | 'product_not_requested'
+        | 'proof_hash_mismatch'
         | 'proof_invalid_type'
         | 'proof_missing_file'
         | 'proof_not_acceptable_in_state'
@@ -754,6 +825,10 @@ export interface components {
         | 'proof_signature_invalid'
         | 'proof_too_large'
         | 'proof_url_expired'
+        | 'provider_customer_in_use'
+        | 'provider_customer_not_found'
+        | 'provider_customer_not_set'
+        | 'provider_customer_unavailable'
         | 'provider_error'
         | 'provider_rejected'
         | 'provider_unavailable'
@@ -764,27 +839,70 @@ export interface components {
         | 'rate_limited_consumer'
         | 'rate_limited_email'
         | 'rate_limited_ip'
+        | 'rate_limited_operator'
         | 'rate_limited_party_session'
         | 'rate_limited_user'
         | 'rate_limited_wallet'
         | 'rate_limited_webhook_test'
         | 'rate_unavailable'
         | 'redirect_url_not_allowed'
+        | 'refund_destination_fixed'
+        | 'refund_destination_invalid'
+        | 'refund_destination_locked'
+        | 'refund_destination_required'
+        | 'refund_destination_unknown'
+        | 'refund_tx_already_used'
+        | 'refund_tx_mismatch'
+        | 'refund_tx_not_confirmed'
+        | 'refund_tx_not_found'
+        | 'refund_tx_reverted'
         | 'reject_outcome_invalid'
+        | 'request_already_pending'
+        | 'request_limit_reached'
+        | 'request_needs_product'
+        | 'request_not_found'
+        | 'request_not_needed'
+        | 'request_not_pending'
+        | 'request_replayed'
+        | 'request_signature_expired'
+        | 'request_signature_invalid'
+        | 'request_signature_missing'
+        | 'request_signing_unavailable'
         | 'return_address_required'
+        | 'return_memo_required'
         | 'sandbox_error'
         | 'sandbox_name_taken'
         | 'sandbox_outcome_not_allowed'
         | 'sandbox_proof_required'
+        | 'sender_address_required'
+        | 'service_paused'
+        | 'service_status_invalid'
         | 'signature_expired'
         | 'signature_invalid'
+        | 'signature_replayed'
         | 'signup_request_not_found'
         | 'signup_token_required'
+        | 'site_limit_exceeded'
+        | 'source_chain_not_enabled'
+        | 'stellar_account_cannot_receive'
+        | 'stellar_ledger_unavailable'
         | 'terms_required'
+        | 'tier_required'
         | 'too_many_attempts'
         | 'tucop_fee_required'
+        | 'tx_already_used'
+        | 'tx_amount_too_low'
+        | 'tx_failed'
+        | 'tx_hash_in_free_text'
+        | 'tx_not_copm_to_deposit'
+        | 'tx_not_found'
+        | 'tx_pending'
+        | 'tx_sender_mismatch'
         | 'unmatched_deposit_already_resolved'
+        | 'unmatched_deposit_ambiguous'
         | 'unmatched_deposit_not_found'
+        | 'unmatched_deposit_not_reopenable'
+        | 'unmatched_deposit_refunded'
         | 'unsupported_encoding'
         | 'user_not_found'
         | 'wallet_address_required'
@@ -812,6 +930,8 @@ export interface components {
         | 'webhook_url_not_https'
         | 'webhook_url_private_address'
         | 'webhook_url_unresolvable'
+        | 'withdraw_limit_exceeded'
+        | 'withdraw_limit_reached'
         | 'withdrawal_not_found'
       /**
        * @description A sentence for people. It can change at any time.
@@ -820,7 +940,7 @@ export interface components {
       detail: string
       /** @description Same value as the X-Request-Id response header. */
       request_id?: string
-      /** @description Fields that failed validation, when there are any. */
+      /** @description Fields that failed validation, when there are any. On `destination_invalid` for a Pix key or a CLABE: the fields of your request the payments provider refused, each with the code `provider_refused`, when it named them. */
       issues?: {
         path: string
         code: string
@@ -837,6 +957,26 @@ export interface components {
        *     ]
        */
       required?: string[]
+      /** @description On `provider_rejected`, `payment_rejected` and `destination_invalid`: why the payments provider refused, as far as it is safe to tell. For display and support; it can change. */
+      provider_reason?: {
+        /**
+         * @description The payments provider's short code for the refusal, when it gave one. Informative only: it can change. Branch on the top-level `code`.
+         * @example invalid_parameters
+         */
+        code: string | null
+        /**
+         * @description Names of the fields the provider pointed at, in its own naming, never their values. Can be empty. `issues` has the names of your request where they can be mapped.
+         * @example [
+         *       "postal_code"
+         *     ]
+         */
+        fields: string[]
+        /**
+         * @description The provider's message, at most 200 characters, when it is plain prose. Null when there was none or it was withheld because it could echo submitted data.
+         * @example Postal code is not valid for the given country.
+         */
+        message: string | null
+      }
     }
     P2PLimitsResponse: {
       min_order_cop: number
@@ -904,20 +1044,41 @@ export interface components {
       gross_amount_cop: number
       cedula: string
       /** @enum {string} */
-      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
+      /** @description Full names and surnames of the seller, as on the document. The seller is the holder of the payout account: the account must be in the name of this person and this document. At least two words (400 full_name_incomplete). */
       full_name: string
       /** Format: email */
       email?: string
       phone?: string
-      /** @enum {string} */
+      /**
+       * @description How the pesos are paid out. Each one is a service with a state of its own in GET /status (p2p_offramp_bank_account, p2p_offramp_bre_b_key): a paused one answers 503 service_paused here.
+       * @enum {string}
+       */
       payout_method: 'bank_account' | 'bre_b_key'
+      /** @description With payout_method bank_account: the bank, for example bancolombia. Only banks are accepted; Nequi, Daviplata and other wallets are refused (400 payout_bank_not_supported). */
       bank_code?: string
-      /** @enum {string} */
+      /**
+       * @description With payout_method bank_account, required: savings (ahorros) or checking (corriente).
+       * @enum {string}
+       */
       bank_account_type?: 'savings' | 'checking'
+      /** @description With payout_method bank_account: the account number, held by the seller (cedula and full_name). */
       bank_account_number?: string
       bre_b_key?: string
       consent_accepted: boolean
-      quote_id?: string
+      /** @description The integrator's opaque id for its user: 1 to 128 characters of A-Z, a-z, 0-9, ".", "_", ":" and "-". Required when the request is made with a p2p.integrator key (400 external_reference_required), optional when a wallet signs it. Not unique: several orders may carry the same value. Never put personal data in it (no email, document or phone number). Answered back on the order and in p2p_order.updated, and GET /p2p/orders filters by it. */
+      external_reference?: string
+      /** @description Only with a p2p.integrator key: the address a COPm refund of this order goes to. Send it, or refund_to_sender: true, never both. The zero address, the P2P multisig, the COPm token contract and any deposit address are refused. */
+      refund_address?: string
+      /** @description Only with a p2p.integrator key: true when the user confirms they send the COPm from a wallet they hold, so a refund goes back to the wallet the deposit came from. Never true for a user who sends from an exchange. */
+      refund_to_sender?: boolean
+      /**
+       * @description Only with a p2p.integrator key. deposit_address (the default): the order gets an address of its own to send the COPm to. tx_hash: the COPm goes to the P2P multisig from sender_address, and the integrator submits the transaction hash with POST /p2p/orders/{id}/tx-hash.
+       * @enum {string}
+       */
+      deposit_method?: 'deposit_address' | 'tx_hash'
+      /** @description Required with deposit_method tx_hash, refused otherwise: the wallet the user sends the COPm from. Only a transfer from it confirms the order. */
+      sender_address?: string
     }
     P2POfframpOrderResponse: {
       /** Format: uuid */
@@ -1206,17 +1367,19 @@ export interface components {
       document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
     }
     P2POnrampOrderRequest: {
+      /** @description The wallet that receives the COPm. On a request signed by a wallet it may be a wallet other than the one that signs (buying COPm for someone else): the order is then managed only by the wallet that signed the create, and this wallet receives the COPm and nothing else. On a request made with a p2p.integrator key nobody signs for it, so the integrator must have its user confirm it; the integrator manages the order. */
       wallet_address: string
       gross_amount_cop: number
       cedula: string
       /** @enum {string} */
-      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
       full_name: string
       /** Format: email */
       email: string
       phone?: string
       consent_accepted: boolean
-      quote_id?: string
+      /** @description The integrator's opaque id for its user: 1 to 128 characters of A-Z, a-z, 0-9, ".", "_", ":" and "-". Required when the request is made with a p2p.integrator key (400 external_reference_required), optional when a wallet signs it. Not unique: several orders may carry the same value. Never put personal data in it (no email, document or phone number). Answered back on the order and in p2p_order.updated, and GET /p2p/orders filters by it. */
+      external_reference?: string
     }
     P2POnrampOrderResponse: {
       /** Format: uuid */

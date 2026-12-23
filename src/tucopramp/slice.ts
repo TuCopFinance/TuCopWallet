@@ -163,7 +163,7 @@ interface OfframpFlow extends FlowErrorMeta {
   // or the user changes the request. Survives offrampReset, so a retry after
   // a timeout reuses the key and cannot create a duplicate real-money order.
   pendingIdempotencyKey: string | null
-  // Hash of the order request (minus quote_id) the pending key belongs to.
+  // Hash of the order request the pending key belongs to.
   // A submit whose fingerprint differs is a new request and gets a new key.
   // A hash rather than the body so no personal data is persisted here.
   pendingRequestFingerprint: string | null
@@ -514,6 +514,17 @@ export const slice = createSlice({
     // "Intentar de nuevo" after a failed deposit (broadcast failure or an
     // on-chain revert, where no funds moved). The screen re-prepares and
     // re-sends from the idle state.
+    // The cancel was refused because the server already sees the Pesos
+    // transfer on chain: the order goes back to its progress and the
+    // deposit counts as sent, so nothing can send it a second time.
+    offrampCancelRefusedInFlight: (state, action: PayloadAction<{ txHash: string | null }>) => {
+      state.offramp.status = 'awaiting-deposit'
+      state.offramp.depositTxStatus = 'submitted'
+      if (action.payload.txHash) state.offramp.depositTxHash = action.payload.txHash
+      state.offramp.depositTxErrorCode = null
+      clearError(state.offramp)
+      state.offramp.errorCode = 'deposit_in_flight'
+    },
     offrampDepositRetry: (state) => {
       state.offramp.depositTxStatus = 'idle'
       state.offramp.depositTxHash = null
@@ -839,6 +850,7 @@ export const {
   offrampDepositSubmitting,
   offrampDepositBroadcast,
   offrampDepositFailed,
+  offrampCancelRefusedInFlight,
   offrampDepositRetry,
   offrampActiveCheckStarted,
   offrampActiveResumed,

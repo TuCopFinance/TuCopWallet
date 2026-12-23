@@ -3,9 +3,11 @@ import * as matchers from 'redux-saga-test-plan/matchers'
 import { dynamic, throwError } from 'redux-saga-test-plan/providers'
 import * as api from 'src/tucopramp/api'
 import {
+  cancelOfframpOrderSaga,
   checkActiveOfframpOrderSaga,
   checkActiveOnrampOrderSaga,
   orderRequestFingerprint,
+  pollOfframpOrder,
   POLL_GIVE_UP_AFTER_MS,
   pollDelayMs,
   pollOfframpOrderSaga,
@@ -18,6 +20,8 @@ import reducer, {
   offrampActiveCheckFailed,
   offrampActiveResumed,
   offrampAdvance,
+  offrampCancelling,
+  offrampCancelRefusedInFlight,
   offrampDepositBroadcast,
   offrampDepositFailed,
   offrampError,
@@ -333,12 +337,11 @@ describe('orderRequestFingerprint', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
-    quote_id: 'q-1',
   }
 
-  it('ignores quote_id and key order', () => {
-    const reordered = { quote_id: 'q-2', ...body } as OfframpOrderRequest
-    expect(orderRequestFingerprint({ ...reordered, quote_id: 'q-2' })).toBe(
+  it('ignores key order', () => {
+    const { gross_amount_cop, ...rest } = body
+    expect(orderRequestFingerprint({ ...rest, gross_amount_cop })).toBe(
       orderRequestFingerprint(body)
     )
   })
@@ -359,7 +362,6 @@ describe('submitOfframpOrderSaga idempotency', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
-    quote_id: 'q-1',
   }
 
   async function submittedKey(state: ReturnType<typeof rootState>) {
@@ -376,10 +378,10 @@ describe('submitOfframpOrderSaga idempotency', () => {
     return createCall?.payload.args[2]
   }
 
-  it('reuses the pending key for a retry of the same request (new quote_id)', async () => {
+  it('reuses the pending key for a retry of the same request', async () => {
     const state = rootState((s) => {
       s.offramp.pendingIdempotencyKey = 'key-1'
-      s.offramp.pendingRequestFingerprint = orderRequestFingerprint({ ...body, quote_id: 'old' })
+      s.offramp.pendingRequestFingerprint = orderRequestFingerprint(body)
     })
     expect(await submittedKey(state)).toBe('key-1')
   })
@@ -561,6 +563,58 @@ describe('offrampActiveResumed with a sent deposit', () => {
       depositTxHash: '0xsent',
       depositTxErrorCode: null,
     })
+  })
+})
+
+describe('cancelOfframpOrderSaga refused with deposit_in_flight', () => {
+  const txHash = '0x' + 'ab'.repeat(32)
+
+  it('shows the order as on its way, keeps polling and reports nothing', async () => {
+    await expectSaga(cancelOfframpOrderSaga, {
+      type: 'x',
+      payload: { orderId: 'off-1', idempotencyKey: 'cancel-1' },
+    })
+      .withState(rootState())
+      .provide([
+        [
+          matchers.call.fn(api.cancelOrder),
+          throwError(rampError('deposit_in_flight', 409, { details: { tx_hash: txHash } })),
+        ],
+      ])
+      .put(offrampCancelling())
+      .put(offrampCancelRefusedInFlight({ txHash }))
+      .put(pollOfframpOrder({ orderId: 'off-1' }))
+      .not.put.actionType(offrampError.type)
+      .run()
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('ignores a tx_hash that is not a transaction hash', async () => {
+    await expectSaga(cancelOfframpOrderSaga, {
+      type: 'x',
+      payload: { orderId: 'off-1', idempotencyKey: 'cancel-2' },
+    })
+      .withState(rootState())
+      .provide([
+        [
+          matchers.call.fn(api.cancelOrder),
+          throwError(rampError('deposit_in_flight', 409, { details: { tx_hash: 'nope' } })),
+        ],
+      ])
+      .put(offrampCancelRefusedInFlight({ txHash: null }))
+      .run()
+  })
+
+  it('marks the deposit as sent so it is never sent a second time', () => {
+    const before = baseSliceState()
+    before.offramp.status = 'cancelling'
+    before.offramp.currentOrder = offrampOrder
+    before.offramp.depositTxStatus = 'idle'
+    const after = reducer(before, offrampCancelRefusedInFlight({ txHash }))
+    expect(after.offramp.status).toBe('awaiting-deposit')
+    expect(after.offramp.depositTxStatus).toBe('submitted')
+    expect(after.offramp.depositTxHash).toBe(txHash)
+    expect(after.offramp.errorCode).toBe('deposit_in_flight')
   })
 })
 
@@ -908,7 +962,6 @@ describe('error reporting', () => {
           payout_method: 'bre_b_key',
           bre_b_key: '@a',
           consent_accepted: true,
-          quote_id: 'q',
         },
       },
     })
