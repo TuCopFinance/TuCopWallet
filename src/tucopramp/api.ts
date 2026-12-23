@@ -216,7 +216,6 @@ function ownWalletOnrampBody(
   walletAddress: Address
 ): OnrampOrderRequest {
   const own: Record<string, unknown> = { ...body }
-  delete own.origin
   delete own.destination
   own.wallet_address = walletAddress.toLowerCase()
   return own as OnrampOrderRequest
@@ -225,10 +224,11 @@ function ownWalletOnrampBody(
 export function createOnrampOrder(
   auth: TucopRampAuth,
   // wallet_address is injected below from `auth`, never taken from the
-  // caller, and any origin/destination is dropped: the app only buys for the
-  // signer's own wallet. Ramp answers 400 holder_required to a purchase for
-  // another wallet without a third-party holder, and our backend answers 403
+  // caller, and destination is dropped: the app only buys for the signer's
+  // own wallet. Ramp answers 400 holder_required to a purchase for another
+  // wallet without a third-party holder, and our backend answers 403
   // onramp_destination_mismatch to any destination that is not the signer.
+  // origin is the bank account that pays the pesos, so it is kept.
   body: Omit<OnrampOrderRequest, 'wallet_address'>,
   idempotencyKey: string,
   opts?: CallOpts
