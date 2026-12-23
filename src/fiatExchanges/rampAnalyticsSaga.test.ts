@@ -86,7 +86,7 @@ describe('rampAnalyticsSaga', () => {
     feed([
       withdrawCreating({ copmAmountIn: '1000' } as never),
       withdrawReady({} as never),
-      withdrawPayoutUpdated({ status: 'payment_processed' } as never),
+      withdrawPayoutUpdated({ status: 'completed' } as never),
     ])
 
     expect(eventNames()).toEqual([
@@ -116,7 +116,7 @@ describe('rampAnalyticsSaga', () => {
   it('stays quiet while a Bridge payout is still processing', () => {
     feed([
       withdrawCreating({ copmAmountIn: '1000' } as never),
-      withdrawPayoutUpdated({ status: 'payment_submitted' } as never),
+      withdrawPayoutUpdated({ status: 'processing' } as never),
     ])
 
     expect(eventNames()).toEqual([FiatExchangeEvents.ramp_flow_start])
@@ -198,8 +198,8 @@ describe('rampAnalyticsSaga', () => {
   it('reports a repeated final status only once', () => {
     feed([
       withdrawCreating({ copmAmountIn: '1000' } as never),
-      withdrawPayoutUpdated({ status: 'payment_processed' } as never),
-      withdrawPayoutUpdated({ status: 'payment_processed' } as never),
+      withdrawPayoutUpdated({ status: 'completed' } as never),
+      withdrawPayoutUpdated({ status: 'completed' } as never),
       offrampQuoting(),
       offrampAdvance({ status: 'completed' } as never),
       offrampAdvance({ status: 'completed' } as never),

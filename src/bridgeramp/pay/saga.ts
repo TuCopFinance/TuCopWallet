@@ -6,6 +6,7 @@ import { FiatExchangeEvents } from 'src/analytics/Events'
 import { PayPayoutOutcome, PaySendFailedStep } from 'src/analytics/Properties'
 import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { Destination } from 'src/bridgeramp/api'
+import { moneyAmountOf } from 'src/bridgeramp/money'
 import { usdLabel } from 'src/bridgeramp/display'
 import i18n from 'src/i18n'
 import { USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -167,7 +168,7 @@ export function paymentPollMaxAttempts(settlementMaxMinutes: number | undefined)
 function envelopeField(err: TucopRampError, key: string): string | undefined {
   const value = (err.envelope as unknown as Record<string, unknown>)?.[key]
   if (value === undefined || value === null) return undefined
-  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+  return typeof value === 'object' ? moneyAmountOf(value) : String(value)
 }
 
 // Maps an API failure to what the screen shows. Branches on `code` only.
@@ -465,7 +466,10 @@ export function assertPayDeposit(
   if (deposit.token_contract.toLowerCase() !== USDC_ADDRESS_CELO.toLowerCase()) {
     throw new PayDepositGuardError('deposit token is not USDC on Celo')
   }
-  const amount = new BigNumber(deposit.amount)
+  if (deposit.amount?.asset !== 'USDC') {
+    throw new PayDepositGuardError('deposit amount is not in USDC')
+  }
+  const amount = new BigNumber(deposit.amount.amount)
   if (!amount.isFinite() || amount.lte(0)) {
     throw new PayDepositGuardError('deposit amount is not positive')
   }

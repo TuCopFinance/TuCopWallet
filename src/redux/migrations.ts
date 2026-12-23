@@ -2227,4 +2227,18 @@ export const migrations = {
         : {}),
     }
   },
+  260: (state: any) => {
+    // Retirar: a withdraw refused under the minimum keeps the minimum in dollars.
+    if (!state?.bridgeramp?.withdraw) return state
+    return {
+      ...state,
+      bridgeramp: {
+        ...state.bridgeramp,
+        withdraw: {
+          ...state.bridgeramp.withdraw,
+          errorMinimumUsd: state.bridgeramp.withdraw.errorMinimumUsd ?? null,
+        },
+      },
+    }
+  },
 }

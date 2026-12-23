@@ -222,8 +222,13 @@ export interface WithdrawQuote {
   created_at: string
 }
 
-// Bridge drain states, passed through as they come.
+// Payout states, passed through as they come. processing, completed, failed,
+// refunded and canceled are what the API sends; the rest are older names kept
+// so a stored payout still reads.
 export type WithdrawalPayoutStatus =
+  | 'processing'
+  | 'completed'
+  | 'failed'
   | 'awaiting_funds'
   | 'in_review'
   | 'funds_received'
@@ -243,6 +248,9 @@ export interface WithdrawalPayout {
   amount: MoneyAmount | null
   // COP sent to the key.
   destination_amount: MoneyAmount | null
+  // provider_<reason> when failed.
+  error_code?: string | null
+  completed_at?: string | null
   created_at: string
   updated_at: string
 }

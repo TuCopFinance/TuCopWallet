@@ -37,6 +37,10 @@ export interface OrderView {
 }
 
 const PAYOUT_VIEW: Record<string, OrderView> = {
+  processing: { tone: 'pending', label: 'paying' },
+  completed: { tone: 'success', label: 'paid' },
+  failed: { tone: 'error', label: 'failed' },
+  // Older names, for payouts stored before the API renamed them.
   awaiting_funds: { tone: 'pending', label: 'paying' },
   funds_received: { tone: 'pending', label: 'paying' },
   payment_submitted: { tone: 'pending', label: 'paying' },

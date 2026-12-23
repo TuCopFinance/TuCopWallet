@@ -4416,6 +4416,7 @@
         "quote_expired": "The quote expired. Try again to get a new one.",
         "quote_failed": "We could not get the rate. Try again in a few minutes.",
         "amount_below_minimum": "At the current rate that amount does not reach the minimum payout of {{min}} pesos. Try a larger amount.",
+        "amount_below_minimum_usd": "Each withdrawal must be at least {{minUsd}}. Try a larger amount.",
         "rate_limited_consumer": "There is a lot of traffic right now. Wait a minute and try again.",
         "rate_unavailable": "We could not fetch the rate right now. Try again in a few minutes.",
         "withdrawal_disabled": "Withdrawals to this key are disabled. Write to support@tucop.org.",
