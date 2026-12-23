@@ -2228,6 +2228,20 @@ export const migrations = {
     }
   },
   260: (state: any) => {
+    // Retirar: a withdraw refused under the minimum keeps the minimum in dollars.
+    if (!state?.bridgeramp?.withdraw) return state
+    return {
+      ...state,
+      bridgeramp: {
+        ...state.bridgeramp,
+        withdraw: {
+          ...state.bridgeramp.withdraw,
+          errorMinimumUsd: state.bridgeramp.withdraw.errorMinimumUsd ?? null,
+        },
+      },
+    }
+  },
+  261: (state: any) => {
     // The P2P receipt is no longer opened from a signed link kept in state:
     // drop any link a device still has stored.
     if (!state.tucopramp?.offramp) return state

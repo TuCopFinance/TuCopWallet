@@ -19,6 +19,7 @@ import {
   refreshBridgeRampWithdrawQuote,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
+  openBridgeRampPartyLink,
   pollBridgeRampWithdrawal,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
@@ -412,6 +413,24 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(/req_7/)
     })
 
+    it('shows the minimum in dollars the API answered for a withdraw under it', () => {
+      const { getByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          withdraw: {
+            ...bridgerampInitialState.withdraw,
+            status: 'start_failed',
+            errorCode: 'amount_below_minimum',
+            errorMinimumUsd: '75.00',
+          },
+        })
+      )
+      expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(
+        /bridgeramp.withdraw.startError.amount_below_minimum_usd/
+      )
+      expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(/75\.00/)
+    })
+
     it('shows the onboarding form when TuCOPRamp has no party for this wallet', () => {
       const { getByTestId } = renderFlow(
         'offramp',
@@ -534,9 +553,10 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-party-pending')).not.toHaveTextContent(/not_started/)
       fireEvent.press(getByTestId('bridgeramp-party-pending/bridgeramp.party.openKyc'))
       expect(store.getActions()).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ type: 'APP/OPEN_URL', url: 'https://verify.example/kyc/1' }),
-        ])
+        expect.arrayContaining([openBridgeRampPartyLink({ link: 'kyc' })])
+      )
+      expect(store.getActions()).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ type: 'APP/OPEN_URL' })])
       )
       expect(getByTestId('bridgeramp-continue')).toBeDisabled()
     })
@@ -564,9 +584,7 @@ describe('BridgeRampFlow', () => {
       expect(queryByTestId('bridgeramp-party-pending/bridgeramp.party.openKyc')).toBeNull()
       fireEvent.press(getByTestId('bridgeramp-party-pending/bridgeramp.party.openTos'))
       expect(store.getActions()).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ type: 'APP/OPEN_URL', url: 'https://verify.example/tos/1' }),
-        ])
+        expect.arrayContaining([openBridgeRampPartyLink({ link: 'tos' })])
       )
     })
 
@@ -1011,7 +1029,7 @@ describe('BridgeRampFlow', () => {
   describe('withdraw: progress step', () => {
     const payoutProcessed = {
       id: 'drn_1',
-      status: 'payment_processed',
+      status: 'completed',
       amount: { amount: '246.20', asset: 'USDC' },
       destination_amount: { amount: '790000.00', asset: 'COP' },
       created_at: '',
@@ -1084,7 +1102,7 @@ describe('BridgeRampFlow', () => {
         'offramp',
         progressState({
           status: 'awaiting_payout',
-          payout: { ...payoutProcessed, status: 'funds_received', destination_amount: null },
+          payout: { ...payoutProcessed, status: 'processing', destination_amount: null },
         })
       )
       expect(getByTestId('bridgeramp-timeline/1/done')).toBeTruthy()
@@ -1191,8 +1209,8 @@ describe('BridgeRampFlow', () => {
         'offramp',
         progressState({
           status: 'failed',
-          errorCode: 'payout_undeliverable',
-          payout: { ...payoutProcessed, status: 'undeliverable' },
+          errorCode: 'payout_failed',
+          payout: { ...payoutProcessed, status: 'failed' },
         })
       )
       expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('bridgeramp.payoutError.generic')

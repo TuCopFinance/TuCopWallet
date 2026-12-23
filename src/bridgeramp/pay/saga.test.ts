@@ -133,7 +133,7 @@ function payment(overrides: Partial<Payment> = {}): Payment {
       chain: 'eip155:42220',
       asset: 'USDC',
       token_contract: USDC_ADDRESS_CELO,
-      amount: '50.00',
+      amount: { amount: '50.00', asset: 'USDC' },
     },
     return_address: USER,
     error_code: null,
@@ -218,6 +218,13 @@ describe('helpers', () => {
   })
 
   it('maps API errors to screen errors', () => {
+    expect(
+      toPayError(
+        apiError(422, 'amount_below_minimum', { minimum: { amount: '15.00', asset: 'USDC' } }),
+        'quote',
+        'x'
+      ).limit
+    ).toBe('15.00')
     expect(toPayError(apiError(409, 'payment_open_for_payer'), 'payment', 'x').code).toBe(
       'open_payment'
     )
@@ -298,8 +305,17 @@ describe('helpers', () => {
       'another quote'
     )
     expect(() =>
-      assertPayDeposit(payment({ deposit: { ...payment().deposit!, amount: '51.00' } }), '50.00')
+      assertPayDeposit(
+        payment({ deposit: { ...payment().deposit!, amount: { amount: '51.00', asset: 'USDC' } } }),
+        '50.00'
+      )
     ).toThrow('above the reviewed')
+    expect(() =>
+      assertPayDeposit(
+        payment({ deposit: { ...payment().deposit!, amount: { amount: '50.00', asset: 'COP' } } }),
+        '50.00'
+      )
+    ).toThrow('not in USDC')
     expect(() =>
       assertPayDeposit(payment({ deposit: { ...payment().deposit!, chain: 'stellar' } }), '50')
     ).toThrow('not Celo')
@@ -571,7 +587,7 @@ describe('sendSaga', () => {
     review()
     api.createPayment.mockResolvedValue(payment())
     api.getPayment.mockResolvedValue(
-      payment({ deposit: { ...payment().deposit!, amount: '55.00' } })
+      payment({ deposit: { ...payment().deposit!, amount: { amount: '55.00', asset: 'USDC' } } })
     )
     api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }))
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))

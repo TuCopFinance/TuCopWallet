@@ -43,6 +43,7 @@ import {
   executeBridgeRampSwap,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
+  openBridgeRampPartyLink,
   pollBridgeRampWithdrawal,
   refreshBridgeRampWithdrawQuote,
   registerBridgeRampDestination,
@@ -63,7 +64,6 @@ import {
   buildBridgeWithdrawCalls,
 } from 'src/bridgeramp/swapCalls'
 import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
-import { openUrl } from 'src/app/actions'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import {
@@ -337,6 +337,11 @@ function AmountStep({ oracleStale }: Props) {
             t,
             clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
               serviceErrorCopy(t, withdraw.errorCode) ??
+              (withdraw.errorCode === 'amount_below_minimum' && withdraw.errorMinimumUsd
+                ? t('bridgeramp.withdraw.startError.amount_below_minimum_usd', {
+                    minUsd: dollarsLabel(t, withdraw.errorMinimumUsd),
+                  })
+                : null) ??
               t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
                 defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
                 min: formatCop(
@@ -413,7 +418,9 @@ export function PartySection() {
         title={t(`bridgeramp.party.state.${blocker}.title`)}
         description={t(`bridgeramp.party.state.${blocker}.body`)}
         ctaLabel={link ? t(link.label) : undefined}
-        onPressCta={link ? () => dispatch(openUrl(link.url, true)) : undefined}
+        onPressCta={
+          link ? () => dispatch(openBridgeRampPartyLink({ link: link.field })) : undefined
+        }
         ctaLabel2={t('bridgeramp.party.refresh')}
         onPressCta2={() => dispatch(fetchBridgeRampParty())}
         style={styles.notice}
@@ -439,14 +446,14 @@ const BLOCKER_IS_FINAL: Record<PartyBlocker, boolean> = {
 function blockerLink(
   blocker: PartyBlocker,
   links: { kyc?: string; tos?: string } | undefined
-): { url: string; label: string } | null {
+): { field: 'kyc' | 'tos'; label: string } | null {
   if (blocker === 'kyc_incomplete' && links?.kyc) {
-    return { url: links.kyc, label: 'bridgeramp.party.openKyc' }
+    return { field: 'kyc', label: 'bridgeramp.party.openKyc' }
   }
   if (blocker === 'tos_pending') {
-    if (links?.tos) return { url: links.tos, label: 'bridgeramp.party.openTos' }
+    if (links?.tos) return { field: 'tos', label: 'bridgeramp.party.openTos' }
     // Bridge's KYC page also collects the terms when there is no separate link.
-    if (links?.kyc) return { url: links.kyc, label: 'bridgeramp.party.openTos' }
+    if (links?.kyc) return { field: 'kyc', label: 'bridgeramp.party.openTos' }
   }
   return null
 }

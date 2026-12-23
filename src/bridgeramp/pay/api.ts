@@ -143,7 +143,7 @@ export interface Payment {
     token_contract: Address
     // Send exactly this. It can change while awaiting_funds, so it is read
     // from a fresh GET right before signing.
-    amount: string
+    amount: MoneyAmount
   } | null
   return_address: Address | null
   // On canceled: canceled_by_integrator, expired_unfunded, provider_canceled.

@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 260,
+          "version": 261,
         },
         "account": {
           "acceptedTerms": false,
@@ -269,6 +269,7 @@ describe('store state', () => {
             "attemptId": null,
             "copmAmountIn": null,
             "errorCode": null,
+            "errorMinimumUsd": null,
             "errorRequestId": null,
             "estimatedCop": null,
             "knownPayoutIds": [],
