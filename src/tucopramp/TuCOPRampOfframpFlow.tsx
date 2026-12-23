@@ -94,6 +94,7 @@ import {
   offrampLastQuoteSelector,
   offrampSavedPayoutProfilesSelector,
   offrampStatusSelector,
+  sharedWalletProfileSelector,
   userProfileSelector,
 } from 'src/tucopramp/selectors'
 import {
@@ -115,6 +116,7 @@ import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
 import { getSerializablePreparedTransaction } from 'src/viem/preparedTransactionSerialization'
 import Logger from 'src/utils/Logger'
 import { COPM_TOKEN_ID_MAINNET, networkIdToChainId } from 'src/web3/networkConfig'
+import { prefillProfile } from 'src/tucopramp/profile'
 import { walletAddressSelector } from 'src/web3/selectors'
 import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
 import { p2pSellStep } from 'src/fiatExchanges/rampSteps'
@@ -235,6 +237,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const activeOrderDetail = useSelector(offrampActiveOrderDetailSelector)
   const lastPayout = useSelector(offrampLastPayoutSelector)
   const userProfile = useSelector(userProfileSelector)
+  const sharedWallet = useSelector(sharedWalletProfileSelector)
   const savedPayoutProfiles = useSelector(offrampSavedPayoutProfilesSelector)
   const { prepareTransactionsResult, refreshPreparedTransactions, clearPreparedTransactions } =
     usePrepareSendTransactions()
@@ -334,19 +337,38 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // count splits down the middle, an odd count places the extra word on
   // the given-name side (Colombian convention where 2+2 is most common but
   // 1+2 or 2+1 also occur).
+  // A shared wallet (persons_count above 1) prefills nothing: the seller
+  // types their own data. A profile restored from an earlier session can
+  // prefill before /me says the wallet is shared, so those values are
+  // taken back out unless the user already edited them.
+  const prefilledRef = useRef<{ email?: string; firstName?: string; lastName?: string }>({})
   useEffect(() => {
-    if (!userProfile) return
-    if (userProfile.primary_email && !email) {
-      setEmail(userProfile.primary_email)
+    if (sharedWallet) {
+      const prefilled = prefilledRef.current
+      if (prefilled.email !== undefined && email === prefilled.email) setEmail('')
+      if (prefilled.firstName !== undefined && firstName === prefilled.firstName) setFirstName('')
+      if (prefilled.lastName !== undefined && lastName === prefilled.lastName) setLastName('')
+      prefilledRef.current = {}
+      return
     }
-    if (userProfile.full_name && !firstName && !lastName) {
-      const words = userProfile.full_name.trim().split(/\s+/)
+    const profile = prefillProfile(userProfile)
+    if (!profile) return
+    if (profile.primary_email && !email) {
+      setEmail(profile.primary_email)
+      prefilledRef.current.email = profile.primary_email
+    }
+    if (profile.full_name && !firstName && !lastName) {
+      const words = profile.full_name.trim().split(/\s+/)
       const givenCount = Math.ceil(words.length / 2)
-      setFirstName(words.slice(0, givenCount).join(' '))
-      setLastName(words.slice(givenCount).join(' '))
+      const given = words.slice(0, givenCount).join(' ')
+      const family = words.slice(givenCount).join(' ')
+      setFirstName(given)
+      setLastName(family)
+      prefilledRef.current.firstName = given
+      prefilledRef.current.lastName = family
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userProfile?.primary_email, userProfile?.full_name])
+  }, [userProfile?.primary_email, userProfile?.full_name, sharedWallet])
 
   // Destination-match override. As the user types a Bre-B key or a full bank
   // account, look for a saved payout profile that shares the destination.
@@ -1197,6 +1219,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   <Text style={styles.helperError}>{t('tucopramp.breBKeyInvalid')}</Text>
                 )}
               </View>
+            )}
+
+            {sharedWallet && (
+              <InLineNotification
+                variant={NotificationVariant.Info}
+                description={t('tucopramp.sharedWallet.offrampBody')}
+                style={styles.amountAlert}
+                testID="tucopramp-offramp-shared-wallet"
+              />
             )}
 
             <Text style={styles.label}>{t('tucopramp.firstNameLabel')}</Text>

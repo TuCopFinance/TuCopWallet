@@ -1044,14 +1044,17 @@ export interface components {
       display_name: string
     }
     P2PMeResponse: {
-      /** Format: uuid */
-      user_id: string
+      /**
+       * Format: uuid
+       * @description The person of the signing wallet. Null, like every personal field below, when more than one person has used this wallet (persons_count above 1): a wallet can be another person's origin, so it no longer names one person. Do not cache wallet-to-person data.
+       */
+      user_id: string | null
       /** @description The name the signing wallet sent on the most recent order it created with the key of this request. Null when the wallet has created no order through this integrator. */
       full_name: string | null
-      /** @enum {string} */
-      document_type: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
-      /** @description Last 4 characters of the document number. Always a string: the full number is never returned. */
-      cedula_last_4: string
+      /** @enum {string|null} */
+      document_type: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT' | null
+      /** @description Last 4 characters of the document number; the full number is never returned. Null when persons_count is above 1. */
+      cedula_last_4: string | null
       /**
        * Format: email
        * @description The email the signing wallet sent on the most recent order it created with the key of this request that carried one. Null when it has sent none through this integrator.
@@ -1059,7 +1062,10 @@ export interface components {
       primary_email: string | null
       /** @description The phone the signing wallet sent on the most recent order it created with the key of this request that carried one. Null when it has sent none through this integrator. */
       primary_phone: string | null
-      wallets_count: number
+      /** @description Wallets linked to the person. Null when persons_count is above 1. */
+      wallets_count: number | null
+      /** @description How many people this wallet is linked to, counted across all integrators. Above 1, every personal field is null and PATCH /p2p/users/cedula answers 409 cedula_change_requires_support. */
+      persons_count: number
     }
     P2PPatchCedulaRequest: {
       new_cedula: string

@@ -75,6 +75,7 @@ import {
   onrampProofUploadErrorCodeSelector,
   onrampStatusSelector,
   receivingAccountSelector,
+  sharedWalletProfileSelector,
 } from 'src/tucopramp/selectors'
 import {
   onrampEditRequest,
@@ -144,6 +145,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
   const status = useSelector(onrampStatusSelector)
   const account = useSelector(receivingAccountSelector)
+  const sharedWallet = useSelector(sharedWalletProfileSelector)
   const quote = useSelector(onrampLastQuoteSelector)
   const quoteDeadlineMs = useQuoteDeadline(
     quote ? { id: quote.quote_id, expiresAt: quote.expires_at } : null
@@ -425,6 +427,15 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 testID="tucopramp-onramp-amount-above-max"
               />
             ) : null}
+
+            {sharedWallet && (
+              <InLineNotification
+                variant={NotificationVariant.Info}
+                description={t('tucopramp.sharedWallet.onrampBody')}
+                style={styles.amountAlert}
+                testID="tucopramp-onramp-shared-wallet"
+              />
+            )}
 
             <Text style={styles.label}>{t('tucopramp.firstNameLabel')}</Text>
             <TextInput
