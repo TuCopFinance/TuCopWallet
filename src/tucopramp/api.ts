@@ -225,10 +225,12 @@ function ownWalletOnrampBody(
 export function createOnrampOrder(
   auth: TucopRampAuth,
   // wallet_address is injected below from `auth`, never taken from the
-  // caller, and any origin/destination is dropped: the app only buys for the
-  // signer's own wallet. Ramp answers 400 holder_required to a purchase for
-  // another wallet without a third-party holder, and our backend answers 403
+  // caller, and destination is dropped: the app only buys for the signer's
+  // own wallet. Ramp answers 400 holder_required to a purchase for another
+  // wallet without a third-party holder, and our backend answers 403
   // onramp_destination_mismatch to any destination that is not the signer.
+  // origin (whose bank account pays) is dropped too: the app only handles
+  // the client's own buys, paid from their own account.
   body: Omit<OnrampOrderRequest, 'wallet_address'>,
   idempotencyKey: string,
   opts?: CallOpts
