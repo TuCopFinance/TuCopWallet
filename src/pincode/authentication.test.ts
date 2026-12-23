@@ -636,16 +636,24 @@ describe(PinBlocklist, () => {
     it('indicates inclusion of a small portion of random PINs', () => {
       // Using the frequentist estimator of true probability for a Bernoulli process.
       // https://en.wikipedia.org/wiki/Checking_whether_a_coin_is_fair#Estimator_of_true_probability
-      // Using 2000 trials, and a confidence interval Z value of 3.89 gives the test a 1 in 10,000
-      // chance of randomly failing. Tolerance is calulated to match these choices using the
-      // formulas in the article above.
+      // Using 2000 trials and a confidence interval Z value of 3.89. Tolerance is calculated to
+      // match these choices using the formulas in the article above.
       const blockProbability = blocklist.size() / 1000000
       const trials = 2000
       const tolerance = 3.89 * Math.sqrt((blockProbability * (1 - blockProbability)) / trials)
 
+      // Fixed-seed generator (mulberry32) so the sample, and the result, is the same on every run.
+      let seed = 0x5eed1234
+      const nextRandom = () => {
+        seed = (seed + 0x6d2b79f5) | 0
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+      }
+
       let positives = 0
       for (let i = 0; i < trials; i++) {
-        const randomPin = String(Math.floor(Math.random() * 1000000)).padStart(6, '0')
+        const randomPin = String(Math.floor(nextRandom() * 1000000)).padStart(6, '0')
         if (blocklist.contains(randomPin)) {
           positives++
         }
