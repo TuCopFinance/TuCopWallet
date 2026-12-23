@@ -27,6 +27,8 @@ import {
   createPartySaga,
   ensurePartySession,
   fetchPartySaga,
+  openBridgeRampPartyLink,
+  openPartyLinkSaga,
   onSwapConfirmedSaga,
   pollBridgeRampWithdrawal,
   pollWithdrawalSaga,
@@ -62,6 +64,7 @@ import reducer, {
   withdrawQuoteRefreshFailed,
 } from 'src/bridgeramp/slice'
 import { TucopRampError } from 'src/tucopramp/types'
+import { openUrl } from 'src/app/actions'
 import { sentTransactionLogReducer } from 'src/viem/sentTransactionLog'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -71,7 +74,11 @@ import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import networkConfig from 'src/web3/networkConfig'
 import { mockCeloTokenBalance, mockCusdTokenBalance } from 'test/values'
 import BigNumber from 'bignumber.js'
-import { executeBridgeRampSwapSaga, executeBridgeRampSwap } from 'src/bridgeramp/saga'
+import {
+  executeBridgeRampSwapSaga,
+  executeBridgeRampSwap,
+  withdrawQuoteCop,
+} from 'src/bridgeramp/saga'
 
 jest.mock('src/utils/Logger')
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
@@ -126,7 +133,7 @@ const quote = {
 } as api.WithdrawQuote
 const oldPayout: api.WithdrawalPayout = {
   id: 'drn_old',
-  status: 'payment_processed',
+  status: 'completed',
   amount: { amount: '10.000000', asset: 'USDC' },
   destination_amount: { amount: '37000.00', asset: 'COP' },
   created_at: '',
@@ -240,6 +247,32 @@ describe('revokeBridgeRampSessionSaga', () => {
       .withReducer(rootReducer, root(initialState))
       .not.call.fn(revokePartySession)
       .run()
+  })
+})
+
+describe('openPartyLinkSaga', () => {
+  it('reads the party again and opens the link it has now', async () => {
+    mockedApi.getParty.mockResolvedValue({
+      ...party,
+      links: { kyc: 'https://verify.example/kyc/fresh' },
+    })
+    await expectSaga(openPartyLinkSaga, openBridgeRampPartyLink({ link: 'kyc' }))
+      .withReducer(rootReducer, root(withSession()))
+      .put(openUrl('https://verify.example/kyc/fresh', true))
+      .run()
+    expect(mockedApi.getParty).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens nothing and leaves the retry when the read fails', async () => {
+    mockedApi.getParty.mockRejectedValue(rampError('internal_error', 500))
+    const { storeState } = await expectSaga(
+      openPartyLinkSaga,
+      openBridgeRampPartyLink({ link: 'kyc' })
+    )
+      .withReducer(rootReducer, root(withSession()))
+      .not.put.like({ action: { type: openUrl('', true).type } })
+      .run()
+    expect(storeState.bridgeramp.party.status).toBe('error')
   })
 })
 
@@ -417,11 +450,56 @@ describe('startWithdrawSaga', () => {
       { destination_id: 'dst_1' },
       'idem-address'
     )
+    // Priced at 100 dollars (twice the 50 minimum) at the swap's 800,000 / 246.101626 pesos per
+    // dollar, rounded up: the API refuses a withdraw quote under the minimum.
     expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
       'tps_live',
-      { destination_id: 'dst_1', destination_amount: { amount: '4000.00', asset: 'COP' } },
+      { destination_id: 'dst_1', destination_amount: { amount: '325069.00', asset: 'COP' } },
       'idem-quote'
     )
+  })
+
+  it('keeps the minimum in dollars when the API refuses the quote under it', async () => {
+    const belowMinimum = { minimum: { amount: '75.00', asset: 'USDC' } }
+    mockedApi.createWithdrawal.mockResolvedValue(withdrawal)
+    mockedApi.getWithdrawal.mockResolvedValue(withdrawal)
+    mockedApi.createWithdrawQuote.mockRejectedValue(
+      new TucopRampError({
+        httpStatus: 422,
+        code: 'amount_below_minimum',
+        message: 'below',
+        request_id: 'req_9',
+        envelope: { code: 'amount_below_minimum', ...belowMinimum },
+      })
+    )
+    const { storeState } = await expectSaga(startWithdrawSaga, action)
+      .withReducer(rootReducer, root(withSession()))
+      .provide([[matchers.select(walletAddressSelector), USER]])
+      .put(
+        withdrawFailed({ code: 'amount_below_minimum', requestId: 'req_9', minimumUsd: '75.00' })
+      )
+      .run()
+    expect(storeState.bridgeramp.withdraw.errorMinimumUsd).toBe('75.00')
+  })
+
+  it('does not take a minimum in pesos for dollars', async () => {
+    mockedApi.createWithdrawal.mockResolvedValue(withdrawal)
+    mockedApi.getWithdrawal.mockResolvedValue(withdrawal)
+    const floorInPesos = { minimum: { amount: '4000.00', asset: 'COP' } }
+    mockedApi.createWithdrawQuote.mockRejectedValue(
+      new TucopRampError({
+        httpStatus: 422,
+        code: 'amount_below_minimum',
+        message: 'below',
+        envelope: { code: 'amount_below_minimum', ...floorInPesos },
+      })
+    )
+    const { storeState } = await expectSaga(startWithdrawSaga, action)
+      .withReducer(rootReducer, root(withSession()))
+      .provide([[matchers.select(walletAddressSelector), USER]])
+      .put(withdrawFailed({ code: 'amount_below_minimum', requestId: undefined }))
+      .run()
+    expect(storeState.bridgeramp.withdraw.errorMinimumUsd).toBeNull()
   })
 
   it('refuses a swap that would pay out below the address floor', async () => {
@@ -470,7 +548,7 @@ describe('startWithdrawSaga', () => {
     }
   )
 
-  it('prices the rate at a probe amount when the address reports no floor', async () => {
+  it('prices the rate at the swap rate when the address reports no floor', async () => {
     // The type says the floor is always there; the saga still copes without it.
     const noFloor = {
       ...withdrawal,
@@ -486,7 +564,7 @@ describe('startWithdrawSaga', () => {
       .run()
     expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
       'tps_live',
-      { destination_id: 'dst_1', destination_amount: { amount: '200000.00', asset: 'COP' } },
+      { destination_id: 'dst_1', destination_amount: { amount: '325069.00', asset: 'COP' } },
       'idem-quote'
     )
   })
@@ -538,7 +616,7 @@ describe('refreshWithdrawQuoteSaga', () => {
       .run()
     expect(mockedApi.createWithdrawQuote).toHaveBeenCalledWith(
       'tps_live',
-      { destination_id: 'dst_1', destination_amount: { amount: '4000.00', asset: 'COP' } },
+      { destination_id: 'dst_1', destination_amount: { amount: '325069.00', asset: 'COP' } },
       'idem2-quote'
     )
     expect(mockedApi.createWithdrawal).not.toHaveBeenCalled()
@@ -589,8 +667,8 @@ describe('pollWithdrawalSaga', () => {
   }
 
   it('follows the new payout until Bridge processes it, ignoring older ones', async () => {
-    const submitted = payout('drn_new', 'payment_submitted')
-    const processed = payout('drn_new', 'payment_processed')
+    const submitted = payout('drn_new', 'processing')
+    const processed = payout('drn_new', 'completed')
     mockedApi.getWithdrawal
       .mockResolvedValueOnce(withdrawal)
       .mockResolvedValueOnce({ ...withdrawal, payouts: [submitted, oldPayout] })
@@ -612,7 +690,7 @@ describe('pollWithdrawalSaga', () => {
   it('marks the withdraw failed when Bridge cannot deliver', async () => {
     mockedApi.getWithdrawal.mockResolvedValue({
       ...withdrawal,
-      payouts: [payout('drn_new', 'undeliverable'), oldPayout],
+      payouts: [payout('drn_new', 'failed'), oldPayout],
     })
     const { storeState } = await expectSaga(
       pollWithdrawalSaga,
@@ -621,7 +699,7 @@ describe('pollWithdrawalSaga', () => {
       .withReducer(rootReducer, root(awaiting))
       .run()
     expect(storeState.bridgeramp.withdraw.status).toBe('failed')
-    expect(storeState.bridgeramp.withdraw.errorCode).toBe('payout_undeliverable')
+    expect(storeState.bridgeramp.withdraw.errorCode).toBe('payout_failed')
   })
 
   it('gives up without failing the operation', async () => {
@@ -1573,5 +1651,34 @@ describe('withdrawalPollMaxAttempts', () => {
   it('never shrinks below the floor for a short window', () => {
     // 15-minute window would be 120 attempts; the 35-minute floor wins.
     expect(withdrawalPollMaxAttempts(15)).toBe(210)
+  })
+})
+
+describe('withdrawQuoteCop', () => {
+  const range = { min: 50, max: 2_000 }
+  const copm = (pesos: number) => new BigNumber(pesos).shiftedBy(18).toFixed(0)
+
+  it('prices twice the minimum at the swap rate, rounded up to whole pesos', () => {
+    // 4,000 pesos per dollar: 100 dollars.
+    expect(withdrawQuoteCop(copm(400_000), '100', new BigNumber(4000), range).toFixed()).toBe(
+      '400000'
+    )
+  })
+
+  it('stays at the middle of a narrow range', () => {
+    expect(withdrawQuoteCop(copm(400_000), '100', null, { min: 50, max: 60 }).toFixed()).toBe(
+      '220000'
+    )
+  })
+
+  it('never goes under the address floor', () => {
+    expect(withdrawQuoteCop(copm(400_000), '100', new BigNumber(500_000), range).toFixed()).toBe(
+      '500000'
+    )
+  })
+
+  it('falls back to a fixed amount without a usable rate', () => {
+    expect(withdrawQuoteCop(null, '100', new BigNumber(4000), range).toFixed()).toBe('400000')
+    expect(withdrawQuoteCop(copm(400_000), '0', null, range).toFixed()).toBe('400000')
   })
 })

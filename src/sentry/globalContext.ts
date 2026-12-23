@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/react-native'
 import NetInfo, { NetInfoState } from '@react-native-community/netinfo'
 import { AppState, AppStateStatus } from 'react-native'
 import { SENTRY_ENABLED } from 'src/config'
+import { setLastConnectivity } from 'src/sentry/offline'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Logger from 'src/utils/Logger'
@@ -72,6 +73,10 @@ function installNetInfoContext(): () => void {
           ? state.details.cellularGeneration
           : undefined,
     }
+    setLastConnectivity({
+      isConnected: connectivity.isConnected,
+      isInternetReachable: connectivity.isInternetReachable,
+    })
     Sentry.setContext('connectivity', connectivity)
     Sentry.addBreadcrumb({
       category: 'app.connectivity',

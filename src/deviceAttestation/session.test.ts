@@ -9,6 +9,7 @@ import {
 import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
 import { removeStoredItem, retrieveStoredItem, storeItem } from 'src/storage/keychain'
 import { tucopRampFetch } from 'src/tucopramp/client'
+import Logger from 'src/utils/Logger'
 
 jest.mock('src/config', () => ({
   ...jest.requireActual('src/config'),
@@ -18,6 +19,7 @@ jest.mock('src/storage/keychain')
 
 const WALLET = '0x00000000000000000000000000000000000000Aa'
 const HEADER = 'X-TuCOP-Device-Session'
+const CHECK = 'X-TuCOP-Device-Check'
 const BASE = 'https://backend.test/api/tucopramp'
 
 const android = {
@@ -155,9 +157,9 @@ describe('device session', () => {
 
   it('sends the call without a session when the phone cannot be verified', async () => {
     android.requestToken.mockRejectedValueOnce(new Error('no Play Store'))
-    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({})
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'failed' })
     // Not on every poll, but again when an order is created.
-    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({})
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'failed' })
     expect(android.requestToken).toHaveBeenCalledTimes(1)
     expect(await deviceSessionHeaders({ ...opts, auth, fresh: true })).toEqual({ [HEADER]: 'one' })
   })
@@ -169,8 +171,21 @@ describe('device session', () => {
 
   it('does nothing in a build without the native module', async () => {
     delete NativeModules.DeviceIntegrity
-    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({})
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'unsupported' })
     expect(calls).toHaveLength(0)
+  })
+
+  it('says the wallet is locked when no wallet has opened a session yet', async () => {
+    expect(await deviceSessionHeaders(opts)).toEqual({ [CHECK]: 'locked' })
+    expect(calls).toHaveLength(0)
+  })
+
+  it('logs only the error name, never what the native module or backend said', async () => {
+    android.requestToken.mockRejectedValueOnce(new Error('token abc.def secret'))
+    await deviceSessionHeaders({ ...opts, auth })
+    const logged = JSON.stringify(jest.mocked(Logger.warn).mock.calls)
+    expect(logged).not.toContain('abc.def')
+    expect(logged).not.toContain(WALLET.toLowerCase())
   })
 })
 
@@ -198,7 +213,7 @@ describe('App Attest', () => {
 
   it('does not keep a key the backend refused', async () => {
     answers['/device/session'] = [answer(403, { code: 'device_not_trusted' })]
-    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({})
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'failed' })
     expect(storeItem).not.toHaveBeenCalled()
   })
 
@@ -220,6 +235,12 @@ describe('App Attest', () => {
     )
     expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [HEADER]: 'one' })
     expect(ios.attestKey).toHaveBeenCalledTimes(1)
+  })
+
+  it('says unsupported on a simulator, without calling the backend', async () => {
+    ios.isSupported.mockResolvedValueOnce(false)
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'unsupported' })
+    expect(sentTo('/device/session')).toHaveLength(0)
   })
 
   it('tries the same key again after Apple was unreachable', async () => {
@@ -278,5 +299,14 @@ describe('ramp calls', () => {
     sign.mockClear()
     await platformFetch({ ...opts, method: 'GET', path: '/parties/me' })
     expect(sign).not.toHaveBeenCalled()
+    expect(sentTo('/direct/parties/me')[1].headers[CHECK]).toBe('locked')
+  })
+
+  it('sends the unavailable marker with the order and never blocks it', async () => {
+    delete NativeModules.DeviceIntegrity
+    await createOrder()
+    const [order] = sentTo('/p2p/onramp/orders')
+    expect(order.headers[CHECK]).toBe('unsupported')
+    expect(order.headers[HEADER]).toBeUndefined()
   })
 })

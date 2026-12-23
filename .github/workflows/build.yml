@@ -70,6 +70,9 @@ jobs:
           yarn install --frozen-lockfile
           yarn postinstall
 
+      - name: Check device attestation config
+        run: bash scripts/check-device-attestation-config.sh --strict
+
       - name: Setup environment
         run: |
           cp .env.mainnet .env
@@ -141,6 +144,9 @@ jobs:
           # See build-android/Install dependencies for rationale.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_CLIENT_URL: ${{ secrets.SENTRY_CLIENT_URL }}
+
+      - name: Check device attestation config
+        run: bash scripts/check-device-attestation-config.sh --strict
 
       - name: Setup environment
         run: cp .env.mainnet .env

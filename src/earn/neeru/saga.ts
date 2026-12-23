@@ -1,6 +1,7 @@
 import BigNumber from 'bignumber.js'
 import { TransactionReceipt } from 'viem'
 import AppAnalytics from 'src/analytics/AppAnalytics'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { EarnEvents } from 'src/analytics/Events'
 import { fetchNeeruPositions, fetchNeeruTxStatus, NeeruTxStatusResponse } from 'src/earn/neeru/api'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -259,6 +260,17 @@ export function resolveRevert(
 // confidence tag so callers can branch UX. Selector-matching helpers
 // (isLowPoolError, classifySimulationRevert) still work because cause.data
 // carries the raw hex selector byte-for-byte.
+// After the broadcast, a mined revert is a confirmed outcome; anything else
+// (receipt wait failed) leaves the close pending.
+function trackVaultReceiptOutcome(broadcastAt: number | null, error: Error) {
+  if (broadcastAt === null) return
+  if (error.message.startsWith(ON_CHAIN_REVERT_PREFIX)) {
+    trackTxConfirmed({ flow: 'vault_close', broadcastAt, status: 'reverted' })
+  } else {
+    trackTxPending({ flow: 'vault_close', broadcastAt })
+  }
+}
+
 function* wasBroadcastWithoutRevert(flowId: string, error: Error) {
   if (error.message.startsWith(ON_CHAIN_REVERT_PREFIX)) return false
   return yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0)
@@ -371,6 +383,7 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
   const { meta } = yield* select(neeruMetaSelector)
   const feeCurrencies = yield* select(feeCurrenciesSelector, NetworkId['celo-mainnet'])
   let step: VaultWithdrawStep = 'trigger'
+  let broadcastAt: number | null = null
   AppAnalytics.track(EarnEvents.earn_vault_withdraw_submit, { kind: 'close' })
 
   try {
@@ -452,6 +465,7 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
     // receipt and re-run as eth_call to surface the revert selector so the
     // catch below can route into the emergency (amount-only) flow.
     step = 'receipt'
+    broadcastAt = Date.now()
     yield* enforceReceiptsOrThrow({
       txHashes,
       baseTransactions,
@@ -459,12 +473,14 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
       networkId: NetworkId['celo-mainnet'],
     })
     // The review screen shows the result in place.
+    trackTxConfirmed({ flow: 'vault_close', broadcastAt, status: 'success' })
     AppAnalytics.track(EarnEvents.earn_vault_withdraw_success, { kind: 'close' })
     yield* put(closePositionSuccess({ positionId }))
     yield* put(fetchPositionsStart())
     vibrateSuccess()
   } catch (e) {
     const error = ensureError(e)
+    trackVaultReceiptOutcome(broadcastAt, error)
     if (isLowPoolError(error, meta.errorSelectors.e1)) {
       yield* put({
         type: NEERU_LOW_POOL_ACTION,
@@ -522,6 +538,7 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
   const hooksApiUrl = yield* select(hooksApiUrlSelector)
   const feeCurrencies = yield* select(feeCurrenciesSelector, NetworkId['celo-mainnet'])
   let step: VaultWithdrawStep = 'trigger'
+  let broadcastAt: number | null = null
   AppAnalytics.track(EarnEvents.earn_vault_withdraw_submit, { kind: 'emergency' })
 
   try {
@@ -574,18 +591,21 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
       flowId
     )
     step = 'receipt'
+    broadcastAt = Date.now()
     yield* enforceReceiptsOrThrow({
       txHashes,
       baseTransactions,
       walletAddress,
       networkId: NetworkId['celo-mainnet'],
     })
+    trackTxConfirmed({ flow: 'vault_close', broadcastAt, status: 'success' })
     AppAnalytics.track(EarnEvents.earn_vault_withdraw_success, { kind: 'emergency' })
     yield* put(closePositionSuccess({ positionId }))
     yield* put(fetchPositionsStart())
     vibrateSuccess()
   } catch (e) {
     const error = ensureError(e)
+    trackVaultReceiptOutcome(broadcastAt, error)
     if (yield* wasBroadcastWithoutRevert(flowId, error)) {
       Logger.error(TAG, 'emergency close sent, outcome unknown', error)
       trackVaultWithdrawFailed('emergency', step, 'outcome_unknown', 'chain', error.message)

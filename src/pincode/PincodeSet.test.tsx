@@ -5,8 +5,10 @@ import { chooseRestoreAccount } from 'src/account/actions'
 import { navigateBack, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { goToNextOnboardingScreen } from 'src/onboarding/steps'
-import { checkPin, updatePin } from 'src/pincode/authentication'
+import * as Keychain from 'react-native-keychain'
+import { checkPin, PIN_ATTEMPTS_STORAGE_KEY, updatePin } from 'src/pincode/authentication'
 import PincodeSet from 'src/pincode/PincodeSet'
+import { _resetPinAttemptsCacheForTests, getPinLockRemainingMs } from 'src/pincode/pinAttempts'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockAccount, mockOnboardingProps } from 'test/values'
@@ -80,6 +82,43 @@ describe('Pincode', () => {
       firstScreenInCurrentStep: Screens.PincodeSet,
       onboardingProps: mockOnboardingProps,
     })
+  })
+
+  it('clears a wrong-PIN wait left by a previous install when a new PIN is set', async () => {
+    await Keychain.setGenericPassword(
+      'CELO',
+      JSON.stringify({
+        failures: 8,
+        lockUntil: Date.now() + 60 * 60 * 1000,
+        lockMs: 60 * 60 * 1000,
+        lastSeen: Date.now(),
+      }),
+      { service: PIN_ATTEMPTS_STORAGE_KEY }
+    )
+    _resetPinAttemptsCacheForTests()
+    const mockStore = createMockStore()
+    const { getByTestId, rerender } = render(
+      <Provider store={mockStore}>
+        <PincodeSet {...getMockStackScreenProps(Screens.PincodeSet)} />
+      </Provider>
+    )
+
+    mockPin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+    await act(async () => {
+      jest.runOnlyPendingTimers()
+    })
+    rerender(
+      <Provider store={mockStore}>
+        <PincodeSet {...getMockStackScreenProps(Screens.PincodeSet)} />
+      </Provider>
+    )
+    mockPin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+    await act(async () => {
+      jest.runOnlyPendingTimers()
+    })
+
+    expect(await getPinLockRemainingMs()).toBe(0)
+    expect(await Keychain.getGenericPassword({ service: PIN_ATTEMPTS_STORAGE_KEY })).toBeFalsy()
   })
 
   it('displays an error text when setting a blocked PIN', async () => {
@@ -217,10 +256,12 @@ describe('Pincode', () => {
       return { ...utils, props, typePin }
     }
 
-    beforeEach(() => {
+    beforeEach(async () => {
       jest.clearAllMocks()
       jest.mocked(checkPin).mockResolvedValue(true)
       jest.mocked(updatePin).mockResolvedValue(true)
+      await Keychain.resetGenericPassword({ service: PIN_ATTEMPTS_STORAGE_KEY })
+      _resetPinAttemptsCacheForTests()
     })
 
     it('asks the current PIN first and saves the new one with it', async () => {
@@ -247,6 +288,23 @@ describe('Pincode', () => {
       const { getByText, typePin } = renderChangePin()
       await typePin(oldPin)
       expect(getByText('changePinFlow.currentWrong')).toBeTruthy()
+      expect(getByText('changePinFlow.currentTitle')).toBeTruthy()
+    })
+
+    it('locks the current PIN step after five wrong PINs', async () => {
+      jest.mocked(checkPin).mockResolvedValue(false)
+      const { getByTestId, getByText, typePin } = renderChangePin()
+      for (let i = 0; i < 4; i++) {
+        await typePin(oldPin)
+      }
+      expect(
+        getByText('changePinFlow.currentWrong pincodeEnter.attemptsLeft, {"count":1}')
+      ).toBeTruthy()
+
+      await typePin(oldPin)
+      expect(getByTestId('Pincode/Locked')).toBeTruthy()
+      await typePin(oldPin)
+      expect(checkPin).toHaveBeenCalledTimes(5)
       expect(getByText('changePinFlow.currentTitle')).toBeTruthy()
     })
 

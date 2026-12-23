@@ -26,7 +26,7 @@ const withdrawal = {
   payouts: [
     {
       id: 'po_1',
-      status: 'payment_processed',
+      status: 'completed',
       amount: { amount: '100.240000', asset: 'USDC' },
       destination_amount: { amount: '392800.00', asset: 'COP' },
       created_at: '2026-12-06T09:20:00Z',
@@ -129,7 +129,7 @@ describe('DirectOrderDetailScreen', () => {
     try {
       const pending = {
         ...withdrawal,
-        payouts: [{ ...withdrawal.payouts![0], status: 'payment_submitted' }],
+        payouts: [{ ...withdrawal.payouts![0], status: 'processing' }],
       }
       jest.mocked(getWithdrawal).mockResolvedValueOnce(pending)
       jest.mocked(getWithdrawal).mockRejectedValue(new Error('network'))

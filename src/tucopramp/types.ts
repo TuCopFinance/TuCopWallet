@@ -122,17 +122,22 @@ export type TucopRampErrorCode =
   | 'user_not_found'
   | 'cedula_invalid_format'
   | 'cedula_locked_by_active_order'
+  | 'cedula_change_requires_support'
+  | 'document_already_registered'
   // Body / validation
   | 'invalid_body'
   | 'invalid_json'
   | 'invalid_query'
   | 'consent_required'
   | 'payout_invalid_shape'
+  | 'full_name_incomplete'
+  | 'payout_bank_not_supported'
   // Amounts
   | 'amount_limit_exceeded'
   // Orders
   | 'order_not_found'
   | 'order_not_cancelable'
+  | 'deposit_in_flight'
   // Proofs
   | 'proof_missing_file'
   | 'proof_invalid_type'
@@ -150,6 +155,7 @@ export type TucopRampErrorCode =
   | 'rate_limited_api_key'
   // Product gating
   | 'product_not_enabled'
+  | 'p2p_mode_not_enabled'
   // Idempotency
   | 'idempotency_key_reuse'
   | 'idempotency_key_required'

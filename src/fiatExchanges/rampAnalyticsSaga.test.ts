@@ -1,9 +1,11 @@
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { FiatExchangeEvents } from 'src/analytics/Events'
+import { FiatExchangeEvents, TransactionEvents } from 'src/analytics/Events'
 import {
   depositCreating,
   depositFailed,
   depositSettled,
+  swapBroadcast,
+  swapConfirmed,
   swapFailed,
   withdrawCreating,
   withdrawFailed,
@@ -12,6 +14,7 @@ import {
 } from 'src/bridgeramp/slice'
 import {
   handleRampAnalyticsAction,
+  handleRampSwapTiming,
   resetRampFunnelStages,
 } from 'src/fiatExchanges/rampAnalyticsSaga'
 import {
@@ -83,7 +86,7 @@ describe('rampAnalyticsSaga', () => {
     feed([
       withdrawCreating({ copmAmountIn: '1000' } as never),
       withdrawReady({} as never),
-      withdrawPayoutUpdated({ status: 'payment_processed' } as never),
+      withdrawPayoutUpdated({ status: 'completed' } as never),
     ])
 
     expect(eventNames()).toEqual([
@@ -113,7 +116,7 @@ describe('rampAnalyticsSaga', () => {
   it('stays quiet while a Bridge payout is still processing', () => {
     feed([
       withdrawCreating({ copmAmountIn: '1000' } as never),
-      withdrawPayoutUpdated({ status: 'payment_submitted' } as never),
+      withdrawPayoutUpdated({ status: 'processing' } as never),
     ])
 
     expect(eventNames()).toEqual([FiatExchangeEvents.ramp_flow_start])
@@ -195,8 +198,8 @@ describe('rampAnalyticsSaga', () => {
   it('reports a repeated final status only once', () => {
     feed([
       withdrawCreating({ copmAmountIn: '1000' } as never),
-      withdrawPayoutUpdated({ status: 'payment_processed' } as never),
-      withdrawPayoutUpdated({ status: 'payment_processed' } as never),
+      withdrawPayoutUpdated({ status: 'completed' } as never),
+      withdrawPayoutUpdated({ status: 'completed' } as never),
       offrampQuoting(),
       offrampAdvance({ status: 'completed' } as never),
       offrampAdvance({ status: 'completed' } as never),
@@ -260,6 +263,70 @@ describe('rampAnalyticsSaga', () => {
   it('ignores actions it does not watch', () => {
     feed([{ type: 'something/else', payload: {} }])
 
+    expect(track).not.toHaveBeenCalled()
+  })
+})
+
+describe('ramp swap confirmation timing', () => {
+  const broadcast = (resumed?: boolean) =>
+    swapBroadcast({ approveTxHash: null, swapTxHash: '0xabc', resumed }) as never
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: 1_000_000 })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('times the deposit conversion from broadcast to receipt', () => {
+    handleRampSwapTiming(broadcast(), 'usdcToCopm')
+    jest.advanceTimersByTime(4200)
+    handleRampSwapTiming(swapConfirmed({ confirmedAt: 0 }) as never, 'usdcToCopm')
+
+    expect(track).toHaveBeenCalledTimes(1)
+    expect(track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'ramp_deposit_swap',
+      status: 'success',
+      durationMs: 4200,
+    })
+  })
+
+  it('reports a mined revert of the withdraw swap as confirmed reverted', () => {
+    handleRampSwapTiming(broadcast(), 'copmToUsdc')
+    jest.advanceTimersByTime(900)
+    handleRampSwapTiming(swapFailed({ code: 'reverted' }) as never, 'copmToUsdc')
+
+    expect(track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'ramp_withdraw_swap',
+      status: 'reverted',
+      durationMs: 900,
+    })
+  })
+
+  it('reports a receipt wait that gave up as pending', () => {
+    handleRampSwapTiming(broadcast(), 'copmToUsdc')
+    jest.advanceTimersByTime(60_000)
+    handleRampSwapTiming(swapFailed({ code: 'receipt_unknown' }) as never, 'copmToUsdc')
+
+    expect(track).toHaveBeenCalledWith(TransactionEvents.tx_pending, {
+      flow: 'ramp_withdraw_swap',
+      waitedMs: 60_000,
+    })
+  })
+
+  it('does not time a swap resumed from an earlier run, or report twice', () => {
+    handleRampSwapTiming(broadcast(true), 'usdcToCopm')
+    handleRampSwapTiming(swapConfirmed({ confirmedAt: 0 }) as never, 'usdcToCopm')
+    expect(track).not.toHaveBeenCalled()
+
+    handleRampSwapTiming(broadcast(), 'usdcToCopm')
+    handleRampSwapTiming(swapConfirmed({ confirmedAt: 0 }) as never, 'usdcToCopm')
+    handleRampSwapTiming(swapConfirmed({ confirmedAt: 0 }) as never, 'usdcToCopm')
+    expect(track).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not time a failure that happened before the broadcast', () => {
+    handleRampSwapTiming(swapFailed({ code: 'broadcast_failed' }) as never, 'copmToUsdc')
     expect(track).not.toHaveBeenCalled()
   })
 })

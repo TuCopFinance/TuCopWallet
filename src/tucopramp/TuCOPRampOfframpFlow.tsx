@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
   AppState,
-  Image,
   Linking,
   Platform,
   ScrollView,
@@ -51,6 +50,7 @@ import { copLabel } from 'src/bridgeramp/display'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { PickerModal } from 'src/tucopramp/PickerModal'
+import ProofViewer from 'src/tucopramp/proof/ProofViewer'
 import {
   MAX_ACCOUNT_NUMBER_LENGTH,
   MAX_BREB_KEY_LENGTH,
@@ -68,7 +68,6 @@ import {
   cancelOfframpOrder,
   checkActiveOfframpOrder,
   fetchBanks,
-  fetchOfframpProofUrl,
   fetchUserProfile,
   pollOfframpOrder,
   requestOfframpQuote,
@@ -93,9 +92,6 @@ import {
   offrampErrorRetryAfterSecondsSelector,
   offrampLastPayoutSelector,
   offrampLastQuoteSelector,
-  offrampProofUrlErrorCodeSelector,
-  offrampProofUrlLoadingSelector,
-  offrampProofUrlSelector,
   offrampSavedPayoutProfilesSelector,
   offrampStatusSelector,
   userProfileSelector,
@@ -191,9 +187,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const order = useSelector(offrampCurrentOrderSelector)
   const errorCode = useSelector(offrampErrorCodeSelector)
   const clientLimits = useClientLimits('p2p')
-  const proofUrl = useSelector(offrampProofUrlSelector)
-  const proofUrlLoading = useSelector(offrampProofUrlLoadingSelector)
-  const proofUrlErrorCode = useSelector(offrampProofUrlErrorCodeSelector)
 
   const prefillAccount = prefill?.payout.method === 'bank_account' ? prefill.payout : null
   const [amount, setAmount] = useState(() =>
@@ -258,7 +251,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // prepared before a revert, whose nonce is already used).
   const [preparedAttempt, setPreparedAttempt] = useState(-1)
   const [activeReferenceCopied, setActiveReferenceCopied] = useState<boolean>(false)
-  const [proofImageFailed, setProofImageFailed] = useState(false)
+  const [proofOpen, setProofOpen] = useState(false)
 
   // The order the screen follows: the one created here (kept across leaving
   // the screen while it is open) or the one resumed from the server.
@@ -420,23 +413,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     return () => subscription.remove()
   }, [pollActive, status, trackedOrderId, dispatch])
 
-  // On COMPLETED, try to fetch the operator's outgoing-transfer proof.
-  // Refetches when the cached URL crosses its expires_at deadline (server
-  // TTL 300s per guide sec 10). Never refetches after a failure: a 404
-  // (proof_not_found / order_not_found) means no receipt yet and renders as
-  // such, anything else shows the error once.
-  useEffect(() => {
-    if (status !== 'completed' || !trackedOrderId) return
-    if (proofUrlErrorCode) return
-    const stillFresh = proofUrl && new Date(proofUrl.expires_at).getTime() > Date.now() + 5_000
-    if (stillFresh || proofUrlLoading) return
-    dispatch(fetchOfframpProofUrl({ orderId: trackedOrderId, kind: 'operator_outgoing' }))
-  }, [status, trackedOrderId, proofUrl, proofUrlLoading, proofUrlErrorCode, dispatch])
-
-  useEffect(() => {
-    setProofImageFailed(false)
-  }, [proofUrl?.url])
-
   // Prepare the COPm transfer once the quote is ready so we can display the
   // network fee in the breakdown card BEFORE the user hits Confirm. The real
   // deposit address is only known after order creation, so we estimate against
@@ -488,6 +464,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     // A broadcast tx (or one in flight, or a failure waiting for the user's
     // "Intentar de nuevo") must never trigger a new send on re-entry.
     if (depositTxStatus !== 'idle') {
+      return
+    }
+    // Never prepare a transfer without the address the order pays to.
+    if (!order.multisig_address) {
+      setAutoSendError('deposit_details_missing')
       return
     }
     clearPreparedTransactions()
@@ -555,8 +536,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       )
       return
     }
+    const multisigAddress = order.multisig_address
+    if (!multisigAddress) return
     const recipientHex = '0x' + dataHex.slice(8 + 24, 8 + 64).toLowerCase()
-    const expectedHex = order.multisig_address.toLowerCase()
+    const expectedHex = multisigAddress.toLowerCase()
     const toHex = (tx.to ?? '').toLowerCase()
     const copmHex = COPM_TOKEN_ID_MAINNET.split(':')[1].toLowerCase()
     if (toHex !== copmHex) {
@@ -577,7 +560,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     dispatch(
       sendOfframpDeposit({
         orderId: order.order_id,
-        multisigAddress: order.multisig_address,
+        multisigAddress,
         amountCopm: order.gross_amount_copm,
         serializablePreparedTransaction: getSerializablePreparedTransaction(tx),
       })
@@ -652,10 +635,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     }
   }
 
-  const proofIsPdf = !!proofUrl && /\.pdf(?:$|[?#])/i.test(proofUrl.url)
-  const proofNotAvailable =
-    proofUrlErrorCode === 'proof_not_found' || proofUrlErrorCode === 'order_not_found'
-
   // Deposit step state for the awaiting-deposit view.
   const depositFailed =
     depositTxStatus === 'failed' || (!!autoSendError && autoSendError !== 'chain_mismatch')
@@ -664,7 +643,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       ? t(BALANCE_ISSUE_COPY[autoSendError], {
           balance: formatCop(copmBalance?.toNumber() ?? 0),
         })
-      : t('tucopramp.autoSendError')
+      : autoSendError === 'deposit_details_missing'
+        ? t('tucopramp.depositDetailsMissing')
+        : t('tucopramp.autoSendError')
     : depositTxStatus === 'failed'
       ? t(
           `tucopramp.depositTxErrors.${depositTxErrorCode ?? 'broadcast_failed'}`,
@@ -673,9 +654,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       : null
   const progressAmountCopm = order?.gross_amount_copm ?? activeOrderDetail?.gross_amount_copm ?? 0
   const progressGrossCop =
-    activeOrderDetail?.gross_amount_cop ?? (amountNum > 0 ? amountNum : progressAmountCopm)
+    activeOrderDetail?.gross_amount_cop ??
+    order?.gross_amount_cop ??
+    (amountNum > 0 ? amountNum : progressAmountCopm)
+  // The create prices the order again, so the order's amounts win over the quote's.
   const progressNetCop =
-    activeOrderDetail?.net_amount_to_user_cop ?? quote?.net_amount_to_user_cop ?? null
+    activeOrderDetail?.net_amount_to_user_cop ??
+    order?.net_amount_to_user_cop ??
+    quote?.net_amount_to_user_cop ??
+    null
   // Where the payout goes: the server's copy of the order first, else what this screen sent.
   const progressKey =
     activeOrderDetail?.payout?.bre_b_key ??
@@ -763,7 +750,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               }
             : { bre_b_key: breBKey.trim() }),
           consent_accepted: true,
-          quote_id: quote.quote_id,
         },
       })
     )
@@ -783,6 +769,12 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   }
 
   const onRetryDeposit = () => {
+    // Without the order's address there is nothing to resend: ask the server again.
+    if (autoSendError === 'deposit_details_missing') {
+      setAutoSendError(null)
+      dispatch(checkActiveOfframpOrder())
+      return
+    }
     dispatchedSendOrderIdRef.current = null
     setAutoSendError(null)
     dispatch(offrampDepositRetry())
@@ -1444,7 +1436,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 subtitle={t('rampCommon.moneyNotMoved')}
                 testID="tucopramp-offramp-status-heading"
               />
-            ) : status === 'awaiting-deposit' && !depositTxHash ? (
+            ) : status === 'awaiting-deposit' &&
+              !depositTxHash &&
+              depositTxStatus !== 'submitted' ? (
               // s3-33: preparing or signing the transfer of the Pesos.
               <StateCard
                 variant="loading"
@@ -1462,6 +1456,14 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 <Text style={styles.body} testID="tucopramp-offramp-status-body">
                   {t('rampWithdraw.progress.body')}
                 </Text>
+                {errorCode === 'deposit_in_flight' && (
+                  <InLineNotification
+                    variant={NotificationVariant.Info}
+                    description={t('tucopramp.errors.deposit_in_flight')}
+                    style={styles.amountAlert}
+                    testID="tucopramp-offramp-cancel-in-flight"
+                  />
+                )}
                 <StatusTimeline
                   steps={offrampTimeline({
                     t,
@@ -1582,57 +1584,24 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               />
             )}
 
-            {status === 'completed' && (
+            {status === 'completed' && !!trackedOrderId && (
               <View style={styles.proofBlock}>
                 <Text style={styles.proofTitle}>{t('tucopramp.offramp.completed.proofTitle')}</Text>
-                {proofUrlLoading && (
-                  <View style={styles.proofLoadingRow}>
-                    <ActivityIndicator />
-                    <Text style={styles.helper}>
-                      {t('tucopramp.offramp.completed.proofLoading')}
-                    </Text>
-                  </View>
-                )}
-                {!!proofUrl &&
-                  !proofUrlLoading &&
-                  (proofIsPdf || proofImageFailed ? (
-                    // PDFs (and anything the Image component cannot decode)
-                    // open outside the app instead of rendering an empty box.
-                    <TouchableOpacity
-                      onPress={() =>
-                        Linking.openURL(proofUrl.url).catch(() => {
-                          Logger.warn('tucopramp/proof-link', 'Failed to open the payout receipt')
-                        })
-                      }
-                      accessibilityRole="link"
-                      testID="tucopramp-offramp-proof-link"
-                    >
-                      <Text style={styles.txHashLink}>
-                        {t('tucopramp.offramp.completed.viewProof')}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <Image
-                      source={{ uri: proofUrl.url }}
-                      style={styles.proofImage}
-                      resizeMode="contain"
-                      onError={() => setProofImageFailed(true)}
-                      testID="tucopramp-offramp-proof-image"
-                    />
-                  ))}
-                {/* 404 proof_not_found / order_not_found: Ops has not
-                    attached a receipt (yet). Not an error. Only real errors
-                    (network, proxy_disabled, etc.) surface as such. */}
-                {!!proofUrlErrorCode && !proofUrlLoading && (
-                  <Text
-                    style={proofNotAvailable ? styles.helper : styles.proofError}
-                    testID="tucopramp-offramp-proof-status"
-                  >
-                    {proofNotAvailable
-                      ? t('tucopramp.offramp.completed.proofNotYet')
-                      : t('tucopramp.offramp.completed.proofError')}
+                <TouchableOpacity
+                  onPress={() => setProofOpen(true)}
+                  accessibilityRole="button"
+                  testID="tucopramp-offramp-proof-open"
+                >
+                  <Text style={styles.txHashLink}>
+                    {t('tucopramp.offramp.completed.viewProof')}
                   </Text>
-                )}
+                </TouchableOpacity>
+                <ProofViewer
+                  orderId={trackedOrderId}
+                  kind="operator_outgoing"
+                  visible={proofOpen}
+                  onClose={() => setProofOpen(false)}
+                />
               </View>
             )}
 
@@ -1968,24 +1937,6 @@ const styles = StyleSheet.create({
     ...typeScale.labelSemiBoldSmall,
     color: Colors.gray4,
     marginBottom: Spacing.Smallest8,
-  },
-  proofImage: {
-    width: '100%',
-    aspectRatio: 3 / 4,
-    borderRadius: 8,
-    backgroundColor: Colors.gray2,
-  },
-  proofLoadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.Regular16,
-  },
-  proofError: {
-    ...typeScale.bodySmall,
-    color: Colors.errorDark,
-    textAlign: 'center',
-    marginTop: Spacing.Smallest8,
   },
   consentRow: {
     flexDirection: 'row',

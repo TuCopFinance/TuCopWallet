@@ -142,6 +142,9 @@ export interface BridgeRampWithdrawState {
   errorCode: BridgeRampWithdrawErrorCode | null
   // Server error code / request id for support, when TuCOPRamp said why.
   errorRequestId: string | null
+  // amount_below_minimum: the minimum per withdrawal in dollars, as the API
+  // answered it.
+  errorMinimumUsd: string | null
 }
 
 // On-ramp through Bridge. The user pays COP by Bre-B to the virtual account
@@ -286,6 +289,7 @@ const initialWithdrawState: BridgeRampWithdrawState = {
   payout: null,
   errorCode: null,
   errorRequestId: null,
+  errorMinimumUsd: null,
 }
 
 const initialDepositState: BridgeRampDepositState = {
@@ -314,11 +318,19 @@ export const initialState: State = {
   swap: initialSwapState,
 }
 
-// Bridge drain states: payment_processed is the COP delivered; the rest of
-// the final ones mean the USDC came back or the payout stopped.
-const PAYOUT_FAILED = new Set(['undeliverable', 'returned', 'refunded', 'canceled', 'error'])
+// completed is the COP delivered; the other final states mean the USDC came
+// back or the payout stopped. payment_processed and the rest are older names.
+const PAYOUT_COMPLETED = new Set(['completed', 'payment_processed'])
+const PAYOUT_FAILED = new Set([
+  'failed',
+  'refunded',
+  'canceled',
+  'undeliverable',
+  'returned',
+  'error',
+])
 export function payoutOutcome(payout: WithdrawalPayout): 'completed' | 'failed' | 'processing' {
-  if (payout.status === 'payment_processed') return 'completed'
+  if (PAYOUT_COMPLETED.has(payout.status)) return 'completed'
   if (PAYOUT_FAILED.has(payout.status)) return 'failed'
   return 'processing'
 }
@@ -507,11 +519,16 @@ const slice = createSlice({
     // through withdrawPayoutUpdated instead.
     withdrawFailed: (
       state,
-      action: PayloadAction<{ code: BridgeRampWithdrawErrorCode; requestId?: string }>
+      action: PayloadAction<{
+        code: BridgeRampWithdrawErrorCode
+        requestId?: string
+        minimumUsd?: string
+      }>
     ) => {
       state.withdraw.status = 'start_failed'
       state.withdraw.errorCode = action.payload.code
       state.withdraw.errorRequestId = action.payload.requestId ?? null
+      state.withdraw.errorMinimumUsd = action.payload.minimumUsd ?? null
     },
     // Polling gave up but the payout may still land; the status stays as is
     // and the screen offers a manual refresh.
@@ -669,7 +686,8 @@ const slice = createSlice({
     },
     swapBroadcast: (
       state,
-      action: PayloadAction<{ approveTxHash: string | null; swapTxHash: string }>
+      // resumed: the hash was broadcast in an earlier run, this one only waits for it.
+      action: PayloadAction<{ approveTxHash: string | null; swapTxHash: string; resumed?: boolean }>
     ) => {
       state.swap.status = 'broadcast'
       state.swap.approveTxHash = action.payload.approveTxHash

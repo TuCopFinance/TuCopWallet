@@ -3,9 +3,11 @@ import * as matchers from 'redux-saga-test-plan/matchers'
 import { dynamic, throwError } from 'redux-saga-test-plan/providers'
 import * as api from 'src/tucopramp/api'
 import {
+  cancelOfframpOrderSaga,
   checkActiveOfframpOrderSaga,
   checkActiveOnrampOrderSaga,
   orderRequestFingerprint,
+  pollOfframpOrder,
   POLL_GIVE_UP_AFTER_MS,
   pollDelayMs,
   pollOfframpOrderSaga,
@@ -18,6 +20,8 @@ import reducer, {
   offrampActiveCheckFailed,
   offrampActiveResumed,
   offrampAdvance,
+  offrampCancelling,
+  offrampCancelRefusedInFlight,
   offrampDepositBroadcast,
   offrampDepositFailed,
   offrampError,
@@ -94,6 +98,13 @@ const skipDelays = {
 const offrampOrder: OfframpOrderResponse = {
   order_id: 'off-1',
   status: 'AWAITING_DEPOSIT',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
+  gross_amount_cop: 150_000,
+  fee_percent: 0,
+  fee_amount_cop: 0,
+  fee_absorbed_by: 'tucop' as const,
+  net_amount_to_user_cop: 150_000,
   multisig_address: '0xmultisig',
   chain_id: 42220,
   gross_amount_copm: 150_000,
@@ -103,6 +114,13 @@ const offrampOrder: OfframpOrderResponse = {
 const onrampOrder: OnrampOrderResponse = {
   order_id: 'on-1',
   status: 'AWAITING_PROOF',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
+  gross_amount_copm: 200_000,
+  fee_percent: 0,
+  fee_amount_cop: 0,
+  fee_absorbed_by: 'tucop' as const,
+  net_amount_to_user_cop: 200_000,
   receiving_account: { kind: 'bre_b_key', bre_b_key: '@tucop', display_name: 'TuCOP' },
   gross_amount_cop: 200_000,
   expires_at: '2026-10-14T00:00:00Z',
@@ -115,6 +133,18 @@ function makeDetail(overrides: Partial<OrderDetail> = {}): OrderDetail {
     id: 'off-1',
     order_type: 'offramp',
     status: 'AWAITING_DEPOSIT',
+    auth_mode: 'wallet' as const,
+    external_reference: null,
+    incoming_tx_hash: null,
+    outgoing_tx_hash: null,
+    refund_tx_hash: null,
+    deposit_address: null,
+    deposit_confirmed_via: null,
+    incoming_tx_from_address: null,
+    refund_address: null,
+    refund_to_sender: null,
+    refunded_at: null,
+    rejected_reason: null,
     gross_amount_cop: 150_000,
     gross_amount_copm: 150_000,
     fee_percent: 0,
@@ -333,12 +363,11 @@ describe('orderRequestFingerprint', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
-    quote_id: 'q-1',
   }
 
-  it('ignores quote_id and key order', () => {
-    const reordered = { quote_id: 'q-2', ...body } as OfframpOrderRequest
-    expect(orderRequestFingerprint({ ...reordered, quote_id: 'q-2' })).toBe(
+  it('ignores key order', () => {
+    const { gross_amount_cop, ...rest } = body
+    expect(orderRequestFingerprint({ ...rest, gross_amount_cop })).toBe(
       orderRequestFingerprint(body)
     )
   })
@@ -359,7 +388,6 @@ describe('submitOfframpOrderSaga idempotency', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
-    quote_id: 'q-1',
   }
 
   async function submittedKey(state: ReturnType<typeof rootState>) {
@@ -376,10 +404,10 @@ describe('submitOfframpOrderSaga idempotency', () => {
     return createCall?.payload.args[2]
   }
 
-  it('reuses the pending key for a retry of the same request (new quote_id)', async () => {
+  it('reuses the pending key for a retry of the same request', async () => {
     const state = rootState((s) => {
       s.offramp.pendingIdempotencyKey = 'key-1'
-      s.offramp.pendingRequestFingerprint = orderRequestFingerprint({ ...body, quote_id: 'old' })
+      s.offramp.pendingRequestFingerprint = orderRequestFingerprint(body)
     })
     expect(await submittedKey(state)).toBe('key-1')
   })
@@ -564,6 +592,90 @@ describe('offrampActiveResumed with a sent deposit', () => {
   })
 })
 
+describe('offrampActiveResumed with a local order missing its address', () => {
+  it('drops the local order and shows the open order as missing its address', () => {
+    const withoutMultisig = { ...offrampOrder, multisig_address: undefined }
+    const state = baseSliceState()
+    state.offramp.currentOrder = withoutMultisig
+    const next = reducer(
+      state,
+      offrampActiveResumed({
+        detail: makeDetail(),
+        currentOrder: withoutMultisig,
+        status: 'awaiting-deposit',
+      })
+    )
+    expect(next.offramp.currentOrder).toBeNull()
+    expect(next.offramp.activeOrderMissingMultisig).toBe(true)
+  })
+
+  it('keeps a local order past the deposit even without the address', () => {
+    const withoutMultisig = { ...offrampOrder, multisig_address: undefined }
+    const next = reducer(
+      baseSliceState(),
+      offrampActiveResumed({
+        detail: makeDetail({ status: 'PROCESSING' }),
+        currentOrder: withoutMultisig,
+        status: 'processing',
+      })
+    )
+    expect(next.offramp.currentOrder).toEqual(withoutMultisig)
+    expect(next.offramp.activeOrderMissingMultisig).toBe(false)
+  })
+})
+
+describe('cancelOfframpOrderSaga refused with deposit_in_flight', () => {
+  const txHash = '0x' + 'ab'.repeat(32)
+
+  it('shows the order as on its way, keeps polling and reports nothing', async () => {
+    await expectSaga(cancelOfframpOrderSaga, {
+      type: 'x',
+      payload: { orderId: 'off-1', idempotencyKey: 'cancel-1' },
+    })
+      .withState(rootState())
+      .provide([
+        [
+          matchers.call.fn(api.cancelOrder),
+          throwError(rampError('deposit_in_flight', 409, { details: { tx_hash: txHash } })),
+        ],
+      ])
+      .put(offrampCancelling())
+      .put(offrampCancelRefusedInFlight({ txHash }))
+      .put(pollOfframpOrder({ orderId: 'off-1' }))
+      .not.put.actionType(offrampError.type)
+      .run()
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('ignores a tx_hash that is not a transaction hash', async () => {
+    await expectSaga(cancelOfframpOrderSaga, {
+      type: 'x',
+      payload: { orderId: 'off-1', idempotencyKey: 'cancel-2' },
+    })
+      .withState(rootState())
+      .provide([
+        [
+          matchers.call.fn(api.cancelOrder),
+          throwError(rampError('deposit_in_flight', 409, { details: { tx_hash: 'nope' } })),
+        ],
+      ])
+      .put(offrampCancelRefusedInFlight({ txHash: null }))
+      .run()
+  })
+
+  it('marks the deposit as sent so it is never sent a second time', () => {
+    const before = baseSliceState()
+    before.offramp.status = 'cancelling'
+    before.offramp.currentOrder = offrampOrder
+    before.offramp.depositTxStatus = 'idle'
+    const after = reducer(before, offrampCancelRefusedInFlight({ txHash }))
+    expect(after.offramp.status).toBe('awaiting-deposit')
+    expect(after.offramp.depositTxStatus).toBe('submitted')
+    expect(after.offramp.depositTxHash).toBe(txHash)
+    expect(after.offramp.errorCode).toBe('deposit_in_flight')
+  })
+})
+
 describe('pollDelayMs', () => {
   // Polling is a safety net behind the backend's p2p_order.updated webhook:
   // Ramp asked for 2 to 5 minutes, never the old 15-second cadence.
@@ -718,6 +830,13 @@ describe('checkActiveOnrampOrderSaga', () => {
           currentOrder: {
             order_id: 'on-9',
             status: 'AWAITING_PROOF',
+            auth_mode: 'wallet' as const,
+            external_reference: null,
+            gross_amount_copm: detail.gross_amount_copm,
+            fee_percent: 0,
+            fee_amount_cop: 0,
+            fee_absorbed_by: 'tucop' as const,
+            net_amount_to_user_cop: detail.net_amount_to_user_cop,
             receiving_account: account,
             gross_amount_cop: 250_000,
             expires_at: detail.expires_at,
@@ -728,6 +847,25 @@ describe('checkActiveOnrampOrderSaga', () => {
         })
       )
       .run()
+  })
+
+  it('leaves the receiving account out when it cannot be loaded, never an empty key', async () => {
+    const detail = makeDetail({ id: 'on-8', order_type: 'onramp', status: 'AWAITING_PROOF' })
+    const { effects } = await expectSaga(checkActiveOnrampOrderSaga)
+      .withState(rootState())
+      .provide([
+        [
+          matchers.call.fn(api.listOrders),
+          { orders: [{ ...detail, order_type: 'onramp' }], next_cursor: null },
+        ],
+        [matchers.call.fn(api.getOrder), detail],
+        [matchers.call.fn(api.getReceivingAccount), throwError(new Error('down'))],
+      ])
+      .run()
+    const resumed = (effects.put ?? []).find(
+      (e: any) => e.payload.action.type === onrampActiveResumed.type
+    )
+    expect(resumed?.payload.action.payload.currentOrder).not.toHaveProperty('receiving_account')
   })
 
   it('reports no open order', async () => {
@@ -908,7 +1046,6 @@ describe('error reporting', () => {
           payout_method: 'bre_b_key',
           bre_b_key: '@a',
           consent_accepted: true,
-          quote_id: 'q',
         },
       },
     })

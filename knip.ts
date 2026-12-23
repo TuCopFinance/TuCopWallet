@@ -37,6 +37,10 @@ const config: KnipConfig = {
     'react-native-svg-mock', // test mocking
     '@types/jest',
   ],
+  // Bundled pdf.js stubs, turned into code by metro.pdfjsTransformer.js.
+  compilers: {
+    pdfjs: () => '',
+  },
   ignore: [
     'src/redux/reducersForSchemaGeneration.ts', // used for root state schema generation
     'src/analytics/docs.ts', // documents analytics events, no references

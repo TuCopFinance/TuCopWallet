@@ -31,6 +31,7 @@ import { typeScale } from 'src/styles/fonts'
 import { vibrateInformative } from 'src/styles/hapticFeedback'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
+import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 // How often the screen refreshes balances while waiting for the ramp's payout.
@@ -112,7 +113,9 @@ function DepositKeyBody({
   const pesos = receive === 'pesos'
 
   if (deposit.status === 'failed') {
-    const limitCopy = clientLimitCopyForCode(t, deposit.errorCode, 'deposit')
+    const limitCopy =
+      clientLimitCopyForCode(t, deposit.errorCode, 'deposit') ??
+      serviceErrorCopy(t, deposit.errorCode)
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>

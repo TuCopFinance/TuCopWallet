@@ -25,6 +25,8 @@ import {
   lookupBroadcastTransaction,
   pickFeeCurrencyForSend,
   readLiveFeeCurrencyBalances,
+  SpendBalanceShortError,
+  spendTokenIsShort,
 } from 'src/viem/feeCurrencyAtSend'
 import { TransactionRequest, getFeeCurrencyToken } from 'src/viem/prepareTransactions'
 import {
@@ -136,6 +138,7 @@ export function* sendWithFeeCurrencyFallback({
   if (!isGasSubsidized) {
     feeCurrencies = yield* call(readLiveFeeCurrencies, networkId, network, address)
     let picked: { tx: TransactionRequest; feeCurrency: TokenBalance } | null = null
+    let feeCheckFailed = false
     if (feeCurrencies.length > 0) {
       try {
         picked = yield* call(pickFeeCurrencyForSend, {
@@ -146,6 +149,7 @@ export function* sendWithFeeCurrencyFallback({
         })
       } catch (error) {
         // The check is a safety net: when it cannot run, send as prepared.
+        feeCheckFailed = true
         Logger.warn(`${TAG}/sendTransactionsSaga`, 'Fee currency check at send failed', error)
       }
       if (picked && picked.tx !== tx) {
@@ -161,6 +165,17 @@ export function* sendWithFeeCurrencyFallback({
           stage: 'sent',
         })
         tx = picked.tx
+      }
+      if (
+        options.spend &&
+        spendTokenIsShort({
+          tx,
+          liveFeeCurrencies: feeCurrencies,
+          spend: options.spend,
+          noOtherFeeCurrency: !picked && !feeCheckFailed,
+        })
+      ) {
+        throw new SpendBalanceShortError()
       }
     }
   }

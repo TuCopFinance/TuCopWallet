@@ -12,6 +12,7 @@ import {
 import { SENTRY_ENABLED } from 'src/config'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
+import { isOfflineNoise } from 'src/sentry/offline'
 import networkConfig from 'src/web3/networkConfig'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
@@ -37,7 +38,7 @@ export function* fetchNeeruMetaSaga() {
   } catch (e) {
     const error = ensureError(e)
     Logger.warn(TAG, 'meta fetch failed, cache or fallback will be used', error)
-    if (SENTRY_ENABLED) {
+    if (SENTRY_ENABLED && !isOfflineNoise(error)) {
       // Failure here does NOT mean the wallet degrades; the resolver picks
       // cache or hardcoded fallback. But we tag every subsequent event so
       // backend can correlate "fallback usage rate > 1% in 24h = backend
@@ -68,12 +69,14 @@ export function* fetchNeeruCatalogueSaga() {
   } catch (e) {
     const error = ensureError(e)
     Logger.warn(TAG, 'catalogue fetch failed, callers will render loading/retry', error)
-    captureBusinessError(error, {
-      feature: 'earn',
-      provider: 'earn-vault',
-      action: 'fetch_catalogue',
-      errorCode: classifyHttpError(error),
-    })
+    if (!isOfflineNoise(error)) {
+      captureBusinessError(error, {
+        feature: 'earn',
+        provider: 'earn-vault',
+        action: 'fetch_catalogue',
+        errorCode: classifyHttpError(error),
+      })
+    }
     yield* put(fetchCatalogueFailure({ error: error.message }))
   }
 }

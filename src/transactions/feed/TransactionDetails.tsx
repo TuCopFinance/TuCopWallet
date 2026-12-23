@@ -89,6 +89,7 @@ function TransactionDetails({ transaction, title, subtitle, children, retryHandl
               status={transaction.status}
               type={transaction.type}
               onPress={primaryActionHandler}
+              timestamp={transaction.timestamp}
               testID="transactionDetails/primaryAction"
             />
           )}

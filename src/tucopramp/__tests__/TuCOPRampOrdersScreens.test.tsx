@@ -4,7 +4,7 @@ import { Alert, Linking } from 'react-native'
 import { Provider } from 'react-redux'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
-import { cancelOrder, getOrder, getProofUrl, listOrders } from 'src/tucopramp/api'
+import { cancelOrder, getOrder, getProofFile, listOrders } from 'src/tucopramp/api'
 import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen'
 import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
 import { P2POrderDetail } from 'src/tucopramp/orderStatus'
@@ -17,7 +17,7 @@ jest.mock('src/tucopramp/api', () => ({
   listOrders: jest.fn(),
   getOrder: jest.fn(),
   cancelOrder: jest.fn(),
-  getProofUrl: jest.fn(),
+  getProofFile: jest.fn(),
 }))
 jest.mock('src/web3/contracts', () => ({ getKeychainAccounts: jest.fn(async () => ({})) }))
 jest.mock('uuid', () => ({ v4: () => 'uuid-1' }))
@@ -29,6 +29,8 @@ const summary = {
   id: 'ord-1',
   order_type: 'offramp' as const,
   status: 'PROCESSING',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
   gross_amount_cop: 150_000,
   gross_amount_copm: 150_000,
   created_at: '2026-12-01T15:00:00Z',
@@ -40,6 +42,17 @@ function detail(overrides: Partial<P2POrderDetail> = {}): P2POrderDetail {
     id: 'ord-1',
     order_type: 'offramp',
     status: 'COMPLETED',
+    auth_mode: 'wallet' as const,
+    external_reference: null,
+    outgoing_tx_hash: null,
+    refund_tx_hash: null,
+    deposit_address: null,
+    deposit_confirmed_via: null,
+    incoming_tx_from_address: null,
+    refund_address: null,
+    refund_to_sender: null,
+    refunded_at: null,
+    rejected_reason: null,
     gross_amount_cop: 150_000,
     gross_amount_copm: 150_000,
     fee_percent: 0,
@@ -147,21 +160,22 @@ describe('TuCOPRampOrderDetailScreen', () => {
     )
   }
 
-  it('opens the payout receipt through a fresh proof URL', async () => {
+  it('shows the payout receipt inside the app, never through a link', async () => {
     jest.mocked(getOrder).mockResolvedValue(detail())
-    jest
-      .mocked(getProofUrl)
-      .mockResolvedValue({ url: 'https://api.ramp.tucop.xyz/p2p/proofs/x?sig=1', expires_at: '' })
+    jest.mocked(getProofFile).mockResolvedValue({ contentType: 'image/jpeg', base64: 'AAAA' })
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
     const { findByTestId, queryByTestId } = renderDetail()
 
     fireEvent.press(await findByTestId('p2p-order-receipt'))
-    await waitFor(() =>
-      expect(openURL).toHaveBeenCalledWith('https://api.ramp.tucop.xyz/p2p/proofs/x?sig=1')
-    )
-    expect(jest.mocked(getProofUrl).mock.calls[0][1]).toBe('ord-1')
-    expect(jest.mocked(getProofUrl).mock.calls[0][2]).toBe('operator_outgoing')
+    const image = await findByTestId('ProofViewer/Image')
+    expect(image.props.source).toEqual({ uri: 'data:image/jpeg;base64,AAAA' })
+    expect(jest.mocked(getProofFile).mock.calls[0][1]).toBe('ord-1')
+    expect(jest.mocked(getProofFile).mock.calls[0][2]).toBe('operator_outgoing')
+    expect(openURL).not.toHaveBeenCalled()
     expect(queryByTestId('p2p-order-cancel')).toBeNull()
+
+    fireEvent.press(await findByTestId('ProofViewer/Close'))
+    await waitFor(() => expect(queryByTestId('ProofViewer/Image')).toBeNull())
   })
 
   it('shows why a refund is owed', async () => {

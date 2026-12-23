@@ -1,6 +1,8 @@
 import BigNumber from 'bignumber.js'
 import { fork } from 'redux-saga/effects'
 import { expectSaga } from 'redux-saga-test-plan'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { FiatExchangeEvents, TransactionEvents } from 'src/analytics/Events'
 import { Destination } from 'src/bridgeramp/api'
 import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import * as payApi from 'src/bridgeramp/pay/api'
@@ -45,6 +47,7 @@ import {
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TucopRampError } from 'src/tucopramp/types'
+import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
 import { sendPreparedTransactions } from 'src/viem/saga'
 import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
@@ -130,7 +133,7 @@ function payment(overrides: Partial<Payment> = {}): Payment {
       chain: 'eip155:42220',
       asset: 'USDC',
       token_contract: USDC_ADDRESS_CELO,
-      amount: '50.00',
+      amount: { amount: '50.00', asset: 'USDC' },
     },
     return_address: USER,
     error_code: null,
@@ -165,6 +168,12 @@ function providers(receiptStatus: 'success' | 'reverted' = 'success') {
       if (effect.fn === ensurePartySession) return 'tps_1'
       if (effect.fn === prepareERC20TransferTransaction) {
         return { type: 'possible', transactions: [{ from: USER, to: USDC_ADDRESS_CELO }] }
+      }
+      if (effect.fn === withLiveSpendBalances) {
+        return {
+          spendToken: effect.args[0].spendToken,
+          feeCurrencies: effect.args[0].feeCurrencies,
+        }
       }
       if (effect.fn === sendPreparedTransactions) return ['0xabc']
       if (effect.args?.[0]?.hash === '0xabc') return { status: receiptStatus }
@@ -209,6 +218,20 @@ describe('helpers', () => {
   })
 
   it('maps API errors to screen errors', () => {
+    expect(
+      toPayError(
+        apiError(422, 'amount_below_minimum', { minimum: { amount: '15.00', asset: 'USDC' } }),
+        'quote',
+        'x'
+      ).limit
+    ).toBe('15.00')
+    expect(
+      toPayError(
+        apiError(422, 'amount_below_minimum', { minimum: { amount: '4000.00', asset: 'COP' } }),
+        'quote',
+        'x'
+      )
+    ).toMatchObject({ limit: '4000.00', limitAsset: 'COP' })
     expect(toPayError(apiError(409, 'payment_open_for_payer'), 'payment', 'x').code).toBe(
       'open_payment'
     )
@@ -284,9 +307,22 @@ describe('helpers', () => {
 
   it('guards the deposit before sending', () => {
     expect(assertPayDeposit(payment(), '50.00')).toBe('50000000')
+    expect(assertPayDeposit(payment(), '50.00', 'qt_1')).toBe('50000000')
+    expect(() => assertPayDeposit(payment({ quote_id: 'qt_other' }), '50.00', 'qt_1')).toThrow(
+      'another quote'
+    )
     expect(() =>
-      assertPayDeposit(payment({ deposit: { ...payment().deposit!, amount: '51.00' } }), '50.00')
+      assertPayDeposit(
+        payment({ deposit: { ...payment().deposit!, amount: { amount: '51.00', asset: 'USDC' } } }),
+        '50.00'
+      )
     ).toThrow('above the reviewed')
+    expect(() =>
+      assertPayDeposit(
+        payment({ deposit: { ...payment().deposit!, amount: { amount: '50.00', asset: 'COP' } } }),
+        '50.00'
+      )
+    ).toThrow('not in USDC')
     expect(() =>
       assertPayDeposit(payment({ deposit: { ...payment().deposit!, chain: 'stellar' } }), '50')
     ).toThrow('not Celo')
@@ -426,6 +462,35 @@ describe('confirm, estimate and quote', () => {
     })
     expect(getPayState().step).toBe('amount')
   })
+
+  it('shows a limit error from the estimate instead of a missing rate', async () => {
+    updatePayState({ step: 'amount', destination: confirmedDestination, effectiveRate: null })
+    api.createPayQuote.mockRejectedValue(
+      apiError(422, 'pay_limit_exceeded', { check: 'per_operation', limit: '500' })
+    )
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(api.createPayQuote).toHaveBeenCalledTimes(1)
+    expect(getPayState().error).toMatchObject({
+      scope: 'estimate',
+      code: 'pay_limit_exceeded',
+      check: 'per_operation',
+    })
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed quote by name and code only', async () => {
+    updatePayState({ step: 'amount', destination: confirmedDestination, effectiveRate: '4000' })
+    api.createPayQuote.mockRejectedValue(apiError(500, 'internal_error'))
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers())
+      .run()
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'pay_quote_failed: internal_error' }),
+      expect.objectContaining({ action: 'pay_quote_failed', errorCode: 'internal_error' })
+    )
+  })
 })
 
 describe('sendSaga', () => {
@@ -482,6 +547,23 @@ describe('sendSaga', () => {
     expect(getPayState()).toMatchObject({ step: 'done', txHash: '0xabc' })
     expect(getPayState().payment?.status).toBe('completed')
     expect(api.cancelPayment).not.toHaveBeenCalled()
+    const track = jest.mocked(AppAnalytics.track)
+    expect(track.mock.calls.map((c) => c[0])).toEqual([
+      FiatExchangeEvents.pay_send_start,
+      TransactionEvents.tx_confirmed,
+      FiatExchangeEvents.pay_send_success,
+      FiatExchangeEvents.pay_payout_result,
+    ])
+    expect(track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'pay',
+      status: 'success',
+      durationMs: expect.any(Number),
+    })
+    expect(track).toHaveBeenCalledWith(FiatExchangeEvents.pay_payout_result, {
+      outcome: 'completed',
+      status: 'completed',
+      durationMs: expect.any(Number),
+    })
   })
 
   it('tells the user about another open payment', async () => {
@@ -512,7 +594,7 @@ describe('sendSaga', () => {
     review()
     api.createPayment.mockResolvedValue(payment())
     api.getPayment.mockResolvedValue(
-      payment({ deposit: { ...payment().deposit!, amount: '55.00' } })
+      payment({ deposit: { ...payment().deposit!, amount: { amount: '55.00', asset: 'USDC' } } })
     )
     api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }))
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
@@ -521,6 +603,40 @@ describe('sendSaga', () => {
       .run()
     expect(api.cancelPayment).toHaveBeenCalledWith('tps_1', 'pay_1', 'cancel-pay_1')
     expect(getPayState().error?.code).toBe('invalid_deposit')
+  })
+
+  it('cancels the payment when it cannot be read after creation', async () => {
+    review()
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment.mockRejectedValue(apiError(500, 'internal_error'))
+    api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers())
+      .not.call.fn(sendPreparedTransactions)
+      .not.put.like({ action: { type: payPendingSaved.type } })
+      .run()
+    expect(api.cancelPayment).toHaveBeenCalledWith('tps_1', 'pay_1', 'cancel-pay_1')
+    expect(getPayState().error?.code).toBe('payment_create_failed')
+    expect(getPayState().step).toBe('amount')
+  })
+
+  it('creates no payment when the network fee cannot be paid', async () => {
+    review()
+    const base = providers()
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide({
+        ...base,
+        call(effect: any, next: () => any) {
+          if (effect.fn === prepareERC20TransferTransaction) {
+            return { type: 'not-enough-balance-for-gas', feeCurrencies: [usdcToken] }
+          }
+          return base.call(effect, next)
+        },
+      })
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState().error).toMatchObject({ scope: 'send', code: 'insufficient_gas' })
+    expect(getPayState().step).toBe('amount')
   })
 
   it('cancels the payment when the transfer reverts', async () => {
@@ -535,6 +651,16 @@ describe('sendSaga', () => {
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState().error?.code).toBe('reverted')
     expect(getPayState().step).toBe('amount')
+    expect(AppAnalytics.track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'pay',
+      status: 'reverted',
+      durationMs: expect.any(Number),
+    })
+    expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.pay_send_failed, {
+      step: 'receipt',
+      errorCode: 'reverted',
+    })
+    expect(AppAnalytics.track).not.toHaveBeenCalledWith(FiatExchangeEvents.pay_send_success)
   })
 })
 
@@ -571,6 +697,9 @@ describe('pollPaymentSaga and abandonSaga', () => {
       expect.any(Error),
       expect.objectContaining({ action: 'pay_poll_exhausted', errorCode: 'poll_timeout' })
     )
+    expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.pay_payout_result, {
+      outcome: 'timeout',
+    })
   })
 
   it('saves the payee with the masked key and the amount once the payment completes', async () => {

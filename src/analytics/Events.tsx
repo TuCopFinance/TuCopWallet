@@ -280,6 +280,8 @@ export enum AuthenticationEvents {
   get_pincode_with_input_start = 'get_pincode_with_input_start',
   get_pincode_with_input_complete = 'get_pincode_with_input_complete',
   get_pincode_with_input_error = 'get_pincode_with_input_error',
+
+  pin_lockout_started = 'pin_lockout_started',
 }
 
 export enum SendEvents {
@@ -359,6 +361,8 @@ export enum TransactionEvents {
   transaction_error = 'transaction_error',
   transaction_exception = 'transaction_exception',
   transaction_prepare_insufficient_gas = 'transaction_prepare_insufficient_gas',
+  tx_confirmed = 'tx_confirmed',
+  tx_pending = 'tx_pending',
 }
 
 export enum CeloExchangeEvents {
@@ -389,6 +393,12 @@ export enum FiatExchangeEvents {
   ramp_order_created = 'ramp_order_created',
   ramp_flow_completed = 'ramp_flow_completed',
   ramp_flow_error = 'ramp_flow_error',
+
+  // Pay a Bre-B key with USDC, emitted from the pay saga.
+  pay_send_start = 'pay_send_start',
+  pay_send_success = 'pay_send_success',
+  pay_send_failed = 'pay_send_failed',
+  pay_payout_result = 'pay_payout_result',
 
   // The CICO Amount screen where the user selects the amount of money
   cico_amount_chosen = 'cico_amount_chosen',

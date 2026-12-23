@@ -2,6 +2,7 @@
  * This is a VIEW. We use it everwhere we need to show PIN pad
  * with an input, e.g. get/ensure/set pincode.
  */
+import { TFunction } from 'i18next'
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -14,6 +15,7 @@ import Times from 'src/icons/navigation/Times'
 import BackChevron from 'src/icons/navigation/BackChevron'
 import { PIN_LENGTH } from 'src/pincode/authentication'
 import PincodeDisplay from 'src/pincode/PincodeDisplay'
+import { usePinLockRemainingMs } from 'src/pincode/pinAttempts'
 import Colors from 'src/styles/colors'
 import { Inter, typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -38,6 +40,17 @@ interface Props {
   onBack?: () => void
   // Rendered under the top row, above the logo (for example a step marker).
   header?: React.ReactNode
+  // The pad checks the wallet PIN: while the wrong-PIN wait runs it shows the countdown and
+  // ignores digits.
+  honorPinLock?: boolean
+}
+
+export function formatPinLockTime(t: TFunction, ms: number) {
+  const seconds = Math.ceil(ms / 1000)
+  if (seconds < 60) {
+    return t('pinLock.seconds', { count: seconds })
+  }
+  return t('pinLock.minutes', { count: Math.ceil(seconds / 60) })
 }
 
 function Pincode({
@@ -55,11 +68,18 @@ function Pincode({
   onClose,
   onBack,
   header,
+  honorPinLock = false,
 }: Props) {
   const { t } = useTranslation()
+  const lockMs = usePinLockRemainingMs(honorPinLock)
+  const locked = lockMs > 0
+  const shownErrorText = locked
+    ? t('pinLock.wait', { time: formatPinLockTime(t, lockMs) })
+    : errorText
+  const shownErrorSubtext = locked ? t('pinLock.safe') : errorSubtext
 
   const onDigitPress = (digit: number) => {
-    if (pin.length >= maxLength) {
+    if (locked || pin.length >= maxLength) {
       return
     }
 
@@ -117,21 +137,25 @@ function Pincode({
         <Title style={styles.logo} />
         {title ? <Text style={styles.title}>{title}</Text> : null}
         <View style={styles.messageSlot}>
-          {errorText ? (
+          {shownErrorText ? (
             <View style={styles.errorRow}>
               <View>
-                <Text style={styles.error} testID="Pincode/Error">
-                  {errorText}
+                <Text
+                  style={styles.error}
+                  testID={locked ? 'Pincode/Locked' : 'Pincode/Error'}
+                  accessibilityLiveRegion="polite"
+                >
+                  {shownErrorText}
                 </Text>
-                {errorSubtext ? <Text style={styles.error}>{errorSubtext}</Text> : null}
+                {shownErrorSubtext ? <Text style={styles.error}>{shownErrorSubtext}</Text> : null}
               </View>
-              {errorContext && (
+              {errorContext && !locked && (
                 <Pressable
                   accessibilityRole="button"
                   hitSlop={8}
                   onPress={() =>
                     showErrorMessage({
-                      error: new Error(errorText),
+                      error: new Error(shownErrorText),
                       context: errorContext,
                       variant: 'sheet',
                     })

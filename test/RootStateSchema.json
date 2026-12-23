@@ -1203,6 +1203,12 @@
                         "string"
                     ]
                 },
+                "errorMinimumUsd": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "errorRequestId": {
                     "type": [
                         "null",
@@ -1265,6 +1271,7 @@
                 "attemptId",
                 "copmAmountIn",
                 "errorCode",
+                "errorMinimumUsd",
                 "errorRequestId",
                 "estimatedCop",
                 "knownPayoutIds",
@@ -4274,13 +4281,52 @@
                         {
                             "additionalProperties": false,
                             "properties": {
+                                "auth_mode": {
+                                    "description": "Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.",
+                                    "enum": [
+                                        "integrator",
+                                        "wallet"
+                                    ],
+                                    "type": "string"
+                                },
                                 "created_at": {
                                     "description": "Format: date-time",
                                     "type": "string"
                                 },
+                                "deposit_address": {
+                                    "description": "Off-ramp order in `integrator` mode: the address of this order alone that its COPm must be sent to, lowercase. It stays the same for the life of the order. Null on an off-ramp order in `wallet` mode (paid on the P2P multisig) and on an on-ramp order.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "deposit_confirmed_via": {
+                                    "anyOf": [
+                                        {
+                                            "enum": [
+                                                "deposit_address",
+                                                "monitor",
+                                                "operator",
+                                                "tx_hash"
+                                            ],
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ],
+                                    "description": "Off-ramp: how the deposit was confirmed. `monitor`: a transfer to the P2P multisig matched by its sender (a `wallet` order). `deposit_address`: a transfer to the order's own address (an `integrator` order). `tx_hash`: a transfer to the P2P multisig named by its transaction hash with POST /p2p/orders/{id}/tx-hash (an `integrator` order created with `deposit_method` `tx_hash`). `operator`: attached by a TuCOP operator. Null until the deposit is confirmed, and on an on-ramp order."
+                                },
                                 "expires_at": {
                                     "description": "Format: date-time",
                                     "type": "string"
+                                },
+                                "external_reference": {
+                                    "description": "The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
                                 },
                                 "fee_absorbed_by": {
                                     "enum": [
@@ -4305,6 +4351,20 @@
                                     "description": "Format: uuid",
                                     "type": "string"
                                 },
+                                "incoming_tx_from_address": {
+                                    "description": "Off-ramp: the wallet the COPm deposit came from, lowercase. On an `integrator` order it is known only from the deposit, and it may be the shared wallet of an exchange. Null until the deposit is confirmed, and on an on-ramp order.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "incoming_tx_hash": {
+                                    "description": "Off-ramp: hash of the transaction in which the COPm deposit of the user arrived. Null until it is matched, and on an on-ramp order.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
                                 "net_amount_to_user_cop": {
                                     "type": "number"
                                 },
@@ -4314,6 +4374,13 @@
                                         "onramp"
                                     ],
                                     "type": "string"
+                                },
+                                "outgoing_tx_hash": {
+                                    "description": "On-ramp: hash of the transaction that sent the COPm to the wallet of the user. Null until it is sent, and on an off-ramp order.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
                                 },
                                 "payout": {
                                     "additionalProperties": false,
@@ -4356,10 +4423,51 @@
                                     "type": "object"
                                 },
                                 "proofs_available": {
+                                    "description": "The proofs this order has, by the names GET /p2p/orders/{id}/proof-url takes as `kind`: pass an element as it is.",
                                     "items": {
+                                        "enum": [
+                                            "operator_outgoing",
+                                            "operator_refund",
+                                            "user_incoming"
+                                        ],
                                         "type": "string"
                                     },
                                     "type": "array"
+                                },
+                                "refund_address": {
+                                    "description": "Off-ramp order in `integrator` mode: the address a COPm refund goes to, lowercase, when the create (or POST /p2p/orders/{id}/refund-address) named one. Null when the refund goes back to the sender (`refund_to_sender`), on a `wallet` order (refunded to the wallet that signed) and on an on-ramp order.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "refund_to_sender": {
+                                    "description": "Off-ramp order in `integrator` mode: true when a COPm refund goes back to the wallet the deposit came from. Null when `refund_address` is set, on a `wallet` order and on an on-ramp order.",
+                                    "type": [
+                                        "null",
+                                        "boolean"
+                                    ]
+                                },
+                                "refund_tx_hash": {
+                                    "description": "Off-ramp: hash of the transaction that returned the COPm when the order was refunded. Null otherwise; an on-ramp refund is a bank receipt (`operator_refund` in `proofs_available`).",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "refunded_at": {
+                                    "description": "When the order was refunded. Null when it was not.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "rejected_reason": {
+                                    "description": "Why the operator rejected the order or its proof, in their words. Null when that never happened. It stays when an on-ramp order goes back to AWAITING_PROOF for a new proof.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
                                 },
                                 "status": {
                                     "type": "string"
@@ -4370,17 +4478,29 @@
                                 }
                             },
                             "required": [
+                                "auth_mode",
                                 "created_at",
+                                "deposit_address",
+                                "deposit_confirmed_via",
                                 "expires_at",
+                                "external_reference",
                                 "fee_absorbed_by",
                                 "fee_amount_cop",
                                 "fee_percent",
                                 "gross_amount_cop",
                                 "gross_amount_copm",
                                 "id",
+                                "incoming_tx_from_address",
+                                "incoming_tx_hash",
                                 "net_amount_to_user_cop",
                                 "order_type",
+                                "outgoing_tx_hash",
                                 "proofs_available",
+                                "refund_address",
+                                "refund_to_sender",
+                                "refund_tx_hash",
+                                "refunded_at",
+                                "rejected_reason",
                                 "status",
                                 "updated_at"
                             ],
@@ -4405,32 +4525,106 @@
                         {
                             "additionalProperties": false,
                             "properties": {
+                                "auth_mode": {
+                                    "description": "Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.",
+                                    "enum": [
+                                        "integrator",
+                                        "wallet"
+                                    ],
+                                    "type": "string"
+                                },
                                 "chain_id": {
                                     "type": "number"
                                 },
-                                "expires_at": {
-                                    "description": "Format: date-time",
+                                "deposit_address": {
+                                    "description": "An `integrator` order only: the address of this order alone that its COPm must be sent to, lowercase. Show it to the user exactly as answered. Present only while the order awaits its deposit, like `multisig_address` on a `wallet` order. Read it again at any time with GET /p2p/orders/{id}.",
                                     "type": "string"
                                 },
+                                "deposit_method": {
+                                    "description": "An `integrator` order only: how its deposit is confirmed. `deposit_address`: a transfer to the address of the order. `tx_hash`: the user sends from `sender_address` to `multisig_address` and the integrator submits the transaction with POST /p2p/orders/{id}/tx-hash. Not present on a `wallet` order.",
+                                    "enum": [
+                                        "deposit_address",
+                                        "tx_hash"
+                                    ],
+                                    "type": "string"
+                                },
+                                "expires_at": {
+                                    "description": "When the order expires if no deposit has been confirmed by then. A `wallet` order has 24 hours by default, an `integrator` order one hour.",
+                                    "type": "string"
+                                },
+                                "external_reference": {
+                                    "description": "The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "fee_absorbed_by": {
+                                    "description": "Who pays the fee, as TuCOP Ramp set it for the integrator. `tucop`: TuCOP pays it and the user gets the gross amount. `user`: it is taken off what the user receives (`net_amount_to_user_cop`).",
+                                    "enum": [
+                                        "tucop",
+                                        "user"
+                                    ],
+                                    "type": "string"
+                                },
+                                "fee_amount_cop": {
+                                    "description": "Fee in whole COP, as in the quote.",
+                                    "type": "number"
+                                },
+                                "fee_percent": {
+                                    "description": "Fee as a percentage of the gross amount, as in the quote: the percentage TuCOP Ramp set for the integrator. TuCOP Ramp sets it for each integrator; it can depend on volume and service.",
+                                    "type": "number"
+                                },
+                                "gross_amount_cop": {
+                                    "description": "The order in whole COP: what the request asked for.",
+                                    "type": "number"
+                                },
                                 "gross_amount_copm": {
+                                    "description": "The order in whole COPm (1 COPm = COP 1). On an off-ramp, what the user sends: multiply by 10^18 for the amount of the token transfer. On an on-ramp, what the order is for.",
                                     "type": "number"
                                 },
                                 "multisig_address": {
+                                    "description": "Where to send the COPm, for a `wallet` order and for an `integrator` order created with `deposit_method` `tx_hash`. Present only while the order awaits its deposit (`status` AWAITING_DEPOSIT): always on a new order, and left out when a retried create is answered with an order that has since expired, been cancelled or moved on. Not present on an `integrator` order with a `deposit_address`: its user sends there, and a transfer to the multisig could not be matched to it.",
                                     "type": "string"
+                                },
+                                "net_amount_to_user_cop": {
+                                    "description": "What the user receives, as in the quote: whole COP on an off-ramp, the same number of whole COPm on an on-ramp (1 COPm = COP 1). Equal to the gross amount when TuCOP pays the fee, the gross less `fee_amount_cop` when the user does.",
+                                    "type": "number"
                                 },
                                 "order_id": {
                                     "description": "Format: uuid",
                                     "type": "string"
                                 },
+                                "refund_address": {
+                                    "description": "An `integrator` order only: the address a COPm refund goes to, lowercase, or null when it goes back to the sender. Not present on a `wallet` order.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "refund_to_sender": {
+                                    "description": "An `integrator` order only: true when a COPm refund goes back to the wallet the deposit came from, false when it goes to `refund_address`. Not present on a `wallet` order.",
+                                    "type": "boolean"
+                                },
                                 "status": {
+                                    "type": "string"
+                                },
+                                "token_address": {
+                                    "description": "The token to send: the COPm contract on `chain_id`, the one deposits are watched on. Present only while the order awaits its deposit, like the address to send it to.",
                                     "type": "string"
                                 }
                             },
                             "required": [
+                                "auth_mode",
                                 "chain_id",
                                 "expires_at",
+                                "external_reference",
+                                "fee_absorbed_by",
+                                "fee_amount_cop",
+                                "fee_percent",
+                                "gross_amount_cop",
                                 "gross_amount_copm",
-                                "multisig_address",
+                                "net_amount_to_user_cop",
                                 "order_id",
                                 "status"
                             ],
@@ -4540,9 +4734,11 @@
                                     "type": "string"
                                 },
                                 "remaining_daily_cop": {
+                                    "description": "Pesos left today (calendar day in America/Bogota) of your integrator's P2P tier for this side, every order of the side together. For a client of TuCOP's own ramp with its own daily limit, the smaller of the two.",
                                     "type": "number"
                                 },
                                 "remaining_monthly_cop": {
+                                    "description": "The same for this calendar month.",
                                     "type": "number"
                                 }
                             },
@@ -4578,25 +4774,6 @@
                         "string"
                     ]
                 },
-                "proofUrl": {
-                    "anyOf": [
-                        {
-                            "$ref": "#/definitions/ProofUrl"
-                        },
-                        {
-                            "type": "null"
-                        }
-                    ]
-                },
-                "proofUrlErrorCode": {
-                    "type": [
-                        "null",
-                        "string"
-                    ]
-                },
-                "proofUrlLoading": {
-                    "type": "boolean"
-                },
                 "savedPayoutProfiles": {
                     "items": {
                         "$ref": "#/definitions/SavedPayoutProfile"
@@ -4626,9 +4803,6 @@
                 "lastQuote",
                 "pendingIdempotencyKey",
                 "pendingRequestFingerprint",
-                "proofUrl",
-                "proofUrlErrorCode",
-                "proofUrlLoading",
                 "savedPayoutProfiles",
                 "status"
             ],
@@ -4671,26 +4845,68 @@
                         {
                             "additionalProperties": false,
                             "properties": {
+                                "auth_mode": {
+                                    "description": "Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.",
+                                    "enum": [
+                                        "integrator",
+                                        "wallet"
+                                    ],
+                                    "type": "string"
+                                },
                                 "expires_at": {
                                     "description": "Format: date-time",
                                     "type": "string"
                                 },
+                                "external_reference": {
+                                    "description": "The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
+                                },
+                                "fee_absorbed_by": {
+                                    "description": "Who pays the fee, as TuCOP Ramp set it for the integrator. `tucop`: TuCOP pays it and the user gets the gross amount. `user`: it is taken off what the user receives (`net_amount_to_user_cop`).",
+                                    "enum": [
+                                        "tucop",
+                                        "user"
+                                    ],
+                                    "type": "string"
+                                },
+                                "fee_amount_cop": {
+                                    "description": "Fee in whole COP, as in the quote.",
+                                    "type": "number"
+                                },
+                                "fee_percent": {
+                                    "description": "Fee as a percentage of the gross amount, as in the quote: the percentage TuCOP Ramp set for the integrator. TuCOP Ramp sets it for each integrator; it can depend on volume and service.",
+                                    "type": "number"
+                                },
                                 "gross_amount_cop": {
+                                    "description": "The order in whole COP: what the request asked for.",
+                                    "type": "number"
+                                },
+                                "gross_amount_copm": {
+                                    "description": "The order in whole COPm (1 COPm = COP 1). On an off-ramp, what the user sends: multiply by 10^18 for the amount of the token transfer. On an on-ramp, what the order is for.",
                                     "type": "number"
                                 },
                                 "instructions": {
+                                    "description": "What to tell the user to do, in Spanish. Present only while the order awaits its proof (`status` AWAITING_PROOF), like `receiving_account`.",
                                     "type": "string"
+                                },
+                                "net_amount_to_user_cop": {
+                                    "description": "What the user receives, as in the quote: whole COP on an off-ramp, the same number of whole COPm on an on-ramp (1 COPm = COP 1). Equal to the gross amount when TuCOP pays the fee, the gross less `fee_amount_cop` when the user does.",
+                                    "type": "number"
                                 },
                                 "order_id": {
                                     "description": "Format: uuid",
                                     "type": "string"
                                 },
                                 "proof_upload_required": {
-                                    "const": true,
+                                    "description": "True while the order awaits its proof (`status` AWAITING_PROOF), which is always the case on a new order. False when a retried create is answered with an order in any other status: do not ask the user to pay or to upload a proof.",
                                     "type": "boolean"
                                 },
                                 "receiving_account": {
                                     "additionalProperties": false,
+                                    "description": "Where the user pays the COP. Present only while the order awaits its proof (`status` AWAITING_PROOF): always on a new order, and left out when a retried create is answered with an order that has since expired, been cancelled or moved on.",
                                     "properties": {
                                         "bre_b_key": {
                                             "type": "string"
@@ -4715,12 +4931,17 @@
                                 }
                             },
                             "required": [
+                                "auth_mode",
                                 "expires_at",
+                                "external_reference",
+                                "fee_absorbed_by",
+                                "fee_amount_cop",
+                                "fee_percent",
                                 "gross_amount_cop",
-                                "instructions",
+                                "gross_amount_copm",
+                                "net_amount_to_user_cop",
                                 "order_id",
                                 "proof_upload_required",
-                                "receiving_account",
                                 "status"
                             ],
                             "type": "object"
@@ -4804,9 +5025,11 @@
                                     "type": "string"
                                 },
                                 "remaining_daily_cop": {
+                                    "description": "Pesos left today (calendar day in America/Bogota) of your integrator's P2P tier for this side, every order of the side together. For a client of TuCOP's own ramp with its own daily limit, the smaller of the two.",
                                     "type": "number"
                                 },
                                 "remaining_monthly_cop": {
+                                    "description": "The same for this calendar month.",
                                     "type": "number"
                                 }
                             },
@@ -5917,22 +6140,6 @@
                 "success"
             ],
             "type": "string"
-        },
-        "ProofUrl": {
-            "additionalProperties": false,
-            "properties": {
-                "expires_at": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "expires_at",
-                "url"
-            ],
-            "type": "object"
         },
         "ProposalTypes.OptionalNamespaces": {
             "additionalProperties": false,
@@ -8479,10 +8686,8 @@
                             "additionalProperties": false,
                             "properties": {
                                 "cedula_last_4": {
-                                    "type": [
-                                        "null",
-                                        "string"
-                                    ]
+                                    "description": "Last 4 characters of the document number. Always a string: the full number is never returned.",
+                                    "type": "string"
                                 },
                                 "document_type": {
                                     "enum": [
@@ -8491,21 +8696,27 @@
                                         "NIT",
                                         "NUIP",
                                         "PAS",
+                                        "PPT",
                                         "TI"
                                     ],
                                     "type": "string"
                                 },
                                 "full_name": {
-                                    "type": "string"
+                                    "description": "The name the signing wallet sent on the most recent order it created with the key of this request. Null when the wallet has created no order through this integrator.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
                                 },
                                 "primary_email": {
-                                    "description": "Format: email",
+                                    "description": "The email the signing wallet sent on the most recent order it created with the key of this request that carried one. Null when it has sent none through this integrator.",
                                     "type": [
                                         "null",
                                         "string"
                                     ]
                                 },
                                 "primary_phone": {
+                                    "description": "The phone the signing wallet sent on the most recent order it created with the key of this request that carried one. Null when it has sent none through this integrator.",
                                     "type": [
                                         "null",
                                         "string"
@@ -10168,6 +10379,12 @@
                         }
                     ]
                 },
+                "completed_at": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -10179,6 +10396,12 @@
                         {
                             "type": "null"
                         }
+                    ]
+                },
+                "error_code": {
+                    "type": [
+                        "null",
+                        "string"
                     ]
                 },
                 "id": {

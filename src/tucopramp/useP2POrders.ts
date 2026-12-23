@@ -3,14 +3,7 @@ import { Address } from 'viem'
 import { v4 as uuidv4 } from 'uuid'
 import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
 import { useSelector } from 'src/redux/hooks'
-import {
-  ProofKind,
-  TucopRampAuth,
-  cancelOrder,
-  getOrder,
-  getProofUrl,
-  listOrders,
-} from 'src/tucopramp/api'
+import { TucopRampAuth, cancelOrder, getOrder, listOrders } from 'src/tucopramp/api'
 import { P2POrderDetail } from 'src/tucopramp/orderStatus'
 import { OrderSummary, TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -24,7 +17,7 @@ function errorCode(err: unknown): string {
   return err instanceof TucopRampError ? err.code : 'unknown'
 }
 
-function useAuth() {
+export function useTucopRampAuth() {
   const walletAddress = useSelector(walletAddressSelector)
   return useCallback(async (): Promise<TucopRampAuth> => {
     if (!walletAddress) throw new TucopRampError(noWalletInit)
@@ -57,7 +50,7 @@ export interface P2POrderListState {
 // the signing wallet upstream). Every page is signed, so nothing is fetched
 // until canSign is true (null: the PIN is still being asked).
 export function useP2POrderList(canSign: boolean | null = true): P2POrderListState {
-  const resolveAuth = useAuth()
+  const resolveAuth = useTucopRampAuth()
   const [orders, setOrders] = useState<OrderSummary[]>([])
   const [status, setStatus] = useState<P2POrderListState['status']>('loading')
   const [code, setCode] = useState<string | null>(null)
@@ -124,11 +117,10 @@ export interface P2POrderState {
   cancel: () => Promise<void>
   cancelling: boolean
   cancelErrorCode: string | null
-  openReceipt: (kind: ProofKind) => Promise<string | null>
 }
 
 export function useP2POrder(orderId: string): P2POrderState {
-  const resolveAuth = useAuth()
+  const resolveAuth = useTucopRampAuth()
   const [order, setOrder] = useState<P2POrderDetail | null>(null)
   const [status, setStatus] = useState<P2POrderState['status']>('loading')
   const [code, setCode] = useState<string | null>(null)
@@ -167,22 +159,6 @@ export function useP2POrder(orderId: string): P2POrderState {
     }
   }, [orderId, resolveAuth, refresh])
 
-  // The URL is short-lived and signed: fetch it right before opening it,
-  // never store it.
-  const openReceipt = useCallback(
-    async (kind: ProofKind) => {
-      try {
-        const auth = await resolveAuth()
-        const { url } = await getProofUrl(auth, orderId, kind)
-        return url
-      } catch (err) {
-        Logger.warn(TAG, `getProofUrl ${orderId} ${kind} failed`, err)
-        return null
-      }
-    },
-    [orderId, resolveAuth]
-  )
-
   return {
     order,
     status,
@@ -191,6 +167,5 @@ export function useP2POrder(orderId: string): P2POrderState {
     cancel,
     cancelling,
     cancelErrorCode,
-    openReceipt,
   }
 }

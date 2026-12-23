@@ -4030,7 +4030,12 @@
       "pay_limit_exceeded": "Este pago supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde.",
       "client_limit_exceeded": "Esta operación supera los límites de tu nivel.",
       "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
-      "service_paused": "Este servicio está en pausa por ahora. Intenta de nuevo más tarde."
+      "service_paused": "Este servicio está en pausa por ahora. Intenta de nuevo más tarde.",
+      "full_name_incomplete": "Escribe tus nombres y apellidos completos, como aparecen en tu cédula.",
+      "payout_bank_not_supported": "No podemos pagar a esa cuenta. Usa una cuenta de ahorros o corriente de un banco, a tu nombre. Las billeteras digitales no sirven.",
+      "cedula_change_requires_support": "No puedes cambiar tu documento desde la app. Escríbele a soporte de TuCOP para hacerlo.",
+      "document_already_registered": "Ese documento ya está registrado a nombre de otra persona. Revisa el número o escríbele a soporte de TuCOP si es tuyo.",
+      "p2p_mode_not_enabled": "Este servicio no está disponible por ahora. Intenta más tarde."
     },
     "settings": {
       "updateCedula": {
@@ -4054,10 +4059,7 @@
     "offramp": {
       "completed": {
         "proofTitle": "Comprobante del pagador",
-        "proofLoading": "Cargando comprobante...",
-        "proofError": "No pudimos cargar el comprobante. Intenta abrir la orden de nuevo.",
-        "viewProof": "Ver comprobante",
-        "proofNotYet": "El comprobante aún no está disponible."
+        "viewProof": "Ver comprobante"
       }
     },
     "consent": {
@@ -4128,7 +4130,10 @@
       "NIT": "9 dígitos, opcionalmente con guion y dígito de verificación",
       "PAS": "Entre 5 y 20 letras o números"
     },
-    "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos."
+    "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos.",
+    "depositDetailsMissing": "No pudimos cargar a dónde enviar tus Pesos, así que no se envió nada. Intenta de nuevo.",
+    "paymentDetailsMissing": "No pudimos cargar los datos de pago. Intenta de nuevo.",
+    "retryLoadDetailsCta": "Intentar de nuevo"
   },
   "p2pOrders": {
     "entry": "Ver mis órdenes P2P",
@@ -4205,8 +4210,6 @@
       "operator_refund": "Ver comprobante de la devolución",
       "user_incoming": "Ver el comprobante que subiste"
     },
-    "openingReceipt": "Abriendo comprobante...",
-    "receiptFailed": "No pudimos abrir el comprobante. Intenta de nuevo.",
     "reference": "Orden {{id}}"
   },
   "usdcRamp": {
@@ -4460,6 +4463,7 @@
         "quote_expired": "La cotización venció. Intenta de nuevo para pedir una nueva.",
         "quote_failed": "No pudimos consultar la tasa. Intenta de nuevo en unos minutos.",
         "amount_below_minimum": "Con la tasa actual ese monto no alcanza el pago mínimo de {{min}} pesos. Prueba con un monto mayor.",
+        "amount_below_minimum_usd": "Cada retiro debe ser de al menos {{minUsd}}. Prueba con un monto mayor.",
         "rate_limited_consumer": "Hay mucho tráfico en este momento. Espera un minuto e intenta de nuevo.",
         "rate_unavailable": "No pudimos consultar la tasa en este momento. Intenta de nuevo en unos minutos.",
         "withdrawal_disabled": "Los retiros a esta llave están desactivados. Escríbenos a support@tucop.org.",
@@ -5088,7 +5092,9 @@
     "reason": {
       "send": "Vas a enviar {{amount}}",
       "restore": "Vas a restaurar tu billetera"
-    }
+    },
+    "attemptsLeft_one": "Te queda 1 intento antes de una espera.",
+    "attemptsLeft_other": "Te quedan {{count}} intentos antes de una espera."
   },
   "pincodeLock": {
     "biometryTitleV5": "Entra a TuCOP",
@@ -5184,7 +5190,12 @@
     "dollarPriceValue": "US$1 = {{cop}}",
     "techDetail": "Ver detalle técnico",
     "helpPrefill": "Necesito ayuda con mi orden {{id}}.",
-    "orderId": "Número de orden"
+    "orderId": "Número de orden",
+    "serviceErrors": {
+      "paused": "El servicio está en pausa por ahora. Intenta más tarde.",
+      "limitReached": "Se alcanzó el límite del servicio por hoy. Intenta más tarde.",
+      "tryLater": "No pudimos completar esto ahora. Intenta de nuevo más tarde."
+    }
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -5891,5 +5902,19 @@
   },
   "legalScreen": {
     "licensesIntro": "Son los avisos legales de los programas de terceros que usa la app. Están en inglés porque así los publican sus autores."
+  },
+  "pinLock": {
+    "wait": "Demasiados intentos. Intenta de nuevo en {{time}}.",
+    "minutes": "{{count}} min",
+    "seconds": "{{count}} s",
+    "safe": "Tu billetera está segura. No se borró nada."
+  },
+  "proofViewer": {
+    "title": "Comprobante",
+    "close": "Cerrar",
+    "loading": "Cargando comprobante...",
+    "missing": "Todavía no hay comprobante para esta orden. Intenta de nuevo más tarde.",
+    "error": "No pudimos abrir el comprobante en este momento. Intenta de nuevo en unos minutos.",
+    "retry": "Intentar de nuevo"
   }
 }

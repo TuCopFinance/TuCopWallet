@@ -1,4 +1,5 @@
 import AppAnalytics from 'src/analytics/AppAnalytics'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { CeloExchangeEvents, SendEvents } from 'src/analytics/Events'
 import { ErrorMessages } from 'src/app/ErrorMessages'
 import { classifyError } from 'src/lib/errors'
@@ -172,6 +173,7 @@ export function* sendPaymentSaga({
       recipientName: recipient.name || undefined,
     }
 
+    const broadcastAt = Date.now()
     // Once broadcast, only a reverted receipt fails the send. A receipt wait
     // error (timeout, RPC, offline) says nothing about the tx, so the flow
     // stays pending and the screen never offers to send it again.
@@ -184,6 +186,7 @@ export function* sendPaymentSaga({
     } catch (receiptError) {
       Logger.warn(`${TAG}/sendPaymentSaga`, 'Receipt wait failed after broadcast', receiptError)
       AppAnalytics.track(SendEvents.send_tx_error, { error: 'receipt_wait_failed' })
+      trackTxPending({ flow: 'send', broadcastAt })
       yield* put(
         inFlightAdvance({
           flowId,
@@ -195,6 +198,11 @@ export function* sendPaymentSaga({
       return
     }
     Logger.debug(`${TAG}/sendPaymentSaga`, 'Got send transaction receipt', receipt)
+    trackTxConfirmed({
+      flow: 'send',
+      broadcastAt,
+      status: receipt.status === 'reverted' ? 'reverted' : 'success',
+    })
     if (receipt.status === 'reverted') {
       throw new SendRevertedError(hash)
     }

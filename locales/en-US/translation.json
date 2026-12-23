@@ -3092,10 +3092,7 @@
     "offramp": {
       "completed": {
         "proofTitle": "Payout receipt",
-        "proofLoading": "Loading receipt...",
-        "proofError": "Could not load the receipt. Try opening the order again.",
-        "viewProof": "View receipt",
-        "proofNotYet": "The receipt is not available yet."
+        "viewProof": "View receipt"
       }
     },
     "consent": {
@@ -3618,5 +3615,23 @@
     "progressBody": "Do not close the app.",
     "doneTitle": "Dollars activated",
     "doneBody": "You can now send and exchange with your Dollars."
+  },
+  "pinLock": {
+    "wait": "Too many attempts. Try again in {{time}}.",
+    "minutes": "{{count}} min",
+    "seconds": "{{count}} s",
+    "safe": "Your wallet is safe. Nothing was deleted."
+  },
+  "pincodeEnter": {
+    "attemptsLeft_one": "You have 1 attempt left before a wait.",
+    "attemptsLeft_other": "You have {{count}} attempts left before a wait."
+  },
+  "proofViewer": {
+    "title": "Receipt",
+    "close": "Close",
+    "loading": "Loading receipt...",
+    "missing": "There is no receipt for this order yet. Try again later.",
+    "error": "We couldn't open the receipt right now. Try again in a few minutes.",
+    "retry": "Try again"
   }
 }

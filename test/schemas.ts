@@ -4065,6 +4065,38 @@ export const v259Schema = {
   },
 }
 
+export const v260Schema = {
+  ...v259Schema,
+  _persist: {
+    ...v259Schema._persist,
+    version: 260,
+  },
+  bridgeramp: {
+    ...v259Schema.bridgeramp,
+    withdraw: {
+      ...v259Schema.bridgeramp.withdraw,
+      errorMinimumUsd: null,
+    },
+  },
+}
+
+export const v261Schema = {
+  ...v260Schema,
+  _persist: {
+    ...v260Schema._persist,
+    version: 261,
+  },
+  tucopramp: {
+    ...v260Schema.tucopramp,
+    offramp: _.omit(
+      v260Schema.tucopramp.offramp,
+      'proofUrl',
+      'proofUrlLoading',
+      'proofUrlErrorCode'
+    ),
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v259Schema as Partial<RootState>
+  return v261Schema as Partial<RootState>
 }

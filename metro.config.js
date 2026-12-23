@@ -24,7 +24,7 @@ const config = {
         inlineRequires: true,
       },
     }),
-    babelTransformerPath: require.resolve('react-native-svg-transformer'),
+    babelTransformerPath: require.resolve('./metro.pdfjsTransformer'),
     unstable_allowRequireContext: true,
   },
   resolver: {
@@ -36,7 +36,7 @@ const config = {
       crypto: require.resolve('react-native-quick-crypto'),
       fs: require.resolve('react-native-fs'),
     },
-    sourceExts: [...defaultSourceExts, 'svg'],
+    sourceExts: [...defaultSourceExts, 'svg', 'pdfjs'],
     // Targeted resolver override so posthog-react-native's subpath imports
     // (`@posthog/core/surveys`, `@posthog/core/utils`, etc) resolve to the
     // built CJS files inside node_modules/@posthog/core/dist/*. Metro on RN

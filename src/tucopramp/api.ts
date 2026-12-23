@@ -10,7 +10,9 @@ import {
   parseCacheControlMaxAgeMs,
   signTucopRampRequest,
   tucopRampFetch,
+  tucopRampFetchFile,
   tucopRampFetchWithMeta,
+  FetchedFile,
   FetchImpl,
 } from 'src/tucopramp/client'
 import {
@@ -292,22 +294,22 @@ export function cancelOrder(
   })
 }
 
-export interface ProofUrlResponse {
-  url: string
-  expires_at: string
-}
-
 export type ProofKind = 'operator_outgoing' | 'operator_refund' | 'user_incoming'
 
-export function getProofUrl(
+// The receipt file itself, served by our backend. The request carries the
+// signature for the upstream proof-url read, which the backend forwards; the
+// short-lived link it gets back never reaches the app.
+export function getProofFile(
   auth: TucopRampAuth,
   orderId: string,
   kind: ProofKind,
   opts?: CallOpts
-): Promise<ProofUrlResponse> {
-  return tucopRampFetch<ProofUrlResponse>({
+): Promise<FetchedFile> {
+  const order = encodeURIComponent(orderId)
+  return tucopRampFetchFile({
     method: 'GET',
-    upstreamPath: `/p2p/orders/${encodeURIComponent(orderId)}/proof-url`,
+    upstreamPath: `/p2p/orders/${order}/proof-url`,
+    requestPath: `/p2p/orders/${order}/proof-file`,
     queryString: `kind=${encodeURIComponent(kind)}`,
     walletAddress: auth.walletAddress,
     keychainAccounts: auth.keychainAccounts,

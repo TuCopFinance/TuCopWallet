@@ -1,4 +1,5 @@
 import { store } from 'src/redux/store'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { addSubsidyStatusBreadcrumb, addTxSubmittedBreadcrumb } from 'src/sentry/breadcrumbs'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
@@ -398,6 +399,7 @@ export class ReFiColombiaSubsidiesContract {
         report: { feature: 'reficolombia', provider: 'refi-colombia' },
       })
       txHash = sent.hash
+      const broadcastAt = Date.now()
       Logger.debug(TAG, `Claim transaction submitted: ${txHash}`)
 
       const receipt = await this.client
@@ -406,7 +408,15 @@ export class ReFiColombiaSubsidiesContract {
           Logger.warn(TAG, 'Claim sent, receipt unknown', receiptError)
           return null
         })
-      if (!receipt) return { status: 'pending', txHash }
+      if (!receipt) {
+        trackTxPending({ flow: 'claim', broadcastAt })
+        return { status: 'pending', txHash }
+      }
+      trackTxConfirmed({
+        flow: 'claim',
+        broadcastAt,
+        status: receipt.status === 'success' ? 'success' : 'reverted',
+      })
       if (receipt.status !== 'success') {
         throw new Error('execution reverted')
       }

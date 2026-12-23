@@ -1,7 +1,12 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import { Address, Hex } from 'viem'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { FiatExchangeEvents } from 'src/analytics/Events'
+import { PayPayoutOutcome, PaySendFailedStep } from 'src/analytics/Properties'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { Destination } from 'src/bridgeramp/api'
+import { moneyOf } from 'src/bridgeramp/money'
 import { usdLabel } from 'src/bridgeramp/display'
 import i18n from 'src/i18n'
 import { USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -37,14 +42,17 @@ import {
   sessionCleared,
 } from 'src/bridgeramp/slice'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import { CLIENT_LIMIT_EXCEEDED, parseClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { TucopRampError } from 'src/tucopramp/types'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
+import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
@@ -157,10 +165,14 @@ export function paymentPollMaxAttempts(settlementMaxMinutes: number | undefined)
   return Math.max(PAYMENT_POLL_MIN_ATTEMPTS, Math.ceil((minutes * 60_000) / PAYMENT_POLL_DELAY_MS))
 }
 
-function envelopeField(err: TucopRampError, key: string): string | undefined {
+function envelopeValue(err: TucopRampError, key: string): unknown {
   const value = (err.envelope as unknown as Record<string, unknown>)?.[key]
-  if (value === undefined || value === null) return undefined
-  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+  return value === null ? undefined : value
+}
+
+function envelopeField(err: TucopRampError, key: string): string | undefined {
+  const value = envelopeValue(err, key)
+  return value === undefined || typeof value === 'object' ? undefined : String(value)
 }
 
 // Maps an API failure to what the screen shows. Branches on `code` only.
@@ -175,12 +187,14 @@ export function toPayError(err: unknown, scope: PayErrorScope, fallback: string)
   }
   if (code === 'quote_already_used') code = 'quote_expired'
   if (code.startsWith('rate_limited')) code = 'rate_limited'
+  const limit = moneyOf(envelopeValue(err, 'limit') ?? envelopeValue(err, 'minimum'))
   return {
     scope,
     code,
     requestId: err.request_id,
     check: envelopeField(err, 'check'),
-    limit: envelopeField(err, 'limit') ?? envelopeField(err, 'minimum'),
+    limit: limit?.amount,
+    ...(limit?.asset ? { limitAsset: limit.asset } : {}),
     ...(code === CLIENT_LIMIT_EXCEEDED ? { clientLimit: parseClientLimitError(err.envelope) } : {}),
   }
 }
@@ -194,6 +208,25 @@ function isSessionError(err: unknown): boolean {
 
 function isNotEnabled(err: unknown): boolean {
   return err instanceof TucopRampError && err.code === 'product_not_enabled'
+}
+
+function isLimitError(err: unknown): boolean {
+  return (
+    err instanceof TucopRampError &&
+    (err.code === CLIENT_LIMIT_EXCEEDED || err.code === 'pay_limit_exceeded')
+  )
+}
+
+// Refusals the screen explains to the user: not bugs, so not sent to Sentry.
+function isExpectedRefusal(code: string): boolean {
+  return (
+    code === CLIENT_LIMIT_EXCEEDED ||
+    code === 'pay_limit_exceeded' ||
+    code === 'product_not_enabled' ||
+    code === 'rate_limited' ||
+    code === 'quote_expired' ||
+    code === 'open_payment'
+  )
 }
 
 // Same as the ramp's withSession: one fresh session and retry on a session
@@ -210,13 +243,31 @@ function* withPaySession<T>(request: (token: string) => Promise<T>) {
   }
 }
 
+// Name and code only: API and viem messages can carry the key, the recipient
+// or request arguments.
 function report(err: unknown, action: string, errorCode: string) {
-  captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
+  // Service-wide refusals were reported where the response was read.
+  if (isServiceErrorCode(errorCode)) return
+  const reported = new Error(`${action}: ${errorCode}`)
+  reported.name = errorNameOnly(err)
+  captureBusinessError(reported, {
     feature: 'bridgeramp',
     provider: 'bridge',
     action,
     errorCode,
     extra: { service: 'pay' },
+  })
+}
+
+function trackSendFailed(step: PaySendFailedStep, errorCode: string) {
+  AppAnalytics.track(FiatExchangeEvents.pay_send_failed, { step, errorCode })
+}
+
+function trackPayout(outcome: PayPayoutOutcome, createdAt: number | undefined, status?: string) {
+  AppAnalytics.track(FiatExchangeEvents.pay_payout_result, {
+    outcome,
+    ...(status ? { status } : {}),
+    ...(typeof createdAt === 'number' ? { durationMs: Math.max(0, Date.now() - createdAt) } : {}),
   })
 }
 
@@ -259,7 +310,11 @@ export function* registerRecipientSaga(
     )
   } catch (err) {
     Logger.warn(TAG, 'createThirdPartyDestination failed', err)
-    fail(toPayError(err, 'recipient', 'destination_create_failed'), { step: 'recipient' })
+    const error = toPayError(err, 'recipient', 'destination_create_failed')
+    if (!isExpectedRefusal(error.code)) {
+      report(err, 'pay_destination_create_failed', error.code)
+    }
+    fail(error, { step: 'recipient' })
     return
   }
   if (destination.ownership !== 'third_party') {
@@ -303,7 +358,11 @@ export function* confirmRecipientSaga(action: PayloadAction<{ idempotencyKey: st
     updatePayState({ destination: confirmed, step: 'amount', busy: false })
   } catch (err) {
     Logger.warn(TAG, 'confirmPayDestination failed', err)
-    fail(toPayError(err, 'recipient', 'destination_confirm_failed'))
+    const error = toPayError(err, 'recipient', 'destination_confirm_failed')
+    if (!isExpectedRefusal(error.code)) {
+      report(err, 'pay_destination_confirm_failed', error.code)
+    }
+    fail(error)
     return
   }
   yield* call(fetchEstimateSaga)
@@ -329,7 +388,7 @@ function* fetchEstimateSaga() {
     updatePayState({ effectiveRate: effectiveRateFromQuote(quote) })
   } catch (err) {
     Logger.warn(TAG, 'estimate quote failed', err)
-    if (isNotEnabled(err)) {
+    if (isNotEnabled(err) || isLimitError(err)) {
       fail(toPayError(err, 'estimate', 'estimate_failed'))
       return
     }
@@ -351,7 +410,7 @@ export function* requestQuoteSaga(action: PayloadAction<{ usdc: string; idempote
   updatePayState({ busy: true, error: null, usdc })
   if (!getPayState().effectiveRate) {
     yield* call(fetchEstimateSaga)
-    if (getPayState().unavailable) return
+    if (getPayState().unavailable || getPayState().error) return
   }
   const effectiveRate = getPayState().effectiveRate
   if (!effectiveRate) {
@@ -375,7 +434,11 @@ export function* requestQuoteSaga(action: PayloadAction<{ usdc: string; idempote
     })
   } catch (err) {
     Logger.warn(TAG, 'pay quote failed', err)
-    fail(toPayError(err, 'quote', 'quote_failed'))
+    const error = toPayError(err, 'quote', 'quote_failed')
+    if (!isExpectedRefusal(error.code)) {
+      report(err, 'pay_quote_failed', error.code)
+    }
+    fail(error)
   }
 }
 
@@ -392,7 +455,14 @@ class PayDepositGuardError extends Error {
 
 // The address must take USDC on Celo, and the amount must be what the user
 // reviewed (within a small tolerance). Anything else would strand or overpay.
-export function assertPayDeposit(payment: Payment, reviewedUsdc: string): string {
+export function assertPayDeposit(
+  payment: Payment,
+  reviewedUsdc: string,
+  reviewedQuoteId?: string
+): string {
+  if (reviewedQuoteId && payment.quote_id && payment.quote_id !== reviewedQuoteId) {
+    throw new PayDepositGuardError('payment is for another quote')
+  }
   const deposit = payment.deposit
   if (!deposit) throw new PayDepositGuardError('payment has no deposit')
   if (deposit.asset !== 'USDC') throw new PayDepositGuardError('deposit asset is not USDC')
@@ -402,7 +472,10 @@ export function assertPayDeposit(payment: Payment, reviewedUsdc: string): string
   if (deposit.token_contract.toLowerCase() !== USDC_ADDRESS_CELO.toLowerCase()) {
     throw new PayDepositGuardError('deposit token is not USDC on Celo')
   }
-  const amount = new BigNumber(deposit.amount)
+  if (deposit.amount?.asset !== 'USDC') {
+    throw new PayDepositGuardError('deposit amount is not in USDC')
+  }
+  const amount = new BigNumber(deposit.amount.amount)
   if (!amount.isFinite() || amount.lte(0)) {
     throw new PayDepositGuardError('deposit amount is not positive')
   }
@@ -417,6 +490,7 @@ function* tryCancel(paymentId: string) {
   } catch (err) {
     // Unfunded payments are canceled by the server after 30 minutes anyway.
     Logger.warn(TAG, `cancel ${paymentId} failed`, err)
+    report(err, 'pay_cancel_failed', 'cancel')
   }
 }
 
@@ -433,6 +507,8 @@ function* transferUsdc(payment: Payment, amount: string) {
   const flowId = payFlowId(payment.id)
   const networkId = NetworkId['celo-mainnet']
   let txHash: Hex
+  // Only a transfer broadcast in this run is timed; a resumed one has no start.
+  let broadcastAt: number | null = null
   const alreadySent = yield* select(findRecordByIndexSelector, flowId, 0)
   if (alreadySent && alreadySent.status !== 'failed') {
     txHash = alreadySent.hash as Hex
@@ -481,18 +557,66 @@ function* transferUsdc(payment: Payment, amount: string) {
       flowId
     )
     txHash = hash as Hex
+    broadcastAt = Date.now()
   }
   updatePayState({ txHash })
   yield* put(payPendingTxHash({ paymentId: payment.id, txHash }))
-  const receipt = yield* call(
-    [publicClient[networkIdToNetwork[networkId]], 'waitForTransactionReceipt'],
-    { hash: txHash }
-  )
+  let receipt
+  try {
+    receipt = yield* call(
+      [publicClient[networkIdToNetwork[networkId]], 'waitForTransactionReceipt'],
+      { hash: txHash }
+    )
+  } catch (err) {
+    if (broadcastAt !== null) trackTxPending({ flow: 'pay', broadcastAt })
+    throw err
+  }
+  if (broadcastAt !== null) {
+    trackTxConfirmed({
+      flow: 'pay',
+      broadcastAt,
+      status: receipt.status === 'success' ? 'success' : 'reverted',
+    })
+  }
   yield* put(clearFlow({ flowId }))
   if (receipt.status !== 'success') {
     return { error: 'reverted' } as TransferResult
   }
   return { txHash } as TransferResult
+}
+
+// Before a payment exists: can the wallet send this USDC and pay the network
+// fee? Live balances, so a fee spent moments ago counts. A failed estimate does
+// not block: transferUsdc checks again.
+export function* transferPrecheck(usdcBaseUnits: string) {
+  const networkId = NetworkId['celo-mainnet']
+  const walletAddress = yield* select(walletAddressSelector)
+  const tokensById = yield* select(tokensByIdSelector, [networkId])
+  const usdcToken = tokensById[networkConfig.usdcTokenId]
+  const feeCurrencies = yield* select(feeCurrenciesSelector, networkId)
+  if (!walletAddress || !usdcToken?.address) return null
+  try {
+    const live = yield* call(withLiveSpendBalances, {
+      network: networkIdToNetwork[networkId],
+      spendToken: usdcToken,
+      feeCurrencies,
+      address: walletAddress as Address,
+    })
+    if (live.spendToken.balance.shiftedBy(USDC_DECIMALS).lt(usdcBaseUnits)) {
+      return 'insufficient_balance' as const
+    }
+    const prepared = yield* call(prepareERC20TransferTransaction, {
+      fromWalletAddress: walletAddress,
+      toWalletAddress: walletAddress,
+      sendToken: live.spendToken as TokenBalanceWithAddress,
+      amount: BigInt(usdcBaseUnits),
+      feeCurrencies: live.feeCurrencies,
+    })
+    return prepared.type === 'possible' ? null : ('insufficient_gas' as const)
+  } catch (err) {
+    Logger.warn(TAG, 'pay transfer pre-check failed', err)
+    return null
+  }
 }
 
 export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
@@ -508,9 +632,24 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   }
   const reviewedUsdc = quoteUsdcToSend(quote)
   updatePayState({ step: 'sending', busy: true, error: null, txHash: null })
+  AppAnalytics.track(FiatExchangeEvents.pay_send_start)
+
+  const precheck = yield* call(
+    transferPrecheck,
+    new BigNumber(reviewedUsdc)
+      .shiftedBy(USDC_DECIMALS)
+      .integerValue(BigNumber.ROUND_CEIL)
+      .toFixed(0)
+  )
+  if (precheck) {
+    trackSendFailed('precheck', precheck)
+    fail({ scope: 'send', code: precheck }, { step: 'amount', quote: null })
+    return
+  }
 
   const walletAddress = yield* select(walletAddressSelector)
   let payment: Payment
+  let createdId: string | null = null
   try {
     const created = yield* withPaySession((token) =>
       createPayment(
@@ -519,11 +658,21 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
         `${idempotencyKey}-payment`
       )
     )
+    createdId = created.id
     // The deposit amount can move while awaiting funds: read it fresh.
     payment = yield* withPaySession((token) => getPayment(token, created.id))
     updatePayState({ payment })
   } catch (err) {
     Logger.warn(TAG, 'createPayment failed', err)
+    if (createdId) {
+      // Created but unreadable: nothing was sent, so close it instead of
+      // leaving an open payment that blocks the next one.
+      report(err, 'pay_payment_read_failed', 'payment_read_failed')
+      yield* call(tryCancel, createdId)
+      trackSendFailed('payment', 'payment_read_failed')
+      fail({ scope: 'payment', code: 'payment_create_failed' }, { step: 'amount', quote: null })
+      return
+    }
     const error = toPayError(err, 'payment', 'payment_create_failed')
     if (
       error.code !== 'open_payment' &&
@@ -532,21 +681,24 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     ) {
       report(err, 'pay_payment_create_failed', error.code)
     }
+    trackSendFailed('payment', error.code)
     fail(error, { step: 'amount', quote: null })
     return
   }
 
   if (payment.status !== 'awaiting_funds') {
+    trackSendFailed('payment', `status_${payment.status}`)
     fail({ scope: 'payment', code: `status_${payment.status}` }, { step: 'amount', quote: null })
     return
   }
 
   let amount: string
   try {
-    amount = assertPayDeposit(payment, reviewedUsdc)
+    amount = assertPayDeposit(payment, reviewedUsdc, quote.id)
   } catch (err) {
     report(err, 'pay_deposit_guard', 'invalid_deposit')
     yield* call(tryCancel, payment.id)
+    trackSendFailed('deposit', 'invalid_deposit')
     fail({ scope: 'send', code: 'invalid_deposit' }, { step: 'amount', quote: null, payment: null })
     return
   }
@@ -565,12 +717,14 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       if (result.error !== 'insufficient_balance' && result.error !== 'insufficient_gas') {
         report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
       }
+      trackSendFailed(result.error === 'reverted' ? 'receipt' : 'transfer', result.error)
       fail(
         { scope: 'send', code: result.error },
         { step: 'amount', quote: null, payment: null, txHash: null }
       )
       return
     }
+    AppAnalytics.track(FiatExchangeEvents.pay_send_success)
   } catch (err) {
     const sent = yield* select(findRecordByIndexSelector, payFlowId(payment.id), 0)
     const broadcast = !!sent && sent.status !== 'failed'
@@ -580,6 +734,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       yield* call(tryCancel, payment.id)
       yield* put(payPendingCleared({ paymentId: payment.id }))
       yield* put(payRecordDropped({ paymentId: payment.id }))
+      trackSendFailed('transfer', 'broadcast_failed')
       fail(
         { scope: 'send', code: 'broadcast_failed' },
         { step: 'amount', quote: null, payment: null }
@@ -587,6 +742,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       return
     }
     // Sent but the receipt is unknown: the payment status tells the rest.
+    trackSendFailed('receipt', 'receipt_unknown')
     updatePayState({ error: { scope: 'send', code: 'receipt_unknown' } })
   }
 
@@ -600,8 +756,9 @@ function isPendingExpired(createdAt: number | undefined, nowMs = Date.now()): bo
 
 // Stops tracking for good: the pending record goes and the screen shows the
 // support path with the payment id as the code.
-function* dropPending(paymentId: string, code: string) {
+function* dropPending(paymentId: string, code: string, createdAt?: number) {
   report(new Error(`pay pending ${code}`), 'pay_pending_dropped', code)
+  trackPayout('dropped', createdAt, code)
   yield* put(payPendingCleared({ paymentId }))
   // Back to the first step, where the notice with the support code shows and
   // nothing is tracked or resumed again.
@@ -658,7 +815,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
   let maxAttempts = PAYMENT_POLL_MIN_ATTEMPTS
   while (attempts < maxAttempts) {
     if (isPendingExpired(createdAt)) {
-      yield* call(dropPending, paymentId, 'pending_expired')
+      yield* call(dropPending, paymentId, 'pending_expired', createdAt)
       return
     }
     try {
@@ -671,6 +828,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
         if (outcome === 'failed') {
           report(new Error(`pay payment ${payment.status}`), 'pay_not_completed', payment.status)
         }
+        trackPayout(outcome, createdAt, payment.status)
         if (outcome === 'completed') yield* call(savePayee)
         yield* put(payPendingCleared({ paymentId }))
         updatePayState({ payment, step: 'done', busy: false })
@@ -683,7 +841,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
         !isSessionError(err)
       ) {
         Logger.warn(TAG, `getPayment ${err.httpStatus}, dropping the pending payment`)
-        yield* call(dropPending, paymentId, 'payment_not_found')
+        yield* call(dropPending, paymentId, 'payment_not_found', createdAt)
         return
       }
       Logger.warn(TAG, 'getPayment failed, will retry', err)
@@ -698,6 +856,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
     'pay_poll_exhausted',
     'poll_timeout'
   )
+  trackPayout('timeout', createdAt)
   updatePayState({
     busy: false,
     error: { scope: 'tracking', code: 'poll_timeout' },
@@ -708,7 +867,7 @@ export function* resumePaymentSaga() {
   const pending = yield* select(bridgeRampPendingPaymentSelector)
   if (!pending || getPayState().step !== 'recipient') return
   if (isPendingExpired(pending.createdAt)) {
-    yield* call(dropPending, pending.paymentId, 'pending_expired')
+    yield* call(dropPending, pending.paymentId, 'pending_expired', pending.createdAt)
     return
   }
   updatePayState({ step: 'tracking', busy: false, error: null, txHash: pending.txHash })

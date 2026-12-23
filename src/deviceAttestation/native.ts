@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from 'react-native'
 import { PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER } from 'src/config'
+import { DeviceCheckUnsupportedError } from 'src/deviceAttestation/errors'
 import { removeStoredItem, retrieveStoredItem, storeItem } from 'src/storage/keychain'
 
 // android/.../DeviceIntegrityModule.kt
@@ -71,7 +72,7 @@ let unattestedKeyId: string | null = null
 
 async function proveIos(bindingHash: BindingHash): Promise<DeviceProof> {
   const native = nativeModule<IosDeviceIntegrity>()!
-  if (!(await native.isSupported())) throw new Error('App Attest is not supported')
+  if (!(await native.isSupported())) throw new DeviceCheckUnsupportedError()
 
   const storedKeyId = await retrieveStoredItem(APP_ATTEST_KEY)
   if (storedKeyId) {

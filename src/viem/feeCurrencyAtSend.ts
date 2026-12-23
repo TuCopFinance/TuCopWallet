@@ -202,6 +202,72 @@ export async function pickFeeCurrencyForSend({
   return null
 }
 
+// The spent token cannot cover the amount (plus the fee, when the fee is paid
+// in that same token and no other fee currency covers it). Sending would only
+// burn a fee: Celo debits the max fee in the fee token before the call runs,
+// so the router's pull fails. Squid's router then reverts through its Permit2
+// fallback with AllowanceExpired(0), which is what the store gold buys showed.
+export class SpendBalanceShortError extends Error {
+  constructor() {
+    super('spend_balance_short')
+    this.name = 'SpendBalanceShortError'
+  }
+}
+
+export function spendTokenIsShort({
+  tx,
+  liveFeeCurrencies,
+  spend,
+  noOtherFeeCurrency,
+}: {
+  tx: TransactionRequest
+  liveFeeCurrencies: TokenBalance[]
+  spend: SpendInfo
+  noOtherFeeCurrency: boolean
+}): boolean {
+  const spendToken = liveFeeCurrencies.find((feeCurrency) => feeCurrency.tokenId === spend.tokenId)
+  if (!spendToken) return false
+  if (spendToken.balance.isLessThan(spend.amount)) return true
+  if (!noOtherFeeCurrency) return false
+  const current = feeCurrencyOfTransaction(tx, liveFeeCurrencies)
+  if (current?.tokenId !== spend.tokenId) return false
+  try {
+    return !feeCurrencyCovers(tx, current, spend)
+  } catch {
+    // A tx without gas fields cannot be priced: send it as prepared.
+    return false
+  }
+}
+
+// Quotes read the cached store balances, which can be minutes old: a buy that
+// failed right before has already paid its fee. Reads the spent token and the
+// fee currencies on chain so the same-token fee check sees the real balance.
+// A failed read keeps the cached value.
+export async function withLiveSpendBalances({
+  network,
+  spendToken,
+  feeCurrencies,
+  address,
+}: {
+  network: Network
+  spendToken: TokenBalance
+  feeCurrencies: TokenBalance[]
+  address: Address
+}): Promise<{ spendToken: TokenBalance; feeCurrencies: TokenBalance[] }> {
+  const liveFeeCurrencies = await readLiveFeeCurrencyBalances(network, feeCurrencies, address)
+  const asFeeCurrency = liveFeeCurrencies.find(
+    (feeCurrency) => feeCurrency.tokenId === spendToken.tokenId
+  )
+  if (asFeeCurrency) {
+    return {
+      spendToken: { ...spendToken, balance: asFeeCurrency.balance },
+      feeCurrencies: liveFeeCurrencies,
+    }
+  }
+  const [liveSpendToken] = await readLiveFeeCurrencyBalances(network, [spendToken], address)
+  return { spendToken: liveSpendToken ?? spendToken, feeCurrencies: liveFeeCurrencies }
+}
+
 export function isInsufficientFundsError(error: unknown): boolean {
   let current: any = error
   for (let depth = 0; current && depth < 6; depth++) {

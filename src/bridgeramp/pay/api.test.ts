@@ -74,7 +74,7 @@ describe('pay api', () => {
     expect(req.body).toEqual({
       product: 'pay',
       destination_id: 'dst_1',
-      amount_cop: { amount: '200000.00', asset: 'COP' },
+      destination_amount: { amount: '200000.00', asset: 'COP' },
     })
   })
 

@@ -3,6 +3,7 @@ import { Address, Hex } from 'viem'
 import {
   deviceSessionHeaders,
   forgetDeviceSession,
+  hasDeviceSession,
   isDeviceSessionError,
   needsDeviceSession,
 } from 'src/deviceAttestation/session'
@@ -14,6 +15,7 @@ import {
   signTucopRampRequest,
 } from 'src/tucopramp/client'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
+import { reportServiceError } from 'src/tucopramp/serviceErrors'
 import { TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
@@ -139,10 +141,10 @@ async function platformFetchAttempt<T>(
   // Refused before reaching the ramp, so a request sent again is not repeated.
   if (isDeviceSessionError(envelope.code) && !isDeviceRetry) {
     forgetDeviceSession()
-    if (Object.keys(await deviceHeaders()).length > 0) return platformFetchAttempt<T>(args, true)
+    if (hasDeviceSession(await deviceHeaders())) return platformFetchAttempt<T>(args, true)
   }
   rememberClientLimitError(envelope)
-  throw new TucopRampError({
+  const error = new TucopRampError({
     httpStatus: response.status,
     code: envelope.code,
     message: envelope.detail ?? envelope.title ?? envelope.code,
@@ -150,6 +152,8 @@ async function platformFetchAttempt<T>(
     retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
     envelope,
   })
+  reportServiceError(error, { api: 'direct', method: args.method })
+  throw error
 }
 
 // Sign-out: the token stops working at once. Answers 204 whether or not the

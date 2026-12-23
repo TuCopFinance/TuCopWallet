@@ -14,10 +14,13 @@ interface Props {
   status: TransactionStatus
   type: TokenTransactionTypeV2
   onPress: () => void
+  // Tx time in ms; lets analytics tell a worried user (old, done tx) from a
+  // stuck one.
+  timestamp?: number
   testID?: string
 }
 
-function TransactionPrimaryAction({ status, type, onPress, testID }: Props) {
+function TransactionPrimaryAction({ status, type, onPress, timestamp, testID }: Props) {
   const { t } = useTranslation()
 
   const title = {
@@ -48,6 +51,9 @@ function TransactionPrimaryAction({ status, type, onPress, testID }: Props) {
     AppAnalytics.track(analyticsEvent, {
       transactionType: type,
       transactionStatus: status,
+      txAgeSeconds: timestamp
+        ? Math.max(0, Math.round((Date.now() - timestamp) / 1000))
+        : undefined,
     })
     onPress()
   }

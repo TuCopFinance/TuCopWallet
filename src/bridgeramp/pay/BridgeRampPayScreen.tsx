@@ -57,6 +57,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
@@ -244,6 +245,8 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
       : t('bridgeRampPay.errors.client_limit_exceeded')
     return withSupportCode(t, message, error.requestId)
   }
+  const serviceCopy = serviceErrorCopy(t, error.code)
+  if (serviceCopy) return withSupportCode(t, serviceCopy, error.requestId)
   const message = t(`bridgeRampPay.errors.${error.code}`, {
     defaultValue: t('bridgeRampPay.errors.generic', { code: error.code }),
     min: range.min,
@@ -688,23 +691,36 @@ function limitLine(
   rangeError: 'min' | 'max' | null,
   range: UsdcRange
 ): LimitLine | null {
-  const min = (value: string | number) => ({
-    text: t('bridgeRampPay.limit.min', { amount: usdLabel(value) }),
-    fix: { label: t('bridgeRampPay.limit.useMin'), amount: new BigNumber(value).toFixed() },
+  // The amount is typed in dollars: only a dollar limit can fill it in.
+  const inPesos = (asset?: string) => asset === 'COP'
+  const label = (value: string | number, asset?: string) =>
+    inPesos(asset) ? copLabel(value) : usdLabel(value)
+  const min = (value: string | number, asset?: string) => ({
+    text: t('bridgeRampPay.limit.min', { amount: label(value, asset) }),
+    fix: inPesos(asset)
+      ? null
+      : { label: t('bridgeRampPay.limit.useMin'), amount: new BigNumber(value).toFixed() },
   })
-  const max = (value: string | number) => ({
-    text: t('bridgeRampPay.limit.max', { amount: usdLabel(value) }),
-    fix: { label: t('bridgeRampPay.limit.useMax'), amount: new BigNumber(value).toFixed() },
+  const max = (value: string | number, asset?: string) => ({
+    text: t('bridgeRampPay.limit.max', { amount: label(value, asset) }),
+    fix: inPesos(asset)
+      ? null
+      : { label: t('bridgeRampPay.limit.useMax'), amount: new BigNumber(value).toFixed() },
   })
   if (rangeError === 'min') return min(range.min)
   if (rangeError === 'max') return max(range.max)
   if (!error) return null
-  if (error.code === 'amount_below_minimum') return min(error.limit ?? range.min)
+  if (error.code === 'amount_below_minimum') {
+    return error.limit ? min(error.limit, error.limitAsset) : min(range.min)
+  }
   if (error.code === 'pay_limit_exceeded' && error.check === 'per_operation') {
-    return max(error.limit ?? range.max)
+    return error.limit ? max(error.limit, error.limitAsset) : max(range.max)
   }
   if (error.code === 'pay_limit_exceeded' && error.check === 'integrator_day' && error.limit) {
-    return { text: t('bridgeRampPay.limit.day', { amount: usdLabel(error.limit) }), fix: null }
+    return {
+      text: t('bridgeRampPay.limit.day', { amount: label(error.limit, error.limitAsset) }),
+      fix: null,
+    }
   }
   return null
 }

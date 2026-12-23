@@ -10,7 +10,7 @@ import {
   getOfframpQuote,
   getOnrampQuote,
   getOrder,
-  getProofUrl,
+  getProofFile,
   getReceivingAccount,
   listOrders,
   TucopRampAuth,
@@ -318,6 +318,13 @@ describe('tucopramp/api', () => {
         JSON.stringify({
           order_id: 'ord1',
           status: 'AWAITING_DEPOSIT',
+          auth_mode: 'wallet' as const,
+          external_reference: null,
+          gross_amount_cop: 200_000,
+          fee_percent: 0,
+          fee_amount_cop: 0,
+          fee_absorbed_by: 'tucop' as const,
+          net_amount_to_user_cop: 200_000,
           multisig_address: '0x6399618ab4eA489Ae434F4718b7E572757D95702',
           chain_id: 42220,
           gross_amount_copm: 200_000,
@@ -337,7 +344,6 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
-          quote_id: 'q1',
         },
         'idem-abc'
       )
@@ -346,6 +352,22 @@ describe('tucopramp/api', () => {
 
       const headers = new Headers((mockFetch.mock.calls[0][1] as RequestInit)?.headers)
       expect(headers.get('Idempotency-Key')).toBe('idem-abc')
+      // Strict body: exactly the fields the server accepts, so no quote_id
+      // and no wallet_address.
+      const sent = JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string)
+      expect(Object.keys(sent).sort()).toEqual(
+        [
+          'bank_account_number',
+          'bank_account_type',
+          'bank_code',
+          'cedula',
+          'consent_accepted',
+          'email',
+          'full_name',
+          'gross_amount_cop',
+          'payout_method',
+        ].sort()
+      )
     })
 
     it('forwards document_type when provided (e.g. PAS)', async () => {
@@ -353,6 +375,13 @@ describe('tucopramp/api', () => {
         JSON.stringify({
           order_id: 'ord2',
           status: 'AWAITING_DEPOSIT',
+          auth_mode: 'wallet' as const,
+          external_reference: null,
+          gross_amount_cop: 100_000,
+          fee_percent: 0,
+          fee_amount_cop: 0,
+          fee_absorbed_by: 'tucop' as const,
+          net_amount_to_user_cop: 100_000,
           multisig_address: '0x6399618ab4eA489Ae434F4718b7E572757D95702',
           chain_id: 42220,
           gross_amount_copm: 100_000,
@@ -373,7 +402,6 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
-          quote_id: 'q1',
         },
         'idem-pas'
       )
@@ -387,6 +415,13 @@ describe('tucopramp/api', () => {
         JSON.stringify({
           order_id: 'ord3',
           status: 'AWAITING_DEPOSIT',
+          auth_mode: 'wallet' as const,
+          external_reference: null,
+          gross_amount_cop: 100_000,
+          fee_percent: 0,
+          fee_amount_cop: 0,
+          fee_absorbed_by: 'tucop' as const,
+          net_amount_to_user_cop: 100_000,
           multisig_address: '0x6399618ab4eA489Ae434F4718b7E572757D95702',
           chain_id: 42220,
           gross_amount_copm: 100_000,
@@ -406,7 +441,6 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
-          quote_id: 'q1',
         },
         'idem-default'
       )
@@ -470,6 +504,13 @@ describe('tucopramp/api', () => {
         JSON.stringify({
           order_id: 'o-1',
           status: 'AWAITING_PROOF',
+          auth_mode: 'wallet' as const,
+          external_reference: null,
+          gross_amount_copm: 100_000,
+          fee_percent: 0,
+          fee_amount_cop: 0,
+          fee_absorbed_by: 'tucop' as const,
+          net_amount_to_user_cop: 100_000,
           receiving_account: { kind: 'bre_b_key', bre_b_key: '@tucop', display_name: 'TuCop' },
           gross_amount_cop: 100_000,
           expires_at: new Date(Date.now() + 3_600_000).toISOString(),
@@ -555,6 +596,8 @@ describe('tucopramp/api', () => {
           id: 'ord-1',
           order_type: 'offramp',
           status: 'AWAITING_DEPOSIT',
+          auth_mode: 'wallet' as const,
+          external_reference: null,
           gross_amount_cop: 100_000,
           gross_amount_copm: 100_000,
           created_at: '2026-09-01T00:00:00Z',
@@ -644,18 +687,83 @@ describe('tucopramp/api', () => {
     })
   })
 
-  describe('getProofUrl', () => {
-    it('adds kind as a query param and returns the signed URL', async () => {
-      mockFetch.mockResponseOnce(
-        JSON.stringify({ url: 'https://x/proof.pdf', expires_at: '2026-09-01T23:00:00Z' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-      const res = await getProofUrl(makeAuth(), 'ord-1', 'operator_outgoing')
-      expect(res.url).toBe('https://x/proof.pdf')
-      const url = mockFetch.mock.calls[0][0] as string
+  describe('getProofFile', () => {
+    function capturingAuth(messages: string[]): TucopRampAuth {
+      return {
+        walletAddress: TEST_WALLET,
+        keychainAccounts: {
+          getAccounts: () => [TEST_WALLET],
+          isUnlocked: () => true,
+          unlock: async () => true,
+          getViemAccount: () => ({
+            address: TEST_WALLET,
+            signMessage: async ({ message }: { message: string }) => {
+              messages.push(message)
+              return '0xdeadbeef'
+            },
+          }),
+        } as unknown as KeychainAccounts,
+      }
+    }
+
+    it('asks our backend for the file, signed as the upstream proof-url read', async () => {
+      const messages: string[] = []
+      mockFetch.mockResponseOnce('PNGDATA', {
+        status: 200,
+        headers: { 'Content-Type': 'image/png; charset=binary', 'Cache-Control': 'no-store' },
+      })
+      const file = await getProofFile(capturingAuth(messages), 'ord-1', 'operator_outgoing', {
+        now: () => 1_700_000_000_000,
+        nonce: () => 'nonce000000000000011',
+      })
+
+      expect(file).toEqual({
+        contentType: 'image/png',
+        base64: Buffer.from('PNGDATA').toString('base64'),
+      })
+      const [url, init] = mockFetch.mock.calls[0]
       expect(url).toBe(
-        `${TUCOPRAMP_API_BASE_URL}/p2p/orders/ord-1/proof-url?kind=operator_outgoing`
+        `${TUCOPRAMP_API_BASE_URL}/p2p/orders/ord-1/proof-file?kind=operator_outgoing`
       )
+      expect(messages).toEqual([
+        `TuCOPRamp:GET:/p2p/orders/ord-1/proof-url:${TEST_WALLET}:1700000000::nonce000000000000011`,
+      ])
+      const headers = (init as RequestInit).headers as Record<string, string>
+      expect(headers['X-Wallet-Address']).toBe(TEST_WALLET)
+      expect(headers['X-Wallet-Nonce']).toBe('nonce000000000000011')
+    })
+
+    it('signs again with a new nonce when the link behind it expired', async () => {
+      const messages: string[] = []
+      let n = 0
+      mockFetch
+        .mockResponseOnce(JSON.stringify({ code: 'proof_url_expired' }), {
+          status: 410,
+          headers: { 'Content-Type': 'application/json' },
+        })
+        .mockResponseOnce('%PDF-1.7', {
+          status: 200,
+          headers: { 'Content-Type': 'application/pdf' },
+        })
+      const file = await getProofFile(capturingAuth(messages), 'ord-1', 'user_incoming', {
+        nonce: () => `nonce00000000000000${++n}`,
+      })
+
+      expect(file.contentType).toBe('application/pdf')
+      expect(mockFetch).toHaveBeenCalledTimes(2)
+      expect(messages).toHaveLength(2)
+      expect(messages[0]).not.toBe(messages[1])
+    })
+
+    it('throws the backend error code (no receipt yet)', async () => {
+      mockFetch.mockResponseOnce(JSON.stringify({ code: 'proof_not_found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      await expect(getProofFile(makeAuth(), 'ord-1', 'operator_outgoing')).rejects.toMatchObject({
+        code: 'proof_not_found',
+        httpStatus: 404,
+      })
     })
   })
 

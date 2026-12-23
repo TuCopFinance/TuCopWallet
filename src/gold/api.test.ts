@@ -11,6 +11,11 @@ jest.mock('src/sentry/captureBusinessError', () => ({
   captureBusinessError: jest.fn(),
 }))
 
+let mockOffline = false
+jest.mock('src/sentry/offline', () => ({
+  isOfflineNoise: () => mockOffline,
+}))
+
 jest.mock('@sentry/react-native', () => ({
   setTag: jest.fn(),
   addBreadcrumb: jest.fn(),
@@ -64,6 +69,7 @@ function loadApi(): ApiModule {
 }
 
 beforeEach(() => {
+  mockOffline = false
   mockFetchWithTimeout.mockReset()
   mockCaptureBusinessError.mockReset()
   mockSetTag.mockReset()
@@ -247,6 +253,18 @@ describe('gold/api', () => {
           action: 'fetch_gold_price_dia',
         })
       )
+    })
+
+    it('sends nothing to Sentry when both sources fail because the phone is offline', async () => {
+      mockOffline = true
+      mockFetchWithTimeout
+        .mockRejectedValueOnce(new TypeError('Network request failed'))
+        .mockRejectedValueOnce(new TypeError('Network request failed'))
+
+      const { fetchGoldPriceFromApi } = loadApi()
+      await expect(fetchGoldPriceFromApi()).rejects.toThrow('All XAUt price APIs failed')
+
+      expect(mockCaptureBusinessError).not.toHaveBeenCalled()
     })
 
     it('surfaces X-Stale headers on the GoldPriceData when backend serves from stale cache', async () => {

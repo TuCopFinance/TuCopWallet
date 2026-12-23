@@ -1,7 +1,9 @@
 import crypto from 'crypto'
+import { DeviceCheckUnsupportedError } from 'src/deviceAttestation/errors'
 import { BindingHash, canProveDevice, proveDevice } from 'src/deviceAttestation/native'
 import type { FetchImpl, SignTucopRampRequestArgs, SignedRequestFields } from 'src/tucopramp/client'
 import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import Logger from 'src/utils/Logger'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
 import type { KeychainAccounts } from 'src/web3/KeychainAccounts'
@@ -13,10 +15,11 @@ import { Address } from 'viem'
 // an hour that travels in a header.
 //
 // Everything here is best effort: when no session can be had the call goes out
-// without the header, and the backend is the one that decides.
+// with X-TuCOP-Device-Check saying why, and the backend is the one that decides.
 
 const TAG = 'deviceAttestation/session'
 const DEVICE_SESSION_HEADER = 'X-TuCOP-Device-Session'
+const DEVICE_CHECK_HEADER = 'X-TuCOP-Device-Check'
 const CHALLENGE_PATH = '/device/challenge'
 export const DEVICE_SESSION_PATH = '/device/session'
 const REQUEST_TIMEOUT_MS = 30_000
@@ -51,7 +54,11 @@ interface CachedSession {
   freshUntil: number
 }
 
+// Why a call goes out without a session. A fixed set: never an error text.
+export type DeviceCheckUnavailable = 'unsupported' | 'locked' | 'failed'
+
 let cached: CachedSession | null = null
+let lastFailure: DeviceCheckUnavailable = 'failed'
 let lastAuth: DeviceSessionAuth | null = null
 let notRequiredUntil = 0
 let failedUntil = 0
@@ -65,6 +72,10 @@ export function isDeviceSessionError(code: string): boolean {
   return code.startsWith('device_session_')
 }
 
+export function hasDeviceSession(headers: Record<string, string>): boolean {
+  return DEVICE_SESSION_HEADER in headers
+}
+
 export function forgetDeviceSession(): void {
   cached = null
   notRequiredUntil = 0
@@ -75,6 +86,7 @@ export function _resetDeviceSessionForTests(): void {
   lastAuth = null
   failedUntil = 0
   inFlight = null
+  lastFailure = 'failed'
 }
 
 function current(wallet: string, fresh: boolean): CachedSession | null {
@@ -176,7 +188,9 @@ async function ensure(auth: DeviceSessionAuth, args: DeviceSessionArgs): Promise
       // The caller stops there too, instead of asking for the PIN again.
       if (err === CANCELLED_PIN_INPUT) throw err
       failedUntil = Date.now() + RETRY_AFTER_FAILURE_MS
-      Logger.warn(TAG, 'could not open a device session', err)
+      lastFailure = err instanceof DeviceCheckUnsupportedError ? 'unsupported' : 'failed'
+      // Name only: native and backend errors can echo request data.
+      Logger.warn(TAG, `could not open a device session: ${errorNameOnly(err)}`)
     })
     .finally(() => {
       inFlight = null
@@ -184,17 +198,22 @@ async function ensure(auth: DeviceSessionAuth, args: DeviceSessionArgs): Promise
   await inFlight
 }
 
+function unavailable(reason: DeviceCheckUnavailable): Record<string, string> {
+  return Date.now() < notRequiredUntil ? {} : { [DEVICE_CHECK_HEADER]: reason }
+}
+
 export async function deviceSessionHeaders(
   args: DeviceSessionArgs = {}
 ): Promise<Record<string, string>> {
-  if (!canProveDevice()) return {}
+  // Simulators, sideloaded builds and Android without a Play project.
+  if (!canProveDevice()) return unavailable('unsupported')
   if (args.auth) lastAuth = args.auth
   const auth = args.auth ?? lastAuth
-  if (!auth) return {}
-  if (args.auth || auth.keychainAccounts.isUnlocked(auth.walletAddress)) {
-    await ensure(auth, args)
-  }
+  if (!auth) return unavailable('locked')
+  const canSign = !!args.auth || auth.keychainAccounts.isUnlocked(auth.walletAddress)
+  if (canSign) await ensure(auth, args)
   const wallet = auth.walletAddress.toLowerCase()
   const session = cached?.wallet === wallet && cached.expiresAt > Date.now() ? cached : null
-  return session ? { [DEVICE_SESSION_HEADER]: session.token } : {}
+  if (session) return { [DEVICE_SESSION_HEADER]: session.token }
+  return unavailable(canSign ? lastFailure : 'locked')
 }
