@@ -1,3 +1,4 @@
+import { isSharedWalletProfile } from 'src/tucopramp/profile'
 import { RootState } from 'src/redux/reducers'
 import { TUCOPRAMP_HARDCODED_LIMITS } from 'src/tucopramp/limits'
 
@@ -5,6 +6,8 @@ import { TUCOPRAMP_HARDCODED_LIMITS } from 'src/tucopramp/limits'
 export const banksSelector = (state: RootState) => state.tucopramp.banks
 export const receivingAccountSelector = (state: RootState) => state.tucopramp.receivingAccount
 export const userProfileSelector = (state: RootState) => state.tucopramp.userProfile
+export const sharedWalletProfileSelector = (state: RootState) =>
+  isSharedWalletProfile(state.tucopramp.userProfile)
 export const limitsFetchedAtSelector = (state: RootState) => state.tucopramp.limits.fetchedAt
 // Limits the screens render against: the cached server value, or the
 // hardcoded fallback on a cold cache. Being a selector, screens re-render

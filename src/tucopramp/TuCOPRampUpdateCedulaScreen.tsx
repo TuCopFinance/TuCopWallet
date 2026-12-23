@@ -26,7 +26,9 @@ import {
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
+import { isSharedWalletProfile } from 'src/tucopramp/profile'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { fetchUserProfile, submitCedulaUpdate } from 'src/tucopramp/saga'
 import {
@@ -61,6 +63,7 @@ function TuCOPRampUpdateCedulaScreen(_props: Props) {
   const status = useSelector(cedulaUpdateStatusSelector)
   const errorCode = useSelector(cedulaUpdateErrorCodeSelector)
   const profile = useSelector(userProfileSelector)
+  const sharedWallet = isSharedWalletProfile(profile)
 
   const [newCedula, setNewCedula] = useState('')
   const [reason, setReason] = useState('')
@@ -147,7 +150,13 @@ function TuCOPRampUpdateCedulaScreen(_props: Props) {
           {t('tucopramp.settings.updateCedula.activeOrderWarning')}
         </Text>
 
-        {status === 'success' ? (
+        {sharedWallet ? (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            description={t('tucopramp.errors.cedula_change_requires_support')}
+            testID="tucopramp-update-cedula-shared-wallet"
+          />
+        ) : status === 'success' ? (
           <View>
             <Text style={styles.successHeading}>
               {t('tucopramp.settings.updateCedula.successHeading')}

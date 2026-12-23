@@ -4000,7 +4000,9 @@
       "payout_bank_not_supported": "We can't pay to that account. Use a savings or checking account at a bank, in your name. Digital wallets are not accepted.",
       "cedula_change_requires_support": "You can't change your ID number from the app. Write to TuCOP support to do it.",
       "document_already_registered": "That ID number is already registered to someone else. Check the number, or write to TuCOP support if it's yours.",
-      "p2p_mode_not_enabled": "This service isn't available right now. Try again later."
+      "p2p_mode_not_enabled": "This service isn't available right now. Try again later.",
+      "holder_required": "This purchase can only go to your own wallet. Close this screen and start again from your wallet.",
+      "onramp_destination_mismatch": "This purchase can only go to your own wallet. Close this screen and start again from your wallet."
     },
     "settings": {
       "updateCedula": {
@@ -4098,7 +4100,11 @@
     "orderLimitsSummary": "Each order must be between {{min}} and {{max}} pesos.",
     "depositDetailsMissing": "We couldn't load where to send your Pesos, so nothing was sent. Try again.",
     "paymentDetailsMissing": "We couldn't load the payment details. Try again.",
-    "retryLoadDetailsCta": "Try again"
+    "retryLoadDetailsCta": "Try again",
+    "sharedWallet": {
+      "onrampBody": "More than one person uses this wallet, so we don't fill in anyone's data. Enter the details of the person who is buying.",
+      "offrampBody": "More than one person uses this wallet, so we don't fill in anyone's data. Enter the details of the person who is selling."
+    }
   },
   "p2pOrders": {
     "entry": "View my P2P orders",

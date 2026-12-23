@@ -499,6 +499,32 @@ describe('tucopramp/api', () => {
   })
 
   describe('createOnrampOrder', () => {
+    it('never sends another wallet or a third-party side, whatever the caller passes', async () => {
+      mockFetch.mockResponseOnce(JSON.stringify({ order_id: 'o-2' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      const smuggled = {
+        gross_amount_cop: 100_000,
+        cedula: '1234567890',
+        full_name: 'Ana Perez',
+        email: 'ana@example.com',
+        consent_accepted: true,
+        wallet_address: '0x000000000000000000000000000000000000dEaD',
+        destination: {
+          ownership: 'third_party',
+          holder: { full_name: 'Otra Persona', document_type: 'CC', document_number: '1' },
+        },
+        origin: { ownership: 'third_party' },
+      }
+      await createOnrampOrder(makeAuth(), smuggled as any, 'idem-own')
+      const body = JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string)
+      expect(body.wallet_address).toBe(TEST_WALLET.toLowerCase())
+      expect(body).not.toHaveProperty('destination')
+      expect(body).not.toHaveProperty('origin')
+      expect(body.full_name).toBe('Ana Perez')
+    })
+
     it('injects the signing wallet as wallet_address and keeps the wallet signature', async () => {
       mockFetch.mockResponseOnce(
         JSON.stringify({
@@ -532,9 +558,7 @@ describe('tucopramp/api', () => {
       )
       const init = mockFetch.mock.calls[0][1] as RequestInit
       const body = JSON.parse(init.body as string)
-      // The destination is always the signing wallet, lowercased. Ramp does
-      // NOT compare it with the signer (gifting is allowed upstream), so
-      // this injection is the wallet's own-wallet-only guarantee.
+      // The destination is always the signing wallet, lowercased.
       expect(body.wallet_address).toBe(TEST_WALLET.toLowerCase())
       // ADR-011 was reverted: the on-ramp POSTs are wallet-signed again.
       const headers = init.headers as Record<string, string>

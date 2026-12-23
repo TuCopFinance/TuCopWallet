@@ -211,14 +211,24 @@ export function getOnrampQuote(
   })
 }
 
+function ownWalletOnrampBody(
+  body: Omit<OnrampOrderRequest, 'wallet_address'>,
+  walletAddress: Address
+): OnrampOrderRequest {
+  const own: Record<string, unknown> = { ...body }
+  delete own.origin
+  delete own.destination
+  own.wallet_address = walletAddress.toLowerCase()
+  return own as OnrampOrderRequest
+}
+
 export function createOnrampOrder(
   auth: TucopRampAuth,
   // wallet_address is injected below from `auth`, never taken from the
-  // caller: Ramp allows on-ramping to a wallet the signer does not hold (a
-  // gift) and does NOT compare the body's destination with the signing
-  // wallet, so restricting the destination to "the user's own wallet" is the
-  // wallet's job. Omitting the field from the parameter type makes it
-  // impossible for a screen to pass a different destination.
+  // caller, and any origin/destination is dropped: the app only buys for the
+  // signer's own wallet. Ramp answers 400 holder_required to a purchase for
+  // another wallet without a third-party holder, and our backend answers 403
+  // onramp_destination_mismatch to any destination that is not the signer.
   body: Omit<OnrampOrderRequest, 'wallet_address'>,
   idempotencyKey: string,
   opts?: CallOpts
@@ -226,7 +236,7 @@ export function createOnrampOrder(
   return tucopRampFetch<OnrampOrderResponse>({
     method: 'POST',
     upstreamPath: '/p2p/onramp/orders',
-    body: { ...body, wallet_address: auth.walletAddress.toLowerCase() },
+    body: ownWalletOnrampBody(body, auth.walletAddress),
     idempotencyKey,
     walletAddress: auth.walletAddress,
     keychainAccounts: auth.keychainAccounts,
