@@ -3,7 +3,7 @@ import * as matchers from 'redux-saga-test-plan/matchers'
 import { call } from 'redux-saga-test-plan/matchers'
 import { StaticProvider, dynamic, throwError } from 'redux-saga-test-plan/providers'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { EarnEvents } from 'src/analytics/Events'
+import { EarnEvents, TransactionEvents } from 'src/analytics/Events'
 import { clearMarranitoStakesCache } from 'src/earn/marranitos/stakesCache'
 import { clearMarranitoStakesSaga, depositSubmitSaga, withdrawSubmitSaga } from 'src/earn/saga'
 import {
@@ -311,6 +311,11 @@ describe('depositSubmitSaga', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_deposit_confirmed, {
       ...expectedAnalyticsProps,
       ...expectedCumulativeGasAnalyticsProperties,
+    })
+    expect(AppAnalytics.track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'earn_deposit',
+      status: 'success',
+      durationMs: expect.any(Number),
     })
     expect(mockIsGasSubsidizedCheck).toHaveBeenCalledWith(true)
     expect(mockIsGasSubsidizedCheck).not.toHaveBeenCalledWith(false)
@@ -936,6 +941,11 @@ describe('withdrawSubmitSaga', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_withdraw_submit_start, {
       ...expectedAnalyticsPropsWithRewards,
       tokenAmount: '5',
+    })
+    expect(AppAnalytics.track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'earn_withdraw',
+      status: 'success',
+      durationMs: expect.any(Number),
     })
     expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_withdraw_submit_success, {
       ...expectedAnalyticsPropsWithRewards,

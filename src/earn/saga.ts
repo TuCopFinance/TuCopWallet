@@ -1,6 +1,7 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import AppAnalytics from 'src/analytics/AppAnalytics'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { EarnEvents } from 'src/analytics/Events'
 import { EarnDepositTxsReceiptProperties } from 'src/analytics/Properties'
 import { NEERU_APP_ID } from 'src/earn/neeru/constants'
@@ -170,6 +171,8 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
   }
 
   let submitted = false
+  let broadcastAt: number | null = null
+  let receiptsDone = false
   let reverted = false
 
   try {
@@ -301,6 +304,8 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
     )
 
     submitted = true
+    const sentAt = Date.now()
+    broadcastAt = sentAt
 
     // wait for the tx receipts, so that we can track them
     Logger.debug(`${TAG}/depositSubmitSaga`, 'Waiting for transaction receipts')
@@ -321,6 +326,12 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
     })
 
     const depositTxReceipt = txReceipts[txReceipts.length - 1]
+    receiptsDone = true
+    trackTxConfirmed({
+      flow: 'earn_deposit',
+      broadcastAt: sentAt,
+      status: depositTxReceipt.status === 'success' ? 'success' : 'reverted',
+    })
     if (depositTxReceipt.status !== 'success') {
       reverted = true
       throw new Error(`Deposit transaction reverted: ${depositTxReceipt?.transactionHash}`)
@@ -372,6 +383,9 @@ export function* depositSubmitSaga(action: PayloadAction<DepositInfo>) {
       submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
     yield* put(broadcast && !reverted ? depositPending() : depositError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
+    if (broadcastAt !== null && !receiptsDone) {
+      trackTxPending({ flow: 'earn_deposit', broadcastAt })
+    }
     const failure = earnFailureFields(error, reverted)
     AppAnalytics.track(EarnEvents.earn_deposit_submit_error, {
       ...commonAnalyticsProps,
@@ -436,6 +450,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
 
   const networkId = tokenInfo.networkId
   let submitted = false
+  let broadcastAt: number | null = null
+  let receiptsDone = false
   let reverted = false
   let anyReverted = false
   const commonAnalyticsProps = {
@@ -516,6 +532,8 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
       txHashes
     )
     submitted = true
+    const sentAt = Date.now()
+    broadcastAt = sentAt
 
     // Wait for transaction receipts
     Logger.debug(`${TAG}/withdrawSubmitSaga/${mode}`, 'Waiting for transaction receipts')
@@ -538,6 +556,12 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
     // Only a clean revert of every tx means nothing moved; a mix is unknown.
     reverted = txReceipts.every((receipt) => receipt.status !== 'success')
     anyReverted = txReceipts.some((receipt) => receipt.status !== 'success')
+    receiptsDone = true
+    trackTxConfirmed({
+      flow: 'earn_withdraw',
+      broadcastAt: sentAt,
+      status: anyReverted ? 'reverted' : 'success',
+    })
     txReceipts.forEach((receipt, index) => {
       if (receipt.status !== 'success') {
         throw new Error(`Transaction ${index + 1} reverted: ${receipt?.transactionHash}`)
@@ -567,6 +591,9 @@ export function* withdrawSubmitSaga(action: PayloadAction<WithdrawInfo>) {
       submitted || (yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0))
     yield* put(broadcast && !reverted ? withdrawPending() : withdrawError())
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
+    if (broadcastAt !== null && !receiptsDone) {
+      trackTxPending({ flow: 'earn_withdraw', broadcastAt })
+    }
     const failure = earnFailureFields(error, anyReverted)
     AppAnalytics.track(EarnEvents.earn_withdraw_submit_error, {
       ...commonAnalyticsProps,

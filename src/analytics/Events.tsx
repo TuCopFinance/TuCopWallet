@@ -394,6 +394,12 @@ export enum FiatExchangeEvents {
   ramp_flow_completed = 'ramp_flow_completed',
   ramp_flow_error = 'ramp_flow_error',
 
+  // Pay a Bre-B key with USDC, emitted from the pay saga.
+  pay_send_start = 'pay_send_start',
+  pay_send_success = 'pay_send_success',
+  pay_send_failed = 'pay_send_failed',
+  pay_payout_result = 'pay_payout_result',
+
   // The CICO Amount screen where the user selects the amount of money
   cico_amount_chosen = 'cico_amount_chosen',
   cico_amount_chosen_invalid = 'cico_amount_chosen_invalid',

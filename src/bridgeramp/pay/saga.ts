@@ -1,6 +1,10 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import { Address, Hex } from 'viem'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { FiatExchangeEvents } from 'src/analytics/Events'
+import { PayPayoutOutcome, PaySendFailedStep } from 'src/analytics/Properties'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { Destination } from 'src/bridgeramp/api'
 import { usdLabel } from 'src/bridgeramp/display'
 import i18n from 'src/i18n'
@@ -245,6 +249,18 @@ function report(err: unknown, action: string, errorCode: string) {
   })
 }
 
+function trackSendFailed(step: PaySendFailedStep, errorCode: string) {
+  AppAnalytics.track(FiatExchangeEvents.pay_send_failed, { step, errorCode })
+}
+
+function trackPayout(outcome: PayPayoutOutcome, createdAt: number | undefined, status?: string) {
+  AppAnalytics.track(FiatExchangeEvents.pay_payout_result, {
+    outcome,
+    ...(status ? { status } : {}),
+    ...(typeof createdAt === 'number' ? { durationMs: Math.max(0, Date.now() - createdAt) } : {}),
+  })
+}
+
 function fail(error: PayError, patch: Parameters<typeof updatePayState>[0] = {}) {
   updatePayState({
     busy: false,
@@ -478,6 +494,8 @@ function* transferUsdc(payment: Payment, amount: string) {
   const flowId = payFlowId(payment.id)
   const networkId = NetworkId['celo-mainnet']
   let txHash: Hex
+  // Only a transfer broadcast in this run is timed; a resumed one has no start.
+  let broadcastAt: number | null = null
   const alreadySent = yield* select(findRecordByIndexSelector, flowId, 0)
   if (alreadySent && alreadySent.status !== 'failed') {
     txHash = alreadySent.hash as Hex
@@ -526,13 +544,27 @@ function* transferUsdc(payment: Payment, amount: string) {
       flowId
     )
     txHash = hash as Hex
+    broadcastAt = Date.now()
   }
   updatePayState({ txHash })
   yield* put(payPendingTxHash({ paymentId: payment.id, txHash }))
-  const receipt = yield* call(
-    [publicClient[networkIdToNetwork[networkId]], 'waitForTransactionReceipt'],
-    { hash: txHash }
-  )
+  let receipt
+  try {
+    receipt = yield* call(
+      [publicClient[networkIdToNetwork[networkId]], 'waitForTransactionReceipt'],
+      { hash: txHash }
+    )
+  } catch (err) {
+    if (broadcastAt !== null) trackTxPending({ flow: 'pay', broadcastAt })
+    throw err
+  }
+  if (broadcastAt !== null) {
+    trackTxConfirmed({
+      flow: 'pay',
+      broadcastAt,
+      status: receipt.status === 'success' ? 'success' : 'reverted',
+    })
+  }
   yield* put(clearFlow({ flowId }))
   if (receipt.status !== 'success') {
     return { error: 'reverted' } as TransferResult
@@ -587,6 +619,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   }
   const reviewedUsdc = quoteUsdcToSend(quote)
   updatePayState({ step: 'sending', busy: true, error: null, txHash: null })
+  AppAnalytics.track(FiatExchangeEvents.pay_send_start)
 
   const precheck = yield* call(
     transferPrecheck,
@@ -596,6 +629,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       .toFixed(0)
   )
   if (precheck) {
+    trackSendFailed('precheck', precheck)
     fail({ scope: 'send', code: precheck }, { step: 'amount', quote: null })
     return
   }
@@ -622,6 +656,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       // leaving an open payment that blocks the next one.
       report(err, 'pay_payment_read_failed', 'payment_read_failed')
       yield* call(tryCancel, createdId)
+      trackSendFailed('payment', 'payment_read_failed')
       fail({ scope: 'payment', code: 'payment_create_failed' }, { step: 'amount', quote: null })
       return
     }
@@ -633,11 +668,13 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     ) {
       report(err, 'pay_payment_create_failed', error.code)
     }
+    trackSendFailed('payment', error.code)
     fail(error, { step: 'amount', quote: null })
     return
   }
 
   if (payment.status !== 'awaiting_funds') {
+    trackSendFailed('payment', `status_${payment.status}`)
     fail({ scope: 'payment', code: `status_${payment.status}` }, { step: 'amount', quote: null })
     return
   }
@@ -648,6 +685,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   } catch (err) {
     report(err, 'pay_deposit_guard', 'invalid_deposit')
     yield* call(tryCancel, payment.id)
+    trackSendFailed('deposit', 'invalid_deposit')
     fail({ scope: 'send', code: 'invalid_deposit' }, { step: 'amount', quote: null, payment: null })
     return
   }
@@ -666,12 +704,14 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       if (result.error !== 'insufficient_balance' && result.error !== 'insufficient_gas') {
         report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
       }
+      trackSendFailed(result.error === 'reverted' ? 'receipt' : 'transfer', result.error)
       fail(
         { scope: 'send', code: result.error },
         { step: 'amount', quote: null, payment: null, txHash: null }
       )
       return
     }
+    AppAnalytics.track(FiatExchangeEvents.pay_send_success)
   } catch (err) {
     const sent = yield* select(findRecordByIndexSelector, payFlowId(payment.id), 0)
     const broadcast = !!sent && sent.status !== 'failed'
@@ -681,6 +721,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       yield* call(tryCancel, payment.id)
       yield* put(payPendingCleared({ paymentId: payment.id }))
       yield* put(payRecordDropped({ paymentId: payment.id }))
+      trackSendFailed('transfer', 'broadcast_failed')
       fail(
         { scope: 'send', code: 'broadcast_failed' },
         { step: 'amount', quote: null, payment: null }
@@ -688,6 +729,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       return
     }
     // Sent but the receipt is unknown: the payment status tells the rest.
+    trackSendFailed('receipt', 'receipt_unknown')
     updatePayState({ error: { scope: 'send', code: 'receipt_unknown' } })
   }
 
@@ -701,8 +743,9 @@ function isPendingExpired(createdAt: number | undefined, nowMs = Date.now()): bo
 
 // Stops tracking for good: the pending record goes and the screen shows the
 // support path with the payment id as the code.
-function* dropPending(paymentId: string, code: string) {
+function* dropPending(paymentId: string, code: string, createdAt?: number) {
   report(new Error(`pay pending ${code}`), 'pay_pending_dropped', code)
+  trackPayout('dropped', createdAt, code)
   yield* put(payPendingCleared({ paymentId }))
   // Back to the first step, where the notice with the support code shows and
   // nothing is tracked or resumed again.
@@ -759,7 +802,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
   let maxAttempts = PAYMENT_POLL_MIN_ATTEMPTS
   while (attempts < maxAttempts) {
     if (isPendingExpired(createdAt)) {
-      yield* call(dropPending, paymentId, 'pending_expired')
+      yield* call(dropPending, paymentId, 'pending_expired', createdAt)
       return
     }
     try {
@@ -772,6 +815,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
         if (outcome === 'failed') {
           report(new Error(`pay payment ${payment.status}`), 'pay_not_completed', payment.status)
         }
+        trackPayout(outcome, createdAt, payment.status)
         if (outcome === 'completed') yield* call(savePayee)
         yield* put(payPendingCleared({ paymentId }))
         updatePayState({ payment, step: 'done', busy: false })
@@ -784,7 +828,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
         !isSessionError(err)
       ) {
         Logger.warn(TAG, `getPayment ${err.httpStatus}, dropping the pending payment`)
-        yield* call(dropPending, paymentId, 'payment_not_found')
+        yield* call(dropPending, paymentId, 'payment_not_found', createdAt)
         return
       }
       Logger.warn(TAG, 'getPayment failed, will retry', err)
@@ -799,6 +843,7 @@ function* pollPaymentLoop(paymentId: string, createdAt: number | undefined) {
     'pay_poll_exhausted',
     'poll_timeout'
   )
+  trackPayout('timeout', createdAt)
   updatePayState({
     busy: false,
     error: { scope: 'tracking', code: 'poll_timeout' },
@@ -809,7 +854,7 @@ export function* resumePaymentSaga() {
   const pending = yield* select(bridgeRampPendingPaymentSelector)
   if (!pending || getPayState().step !== 'recipient') return
   if (isPendingExpired(pending.createdAt)) {
-    yield* call(dropPending, pending.paymentId, 'pending_expired')
+    yield* call(dropPending, pending.paymentId, 'pending_expired', pending.createdAt)
     return
   }
   updatePayState({ step: 'tracking', busy: false, error: null, txHash: pending.txHash })

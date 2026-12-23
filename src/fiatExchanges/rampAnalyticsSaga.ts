@@ -1,5 +1,6 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import AppAnalytics from 'src/analytics/AppAnalytics'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import type { WithdrawalPayout } from 'src/bridgeramp/api'
 import type { MentoDirection } from 'src/bridgeramp/mentoRouter'
@@ -9,6 +10,8 @@ import {
   depositReady,
   depositSettled,
   payoutOutcome,
+  swapBroadcast,
+  swapConfirmed,
   swapFailed,
   withdrawAwaitingPayout,
   withdrawCreating,
@@ -164,11 +167,42 @@ function fail(run: Run, errorCode?: string) {
   close(run)
 }
 
+// Broadcast-to-receipt time of the ramp's Mento swap. A swap resumed from an
+// earlier run has no broadcast time here, so it is not timed.
+let swapTiming: { direction: MentoDirection; broadcastAt: number } | null = null
+
+const SWAP_TIMING_ACTIONS = [swapBroadcast.type, swapConfirmed.type, swapFailed.type]
+
+export function handleRampSwapTiming(
+  action: PayloadAction<Record<string, unknown>>,
+  swapDirection?: MentoDirection | null
+) {
+  if (action.type === swapBroadcast.type) {
+    swapTiming =
+      swapDirection && !action.payload?.resumed
+        ? { direction: swapDirection, broadcastAt: Date.now() }
+        : null
+    return
+  }
+  if (!swapTiming) return
+  const { direction, broadcastAt } = swapTiming
+  const flow = direction === 'usdcToCopm' ? 'ramp_deposit_swap' : 'ramp_withdraw_swap'
+  if (action.type === swapConfirmed.type) {
+    trackTxConfirmed({ flow, broadcastAt, status: 'success' })
+  } else if (action.payload?.code === 'reverted') {
+    trackTxConfirmed({ flow, broadcastAt, status: 'reverted' })
+  } else if (action.payload?.code === 'receipt_unknown') {
+    trackTxPending({ flow, broadcastAt })
+  }
+  swapTiming = null
+}
+
 // Exported for the tests: a finished run must not leak its stage into the next.
 export function resetRampFunnelStages() {
   lastStage.clear()
   lastSeenAt.clear()
   closed.clear()
+  swapTiming = null
 }
 
 export function handleRampAnalyticsAction(
@@ -226,6 +260,12 @@ function* trackRampAction(action: PayloadAction<Record<string, unknown>>) {
   yield* call(handleRampAnalyticsAction, action, swapDirection)
 }
 
+function* trackRampSwapTiming(action: PayloadAction<Record<string, unknown>>) {
+  const swapDirection = yield* select((s: RootState) => s.bridgeramp.swap.direction)
+  yield* call(handleRampSwapTiming, action, swapDirection)
+}
+
 export function* rampAnalyticsSaga() {
   yield* takeEvery(WATCHED, trackRampAction)
+  yield* takeEvery(SWAP_TIMING_ACTIONS, trackRampSwapTiming)
 }

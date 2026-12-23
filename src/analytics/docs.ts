@@ -324,8 +324,8 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [TransactionEvents.transaction_confirmed]: `when a transaction is confirmed by the blockchain`,
   [TransactionEvents.transaction_error]: `when a transaction submission emits an error (only for contract-kit)`,
   [TransactionEvents.transaction_exception]: `when a transaction submission throws`,
-  [TransactionEvents.tx_confirmed]: `When the receipt of a broadcast send, swap, gold buy, gold sell or claim arrives. durationMs is the time from broadcast to receipt; status is success or reverted`,
-  [TransactionEvents.tx_pending]: `When a broadcast send, swap, gold buy, gold sell or claim could not read its receipt (timeout, RPC, offline), so the outcome is settled later from the feed. waitedMs is the time waited`,
+  [TransactionEvents.tx_confirmed]: `When the receipt of a broadcast money transaction arrives. flow is send, swap, gold_buy, gold_sell, claim, earn_deposit, earn_withdraw, vault_close (plazo close or emergency close), ramp_deposit_swap (Recargar USDC to pesos conversion) ramp_withdraw_swap (Retirar pesos to USDC swap) or pay (USDC transfer of a Bre-B payment). durationMs is the time from broadcast to receipt; status is success or reverted`,
+  [TransactionEvents.tx_pending]: `When a broadcast money transaction (same flow values as tx_confirmed) could not read its receipt (timeout, RPC, offline), so the outcome is settled later from the feed. waitedMs is the time waited`,
   [TransactionEvents.transaction_prepare_insufficient_gas]: `when a transaction cannot be prepared due to insufficient gas. Includes networkId and origin props to identify the transaction being attempted. For swaps, the networkId is always the source network`,
   [CeloExchangeEvents.celo_withdraw_completed]: `when the transaction for the withdrawal is completed`,
 
@@ -349,6 +349,10 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [FiatExchangeEvents.ramp_order_created]: `The order was created and the ramp is waiting on the money to move`,
   [FiatExchangeEvents.ramp_flow_completed]: `The run reached its final successful state (money delivered)`,
   [FiatExchangeEvents.ramp_flow_error]: `The run failed; stage says how far it got and errorCode why it stopped`,
+  [FiatExchangeEvents.pay_send_start]: `User confirmed a USDC payment to a Bre-B key on the review step`,
+  [FiatExchangeEvents.pay_send_success]: `The USDC transfer of a Bre-B payment was mined with status success; the payout to the key follows`,
+  [FiatExchangeEvents.pay_send_failed]: `A Bre-B payment stopped before the USDC was confirmed on-chain. step is precheck, payment, deposit, transfer or receipt; errorCode is the pay error code (no key, name or amount)`,
+  [FiatExchangeEvents.pay_payout_result]: `Final state of a Bre-B payment after the USDC was sent: completed, refunded, canceled or failed (status is the payment status), timeout (tracking gave up) or dropped (status is the reason). durationMs is the time since the payment was saved as pending`,
 
   // The CICO Amount screen where the user selects the amount of money
   [FiatExchangeEvents.cico_amount_chosen]: `User selects a valid amount and taps next`,
