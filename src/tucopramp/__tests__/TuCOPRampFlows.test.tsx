@@ -48,6 +48,13 @@ const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
 const offrampOrder: OfframpOrderResponse = {
   order_id: 'off-1',
   status: 'AWAITING_DEPOSIT',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
+  gross_amount_cop: 150_000,
+  fee_percent: 0,
+  fee_amount_cop: 0,
+  fee_absorbed_by: 'tucop' as const,
+  net_amount_to_user_cop: 150_000,
   multisig_address: '0x1111111111111111111111111111111111111111',
   chain_id: 42220,
   gross_amount_copm: 150_000,
@@ -57,6 +64,13 @@ const offrampOrder: OfframpOrderResponse = {
 const onrampOrder: OnrampOrderResponse = {
   order_id: 'on-1',
   status: 'AWAITING_PROOF',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
+  gross_amount_copm: 200_000,
+  fee_percent: 0,
+  fee_amount_cop: 0,
+  fee_absorbed_by: 'tucop' as const,
+  net_amount_to_user_cop: 200_000,
   receiving_account: { kind: 'bre_b_key', bre_b_key: '@tucop', display_name: 'TuCOP' },
   gross_amount_cop: 200_000,
   expires_at: '2026-10-14T00:00:00Z',
@@ -68,6 +82,18 @@ const processingDetail: OrderDetail = {
   id: 'off-9',
   order_type: 'offramp',
   status: 'PROCESSING',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
+  incoming_tx_hash: null,
+  outgoing_tx_hash: null,
+  refund_tx_hash: null,
+  deposit_address: null,
+  deposit_confirmed_via: null,
+  incoming_tx_from_address: null,
+  refund_address: null,
+  refund_to_sender: null,
+  refunded_at: null,
+  rejected_reason: null,
   gross_amount_cop: 150_000,
   gross_amount_copm: 150_000,
   fee_percent: 0,
@@ -280,6 +306,26 @@ describe('TuCOPRampOfframpFlow', () => {
     )
     expect(queryByTestId('tucopramp-offramp-error-body')).toBeNull()
     expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/sendOfframpDeposit')
+  })
+
+  it('never prepares a deposit without the address the order pays to, and reloads on retry', () => {
+    const withoutMultisig = { ...offrampOrder, multisig_address: undefined }
+    const { getByTestId, store } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.status = 'awaiting-deposit'
+        s.offramp.activeCheckStatus = 'done'
+        s.offramp.currentOrder = withoutMultisig
+      })
+    )
+    expect(getByTestId('tucopramp-offramp-deposit-tx-error')).toHaveTextContent(
+      'tucopramp.depositDetailsMissing'
+    )
+    expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/sendOfframpDeposit')
+    store.clearActions()
+    fireEvent.press(getByTestId('tucopramp-offramp-retry-deposit'))
+    const types = store.getActions().map((a) => a.type)
+    expect(types).toContain('tucopramp/checkActiveOfframpOrder')
+    expect(types).not.toContain('tucopramp/offrampDepositRetry')
   })
 
   it('offers a resend (primary) and keeps cancel secondary after a failed deposit', () => {
@@ -790,6 +836,41 @@ describe('TuCOPRampOnrampFlow', () => {
     expect(queryByText(/tucopramp.remainingLimits/)).toBeNull()
   })
 
+  it('refreshes a value that expired while on screen instead of creating the order', () => {
+    const arrival = Date.parse('2030-01-01T00:00:00Z')
+    const now = jest.spyOn(Date, 'now').mockReturnValue(arrival)
+    try {
+      const { getByTestId, store } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'quote-ready'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.lastQuote = { ...quote, expires_at: '2030-01-01T00:01:00Z' }
+        })
+      )
+      fireEvent.press(getByTestId('tucopramp-onramp-consent'))
+      now.mockReturnValue(arrival + 61_000)
+      fireEvent.press(getByTestId('tucopramp-onramp-create-order'))
+      expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/submitOnrampOrder')
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('creates the order with a value that is still valid, with no quote_id', () => {
+    const { getByTestId, store } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'quote-ready'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.lastQuote = { ...quote, expires_at: '2099-01-01T00:00:00Z' }
+      })
+    )
+    fireEvent.press(getByTestId('tucopramp-onramp-consent'))
+    fireEvent.press(getByTestId('tucopramp-onramp-create-order'))
+    const submit = store.getActions().find((a) => a.type === 'tucopramp/submitOnrampOrder')
+    expect(submit).toBeTruthy()
+    expect(submit?.payload.body).not.toHaveProperty('quote_id')
+  })
+
   it('shows the fee text the quote returns instead of the hardcoded copy', () => {
     const { getByTestId } = renderOnramp(
       tucopramp((s) => {
@@ -817,6 +898,23 @@ describe('TuCOPRampOnrampFlow', () => {
     expect(getByTestId('tucopramp-onramp-transfer-amount')).toHaveTextContent(
       /tucopramp.amountPesos.*200.000/
     )
+  })
+
+  it('offers a reload instead of an empty key to pay to', () => {
+    const withoutAccount = { ...onrampOrder, receiving_account: undefined }
+    const { getByTestId, queryByTestId, store } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'awaiting-proof-upload'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.currentOrder = withoutAccount
+      })
+    )
+    expect(queryByTestId('tucopramp-onramp-transfer-to')).toBeNull()
+    expect(getByTestId('tucopramp-onramp-payment-details-missing')).toHaveTextContent(
+      'tucopramp.paymentDetailsMissing'
+    )
+    fireEvent.press(getByTestId('tucopramp-onramp-payment-details-retry'))
+    expect(store.getActions().map((a) => a.type)).toContain('tucopramp/checkActiveOnrampOrder')
   })
 
   it('polls during the upload step', () => {

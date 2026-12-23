@@ -1100,7 +1100,7 @@ export function* checkActiveOnrampOrderSaga() {
       'awaiting-review'
     const localCurrent = yield* select((s: RootState) => s.tucopramp.onramp.currentOrder)
     let currentOrder: OnrampOrderResponse
-    if (localCurrent && localCurrent.order_id === detail.id) {
+    if (localCurrent && localCurrent.order_id === detail.id && localCurrent.receiving_account) {
       currentOrder = localCurrent
     } else {
       let account = yield* select(receivingAccountSelector)
@@ -1115,8 +1115,17 @@ export function* checkActiveOnrampOrderSaga() {
       currentOrder = {
         order_id: detail.id,
         status: detail.status,
-        receiving_account: account ?? { kind: 'bre_b_key', bre_b_key: '', display_name: '' },
+        auth_mode: detail.auth_mode,
+        external_reference: detail.external_reference,
+        // Left out when unknown: the screen then offers a reload instead of
+        // an empty key to pay to.
+        ...(account ? { receiving_account: account } : {}),
         gross_amount_cop: detail.gross_amount_cop,
+        gross_amount_copm: detail.gross_amount_copm,
+        fee_percent: detail.fee_percent,
+        fee_amount_cop: detail.fee_amount_cop,
+        fee_absorbed_by: detail.fee_absorbed_by,
+        net_amount_to_user_cop: detail.net_amount_to_user_cop,
         expires_at: detail.expires_at,
         proof_upload_required: true,
         instructions: '',

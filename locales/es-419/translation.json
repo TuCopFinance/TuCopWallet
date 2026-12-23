@@ -4123,7 +4123,10 @@
       "NIT": "9 dígitos, opcionalmente con guion y dígito de verificación",
       "PAS": "Entre 5 y 20 letras o números"
     },
-    "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos."
+    "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos.",
+    "depositDetailsMissing": "No pudimos cargar a dónde enviar tus Pesos, así que no se envió nada. Intenta de nuevo.",
+    "paymentDetailsMissing": "No pudimos cargar los datos de pago. Intenta de nuevo.",
+    "retryLoadDetailsCta": "Intentar de nuevo"
   },
   "p2pOrders": {
     "entry": "Ver mis órdenes P2P",

@@ -32,8 +32,8 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Get effective AML caps for the calling consumer
-     * @description Return the resolved min/max order and daily/monthly rolling caps for this consumer. Values respect per-consumer overrides from migration 0008; NULL overrides fall back to the global env defaults. Wallet clients can call this at boot and cache locally so their pre-round-trip UX validations stay in sync with the server without a wallet release when Ops bumps the caps. Response is Cache-Control: public, max-age=300. Consumer key only, no wallet auth; the consumer needs a P2P product. Daily and monthly windows are enforced per-cedula (not per-wallet); field names stay neutral.
+     * Get the integrator's P2P limits
+     * @description Return the integrator's P2P tier (migration 0111): in `integrator`, the minimum and maximum per order and the calendar day and month (America/Bogota) of buying (onramp) and of selling (offramp), each counted apart; in the four top fields, the narrower of the two sides. TuCOP sets no limits per person; each integrator decides them for its own customers inside its tier. Response is Cache-Control: private, max-age=300 (the limits are per consumer). Consumer key only, no wallet auth; the consumer needs a P2P product.
      */
     get: operations['p2pGetLimits']
     put?: never
@@ -73,7 +73,9 @@ export interface paths {
     }
     /**
      * Get the p2p user linked to the signing wallet
-     * @description Return the profile keyed by the linked wallet.
+     * @description Return the profile of the signing wallet: the person it is linked to (`user_id`, `document_type`, `cedula_last_4`) and the contact data the wallet itself sent.
+     *
+     *     A person is one record per document and may be shared: several wallets can be linked to it, and an integrator can have registered it with a `p2p.integrator` key. So `full_name`, `primary_email` and `primary_phone` are never read from that record. They are what this wallet sent on the orders it created with the key of this request (the orders it manages under this integrator), each one the most recent value it sent, and null when it has sent none through this integrator. A wallet never reads what another wallet or an integrator sent for the same document, and an integrator never reads what the same wallet sent through another integrator: the person, the document type, the last 4 characters and the wallet count are shared, the three contact fields are not.
      */
     get: operations['p2pGetMe']
     put?: never
@@ -99,7 +101,9 @@ export interface paths {
     head?: never
     /**
      * Correct the cedula on the linked user
-     * @description Rotate the user's cedula. Rejected while any active order references the current cedula.
+     * @description Correct the document of the person the signing wallet is linked to. Refused with `409 cedula_locked_by_active_order` while an order of that person is in `PROCESSING` or `VERIFYING`; orders in any other status do not lock it.
+     *
+     *     The change applies to the person record, and so to every order of that person. A wallet may make it only when every one of those orders is its own (the orders it created). When the person has any other order, of another wallet linked to the same document or one an integrator created with a `p2p.integrator` key, the answer is `409 cedula_change_requires_support` and TuCOP support makes the change.
      */
     patch: operations['p2pPatchCedula']
     trace?: never
@@ -116,6 +120,8 @@ export interface paths {
     /**
      * Quote a P2P offramp
      * @description Return a fee + limits snapshot for a proposed offramp order.
+     *
+     *     The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. The mode of the request must be one TuCOP enabled for the off-ramp of the integrator (`wallet`, `integrator` or `both`). An integrator request also needs the per-order deposit addresses of the deployment: `503 p2p_offramp_integrator_unavailable` when they are not set up, or could not be verified on chain.
      */
     post: operations['p2pOfframpQuote']
     delete?: never
@@ -135,7 +141,13 @@ export interface paths {
     put?: never
     /**
      * Create a P2P offramp order
-     * @description Idempotent create. The Idempotency-Key header is required. Persists an encrypted payout target and returns the multisig deposit address.
+     * @description Idempotent create. The Idempotency-Key header is required. Persists an encrypted payout target and returns where to send the COPm and the token to send, with the price the order was charged (the same fee fields the quote returns). The body takes no `quote_id`: quotes are not stored and the price is computed again here. A field the route does not know answers `400 invalid_body`.
+     *
+     *     The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. The mode of the request is the mode of the order (`auth_mode`), and it must be one TuCOP enabled for the off-ramp of the integrator (`wallet`, `integrator` or `both`).
+     *
+     *     A wallet request: the wallet that signs is the one that sends the COPm, to `multisig_address`, and the one that manages the order. A refund goes back to it, so the body must not carry `refund_address` or `refund_to_sender` (`400 invalid_body`).
+     *
+     *     An integrator request (selling without a wallet): nobody signs and the order has no wallet. `external_reference` is required, and so is the refund choice: `refund_address`, or `refund_to_sender: true` when the user confirms they send from a wallet they hold (never for a user who sends from an exchange). The order gets `deposit_address`, an address of its own: the user sends exactly `gross_amount_copm` COPm there, from any wallet or exchange, within `expires_at` (one hour by default). There is no `multisig_address`: the user must not send to the multisig. Once the transfer has its confirmations the order moves to DEPOSIT_CONFIRMED and goes on like any off-ramp order. A transfer of another amount, a second transfer, or one that arrives after the order expired or was cancelled is never applied by itself: a TuCOP operator resolves it. The integrator manages the order on the order routes with the same kind of key; every wallet gets `404 order_not_found` on it. Needs the per-order deposit addresses of the deployment (`503 p2p_offramp_integrator_unavailable` otherwise), and is held to the caps TuCOP sets per integrator (`409 integrator_limit_exceeded`).
      */
     post: operations['p2pOfframpCreateOrder']
     delete?: never
@@ -155,7 +167,9 @@ export interface paths {
     put?: never
     /**
      * Quote a P2P onramp
-     * @description Return a fee + limits snapshot for a proposed onramp order. Signed by the end user's wallet, like the rest of the wallet surface. TuCOP can turn the signature off for an integrator that opens orders from its own backend, for users who hold no wallet of their own; the consumer key alone is then enough. Ask TuCOP which applies to your integrator.
+     * @description Return a fee + limits snapshot for a proposed onramp order.
+     *
+     *     The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. The mode of the request must be one TuCOP enabled for the on-ramp of the integrator (`wallet`, `integrator` or `both`).
      */
     post: operations['p2pOnrampQuote']
     delete?: never
@@ -173,17 +187,19 @@ export interface paths {
     }
     /**
      * List the consumer's P2P onramp orders
-     * @description The calling consumer's onramp orders across every wallet, newest first, up to 100. Consumer key only, no wallet signature: this is an integrator-scoped read across wallets, so there is no one wallet to sign it. The consumer needs the p2p_onramp product.
+     * @description The calling consumer's onramp orders of the mode of the key, newest first, up to 100. Consumer key only, no wallet signature: this is an integrator-scoped read across wallets, so there is no one wallet to sign it. The key decides which orders are listed, as it decides the mode of a create: a key with the `p2p.integrator` scope lists the orders the integrator created with such a key (`auth_mode` `integrator`), any other key lists the orders wallets created (`auth_mode` `wallet`). Never both in one answer. The consumer needs the p2p_onramp product.
      */
     get: operations['p2pOnrampListOrders']
     put?: never
     /**
      * Create a P2P onramp order
-     * @description Idempotent create. The Idempotency-Key header is required. Returns the Bre-B receiving-account plus user-facing instructions to send COP.
+     * @description Idempotent create. The Idempotency-Key header is required. Returns the Bre-B receiving-account plus user-facing instructions to send COP, with the price the order was charged (the same fee fields the quote returns). The body takes no `quote_id`: quotes are not stored and the price is computed again here. A field the route does not know answers `400 invalid_body`.
      *
-     *     Signed by the end user's wallet: the signature says which wallet asked for the order and is what the per-wallet rate limit counts. It is not a claim about the destination - `wallet_address` in the body may be a wallet the signer does not hold, because opening an order that pays someone else is allowed.
+     *     The one that creates an order manages it. The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. The mode of the request must be one TuCOP enabled for the on-ramp of the integrator (`wallet`, `integrator` or `both`), and it is the mode of the order (`auth_mode`).
      *
-     *     TuCOP can turn the signature off for an integrator that opens orders from its own backend, for users who hold no wallet of their own; the consumer key alone is then enough. Ask TuCOP which applies to your integrator.
+     *     A wallet request: the signature says which wallet asked for the order and is what the per-wallet rate limit counts. It is not a claim about the destination - `wallet_address` in the body may be a wallet the signer does not hold, because opening an order that pays someone else is allowed. The signing wallet is the one linked to the document of the order, and it alone manages the order: it reads it, lists it, cancels it, uploads its proof and asks for its proof URLs. When `wallet_address` is another wallet it receives the COPm and nothing else: on those routes it gets `404 order_not_found`, like any other wallet, and it is not linked to the document.
+     *
+     *     An integrator request: nobody signs, so `external_reference` is required and the integrator must have its user confirm `wallet_address`. No wallet is linked to the document. The integrator manages the order on the same order routes with the same kind of key; every wallet gets `404 order_not_found` on it.
      */
     post: operations['p2pOnrampCreateOrder']
     delete?: never
@@ -200,8 +216,14 @@ export interface paths {
       cookie?: never
     }
     /**
-     * List orders for the signing wallet
-     * @description Paginated list of orders owned by the wallet + consumer pair.
+     * List the orders the caller manages
+     * @description Paginated list of the orders the caller manages under this consumer, newest first, each once. The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers.
+     *
+     *     A wallet request lists the `wallet` orders the signing wallet created, on-ramp orders that pay another wallet included. An on-ramp order another wallet created to pay the signing wallet is not listed: that wallet receives the COPm and does not manage the order. Nor is an `integrator` order that pays it.
+     *
+     *     An integrator request lists the `integrator` orders of the integrator, of both directions. It never lists a `wallet` order.
+     *
+     *     A query parameter that cannot be used is refused with `400 invalid_query`, never ignored.
      */
     get: operations['p2pListOrders']
     put?: never
@@ -220,8 +242,8 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Get one order (wallet-scoped)
-     * @description Full order view including payout section (offramp only) and available proof kinds. 404 for both missing and cross-owner ids.
+     * Get one order the caller manages
+     * @description Full order view including payout section (offramp only) and available proof kinds. The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. A `wallet` order answers only to the wallet that created it, an `integrator` order only to its integrator. 404 for a missing id and for an order the caller does not manage alike.
      */
     get: operations['p2pGetOrder']
     put?: never
@@ -243,7 +265,11 @@ export interface paths {
     put?: never
     /**
      * Cancel an open order
-     * @description Transitions the order to CANCELLED. Idempotency-Key header required. Replays the terminal-state view if the order is already CANCELLED.
+     * @description Transitions the order to CANCELLED. Takes no Idempotency-Key: the call is idempotent by state, and cancelling an order that is already CANCELLED answers the same 200. A key that is sent is accepted and ignored.
+     *
+     *     An off-ramp order whose COPm transfer is already on chain and waiting for confirmations is not cancelled: the answer is `409 deposit_in_flight`, with the transaction in `details.tx_hash`. Do not retry the cancel; the order moves to DEPOSIT_CONFIRMED once the transfer is confirmed, typically in under a minute. For a `wallet` order that is a transfer from its wallet to the multisig; for an `integrator` order, a transfer to its `deposit_address`. Either way only a transfer of the amount of the order counts.
+     *
+     *     The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. A `wallet` order is cancelled only by the wallet that created it, an `integrator` order only by its integrator.
      */
     post: operations['p2pCancelOrder']
     delete?: never
@@ -261,7 +287,7 @@ export interface paths {
     }
     /**
      * Get a presigned URL for a proof on this order
-     * @description Returns a short-lived (300s) HMAC-signed URL the wallet can hand to a browser to fetch the proof bytes without wallet-auth headers.
+     * @description Returns a short-lived (300s) HMAC-signed URL the caller can hand to a browser to fetch the proof bytes without any auth header. The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. A `wallet` order answers only to the wallet that created it, an `integrator` order only to its integrator.
      */
     get: operations['p2pGetProofUrl']
     put?: never
@@ -283,7 +309,9 @@ export interface paths {
     put?: never
     /**
      * Upload payment proof for an onramp order
-     * @description Multipart upload of the user's Bre-B receipt (PNG, JPEG, or PDF, 10MB max). Transitions AWAITING_PROOF -> AWAITING_REVIEW. Wallet signature covers the empty-body hash: the file bytes themselves are not signed in V1.
+     * @description Multipart upload of the user's Bre-B receipt (PNG, JPEG, or PDF, 10MB max). Transitions AWAITING_PROOF -> AWAITING_REVIEW. The API key decides how the request is made. With a key that carries the `p2p.integrator` scope (granted by TuCOP per key; a secret `sk` key issued with a signing secret) it is an integrator request: send the key with the three request signing headers `X-TuCOPRamp-Request-Id`, `X-TuCOPRamp-Timestamp` and `X-TuCOPRamp-Signature` (`v1,` and the base64 HMAC-SHA256, keyed with the signing secret, of `<request id>.<timestamp>.<METHOD>.<path and query>.<hex SHA-256 of the body>`), and no `X-Wallet-*` header (`400 p2p_mode_conflict` if there is one). With any other key it is a wallet request, signed by the end user's wallet with the four `X-Wallet-*` headers. A `wallet` order takes its proof only from the wallet that created it, an `integrator` order only from its integrator, which sends the file with its key alone: no signature and no `X-Wallet-Content-Sha256`.
+     *
+     *     On a wallet request the signature covers the file: send the lowercase hex SHA-256 of the file bytes in `X-Wallet-Content-Sha256` and use that same value as BODY_HASH in the signed message (on this route BODY_HASH is not a hash of the multipart body). The signature covers the file bytes only, not the filename or the declared content type. The signature is checked before the file is read. Then the server hashes the bytes it received: if they are not the file the hash names, it answers `400 proof_hash_mismatch`, stores nothing and leaves the order where it was. The nonce of that request is spent, so sign again with a new one to retry.
      */
     post: operations['p2pUploadProof']
     delete?: never
@@ -292,7 +320,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/sessions/wallet/nonce': {
+  '/direct/sessions/wallet/nonce': {
     parameters: {
       query?: never
       header?: never
@@ -312,7 +340,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/sessions/wallet': {
+  '/direct/sessions/wallet': {
     parameters: {
       query?: never
       header?: never
@@ -323,7 +351,7 @@ export interface paths {
     put?: never
     /**
      * Exchange a wallet signature for a party session
-     * @description Verifies the EIP-191 signature of the message from POST /sessions/wallet/nonce. A nonce is used once and only by the consumer it was issued to. EOA signatures only. Consumer key only.
+     * @description Verifies the EIP-191 signature of the message from POST /direct/sessions/wallet/nonce. A nonce is used once and only by the consumer it was issued to. EOA signatures only. Consumer key only.
      */
     post: operations['createPartySessionFromWallet']
     delete?: never
@@ -332,14 +360,18 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/sessions/current': {
+  '/direct/sessions/current': {
     parameters: {
       query?: never
       header?: never
       path?: never
       cookie?: never
     }
-    get?: never
+    /**
+     * Read the party session
+     * @description What the session sent in X-TuCOPRamp-Party-Session stands for: how it was opened, the email or wallet it proved, when it expires and the party linked to your consumer, if any. For a server that relays sessions and needs to know whose they are. Only the consumer that opened the session can read it; for any other, as for an unknown or expired token, the answer is 401 `party_session_invalid`.
+     */
+    get: operations['getPartySession']
     put?: never
     post?: never
     /**
@@ -352,7 +384,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/parties': {
+  '/direct/parties': {
     parameters: {
       query?: never
       header?: never
@@ -363,7 +395,7 @@ export interface paths {
     put?: never
     /**
      * Create or link the session's party
-     * @description Creates the party for the person in the party session and starts identity verification (201), or links the party that already holds the document to your consumer (200). An existing party is linked only when the session's email or wallet is already attached to it; otherwise the answer is 409 `party_identity_not_proven`, which TuCOP reviews. Consumer key, party session and Idempotency-Key.
+     * @description Creates the party for the person in the party session and starts identity verification (201), or links the party that already holds the document to your consumer (200). An existing party is linked only when the session's email or wallet is already attached to it; otherwise the answer is 409 `party_identity_not_proven`, which TuCOP reviews. Consumer key, party session and Idempotency-Key. While the party's verification is open (until `status.kyc` is `approved` and the answer carries no link) the answer is not kept for replays, since a verification link works once: a retry with the same Idempotency-Key runs again and answers 200 with the party as it is now.
      */
     post: operations['createParty']
     delete?: never
@@ -372,7 +404,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/parties/me': {
+  '/direct/parties/me': {
     parameters: {
       query?: never
       header?: never
@@ -392,7 +424,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/destinations': {
+  '/direct/destinations': {
     parameters: {
       query?: never
       header?: never
@@ -406,8 +438,8 @@ export interface paths {
     get: operations['listDestinations']
     put?: never
     /**
-     * Register a Bre-B key
-     * @description Registers a Bre-B key for the session's party. When the party already has it (first_party: same key; third_party: same key added by your consumer) the existing destination is returned with 200; that includes a deleted first-party destination that had a withdrawal address, which comes back active. Otherwise TuCOP creates the account with the payments provider and answers 202 with status `pending`; the Bre-B directory answers in about a minute and the result arrives as `destination.verified` or `destination.rejected`, or by polling GET /destinations/{id}. first_party passes only when the directory matches, the holder is the party's KYC'd name and the holder document is the party's. third_party with `owner_name` passes when the directory matches. third_party without `owner_name` is a key lookup: it passes when the directory resolves the key to a holder, and is rejected with `directory_no_match` when it finds none. Either way, confirm a third-party destination (POST /destinations/{id}/confirm) after showing `holder` to the payer; payments need it. Rejected accounts are deleted at the payments provider. There is no limit on how many destinations a party has.
+     * Register a Bre-B key, Pix key or CLABE
+     * @description **Pix (BRL) and SPEI (MXN)**, with `rail` `pix` or `spei` (only when TuCOP enabled the currency for your integrator): the party needs the `pix_offramp` or `spei` endorsement (GET /direct/parties/me). The payments provider checks a Pix key when the account is created; when no Pix account exists for it the answer is 422 destination_deactivated and nothing is kept. There is no directory to wait for: a new Pix or SPEI destination answers 201 already `verified` and confirmed, and destination.verified is sent at once. **Bre-B (COP)**: registers a Bre-B key for the session's party. When the party already has it (first_party: same key; third_party: same key added by your consumer) the existing destination is returned with 200; that includes a deleted first-party destination that had a withdrawal address, which comes back active. Otherwise TuCOP creates the account with the payments provider and answers 202 with status `pending`; the Bre-B directory answers in about a minute and the result arrives as `destination.verified` or `destination.rejected`, or by polling GET /direct/destinations/{id}. first_party passes only when the directory matches, the holder is the party's KYC'd name and the holder document is the party's. third_party with `owner_name` passes when the directory matches. third_party without `owner_name` is a key lookup: it passes when the directory resolves the key to a holder, and is rejected with `directory_no_match` when it finds none. Either way, confirm a third-party destination (POST /direct/destinations/{id}/confirm) after showing `holder` to the payer; payments need it. Rejected accounts are deleted at the payments provider. There is no limit on how many destinations a party has.
      */
     post: operations['createDestination']
     delete?: never
@@ -416,7 +448,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/destinations/{id}': {
+  '/direct/destinations/{id}': {
     parameters: {
       query?: never
       header?: never
@@ -432,7 +464,7 @@ export interface paths {
     post?: never
     /**
      * Delete a destination
-     * @description Deletes a destination your consumer created, or a first-party destination of the party. It is kept with `active: false` and can no longer be paid or withdrawn to. Deleting it again answers 204 and changes nothing. The account is also deleted at the payments provider, except while a withdrawal address (even a disabled one) pays to it: the provider keeps paying out what reaches a disabled address to its key, so that key must stay. A destination with an active withdrawal address cannot be deleted: disable the withdrawal first (DELETE /withdrawals/{id}). To use the key again, register it again with POST /destinations: a key that had a withdrawal address comes back as the same destination (200, same id, still verified) and its address can be re-enabled; any other key gets a new destination.
+     * @description Deletes a destination your consumer created, or a first-party destination of the party. It is kept with `active: false` and can no longer be paid or withdrawn to. Deleting it again answers 204 and changes nothing. The account is also deleted at the payments provider, except while a withdrawal address (even a disabled one) pays to it: the provider keeps paying out what reaches a disabled address to its key, so that key must stay. A destination with an active withdrawal address cannot be deleted: disable the withdrawal first (DELETE /direct/withdrawals/{id}). To use the key again, register it again with POST /direct/destinations: a key that had a withdrawal address comes back as the same destination (200, same id, still verified) and its address can be re-enabled; any other key gets a new destination.
      */
     delete: operations['deleteDestination']
     options?: never
@@ -440,7 +472,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/quotes': {
+  '/direct/quotes': {
     parameters: {
       query?: never
       header?: never
@@ -451,7 +483,7 @@ export interface paths {
     put?: never
     /**
      * Quote a payment or a withdrawal
-     * @description `pay`: prices a payment of `amount_cop` to a verified third-party destination at the payments provider's current rate. The quote lasts 2 minutes and is used by one payment. `withdraw`: the USDC to send to the party's liquidation address (POST /withdrawals) so that at least `amount_cop` reaches its own Bre-B key. Nothing takes a withdraw quote.
+     * @description The currency is the destination's: send destination_amount in it. BRL and MXN need TuCOP to enable the currency for your integrator. `pay`: prices a payment of that amount to a verified third-party destination at the payments provider's current rate. The quote lasts 2 minutes and is used by one payment. `withdraw`: the USDC to send to the party's liquidation address (POST /direct/withdrawals) so that at least `destination_amount` reaches its own destination. Nothing takes a withdraw quote.
      */
     post: operations['createQuote']
     delete?: never
@@ -460,7 +492,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/withdrawals': {
+  '/direct/withdrawals': {
     parameters: {
       query?: never
       header?: never
@@ -469,13 +501,13 @@ export interface paths {
     }
     /**
      * List withdrawal addresses
-     * @description The party's withdrawal addresses, active and disabled, newest first, at most 50, without payouts. Each has `status` and `disabled_at`. For payouts and their status read one address (GET /withdrawals/{id}) or listen to withdraw.drained.
+     * @description The party's withdrawal addresses, active and disabled, newest first, at most 50, without payouts. Each has `status` and `disabled_at`. For payouts and their status read one address (GET /direct/withdrawals/{id}) or listen to withdraw.drained.
      */
     get: operations['listWithdrawals']
     put?: never
     /**
      * Create or get a withdrawal address
-     * @description Returns the party's liquidation address for a verified first-party destination, creating it the first time (201) and returning the same one afterwards (200). There is one address per destination and integrator (another integrator linked to the person never sees or reuses yours); a party with several keys gets one address per key, each paying only to its own key. When the address was disabled, this re-enables the same address (200, `status: active`); no new address is created. Send USDC on Celo to `deposit.address`; the payments provider pays it out in COP to the destination. Use POST /quotes with `product: withdraw` to know how much to send for a given COP amount.
+     * @description Returns the party's liquidation address for a verified first-party destination, creating it the first time (201) and returning the same one afterwards (200). There is one address per destination, source chain and integrator (another integrator linked to the person never sees or reuses yours); a party with several keys gets one address per key, each paying only to its own key. When the address was disabled, this re-enables the same address (200, `status: active`); no new address is created. Send USDC on Celo to `deposit.address` (with `source_chain` `stellar`: USDC on Stellar to `deposit.address` with `deposit.memo`, or to `deposit.memoless_address`); the payments provider pays it out to the destination in its currency: COP over Bre-B, BRL over Pix or MXN over SPEI (BRL and MXN when TuCOP enabled them for your integrator, and the party has the `pix_offramp` or `spei` endorsement). Use POST /direct/quotes with `product: withdraw` to know how much to send for a given amount.
      */
     post: operations['createWithdrawal']
     delete?: never
@@ -484,7 +516,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/withdrawals/{id}': {
+  '/direct/withdrawals/{id}': {
     parameters: {
       query?: never
       header?: never
@@ -497,7 +529,7 @@ export interface paths {
     post?: never
     /**
      * Disable a withdrawal address
-     * @description Disables the address and answers 200 with it (`status: disabled`, `disabled_at`). Disabling it again answers 200 with the same resource. The payments provider cannot turn an address off: USDC sent to it afterwards is still paid out in COP to the same Bre-B key. It is not held or returned. Tell the person to stop using the address. TuCOP keeps reading a disabled address for 7 days, so payouts in that time still arrive as `withdraw.drained`. POST /withdrawals for the same destination re-enables the same address. Sends `withdrawal.disabled` when the status changes.
+     * @description Disables the address and answers 200 with it (`status: disabled`, `disabled_at`). Disabling it again answers 200 with the same resource. The payments provider cannot turn an address off: USDC sent to it afterwards is still paid out to the same destination. It is not held or returned. Tell the person to stop using the address. TuCOP keeps reading a disabled address for 7 days, so payouts in that time still arrive as `withdraw.drained`. POST /direct/withdrawals for the same destination re-enables the same address. Sends `withdrawal.disabled` when the status changes.
      */
     delete: operations['disableWithdrawal']
     options?: never
@@ -505,7 +537,7 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/deposits': {
+  '/direct/deposits': {
     parameters: {
       query?: never
       header?: never
@@ -517,7 +549,7 @@ export interface paths {
     put?: never
     /**
      * Create or get a deposit account
-     * @description Returns the party's virtual account for a wallet, creating it the first time (201) and returning the same one afterwards (200). When the payments provider already has an active COP account for the party that sends USDC on Celo to that wallet (opened outside TuCOP) and no integrator holds it yet, TuCOP takes it over instead of opening another one and answers 200: same Bre-B key, and `fee_bps` is that account's own fee. Not available in the sandbox: the payments provider's sandbox does not create COP virtual accounts, so the request answers 422 provider_rejected there.
+     * @description Returns the party's virtual account for a wallet, creating it the first time (201) and returning the same one afterwards (200). When the payments provider already has an active COP account for the party that sends USDC on Celo to that wallet (opened outside TuCOP) and no integrator holds it yet, TuCOP takes it over instead of opening another one and answers 200: same Bre-B key, and `fee_bps` is that account's own fee. Not available in the sandbox: the payments provider's sandbox does not create COP virtual accounts, so the request answers 422 provider_rejected there. With `currency` BRL or MXN, the account takes reais over Pix (the payer pays a BR Code) or pesos over SPEI (a CLABE) and delivers USDC on `chain`. `chain` is required for every currency (400 chain_required without it). A COP account with `chain` `stellar` delivers USDC on Stellar to the Stellar account in `wallet_address`, once TuCOP turned Stellar on for your integrator; everything else is as on Celo (the Bre-B key, the floor, the fee, the pool). An account with the same wallet, currency and chain is returned again.
      */
     post: operations['createDeposit']
     delete?: never
@@ -983,7 +1015,28 @@ export interface components {
       max_order_cop: number
       max_daily_cop: number
       max_monthly_cop: number
+      tier: components['schemas']['LimitLevel']
+      /** @description The integrator's P2P tier per side: buying (onramp) and selling (offramp), each with its own amounts and its own usage. Day and month are calendar ones in America/Bogota, every order of the side together. */
+      integrator: {
+        onramp: {
+          min_order_cop: number
+          max_order_cop: number
+          max_day_cop: number
+          max_month_cop: number
+        }
+        offramp: {
+          min_order_cop: number
+          max_order_cop: number
+          max_day_cop: number
+          max_month_cop: number
+        }
+      }
     }
+    /**
+     * @description The integrator's limit tier, lowest first, or custom once TuCOP changed any of its amounts for that service.
+     * @enum {string}
+     */
+    LimitLevel: 'basic' | 'starter' | 'growth' | 'high_volume' | 'enterprise' | 'custom'
     P2PReceivingAccountResponse: {
       /** @enum {string} */
       kind: 'bre_b_key'
@@ -993,37 +1046,46 @@ export interface components {
     P2PMeResponse: {
       /** Format: uuid */
       user_id: string
-      full_name: string
+      /** @description The name the signing wallet sent on the most recent order it created with the key of this request. Null when the wallet has created no order through this integrator. */
+      full_name: string | null
       /** @enum {string} */
-      document_type: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
-      cedula_last_4: string | null
-      /** Format: email */
+      document_type: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
+      /** @description Last 4 characters of the document number. Always a string: the full number is never returned. */
+      cedula_last_4: string
+      /**
+       * Format: email
+       * @description The email the signing wallet sent on the most recent order it created with the key of this request that carried one. Null when it has sent none through this integrator.
+       */
       primary_email: string | null
+      /** @description The phone the signing wallet sent on the most recent order it created with the key of this request that carried one. Null when it has sent none through this integrator. */
       primary_phone: string | null
       wallets_count: number
     }
     P2PPatchCedulaRequest: {
       new_cedula: string
       /** @enum {string} */
-      new_document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+      new_document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
       reason: string
     }
     P2PPatchCedulaResponse: {
       /** Format: uuid */
-      userId: string
+      user_id: string
       /** Format: date-time */
       updated_at: string
     }
     P2POfframpQuoteRequest: {
       gross_amount_cop: number
-      /** @enum {string} */
+      /**
+       * @description How the pesos are paid out. Each one is a service with a state of its own in GET /status (p2p_offramp_bank_account, p2p_offramp_bre_b_key): a paused one answers 503 service_paused here.
+       * @enum {string}
+       */
       payout_method: 'bank_account' | 'bre_b_key'
       bank_code?: string
       /** @enum {string} */
       bank_account_type?: 'savings' | 'checking'
       cedula: string
       /** @enum {string} */
-      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
     }
     P2PQuoteResponse: {
       quote_id: string
@@ -1035,7 +1097,9 @@ export interface components {
       fee_absorbed_by: 'tucop' | 'user'
       net_amount_to_user_cop: number
       display_text: string
+      /** @description Pesos left today (calendar day in America/Bogota) of your integrator's P2P tier for this side, every order of the side together. For a client of TuCOP's own ramp with its own daily limit, the smaller of the two. */
       remaining_daily_cop: number
+      /** @description The same for this calendar month. */
       remaining_monthly_cop: number
       /** Format: date-time */
       expires_at: string
@@ -1084,287 +1148,73 @@ export interface components {
       /** Format: uuid */
       order_id: string
       status: string
-      multisig_address: string
-      chain_id: number
-      gross_amount_copm: number
-      /** Format: date-time */
-      expires_at: string
-    }
-    /** @description Business error of the two P2P order-create routes, sent as application/json. The problem members are the same as everywhere else; `error_code` and `message` repeat `code` and `detail` for clients written before they were added. */
-    P2POrderCreateError: components['schemas']['Error'] & {
       /**
-       * @description The same value as `code`. Read `code`; this one stays for older clients.
-       * @example amount_limit_exceeded
+       * @description Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.
        * @enum {string}
        */
-      error_code:
-        | 'admin_unauthenticated'
-        | 'already_registered'
-        | 'already_verified'
-        | 'amount_below_minimum'
-        | 'amount_limit_exceeded'
-        | 'amount_not_settleable'
-        | 'api_key_already_revoked'
-        | 'api_key_cidrs_invalid'
-        | 'api_key_conflict'
-        | 'api_key_expires_at_invalid'
-        | 'api_key_ip_not_allowed'
-        | 'api_key_name_invalid'
-        | 'api_key_not_found'
-        | 'api_key_origin_not_allowed'
-        | 'api_key_origins_not_supported'
-        | 'api_key_rate_limit_invalid'
-        | 'api_key_scope_missing'
-        | 'api_key_scopes_invalid'
-        | 'area_not_allowed'
-        | 'bridge_customer_in_use'
-        | 'bridge_customer_not_found'
-        | 'bridge_customer_not_set'
-        | 'bridge_unavailable'
-        | 'cedula_invalid_format'
-        | 'cedula_locked_by_active_order'
-        | 'chain_not_supported'
-        | 'client_not_found'
-        | 'code_expired'
-        | 'consent_required'
-        | 'console_deposits_unavailable'
-        | 'console_email_in_use'
-        | 'console_google_unavailable'
-        | 'console_login_required'
-        | 'console_metrics_unavailable'
-        | 'console_operator_exists'
-        | 'console_operator_not_found'
-        | 'console_payments_unavailable'
-        | 'console_sandbox_unavailable'
-        | 'console_sandbox_unreachable'
-        | 'console_settings_unavailable'
-        | 'console_unavailable'
-        | 'console_view_read_only'
-        | 'console_view_unavailable'
-        | 'console_webhooks_unavailable'
-        | 'consumer_bridge_key_alias_invalid'
-        | 'consumer_contact_email_invalid'
-        | 'consumer_fee_bps_invalid'
-        | 'consumer_max_deposit_accounts_per_wallet_invalid'
-        | 'consumer_max_first_party_destinations_cap_invalid'
-        | 'consumer_name_already_exists'
-        | 'consumer_name_invalid'
-        | 'consumer_not_found'
-        | 'consumer_override_amount_invalid'
-        | 'consumer_override_bre_b_incomplete'
-        | 'consumer_override_bre_b_invalid'
-        | 'consumer_product_unknown'
-        | 'consumer_return_url_invalid'
-        | 'consumer_scope_unknown'
-        | 'consumer_scopes_required'
-        | 'consumer_tucop_fee_bps_invalid'
-        | 'consumer_update_empty'
-        | 'crypto_unavailable'
-        | 'deposit_deactivated'
-        | 'deposit_in_flight'
-        | 'deposit_not_found'
-        | 'deposit_not_owned'
-        | 'deposit_pool_limit'
-        | 'deposit_wallet_in_use'
-        | 'destination_already_registered'
-        | 'destination_conflict'
-        | 'destination_in_use'
-        | 'destination_invalid'
-        | 'destination_limit_reached'
-        | 'destination_not_confirmed'
-        | 'destination_not_first_party'
-        | 'destination_not_found'
-        | 'destination_not_third_party'
-        | 'destination_not_verified'
-        | 'destination_rejected'
-        | 'destination_validation_timeout'
-        | 'destination_wallet_missing'
-        | 'document_already_registered'
-        | 'email_not_sent'
-        | 'email_not_verified'
-        | 'email_required'
-        | 'email_reserved'
-        | 'fee_above_max'
-        | 'fee_wallet_required'
-        | 'first_party_not_available'
-        | 'github_signature_invalid'
-        | 'github_signature_required'
-        | 'google_account_mismatch'
-        | 'google_email_unverified'
-        | 'google_oauth_failed'
-        | 'google_sign_in_unavailable'
-        | 'holder_name_mismatch'
-        | 'id_token_invalid'
-        | 'idempotency_in_progress'
-        | 'idempotency_key_invalid'
-        | 'idempotency_key_required'
-        | 'idempotency_key_reuse'
-        | 'integrator_customer_mismatch'
-        | 'integrator_not_linked'
-        | 'internal_error'
-        | 'invalid_amount'
-        | 'invalid_api_key'
-        | 'invalid_body'
-        | 'invalid_bre_b_key'
-        | 'invalid_code'
-        | 'invalid_consent'
-        | 'invalid_consumer_fee_bps'
-        | 'invalid_consumer_fee_wallet'
-        | 'invalid_country'
-        | 'invalid_credentials'
-        | 'invalid_document'
-        | 'invalid_email'
-        | 'invalid_json'
-        | 'invalid_key'
-        | 'invalid_link_request'
-        | 'invalid_link_secret'
-        | 'invalid_live_consumer'
-        | 'invalid_login'
-        | 'invalid_max_consumer_fee_bps'
-        | 'invalid_max_first_party_destinations'
-        | 'invalid_name'
-        | 'invalid_nationality'
-        | 'invalid_oauth_request'
-        | 'invalid_oauth_state'
-        | 'invalid_owner_name'
-        | 'invalid_party_type'
-        | 'invalid_product'
-        | 'invalid_query'
-        | 'invalid_return_address'
-        | 'invalid_signature'
-        | 'invalid_signup_token'
-        | 'invalid_token'
-        | 'invalid_upload'
-        | 'invalid_wallet_address'
-        | 'key_already_revoked'
-        | 'key_not_found'
-        | 'key_not_stored'
-        | 'kyc_name_missing'
-        | 'kyc_not_approved'
-        | 'ledger_account_not_found'
-        | 'limit_above_cap'
-        | 'nonce_invalid'
-        | 'not_found'
-        | 'not_registered'
-        | 'nothing_to_confirm'
-        | 'open_order_amount_conflict'
-        | 'operator_area_not_held'
-        | 'operator_area_system_requires_admin'
-        | 'operator_areas_empty'
-        | 'operator_areas_locked_to_role'
-        | 'operator_cannot_delete_bound'
-        | 'operator_cannot_delete_self'
-        | 'operator_cannot_modify_self'
-        | 'operator_email_already_exists'
-        | 'operator_email_exists_inactive'
-        | 'operator_email_exists_other_list'
-        | 'operator_email_invalid'
-        | 'operator_not_found'
-        | 'operator_outranked'
-        | 'operator_role_above_actor'
-        | 'operator_role_insufficient'
-        | 'order_claim_required'
-        | 'order_claimed_by_other'
-        | 'order_not_cancelable'
-        | 'order_not_found'
-        | 'order_state_transition_not_allowed'
-        | 'order_wrong_status'
-        | 'order_wrong_type'
-        | 'party_identity_not_proven'
-        | 'party_not_linked'
-        | 'party_not_verified'
-        | 'party_required'
-        | 'party_restricted'
-        | 'party_session_invalid'
-        | 'party_session_required'
-        | 'pay_limit_exceeded'
-        | 'payload_too_large'
-        | 'payment_not_cancelable'
-        | 'payment_not_found'
-        | 'payment_rejected'
-        | 'payout_invalid_shape'
-        | 'prereg_email_in_use'
-        | 'prereg_email_unchanged'
-        | 'prereg_user_not_found'
-        | 'product_not_available'
-        | 'product_not_enabled'
-        | 'product_not_requested'
-        | 'proof_invalid_type'
-        | 'proof_missing_file'
-        | 'proof_not_acceptable_in_state'
-        | 'proof_not_found'
-        | 'proof_signature_invalid'
-        | 'proof_too_large'
-        | 'proof_url_expired'
-        | 'provider_error'
-        | 'provider_rejected'
-        | 'provider_unavailable'
-        | 'quote_already_used'
-        | 'quote_expired'
-        | 'quote_not_found'
-        | 'rate_limited_api_key'
-        | 'rate_limited_consumer'
-        | 'rate_limited_email'
-        | 'rate_limited_ip'
-        | 'rate_limited_party_session'
-        | 'rate_limited_user'
-        | 'rate_limited_wallet'
-        | 'rate_limited_webhook_test'
-        | 'rate_unavailable'
-        | 'redirect_url_not_allowed'
-        | 'reject_outcome_invalid'
-        | 'return_address_required'
-        | 'sandbox_error'
-        | 'sandbox_name_taken'
-        | 'sandbox_outcome_not_allowed'
-        | 'sandbox_proof_required'
-        | 'signature_expired'
-        | 'signature_invalid'
-        | 'signup_request_not_found'
-        | 'signup_token_required'
-        | 'terms_required'
-        | 'too_many_attempts'
-        | 'tucop_fee_required'
-        | 'unmatched_deposit_already_resolved'
-        | 'unmatched_deposit_not_found'
-        | 'unsupported_encoding'
-        | 'user_not_found'
-        | 'wallet_address_required'
-        | 'wallet_linked_to_other_user'
-        | 'wallet_not_linked'
-        | 'webhook_api_version_unsupported'
-        | 'webhook_category_invalid'
-        | 'webhook_category_mismatch'
-        | 'webhook_category_required'
-        | 'webhook_delivery_in_flight'
-        | 'webhook_delivery_not_found'
-        | 'webhook_description_too_long'
-        | 'webhook_endpoint_deleted'
-        | 'webhook_endpoint_disabled'
-        | 'webhook_endpoint_limit'
-        | 'webhook_endpoint_not_found'
-        | 'webhook_endpoint_paused_by_tucop'
-        | 'webhook_endpoints_unavailable'
-        | 'webhook_event_types_invalid'
-        | 'webhook_host_paused_by_tucop'
-        | 'webhook_not_configured'
-        | 'webhook_overlap_invalid'
-        | 'webhook_url_has_credentials'
-        | 'webhook_url_invalid'
-        | 'webhook_url_not_https'
-        | 'webhook_url_private_address'
-        | 'webhook_url_unresolvable'
-        | 'withdrawal_not_found'
-      /** @description The same value as `detail`. Read `detail`; this one stays for older clients. */
-      message: string
-      /** @description Extra context for the code, when the code carries any. */
-      details?: unknown
+      auth_mode: 'wallet' | 'integrator'
+      /**
+       * @description The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.
+       * @example user-8842
+       */
+      external_reference: string | null
+      /** @description Where to send the COPm, for a `wallet` order and for an `integrator` order created with `deposit_method` `tx_hash`. Present only while the order awaits its deposit (`status` AWAITING_DEPOSIT): always on a new order, and left out when a retried create is answered with an order that has since expired, been cancelled or moved on. Not present on an `integrator` order with a `deposit_address`: its user sends there, and a transfer to the multisig could not be matched to it. */
+      multisig_address?: string
+      /**
+       * @description An `integrator` order only: how its deposit is confirmed. `deposit_address`: a transfer to the address of the order. `tx_hash`: the user sends from `sender_address` to `multisig_address` and the integrator submits the transaction with POST /p2p/orders/{id}/tx-hash. Not present on a `wallet` order.
+       * @enum {string}
+       */
+      deposit_method?: 'deposit_address' | 'tx_hash'
+      /**
+       * @description An `integrator` order only: the address of this order alone that its COPm must be sent to, lowercase. Show it to the user exactly as answered. Present only while the order awaits its deposit, like `multisig_address` on a `wallet` order. Read it again at any time with GET /p2p/orders/{id}.
+       * @example 0x5b2f8a9c1d3e4f60718293a4b5c6d7e8f9012345
+       */
+      deposit_address?: string
+      /**
+       * @description The token to send: the COPm contract on `chain_id`, the one deposits are watched on. Present only while the order awaits its deposit, like the address to send it to.
+       * @example 0x8A567e2aE79CA692Bd748aB832081C45de4041eA
+       */
+      token_address?: string
+      chain_id: number
+      /**
+       * @description The order in whole COP: what the request asked for.
+       * @example 500000
+       */
+      gross_amount_cop: number
+      /**
+       * @description The order in whole COPm (1 COPm = COP 1). On an off-ramp, what the user sends: multiply by 10^18 for the amount of the token transfer. On an on-ramp, what the order is for.
+       * @example 500000
+       */
+      gross_amount_copm: number
+      /** @description Fee as a percentage of the gross amount, as in the quote: the percentage TuCOP Ramp set for the integrator. TuCOP Ramp sets it for each integrator; it can depend on volume and service. */
+      fee_percent: number
+      /** @description Fee in whole COP, as in the quote. */
+      fee_amount_cop: number
+      /**
+       * @description Who pays the fee, as TuCOP Ramp set it for the integrator. `tucop`: TuCOP pays it and the user gets the gross amount. `user`: it is taken off what the user receives (`net_amount_to_user_cop`).
+       * @enum {string}
+       */
+      fee_absorbed_by: 'tucop' | 'user'
+      /**
+       * @description What the user receives, as in the quote: whole COP on an off-ramp, the same number of whole COPm on an on-ramp (1 COPm = COP 1). Equal to the gross amount when TuCOP pays the fee, the gross less `fee_amount_cop` when the user does.
+       * @example 500000
+       */
+      net_amount_to_user_cop: number
+      /** @description An `integrator` order only: the address a COPm refund goes to, lowercase, or null when it goes back to the sender. Not present on a `wallet` order. */
+      refund_address?: string | null
+      /** @description An `integrator` order only: true when a COPm refund goes back to the wallet the deposit came from, false when it goes to `refund_address`. Not present on a `wallet` order. */
+      refund_to_sender?: boolean
+      /**
+       * Format: date-time
+       * @description When the order expires if no deposit has been confirmed by then. A `wallet` order has 24 hours by default, an `integrator` order one hour.
+       */
+      expires_at: string
     }
     P2POnrampQuoteRequest: {
       gross_amount_cop: number
       cedula: string
       /** @enum {string} */
-      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+      document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
     }
     P2POnrampOrderRequest: {
       /** @description The wallet that receives the COPm. On a request signed by a wallet it may be a wallet other than the one that signs (buying COPm for someone else): the order is then managed only by the wallet that signed the create, and this wallet receives the COPm and nothing else. On a request made with a p2p.integrator key nobody signs for it, so the integrator must have its user confirm it; the integrator manages the order. */
@@ -1385,18 +1235,53 @@ export interface components {
       /** Format: uuid */
       order_id: string
       status: string
-      receiving_account: {
+      /**
+       * @description Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.
+       * @enum {string}
+       */
+      auth_mode: 'wallet' | 'integrator'
+      /**
+       * @description The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.
+       * @example user-8842
+       */
+      external_reference: string | null
+      /** @description Where the user pays the COP. Present only while the order awaits its proof (`status` AWAITING_PROOF): always on a new order, and left out when a retried create is answered with an order that has since expired, been cancelled or moved on. */
+      receiving_account?: {
         /** @enum {string} */
         kind: 'bre_b_key'
         bre_b_key: string
         display_name: string
       }
+      /**
+       * @description The order in whole COP: what the request asked for.
+       * @example 500000
+       */
       gross_amount_cop: number
+      /**
+       * @description The order in whole COPm (1 COPm = COP 1). On an off-ramp, what the user sends: multiply by 10^18 for the amount of the token transfer. On an on-ramp, what the order is for.
+       * @example 500000
+       */
+      gross_amount_copm: number
+      /** @description Fee as a percentage of the gross amount, as in the quote: the percentage TuCOP Ramp set for the integrator. TuCOP Ramp sets it for each integrator; it can depend on volume and service. */
+      fee_percent: number
+      /** @description Fee in whole COP, as in the quote. */
+      fee_amount_cop: number
+      /**
+       * @description Who pays the fee, as TuCOP Ramp set it for the integrator. `tucop`: TuCOP pays it and the user gets the gross amount. `user`: it is taken off what the user receives (`net_amount_to_user_cop`).
+       * @enum {string}
+       */
+      fee_absorbed_by: 'tucop' | 'user'
+      /**
+       * @description What the user receives, as in the quote: whole COP on an off-ramp, the same number of whole COPm on an on-ramp (1 COPm = COP 1). Equal to the gross amount when TuCOP pays the fee, the gross less `fee_amount_cop` when the user does.
+       * @example 500000
+       */
+      net_amount_to_user_cop: number
       /** Format: date-time */
       expires_at: string
-      /** @enum {boolean} */
-      proof_upload_required: true
-      instructions: string
+      /** @description True while the order awaits its proof (`status` AWAITING_PROOF), which is always the case on a new order. False when a retried create is answered with an order in any other status: do not ask the user to pay or to upload a proof. */
+      proof_upload_required: boolean
+      /** @description What to tell the user to do, in Spanish. Present only while the order awaits its proof (`status` AWAITING_PROOF), like `receiving_account`. */
+      instructions?: string
     }
     P2POrdersListResponse: {
       orders: components['schemas']['P2POrderSummary'][]
@@ -1408,6 +1293,16 @@ export interface components {
       /** @enum {string} */
       order_type: 'offramp' | 'onramp'
       status: string
+      /**
+       * @description Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.
+       * @enum {string}
+       */
+      auth_mode: 'wallet' | 'integrator'
+      /**
+       * @description The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.
+       * @example user-8842
+       */
+      external_reference: string | null
       gross_amount_cop: number
       gross_amount_copm: number
       /** Format: date-time */
@@ -1421,6 +1316,16 @@ export interface components {
       /** @enum {string} */
       order_type: 'offramp' | 'onramp'
       status: string
+      /**
+       * @description Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.
+       * @enum {string}
+       */
+      auth_mode: 'wallet' | 'integrator'
+      /**
+       * @description The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.
+       * @example user-8842
+       */
+      external_reference: string | null
       gross_amount_cop: number
       gross_amount_copm: number
       fee_percent: number
@@ -1436,7 +1341,40 @@ export interface components {
         bank_account_number_last_4?: string | null
         bre_b_key?: string | null
       }
-      proofs_available: string[]
+      /** @description The proofs this order has, by the names GET /p2p/orders/{id}/proof-url takes as `kind`: pass an element as it is. */
+      proofs_available: ('user_incoming' | 'operator_outgoing' | 'operator_refund')[]
+      /** @description Off-ramp: hash of the transaction in which the COPm deposit of the user arrived. Null until it is matched, and on an on-ramp order. */
+      incoming_tx_hash: string | null
+      /** @description On-ramp: hash of the transaction that sent the COPm to the wallet of the user. Null until it is sent, and on an off-ramp order. */
+      outgoing_tx_hash: string | null
+      /** @description Off-ramp: hash of the transaction that returned the COPm when the order was refunded. Null otherwise; an on-ramp refund is a bank receipt (`operator_refund` in `proofs_available`). */
+      refund_tx_hash: string | null
+      /**
+       * @description Off-ramp order in `integrator` mode: the address of this order alone that its COPm must be sent to, lowercase. It stays the same for the life of the order. Null on an off-ramp order in `wallet` mode (paid on the P2P multisig) and on an on-ramp order.
+       * @example 0x5b2f8a9c1d3e4f60718293a4b5c6d7e8f9012345
+       */
+      deposit_address: string | null
+      /**
+       * @description Off-ramp: how the deposit was confirmed. `monitor`: a transfer to the P2P multisig matched by its sender (a `wallet` order). `deposit_address`: a transfer to the order's own address (an `integrator` order). `tx_hash`: a transfer to the P2P multisig named by its transaction hash with POST /p2p/orders/{id}/tx-hash (an `integrator` order created with `deposit_method` `tx_hash`). `operator`: attached by a TuCOP operator. Null until the deposit is confirmed, and on an on-ramp order.
+       * @enum {string|null}
+       */
+      deposit_confirmed_via: 'monitor' | 'deposit_address' | 'operator' | 'tx_hash' | null
+      /**
+       * @description Off-ramp: the wallet the COPm deposit came from, lowercase. On an `integrator` order it is known only from the deposit, and it may be the shared wallet of an exchange. Null until the deposit is confirmed, and on an on-ramp order.
+       * @example 0x8f3c2a1b9d4e5f60718293a4b5c6d7e8f9012345
+       */
+      incoming_tx_from_address: string | null
+      /** @description Off-ramp order in `integrator` mode: the address a COPm refund goes to, lowercase, when the create (or POST /p2p/orders/{id}/refund-address) named one. Null when the refund goes back to the sender (`refund_to_sender`), on a `wallet` order (refunded to the wallet that signed) and on an on-ramp order. */
+      refund_address: string | null
+      /** @description Off-ramp order in `integrator` mode: true when a COPm refund goes back to the wallet the deposit came from. Null when `refund_address` is set, on a `wallet` order and on an on-ramp order. */
+      refund_to_sender: boolean | null
+      /**
+       * Format: date-time
+       * @description When the order was refunded. Null when it was not.
+       */
+      refunded_at: string | null
+      /** @description Why the operator rejected the order or its proof, in their words. Null when that never happened. It stays when an on-ramp order goes back to AWAITING_PROOF for a new proof. */
+      rejected_reason: string | null
       /** Format: date-time */
       created_at: string
       /** Format: date-time */
@@ -1483,6 +1421,20 @@ export interface components {
      * @example pty_01j9z3k8q2m4n6p8r0s2t4v6w8
      */
     PartyPublicId: string
+    PartySessionCurrent: {
+      /** @enum {string} */
+      method: 'email_otp' | 'wallet' | 'google'
+      /** @description The proven email (email_otp, google), else null. */
+      email: string | null
+      /** @description The proven wallet (wallet), lowercased, else null. */
+      wallet: string | null
+      /** @description The chain of a wallet session, else null. */
+      chain_id: number | null
+      /** Format: date-time */
+      expires_at: string
+      /** @description The party linked to your consumer, else null. */
+      party_id: string | null
+    }
     /**
      * @description Unique key for this operation, for example a UUID. Retrying with the same key and body returns the first response; a different body gets 422 idempotency_key_reuse; a retry while the first is running gets 409 idempotency_in_progress. Kept 24 hours.
      * @example 7b8f2f4e-0a7c-4d55-9a8e-3c1f9e0d2b61
@@ -1503,7 +1455,7 @@ export interface components {
       country: string
       status: {
         /**
-         * @description Identity verification. `not_started` and `incomplete`: the person still has to act in `links.kyc`. `under_review`: waiting on the provider. `suspended`: paused or offboarded.
+         * @description Identity verification. `not_started` and `incomplete`: the person still has to act in `links.kyc`. `under_review`: waiting on the provider. `suspended`: paused, offboarded or restricted from new deposits by the provider.
          * @enum {string}
          */
         kyc: 'not_started' | 'incomplete' | 'under_review' | 'approved' | 'rejected' | 'suspended'
@@ -1512,12 +1464,17 @@ export interface components {
          * @enum {string}
          */
         tos: 'pending' | 'accepted'
-        /** @description What the party is cleared for. `cop`: Colombian pesos over Bre-B. */
+        /** @description What the party is cleared for. `cop`: Colombian pesos over Bre-B (pay, withdraw and deposit in COP). On GET /direct/parties/me, when TuCOP enabled BRL or MXN for your integrator, also `pix_offramp` (BRL payouts: pay and withdraw), `pix_onramp` (BRL deposits) and `spei` (MXN, both ways), whatever their status; the party.updated webhook lists those the payments provider has reported. `not_available`: the provider does not grant it to this person (`pix_onramp` for an individual who is not Brazilian). */
         endorsements: {
           /** @enum {string} */
-          name: 'cop'
+          name: 'cop' | 'spei' | 'pix_offramp' | 'pix_onramp'
           /** @enum {string} */
-          status: 'pending' | 'approved' | 'revoked'
+          status: 'pending' | 'approved' | 'revoked' | 'not_available'
+          /**
+           * Format: uri
+           * @description Rail endorsements only: the hosted page where the person completes what the endorsement still needs, while `status` is `pending`. Null when there is nothing to do there. Replaced every 30 minutes, like `links.kyc`: use the one from the latest response and never store it. The `cop` endorsement uses `links.kyc` instead.
+           */
+          link?: string | null
         }[]
       }
       /** @description Set by TuCOP. A restricted party gets no instruments. */
@@ -1525,7 +1482,7 @@ export interface components {
       links: {
         /**
          * Format: uri
-         * @description Hosted identity verification. Null once there is nothing left to do. It can be set again after `status.kyc` is `approved` while the `cop` endorsement is `pending`: the COP enablement still needs something from the person, so show it to them again. Use the link from the latest response; TuCOP refreshes it.
+         * @description Hosted identity verification. Null once there is nothing left to do. It can be set again after `status.kyc` is `approved` while the `cop` endorsement is `pending`: the COP enablement still needs something from the person, so show it to them again. The link works once and TuCOP replaces it (when it is 30 minutes old, and every time the provider has looked at what the person sent): read the party right before you send the person in, open the link of that response exactly as it comes, and never store it. It can be null while `status.kyc` is not `approved`, when TuCOP could not read a new one; it asks again on the next read.
          */
         kyc: string | null
         /**
@@ -1571,36 +1528,89 @@ export interface components {
        */
       ownership: 'first_party' | 'third_party'
       /**
-       * @description The Bre-B key, in the format of its type: mobile number (10 digits starting with 3, no +57), document number (up to 18 letters or digits), email, alphanumeric key (@ and 5 to 20 letters or digits) or merchant code (10 digits starting with 00). Taken in lower case, and a mobile number without +57; anything else gets invalid_bre_b_key. Never stored; only a hash and the masked key are kept.
+       * @description Default `bre_b` (COP). `pix` (BRL) and `spei` (MXN) only when TuCOP enabled the currency for your integrator (403 currency_not_enabled otherwise). Each rail takes its own fields; a field of another rail is invalid_body.
+       * @enum {string}
+       */
+      rail?: 'bre_b' | 'pix' | 'spei'
+      /**
+       * @description bre_b, required. The Bre-B key, in the format of its type: mobile number (10 digits starting with 3, no +57), document number (5 to 18 letters or digits), email, alphanumeric key (@ and 5 to 20 letters or digits) or merchant code (10 digits starting with 00). Taken in lower case, and a mobile number without +57; anything else gets invalid_bre_b_key. Stored encrypted, with a hash to find it again; the API only ever returns the masked key.
        * @example 3001234567
        */
-      bre_b_key: string
+      bre_b_key?: string
       /**
-       * @description Holder name, at least two words. Optional for third_party: leave it out to look the key up, and the directory's holder (name, bank, document last 4) is returned in `holder` once verified. When sent, the directory also checks it loosely, as before. Ignored for first_party.
+       * @description Holder name, at least two words. For pix, or a spei owner_type business, two characters are enough. bre_b third_party: optional; leave it out to look the key up, and the directory's holder (name, bank, document last 4) is returned in `holder` once verified. When sent, the directory also checks it loosely, as before. pix and spei third_party: required (there is no key lookup). Ignored for first_party, where the KYC'd name is sent.
        * @example Carlos Ruiz
        */
       owner_name?: string
+      /**
+       * @description pix: the Pix key, or send br_code instead. An email, a phone number with +55 (+5511987654321), a CPF (11 digits), a CNPJ (14 digits) or a random key (a UUID, taken in lower case). Dots, dashes and slashes in a CPF or CNPJ are dropped. Anything else is invalid_pix_key.
+       * @example recipient@example.com
+       */
+      pix_key?: string
+      /** @description pix: a Pix copy-and-paste code (starts with 000201) instead of pix_key. One with a fixed amount is invalid_br_code. */
+      br_code?: string
+      /**
+       * @description pix, optional: the account holder's CPF (11 digits) or CNPJ (14 digits). Leave it out when you do not have it; an empty value is invalid_body.
+       * @example 12345678901
+       */
+      document_number?: string
+      /**
+       * @description spei, required: the 18-digit CLABE. Its check digit is verified (invalid_clabe). The payments provider sends MXN 0.01 to it when it is registered.
+       * @example 032180000118359719
+       */
+      clabe?: string
+      /**
+       * @description spei third_party: the holder type. Default individual.
+       * @enum {string}
+       */
+      owner_type?: 'individual' | 'business'
+      /** @description pix and spei: the bank, shown in holder.bank when the payments provider reports none. */
+      bank_name?: string
+      /** @description spei, optional: the account holder's address. Leave it out, or send it whole: `street_line_1`, `city` and `country`, with `postal_code` for `MEX` and `state` and `postal_code` for `USA`. */
+      address?: {
+        /** @description Street and number. */
+        street_line_1: string
+        street_line_2?: string
+        city: string
+        /** @description State or province. Required when `country` is `USA`. */
+        state?: string
+        /** @description Required when `country` is `MEX` or `USA`. For any other country the payments provider decides: it asks for it where postal codes are used, and an address without it there is refused with 422 destination_invalid, whose `issues` name `address.postal_code`. */
+        postal_code?: string
+        /** @description ISO 3166-1 alpha-3, for example `MEX`. */
+        country: string
+      }
     }
-    /** @description A Bre-B key registered for a party. */
+    /** @description A Bre-B key, Pix key or CLABE registered for a party. */
     Destination: {
       id: components['schemas']['DestinationPublicId']
       /** @enum {string} */
       ownership: 'first_party' | 'third_party'
-      /** @enum {string} */
-      rail: 'bre_b'
       /**
-       * @description `pending` until the Bre-B directory answers (about a minute), then `verified` or `rejected`. Each change is also sent as `destination.verified` or `destination.rejected`.
+       * @description `bre_b` (COP, Colombia), `pix` (BRL, Brazil) or `spei` (MXN, Mexico).
+       * @enum {string}
+       */
+      rail: 'bre_b' | 'pix' | 'spei'
+      /**
+       * @description The currency the destination is paid in.
+       * @enum {string}
+       */
+      currency: 'COP' | 'BRL' | 'MXN'
+      /**
+       * @description Bre-B: `pending` until the Bre-B directory answers (about a minute), then `verified` or `rejected`. Pix and SPEI: `verified` as soon as the destination is created. Each change is also sent as `destination.verified` or `destination.rejected`.
        * @enum {string}
        */
       status: 'pending' | 'verified' | 'rejected'
-      /** @example ****4567 */
+      /**
+       * @description Last 4 characters of the Bre-B key, Pix key, BR Code or CLABE.
+       * @example ****4567
+       */
       key_masked: string | null
       /**
        * @description Holder name sent to the payments provider: the payer's input for third_party, the KYC'd name for first_party. `null` for a key lookup (third_party created without `owner_name`): the holder comes from the Bre-B directory in `holder`.
        * @example Carlos Ruiz
        */
       owner_name: string | null
-      /** @description What the Bre-B directory returned. Only on `verified`. Show it to the payer before they confirm a third-party destination. For a key lookup this is how the payer learns who holds the key. */
+      /** @description Bre-B: what the Bre-B directory returned. Only on `verified`. Show it to the payer before they confirm a third-party destination. For a key lookup this is how the payer learns who holds the key. Pix and SPEI: the name that was sent, the bank the payments provider reported (or the one you sent) and, for Pix, the last 4 digits of the document_number you sent. */
       holder: {
         name: string | null
         bank: string | null
@@ -1621,7 +1631,7 @@ export interface components {
        * @description When the payer confirmed the holder. Payments need it on third_party.
        */
       confirmed_at: string | null
-      /** @description `false` once the destination was deleted (DELETE /destinations/{id}). A deleted destination is only returned by GET /destinations/{id} and by GET /destinations?include_disabled=true, and cannot be paid or withdrawn to. `status` stays the verification status. */
+      /** @description `false` once the destination was deleted (DELETE /direct/destinations/{id}). A deleted destination is only returned by GET /direct/destinations/{id} and by GET /direct/destinations?include_disabled=true, and cannot be paid or withdrawn to. `status` stays the verification status. */
       active: boolean
       /**
        * Format: date-time
@@ -1644,7 +1654,13 @@ export interface components {
        */
       product: 'pay' | 'withdraw'
       destination_id: components['schemas']['DestinationPublicId']
-      amount_cop: components['schemas']['Money'] & unknown
+      destination_amount: components['schemas']['Money'] & unknown
+      /**
+       * @description `withdraw` only: the chain the USDC will be sent on. Default `celo`. With `stellar` (which TuCOP must have enabled for your integration: 403 source_chain_not_enabled otherwise) the quote answers 422 amount_below_minimum when the USDC to send is under `deposit.minimum_source_amount` of a Stellar withdrawal address, because a deposit under it is not paid out. The price is the same on both chains. A `pay` quote takes no chain (invalid_body): the payment names it.
+       * @example stellar
+       * @enum {string}
+       */
+      source_chain?: 'celo' | 'stellar'
     }
     /**
      * @description An amount of one asset.
@@ -1662,11 +1678,11 @@ export interface components {
       asset: components['schemas']['Asset']
     }
     /**
-     * @description Asset code. COP has 2 decimals (settled in whole pesos), USDC 6, COPm 18. On-chain assets are on Celo (CAIP-2 `eip155:42220`).
+     * @description Asset code. COP has 2 decimals (settled in whole pesos), BRL and MXN 2 (settled to the centavo), USDC 6, COPm 18. USDC is on Celo (CAIP-2 `eip155:42220`) except where a resource names another chain (BRL and MXN deposits; a payment or a withdrawal funded from Stellar).
      * @enum {string}
      */
-    Asset: 'COP' | 'USDC' | 'COPm'
-    /** @description Price of a payment or a withdrawal. A pay quote is used by one payment before it expires. A withdraw quote is only a price: send at least source_amount to the withdrawal's deposit address and at least destination_amount arrives. */
+    Asset: 'COP' | 'BRL' | 'MXN' | 'USDC' | 'COPm'
+    /** @description Price of a payment or a withdrawal, in the destination's currency. A pay quote is used by one payment before it expires. A withdraw quote is only a price: send at least source_amount to the withdrawal's deposit address and at least destination_amount arrives. */
     Quote: {
       id: components['schemas']['QuotePublicId']
       /** @enum {string} */
@@ -1680,17 +1696,18 @@ export interface components {
         fx_buffer: components['schemas']['Money'] & unknown
       }
       total_amount: components['schemas']['Money'] & unknown
+      /** @description Where you charge your fee, or null when you registered no wallet. A pay quote is not tied to a chain: it is your 0x wallet on Celo. A withdraw quote asked for with source_chain stellar answers the Stellar account you registered for your fee. */
       consumer_fee_wallet: string | null
       rate: {
         /**
-         * @description COP per USDC, as the source gave it.
+         * @description Units of `quote` (COP, BRL or MXN) per USDC, as the source gave it.
          * @example 4012.55
          */
         value: string
         /** @enum {string} */
         base: 'USDC'
         /** @enum {string} */
-        quote: 'COP'
+        quote: 'COP' | 'BRL' | 'MXN'
         /** @example provider */
         source: string
         /** Format: date-time */
@@ -1712,7 +1729,7 @@ export interface components {
      * @example qte_01j9z3k8q2m4n6p8r0s2t4v6w8
      */
     QuotePublicId: string
-    /** @description How long the payout usually takes: after the USDC land on-chain, the pesos usually reach the Bre-B key between min_minutes and max_minutes later. Meanwhile the payment reads `awaiting_funds` while the provider detects the deposit, then `processing` (a withdrawal payout is in progress); neither is a failure. The status and the `operation.updated` webhook say when it completed. An expectation, not a guarantee. */
+    /** @description How long the payout usually takes: after the USDC land on-chain, the money usually reaches the destination between min_minutes and max_minutes later (Bre-B and SPEI 15 to 30, Pix 15 to 45). Meanwhile the payment reads `awaiting_funds` while the provider detects the deposit, then `processing` (a withdrawal payout is in progress); neither is a failure. The status and the `operation.updated` webhook say when it completed. An expectation, not a guarantee. */
     SettlementTime: {
       /** @example 15 */
       min_minutes: number
@@ -1721,34 +1738,89 @@ export interface components {
     }
     CreateWithdrawalRequest: {
       destination_id: components['schemas']['DestinationPublicId'] & unknown
-      /** @description Optional. Where the payments provider returns the USDC if a payout fails. Defaults to the session's wallet. Without either, the address has no return wallet: a failed payout goes to TuCOP, which returns it to the person. When sent, the integrator answers for it. A different value sent for an existing address (active, or disabled and being re-enabled) replaces the stored one, here and at the payments provider; it can be added later this way. */
+      /**
+       * @description The chain the USDC will be sent on. Default `celo`. `stellar` needs TuCOP to have enabled it for your integration (403 source_chain_not_enabled otherwise), and then `return_address` and `return_memo` are required on every request. The destination keeps one address per chain.
+       * @example celo
+       * @enum {string}
+       */
+      source_chain?: 'celo' | 'stellar'
+      /**
+       * @description Celo: optional. Where the payments provider returns the USDC if a payout fails. Defaults to the session's wallet. Without either, the address has no return wallet: a failed payout goes to TuCOP, which returns it to the person. When sent, the integrator answers for it. A different value sent for an existing address (active, or disabled and being re-enabled) replaces the stored one, here and at the payments provider; it can be added later this way. Stellar: required, a Stellar account id (56 characters, starting with G, upper case) that can receive USDC; the session's wallet is never used.
+       * @example 0x5b1d7c0a4f2e8b9d6c3a1e0f7b2d4c6a8e9f0b1c
+       */
       return_address?: string
+      /**
+       * @description Stellar only, and required there: the memo a return to `return_address` carries, 1 to 28 printable ASCII characters (letters, digits, punctuation, inner spaces; a number of up to 20 digits fits), with no space at either end. A different value sent for an existing address replaces the stored one. Sent for a Celo address it is invalid_body.
+       * @example 4242
+       */
+      return_memo?: string
     }
-    /** @description The party's liquidation address for one of its own Bre-B keys. USDC on Celo sent to `deposit.address` is paid out in COP to that key, and only to that key. One address per destination; reusable. */
+    /** @description The party's liquidation address for one of its own destinations (a Bre-B key, Pix key or CLABE). USDC on Celo sent to `deposit.address` is paid out in the destination's currency to it, and only to it. One address per destination and source chain; reusable. A Stellar address is `deposit.address` with `deposit.memo` (always both), or `deposit.memoless_address`. */
     Withdrawal: {
       id: components['schemas']['WithdrawalPublicId']
       /** @enum {string} */
       product: 'withdraw'
       /**
-       * @description `disabled` after DELETE /withdrawals/{id}. The payments provider cannot turn an address off: USDC sent to a disabled address is still paid out in COP to the same Bre-B key. It is not held or returned. POST /withdrawals for the destination re-enables it.
+       * @description `disabled` after DELETE /direct/withdrawals/{id}. The payments provider cannot turn an address off: USDC sent to a disabled address is still paid out to the same destination. It is not held or returned. POST /direct/withdrawals for the destination re-enables it.
        * @enum {string}
        */
       status: 'active' | 'disabled'
+      /**
+       * @description What the address pays out: the destination's currency (COP over Bre-B, BRL over Pix, MXN over SPEI).
+       * @enum {string}
+       */
+      currency: 'COP' | 'BRL' | 'MXN'
       destination_id: components['schemas']['DestinationPublicId']
+      /**
+       * @description The chain this address takes USDC on: `celo`, or `stellar` for an address created with `source_chain` `stellar`. A destination can have one of each.
+       * @enum {string}
+       */
+      source_chain: 'celo' | 'stellar'
       deposit: {
-        /** @example 0x5b1d7c0a4f2e8b9d6c3a1e0f7b2d4c6a8e9f0b1c */
+        /**
+         * @description Where to send the USDC. Celo: a 0x address of this withdrawal alone. Stellar: an account id (56 characters, starting with G, upper case) that many withdrawals share, so always send `memo` with it, or use `memoless_address`.
+         * @example 0x5b1d7c0a4f2e8b9d6c3a1e0f7b2d4c6a8e9f0b1c
+         */
         address: string
-        /** @example eip155:42220 */
+        /**
+         * @description Stellar only, and always there on Stellar. The memo the deposit must carry, exactly as written. The address is shared and the memo is what identifies your deposit: the payments provider requires it, and a deposit without it is not matched and is significantly delayed. A deposit with another memo that the provider issued to someone else may be credited to that other payment or address. TuCOP never shows a Stellar address without its memo. Absent on Celo.
+         * @example 4891237045
+         */
+        memo?: string
+        /**
+         * @description Stellar only. A muxed account (69 characters, starting with M): `address` with `memo` inside it as its id, so a deposit sent to it needs no memo. Use it when the sender supports muxed accounts; otherwise send to `address` with `memo`. Null when the payments provider issued none, or issued one that is not `address` with `memo` inside. Absent on Celo.
+         * @example MAQSEIZEEUTCOKBJFIVSYLJOF4YDCMRTGQ2TMNZYHE5DWPB5HY7UAAAAAAASHCS2WUXWE
+         */
+        memoless_address?: string | null
+        /**
+         * @description Stellar only. The issuer of USDC on the network of `chain`. On Stellar an asset is its code and its issuer: send USDC of this issuer and no other. Absent on Celo.
+         * @example GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
+         */
+        asset_issuer?: string
+        /**
+         * @description CAIP-2 id of the chain to send on: `eip155:42220` (Celo), or `stellar:pubnet` for a Stellar source (`stellar:testnet` in the sandbox).
+         * @example eip155:42220
+         */
         chain: string
         /** @enum {string} */
         asset: 'USDC'
-        token_contract: string
+        /**
+         * @description The USDC contract on Celo. Null on Stellar, where `asset_issuer` identifies USDC.
+         * @example 0xcebA9300f2b948710d2653dD7B07f33A8B32118C
+         */
+        token_contract: string | null
         minimum_destination_amount: components['schemas']['Money'] & unknown
+        minimum_source_amount?: components['schemas']['Money'] & unknown
       }
       /** @description TuCOP's fee on this address, in basis points. TuCOP sets it for each integrator. */
       fee_bps: number | null
-      /** @description Where the payments provider returns the USDC if a payout fails. Each address has its own; it can differ between the keys of one party. Null when none was given: a failed payout then goes to TuCOP, which returns it to the person. */
+      /** @description Where the payments provider returns the USDC if a payout fails. Each address has its own; it can differ between the keys of one party. Null when none was given: a failed payout then goes to TuCOP, which returns it to the person. Never null on a Stellar address, where it is a Stellar account id. */
       return_address: string | null
+      /**
+       * @description Stellar only: the memo a return to `return_address` carries. Null on Celo.
+       * @example null
+       */
+      return_memo: string | null
       settlement_time: components['schemas']['SettlementTime']
       /**
        * Format: date-time
@@ -1765,7 +1837,7 @@ export interface components {
      * @example wdr_01j9z3k8q2m4n6p8r0s2t4v6w8
      */
     WithdrawalPublicId: string
-    /** @description One payout from a withdrawal address: USDC in, COP out to the Bre-B key. */
+    /** @description One payout from a withdrawal address: USDC in, the destination's currency out. */
     WithdrawalPayout: {
       /** @description The payout id. Also `payout_id` in withdraw.drained. */
       id: string
@@ -1789,37 +1861,104 @@ export interface components {
       completed_at: string | null
     }
     CreateDepositRequest: {
-      /** @description Where the USDC goes. Defaults to the session's wallet. Required when there is no wallet session, for example when you call with the API key alone. The integrator sends it and answers for it. */
+      /** @description Where the USDC goes. A 0x address on Celo and the EVM chains; defaults to the session's wallet, and is required when there is no wallet session, for example when you call with the API key alone. On Stellar (`chain` `stellar`), always required: a Stellar account id (56 characters, starting with G, upper case), kept as you write it. A muxed account (M...) is refused. The account needs a USDC trustline to receive (see `destination.asset_issuer`). The integrator sends it and answers for it. */
       wallet_address?: string
-      /** @description Open one more deposit account for this wallet instead of answering with the one you already have. Only when TuCOP enabled several accounts per wallet for your integrator; otherwise 409 deposit_pool_limit. Each account has its own Bre-B key and its own id, so a payment tells you which one took it. */
+      /**
+       * @description Stellar only: the memo the USDC carries, 1 to 28 printable ASCII characters with no space at either end. Default `TuCOP deposit`. Send the memo an exchange gave you when `wallet_address` is an exchange account. The memo is part of the destination: the same account with another memo is another deposit account. On any other chain: 400 invalid_deposit_memo.
+       * @example INV-42
+       */
+      memo?: string
+      /** @description Open one more deposit account for this wallet instead of answering with the one you already have. Only when TuCOP gave your integrator a pool of accounts; otherwise 409 deposit_pool_limit. The limit of the pool is per chain and currency: it counts your accounts for the party on one chain in one currency, every wallet together, and each chain and currency has the whole limit. Each account has its own Bre-B key and its own id, so a payment tells you which one took it. */
       new?: boolean
+      /**
+       * @description What the person pays in. Default COP (Bre-B). BRL (Pix) and MXN (SPEI) when TuCOP enabled the currency for your integrator; the party needs the `pix_onramp` or `spei` endorsement. One account per wallet and currency.
+       * @enum {string}
+       */
+      currency?: 'COP' | 'BRL' | 'MXN'
+      /**
+       * @description Required. The chain the USDC is delivered on; without it 400 chain_required, with the `chains` the currency takes. COP: `celo` or `stellar`, once TuCOP turned Stellar on for your integrator (403 deposit_chain_not_enabled otherwise). BRL and MXN: `celo`, `base`, `polygon`, `ethereum`, `arbitrum` or `optimism`. Any other chain for the currency is 422 chain_not_supported, with the `chains` it takes.
+       * @enum {string}
+       */
+      chain: 'celo' | 'stellar' | 'base' | 'polygon' | 'ethereum' | 'arbitrum' | 'optimism'
     }
-    /** @description The party's virtual account: COP paid over Bre-B to `deposit_instructions.bre_b_key` arrives as USDC on Celo at `destination.address`. Reusable. */
+    /** @description The party's virtual account: COP paid over Bre-B to `deposit_instructions.bre_b_key` arrives as USDC on Celo at `destination.address`, or on Stellar for an account opened with `chain` `stellar`; BRL paid over Pix (the BR Code) or MXN over SPEI (the CLABE) arrives as USDC on the chain chosen for the account. Reusable. */
     Deposit: {
       id: components['schemas']['DepositPublicId']
       /** @enum {string} */
       product: 'deposit'
       /** @enum {string} */
       status: 'active' | 'deactivated'
-      deposit_instructions: {
-        /** @enum {string} */
-        rail: 'bre_b'
-        /** @enum {string} */
-        currency: 'COP'
-        /** @description The Bre-B key the person pays COP to. Issued by the payments provider for this account. */
-        bre_b_key: string
-        account_holder_name: string | null
-        bank_name: string | null
-      }
+      /**
+       * @description What the person pays in.
+       * @enum {string}
+       */
+      currency: 'COP' | 'BRL' | 'MXN'
+      /** @description How the person pays, by rail. Branch on `rail`. */
+      deposit_instructions:
+        | {
+            /** @enum {string} */
+            rail: 'bre_b'
+            /** @enum {string} */
+            currency: 'COP'
+            /** @description The Bre-B key the person pays COP to. Issued by the payments provider for this account. */
+            bre_b_key: string
+            account_holder_name: string | null
+            bank_name: string | null
+          }
+        | {
+            /** @enum {string} */
+            rail: 'pix'
+            /** @enum {string} */
+            currency: 'BRL'
+            /** @description The Pix BR Code (copia e cola) the person pays BRL with: show it as a QR code or a code to paste. There is no bank account to pay to. */
+            br_code: string | null
+            account_holder_name: string | null
+            bank_name: string | null
+            /** @description Every deposit instruction the payments provider returned, as text and unchanged. Show any field you do not know of to the payer too. */
+            details: {
+              [key: string]: string
+            }
+          }
+        | {
+            /** @enum {string} */
+            rail: 'spei'
+            /** @enum {string} */
+            currency: 'MXN'
+            /** @description The CLABE the person sends MXN to over SPEI. */
+            clabe: string | null
+            /** @description The reference the person must put on the transfer, when there is one. */
+            deposit_message: string | null
+            account_holder_name: string | null
+            bank_name: string | null
+            /** @description Every deposit instruction the payments provider returned, as text and unchanged. Show any field you do not know of to the payer too. */
+            details: {
+              [key: string]: string
+            }
+          }
       destination: {
+        /** @description Where the USDC arrives: a 0x address (lower case) on an EVM chain, or a Stellar account id (56 characters, starting with G, upper case, as you sent it) on Stellar. */
         address: string
-        /** @example eip155:42220 */
+        /**
+         * @description Stellar only. The memo the USDC carries to `address`: the one you sent, or `TuCOP deposit`. Absent on EVM chains.
+         * @example TuCOP deposit
+         */
+        memo?: string
+        /**
+         * @description CAIP-2 chain the USDC arrives on. COP: Celo (eip155:42220), or Stellar (stellar:pubnet; stellar:testnet in the sandbox) for an account opened with `chain` `stellar`. BRL and MXN: the chain chosen at creation (Base eip155:8453 by default).
+         * @example eip155:42220
+         */
         chain: string
         /** @enum {string} */
         asset: 'USDC'
-        token_contract: string
+        /** @description The USDC contract on that chain. Null on Stellar, where `asset_issuer` identifies USDC. */
+        token_contract: string | null
+        /**
+         * @description Stellar only. The issuer of USDC on the network of `chain`: on Stellar an asset is its code and its issuer. The account at `address` needs a trustline to USDC of this issuer to receive it. Absent on EVM chains.
+         * @example GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
+         */
+        asset_issuer?: string
       }
-      /** @description TuCOP's fee in basis points, fixed on the account. For an account the payments provider already had for the party and wallet (taken over by POST /deposits), it is that account's own fee, which can differ from your integrator's fee. */
+      /** @description TuCOP's fee in basis points, fixed on the account. For an account the payments provider already had for the party and wallet (taken over by POST /direct/deposits), it is that account's own fee, which can differ from your integrator's fee. */
       fee_bps: number
       /** @description Activity on the account, as the payments provider reports it. On GET /{id} only. */
       events?: {
@@ -1846,6 +1985,8 @@ export interface components {
   headers: {
     /** @description `true` when the response is a replay of an earlier request with the same key. */
     IdempotentReplayed: 'true'
+    /** @description `client_ip_missing` on a create (P2P orders; Ramp Direct sessions, parties, payments, deposits and withdrawals) sent without `X-TuCOPRamp-Client-IP`. The request was processed as usual. Send the IP address of your end user (the person, not your server) on every create: TuCOP uses it to stop abuse by one person without stopping your other users. Once TuCOP asks an integrator to send it always, a create without it answers `400 client_ip_required`. */
+    TuCOPRampWarning: 'client_ip_missing'
   }
   pathItems: never
 }
@@ -2010,7 +2151,7 @@ export interface operations {
           'application/json': components['schemas']['P2PMeResponse']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2052,7 +2193,7 @@ export interface operations {
           'application/json': components['schemas']['P2PPatchCedulaResponse']
         }
       }
-      /** @description Invalid cedula format */
+      /** @description invalid_body (the body does not validate) or cedula_invalid_format (the number is not valid for its document type) */
       400: {
         headers: {
           [name: string]: unknown
@@ -2061,7 +2202,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2070,7 +2211,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description User not found */
+      /** @description wallet_not_linked (the signing wallet is linked to no person: it has created no order yet) or, rarely, user_not_found (the person the wallet was linked to no longer exists) */
       404: {
         headers: {
           [name: string]: unknown
@@ -2079,7 +2220,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Cedula locked by an active order */
+      /** @description cedula_locked_by_active_order (an order of the person is in PROCESSING or VERIFYING), cedula_change_requires_support (the person has orders this wallet did not create) or document_already_registered (another user already holds the new document) */
       409: {
         headers: {
           [name: string]: unknown
@@ -2112,7 +2253,7 @@ export interface operations {
           'application/json': components['schemas']['P2PQuoteResponse']
         }
       }
-      /** @description Invalid body */
+      /** @description Invalid body; or p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
@@ -2121,7 +2262,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2130,7 +2271,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description The p2p_offramp product is not enabled for this consumer (product_not_enabled) */
+      /** @description The p2p_offramp product is not enabled for this consumer (product_not_enabled); p2p_mode_not_enabled (TuCOP has not enabled the mode of this request for the direction; `direction`, `mode` and `enabled` say which); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
       403: {
         headers: {
           [name: string]: unknown
@@ -2139,8 +2280,17 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Amount exceeds one or more limits */
+      /** @description amount_limit_exceeded: the amount is outside the minimum or maximum per order of your P2P tier for this side (or of the limits TuCOP's own ramp gives its client); or integrator_limit_exceeded: it does not fit what is left of your tier for this side today or this month (`details.limit` `tier_day_cop` or `tier_month_cop`), the same refusal the create would answer */
       409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      /** @description p2p_offramp_integrator_unavailable: an integrator request, and the per-order deposit addresses of this deployment are not set up or could not be verified on chain. No order was created and no address was handed out. Retry later; or service_paused: TuCOP paused the P2P off-ramp, or the payout method this request names (`details.service` is `p2p_offramp`, `p2p_offramp_bank_account` or `p2p_offramp_bre_b_key`). Nothing was created. GET /status says which payout methods are on */
+      503: {
         headers: {
           [name: string]: unknown
         }
@@ -2168,23 +2318,24 @@ export interface operations {
       /** @description Order created (or idempotent replay) */
       200: {
         headers: {
+          'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['P2POfframpOrderResponse']
         }
       }
-      /** @description invalid_body, idempotency_key_required, consent_required, cedula_invalid_format or payout_invalid_shape */
+      /** @description invalid_body (with `issues`; also for a field the route does not know, for a refund choice on a wallet request, and for a `refund_address` that is the zero address, the P2P multisig, the COPm token contract or a deposit address), idempotency_key_required, idempotency_key_invalid, consent_required, cedula_invalid_format, payout_invalid_shape, payout_bank_not_supported (only a savings or checking account at a bank is accepted; Nequi and other wallets are refused), full_name_incomplete (full_name without names and surnames), external_reference_required (an integrator request without `external_reference`), refund_destination_required (an integrator request without exactly one of `refund_address` and `refund_to_sender: true`), sender_address_required (`deposit_method` `tx_hash` without `sender_address`), client_ip_required (TuCOP requires `X-TuCOPRamp-Client-IP` on every create of this integrator and it was not sent) or p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
         }
         content: {
           'application/problem+json': components['schemas']['Error']
-          'application/json': components['schemas']['P2POrderCreateError']
         }
       }
-      /** @description Missing or invalid wallet signature, or missing consumer key */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2193,7 +2344,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description The p2p_offramp product is not enabled for this consumer (product_not_enabled) */
+      /** @description The p2p_offramp product is not enabled for this consumer (product_not_enabled); p2p_mode_not_enabled (TuCOP has not enabled the mode of this request for the direction; `direction`, `mode` and `enabled` say which); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
       403: {
         headers: {
           [name: string]: unknown
@@ -2202,17 +2353,35 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description amount_limit_exceeded, wallet_linked_to_other_user, open_order_amount_conflict (another offramp order is open for this wallet with an amount too close to tell a deposit apart) or idempotency_key_reuse */
+      /** @description amount_limit_exceeded (with `violations` and `details`, the same body as the quote), wallet_linked_to_other_user (a wallet request), open_order_amount_conflict (a wallet request: another offramp order is open for this wallet with an amount too close to tell a deposit apart; `details.open_order_id` names it, and `details` is absent when that order was created through another integrator), integrator_limit_exceeded (over one of the caps TuCOP sets per integrator; `details.limit` names it, with `max`, `current` and, for an amount, `attempted`: `tier_day_cop` or `tier_month_cop` (its P2P tier for the side of the order, per calendar day or month in America/Bogota), or an order cap, counting the orders of both modes: `max_open_orders`, `max_orders_per_hour` (the integrator, all its keys together), `max_open_orders_per_reference` (one end user: its `external_reference`, or the wallet that signed in wallet mode) or `max_orders_per_hour_per_client_ip` (the address in X-TuCOPRamp-Client-IP). The hourly caps send Retry-After) or idempotency_in_progress (the first request with this key is still running; see Retry-After) */
       409: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['P2POrderCreateError']
+          'application/problem+json': components['schemas']['Error']
+        }
+      }
+      /** @description idempotency_key_reuse: the key was already used for a different body, by another wallet, or by a request of the other mode. A key sent again after its 24 hours, for an order that still exists: the same mode, wallet and amount is answered with that order (200, Idempotent-Replayed), anything else is this 422 */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Error']
         }
       }
       /** @description Rate limited */
       429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Error']
+        }
+      }
+      /** @description p2p_offramp_integrator_unavailable: an integrator request, and the per-order deposit addresses of this deployment are not set up or could not be verified on chain. No order was created and no address was handed out. Retry later; or service_paused: TuCOP paused the P2P off-ramp, or the payout method this request names (`details.service` is `p2p_offramp`, `p2p_offramp_bank_account` or `p2p_offramp_bre_b_key`). Nothing was created. GET /status says which payout methods are on */
+      503: {
         headers: {
           [name: string]: unknown
         }
@@ -2244,7 +2413,7 @@ export interface operations {
           'application/json': components['schemas']['P2PQuoteResponse']
         }
       }
-      /** @description Invalid body */
+      /** @description Invalid body; or p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
@@ -2253,7 +2422,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2262,7 +2431,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description The p2p_onramp product is not enabled for this consumer (product_not_enabled) */
+      /** @description The p2p_onramp product is not enabled for this consumer (product_not_enabled); p2p_mode_not_enabled (TuCOP has not enabled the mode of this request for the direction; `direction`, `mode` and `enabled` say which); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
       403: {
         headers: {
           [name: string]: unknown
@@ -2271,7 +2440,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Amount exceeds one or more limits */
+      /** @description amount_limit_exceeded: the amount is outside the minimum or maximum per order of your P2P tier for this side (or of the limits TuCOP's own ramp gives its client); or integrator_limit_exceeded: it does not fit what is left of your tier for this side today or this month (`details.limit` `tier_day_cop` or `tier_month_cop`), the same refusal the create would answer */
       409: {
         headers: {
           [name: string]: unknown
@@ -2302,6 +2471,16 @@ export interface operations {
               /** Format: uuid */
               order_id: string
               wallet_address: string
+              /**
+               * @description Who created the order and manages it. `wallet`: the wallet that signed the create, signing each call. `integrator`: the integrator, with a key that carries the `p2p.integrator` scope; no wallet manages the order.
+               * @enum {string}
+               */
+              auth_mode: 'wallet' | 'integrator'
+              /**
+               * @description The integrator's opaque id for its user, as the create sent it. Always set on an `integrator` order. Null when a `wallet` create sent none.
+               * @example user-8842
+               */
+              external_reference: string | null
               status: string
               gross_amount_cop: number
               outgoing_tx_hash: string | null
@@ -2361,23 +2540,24 @@ export interface operations {
       /** @description Order created (or idempotent replay) */
       200: {
         headers: {
+          'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['P2POnrampOrderResponse']
         }
       }
-      /** @description invalid_body, idempotency_key_required, consent_required or cedula_invalid_format */
+      /** @description invalid_body (with `issues`; also for a field the route does not know), idempotency_key_required, idempotency_key_invalid, consent_required, cedula_invalid_format, external_reference_required (an integrator request without `external_reference`), client_ip_required (TuCOP requires `X-TuCOPRamp-Client-IP` on every create of this integrator and it was not sent) or p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
         }
         content: {
           'application/problem+json': components['schemas']['Error']
-          'application/json': components['schemas']['P2POrderCreateError']
         }
       }
-      /** @description Missing or invalid wallet signature, or missing consumer key */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2386,7 +2566,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description The p2p_onramp product is not enabled for this consumer (product_not_enabled) */
+      /** @description The p2p_onramp product is not enabled for this consumer (product_not_enabled); p2p_mode_not_enabled (TuCOP has not enabled the mode of this request for the direction; `direction`, `mode` and `enabled` say which); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
       403: {
         headers: {
           [name: string]: unknown
@@ -2395,13 +2575,22 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description amount_limit_exceeded, wallet_linked_to_other_user or idempotency_key_reuse */
+      /** @description amount_limit_exceeded (with `violations` and `details`, the same body as the quote), wallet_linked_to_other_user (a wallet request whose signing wallet is linked to another document), integrator_limit_exceeded (over one of the caps TuCOP sets per integrator; `details.limit` names it, with `max`, `current` and, for an amount, `attempted`: `tier_day_cop` or `tier_month_cop` (its P2P tier for the side of the order, per calendar day or month in America/Bogota), or an order cap, counting the orders of both modes: `max_open_orders`, `max_orders_per_hour` (the integrator, all its keys together), `max_open_orders_per_reference` (one end user: its `external_reference`, or the wallet that signed in wallet mode) or `max_orders_per_hour_per_client_ip` (the address in X-TuCOPRamp-Client-IP). The hourly caps send Retry-After) or idempotency_in_progress (the first request with this key is still running; see Retry-After) */
       409: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['P2POrderCreateError']
+          'application/problem+json': components['schemas']['Error']
+        }
+      }
+      /** @description idempotency_key_reuse: the key was already used for a different body, by another wallet, or by a request of the other mode. A key sent again after its 24 hours, for an order that still exists: the same mode, wallet and amount is answered with that order (200, Idempotent-Replayed; on a wallet request, only if the signer is the wallet that signed the create of that order), anything else is this 422 */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Error']
         }
       }
       /** @description Rate limited */
@@ -2419,7 +2608,21 @@ export interface operations {
     parameters: {
       query?: {
         type?: 'offramp' | 'onramp'
-        status?: string
+        status?:
+          | 'DRAFT'
+          | 'AWAITING_DEPOSIT'
+          | 'DEPOSIT_CONFIRMED'
+          | 'PROCESSING'
+          | 'AWAITING_PROOF'
+          | 'AWAITING_REVIEW'
+          | 'VERIFYING'
+          | 'COMPLETED'
+          | 'CANCELLED'
+          | 'EXPIRED'
+          | 'REJECTED'
+          | 'REFUND_OWED'
+          | 'REFUNDED'
+        external_reference?: string
         limit?: number
         cursor?: string
       }
@@ -2438,7 +2641,7 @@ export interface operations {
           'application/json': components['schemas']['P2POrdersListResponse']
         }
       }
-      /** @description Invalid query */
+      /** @description invalid_query, with `issues` naming the parameter: an unknown `type` or `status`, an `external_reference` of another shape, a `limit` outside 1 to 100, or a `cursor` that was not answered by this route; or p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
@@ -2447,8 +2650,17 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      /** @description No P2P product is enabled for this consumer (product_not_enabled); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
+      403: {
         headers: {
           [name: string]: unknown
         }
@@ -2478,7 +2690,16 @@ export interface operations {
           'application/json': components['schemas']['P2POrderDetail']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2487,7 +2708,16 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Order not found */
+      /** @description No P2P product is enabled for this consumer (product_not_enabled); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      /** @description Order not found, or not one the caller manages (order_not_found) */
       404: {
         headers: {
           [name: string]: unknown
@@ -2501,9 +2731,7 @@ export interface operations {
   p2pCancelOrder: {
     parameters: {
       query?: never
-      header: {
-        'Idempotency-Key': string
-      }
+      header?: never
       path: {
         id: string
       }
@@ -2511,7 +2739,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Order cancelled (or replay) */
+      /** @description Order cancelled, or already cancelled */
       200: {
         headers: {
           [name: string]: unknown
@@ -2520,7 +2748,7 @@ export interface operations {
           'application/json': components['schemas']['P2POrderCancelResponse']
         }
       }
-      /** @description Missing idempotency key */
+      /** @description p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
@@ -2529,7 +2757,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2538,7 +2766,16 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Order not found */
+      /** @description No P2P product is enabled for this consumer (product_not_enabled); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      /** @description Order not found, or not one the caller manages (order_not_found) */
       404: {
         headers: {
           [name: string]: unknown
@@ -2547,7 +2784,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Order cannot be cancelled from its current state */
+      /** @description order_not_cancelable (the order cannot be cancelled from its current state) or deposit_in_flight (off-ramp: a COPm transfer for the order is waiting for confirmations; `details.tx_hash` names it) */
       409: {
         headers: {
           [name: string]: unknown
@@ -2580,7 +2817,7 @@ export interface operations {
           'application/json': components['schemas']['P2PProofUrlResponse']
         }
       }
-      /** @description Invalid query */
+      /** @description Invalid query; or p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
@@ -2589,7 +2826,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed). The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2598,7 +2835,16 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Order or proof not found */
+      /** @description No P2P product is enabled for this consumer (product_not_enabled); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      /** @description Order not found or not one the caller manages (order_not_found), or it has no such proof (proof_not_found) */
       404: {
         headers: {
           [name: string]: unknown
@@ -2612,7 +2858,9 @@ export interface operations {
   p2pUploadProof: {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        'X-Wallet-Content-Sha256'?: string
+      }
       path: {
         id: string
       }
@@ -2639,7 +2887,7 @@ export interface operations {
           'application/json': components['schemas']['P2PProofUploadResponse']
         }
       }
-      /** @description Missing file, invalid type, or exceeds 10MB */
+      /** @description Missing file, invalid type, or exceeds 10MB; the file received does not match X-Wallet-Content-Sha256 (proof_hash_mismatch); or p2p_mode_conflict (a `p2p.integrator` key sent with `X-Wallet-*` headers) */
       400: {
         headers: {
           [name: string]: unknown
@@ -2648,7 +2896,7 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Missing or invalid wallet signature */
+      /** @description No integrator key, or one that is not valid (invalid_api_key); wallet headers missing or malformed, or a signature that does not match (signature_invalid); X-Wallet-Timestamp outside the 5-minute window (signature_expired); or an X-Wallet-Nonce already used by this wallet (signature_replayed); X-Wallet-Content-Sha256 missing or not 64 lowercase hex characters is signature_invalid too. The wallet codes are for a wallet request only; for an integrator request: a signing header missing (request_signature_missing), a signature that does not match or a malformed header (request_signature_invalid), X-TuCOPRamp-Timestamp outside the 5-minute window (request_signature_expired), or an X-TuCOPRamp-Request-Id already used with this key (request_replayed) */
       401: {
         headers: {
           [name: string]: unknown
@@ -2657,7 +2905,16 @@ export interface operations {
           'application/json': components['schemas']['Error']
         }
       }
-      /** @description Order not found */
+      /** @description No P2P product is enabled for this consumer (product_not_enabled); or p2p_integrator_key_not_allowed (the key carries `p2p.integrator` but is not an `sk` key, or it has no signing secret); api_key_suspended (TuCOP suspended the key, by hand or because most of its recent orders were never paid, its proofs were refused, or it kept being refused; `details.reason`); or origin_blocked (orders from this end user, the wallet that signed or the address in X-TuCOPRamp-Client-IP, are paused until `details.blocked_until`; the key keeps working for everyone else) */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
+      /** @description Order not found, or not one the caller manages (order_not_found) */
       404: {
         headers: {
           [name: string]: unknown
@@ -2739,7 +2996,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description product_not_enabled (the key has no On/Off Ramp service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
+      /** @description product_not_enabled (the key has no Ramp Direct service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
       403: {
         headers: {
           [name: string]: unknown
@@ -2812,7 +3069,54 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description product_not_enabled (the key has no On/Off Ramp service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
+      /** @description product_not_enabled (the key has no Ramp Direct service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Error']
+        }
+      }
+      /** @description rate_limited_consumer. See Retry-After. */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Error']
+        }
+      }
+    }
+  }
+  getPartySession: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The session */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PartySessionCurrent']
+        }
+      }
+      /** @description party_session_required, party_session_invalid, or an invalid consumer key */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Error']
+        }
+      }
+      /** @description product_not_enabled (the key has no Ramp Direct service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
       403: {
         headers: {
           [name: string]: unknown
@@ -2857,7 +3161,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description product_not_enabled (the key has no On/Off Ramp service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
+      /** @description product_not_enabled (the key has no Ramp Direct service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
       403: {
         headers: {
           [name: string]: unknown
@@ -2920,7 +3224,7 @@ export interface operations {
            */
           nationality?: string
           /**
-           * @description One of the codes GET /document-types lists for `country` and `type`. Colombia: `CC`, `CE`, `NUIP`, `PAS` (individual) or `NIT` (business). `TI` is not accepted. Other countries: the payments provider's code, for example `cpf` for Brazil.
+           * @description One of the codes GET /direct/document-types lists for `country` and `type`. Colombia: `CC`, `CE`, `NUIP`, `PAS` (individual) or `NIT` (business). `TI` is not accepted. Other countries: the payments provider's code, for example `cpf` for Brazil.
            * @example CC
            */
           document_type: string
@@ -2988,7 +3292,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description product_not_enabled (the key has no On/Off Ramp service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
+      /** @description product_not_enabled (the key has no Ramp Direct service: withdraw, pay or deposit; `category` on_off_ramp), api_key_ip_not_allowed (the key is limited to other IP ranges), api_key_origin_not_allowed (an older pk key limited to other origins) or api_key_scope_missing (a read-only key on a request that changes something) */
       403: {
         headers: {
           [name: string]: unknown
@@ -3062,7 +3366,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), product_not_enabled (no On/Off Ramp service; `category` on_off_ramp), api_key_ip_not_allowed or api_key_origin_not_allowed */
+      /** @description party_required (the session has no party linked to your consumer yet), product_not_enabled (no Ramp Direct service; `category` on_off_ramp), api_key_ip_not_allowed or api_key_origin_not_allowed */
       403: {
         headers: {
           [name: string]: unknown
@@ -3122,7 +3426,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3170,23 +3474,36 @@ export interface operations {
       200: {
         headers: {
           'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['Destination']
         }
       }
-      /** @description Created; verification in progress */
+      /** @description Created and verified (pix, spei) */
+      201: {
+        headers: {
+          'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Destination']
+        }
+      }
+      /** @description Created; verification in progress (bre_b) */
       202: {
         headers: {
           'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['Destination']
         }
       }
-      /** @description invalid_body, invalid_bre_b_key, invalid_owner_name, idempotency_key_required or idempotency_key_invalid */
+      /** @description invalid_body, invalid_bre_b_key, invalid_pix_key, invalid_br_code, invalid_holder_document, invalid_clabe, invalid_owner_name, idempotency_key_required or idempotency_key_invalid */
       400: {
         headers: {
           [name: string]: unknown
@@ -3204,7 +3521,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3222,7 +3539,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description destination_invalid (the payments provider refused the key) or idempotency_key_reuse */
+      /** @description destination_invalid (the payments provider refused the key or account; for a Pix key or a CLABE, `issues` names the fields of your request it refused, when it named them: `address.postal_code` for a postal code it does not take, or for an address sent without one in a country that uses them), destination_deactivated (pix: no Pix account exists for the key) or idempotency_key_reuse */
       422: {
         headers: {
           [name: string]: unknown
@@ -3271,7 +3588,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3336,7 +3653,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3393,13 +3710,14 @@ export interface operations {
       201: {
         headers: {
           'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['Quote']
         }
       }
-      /** @description invalid_body, invalid_amount, amount_not_settleable (not whole pesos) or idempotency_key_required */
+      /** @description invalid_body, invalid_amount, amount_not_settleable (COP not in whole pesos) or idempotency_key_required */
       400: {
         headers: {
           [name: string]: unknown
@@ -3417,7 +3735,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), source_chain_not_enabled (`source_chain` `stellar`, not enabled for your integrator; with `source_chain`), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3444,7 +3762,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description amount_below_minimum (pay: with `minimum`), pay_limit_exceeded (pay: with `check`, one of `per_operation`, `integrator_day`, `integrator_month`), destination_not_third_party (pay), destination_not_first_party (withdraw) or idempotency_key_reuse */
+      /** @description amount_below_minimum (with `minimum`; on a withdraw quote with `source_chain` `stellar` whose USDC to send is under the Stellar minimum, `minimum` is in USDC and the error has `source_chain`; under the tier minimum of the integrator, `minimum` is in USDC), pay_limit_exceeded (pay) or withdraw_limit_exceeded (withdraw): with `check`, one of `per_operation`, `integrator_day`, `integrator_month`, and `limit` in USDC when the limit is the tier, currency_mismatch (the amount is not in the destination's currency), destination_not_third_party (pay), destination_not_first_party (withdraw) or idempotency_key_reuse */
       422: {
         headers: {
           [name: string]: unknown
@@ -3502,7 +3820,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3550,6 +3868,7 @@ export interface operations {
       200: {
         headers: {
           'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
@@ -3560,13 +3879,14 @@ export interface operations {
       201: {
         headers: {
           'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['Withdrawal']
         }
       }
-      /** @description invalid_body, invalid_return_address or idempotency_key_required */
+      /** @description invalid_body, invalid_return_address, invalid_return_memo or idempotency_key_required */
       400: {
         headers: {
           [name: string]: unknown
@@ -3584,7 +3904,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), source_chain_not_enabled (`source_chain` `stellar`, not enabled for your integrator; with `source_chain`), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3602,7 +3922,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description destination_not_verified, party_not_verified, first_party_not_available (a party that stands for a payments provider account linked by TuCOP has no identity document to match a first-party key; use pay for third-party keys), integrator_not_linked or idempotency_in_progress */
+      /** @description destination_not_verified, party_not_verified, first_party_not_available (a party that stands for a payments provider account linked by TuCOP has no identity document to match a first-party key; use pay for third-party keys), integrator_not_linked, withdraw_limit_reached (a new or re-enabled address while today's or this month's withdraw limit of the integrator is used up; with `check`, `limit` and `used`) or idempotency_in_progress */
       409: {
         headers: {
           [name: string]: unknown
@@ -3611,7 +3931,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description destination_not_first_party, provider_rejected or idempotency_key_reuse */
+      /** @description destination_not_first_party, provider_rejected, return_address_required or return_memo_required (both with `source_chain` `stellar`) or idempotency_key_reuse */
       422: {
         headers: {
           [name: string]: unknown
@@ -3629,7 +3949,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description provider_unavailable (also when a new return_address could not be set at the payments provider: the previous one stays, and a disabled address stays disabled) */
+      /** @description provider_unavailable (also when a new return_address could not be set at the payments provider: the previous one stays, and a disabled address stays disabled; and when the payments provider answered a Stellar address without its memo: nothing is created and the same request can be sent again) */
       502: {
         headers: {
           [name: string]: unknown
@@ -3669,7 +3989,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3745,7 +4065,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3812,7 +4132,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3860,6 +4180,7 @@ export interface operations {
       200: {
         headers: {
           'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
@@ -3870,13 +4191,14 @@ export interface operations {
       201: {
         headers: {
           'Idempotent-Replayed': components['headers']['IdempotentReplayed']
+          'TuCOPRamp-Warning': components['headers']['TuCOPRampWarning']
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['Deposit']
         }
       }
-      /** @description invalid_body, invalid_wallet_address or idempotency_key_required */
+      /** @description invalid_body, chain_required (no `chain`; with `currency` and `chains`), invalid_wallet_address (not an address of the chain), invalid_deposit_memo or idempotency_key_required */
       400: {
         headers: {
           [name: string]: unknown
@@ -3894,7 +4216,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), or an API key restriction */
+      /** @description party_required (the session has no party linked to your consumer yet), party_not_linked, party_restricted, product_not_enabled, currency_not_enabled (BRL or MXN, not enabled for your integrator; with `currency`), integrator_customer_mismatch (your integrator pays from its own payments provider account and the session is for another party), deposit_chain_not_enabled (`chain` `stellar` for a COP deposit, not enabled for your integrator; with `chain`), or an API key restriction */
       403: {
         headers: {
           [name: string]: unknown
@@ -3903,7 +4225,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description party_not_verified, integrator_not_linked, deposit_pool_limit or idempotency_in_progress */
+      /** @description party_not_verified, integrator_not_linked, deposit_pool_limit, deposit_limit_reached (a new account while today's or this month's deposit limit of the integrator is used up; with `check`, `limit` and `used`) or idempotency_in_progress */
       409: {
         headers: {
           [name: string]: unknown
@@ -3912,7 +4234,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Error']
         }
       }
-      /** @description wallet_address_required, provider_rejected or idempotency_key_reuse */
+      /** @description wallet_address_required (also on Stellar with a wallet session), chain_not_supported (a chain the currency does not deliver on; with `chains`), stellar_account_cannot_receive (the Stellar account does not exist or holds no authorized USDC trustline; with `reason`), provider_rejected or idempotency_key_reuse */
       422: {
         headers: {
           [name: string]: unknown
@@ -3932,6 +4254,15 @@ export interface operations {
       }
       /** @description provider_unavailable */
       502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['Error']
+        }
+      }
+      /** @description stellar_ledger_unavailable (the Stellar account could not be checked; retry) */
+      503: {
         headers: {
           [name: string]: unknown
         }

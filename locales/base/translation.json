@@ -4086,7 +4086,10 @@
       "NIT": "9 digits, optionally with a hyphen and check digit",
       "PAS": "Between 5 and 20 letters or numbers"
     },
-    "orderLimitsSummary": "Each order must be between {{min}} and {{max}} pesos."
+    "orderLimitsSummary": "Each order must be between {{min}} and {{max}} pesos.",
+    "depositDetailsMissing": "We couldn't load where to send your Pesos, so nothing was sent. Try again.",
+    "paymentDetailsMissing": "We couldn't load the payment details. Try again.",
+    "retryLoadDetailsCta": "Try again"
   },
   "p2pOrders": {
     "entry": "View my P2P orders",
