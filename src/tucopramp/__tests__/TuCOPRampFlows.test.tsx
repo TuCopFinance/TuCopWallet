@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { navigate } from 'src/navigator/NavigationService'
@@ -10,6 +10,7 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import { NetworkId } from 'src/transactions/types'
 import TuCOPRampOfframpFlow from 'src/tucopramp/TuCOPRampOfframpFlow'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
+import { getProofFile } from 'src/tucopramp/api'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
 import { clearClientLimitErrors, rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { stopOfframpPolling, stopOnrampPolling } from 'src/tucopramp/saga'
@@ -20,6 +21,14 @@ import { createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
 
 jest.mock('src/statsig')
+jest.mock('src/tucopramp/api', () => ({
+  ...jest.requireActual('src/tucopramp/api'),
+  getProofFile: jest.fn(),
+}))
+jest.mock('src/web3/contracts', () => ({
+  ...jest.requireActual('src/web3/contracts'),
+  getKeychainAccounts: jest.fn(async () => ({})),
+}))
 jest.mock('src/tucopramp/clientLimits', () => ({
   ...jest.requireActual('src/tucopramp/clientLimits'),
   useClientLimits: jest.fn(() => null),
@@ -511,6 +520,30 @@ describe('TuCOPRampOfframpFlow', () => {
       )
       expect(queryByTestId('tucopramp-offramp-retry')).toBeNull()
       expect(getByTestId('tucopramp-offramp-help')).toBeTruthy()
+    })
+
+    it('shows the payout receipt inside the app only when asked', async () => {
+      jest.mocked(getProofFile).mockResolvedValue({ contentType: 'image/png', base64: 'iVBO' })
+      const { getByTestId, findByTestId, queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'completed'
+          s.offramp.activeCheckStatus = 'done'
+          s.offramp.activeOrderId = processingDetail.id
+          s.offramp.activeOrderDetail = { ...processingDetail, status: 'COMPLETED' } as any
+        })
+      )
+      expect(getProofFile).not.toHaveBeenCalled()
+      expect(queryByTestId('ProofViewer')).toBeNull()
+
+      fireEvent.press(getByTestId('tucopramp-offramp-proof-open'))
+      const image = await findByTestId('ProofViewer/Image')
+      expect(image.props.source).toEqual({ uri: 'data:image/png;base64,iVBO' })
+      expect(jest.mocked(getProofFile).mock.calls[0].slice(1)).toEqual([
+        processingDetail.id,
+        'operator_outgoing',
+      ])
+      fireEvent.press(getByTestId('ProofViewer/Close'))
+      await waitFor(() => expect(queryByTestId('ProofViewer')).toBeNull())
     })
 
     it('opens Movimientos from a finished withdrawal', () => {

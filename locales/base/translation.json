@@ -4015,10 +4015,7 @@
     "offramp": {
       "completed": {
         "proofTitle": "Payout receipt",
-        "proofLoading": "Loading receipt...",
-        "proofError": "Could not load the receipt. Try opening the order again.",
-        "viewProof": "View receipt",
-        "proofNotYet": "The receipt is not available yet."
+        "viewProof": "View receipt"
       }
     },
     "consent": {
@@ -4166,8 +4163,6 @@
       "operator_refund": "View refund receipt",
       "user_incoming": "View the receipt you uploaded"
     },
-    "openingReceipt": "Opening receipt...",
-    "receiptFailed": "We could not open the receipt. Try again.",
     "reference": "Order {{id}}"
   },
   "usdcRamp": {
@@ -5817,5 +5812,13 @@
     "minutes": "{{count}} min",
     "seconds": "{{count}} s",
     "safe": "Your wallet is safe. Nothing was deleted."
+  },
+  "proofViewer": {
+    "title": "Receipt",
+    "close": "Close",
+    "loading": "Loading receipt...",
+    "missing": "There is no receipt for this order yet. Try again later.",
+    "error": "We couldn't open the receipt right now. Try again in a few minutes.",
+    "retry": "Try again"
   }
 }

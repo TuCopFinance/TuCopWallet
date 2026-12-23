@@ -4052,10 +4052,7 @@
     "offramp": {
       "completed": {
         "proofTitle": "Comprobante del pagador",
-        "proofLoading": "Cargando comprobante...",
-        "proofError": "No pudimos cargar el comprobante. Intenta abrir la orden de nuevo.",
-        "viewProof": "Ver comprobante",
-        "proofNotYet": "El comprobante aún no está disponible."
+        "viewProof": "Ver comprobante"
       }
     },
     "consent": {
@@ -4203,8 +4200,6 @@
       "operator_refund": "Ver comprobante de la devolución",
       "user_incoming": "Ver el comprobante que subiste"
     },
-    "openingReceipt": "Abriendo comprobante...",
-    "receiptFailed": "No pudimos abrir el comprobante. Intenta de nuevo.",
     "reference": "Orden {{id}}"
   },
   "usdcRamp": {
@@ -5903,5 +5898,13 @@
     "minutes": "{{count}} min",
     "seconds": "{{count}} s",
     "safe": "Tu billetera está segura. No se borró nada."
+  },
+  "proofViewer": {
+    "title": "Comprobante",
+    "close": "Cerrar",
+    "loading": "Cargando comprobante...",
+    "missing": "Todavía no hay comprobante para esta orden. Intenta de nuevo más tarde.",
+    "error": "No pudimos abrir el comprobante en este momento. Intenta de nuevo en unos minutos.",
+    "retry": "Intentar de nuevo"
   }
 }

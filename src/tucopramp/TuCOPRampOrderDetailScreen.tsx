@@ -27,6 +27,7 @@ import {
   describeOrderStatus,
   orderTxHash,
 } from 'src/tucopramp/orderStatus'
+import ProofViewer from 'src/tucopramp/proof/ProofViewer'
 import { useP2POrder } from 'src/tucopramp/useP2POrders'
 import Logger from 'src/utils/Logger'
 
@@ -97,7 +98,7 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
       <Amounts order={order} />
       <Payout order={order} />
       <Dates order={order} />
-      <Links order={order} openReceipt={state.openReceipt} />
+      <Links order={order} />
 
       {!!state.cancelErrorCode && (
         <Text style={styles.error} testID="p2p-order-cancel-error">
@@ -238,43 +239,28 @@ function Dates({ order }: { order: P2POrderDetail }) {
   )
 }
 
-function Links({
-  order,
-  openReceipt,
-}: {
-  order: P2POrderDetail
-  openReceipt: ReturnType<typeof useP2POrder>['openReceipt']
-}) {
+function Links({ order }: { order: P2POrderDetail }) {
   const { t } = useTranslation()
   const receipt = availableReceipt(order)
   const txHash = orderTxHash(order)
-  const [opening, setOpening] = useState(false)
-  const [receiptFailed, setReceiptFailed] = useState(false)
-
-  const onReceipt = async () => {
-    if (!receipt) return
-    setOpening(true)
-    setReceiptFailed(false)
-    const url = await openReceipt(receipt)
-    setOpening(false)
-    if (!url) {
-      setReceiptFailed(true)
-      return
-    }
-    Linking.openURL(url).catch((err) => Logger.warn(TAG, 'open receipt failed', err))
-  }
+  const [viewing, setViewing] = useState(false)
 
   if (!receipt && !txHash) return null
   return (
     <View style={styles.section}>
       {receipt && (
-        <TouchableOpacity onPress={onReceipt} disabled={opening} testID="p2p-order-receipt">
-          <Text style={styles.link}>
-            {opening ? t('p2pOrders.openingReceipt') : t(`p2pOrders.receipt.${receipt}`)}
-          </Text>
-        </TouchableOpacity>
+        <>
+          <TouchableOpacity onPress={() => setViewing(true)} testID="p2p-order-receipt">
+            <Text style={styles.link}>{t(`p2pOrders.receipt.${receipt}`)}</Text>
+          </TouchableOpacity>
+          <ProofViewer
+            orderId={order.id}
+            kind={receipt}
+            visible={viewing}
+            onClose={() => setViewing(false)}
+          />
+        </>
       )}
-      {receiptFailed && <Text style={styles.error}>{t('p2pOrders.receiptFailed')}</Text>}
       {!!txHash && (
         <TouchableOpacity
           onPress={() =>
