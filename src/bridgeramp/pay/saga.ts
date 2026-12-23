@@ -41,6 +41,7 @@ import {
   sessionCleared,
 } from 'src/bridgeramp/slice'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
@@ -238,6 +239,8 @@ function* withPaySession<T>(request: (token: string) => Promise<T>) {
 // Name and code only: API and viem messages can carry the key, the recipient
 // or request arguments.
 function report(err: unknown, action: string, errorCode: string) {
+  // Service-wide refusals were reported where the response was read.
+  if (isServiceErrorCode(errorCode)) return
   const reported = new Error(`${action}: ${errorCode}`)
   reported.name = errorNameOnly(err)
   captureBusinessError(reported, {

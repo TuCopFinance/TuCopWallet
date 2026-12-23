@@ -2,8 +2,13 @@ import crypto from 'crypto'
 import { Address } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { FetchImpl, signTucopRampRequest, tucopRampFetch } from 'src/tucopramp/client'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { TucopRampError } from 'src/tucopramp/types'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
+
+jest.mock('src/sentry/captureBusinessError', () => ({
+  captureBusinessError: jest.fn(),
+}))
 
 const TEST_BASE_URL = 'https://proxy.example/api/tucopramp'
 const TEST_WALLET = '0xabc0000000000000000000000000000000000000' as Address
@@ -269,6 +274,34 @@ describe('signTucopRampRequest', () => {
         })
       ).rejects.toMatchObject({ httpStatus: 503 })
       expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not retry a service pause and reports it', async () => {
+      const kc = makeFakeKeychainAccounts('0xsig')
+      const fetchImpl = jest
+        .fn()
+        .mockImplementation(
+          async () => new Response(JSON.stringify({ code: 'service_paused' }), { status: 503 })
+        )
+      await expect(
+        tucopRampFetch({
+          method: 'GET',
+          upstreamPath: '/p2p/users/me',
+          walletAddress: TEST_WALLET,
+          keychainAccounts: kc,
+          baseUrl: TEST_BASE_URL,
+          fetchImpl,
+        })
+      ).rejects.toMatchObject({ code: 'service_paused' })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+      expect(captureBusinessError).toHaveBeenCalledWith(
+        expect.any(TucopRampError),
+        expect.objectContaining({
+          feature: 'tucopramp',
+          action: 'ramp_service_refused',
+          errorCode: 'service_paused',
+        })
+      )
     })
 
     it('does not retry the operator kill switch', async () => {

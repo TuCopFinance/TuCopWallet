@@ -12,9 +12,13 @@ import {
   platformFetch,
   revokePartySession,
 } from 'src/bridgeramp/platformClient'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { TucopRampError } from 'src/tucopramp/types'
 
 jest.mock('src/utils/Logger')
+jest.mock('src/sentry/captureBusinessError', () => ({
+  captureBusinessError: jest.fn(),
+}))
 jest.mock('src/fiatconnect/clients', () => ({
   getSiweSigningFunction: jest.fn(() => async (message: string) => `0xsig:${message}`),
 }))
@@ -86,6 +90,23 @@ describe('platformFetch', () => {
       request_id: 'req_1',
       retryAfterSeconds: 30,
     })
+  })
+
+  it('reports a service-wide refusal with its code', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValue(response(403, { code: 'api_key_suspended', request_id: 'req_2' }))
+    await expect(
+      platformFetch({ method: 'POST', path: '/quotes', baseUrl: BASE, fetchImpl })
+    ).rejects.toMatchObject({ httpStatus: 403, code: 'api_key_suspended' })
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.any(TucopRampError),
+      expect.objectContaining({
+        feature: 'bridgeramp',
+        action: 'ramp_service_refused',
+        errorCode: 'api_key_suspended',
+      })
+    )
   })
 
   it('refuses paths that are not upstream platform paths', async () => {

@@ -85,6 +85,7 @@ import {
   buildBridgeDepositConversionCalls,
 } from 'src/bridgeramp/swapCalls'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { isServiceError } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
@@ -481,6 +482,12 @@ function isClientLimitRefusal(err: unknown): boolean {
   return err instanceof TucopRampError && err.code === CLIENT_LIMIT_EXCEEDED
 }
 
+// Refusals already reported where they were read (person's limit, or the
+// service as a whole).
+function isReportedRefusal(err: unknown): boolean {
+  return isClientLimitRefusal(err) || isServiceError(err)
+}
+
 function isQuoteRefusal(err: unknown): boolean {
   if (isClientLimitRefusal(err)) return true
   if (!(err instanceof TucopRampError) || isSessionError(err)) return false
@@ -658,7 +665,7 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
     yield* put(
       withdrawFailed({ code: errorCodeOf(err, 'create_failed'), requestId: requestIdOf(err) })
     )
-    if (!isClientLimitRefusal(err)) {
+    if (!isReportedRefusal(err)) {
       captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
         feature: 'bridgeramp',
         provider: 'bridge',
@@ -1103,7 +1110,7 @@ export function* startDepositSaga() {
     Logger.warn(TAG, 'deposit account failed', err)
     const code = errorCodeOf(err, 'create_failed')
     yield* put(depositFailed({ code, requestId: requestIdOf(err) }))
-    if (!isClientLimitRefusal(err)) {
+    if (!isReportedRefusal(err)) {
       captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
         feature: 'bridgeramp',
         provider: 'bridge',

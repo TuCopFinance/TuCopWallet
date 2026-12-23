@@ -5052,7 +5052,12 @@
     "dollarPriceValue": "US$1 = {{cop}}",
     "techDetail": "See technical detail",
     "helpPrefill": "I need help with my order {{id}}.",
-    "orderId": "Order number"
+    "orderId": "Order number",
+    "serviceErrors": {
+      "paused": "The service is paused for now. Try again later.",
+      "limitReached": "The service reached its limit for today. Try again later.",
+      "tryLater": "We could not complete this right now. Try again later."
+    }
   },
   "rampWithdraw": {
     "pinCancelled": {

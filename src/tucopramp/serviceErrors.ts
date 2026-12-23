@@ -1,0 +1,49 @@
+import type { TFunction } from 'i18next'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { TucopRampError } from 'src/tucopramp/types'
+
+// Refusals that come from the ramp service as a whole (a pause, our
+// integrator key or limit, the end-user IP it expects from our backend), not
+// from this person or this request. They hit every user and every flow at
+// once, so the client reports them where the response is read and every
+// screen shows the same plain message, without naming a provider.
+const SERVICE_ERROR_COPY: Record<string, string> = {
+  service_paused: 'rampCommon.serviceErrors.paused',
+  api_key_suspended: 'rampCommon.serviceErrors.paused',
+  integrator_limit_exceeded: 'rampCommon.serviceErrors.limitReached',
+  // Our backend did not forward the end-user IP: nothing the user can fix.
+  client_ip_required: 'rampCommon.serviceErrors.tryLater',
+}
+
+export function isServiceErrorCode(code: string | null | undefined): boolean {
+  return !!code && code in SERVICE_ERROR_COPY
+}
+
+export function isServiceError(err: unknown): boolean {
+  return err instanceof TucopRampError && isServiceErrorCode(err.code)
+}
+
+export function serviceErrorMessageKey(code: string | null | undefined): string | null {
+  return code && isServiceErrorCode(code) ? SERVICE_ERROR_COPY[code] : null
+}
+
+export function serviceErrorCopy(t: TFunction, code: string | null | undefined): string | null {
+  const key = serviceErrorMessageKey(code)
+  return key ? t(key) : null
+}
+
+// Called by the P2P and direct clients right before they throw. The flows
+// that catch the error do not report these codes again.
+export function reportServiceError(
+  err: TucopRampError,
+  { api, method }: { api: 'p2p' | 'direct'; method: string }
+): void {
+  if (!isServiceErrorCode(err.code)) return
+  captureBusinessError(err, {
+    feature: api === 'p2p' ? 'tucopramp' : 'bridgeramp',
+    provider: 'internal',
+    action: 'ramp_service_refused',
+    errorCode: err.code,
+    extra: { httpStatus: err.httpStatus, method },
+  })
+}
