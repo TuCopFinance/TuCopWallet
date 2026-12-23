@@ -13,8 +13,9 @@ import {
   quoteMentoSwap,
 } from 'src/bridgeramp/mentoRouter'
 import { Actions as AccountActions } from 'src/account/actions'
+import { openUrl } from 'src/app/actions'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
-import { usdcInRange, usdcTierRange } from 'src/bridgeramp/limits'
+import { UsdcRange, usdcInRange, usdcTierRange } from 'src/bridgeramp/limits'
 import {
   CreatePartyRequest,
   createDepositAccount,
@@ -29,10 +30,12 @@ import {
   getWithdrawal,
   listDestinations,
 } from 'src/bridgeramp/api'
+import { moneyAmountOf } from 'src/bridgeramp/money'
 import { openWalletPartySession } from 'src/bridgeramp/platformClient'
 import { revokeBridgeRampSessionSaga } from 'src/bridgeramp/revokeSession'
 import {
   bridgeRampDepositSelector,
+  bridgeRampPartySelector,
   bridgeRampSessionSelector,
   bridgeRampSwapSelector,
   bridgeRampWithdrawSelector,
@@ -418,6 +421,10 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
 // ---------------------------------------------------------------------------
 
 export const fetchBridgeRampParty = createAction('bridgeramp/fetchParty')
+// Opens the party's hosted KYC or terms page from a fresh read of the party.
+export const openBridgeRampPartyLink = createAction<{ link: 'kyc' | 'tos' }>(
+  'bridgeramp/openPartyLink'
+)
 export const fetchBridgeRampDestinations = createAction('bridgeramp/fetchDestinations')
 export const createBridgeRampParty = createAction<{
   request: CreatePartyRequest
@@ -474,6 +481,20 @@ function errorCodeOf(err: unknown, fallback: string): string {
 
 function requestIdOf(err: unknown): string | undefined {
   return err instanceof TucopRampError ? err.request_id : undefined
+}
+
+// What a refused withdraw quote leaves on screen: the code, the request id
+// and, for amount_below_minimum, the minimum in dollars the API answered.
+function withdrawQuoteFailure(err: unknown) {
+  const minimum =
+    err instanceof TucopRampError && err.code === 'amount_below_minimum'
+      ? moneyAmountOf((err.envelope as unknown as Record<string, unknown>)?.minimum)
+      : undefined
+  return {
+    code: errorCodeOf(err, 'quote_failed'),
+    requestId: requestIdOf(err),
+    ...(minimum ? { minimumUsd: minimum } : {}),
+  }
 }
 
 // The person's own level refused the operation: the screen explains it, it is
@@ -557,6 +578,17 @@ export function* fetchPartySaga() {
   }
 }
 
+// A hosted KYC / terms link lasts 30 minutes and opens once, so the stored
+// party's link may be dead: read the party again and open the link it has
+// now. A failed read leaves the party on its retry state and opens nothing.
+export function* openPartyLinkSaga(action: PayloadAction<{ link: 'kyc' | 'tos' }>) {
+  yield* call(fetchPartySaga)
+  const party = yield* select(bridgeRampPartySelector)
+  if (party.status !== 'loaded' || !party.value) return
+  const url = party.value.links?.[action.payload.link]
+  if (url) yield* put(openUrl(url, true))
+}
+
 // Creates (or links) the party for this wallet. TuCOPRamp answers with the
 // party and its hosted KYC / TOS links; the screen shows them as pending.
 export function* createPartySaga(
@@ -624,10 +656,29 @@ export function* registerDestinationSaga(
   }
 }
 
-// The withdraw quote is only read for its rate. Priced at the address floor
-// when it reports one, else at this amount (about 50 dollars), which sits
-// inside the per-operation bounds.
-const RATE_PROBE_COP = 200_000
+// The withdraw quote is only read for its rate, but the API still refuses one
+// outside the per-operation range in dollars (422 amount_below_minimum under
+// its minimum). So it is priced at twice the minimum, never past the middle of
+// the range, at this swap's own pesos per dollar, and never under the
+// address floor. This amount is the fallback when that rate is unknown.
+const RATE_PROBE_COP = 400_000
+
+export function withdrawQuoteCop(
+  copmAmountIn: string | null,
+  usdcMinOut: string,
+  floorCop: BigNumber | null,
+  range: UsdcRange
+): BigNumber {
+  const copPerUsd = new BigNumber(copmAmountIn ?? NaN)
+    .shiftedBy(-COPM_DECIMALS)
+    .dividedBy(usdcMinOut)
+  const probeUsd = BigNumber.min(range.min * 2, (range.min + range.max) / 2)
+  const cop =
+    copPerUsd.isFinite() && copPerUsd.gt(0)
+      ? probeUsd.times(copPerUsd).integerValue(BigNumber.ROUND_CEIL)
+      : new BigNumber(RATE_PROBE_COP)
+  return floorCop && floorCop.gt(cop) ? floorCop : cop
+}
 
 // COP Bridge should pay for `usdc` at the quote's rate, after TuCOP's fee.
 // Whole pesos, rounded down: the user sees the least they will get.
@@ -681,28 +732,22 @@ export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdraw
   }
   const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
   const minCop = floorAmount ? new BigNumber(floorAmount) : null
+  const quoteCop = withdrawQuoteCop(copmAmountIn, usdcMinOut, minCop, usdcTierRange('withdraw'))
   let quote
   try {
-    // Priced at the floor: only the rate is used, and a quote below the
-    // floor would be refused.
     quote = yield* withSession((token) =>
       createWithdrawQuote(
         token,
         {
           destination_id: destinationId,
-          destination_amount: {
-            amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
-            asset: 'COP',
-          },
+          destination_amount: { amount: quoteCop.toFixed(2), asset: 'COP' },
         },
         `${idempotencyKey}-quote`
       )
     )
   } catch (err) {
     Logger.warn(TAG, 'withdraw quote failed', err)
-    yield* put(
-      withdrawFailed({ code: errorCodeOf(err, 'quote_failed'), requestId: requestIdOf(err) })
-    )
+    yield* put(withdrawFailed(withdrawQuoteFailure(err)))
     return
   }
   const estimatedCop = estimateWithdrawCop(usdcMinOut, quote.rate.value, withdrawal.fee_bps ?? 0)
@@ -733,6 +778,12 @@ export function* refreshWithdrawQuoteSaga(
   if (withdraw.status !== 'review' || !withdrawal) return
   const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
   const minCop = floorAmount ? new BigNumber(floorAmount) : null
+  const quoteCop = withdrawQuoteCop(
+    withdraw.copmAmountIn,
+    usdcMinOut,
+    minCop,
+    usdcTierRange('withdraw')
+  )
   let quote
   try {
     quote = yield* withSession((token) =>
@@ -740,10 +791,7 @@ export function* refreshWithdrawQuoteSaga(
         token,
         {
           destination_id: withdrawal.destination_id,
-          destination_amount: {
-            amount: (minCop ?? new BigNumber(RATE_PROBE_COP)).toFixed(2),
-            asset: 'COP',
-          },
+          destination_amount: { amount: quoteCop.toFixed(2), asset: 'COP' },
         },
         `${idempotencyKey}-quote`
       )
@@ -752,8 +800,12 @@ export function* refreshWithdrawQuoteSaga(
     Logger.warn(TAG, 'withdraw requote failed', err)
     // A refusal (the person's limit, or the server rejecting the request) ends this withdrawal;
     // a network or server failure keeps the review on screen with a retry.
-    const failed = { code: errorCodeOf(err, 'quote_failed'), requestId: requestIdOf(err) }
-    yield* put(isQuoteRefusal(err) ? withdrawFailed(failed) : withdrawQuoteRefreshFailed(failed))
+    const failed = withdrawQuoteFailure(err)
+    yield* put(
+      isQuoteRefusal(err)
+        ? withdrawFailed(failed)
+        : withdrawQuoteRefreshFailed({ code: failed.code, requestId: failed.requestId })
+    )
     return
   }
   const estimatedCop = estimateWithdrawCop(usdcMinOut, quote.rate.value, withdrawal.fee_bps ?? 0)
@@ -1323,6 +1375,7 @@ export function* bridgeRampSaga() {
   yield* takeLeading(executeBridgeRampSwap.type, withPin(executeBridgeRampSwapSaga))
   yield* takeLeading(checkBridgeRampWithdrawSwap.type, checkWithdrawSwapSaga)
   yield* takeLatest(fetchBridgeRampParty.type, fetchPartySaga)
+  yield* takeLeading(openBridgeRampPartyLink.type, openPartyLinkSaga)
   yield* takeLatest(fetchBridgeRampDestinations.type, fetchDestinationsSaga)
   yield* takeLeading(createBridgeRampParty.type, withPin(createPartySaga))
   yield* takeLeading(registerBridgeRampDestination.type, withPin(registerDestinationSaga))

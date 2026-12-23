@@ -1203,6 +1203,12 @@
                         "string"
                     ]
                 },
+                "errorMinimumUsd": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "errorRequestId": {
                     "type": [
                         "null",
@@ -1265,6 +1271,7 @@
                 "attemptId",
                 "copmAmountIn",
                 "errorCode",
+                "errorMinimumUsd",
                 "errorRequestId",
                 "estimatedCop",
                 "knownPayoutIds",
@@ -10168,6 +10175,12 @@
                         }
                     ]
                 },
+                "completed_at": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -10179,6 +10192,12 @@
                         {
                             "type": "null"
                         }
+                    ]
+                },
+                "error_code": {
+                    "type": [
+                        "null",
+                        "string"
                     ]
                 },
                 "id": {
