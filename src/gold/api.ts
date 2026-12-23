@@ -3,6 +3,7 @@ import { SENTRY_ENABLED } from 'src/config'
 import { GoldPriceData, GoldPriceProviderSource } from 'src/gold/types'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
+import { isOfflineNoise } from 'src/sentry/offline'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
 import Logger from 'src/utils/Logger'
 import networkConfig from 'src/web3/networkConfig'
@@ -292,7 +293,10 @@ export async function fetchGoldPriceFromApi(): Promise<GoldPriceData> {
     // Both sources failed: only NOW is it a real user-visible degradation
     // (the app will render the hardcoded price). Fire both so the dashboard
     // can distinguish "backend down + DIA down" from "backend down + DIA ok".
-    if (primaryError) {
+    // Offline, both sources fail for the same reason and the cached price is
+    // shown; that is not a provider fault.
+    const offline = isOfflineNoise(fallbackError)
+    if (primaryError && !offline) {
       captureBusinessError(primaryError, {
         feature: 'transactions',
         provider: 'internal',
@@ -302,14 +306,16 @@ export async function fetchGoldPriceFromApi(): Promise<GoldPriceData> {
           : classifyHttpError(primaryError),
       })
     }
-    captureBusinessError(fallbackError, {
-      feature: 'transactions',
-      provider: 'internal',
-      action: 'fetch_gold_price_dia',
-      errorCode: isCircuitBreakerError(fallbackError)
-        ? 'circuit_open'
-        : classifyHttpError(fallbackError),
-    })
+    if (!offline) {
+      captureBusinessError(fallbackError, {
+        feature: 'transactions',
+        provider: 'internal',
+        action: 'fetch_gold_price_dia',
+        errorCode: isCircuitBreakerError(fallbackError)
+          ? 'circuit_open'
+          : classifyHttpError(fallbackError),
+      })
+    }
     throw new Error('All XAUt price APIs failed')
   }
 }

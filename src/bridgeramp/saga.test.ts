@@ -403,7 +403,7 @@ describe('executeBridgeRampSwapSaga', () => {
         ],
       ])
       .not.call.fn(sendPreparedTransactions)
-      .put(swapBroadcast({ approveTxHash: '0xa', swapTxHash: '0xb' }))
+      .put(swapBroadcast({ approveTxHash: '0xa', swapTxHash: '0xb', resumed: true }))
       .put(swapConfirmed({ confirmedAt: NOW }))
       .run()
     expect(storeState.sentTransactionLog.byFlow[flowId]).toBeUndefined()
@@ -452,7 +452,7 @@ describe('executeBridgeRampSwapSaga', () => {
         ],
       ])
       .not.call.fn(sendPreparedTransactions)
-      .put(swapBroadcast({ approveTxHash: null, swapTxHash: '0xb' }))
+      .put(swapBroadcast({ approveTxHash: null, swapTxHash: '0xb', resumed: true }))
       .put(swapConfirmed({ confirmedAt: NOW }))
       .run()
   })

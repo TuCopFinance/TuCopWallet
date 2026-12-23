@@ -79,7 +79,28 @@ import type { AppErrorCategory } from 'src/utils/errors/appError'
 
 type Web3LibraryProps = { web3Library: 'contract-kit' | 'viem' }
 
-export type TxFlow = 'send' | 'swap' | 'gold_buy' | 'gold_sell' | 'claim'
+export type PayPayoutOutcome =
+  | 'completed'
+  | 'refunded'
+  | 'canceled'
+  | 'failed'
+  | 'timeout'
+  | 'dropped'
+
+export type PaySendFailedStep = 'precheck' | 'payment' | 'deposit' | 'transfer' | 'receipt'
+
+export type TxFlow =
+  | 'send'
+  | 'swap'
+  | 'gold_buy'
+  | 'gold_sell'
+  | 'claim'
+  | 'earn_deposit'
+  | 'earn_withdraw'
+  | 'vault_close'
+  | 'ramp_deposit_swap'
+  | 'ramp_withdraw_swap'
+  | 'pay'
 
 interface AppEventsProperties {
   [AppEvents.app_launched]: {
@@ -795,6 +816,17 @@ interface FiatExchangeEventsProperties {
     direction: RampDirection
     stage: RampFunnelStage
     errorCode?: string
+  }
+  [FiatExchangeEvents.pay_send_start]: undefined
+  [FiatExchangeEvents.pay_send_success]: undefined
+  [FiatExchangeEvents.pay_send_failed]: {
+    step: PaySendFailedStep
+    errorCode: string
+  }
+  [FiatExchangeEvents.pay_payout_result]: {
+    outcome: PayPayoutOutcome
+    status?: string
+    durationMs?: number
   }
   [FiatExchangeEvents.cico_amount_chosen]: {
     amount: number

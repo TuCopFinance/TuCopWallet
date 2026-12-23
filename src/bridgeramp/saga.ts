@@ -282,7 +282,7 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
     swapHash = knownHash as Hex
     approveHash = (approveRecord?.hash as Hex | undefined) ?? null
     Logger.info(TAG, `swap ${flowId} already broadcast, waiting for its receipt`, swapHash)
-    yield* put(swapBroadcast({ approveTxHash: approveHash, swapTxHash: swapHash }))
+    yield* put(swapBroadcast({ approveTxHash: approveHash, swapTxHash: swapHash, resumed: true }))
   } else if (waitOnly) {
     // Nothing of this flow ever reached the network: the next Confirm signs.
     yield* fail(

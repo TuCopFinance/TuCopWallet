@@ -669,7 +669,8 @@ const slice = createSlice({
     },
     swapBroadcast: (
       state,
-      action: PayloadAction<{ approveTxHash: string | null; swapTxHash: string }>
+      // resumed: the hash was broadcast in an earlier run, this one only waits for it.
+      action: PayloadAction<{ approveTxHash: string | null; swapTxHash: string; resumed?: boolean }>
     ) => {
       state.swap.status = 'broadcast'
       state.swap.approveTxHash = action.payload.approveTxHash

@@ -1,6 +1,8 @@
 import BigNumber from 'bignumber.js'
 import { fork } from 'redux-saga/effects'
 import { expectSaga } from 'redux-saga-test-plan'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { FiatExchangeEvents, TransactionEvents } from 'src/analytics/Events'
 import { Destination } from 'src/bridgeramp/api'
 import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import * as payApi from 'src/bridgeramp/pay/api'
@@ -522,6 +524,23 @@ describe('sendSaga', () => {
     expect(getPayState()).toMatchObject({ step: 'done', txHash: '0xabc' })
     expect(getPayState().payment?.status).toBe('completed')
     expect(api.cancelPayment).not.toHaveBeenCalled()
+    const track = jest.mocked(AppAnalytics.track)
+    expect(track.mock.calls.map((c) => c[0])).toEqual([
+      FiatExchangeEvents.pay_send_start,
+      TransactionEvents.tx_confirmed,
+      FiatExchangeEvents.pay_send_success,
+      FiatExchangeEvents.pay_payout_result,
+    ])
+    expect(track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'pay',
+      status: 'success',
+      durationMs: expect.any(Number),
+    })
+    expect(track).toHaveBeenCalledWith(FiatExchangeEvents.pay_payout_result, {
+      outcome: 'completed',
+      status: 'completed',
+      durationMs: expect.any(Number),
+    })
   })
 
   it('tells the user about another open payment', async () => {
@@ -609,6 +628,16 @@ describe('sendSaga', () => {
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState().error?.code).toBe('reverted')
     expect(getPayState().step).toBe('amount')
+    expect(AppAnalytics.track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
+      flow: 'pay',
+      status: 'reverted',
+      durationMs: expect.any(Number),
+    })
+    expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.pay_send_failed, {
+      step: 'receipt',
+      errorCode: 'reverted',
+    })
+    expect(AppAnalytics.track).not.toHaveBeenCalledWith(FiatExchangeEvents.pay_send_success)
   })
 })
 
@@ -645,6 +674,9 @@ describe('pollPaymentSaga and abandonSaga', () => {
       expect.any(Error),
       expect.objectContaining({ action: 'pay_poll_exhausted', errorCode: 'poll_timeout' })
     )
+    expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.pay_payout_result, {
+      outcome: 'timeout',
+    })
   })
 
   it('saves the payee with the masked key and the amount once the payment completes', async () => {

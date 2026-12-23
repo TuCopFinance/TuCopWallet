@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { isEmpty } from 'lodash'
-import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useState } from 'react'
+import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAsync, useAsyncCallback } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
 import Toast from 'react-native-simple-toast'
@@ -13,6 +13,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import { AppDispatch, store } from 'src/redux/store'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
+import { isOfflineNoise, isTransientNetworkError } from 'src/sentry/offline'
 import { getMultichainFeatures } from 'src/statsig/index'
 import { vibrateSuccess } from 'src/styles/hapticFeedback'
 import { ALLOWED_TOKEN_IDS } from 'src/tokens/constants'
@@ -69,6 +70,7 @@ const TAG = 'transactions/feed/queryHelper'
 
 // Query poll interval
 const POLL_INTERVAL = 10000 // 10 secs
+export const POLL_FAILURES_BEFORE_REPORT = 3
 
 // returns a new array that is the combination of the two transaction arrays, with
 // duplicated transactions removed. In the case of duplicate transactions, the
@@ -167,6 +169,7 @@ export function useFetchTransactions(): QueryHookResult {
 
   const [fetchingMoreTransactions, setFetchingMoreTransactions] = useState(false)
   const [blockscoutFetched, setBlockscoutFetched] = useState(false)
+  const consecutivePollFailures = useRef(0)
 
   // Fetch transactions from Blockscout API (for XAUt0 and other tokens not in Valora)
   const fetchBlockscoutTransactions = useCallback(async () => {
@@ -229,12 +232,14 @@ export function useFetchTransactions(): QueryHookResult {
       // can see when Blockscout proxy degrades; user impact is only
       // "missing history", not a crash, so warn (not error) locally.
       Logger.warn(TAG, 'Error fetching from Blockscout')
-      captureBusinessError(error, {
-        feature: 'tx_feed',
-        provider: 'blockscout',
-        action: 'fetch_backfill',
-        errorCode: classifyHttpError(error),
-      })
+      if (!isOfflineNoise(error)) {
+        captureBusinessError(error, {
+          feature: 'tx_feed',
+          provider: 'blockscout',
+          action: 'fetch_backfill',
+          errorCode: classifyHttpError(error),
+        })
+      }
       setBlockscoutFetched(true) // Don't retry on error to avoid infinite loops
     }
   }, [address, blockscoutFetched, dispatch])
@@ -263,12 +268,23 @@ export function useFetchTransactions(): QueryHookResult {
     // Fingerprint by tx_feed/internal/poll_new_transactions so all polling
     // failures (Alchemy 5xx, backend timeout, offline) group into one issue
     // regardless of the underlying HTTP class.
+    consecutivePollFailures.current += 1
     Logger.warn(TAG, 'Error while fetching transactions')
+    if (isOfflineNoise(error)) return
+    // The next tick retries a dropped poll; only a run of network failures
+    // means the feed is stuck, and it is reported once per run.
+    if (
+      isTransientNetworkError(error) &&
+      consecutivePollFailures.current !== POLL_FAILURES_BEFORE_REPORT
+    ) {
+      return
+    }
     captureBusinessError(error, {
       feature: 'tx_feed',
       provider: 'internal',
       action: 'poll_new_transactions',
       errorCode: classifyHttpError(error),
+      extra: { consecutive_failures: consecutivePollFailures.current },
     })
   }
 
@@ -292,6 +308,7 @@ export function useFetchTransactions(): QueryHookResult {
         setActiveRequests: setActivePollingRequests,
         activeRequests: activePollingRequests,
       })
+      consecutivePollFailures.current = 0
     },
     {
       onError: handleError,
