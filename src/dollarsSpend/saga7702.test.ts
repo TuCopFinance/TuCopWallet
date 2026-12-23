@@ -14,6 +14,7 @@ import {
   multiSwapStepSucceeded,
 } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
+import * as txTiming from 'src/analytics/txTiming'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { getFeatureGate } from 'src/statsig'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
@@ -685,5 +686,32 @@ describe('7702 batch receipt', () => {
       expect.objectContaining({ timeout: 60_000 })
     )
     expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('keeps the legs submitted (no failure, no retry) when something throws after broadcast', async () => {
+    jest.useRealTimers()
+    // Any throw between broadcast and a known outcome; here the timing event.
+    jest.spyOn(txTiming, 'trackTxConfirmed').mockImplementationOnce(() => {
+      throw new Error('analytics not ready')
+    })
+    const wallet = mockWallet()
+    try {
+      await expectSaga(
+        executeDollarsSpend7702Saga,
+        executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+      )
+        .provide(batchProviders(wallet) as any)
+        .put(multiSwapLegSubmitted({ index: 0, attempt: 1 }))
+        .not.put.actionType(multiSwapStepFailed.type)
+        .not.put.actionType(multiSwapCompleted.type)
+        .silentRun(500)
+    } finally {
+      jest.useFakeTimers()
+    }
+    expect(wallet.sendTransaction).toHaveBeenCalledTimes(1)
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ action: 'atomic_batch_7702_after_broadcast' })
+    )
   })
 })

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import { Provider } from 'react-redux'
 import TransactionFlowShell from 'src/dollarsSpend/TransactionFlowShell'
+import reducer, { multiSwapLegSubmitted, multiSwapStarted } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
 import { createMockStore } from 'test/utils'
 
@@ -104,6 +105,24 @@ describe('TransactionFlowShell', () => {
     )
     expect(queryByTestId('PartialSuccessSheet')).not.toBeNull()
     expect(queryByTestId('MultiSwapProgressSheet')).toBeNull()
+    expect(queryByTestId('TxFlowShell/Transitioning')).toBeNull()
+  })
+
+  it('leaves the sending state for the pending notice, with no retry, when every leg is submitted', () => {
+    // Same actions the 7702 batch saga puts when the receipt is unknown.
+    const dollarsSpend = [
+      multiSwapLegSubmitted({ index: 0, attempt: 1 }),
+      multiSwapLegSubmitted({ index: 1, attempt: 1 }),
+    ].reduce(reducer, reducer(undefined, multiSwapStarted({ steps: [stepUsat, stepUsdm] })))
+    expect(dollarsSpend.transitioning).toBe(false)
+    const { queryByTestId } = render(
+      <Provider store={createMockStore({ dollarsSpend })}>
+        <TransactionFlowShell onRetry={jest.fn()} onCancel={jest.fn()} />
+      </Provider>
+    )
+    expect(queryByTestId('TxFlowShell/Pending')).not.toBeNull()
+    expect(queryByTestId('MultiSwapProgressSheet')).toBeNull()
+    expect(queryByTestId('PartialSuccessSheet')).toBeNull()
     expect(queryByTestId('TxFlowShell/Transitioning')).toBeNull()
   })
 })
