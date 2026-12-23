@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 260,
+          "version": 261,
         },
         "account": {
           "acceptedTerms": false,
@@ -522,9 +522,6 @@ describe('store state', () => {
             "lastQuote": null,
             "pendingIdempotencyKey": null,
             "pendingRequestFingerprint": null,
-            "proofUrl": null,
-            "proofUrlErrorCode": null,
-            "proofUrlLoading": false,
             "savedPayoutProfiles": [],
             "status": "idle",
           },

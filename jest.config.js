@@ -13,6 +13,7 @@ module.exports = {
   },
   moduleNameMapper: {
     '\\.svg$': '<rootDir>/__mocks__/svgMock.tsx',
+    '\\.pdfjs$': '<rootDir>/__mocks__/pdfjsMock.js',
     'react-native-svg': '<rootDir>/__mocks__/react-native-svg.tsx',
     // For some reason jest doesn't pick it up automatically from the __mocks__ folder
     // like the other modules, adding it here fixes it

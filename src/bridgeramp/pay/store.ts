@@ -40,6 +40,8 @@ export interface PayError {
   // integrator_month) and its value; amount_below_minimum: the minimum.
   check?: string
   limit?: string
+  // The asset of `limit` when the API sent one: USDC, or COP for a floor in pesos.
+  limitAsset?: string
   // client_limit_exceeded: the person's own level limit that was hit.
   clientLimit?: ClientLimitError | null
 }

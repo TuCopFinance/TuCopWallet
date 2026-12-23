@@ -6,7 +6,7 @@ import { FiatExchangeEvents } from 'src/analytics/Events'
 import { PayPayoutOutcome, PaySendFailedStep } from 'src/analytics/Properties'
 import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { Destination } from 'src/bridgeramp/api'
-import { moneyAmountOf } from 'src/bridgeramp/money'
+import { moneyOf } from 'src/bridgeramp/money'
 import { usdLabel } from 'src/bridgeramp/display'
 import i18n from 'src/i18n'
 import { USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -165,10 +165,14 @@ export function paymentPollMaxAttempts(settlementMaxMinutes: number | undefined)
   return Math.max(PAYMENT_POLL_MIN_ATTEMPTS, Math.ceil((minutes * 60_000) / PAYMENT_POLL_DELAY_MS))
 }
 
-function envelopeField(err: TucopRampError, key: string): string | undefined {
+function envelopeValue(err: TucopRampError, key: string): unknown {
   const value = (err.envelope as unknown as Record<string, unknown>)?.[key]
-  if (value === undefined || value === null) return undefined
-  return typeof value === 'object' ? moneyAmountOf(value) : String(value)
+  return value === null ? undefined : value
+}
+
+function envelopeField(err: TucopRampError, key: string): string | undefined {
+  const value = envelopeValue(err, key)
+  return value === undefined || typeof value === 'object' ? undefined : String(value)
 }
 
 // Maps an API failure to what the screen shows. Branches on `code` only.
@@ -183,12 +187,14 @@ export function toPayError(err: unknown, scope: PayErrorScope, fallback: string)
   }
   if (code === 'quote_already_used') code = 'quote_expired'
   if (code.startsWith('rate_limited')) code = 'rate_limited'
+  const limit = moneyOf(envelopeValue(err, 'limit') ?? envelopeValue(err, 'minimum'))
   return {
     scope,
     code,
     requestId: err.request_id,
     check: envelopeField(err, 'check'),
-    limit: envelopeField(err, 'limit') ?? envelopeField(err, 'minimum'),
+    limit: limit?.amount,
+    ...(limit?.asset ? { limitAsset: limit.asset } : {}),
     ...(code === CLIENT_LIMIT_EXCEEDED ? { clientLimit: parseClientLimitError(err.envelope) } : {}),
   }
 }

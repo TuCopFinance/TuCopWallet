@@ -482,6 +482,26 @@ describe('startWithdrawSaga', () => {
     expect(storeState.bridgeramp.withdraw.errorMinimumUsd).toBe('75.00')
   })
 
+  it('does not take a minimum in pesos for dollars', async () => {
+    mockedApi.createWithdrawal.mockResolvedValue(withdrawal)
+    mockedApi.getWithdrawal.mockResolvedValue(withdrawal)
+    const floorInPesos = { minimum: { amount: '4000.00', asset: 'COP' } }
+    mockedApi.createWithdrawQuote.mockRejectedValue(
+      new TucopRampError({
+        httpStatus: 422,
+        code: 'amount_below_minimum',
+        message: 'below',
+        envelope: { code: 'amount_below_minimum', ...floorInPesos },
+      })
+    )
+    const { storeState } = await expectSaga(startWithdrawSaga, action)
+      .withReducer(rootReducer, root(withSession()))
+      .provide([[matchers.select(walletAddressSelector), USER]])
+      .put(withdrawFailed({ code: 'amount_below_minimum', requestId: undefined }))
+      .run()
+    expect(storeState.bridgeramp.withdraw.errorMinimumUsd).toBeNull()
+  })
+
   it('refuses a swap that would pay out below the address floor', async () => {
     const highFloor = {
       ...withdrawal,
