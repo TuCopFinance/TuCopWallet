@@ -90,6 +90,7 @@ import {
   sanitizeDocument,
 } from 'src/tucopramp/limits'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
+import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { userProfileSelector } from 'src/tucopramp/selectors'
 import { BRIDGE_RAMP_KYC_REDIRECT_URL, COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
@@ -335,6 +336,7 @@ function AmountStep({ oracleStale }: Props) {
           description={withSupportCode(
             t,
             clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
+              serviceErrorCopy(t, withdraw.errorCode) ??
               t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
                 defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
                 min: formatCop(
@@ -614,11 +616,12 @@ function PartyOnboardingForm() {
           variant={NotificationVariant.Error}
           description={withSupportCode(
             t,
-            t(`bridgeramp.onboarding.error.${party.onboarding.errorCode}`, {
-              defaultValue: t('bridgeramp.onboarding.error.generic', {
-                code: party.onboarding.errorCode,
+            serviceErrorCopy(t, party.onboarding.errorCode) ??
+              t(`bridgeramp.onboarding.error.${party.onboarding.errorCode}`, {
+                defaultValue: t('bridgeramp.onboarding.error.generic', {
+                  code: party.onboarding.errorCode,
+                }),
               }),
-            }),
             party.onboarding.errorRequestId
           )}
           style={styles.noticeTop}
@@ -746,6 +749,8 @@ export function DestinationSection({
 }
 
 function destinationErrorMessage(t: TFunction, code: string | null): string {
+  const serviceCopy = serviceErrorCopy(t, code)
+  if (serviceCopy) return serviceCopy
   // A real 409 from TuCOPRamp: the key is on this party already.
   if (code === 'destination_already_registered')
     return t('bridgeramp.destination.alreadyRegistered')

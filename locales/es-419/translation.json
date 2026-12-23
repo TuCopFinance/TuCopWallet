@@ -5177,7 +5177,12 @@
     "dollarPriceValue": "US$1 = {{cop}}",
     "techDetail": "Ver detalle técnico",
     "helpPrefill": "Necesito ayuda con mi orden {{id}}.",
-    "orderId": "Número de orden"
+    "orderId": "Número de orden",
+    "serviceErrors": {
+      "paused": "El servicio está en pausa por ahora. Intenta más tarde.",
+      "limitReached": "Se alcanzó el límite del servicio por hoy. Intenta más tarde.",
+      "tryLater": "No pudimos completar esto ahora. Intenta de nuevo más tarde."
+    }
   },
   "rampWithdraw": {
     "pinCancelled": {

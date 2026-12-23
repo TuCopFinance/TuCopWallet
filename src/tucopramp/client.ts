@@ -3,6 +3,7 @@ import { Address, Hex } from 'viem'
 import { getPassword } from 'src/pincode/authentication'
 import { UNLOCK_DURATION } from 'src/web3/consts'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
+import { reportServiceError } from 'src/tucopramp/serviceErrors'
 import { ErrorEnvelope, TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
@@ -259,6 +260,8 @@ async function tucopRampFetchAttempt<T>(
   if (
     response.status >= 500 &&
     envelope.code !== 'proxy_disabled' &&
+    // A pause does not clear in seconds: answer it at once.
+    envelope.code !== 'service_paused' &&
     canRetrySignedRead(args, readRetriesLeft)
   ) {
     return retrySignedRead<T>(args, isSignatureRetry, readRetriesLeft)
@@ -274,7 +277,7 @@ async function tucopRampFetchAttempt<T>(
   }
 
   rememberClientLimitError(envelope)
-  throw new TucopRampError({
+  const error = new TucopRampError({
     httpStatus: response.status,
     code: envelope.code,
     message: envelope.detail ?? envelope.title ?? envelope.code,
@@ -282,6 +285,8 @@ async function tucopRampFetchAttempt<T>(
     retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
     envelope,
   })
+  reportServiceError(error, { api: 'p2p', method: args.method })
+  throw error
 }
 
 // Parse the server's `Cache-Control: public, max-age=<seconds>` directive.

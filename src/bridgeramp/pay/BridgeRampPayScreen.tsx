@@ -57,6 +57,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
@@ -244,6 +245,8 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
       : t('bridgeRampPay.errors.client_limit_exceeded')
     return withSupportCode(t, message, error.requestId)
   }
+  const serviceCopy = serviceErrorCopy(t, error.code)
+  if (serviceCopy) return withSupportCode(t, serviceCopy, error.requestId)
   const message = t(`bridgeRampPay.errors.${error.code}`, {
     defaultValue: t('bridgeRampPay.errors.generic', { code: error.code }),
     min: range.min,
