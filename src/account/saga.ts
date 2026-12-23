@@ -36,6 +36,7 @@ import { goToNextOnboardingScreen, onboardingPropsSelector } from 'src/onboardin
 import { persistor } from 'src/redux/store'
 import { patchUpdateStatsigUser } from 'src/statsig'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { clearTucoprampPrivateData } from 'src/tucopramp/privateDataSaga'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { parsePhoneNumber } from 'src/utils/phoneNumbers'
@@ -60,6 +61,8 @@ export function* clearStoredAccountSaga({ account }: ClearStoredAccountAction) {
     yield* call(AppAnalytics.reset)
     step = 'clearStoredAccounts'
     yield* call(clearStoredAccounts)
+    step = 'clearTucoprampPrivateData'
+    yield* call(clearTucoprampPrivateData)
     step = 'flushPersistedState'
     yield* call(persistor.flush)
   } catch (error) {
