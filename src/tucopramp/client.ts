@@ -111,6 +111,9 @@ export interface TucopRampFetchArgs {
   // only, no query string. Callers use this for list pagination + proof-url
   // ?kind=... on GET endpoints.
   queryString?: string
+  // Our backend's own route when it differs from the signed upstream path,
+  // e.g. proof-file, which answers the file behind the signed proof-url.
+  requestPath?: string
   body?: unknown
   walletAddress?: Address
   keychainAccounts?: KeychainAccounts
@@ -160,8 +163,44 @@ export interface ResponseMeta {
 export async function tucopRampFetchWithMeta<T>(
   args: TucopRampFetchArgs
 ): Promise<{ data: T; meta: ResponseMeta }> {
-  return tucopRampFetchAttempt(args, false, SIGNED_READ_RETRIES)
+  return tucopRampFetchAttempt<T>(args, false, SIGNED_READ_RETRIES, readJson<T>)
 }
+
+export interface FetchedFile {
+  contentType: string
+  base64: string
+}
+
+// Variant for routes that answer raw bytes (the P2P proof file). Errors and
+// retries are the same as tucopRampFetch.
+export async function tucopRampFetchFile(args: TucopRampFetchArgs): Promise<FetchedFile> {
+  const { data } = await tucopRampFetchAttempt(args, false, SIGNED_READ_RETRIES, readFile)
+  return data
+}
+
+type ReadBody<T> = (response: Response) => Promise<T>
+
+async function readJson<T>(response: Response): Promise<T> {
+  const text = await response.text()
+  return (text.length === 0 ? undefined : JSON.parse(text)) as T
+}
+
+async function readFile(response: Response): Promise<FetchedFile> {
+  const contentType = (response.headers.get('Content-Type') ?? '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase()
+  const bytes = await response.arrayBuffer()
+  return { contentType, base64: Buffer.from(bytes).toString('base64') }
+}
+
+// Codes answered by re-signing once with a fresh timestamp and nonce.
+// proof_url_expired: the signed link behind proof-file ran out in transit.
+const RESIGN_CODES: readonly string[] = [
+  'signature_expired',
+  'signature_replayed',
+  'proof_url_expired',
+]
 
 // fetchWithTimeout sends a signed request once (its nonce is single use), so
 // a signed read gets its transient retries here, each signed again with a
@@ -177,23 +216,26 @@ function canRetrySignedRead(args: TucopRampFetchArgs, readRetriesLeft: number): 
 async function retrySignedRead<T>(
   args: TucopRampFetchArgs,
   isSignatureRetry: boolean,
-  readRetriesLeft: number
+  readRetriesLeft: number,
+  readBody: ReadBody<T>
 ): Promise<{ data: T; meta: ResponseMeta }> {
   const attempt = SIGNED_READ_RETRIES - readRetriesLeft + 1
   await new Promise((resolve) => setTimeout(resolve, SIGNED_READ_BACKOFF_MS * attempt))
-  return tucopRampFetchAttempt(args, isSignatureRetry, readRetriesLeft - 1)
+  return tucopRampFetchAttempt(args, isSignatureRetry, readRetriesLeft - 1, readBody)
 }
 
 async function tucopRampFetchAttempt<T>(
   args: TucopRampFetchArgs,
   isSignatureRetry: boolean,
-  readRetriesLeft: number
+  readRetriesLeft: number,
+  readBody: ReadBody<T>
 ): Promise<{ data: T; meta: ResponseMeta }> {
   assertUpstreamPath(args.upstreamPath)
+  if (args.requestPath !== undefined) assertUpstreamPath(args.requestPath)
   const baseUrl = args.baseUrl ?? TUCOPRAMP_API_BASE_URL
   const doFetch: FetchImpl =
     args.fetchImpl ?? ((url, init) => fetchWithTimeout(url, init ?? null, REQUEST_TIMEOUT_MS))
-  const url = `${baseUrl}${args.upstreamPath}${args.queryString ? `?${args.queryString}` : ''}`
+  const url = `${baseUrl}${args.requestPath ?? args.upstreamPath}${args.queryString ? `?${args.queryString}` : ''}`
 
   const bodyStr = args.body === undefined ? undefined : JSON.stringify(args.body)
   const headers: Record<string, string> = { ...args.extraHeaders }
@@ -234,14 +276,13 @@ async function tucopRampFetchAttempt<T>(
     })
   } catch (err) {
     if (canRetrySignedRead(args, readRetriesLeft)) {
-      return retrySignedRead<T>(args, isSignatureRetry, readRetriesLeft)
+      return retrySignedRead<T>(args, isSignatureRetry, readRetriesLeft, readBody)
     }
     throw err
   }
 
   if (response.ok) {
-    const text = await response.text()
-    const data = (text.length === 0 ? undefined : JSON.parse(text)) as T
+    const data = await readBody(response)
     return { data, meta: { headers: response.headers, status: response.status } }
   }
 
@@ -264,16 +305,12 @@ async function tucopRampFetchAttempt<T>(
     envelope.code !== 'service_paused' &&
     canRetrySignedRead(args, readRetriesLeft)
   ) {
-    return retrySignedRead<T>(args, isSignatureRetry, readRetriesLeft)
+    return retrySignedRead<T>(args, isSignatureRetry, readRetriesLeft, readBody)
   }
 
-  if (
-    (envelope.code === 'signature_expired' || envelope.code === 'signature_replayed') &&
-    !args.skipWalletAuth &&
-    !isSignatureRetry
-  ) {
+  if (RESIGN_CODES.includes(envelope.code) && !args.skipWalletAuth && !isSignatureRetry) {
     Logger.info(TAG, `${envelope.code}; re-signing once with a fresh timestamp and nonce`)
-    return tucopRampFetchAttempt(args, true, readRetriesLeft)
+    return tucopRampFetchAttempt(args, true, readRetriesLeft, readBody)
   }
 
   rememberClientLimitError(envelope)

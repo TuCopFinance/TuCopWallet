@@ -3085,10 +3085,7 @@
     "offramp": {
       "completed": {
         "proofTitle": "Payout receipt",
-        "proofLoading": "Loading receipt...",
-        "proofError": "Could not load the receipt. Try opening the order again.",
-        "viewProof": "View receipt",
-        "proofNotYet": "The receipt is not available yet."
+        "viewProof": "View receipt"
       }
     },
     "consent": {
@@ -3621,5 +3618,13 @@
   "pincodeEnter": {
     "attemptsLeft_one": "You have 1 attempt left before a wait.",
     "attemptsLeft_other": "You have {{count}} attempts left before a wait."
+  },
+  "proofViewer": {
+    "title": "Receipt",
+    "close": "Close",
+    "loading": "Loading receipt...",
+    "missing": "There is no receipt for this order yet. Try again later.",
+    "error": "We couldn't open the receipt. Check your connection and try again.",
+    "retry": "Try again"
   }
 }

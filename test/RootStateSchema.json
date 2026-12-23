@@ -4578,25 +4578,6 @@
                         "string"
                     ]
                 },
-                "proofUrl": {
-                    "anyOf": [
-                        {
-                            "$ref": "#/definitions/ProofUrl"
-                        },
-                        {
-                            "type": "null"
-                        }
-                    ]
-                },
-                "proofUrlErrorCode": {
-                    "type": [
-                        "null",
-                        "string"
-                    ]
-                },
-                "proofUrlLoading": {
-                    "type": "boolean"
-                },
                 "savedPayoutProfiles": {
                     "items": {
                         "$ref": "#/definitions/SavedPayoutProfile"
@@ -4626,9 +4607,6 @@
                 "lastQuote",
                 "pendingIdempotencyKey",
                 "pendingRequestFingerprint",
-                "proofUrl",
-                "proofUrlErrorCode",
-                "proofUrlLoading",
                 "savedPayoutProfiles",
                 "status"
             ],
@@ -5917,22 +5895,6 @@
                 "success"
             ],
             "type": "string"
-        },
-        "ProofUrl": {
-            "additionalProperties": false,
-            "properties": {
-                "expires_at": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                }
-            },
-            "required": [
-                "expires_at",
-                "url"
-            ],
-            "type": "object"
         },
         "ProposalTypes.OptionalNamespaces": {
             "additionalProperties": false,

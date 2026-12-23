@@ -24,11 +24,6 @@ export const offrampErrorRequestIdSelector = (state: RootState) =>
   state.tucopramp.offramp.errorRequestId
 export const offrampPendingIdempotencyKeySelector = (state: RootState) =>
   state.tucopramp.offramp.pendingIdempotencyKey
-export const offrampProofUrlSelector = (state: RootState) => state.tucopramp.offramp.proofUrl
-export const offrampProofUrlLoadingSelector = (state: RootState) =>
-  state.tucopramp.offramp.proofUrlLoading
-export const offrampProofUrlErrorCodeSelector = (state: RootState) =>
-  state.tucopramp.offramp.proofUrlErrorCode
 export const offrampDepositTxHashSelector = (state: RootState) =>
   state.tucopramp.offramp.depositTxHash
 export const offrampDepositTxStatusSelector = (state: RootState) =>

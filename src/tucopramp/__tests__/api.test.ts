@@ -10,7 +10,7 @@ import {
   getOfframpQuote,
   getOnrampQuote,
   getOrder,
-  getProofUrl,
+  getProofFile,
   getReceivingAccount,
   listOrders,
   TucopRampAuth,
@@ -644,18 +644,83 @@ describe('tucopramp/api', () => {
     })
   })
 
-  describe('getProofUrl', () => {
-    it('adds kind as a query param and returns the signed URL', async () => {
-      mockFetch.mockResponseOnce(
-        JSON.stringify({ url: 'https://x/proof.pdf', expires_at: '2026-09-01T23:00:00Z' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-      const res = await getProofUrl(makeAuth(), 'ord-1', 'operator_outgoing')
-      expect(res.url).toBe('https://x/proof.pdf')
-      const url = mockFetch.mock.calls[0][0] as string
+  describe('getProofFile', () => {
+    function capturingAuth(messages: string[]): TucopRampAuth {
+      return {
+        walletAddress: TEST_WALLET,
+        keychainAccounts: {
+          getAccounts: () => [TEST_WALLET],
+          isUnlocked: () => true,
+          unlock: async () => true,
+          getViemAccount: () => ({
+            address: TEST_WALLET,
+            signMessage: async ({ message }: { message: string }) => {
+              messages.push(message)
+              return '0xdeadbeef'
+            },
+          }),
+        } as unknown as KeychainAccounts,
+      }
+    }
+
+    it('asks our backend for the file, signed as the upstream proof-url read', async () => {
+      const messages: string[] = []
+      mockFetch.mockResponseOnce('PNGDATA', {
+        status: 200,
+        headers: { 'Content-Type': 'image/png; charset=binary', 'Cache-Control': 'no-store' },
+      })
+      const file = await getProofFile(capturingAuth(messages), 'ord-1', 'operator_outgoing', {
+        now: () => 1_700_000_000_000,
+        nonce: () => 'nonce000000000000011',
+      })
+
+      expect(file).toEqual({
+        contentType: 'image/png',
+        base64: Buffer.from('PNGDATA').toString('base64'),
+      })
+      const [url, init] = mockFetch.mock.calls[0]
       expect(url).toBe(
-        `${TUCOPRAMP_API_BASE_URL}/p2p/orders/ord-1/proof-url?kind=operator_outgoing`
+        `${TUCOPRAMP_API_BASE_URL}/p2p/orders/ord-1/proof-file?kind=operator_outgoing`
       )
+      expect(messages).toEqual([
+        `TuCOPRamp:GET:/p2p/orders/ord-1/proof-url:${TEST_WALLET}:1700000000::nonce000000000000011`,
+      ])
+      const headers = (init as RequestInit).headers as Record<string, string>
+      expect(headers['X-Wallet-Address']).toBe(TEST_WALLET)
+      expect(headers['X-Wallet-Nonce']).toBe('nonce000000000000011')
+    })
+
+    it('signs again with a new nonce when the link behind it expired', async () => {
+      const messages: string[] = []
+      let n = 0
+      mockFetch
+        .mockResponseOnce(JSON.stringify({ code: 'proof_url_expired' }), {
+          status: 410,
+          headers: { 'Content-Type': 'application/json' },
+        })
+        .mockResponseOnce('%PDF-1.7', {
+          status: 200,
+          headers: { 'Content-Type': 'application/pdf' },
+        })
+      const file = await getProofFile(capturingAuth(messages), 'ord-1', 'user_incoming', {
+        nonce: () => `nonce00000000000000${++n}`,
+      })
+
+      expect(file.contentType).toBe('application/pdf')
+      expect(mockFetch).toHaveBeenCalledTimes(2)
+      expect(messages).toHaveLength(2)
+      expect(messages[0]).not.toBe(messages[1])
+    })
+
+    it('throws the backend error code (no receipt yet)', async () => {
+      mockFetch.mockResponseOnce(JSON.stringify({ code: 'proof_not_found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      })
+      await expect(getProofFile(makeAuth(), 'ord-1', 'operator_outgoing')).rejects.toMatchObject({
+        code: 'proof_not_found',
+        httpStatus: 404,
+      })
     })
   })
 

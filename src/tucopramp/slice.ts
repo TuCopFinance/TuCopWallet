@@ -74,15 +74,6 @@ export const ONRAMP_FINAL_STATUSES: readonly OnrampFlowStatus[] = [
   'expired',
 ]
 
-// Short-lived HMAC-signed URL from GET /p2p/orders/{id}/proof-url. Not
-// persisted across app restarts (server TTL 300 s, wallet re-fetches on
-// terminal-screen re-open). Kept on the offramp flow rather than a global
-// slot because only the offramp completion screen renders it today.
-interface ProofUrl {
-  url: string
-  expires_at: string
-}
-
 // Extended error metadata carried on both offramp and onramp flow slices.
 // retryAfterSeconds is only populated for rate_limited codes (extracted from
 // the server's Retry-After response header via TucopRampError.retryAfterSeconds).
@@ -167,9 +158,6 @@ interface OfframpFlow extends FlowErrorMeta {
   // A submit whose fingerprint differs is a new request and gets a new key.
   // A hash rather than the body so no personal data is persisted here.
   pendingRequestFingerprint: string | null
-  proofUrl: ProofUrl | null
-  proofUrlLoading: boolean
-  proofUrlErrorCode: string | null
   depositTxHash: string | null
   depositTxStatus: OfframpDepositTxStatus
   depositTxErrorCode: string | null
@@ -276,9 +264,6 @@ const initialOfframp: OfframpFlow = {
   pendingIdempotencyKey: null,
   pendingRequestFingerprint: null,
   ...initialErrorMeta,
-  proofUrl: null,
-  proofUrlLoading: false,
-  proofUrlErrorCode: null,
   depositTxHash: null,
   depositTxStatus: 'idle',
   depositTxErrorCode: null,
@@ -479,19 +464,6 @@ export const slice = createSlice({
     offrampError: (state, action: PayloadAction<FlowErrorPayload>) => {
       state.offramp.status = 'error'
       applyError(state.offramp, action.payload)
-    },
-    offrampProofUrlLoading: (state) => {
-      state.offramp.proofUrlLoading = true
-      state.offramp.proofUrlErrorCode = null
-    },
-    offrampProofUrlLoaded: (state, action: PayloadAction<ProofUrl>) => {
-      state.offramp.proofUrl = action.payload
-      state.offramp.proofUrlLoading = false
-      state.offramp.proofUrlErrorCode = null
-    },
-    offrampProofUrlFailed: (state, action: PayloadAction<{ code: string }>) => {
-      state.offramp.proofUrlLoading = false
-      state.offramp.proofUrlErrorCode = action.payload.code
     },
     // On-chain deposit lifecycle, dispatched by sendOfframpDepositSaga. The
     // hash is the ONLY on-chain reference the user gets - the server-facing
@@ -833,9 +805,6 @@ export const {
   offrampCancelling,
   offrampPollTimedOut,
   offrampError,
-  offrampProofUrlLoading,
-  offrampProofUrlLoaded,
-  offrampProofUrlFailed,
   offrampDepositSubmitting,
   offrampDepositBroadcast,
   offrampDepositFailed,

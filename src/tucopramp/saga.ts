@@ -12,12 +12,10 @@ import {
   getOfframpQuote as apiGetOfframpQuote,
   getOnrampQuote as apiGetOnrampQuote,
   getOrder as apiGetOrder,
-  getProofUrl as apiGetProofUrl,
   getReceivingAccount as apiGetReceivingAccount,
   ListOrdersParams,
   listOrders as apiListOrders,
   ProofFile,
-  ProofKind,
   TucopRampAuth,
   updateCedula as apiUpdateCedula,
   UpdateCedulaRequest,
@@ -59,9 +57,6 @@ import {
   offrampOrderCreated,
   offrampPendingIdempotencyKeyCleared,
   offrampPollTimedOut,
-  offrampProofUrlFailed,
-  offrampProofUrlLoaded,
-  offrampProofUrlLoading,
   offrampQuoteReady,
   offrampQuoting,
   offrampSavePayoutProfile,
@@ -172,9 +167,6 @@ export const pollOfframpOrder = createAction<{ orderId: string }>('tucopramp/pol
 export const stopOfframpPolling = createAction('tucopramp/stopOfframpPolling')
 export const cancelOfframpOrder = createAction<{ orderId: string; idempotencyKey?: string }>(
   'tucopramp/cancelOfframpOrder'
-)
-export const fetchOfframpProofUrl = createAction<{ orderId: string; kind: ProofKind }>(
-  'tucopramp/fetchOfframpProofUrl'
 )
 // The on-chain COPm transfer from the user's wallet to the offramp multisig.
 // Broadcast happens inside the wallet (sendPreparedTransactions primitive);
@@ -862,31 +854,6 @@ export function* checkActiveOfframpOrderSaga() {
   }
 }
 
-// Fetch the short-lived HMAC-signed URL for a proof (operator_outgoing on
-// COMPLETED offramp orders, or user_incoming on onramp). Server returns
-// { url, expires_at } with a 300 s TTL. Consumer opens the URL directly in
-// an Image / WebView / PDF viewer; the URL is public + HMAC-gated so no
-// wallet-auth headers are needed on the follow-up fetch of the file bytes.
-// If the URL expires while the user is still on the screen, dispatch this
-// action again to pull a fresh one.
-export function* fetchOfframpProofUrlSaga(
-  action: PayloadAction<{ orderId: string; kind: ProofKind }>
-) {
-  const auth = yield* call(resolveAuth)
-  if (!auth) {
-    yield* put(offrampProofUrlFailed({ code: 'no_wallet' }))
-    return
-  }
-  yield* put(offrampProofUrlLoading())
-  try {
-    const proof = yield* call(apiGetProofUrl, auth, action.payload.orderId, action.payload.kind)
-    yield* put(offrampProofUrlLoaded({ url: proof.url, expires_at: proof.expires_at }))
-  } catch (err) {
-    Logger.warn(TAG, 'fetchOfframpProofUrl failed', err)
-    yield* put(offrampProofUrlFailed({ code: errorCode(err) }))
-  }
-}
-
 export function* cancelOfframpOrderSaga(
   action: PayloadAction<{ orderId: string; idempotencyKey?: string }>
 ) {
@@ -1404,7 +1371,6 @@ export function* tucoprampSaga() {
   yield* takeLatest(submitOfframpOrder.type, withPin(submitOfframpOrderSaga))
   yield* takeLatest(pollOfframpOrder.type, pollOfframpOrderUntilStopped)
   yield* takeLatest(cancelOfframpOrder.type, withPin(cancelOfframpOrderSaga))
-  yield* takeLatest(fetchOfframpProofUrl.type, withPin(fetchOfframpProofUrlSaga))
   // takeLeading: ignore concurrent dispatches so a rapid re-render or a
   // double-tap can't broadcast the same deposit twice. The dispatchedSendOrderIdRef
   // guard in the component is defense in depth; the saga registration is the

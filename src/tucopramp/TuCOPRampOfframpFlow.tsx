@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
   AppState,
-  Image,
   Linking,
   Platform,
   ScrollView,
@@ -51,6 +50,7 @@ import { copLabel } from 'src/bridgeramp/display'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { PickerModal } from 'src/tucopramp/PickerModal'
+import ProofViewer from 'src/tucopramp/proof/ProofViewer'
 import {
   MAX_ACCOUNT_NUMBER_LENGTH,
   MAX_BREB_KEY_LENGTH,
@@ -68,7 +68,6 @@ import {
   cancelOfframpOrder,
   checkActiveOfframpOrder,
   fetchBanks,
-  fetchOfframpProofUrl,
   fetchUserProfile,
   pollOfframpOrder,
   requestOfframpQuote,
@@ -93,9 +92,6 @@ import {
   offrampErrorRetryAfterSecondsSelector,
   offrampLastPayoutSelector,
   offrampLastQuoteSelector,
-  offrampProofUrlErrorCodeSelector,
-  offrampProofUrlLoadingSelector,
-  offrampProofUrlSelector,
   offrampSavedPayoutProfilesSelector,
   offrampStatusSelector,
   userProfileSelector,
@@ -191,9 +187,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const order = useSelector(offrampCurrentOrderSelector)
   const errorCode = useSelector(offrampErrorCodeSelector)
   const clientLimits = useClientLimits('p2p')
-  const proofUrl = useSelector(offrampProofUrlSelector)
-  const proofUrlLoading = useSelector(offrampProofUrlLoadingSelector)
-  const proofUrlErrorCode = useSelector(offrampProofUrlErrorCodeSelector)
 
   const prefillAccount = prefill?.payout.method === 'bank_account' ? prefill.payout : null
   const [amount, setAmount] = useState(() =>
@@ -258,7 +251,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // prepared before a revert, whose nonce is already used).
   const [preparedAttempt, setPreparedAttempt] = useState(-1)
   const [activeReferenceCopied, setActiveReferenceCopied] = useState<boolean>(false)
-  const [proofImageFailed, setProofImageFailed] = useState(false)
+  const [proofOpen, setProofOpen] = useState(false)
 
   // The order the screen follows: the one created here (kept across leaving
   // the screen while it is open) or the one resumed from the server.
@@ -419,23 +412,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     })
     return () => subscription.remove()
   }, [pollActive, status, trackedOrderId, dispatch])
-
-  // On COMPLETED, try to fetch the operator's outgoing-transfer proof.
-  // Refetches when the cached URL crosses its expires_at deadline (server
-  // TTL 300s per guide sec 10). Never refetches after a failure: a 404
-  // (proof_not_found / order_not_found) means no receipt yet and renders as
-  // such, anything else shows the error once.
-  useEffect(() => {
-    if (status !== 'completed' || !trackedOrderId) return
-    if (proofUrlErrorCode) return
-    const stillFresh = proofUrl && new Date(proofUrl.expires_at).getTime() > Date.now() + 5_000
-    if (stillFresh || proofUrlLoading) return
-    dispatch(fetchOfframpProofUrl({ orderId: trackedOrderId, kind: 'operator_outgoing' }))
-  }, [status, trackedOrderId, proofUrl, proofUrlLoading, proofUrlErrorCode, dispatch])
-
-  useEffect(() => {
-    setProofImageFailed(false)
-  }, [proofUrl?.url])
 
   // Prepare the COPm transfer once the quote is ready so we can display the
   // network fee in the breakdown card BEFORE the user hits Confirm. The real
@@ -651,10 +627,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       quoteBalanceIssue = 'need-decrease-spend-amount-for-gas'
     }
   }
-
-  const proofIsPdf = !!proofUrl && /\.pdf(?:$|[?#])/i.test(proofUrl.url)
-  const proofNotAvailable =
-    proofUrlErrorCode === 'proof_not_found' || proofUrlErrorCode === 'order_not_found'
 
   // Deposit step state for the awaiting-deposit view.
   const depositFailed =
@@ -1582,57 +1554,24 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               />
             )}
 
-            {status === 'completed' && (
+            {status === 'completed' && !!trackedOrderId && (
               <View style={styles.proofBlock}>
                 <Text style={styles.proofTitle}>{t('tucopramp.offramp.completed.proofTitle')}</Text>
-                {proofUrlLoading && (
-                  <View style={styles.proofLoadingRow}>
-                    <ActivityIndicator />
-                    <Text style={styles.helper}>
-                      {t('tucopramp.offramp.completed.proofLoading')}
-                    </Text>
-                  </View>
-                )}
-                {!!proofUrl &&
-                  !proofUrlLoading &&
-                  (proofIsPdf || proofImageFailed ? (
-                    // PDFs (and anything the Image component cannot decode)
-                    // open outside the app instead of rendering an empty box.
-                    <TouchableOpacity
-                      onPress={() =>
-                        Linking.openURL(proofUrl.url).catch(() => {
-                          Logger.warn('tucopramp/proof-link', 'Failed to open the payout receipt')
-                        })
-                      }
-                      accessibilityRole="link"
-                      testID="tucopramp-offramp-proof-link"
-                    >
-                      <Text style={styles.txHashLink}>
-                        {t('tucopramp.offramp.completed.viewProof')}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <Image
-                      source={{ uri: proofUrl.url }}
-                      style={styles.proofImage}
-                      resizeMode="contain"
-                      onError={() => setProofImageFailed(true)}
-                      testID="tucopramp-offramp-proof-image"
-                    />
-                  ))}
-                {/* 404 proof_not_found / order_not_found: Ops has not
-                    attached a receipt (yet). Not an error. Only real errors
-                    (network, proxy_disabled, etc.) surface as such. */}
-                {!!proofUrlErrorCode && !proofUrlLoading && (
-                  <Text
-                    style={proofNotAvailable ? styles.helper : styles.proofError}
-                    testID="tucopramp-offramp-proof-status"
-                  >
-                    {proofNotAvailable
-                      ? t('tucopramp.offramp.completed.proofNotYet')
-                      : t('tucopramp.offramp.completed.proofError')}
+                <TouchableOpacity
+                  onPress={() => setProofOpen(true)}
+                  accessibilityRole="button"
+                  testID="tucopramp-offramp-proof-open"
+                >
+                  <Text style={styles.txHashLink}>
+                    {t('tucopramp.offramp.completed.viewProof')}
                   </Text>
-                )}
+                </TouchableOpacity>
+                <ProofViewer
+                  orderId={trackedOrderId}
+                  kind="operator_outgoing"
+                  visible={proofOpen}
+                  onClose={() => setProofOpen(false)}
+                />
               </View>
             )}
 
@@ -1968,24 +1907,6 @@ const styles = StyleSheet.create({
     ...typeScale.labelSemiBoldSmall,
     color: Colors.gray4,
     marginBottom: Spacing.Smallest8,
-  },
-  proofImage: {
-    width: '100%',
-    aspectRatio: 3 / 4,
-    borderRadius: 8,
-    backgroundColor: Colors.gray2,
-  },
-  proofLoadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.Regular16,
-  },
-  proofError: {
-    ...typeScale.bodySmall,
-    color: Colors.errorDark,
-    textAlign: 'center',
-    marginTop: Spacing.Smallest8,
   },
   consentRow: {
     flexDirection: 'row',
