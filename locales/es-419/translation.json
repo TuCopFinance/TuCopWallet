@@ -4461,6 +4461,7 @@
         "quote_expired": "La cotización venció. Intenta de nuevo para pedir una nueva.",
         "quote_failed": "No pudimos consultar la tasa. Intenta de nuevo en unos minutos.",
         "amount_below_minimum": "Con la tasa actual ese monto no alcanza el pago mínimo de {{min}} pesos. Prueba con un monto mayor.",
+        "amount_below_minimum_usd": "Cada retiro debe ser de al menos {{minUsd}}. Prueba con un monto mayor.",
         "rate_limited_consumer": "Hay mucho tráfico en este momento. Espera un minuto e intenta de nuevo.",
         "rate_unavailable": "No pudimos consultar la tasa en este momento. Intenta de nuevo en unos minutos.",
         "withdrawal_disabled": "Los retiros a esta llave están desactivados. Escríbenos a support@tucop.org.",

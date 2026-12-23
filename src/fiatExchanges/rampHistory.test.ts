@@ -7,6 +7,7 @@ import {
   p2pItem,
   paymentItem,
   payoutItem,
+  payoutView,
   pendingPaymentItem,
 } from 'src/fiatExchanges/rampHistory'
 import { OrderSummary } from 'src/tucopramp/types'
@@ -89,10 +90,19 @@ describe('rampHistory', () => {
     )
   })
 
+  it('reads the payout statuses the API sends, and the older names', () => {
+    expect(payoutView('processing')).toEqual({ tone: 'pending', label: 'paying' })
+    expect(payoutView('completed')).toEqual({ tone: 'success', label: 'paid' })
+    expect(payoutView('failed')).toEqual({ tone: 'error', label: 'failed' })
+    expect(payoutView('refunded')).toEqual({ tone: 'warning', label: 'returnedToWallet' })
+    expect(payoutView('canceled')).toEqual({ tone: 'neutral', label: 'canceled' })
+    expect(payoutView('payment_processed')).toEqual({ tone: 'success', label: 'paid' })
+  })
+
   it('lets dollar rows open their detail', () => {
     const sale = payoutItem(withdrawal, {
       id: 'po_9',
-      status: 'payment_submitted',
+      status: 'processing',
       amount: null,
       destination_amount: null,
       created_at: '2026-12-06T09:20:00Z',
@@ -112,7 +122,7 @@ describe('rampHistory', () => {
   it('turns a sale payout into a row with the pesos paid', () => {
     const item = payoutItem(withdrawal, {
       id: 'po_1',
-      status: 'payment_processed',
+      status: 'completed',
       amount: { amount: '100.240000', asset: 'USDC' },
       destination_amount: { amount: '392800.00', asset: 'COP' },
       created_at: '2026-12-06T09:20:00Z',

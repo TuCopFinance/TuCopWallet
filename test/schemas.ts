@@ -4065,6 +4065,21 @@ export const v259Schema = {
   },
 }
 
+export const v260Schema = {
+  ...v259Schema,
+  _persist: {
+    ...v259Schema._persist,
+    version: 260,
+  },
+  bridgeramp: {
+    ...v259Schema.bridgeramp,
+    withdraw: {
+      ...v259Schema.bridgeramp.withdraw,
+      errorMinimumUsd: null,
+    },
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v259Schema as Partial<RootState>
+  return v260Schema as Partial<RootState>
 }

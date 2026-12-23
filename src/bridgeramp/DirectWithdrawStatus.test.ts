@@ -24,7 +24,7 @@ describe('directWithdrawTimeline', () => {
   })
 
   it('marks paying as current once the funds are at TuCOP', () => {
-    for (const payoutStatus of ['funds_received', 'payment_submitted'] as const) {
+    for (const payoutStatus of ['processing', 'funds_received', 'payment_submitted'] as const) {
       const steps = directWithdrawTimeline({ ...base, currency: 'pesos', payoutStatus })
       expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'current', 'pending'])
       expect(steps[1].title).toBe('rampWithdraw.tl.received')

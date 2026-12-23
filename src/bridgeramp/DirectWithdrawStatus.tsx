@@ -26,7 +26,11 @@ import { Spacing } from 'src/styles/styles'
 
 type DirectWithdrawCurrency = 'pesos' | 'dollars'
 
-const FUNDS_AT_TUCOP = new Set<WithdrawalPayoutStatus>(['funds_received', 'payment_submitted'])
+const FUNDS_AT_TUCOP = new Set<WithdrawalPayoutStatus>([
+  'processing',
+  'funds_received',
+  'payment_submitted',
+])
 // Only these mean the USDC are already back in the wallet; the other failures are reviewed by
 // TuCOP first, so the screen keeps the support copy for them.
 const MONEY_BACK = new Set(['payout_refunded'])
