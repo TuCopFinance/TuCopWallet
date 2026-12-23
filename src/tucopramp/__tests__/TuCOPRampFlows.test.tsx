@@ -252,6 +252,27 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(queryByTestId('tucopramp-offramp-cancel-order-button')).toBeNull()
   })
 
+  it('shows a refused cancel with the payment in flight as on its way, not as an error', () => {
+    const { getByTestId, queryByTestId, store } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.status = 'awaiting-deposit'
+        s.offramp.activeCheckStatus = 'done'
+        s.offramp.currentOrder = offrampOrder
+        s.offramp.depositTxHash = null
+        s.offramp.depositTxStatus = 'submitted'
+        s.offramp.errorCode = 'deposit_in_flight'
+      })
+    )
+    expect(getByTestId('tucopramp-offramp-status-heading')).toHaveTextContent(
+      'rampWithdraw.progress.title'
+    )
+    expect(getByTestId('tucopramp-offramp-cancel-in-flight')).toHaveTextContent(
+      'tucopramp.errors.deposit_in_flight'
+    )
+    expect(queryByTestId('tucopramp-offramp-error-body')).toBeNull()
+    expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/sendOfframpDeposit')
+  })
+
   it('offers a resend (primary) and keeps cancel secondary after a failed deposit', () => {
     const { getByTestId, store } = renderOfframp(
       tucopramp((s) => {
@@ -571,6 +592,8 @@ describe('TuCOPRampOfframpFlow', () => {
       fireEvent.press(getByTestId('tucopramp-offramp-consent'))
       fireEvent.press(getByTestId('tucopramp-offramp-confirm'))
       expect(store.getActions().map((a) => a.type)).toContain('tucopramp/submitOfframpOrder')
+      const submit = store.getActions().find((a) => a.type === 'tucopramp/submitOfframpOrder')
+      expect(submit?.payload.body).not.toHaveProperty('quote_id')
     })
 
     it('asks for the value by itself when the personal data is already known', () => {

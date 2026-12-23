@@ -3986,7 +3986,12 @@
       "pay_limit_exceeded": "This payment is over the limit allowed right now. Try a smaller amount or try again later.",
       "client_limit_exceeded": "This operation goes over the limits of your level.",
       "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes.",
-      "service_paused": "This service is paused for now. Try again later."
+      "service_paused": "This service is paused for now. Try again later.",
+      "full_name_incomplete": "Enter your full first and last names, as they appear on your ID.",
+      "payout_bank_not_supported": "We can't pay to that account. Use a savings or checking account at a bank, in your name. Digital wallets are not accepted.",
+      "cedula_change_requires_support": "You can't change your ID number from the app. Write to TuCOP support to do it.",
+      "document_already_registered": "That ID number is already registered to someone else. Check the number, or write to TuCOP support if it's yours.",
+      "p2p_mode_not_enabled": "This service isn't available right now. Try again later."
     },
     "settings": {
       "updateCedula": {

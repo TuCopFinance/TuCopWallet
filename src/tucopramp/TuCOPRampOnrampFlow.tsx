@@ -221,7 +221,6 @@ function TuCOPRampOnrampFlow(_props: Props) {
           full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
           email,
           consent_accepted: true,
-          quote_id: quote.quote_id,
         },
       })
     )
