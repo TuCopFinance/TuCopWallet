@@ -48,6 +48,7 @@ import {
   offrampActiveResumed,
   offrampAdvance,
   offrampCancelling,
+  offrampCancelRefusedInFlight,
   offrampCreatingOrder,
   offrampDepositBroadcast,
   offrampDepositFailed,
@@ -240,12 +241,11 @@ function isOnrampLocallySettled(status: OnrampFlowStatus): boolean {
 
 // Stable fingerprint of an order request, used to decide whether a submit is
 // a retry of the pending request (reuse its Idempotency-Key) or a new one.
-// quote_id is left out: a retry after the quote expired is still the same
-// request. Two 32-bit string hashes, so no personal data is persisted.
+// Two 32-bit string hashes, so no personal data is persisted.
 export function orderRequestFingerprint(
   body: OfframpOrderRequest | Omit<OnrampOrderRequest, 'wallet_address'>
 ): string {
-  const { quote_id: _quoteId, ...rest } = body as Record<string, unknown>
+  const rest = body as Record<string, unknown>
   const canonical = JSON.stringify(
     Object.keys(rest)
       .sort()
@@ -443,13 +443,9 @@ export function* submitOfframpOrderSaga(
     yield* put(offrampError({ code: 'no_wallet' }))
     return
   }
-  // Guard: if the slice's last quote has already expired, refetch silently
-  // and swap the quote_id on the outgoing body. The UI flips to `quoting`
-  // for the brief window while we re-quote, then resumes creating the order.
-  // Malformed / missing expires_at falls through (isFinite guard); the server
-  // will 400 on a stale quote_id and the caller will see the specific code.
-  const bodyWithFreshQuote = yield* call(ensureFreshOfframpQuote, auth, action.payload.body)
-  if (bodyWithFreshQuote === null) return // refetch failed, error already dispatched
+  // The create takes no quote_id: the server prices the order again, so an
+  // expired quote needs no refetch.
+  const body = action.payload.body
 
   // Idempotency-Key precedence: caller-provided > previously persisted key
   // of the SAME request (mid-createOrder crash / timeout retry) > fresh UUID
@@ -457,7 +453,7 @@ export function* submitOfframpOrderSaga(
   // retry reuses the same header and the server dedups instead of creating a
   // duplicate real-money order. Cleared on order confirmation. A pending key
   // without a fingerprint (persisted by an older build) is reused as before.
-  const fingerprint = orderRequestFingerprint(bodyWithFreshQuote)
+  const fingerprint = orderRequestFingerprint(body)
   const persistedKey = yield* select(offrampPendingIdempotencyKeySelector)
   const persistedFingerprint = yield* select(
     (s: RootState) => s.tucopramp.offramp.pendingRequestFingerprint
@@ -470,7 +466,7 @@ export function* submitOfframpOrderSaga(
   const previousQuote = yield* select((s: RootState) => s.tucopramp.offramp.lastQuote)
   yield* put(offrampCreatingOrder({ idempotencyKey, fingerprint }))
   try {
-    const order = yield* call(apiCreateOfframpOrder, auth, bodyWithFreshQuote, idempotencyKey)
+    const order = yield* call(apiCreateOfframpOrder, auth, body, idempotencyKey)
     yield* put(offrampOrderCreated(order))
     // Persist the destination-keyed payout profile so a future order that
     // targets the same Bre-B key or bank account can prefill the personal
@@ -480,26 +476,16 @@ export function* submitOfframpOrderSaga(
     // "one wallet, many beneficiaries" case.
     yield* put(
       offrampSavePayoutProfile({
-        method: bodyWithFreshQuote.payout_method,
-        bre_b_key:
-          bodyWithFreshQuote.payout_method === 'bre_b_key'
-            ? (bodyWithFreshQuote.bre_b_key ?? null)
-            : null,
-        bank_code:
-          bodyWithFreshQuote.payout_method === 'bank_account'
-            ? (bodyWithFreshQuote.bank_code ?? null)
-            : null,
+        method: body.payout_method,
+        bre_b_key: body.payout_method === 'bre_b_key' ? (body.bre_b_key ?? null) : null,
+        bank_code: body.payout_method === 'bank_account' ? (body.bank_code ?? null) : null,
         bank_account_type:
-          bodyWithFreshQuote.payout_method === 'bank_account'
-            ? (bodyWithFreshQuote.bank_account_type ?? null)
-            : null,
+          body.payout_method === 'bank_account' ? (body.bank_account_type ?? null) : null,
         bank_account_number:
-          bodyWithFreshQuote.payout_method === 'bank_account'
-            ? (bodyWithFreshQuote.bank_account_number ?? null)
-            : null,
-        full_name: bodyWithFreshQuote.full_name,
-        cedula: bodyWithFreshQuote.cedula,
-        email: bodyWithFreshQuote.email ?? '',
+          body.payout_method === 'bank_account' ? (body.bank_account_number ?? null) : null,
+        full_name: body.full_name,
+        cedula: body.cedula,
+        email: body.email ?? '',
         lastUsedAt: Date.now(),
       })
     )
@@ -516,43 +502,6 @@ export function* submitOfframpOrderSaga(
     }
     yield* put(offrampError(errorMeta(err, previousQuote)))
     reportTucoprampError(err, 'offramp_submit_order')
-  }
-}
-
-// If the last observed quote for this flow has an expires_at in the past,
-// re-fetch a fresh quote from the same params and return the body with the
-// new quote_id spliced in. Returns null when refetch failed and an error was
-// already dispatched, in which case the caller must abort.
-function* ensureFreshOfframpQuote(auth: TucopRampAuth, body: OfframpOrderRequest) {
-  const lastQuote = yield* select((s) => s.tucopramp.offramp.lastQuote)
-  if (!lastQuote || !lastQuote.expires_at || lastQuote.quote_id !== body.quote_id) {
-    return body
-  }
-  const expiresAtMs = new Date(lastQuote.expires_at).getTime()
-  if (!isFinite(expiresAtMs) || Date.now() <= expiresAtMs) {
-    return body
-  }
-  Logger.info(TAG, 'offramp quote expired, refetching before submit')
-  yield* put(offrampQuoting())
-  try {
-    const quoteRequest: OfframpQuoteRequest = {
-      gross_amount_cop: body.gross_amount_cop,
-      payout_method: body.payout_method,
-      bank_code: body.bank_code,
-      bank_account_type: body.bank_account_type,
-      cedula: body.cedula,
-      // Propagate document_type so the refetched quote pins to the same
-      // (type, number) identity the caller submitted; missing = server
-      // default to 'CC' which would mis-price a CE / TI / PAS user.
-      document_type: body.document_type,
-    }
-    const fresh = yield* call(apiGetOfframpQuote, auth, quoteRequest)
-    yield* put(offrampQuoteReady(fresh))
-    return { ...body, quote_id: fresh.quote_id }
-  } catch (err) {
-    yield* put(offrampError(errorMeta(err)))
-    reportTucoprampError(err, 'offramp_refetch_quote')
-    return null
   }
 }
 
@@ -854,6 +803,16 @@ export function* checkActiveOfframpOrderSaga() {
   }
 }
 
+const TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/
+
+// details.tx_hash of a 409 deposit_in_flight: the transfer the server sees.
+function inFlightTxHash(err: unknown): string | null {
+  if (!(err instanceof TucopRampError)) return null
+  const details = (err.envelope as { details?: { tx_hash?: unknown } }).details
+  const hash = details?.tx_hash
+  return typeof hash === 'string' && TX_HASH_RE.test(hash) ? hash : null
+}
+
 export function* cancelOfframpOrderSaga(
   action: PayloadAction<{ orderId: string; idempotencyKey?: string }>
 ) {
@@ -874,6 +833,14 @@ export function* cancelOfframpOrderSaga(
     // does not scare a user whose money is actually in flight.
     if (errorCode(err) === 'order_not_cancelable') {
       Logger.info(TAG, 'cancelOfframpOrder race: deposit already landed, resuming poll')
+      yield* put(pollOfframpOrder({ orderId: action.payload.orderId }))
+      return
+    }
+    // The Pesos transfer is on chain and not confirmed yet: the money is on
+    // its way, not an error. Show the order's progress and keep polling.
+    if (errorCode(err) === 'deposit_in_flight') {
+      Logger.info(TAG, 'cancelOfframpOrder refused: deposit in flight, resuming poll')
+      yield* put(offrampCancelRefusedInFlight({ txHash: inFlightTxHash(err) }))
       yield* put(pollOfframpOrder({ orderId: action.payload.orderId }))
       return
     }
@@ -939,13 +906,11 @@ export function* submitOnrampOrderSaga(
     yield* put(onrampError({ code: 'no_wallet' }))
     return
   }
-  // Same guard as offramp: refetch on stale quote before creating the order.
-  const bodyWithFreshQuote = yield* call(ensureFreshOnrampQuote, auth, action.payload.body)
-  if (bodyWithFreshQuote === null) return
+  const body = action.payload.body
 
   // Idempotency-Key precedence: caller > persisted key of the same request
   // (cross-restart / timeout retry) > fresh. See submitOfframpOrderSaga.
-  const fingerprint = orderRequestFingerprint(bodyWithFreshQuote)
+  const fingerprint = orderRequestFingerprint(body)
   const persistedKey = yield* select(onrampPendingIdempotencyKeySelector)
   const persistedFingerprint = yield* select(
     (s: RootState) => s.tucopramp.onramp.pendingRequestFingerprint
@@ -958,7 +923,7 @@ export function* submitOnrampOrderSaga(
   const previousQuote = yield* select((s: RootState) => s.tucopramp.onramp.lastQuote)
   yield* put(onrampCreatingOrder({ idempotencyKey, fingerprint }))
   try {
-    const order = yield* call(apiCreateOnrampOrder, auth, bodyWithFreshQuote, idempotencyKey)
+    const order = yield* call(apiCreateOnrampOrder, auth, body, idempotencyKey)
     yield* put(onrampOrderCreated(order))
   } catch (err) {
     if (errorCode(err) === 'idempotency_key_reuse') {
@@ -972,39 +937,6 @@ export function* submitOnrampOrderSaga(
     }
     yield* put(onrampError(errorMeta(err, previousQuote)))
     reportTucoprampError(err, 'onramp_submit_order')
-  }
-}
-
-function* ensureFreshOnrampQuote(
-  auth: TucopRampAuth,
-  body: Omit<OnrampOrderRequest, 'wallet_address'>
-) {
-  const lastQuote = yield* select((s) => s.tucopramp.onramp.lastQuote)
-  if (!lastQuote || !lastQuote.expires_at || lastQuote.quote_id !== body.quote_id) {
-    return body
-  }
-  const expiresAtMs = new Date(lastQuote.expires_at).getTime()
-  if (!isFinite(expiresAtMs) || Date.now() <= expiresAtMs) {
-    return body
-  }
-  Logger.info(TAG, 'onramp quote expired, refetching before submit')
-  yield* put(onrampQuoting())
-  try {
-    const quoteRequest: OnrampQuoteRequest = {
-      gross_amount_cop: body.gross_amount_cop,
-      cedula: body.cedula,
-      // Same reason as offramp: keep the (type, number) identity aligned
-      // between the quote and the order so pricing / KYC gating do not
-      // fall back to CC when the user is on CE / TI / PAS.
-      document_type: body.document_type,
-    }
-    const fresh = yield* call(apiGetOnrampQuote, auth, quoteRequest)
-    yield* put(onrampQuoteReady(fresh))
-    return { ...body, quote_id: fresh.quote_id }
-  } catch (err) {
-    yield* put(onrampError(errorMeta(err)))
-    reportTucoprampError(err, 'onramp_refetch_quote')
-    return null
   }
 }
 
@@ -1231,6 +1163,12 @@ const TUCOPRAMP_EXPECTED_ERROR_CODES = new Set<string>([
   'quote_expired',
   'order_not_cancelable',
   'order_not_found',
+  // The person can fix these themselves; the copy says how.
+  'full_name_incomplete',
+  'payout_bank_not_supported',
+  'cedula_change_requires_support',
+  'document_already_registered',
+  'deposit_in_flight',
   'idempotency_key_reuse',
   'proof_invalid_type',
   'proof_too_large',

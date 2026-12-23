@@ -4023,7 +4023,12 @@
       "pay_limit_exceeded": "Este pago supera el límite permitido en este momento. Prueba con un monto menor o intenta más tarde.",
       "client_limit_exceeded": "Esta operación supera los límites de tu nivel.",
       "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
-      "service_paused": "Este servicio está en pausa por ahora. Intenta de nuevo más tarde."
+      "service_paused": "Este servicio está en pausa por ahora. Intenta de nuevo más tarde.",
+      "full_name_incomplete": "Escribe tus nombres y apellidos completos, como aparecen en tu cédula.",
+      "payout_bank_not_supported": "No podemos pagar a esa cuenta. Usa una cuenta de ahorros o corriente de un banco, a tu nombre. Las billeteras digitales no sirven.",
+      "cedula_change_requires_support": "No puedes cambiar tu documento desde la app. Escríbele a soporte de TuCOP para hacerlo.",
+      "document_already_registered": "Ese documento ya está registrado a nombre de otra persona. Revisa el número o escríbele a soporte de TuCOP si es tuyo.",
+      "p2p_mode_not_enabled": "Este servicio no está disponible por ahora. Intenta más tarde."
     },
     "settings": {
       "updateCedula": {

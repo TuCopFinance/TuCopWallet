@@ -45,18 +45,19 @@ const KEEP_PATHS = [
   '/p2p/orders/{id}/cancel',
   '/p2p/orders/{id}/proof-url',
   '/p2p/orders/{id}/proof',
-  // Platform (Bridge ramp)
-  '/sessions/wallet/nonce',
-  '/sessions/wallet',
-  '/sessions/current',
-  '/parties',
-  '/parties/me',
-  '/destinations',
-  '/destinations/{id}',
-  '/quotes',
-  '/withdrawals',
-  '/withdrawals/{id}',
-  '/deposits',
+  // Platform (Bridge ramp). Served under /direct since 2026-12-08; the client
+  // adds the prefix (src/bridgeramp/platformClient.ts).
+  '/direct/sessions/wallet/nonce',
+  '/direct/sessions/wallet',
+  '/direct/sessions/current',
+  '/direct/parties',
+  '/direct/parties/me',
+  '/direct/destinations',
+  '/direct/destinations/{id}',
+  '/direct/quotes',
+  '/direct/withdrawals',
+  '/direct/withdrawals/{id}',
+  '/direct/deposits',
 ]
 
 const missing = KEEP_PATHS.filter((p) => !spec.paths[p])

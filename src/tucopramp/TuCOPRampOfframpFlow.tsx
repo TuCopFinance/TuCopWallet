@@ -735,7 +735,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               }
             : { bre_b_key: breBKey.trim() }),
           consent_accepted: true,
-          quote_id: quote.quote_id,
         },
       })
     )
@@ -1416,7 +1415,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 subtitle={t('rampCommon.moneyNotMoved')}
                 testID="tucopramp-offramp-status-heading"
               />
-            ) : status === 'awaiting-deposit' && !depositTxHash ? (
+            ) : status === 'awaiting-deposit' &&
+              !depositTxHash &&
+              depositTxStatus !== 'submitted' ? (
               // s3-33: preparing or signing the transfer of the Pesos.
               <StateCard
                 variant="loading"
@@ -1434,6 +1435,14 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 <Text style={styles.body} testID="tucopramp-offramp-status-body">
                   {t('rampWithdraw.progress.body')}
                 </Text>
+                {errorCode === 'deposit_in_flight' && (
+                  <InLineNotification
+                    variant={NotificationVariant.Info}
+                    description={t('tucopramp.errors.deposit_in_flight')}
+                    style={styles.amountAlert}
+                    testID="tucopramp-offramp-cancel-in-flight"
+                  />
+                )}
                 <StatusTimeline
                   steps={offrampTimeline({
                     t,

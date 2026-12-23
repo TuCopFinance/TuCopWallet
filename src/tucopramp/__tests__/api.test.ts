@@ -337,7 +337,6 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
-          quote_id: 'q1',
         },
         'idem-abc'
       )
@@ -346,6 +345,22 @@ describe('tucopramp/api', () => {
 
       const headers = new Headers((mockFetch.mock.calls[0][1] as RequestInit)?.headers)
       expect(headers.get('Idempotency-Key')).toBe('idem-abc')
+      // Strict body: exactly the fields the server accepts, so no quote_id
+      // and no wallet_address.
+      const sent = JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string)
+      expect(Object.keys(sent).sort()).toEqual(
+        [
+          'bank_account_number',
+          'bank_account_type',
+          'bank_code',
+          'cedula',
+          'consent_accepted',
+          'email',
+          'full_name',
+          'gross_amount_cop',
+          'payout_method',
+        ].sort()
+      )
     })
 
     it('forwards document_type when provided (e.g. PAS)', async () => {
@@ -373,7 +388,6 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
-          quote_id: 'q1',
         },
         'idem-pas'
       )
@@ -406,7 +420,6 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
-          quote_id: 'q1',
         },
         'idem-default'
       )
