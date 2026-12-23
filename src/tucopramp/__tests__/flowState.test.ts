@@ -98,6 +98,13 @@ const skipDelays = {
 const offrampOrder: OfframpOrderResponse = {
   order_id: 'off-1',
   status: 'AWAITING_DEPOSIT',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
+  gross_amount_cop: 150_000,
+  fee_percent: 0,
+  fee_amount_cop: 0,
+  fee_absorbed_by: 'tucop' as const,
+  net_amount_to_user_cop: 150_000,
   multisig_address: '0xmultisig',
   chain_id: 42220,
   gross_amount_copm: 150_000,
@@ -107,6 +114,13 @@ const offrampOrder: OfframpOrderResponse = {
 const onrampOrder: OnrampOrderResponse = {
   order_id: 'on-1',
   status: 'AWAITING_PROOF',
+  auth_mode: 'wallet' as const,
+  external_reference: null,
+  gross_amount_copm: 200_000,
+  fee_percent: 0,
+  fee_amount_cop: 0,
+  fee_absorbed_by: 'tucop' as const,
+  net_amount_to_user_cop: 200_000,
   receiving_account: { kind: 'bre_b_key', bre_b_key: '@tucop', display_name: 'TuCOP' },
   gross_amount_cop: 200_000,
   expires_at: '2026-10-14T00:00:00Z',
@@ -119,6 +133,18 @@ function makeDetail(overrides: Partial<OrderDetail> = {}): OrderDetail {
     id: 'off-1',
     order_type: 'offramp',
     status: 'AWAITING_DEPOSIT',
+    auth_mode: 'wallet' as const,
+    external_reference: null,
+    incoming_tx_hash: null,
+    outgoing_tx_hash: null,
+    refund_tx_hash: null,
+    deposit_address: null,
+    deposit_confirmed_via: null,
+    incoming_tx_from_address: null,
+    refund_address: null,
+    refund_to_sender: null,
+    refunded_at: null,
+    rejected_reason: null,
     gross_amount_cop: 150_000,
     gross_amount_copm: 150_000,
     fee_percent: 0,
@@ -566,6 +592,38 @@ describe('offrampActiveResumed with a sent deposit', () => {
   })
 })
 
+describe('offrampActiveResumed with a local order missing its address', () => {
+  it('drops the local order and shows the open order as missing its address', () => {
+    const withoutMultisig = { ...offrampOrder, multisig_address: undefined }
+    const state = baseSliceState()
+    state.offramp.currentOrder = withoutMultisig
+    const next = reducer(
+      state,
+      offrampActiveResumed({
+        detail: makeDetail(),
+        currentOrder: withoutMultisig,
+        status: 'awaiting-deposit',
+      })
+    )
+    expect(next.offramp.currentOrder).toBeNull()
+    expect(next.offramp.activeOrderMissingMultisig).toBe(true)
+  })
+
+  it('keeps a local order past the deposit even without the address', () => {
+    const withoutMultisig = { ...offrampOrder, multisig_address: undefined }
+    const next = reducer(
+      baseSliceState(),
+      offrampActiveResumed({
+        detail: makeDetail({ status: 'PROCESSING' }),
+        currentOrder: withoutMultisig,
+        status: 'processing',
+      })
+    )
+    expect(next.offramp.currentOrder).toEqual(withoutMultisig)
+    expect(next.offramp.activeOrderMissingMultisig).toBe(false)
+  })
+})
+
 describe('cancelOfframpOrderSaga refused with deposit_in_flight', () => {
   const txHash = '0x' + 'ab'.repeat(32)
 
@@ -772,6 +830,13 @@ describe('checkActiveOnrampOrderSaga', () => {
           currentOrder: {
             order_id: 'on-9',
             status: 'AWAITING_PROOF',
+            auth_mode: 'wallet' as const,
+            external_reference: null,
+            gross_amount_copm: detail.gross_amount_copm,
+            fee_percent: 0,
+            fee_amount_cop: 0,
+            fee_absorbed_by: 'tucop' as const,
+            net_amount_to_user_cop: detail.net_amount_to_user_cop,
             receiving_account: account,
             gross_amount_cop: 250_000,
             expires_at: detail.expires_at,
@@ -782,6 +847,25 @@ describe('checkActiveOnrampOrderSaga', () => {
         })
       )
       .run()
+  })
+
+  it('leaves the receiving account out when it cannot be loaded, never an empty key', async () => {
+    const detail = makeDetail({ id: 'on-8', order_type: 'onramp', status: 'AWAITING_PROOF' })
+    const { effects } = await expectSaga(checkActiveOnrampOrderSaga)
+      .withState(rootState())
+      .provide([
+        [
+          matchers.call.fn(api.listOrders),
+          { orders: [{ ...detail, order_type: 'onramp' }], next_cursor: null },
+        ],
+        [matchers.call.fn(api.getOrder), detail],
+        [matchers.call.fn(api.getReceivingAccount), throwError(new Error('down'))],
+      ])
+      .run()
+    const resumed = (effects.put ?? []).find(
+      (e: any) => e.payload.action.type === onrampActiveResumed.type
+    )
+    expect(resumed?.payload.action.payload.currentOrder).not.toHaveProperty('receiving_account')
   })
 
   it('reports no open order', async () => {

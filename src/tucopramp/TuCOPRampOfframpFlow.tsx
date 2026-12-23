@@ -490,6 +490,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     if (depositTxStatus !== 'idle') {
       return
     }
+    // Never prepare a transfer without the address the order pays to.
+    if (!order.multisig_address) {
+      setAutoSendError('deposit_details_missing')
+      return
+    }
     clearPreparedTransactions()
     setAutoSendError(null)
     const attempt = prepareAttempt
@@ -555,8 +560,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       )
       return
     }
+    const multisigAddress = order.multisig_address
+    if (!multisigAddress) return
     const recipientHex = '0x' + dataHex.slice(8 + 24, 8 + 64).toLowerCase()
-    const expectedHex = order.multisig_address.toLowerCase()
+    const expectedHex = multisigAddress.toLowerCase()
     const toHex = (tx.to ?? '').toLowerCase()
     const copmHex = COPM_TOKEN_ID_MAINNET.split(':')[1].toLowerCase()
     if (toHex !== copmHex) {
@@ -577,7 +584,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     dispatch(
       sendOfframpDeposit({
         orderId: order.order_id,
-        multisigAddress: order.multisig_address,
+        multisigAddress,
         amountCopm: order.gross_amount_copm,
         serializablePreparedTransaction: getSerializablePreparedTransaction(tx),
       })
@@ -664,7 +671,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       ? t(BALANCE_ISSUE_COPY[autoSendError], {
           balance: formatCop(copmBalance?.toNumber() ?? 0),
         })
-      : t('tucopramp.autoSendError')
+      : autoSendError === 'deposit_details_missing'
+        ? t('tucopramp.depositDetailsMissing')
+        : t('tucopramp.autoSendError')
     : depositTxStatus === 'failed'
       ? t(
           `tucopramp.depositTxErrors.${depositTxErrorCode ?? 'broadcast_failed'}`,
@@ -673,9 +682,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       : null
   const progressAmountCopm = order?.gross_amount_copm ?? activeOrderDetail?.gross_amount_copm ?? 0
   const progressGrossCop =
-    activeOrderDetail?.gross_amount_cop ?? (amountNum > 0 ? amountNum : progressAmountCopm)
+    activeOrderDetail?.gross_amount_cop ??
+    order?.gross_amount_cop ??
+    (amountNum > 0 ? amountNum : progressAmountCopm)
+  // The create prices the order again, so the order's amounts win over the quote's.
   const progressNetCop =
-    activeOrderDetail?.net_amount_to_user_cop ?? quote?.net_amount_to_user_cop ?? null
+    activeOrderDetail?.net_amount_to_user_cop ??
+    order?.net_amount_to_user_cop ??
+    quote?.net_amount_to_user_cop ??
+    null
   // Where the payout goes: the server's copy of the order first, else what this screen sent.
   const progressKey =
     activeOrderDetail?.payout?.bre_b_key ??
@@ -782,6 +797,12 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   }
 
   const onRetryDeposit = () => {
+    // Without the order's address there is nothing to resend: ask the server again.
+    if (autoSendError === 'deposit_details_missing') {
+      setAutoSendError(null)
+      dispatch(checkActiveOfframpOrder())
+      return
+    }
     dispatchedSendOrderIdRef.current = null
     setAutoSendError(null)
     dispatch(offrampDepositRetry())

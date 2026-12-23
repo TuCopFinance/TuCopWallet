@@ -554,7 +554,13 @@ export const slice = createSlice({
       state.offramp.activeOrderDetail = action.payload.detail
       state.offramp.status = action.payload.status
       clearError(state.offramp)
-      if (action.payload.currentOrder) {
+      // A local order still waiting for the deposit is only usable with the
+      // address it pays to.
+      const usableLocal =
+        !!action.payload.currentOrder &&
+        (action.payload.status !== 'awaiting-deposit' ||
+          !!action.payload.currentOrder.multisig_address)
+      if (action.payload.currentOrder && usableLocal) {
         state.offramp.currentOrder = action.payload.currentOrder
         state.offramp.activeOrderMissingMultisig = false
         // Broadcast but its outcome never reached the slice (app killed,

@@ -26,6 +26,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
+import { isPastDeadline, useQuoteDeadline } from 'src/fiatExchanges/quoteDeadline'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
@@ -130,6 +131,9 @@ function TuCOPRampOnrampFlow(_props: Props) {
   const status = useSelector(onrampStatusSelector)
   const account = useSelector(receivingAccountSelector)
   const quote = useSelector(onrampLastQuoteSelector)
+  const quoteDeadlineMs = useQuoteDeadline(
+    quote ? { id: quote.quote_id, expiresAt: quote.expires_at } : null
+  )
   const order = useSelector(onrampCurrentOrderSelector)
   const errorCode = useSelector(onrampErrorCodeSelector)
   const clientLimits = useClientLimits('p2p')
@@ -211,6 +215,12 @@ function TuCOPRampOnrampFlow(_props: Props) {
 
   const onSubmitOrder = () => {
     if (!quote || !consentAccepted) return
+    // The create prices the order again: an expired value is refreshed on
+    // screen first, so the order never differs from what the user saw.
+    if (isPastDeadline(quoteDeadlineMs)) {
+      onRequestQuote()
+      return
+    }
     addConsentBreadcrumb('onramp')
     dispatch(
       submitOnrampOrder({
@@ -554,12 +564,29 @@ function TuCOPRampOnrampFlow(_props: Props) {
               </View>
             )}
             <Text style={styles.statusHeading}>{t('tucopramp.awaitingProofHeading')}</Text>
-            {!!order.receiving_account.bre_b_key && (
+            {order.receiving_account?.bre_b_key ? (
               <View style={styles.infoBox}>
                 <Text style={styles.infoLabel}>{t('tucopramp.transferToLabel')}</Text>
                 <Text style={styles.infoValue} selectable testID="tucopramp-onramp-transfer-to">
                   {order.receiving_account.bre_b_key}
                 </Text>
+              </View>
+            ) : (
+              // Never show an empty key to pay to.
+              <View>
+                <InLineNotification
+                  variant={NotificationVariant.Error}
+                  description={t('tucopramp.paymentDetailsMissing')}
+                  style={styles.amountAlert}
+                  testID="tucopramp-onramp-payment-details-missing"
+                />
+                <Button
+                  text={t('tucopramp.retryLoadDetailsCta')}
+                  onPress={() => dispatch(checkActiveOnrampOrder())}
+                  type={BtnTypes.SECONDARY}
+                  size={BtnSizes.FULL}
+                  testID="tucopramp-onramp-payment-details-retry"
+                />
               </View>
             )}
             <View style={styles.infoBox}>
