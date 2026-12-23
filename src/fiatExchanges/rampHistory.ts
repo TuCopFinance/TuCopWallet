@@ -29,6 +29,8 @@ export interface RampHistoryItem {
   labelParams?: Record<string, string>
   p2pOrderId?: string
   directRef?: DirectOrderRef
+  // A P2P buy still waiting for its payment and proof: the order's expires_at.
+  payBy?: string
 }
 
 export interface OrderView {
@@ -188,6 +190,9 @@ export function p2pItem(order: OrderSummary): RampHistoryItem {
     labelKey: view.key,
     labelParams: { status: order.status },
     p2pOrderId: order.id,
+    ...(order.order_type === 'onramp' && order.status === 'AWAITING_PROOF' && order.expires_at
+      ? { payBy: order.expires_at }
+      : {}),
   }
 }
 

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { i18n as i18nType } from 'i18next'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { navigate } from 'src/navigator/NavigationService'
@@ -16,6 +17,7 @@ import { clearClientLimitErrors, rememberClientLimitError } from 'src/tucopramp/
 import { stopOfframpPolling, stopOnrampPolling } from 'src/tucopramp/saga'
 import reducer, { State, offrampReset, onrampReset } from 'src/tucopramp/slice'
 import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tucopramp/types'
+import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
@@ -936,13 +938,10 @@ describe('TuCOPRampOnrampFlow', () => {
 
     it('shows the deadline of a 2 h order in local time and keeps the upload on', async () => {
       const { getByTestId, queryByTestId } = renderOnramp(uploadState())
+      const ms = Date.parse(twoHourOrder.expires_at)
+      const appI18n = { language: 'en' } as unknown as i18nType
       expect(getByTestId('tucopramp-onramp-pay-by')).toHaveTextContent(
-        new Date(twoHourOrder.expires_at).toLocaleString('es-CO', {
-          day: '2-digit',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+        `${formatShortDayMonth(ms, appI18n)}, ${formatHourMinute(ms, appI18n)}`
       )
       expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
       expect(queryByTestId('tucopramp-onramp-payment-window-closed')).toBeNull()
@@ -953,7 +952,7 @@ describe('TuCOPRampOnrampFlow', () => {
       expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
     })
 
-    it('turns the upload off and asks for the order state once expires_at passes', async () => {
+    it('warns and asks for the order state once expires_at passes, keeping the upload', async () => {
       const { getByTestId, store } = renderOnramp(uploadState())
       const polls = () =>
         store.getActions().filter((a) => a.type === 'tucopramp/pollOnrampOrder').length
@@ -962,11 +961,22 @@ describe('TuCOPRampOnrampFlow', () => {
       await act(async () => {
         jest.advanceTimersByTime(2 * 60 * 60 * 1000 + 1000)
       })
-      expect(getByTestId('tucopramp-onramp-upload-proof')).toBeDisabled()
       expect(getByTestId('tucopramp-onramp-payment-window-closed')).toHaveTextContent(
         'tucopramp.paymentWindowClosed'
       )
       expect(polls()).toBe(before + 1)
+      expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
+    })
+
+    it('never locks a live order on a phone clock 30 minutes ahead', async () => {
+      jest.setSystemTime(new Date(now.getTime() + 30 * 60 * 1000))
+      const { getByTestId } = renderOnramp(uploadState())
+
+      await act(async () => {
+        jest.advanceTimersByTime(90 * 60 * 1000 + 1000)
+      })
+      expect(getByTestId('tucopramp-onramp-payment-window-closed')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
     })
 
     it('shows the expired state the server reports, with no upload', () => {

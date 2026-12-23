@@ -178,4 +178,19 @@ describe('rampHistory', () => {
     ])
     expect(merged[1]).toMatchObject({ ramp: 'p2p', kind: 'buy', p2pOrderId: 'ord-1' })
   })
+
+  it('carries expires_at as payBy only on a buy waiting for its payment', () => {
+    const base = {
+      id: 'ord-2',
+      gross_amount_cop: 150000,
+      created_at: '2026-12-23T12:00:00Z',
+      expires_at: '2026-12-23T14:00:00Z',
+    }
+    const item = (o: object) => p2pItem({ ...base, ...o } as unknown as OrderSummary)
+    expect(item({ order_type: 'onramp', status: 'AWAITING_PROOF' }).payBy).toBe(
+      '2026-12-23T14:00:00Z'
+    )
+    expect(item({ order_type: 'onramp', status: 'AWAITING_REVIEW' }).payBy).toBeUndefined()
+    expect(item({ order_type: 'offramp', status: 'AWAITING_DEPOSIT' }).payBy).toBeUndefined()
+  })
 })

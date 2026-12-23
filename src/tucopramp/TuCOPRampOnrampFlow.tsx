@@ -1,5 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useMemo, useState } from 'react'
+import { i18n as i18nType } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
@@ -82,6 +83,7 @@ import {
   onrampRetryAfterError,
 } from 'src/tucopramp/slice'
 import Logger from 'src/utils/Logger'
+import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -118,15 +120,10 @@ const POLLED_STATUSES = [
   'refund-owed',
 ]
 
-function formatPayBy(expiresAt: string | undefined): string | null {
+function formatPayBy(expiresAt: string | undefined, i18n: i18nType): string | null {
   const ms = Date.parse(expiresAt ?? '')
   if (!Number.isFinite(ms)) return null
-  return new Date(ms).toLocaleString('es-CO', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return `${formatShortDayMonth(ms, i18n)}, ${formatHourMinute(ms, i18n)}`
 }
 
 function proofFileName(uri: string, type: string): string {
@@ -136,7 +133,7 @@ function proofFileName(uri: string, type: string): string {
 }
 
 function TuCOPRampOnrampFlow(_props: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
 
   const status = useSelector(onrampStatusSelector)
@@ -169,6 +166,9 @@ function TuCOPRampOnrampFlow(_props: Props) {
   const orderId = order?.order_id ?? null
   const pollActive = POLLED_STATUSES.includes(status)
   // The pay-and-upload window comes from the order's expires_at, never a fixed length.
+  // Passing it on this device only warns and asks the server: a phone clock that runs
+  // ahead must not lock a live order, and the server keeps accepting a proof for a few
+  // minutes after expires_at. The upload goes away only when the server says EXPIRED.
   const paymentDeadlineMs = useQuoteDeadline(
     order ? { id: order.order_id, expiresAt: order.expires_at } : null
   )
@@ -621,11 +621,11 @@ function TuCOPRampOnrampFlow(_props: Props) {
                 {t('tucopramp.amountPesos', { amount: formatCop(order.gross_amount_cop) })}
               </Text>
             </View>
-            {!!formatPayBy(order.expires_at) && (
+            {!!formatPayBy(order.expires_at, i18n) && (
               <View style={styles.infoBox}>
                 <Text style={styles.infoLabel}>{t('tucopramp.payByLabel')}</Text>
                 <Text style={styles.infoValue} testID="tucopramp-onramp-pay-by">
-                  {formatPayBy(order.expires_at)}
+                  {formatPayBy(order.expires_at, i18n)}
                 </Text>
               </View>
             )}
@@ -655,7 +655,6 @@ function TuCOPRampOnrampFlow(_props: Props) {
               onPress={onUploadProof}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
-              disabled={paymentWindowClosed}
               testID="tucopramp-onramp-upload-proof"
             />
             {/* Cancel escape hatch: on-ramp is cancelable only while status ===
