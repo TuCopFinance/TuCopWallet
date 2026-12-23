@@ -54,6 +54,7 @@ describe('platformFetch', () => {
         'X-TuCOPRamp-Party-Session': 'tps_abc',
         'Idempotency-Key': 'idem-1',
         'X-Request-Id': 'req-1',
+        'X-TuCOP-Device-Check': 'unsupported',
       },
       body: JSON.stringify({ ownership: 'first_party' }),
     })
@@ -68,7 +69,10 @@ describe('platformFetch', () => {
       fetchImpl,
     })
     expect(result).toBeUndefined()
-    expect(fetchImpl.mock.calls[0][1].headers).toEqual({ 'X-Request-Id': expect.any(String) })
+    expect(fetchImpl.mock.calls[0][1].headers).toEqual({
+      'X-Request-Id': expect.any(String),
+      'X-TuCOP-Device-Check': 'unsupported',
+    })
   })
 
   it('throws a TucopRampError with the server code on non-2xx', async () => {
@@ -284,7 +288,11 @@ describe('api wrappers', () => {
     await revokePartySession('tps_1', { baseUrl: BASE, fetchImpl })
     expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/direct/sessions/current`, {
       method: 'DELETE',
-      headers: { 'X-TuCOPRamp-Party-Session': 'tps_1', 'X-Request-Id': expect.any(String) },
+      headers: {
+        'X-TuCOPRamp-Party-Session': 'tps_1',
+        'X-Request-Id': expect.any(String),
+        'X-TuCOP-Device-Check': 'unsupported',
+      },
       body: undefined,
     })
   })

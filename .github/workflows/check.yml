@@ -83,6 +83,15 @@ jobs:
           # See https://github.com/chalk/supports-color/issues/106
           FORCE_COLOR: 2
 
+  device-attestation-config:
+    name: Device attestation config
+    runs-on: ubuntu-latest
+    # Warns on Development PRs; fails on PRs to main, merge queue, cron and
+    # manual runs, so a store build cannot ship unable to attest.
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-device-attestation-config.sh ${{ (github.event_name != 'pull_request' || github.base_ref == 'main') && '--strict' || '' }}
+
   backend-smoke:
     name: Backend smoke (pre-release)
     runs-on: ubuntu-latest

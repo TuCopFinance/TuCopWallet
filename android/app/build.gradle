@@ -298,6 +298,20 @@ android {
 }
 
 
+// Store builds must be able to attest, so enforcement never needs a new release
+// (same rule as scripts/check-device-attestation-config.sh). Debug and dev
+// flavors are not checked.
+gradle.taskGraph.whenReady { graph ->
+    def storeRelease = graph.allTasks.any { t ->
+        t.project == project && t.name ==~ /(bundle|assemble|package|install)MainnetRelease/
+    }
+    if (!storeRelease) return
+    def number = (project.env.get("PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER") ?: "").toString().replace('"', '').replace('\\', '').trim()
+    if (!(number ==~ /\d+/)) {
+        throw new GradleException("PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER is empty or not numeric in the env file used for this store build. Set it in .env.mainnet; without it the app cannot send Play Integrity tokens.")
+    }
+}
+
 dependencies {
     // Use the standard Detox dependency
     // https://github.com/wix/Detox/releases
@@ -325,6 +339,8 @@ dependencies {
     //For CleverTap Android SDK v3.6.4 and above add the following -
     implementation 'com.android.installreferrer:installreferrer:2.2'
     implementation 'com.google.android.gms:play-services-base:17.4.0'
+    // DeviceIntegrityModule.kt
+    implementation 'com.google.android.play:integrity:1.7.0'
     // Native FCM SDK is required by CleverTap for Android push notifications.
     // Kept even after removing @react-native-firebase/* JS packages.
     implementation "com.google.firebase:firebase-messaging:23.0.6"

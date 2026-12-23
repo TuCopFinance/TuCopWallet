@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0F3673F82673A63900F9586A /* File.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F3673F72673A63900F9586A /* File.swift */; };
 		0FC6C310256FEF2700C35F47 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0FC6C312256FEF2700C35F47 /* InfoPlist.strings */; };
+		D1A77E570000000000000002 /* DeviceIntegrity.m in Sources */ = {isa = PBXBuildFile; fileRef = D1A77E570000000000000001 /* DeviceIntegrity.m */; };
 		13B07FBC1A68108700A75B9A /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB01A68108700A75B9A /* AppDelegate.mm */; };
 		13B07FBD1A68108700A75B9A /* LaunchScreen.xib in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB11A68108700A75B9A /* LaunchScreen.xib */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
@@ -68,6 +69,7 @@
 		0FE3DE8E2347740700EA87A0 /* TuCop.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = TuCop.entitlements; path = TuCop/TuCop.entitlements; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* TuCop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuCop.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FAF1A68108700A75B9A /* AppDelegate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = AppDelegate.h; path = TuCop/AppDelegate.h; sourceTree = "<group>"; };
+		D1A77E570000000000000001 /* DeviceIntegrity.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = DeviceIntegrity.m; path = TuCop/DeviceIntegrity.m; sourceTree = "<group>"; };
 		13B07FB01A68108700A75B9A /* AppDelegate.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; name = AppDelegate.mm; path = TuCop/AppDelegate.mm; sourceTree = "<group>"; };
 		13B07FB21A68108700A75B9A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/LaunchScreen.xib; sourceTree = "<group>"; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = TuCop/Images.xcassets; sourceTree = "<group>"; };
@@ -160,6 +162,7 @@
 				008F07F21AC5B25A0029DE68 /* main.jsbundle */,
 				13B07FAF1A68108700A75B9A /* AppDelegate.h */,
 				13B07FB01A68108700A75B9A /* AppDelegate.mm */,
+				D1A77E570000000000000001 /* DeviceIntegrity.m */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				13B07FB11A68108700A75B9A /* LaunchScreen.xib */,
@@ -597,6 +600,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				13B07FBC1A68108700A75B9A /* AppDelegate.mm in Sources */,
+				D1A77E570000000000000002 /* DeviceIntegrity.m in Sources */,
 				0F3673F82673A63900F9586A /* File.swift in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,
 			);

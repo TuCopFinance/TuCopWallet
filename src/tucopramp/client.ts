@@ -1,5 +1,13 @@
 import crypto from 'crypto'
 import { Address, Hex } from 'viem'
+import {
+  DEVICE_SESSION_PATH,
+  deviceSessionHeaders,
+  forgetDeviceSession,
+  hasDeviceSession,
+  isDeviceSessionError,
+  needsDeviceSession,
+} from 'src/deviceAttestation/session'
 import { getPassword } from 'src/pincode/authentication'
 import { UNLOCK_DURATION } from 'src/web3/consts'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
@@ -15,8 +23,12 @@ const CANONICAL_PREFIX = 'TuCOPRamp'
 const UPSTREAM_PATH_PREFIX = '/p2p/'
 // Backend routes outside /p2p that take the same wallet signature. The
 // backend verifies these itself, so the signed path is the route as written.
-const SIGNED_BACKEND_PATHS: readonly string[] = ['/client-limits']
+// A function because the two modules import each other through the store, and
+// the constant may not exist yet when this one loads.
+const isSignedBackendPath = (path: string) =>
+  path === '/client-limits' || path === DEVICE_SESSION_PATH
 const REQUEST_TIMEOUT_MS = 30_000
+const CREATE_ORDER_PATHS: readonly string[] = ['/p2p/onramp/orders', '/p2p/offramp/orders']
 
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
@@ -224,11 +236,29 @@ async function retrySignedRead<T>(
   return tucopRampFetchAttempt(args, isSignatureRetry, readRetriesLeft - 1, readBody)
 }
 
+async function deviceHeadersFor(args: TucopRampFetchArgs): Promise<Record<string, string>> {
+  if (!needsDeviceSession(args.upstreamPath)) return {}
+  return deviceSessionHeaders({
+    auth:
+      !args.skipWalletAuth && args.walletAddress && args.keychainAccounts
+        ? {
+            walletAddress: args.walletAddress,
+            keychainAccounts: args.keychainAccounts,
+            sign: signTucopRampRequest,
+          }
+        : undefined,
+    fresh: args.method === 'POST' && CREATE_ORDER_PATHS.includes(args.upstreamPath),
+    baseUrl: args.baseUrl,
+    fetchImpl: args.fetchImpl,
+  })
+}
+
 async function tucopRampFetchAttempt<T>(
   args: TucopRampFetchArgs,
   isSignatureRetry: boolean,
   readRetriesLeft: number,
-  readBody: ReadBody<T>
+  readBody: ReadBody<T>,
+  isDeviceRetry = false
 ): Promise<{ data: T; meta: ResponseMeta }> {
   assertUpstreamPath(args.upstreamPath)
   if (args.requestPath !== undefined) assertUpstreamPath(args.requestPath)
@@ -245,6 +275,8 @@ async function tucopRampFetchAttempt<T>(
   if (args.idempotencyKey !== undefined) {
     headers['Idempotency-Key'] = args.idempotencyKey
   }
+  // Before signing: it can take a few seconds and the signature expires.
+  Object.assign(headers, await deviceHeadersFor(args))
 
   if (!args.skipWalletAuth) {
     if (!args.walletAddress || !args.keychainAccounts) {
@@ -310,7 +342,15 @@ async function tucopRampFetchAttempt<T>(
 
   if (RESIGN_CODES.includes(envelope.code) && !args.skipWalletAuth && !isSignatureRetry) {
     Logger.info(TAG, `${envelope.code}; re-signing once with a fresh timestamp and nonce`)
-    return tucopRampFetchAttempt(args, true, readRetriesLeft, readBody)
+    return tucopRampFetchAttempt(args, true, readRetriesLeft, readBody, isDeviceRetry)
+  }
+
+  // Refused before reaching the ramp, so an order sent again is not repeated.
+  if (isDeviceSessionError(envelope.code) && !isDeviceRetry) {
+    forgetDeviceSession()
+    if (hasDeviceSession(await deviceHeadersFor(args))) {
+      return tucopRampFetchAttempt(args, isSignatureRetry, readRetriesLeft, readBody, true)
+    }
   }
 
   rememberClientLimitError(envelope)
@@ -340,7 +380,7 @@ export function parseCacheControlMaxAgeMs(headers: Headers): number | null {
 }
 
 function assertUpstreamPath(path: string): void {
-  if (!path.startsWith(UPSTREAM_PATH_PREFIX) && !SIGNED_BACKEND_PATHS.includes(path)) {
+  if (!path.startsWith(UPSTREAM_PATH_PREFIX) && !isSignedBackendPath(path)) {
     throw new Error(
       `tucopramp: upstreamPath must start with "${UPSTREAM_PATH_PREFIX}" (Pattern B: wallet signs the upstream path, not the proxy-prefixed one). Got: "${path}"`
     )

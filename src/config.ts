@@ -128,6 +128,10 @@ export const POSTHOG_API_KEY = keyOrUndefined(secretsFile, 'POSTHOG_API_KEY')
 export const RECAPTCHA_SITE_KEY = keyOrUndefined(secretsFile, 'RECAPTCHA_SITE_KEY')
 export const BIDALI_URL = keyOrUndefined(secretsFile, 'BIDALI_URL')
 
+// The Google Cloud project linked to the app in Play Console. Public: it goes
+// inside the request the phone makes to Google. Android only.
+export const PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER = Config.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER || ''
+
 export const WALLET_CONNECT_PROJECT_ID = 'dcc6ce1fc698ea19c114e7afe1bc469f'
 export const AUTH0_CLIENT_ID = 'FS2sPfMvDBKy0udOoCbc4ao8HakvAR6b'
 export const AUTH0_DOMAIN = 'auth.valora.xyz'
