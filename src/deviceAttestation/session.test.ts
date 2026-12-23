@@ -16,6 +16,7 @@ jest.mock('src/config', () => ({
   PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER: '123456789',
 }))
 jest.mock('src/storage/keychain')
+jest.mock('src/utils/Logger')
 
 const WALLET = '0x00000000000000000000000000000000000000Aa'
 const HEADER = 'X-TuCOP-Device-Session'
