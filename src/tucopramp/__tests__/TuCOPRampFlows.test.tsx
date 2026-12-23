@@ -979,17 +979,60 @@ describe('TuCOPRampOnrampFlow', () => {
       expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
     })
 
-    it('shows the expired state the server reports, with no upload', () => {
-      const { getByText, queryByTestId } = renderOnramp(
+    it('keeps taking a late receipt when the server reports EXPIRED', () => {
+      const { getByTestId, queryByTestId } = renderOnramp(
         tucopramp((s) => {
           s.onramp.status = 'expired'
           s.onramp.activeCheckStatus = 'done'
           s.onramp.currentOrder = { ...twoHourOrder, status: 'EXPIRED' }
         })
       )
-      expect(getByText('tucopramp.expired')).toBeTruthy()
-      expect(getByText('tucopramp.expiredBody')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-final-heading')).toHaveTextContent(
+        'tucopramp.lateProof.heading'
+      )
+      const appI18n = { language: 'en' } as unknown as i18nType
+      const until = Date.parse(twoHourOrder.expires_at) + 7 * 24 * 60 * 60 * 1000
+      expect(getByTestId('tucopramp-onramp-late-proof-body')).toHaveTextContent(
+        `${formatShortDayMonth(until, appI18n)}, ${formatHourMinute(until, appI18n)}`
+      )
+      expect(getByTestId('tucopramp-onramp-late-upload')).not.toBeDisabled()
+      // Never the key to pay again on an expired order.
+      expect(queryByTestId('tucopramp-onramp-transfer-to')).toBeNull()
       expect(queryByTestId('tucopramp-onramp-upload-proof')).toBeNull()
+    })
+
+    it('says to write to support once the late window is closed', () => {
+      const { getByTestId, queryByTestId } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'expired'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.currentOrder = { ...twoHourOrder, status: 'EXPIRED' }
+          s.onramp.proofUploadErrorCode = 'late_proof_window_closed'
+        })
+      )
+      expect(getByTestId('tucopramp-onramp-upload-error')).toHaveTextContent(
+        'tucopramp.errors.late_proof_window_closed'
+      )
+      expect(queryByTestId('tucopramp-onramp-late-upload')).toBeNull()
+      expect(getByTestId('tucopramp-onramp-reference')).toBeTruthy()
+    })
+
+    it('shows the new deadline after a rejected receipt', () => {
+      const retryOrder = { ...twoHourOrder, expires_at: '2026-12-23T15:30:00Z' }
+      const { getByTestId } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'awaiting-proof-upload'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.currentOrder = retryOrder
+          s.onramp.proofRejectedForRetry = true
+        })
+      )
+      const ms = Date.parse(retryOrder.expires_at)
+      const appI18n = { language: 'en' } as unknown as i18nType
+      expect(getByTestId('tucopramp-onramp-proof-rejected-banner')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-pay-by')).toHaveTextContent(
+        `${formatShortDayMonth(ms, appI18n)}, ${formatHourMinute(ms, appI18n)}`
+      )
     })
   })
 

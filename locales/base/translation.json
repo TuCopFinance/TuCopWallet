@@ -3924,6 +3924,12 @@
     "cancelledBody": "We cancelled your order and released your limit. You can create a new one whenever you want.",
     "expired": "Order expired",
     "expiredBody": "This order expired before it was completed. You can create a new one whenever you want.",
+    "lateProof": {
+      "heading": "Your order expired",
+      "body": "If you already paid, upload the receipt and we will review it. You can upload it until {{date}}. If you did not pay, do not pay this order: start a new purchase.",
+      "bodyNoDate": "If you already paid, upload the receipt and we will review it. If you did not pay, do not pay this order: start a new purchase.",
+      "uploadCta": "Upload receipt"
+    },
     "refundOwedBody": "You will get the digital pesos back in your wallet. It may take a few hours.",
     "errorHeading": "Something went wrong",
     "errors": {
@@ -3951,6 +3957,7 @@
       "proof_invalid_type": "The receipt must be a PNG or JPG image.",
       "proof_too_large": "The file is too large. The maximum is 10 MB.",
       "proof_not_acceptable_in_state": "The receipt cannot be uploaded right now.",
+      "late_proof_window_closed": "We can no longer take the receipt for this order: more than 7 days have passed since it expired. Write to support with the order id.",
       "proof_url_expired": "The link expired. Reload to get a new one.",
       "rate_limited_ip": "Too many requests. Wait a moment.",
       "rate_limited_consumer": "Service busy. Try again in a minute.",
@@ -4145,7 +4152,7 @@
         "REFUND_OWED": "The payment could not be completed. We will return your digital pesos.",
         "REFUNDED": "Your digital pesos were returned to your wallet.",
         "CANCELLED": "Nothing is owed. If you sent digital pesos after cancelling, support will apply them.",
-        "EXPIRED": "No deposit arrived in time. Nothing is owed; start a new withdrawal to try again."
+        "EXPIRED": "Your Pesos did not arrive in time. If you already sent them, do not send them again: we review them and you see the result here. If not, start a new sale."
       },
       "onramp": {
         "AWAITING_PROOF": "Pay the amount by Bre-B and upload the receipt before the order expires.",
@@ -4157,7 +4164,7 @@
         "REFUND_OWED": "Your pesos arrived but the order cannot be completed. We will return them to your account.",
         "REFUNDED": "Your pesos were returned to your account.",
         "CANCELLED": "Nothing is owed.",
-        "EXPIRED": "No receipt arrived in time. Start a new deposit to try again."
+        "EXPIRED": "The order expired. If you already paid, upload the receipt within the next 7 days and we will review it. If you did not pay, start a new purchase."
       },
       "unknown": "Your order is still in progress."
     },
@@ -4177,6 +4184,7 @@
       "operator_refund": "View refund receipt",
       "user_incoming": "View the receipt you uploaded"
     },
+    "lateProofCta": "Upload receipt",
     "reference": "Order {{id}}"
   },
   "usdcRamp": {

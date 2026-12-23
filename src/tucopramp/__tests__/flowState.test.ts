@@ -802,7 +802,7 @@ describe('pollOnrampOrderSaga', () => {
               : next(),
         },
       ])
-      .put(onrampProofRejectedForRetry())
+      .put(onrampProofRejectedForRetry({ expiresAt: makeDetail().expires_at }))
       .run()
   })
 })
@@ -882,6 +882,68 @@ describe('checkActiveOnrampOrderSaga', () => {
       ])
       .put(onrampNoActiveFound())
       .run()
+  })
+})
+
+describe('late receipt and retry deadline', () => {
+  const expired = makeDetail({ id: 'on-7', order_type: 'onramp', status: 'EXPIRED' })
+  const file = { uri: 'file://r.jpg', name: 'r.jpg', type: 'image/jpeg' }
+
+  it('resumes the order named from Mis ordenes, even when EXPIRED, without listing', async () => {
+    const account = { kind: 'bre_b_key' as const, bre_b_key: '@tucop', display_name: 'TuCOP' }
+    const { effects } = await expectSaga(checkActiveOnrampOrderSaga, {
+      type: 'tucopramp/checkActiveOnrampOrder',
+      payload: { orderId: 'on-7' },
+    })
+      .withState(rootState((s) => (s.receivingAccount = account)))
+      .provide([
+        [matchers.call.fn(api.getOrder), expired],
+        [matchers.call.fn(api.listOrders), throwError(new Error('must not list'))],
+      ])
+      .run()
+    const resumed = (effects.put ?? []).find(
+      (e: any) => e.payload.action.type === onrampActiveResumed.type
+    )
+    expect(resumed?.payload.action.payload).toMatchObject({
+      status: 'expired',
+      currentOrder: { order_id: 'on-7', expires_at: expired.expires_at },
+    })
+  })
+
+  it('maps a 409 past the 7 days to late_proof_window_closed and stays expired', async () => {
+    const closed = rampError('proof_not_acceptable_in_state', 409, {
+      details: { reason: 'late_proof_window_closed' },
+    })
+    await expectSaga(uploadOnrampProofSaga, { type: 'x', payload: { orderId: 'on-7', file } })
+      .withState(
+        rootState((s) => {
+          s.onramp.currentOrder = { ...onrampOrder, order_id: 'on-7' }
+          s.onramp.status = 'expired'
+        })
+      )
+      .provide([
+        [matchers.call.fn(api.uploadProof), throwError(closed)],
+        [matchers.call.fn(api.getOrder), expired],
+      ])
+      .put(onrampProofUploadFailed({ code: 'late_proof_window_closed', status: 'expired' }))
+      .run()
+  })
+
+  it('keeps a failed late upload on the expired step, never the pay step', () => {
+    const state = baseSliceState()
+    state.onramp.status = 'expired'
+    const next = reducer(state, onrampProofUploadFailed({ code: 'proof_picker_failed' }))
+    expect(next.onramp.status).toBe('expired')
+    expect(next.onramp.proofUploadErrorCode).toBe('proof_picker_failed')
+  })
+
+  it('takes the new expires_at of a rejected receipt', () => {
+    const state = baseSliceState()
+    state.onramp.currentOrder = { ...onrampOrder, expires_at: '2026-12-23T14:00:00Z' }
+    const next = reducer(state, onrampProofRejectedForRetry({ expiresAt: '2026-12-23T17:00:00Z' }))
+    expect(next.onramp.currentOrder?.expires_at).toBe('2026-12-23T17:00:00Z')
+    expect(next.onramp.status).toBe('awaiting-proof-upload')
+    expect(next.onramp.proofRejectedForRetry).toBe(true)
   })
 })
 

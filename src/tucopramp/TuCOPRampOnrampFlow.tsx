@@ -132,7 +132,11 @@ function proofFileName(uri: string, type: string): string {
   return `comprobante.${type === 'image/png' ? 'png' : 'jpg'}`
 }
 
-function TuCOPRampOnrampFlow(_props: Props) {
+// The ramp takes the receipt of an EXPIRED purchase for this long after expires_at.
+const LATE_PROOF_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+function TuCOPRampOnrampFlow({ route }: Props) {
+  const lateProofOrderId = route.params?.lateProofOrderId
   const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
 
@@ -170,12 +174,16 @@ function TuCOPRampOnrampFlow(_props: Props) {
   // ahead must not lock a live order, and the server keeps accepting a proof for a few
   // minutes after expires_at. The upload goes away only when the server says EXPIRED.
   const paymentDeadlineMs = useQuoteDeadline(
-    order ? { id: order.order_id, expiresAt: order.expires_at } : null
+    order ? { id: `${order.order_id}:${order.expires_at}`, expiresAt: order.expires_at } : null
   )
   const paymentSecondsLeft = useSecondsLeft(
     status === 'awaiting-proof-upload' ? paymentDeadlineMs : null
   )
   const paymentWindowClosed = paymentSecondsLeft === 0
+  const expiresMs = Date.parse(order?.expires_at ?? '')
+  const lateProofUntil = Number.isFinite(expiresMs)
+    ? formatPayBy(new Date(expiresMs + LATE_PROOF_WINDOW_MS).toISOString(), i18n)
+    : null
 
   useEffect(() => {
     // Defensive: the on-ramp entry in WithdrawSpend is already gated on
@@ -190,7 +198,7 @@ function TuCOPRampOnrampFlow(_props: Props) {
     dispatch(fetchUserProfile())
     // Resume an open on-ramp order (the user may have paid already) instead
     // of offering a fresh form.
-    dispatch(checkActiveOnrampOrder())
+    dispatch(checkActiveOnrampOrder(lateProofOrderId ? { orderId: lateProofOrderId } : undefined))
     return () => {
       dispatch(stopOnrampPolling())
       dispatch(onrampReset())
@@ -731,7 +739,7 @@ function TuCOPRampOnrampFlow(_props: Props) {
           status === 'refund-owed' ||
           status === 'refunded' ||
           status === 'cancelled' ||
-          status === 'expired') && (
+          (status === 'expired' && !order)) && (
           <View style={styles.centered}>
             <Text style={styles.statusHeading} testID="tucopramp-onramp-final-heading">
               {status === 'completed'
@@ -769,6 +777,51 @@ function TuCOPRampOnrampFlow(_props: Props) {
               onPress={onCloseAndExit}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
+              testID="tucopramp-onramp-close"
+            />
+          </View>
+        )}
+
+        {status === 'expired' && order && (
+          <View testID="tucopramp-onramp-late-proof">
+            <Text style={styles.statusHeading} testID="tucopramp-onramp-final-heading">
+              {t('tucopramp.lateProof.heading')}
+            </Text>
+            <Text style={styles.body} testID="tucopramp-onramp-late-proof-body">
+              {lateProofUntil
+                ? t('tucopramp.lateProof.body', { date: lateProofUntil })
+                : t('tucopramp.lateProof.bodyNoDate')}
+            </Text>
+            {!!proofUploadErrorCode && (
+              <InLineNotification
+                variant={NotificationVariant.Error}
+                description={t(errorMessageKey(proofUploadErrorCode), {
+                  defaultValue: t('tucopramp.errors.proof_upload_failed'),
+                })}
+                style={styles.amountAlert}
+                testID="tucopramp-onramp-upload-error"
+              />
+            )}
+            {proofUploadErrorCode !== 'late_proof_window_closed' && (
+              <Button
+                text={t('tucopramp.lateProof.uploadCta')}
+                onPress={onUploadProof}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="tucopramp-onramp-late-upload"
+              />
+            )}
+            {!!orderId && (
+              <Text style={styles.referenceValue} selectable testID="tucopramp-onramp-reference">
+                {t('tucopramp.orderReference', { id: orderId })}
+              </Text>
+            )}
+            <Button
+              text={t('tucopramp.closeCta')}
+              onPress={onCloseAndExit}
+              size={BtnSizes.FULL}
+              type={BtnTypes.SECONDARY}
+              style={styles.cancelOrderButton}
               testID="tucopramp-onramp-close"
             />
           </View>
