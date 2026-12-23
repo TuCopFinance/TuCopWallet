@@ -126,6 +126,7 @@ export type ClearStoredAccountStep =
   | 'clearStoredMnemonic'
   | 'resetAnalytics'
   | 'clearStoredAccounts'
+  | 'clearTucoprampPrivateData'
   | 'flushPersistedState'
 
 export interface ClearStoredAccountSucceededAction {

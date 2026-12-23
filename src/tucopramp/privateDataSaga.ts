@@ -10,6 +10,20 @@ import { walletAddressSelector } from 'src/web3/selectors'
 const TAG = 'tucopramp/privateData'
 export const TUCOPRAMP_PRIVATE_DATA_KEY = 'TUCOPRAMP_PRIVATE_DATA'
 
+// Set by wallet removal so the watcher below cannot write the copy back
+// before the app restarts.
+let privateDataCleared = false
+
+const isTucoprampAction = (action: { type?: unknown }) =>
+  typeof action.type === 'string' && action.type.startsWith('tucopramp/')
+
+// Wallet removal step. Safe to run again: removing a missing item is a no-op.
+export function* clearTucoprampPrivateData() {
+  privateDataCleared = true
+  setTucoprampPrivateDataInKeychain(false)
+  yield* call(removeStoredItem, TUCOPRAMP_PRIVATE_DATA_KEY)
+}
+
 interface StoredPrivateData {
   account: string
   userProfile: MeResponse | null
@@ -33,6 +47,8 @@ function* readKeychain(account: string) {
 // and keeps the keychain copy up to date. The persist transform drops both
 // from the redux-persist file only once the keychain holds them.
 export function* tucoprampPrivateDataSaga() {
+  // Starts once per app run, before any wallet removal in that run.
+  privateDataCleared = false
   let account = yield* select(walletAddressSelector)
   while (!account) {
     yield* take('*')
@@ -49,7 +65,7 @@ export function* tucoprampPrivateDataSaga() {
 
   let written: string | null = null
   while (true) {
-    if ((yield* select(walletAddressSelector)) !== account) {
+    if (privateDataCleared || (yield* select(walletAddressSelector)) !== account) {
       setTucoprampPrivateDataInKeychain(false)
       return
     }
@@ -67,7 +83,7 @@ export function* tucoprampPrivateDataSaga() {
         : { account, userProfile, savedPayoutProfiles }
     const value = JSON.stringify(data)
     if (value === written) {
-      yield* take('*')
+      yield* take(isTucoprampAction)
       continue
     }
     try {

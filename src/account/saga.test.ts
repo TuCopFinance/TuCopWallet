@@ -21,6 +21,7 @@ import { userLocationDataSelector } from 'src/networkInfo/selectors'
 import { retrieveSignedMessage, storeSignedMessage } from 'src/pincode/authentication'
 import Logger from 'src/utils/Logger'
 import { ViemKeychainAccount } from 'src/viem/keychainAccountToAccount'
+import { clearTucoprampPrivateData } from 'src/tucopramp/privateDataSaga'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { UnlockResult, getOrCreateAccount, unlockAccount } from 'src/web3/saga'
@@ -286,6 +287,7 @@ describe('clearStoredAccountSaga', () => {
       .provide({ call: () => undefined })
       .call(removeAccountLocally, '0xabc')
       .call(clearStoredMnemonic)
+      .call(clearTucoprampPrivateData)
       .put(clearStoredAccountSucceeded())
       .run()
     expect(listener).toHaveBeenCalledWith({ status: 'succeeded' })

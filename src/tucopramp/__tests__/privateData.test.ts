@@ -1,7 +1,13 @@
 import { expectSaga } from 'redux-saga-test-plan'
+import { delay, fork, put } from 'typed-redux-saga'
 import * as Keychain from 'react-native-keychain'
+import { REHYDRATE } from 'redux-persist'
 import { storeItem } from 'src/storage/keychain'
-import { TUCOPRAMP_PRIVATE_DATA_KEY, tucoprampPrivateDataSaga } from 'src/tucopramp/privateDataSaga'
+import {
+  clearTucoprampPrivateData,
+  TUCOPRAMP_PRIVATE_DATA_KEY,
+  tucoprampPrivateDataSaga,
+} from 'src/tucopramp/privateDataSaga'
 import {
   setTucoprampPrivateDataInKeychain,
   tucoprampPersistedState,
@@ -119,6 +125,37 @@ describe('tucoprampPrivateDataTransform', () => {
     expect(JSON.stringify(persisted)).not.toContain('ana@example.com')
   })
 
+  it('keeps every field the REHYDRATE handler reads', () => {
+    const full: State = {
+      ...state(),
+      banks: [{ code: '1007', name: 'Bancolombia' }] as any,
+      receivingAccount: { bre_b_key: '@tucop' } as any,
+      limits: { fetchedAt: 1 } as any,
+      offramp: {
+        ...state().offramp,
+        pendingRequestFingerprint: 'fp-1',
+      },
+      onramp: {
+        ...state().onramp,
+        pendingIdempotencyKey: 'key-2',
+        pendingRequestFingerprint: 'fp-2',
+      },
+    }
+    const rehydrate = (tucopramp: unknown) =>
+      tucoprampReducer(undefined, {
+        type: REHYDRATE,
+        key: 'root',
+        payload: { tucopramp },
+      } as any)
+    expect(rehydrate(tucoprampPersistedState(full, false))).toEqual(rehydrate(full))
+    const fromSecured = rehydrate(tucoprampPersistedState(full, true))
+    expect({
+      ...fromSecured,
+      userProfile: full.userProfile,
+      offramp: { ...fromSecured.offramp, savedPayoutProfiles: full.offramp.savedPayoutProfiles },
+    }).toEqual(rehydrate(full))
+  })
+
   it('still writes them while the keychain does not hold them', () => {
     const persisted = (tucoprampPrivateDataTransform as any).in(state(), 'tucopramp', {})
     expect(persisted.offramp.savedPayoutProfiles).toEqual([profile])
@@ -202,6 +239,35 @@ describe('tucoprampPrivateDataSaga', () => {
     await expectSaga(tucoprampPrivateDataSaga).withReducer(reducer, state).silentRun(50)
     const persisted = (tucoprampPrivateDataTransform as any).in(state.tucopramp, 'tucopramp', {})
     expect(persisted.userProfile).toEqual(me)
+  })
+
+  it('wallet removal deletes the copy and stops writing it back', async () => {
+    await seedKeychain({
+      account: mockAccount.toLowerCase(),
+      userProfile: me,
+      savedPayoutProfiles: [profile],
+    })
+    await expectSaga(function* () {
+      yield* fork(tucoprampPrivateDataSaga)
+      yield* delay(10)
+      yield* clearTucoprampPrivateData()
+      yield* put(setUserProfile({ ...me, full_name: 'Otro' }))
+    })
+      .withReducer(reducer, rootState())
+      .silentRun(50)
+    expect(await stored()).toBeUndefined()
+    const persisted = (tucoprampPrivateDataTransform as any).in(
+      { ...rootState().tucopramp, userProfile: me },
+      'tucopramp',
+      {}
+    )
+    expect(persisted.userProfile).toEqual(me)
+  })
+
+  it('wallet removal can run again when there is no copy', async () => {
+    await expectSaga(clearTucoprampPrivateData).run()
+    await expectSaga(clearTucoprampPrivateData).run()
+    expect(await stored()).toBeUndefined()
   })
 
   it('waits for the wallet before doing anything', async () => {
