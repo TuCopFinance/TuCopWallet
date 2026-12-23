@@ -22,6 +22,7 @@ import { rootSaga } from 'src/redux/sagas'
 import { reportErrorToSentry } from 'src/sentry/reportError'
 import { transactionFeedV2Api } from 'src/transactions/api'
 import { resetStateOnInvalidStoredAccount } from 'src/utils/accountChecker'
+import { tucoprampPrivateDataTransform } from 'src/tucopramp/privateDataTransform'
 import Logger from 'src/utils/Logger'
 import { ONE_MINUTE_IN_MILLIS } from 'src/utils/time'
 
@@ -93,7 +94,7 @@ const persistConfig: PersistConfig<ReducersRootState> = {
   keyPrefix: `reduxStore-`, // the redux-persist default is `persist:` which doesn't work with some file systems.
   storage: FSStorage(),
   blacklist: ['networkInfo', 'alert', 'imports', 'keylessBackup', transactionFeedV2Api.reducerPath],
-  transforms: [transactionInFlightTransform],
+  transforms: [transactionInFlightTransform, tucoprampPrivateDataTransform],
   stateReconciler: autoMergeLevel2,
   migrate: async (...args) => {
     const migrate = createMigrate(migrations)
