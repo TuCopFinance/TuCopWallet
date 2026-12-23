@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { navigate } from 'src/navigator/NavigationService'
@@ -915,6 +915,72 @@ describe('TuCOPRampOnrampFlow', () => {
     )
     fireEvent.press(getByTestId('tucopramp-onramp-payment-details-retry'))
     expect(store.getActions().map((a) => a.type)).toContain('tucopramp/checkActiveOnrampOrder')
+  })
+
+  describe('payment window from expires_at', () => {
+    const now = new Date('2026-12-23T12:00:00Z')
+    const twoHourOrder = { ...onrampOrder, expires_at: '2026-12-23T14:00:00Z' }
+    const uploadState = () =>
+      tucopramp((s) => {
+        s.onramp.status = 'awaiting-proof-upload'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.currentOrder = twoHourOrder
+      })
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now })
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('shows the deadline of a 2 h order in local time and keeps the upload on', async () => {
+      const { getByTestId, queryByTestId } = renderOnramp(uploadState())
+      expect(getByTestId('tucopramp-onramp-pay-by')).toHaveTextContent(
+        new Date(twoHourOrder.expires_at).toLocaleString('es-CO', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      )
+      expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
+      expect(queryByTestId('tucopramp-onramp-payment-window-closed')).toBeNull()
+
+      await act(async () => {
+        jest.advanceTimersByTime(60 * 60 * 1000)
+      })
+      expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
+    })
+
+    it('turns the upload off and asks for the order state once expires_at passes', async () => {
+      const { getByTestId, store } = renderOnramp(uploadState())
+      const polls = () =>
+        store.getActions().filter((a) => a.type === 'tucopramp/pollOnrampOrder').length
+      const before = polls()
+
+      await act(async () => {
+        jest.advanceTimersByTime(2 * 60 * 60 * 1000 + 1000)
+      })
+      expect(getByTestId('tucopramp-onramp-upload-proof')).toBeDisabled()
+      expect(getByTestId('tucopramp-onramp-payment-window-closed')).toHaveTextContent(
+        'tucopramp.paymentWindowClosed'
+      )
+      expect(polls()).toBe(before + 1)
+    })
+
+    it('shows the expired state the server reports, with no upload', () => {
+      const { getByText, queryByTestId } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'expired'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.currentOrder = { ...twoHourOrder, status: 'EXPIRED' }
+        })
+      )
+      expect(getByText('tucopramp.expired')).toBeTruthy()
+      expect(getByText('tucopramp.expiredBody')).toBeTruthy()
+      expect(queryByTestId('tucopramp-onramp-upload-proof')).toBeNull()
+    })
   })
 
   it('polls during the upload step', () => {

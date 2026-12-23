@@ -3944,6 +3944,8 @@
     "transferToLabel": "Transfiere a",
     "transferAmountLabel": "Monto a transferir",
     "uploadProofCta": "Subir comprobante",
+    "payByLabel": "Paga y sube el comprobante antes de",
+    "paymentWindowClosed": "Se acabó el tiempo para pagar y subir el comprobante. Estamos revisando el estado de tu orden.",
     "awaitingReviewHeading": "Revisando tu transferencia",
     "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos. Puede tardar hasta 24 horas.",
     "cancelOrderButton": "Cancelar orden",

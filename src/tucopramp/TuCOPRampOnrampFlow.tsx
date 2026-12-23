@@ -26,7 +26,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
-import { isPastDeadline, useQuoteDeadline } from 'src/fiatExchanges/quoteDeadline'
+import { isPastDeadline, useQuoteDeadline, useSecondsLeft } from 'src/fiatExchanges/quoteDeadline'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
@@ -118,6 +118,17 @@ const POLLED_STATUSES = [
   'refund-owed',
 ]
 
+function formatPayBy(expiresAt: string | undefined): string | null {
+  const ms = Date.parse(expiresAt ?? '')
+  if (!Number.isFinite(ms)) return null
+  return new Date(ms).toLocaleString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 function proofFileName(uri: string, type: string): string {
   const fromUri = uri.split('?')[0].split('/').pop()
   if (fromUri && /\.[a-z0-9]+$/i.test(fromUri)) return fromUri
@@ -157,6 +168,14 @@ function TuCOPRampOnrampFlow(_props: Props) {
 
   const orderId = order?.order_id ?? null
   const pollActive = POLLED_STATUSES.includes(status)
+  // The pay-and-upload window comes from the order's expires_at, never a fixed length.
+  const paymentDeadlineMs = useQuoteDeadline(
+    order ? { id: order.order_id, expiresAt: order.expires_at } : null
+  )
+  const paymentSecondsLeft = useSecondsLeft(
+    status === 'awaiting-proof-upload' ? paymentDeadlineMs : null
+  )
+  const paymentWindowClosed = paymentSecondsLeft === 0
 
   useEffect(() => {
     // Defensive: the on-ramp entry in WithdrawSpend is already gated on
@@ -187,6 +206,13 @@ function TuCOPRampOnrampFlow(_props: Props) {
       dispatch(pollOnrampOrder({ orderId }))
     }
   }, [pollActive, orderId, dispatch])
+
+  // Once the window closes on this device, ask the server for the order's real state.
+  useEffect(() => {
+    if (paymentWindowClosed && orderId) {
+      dispatch(pollOnrampOrder({ orderId }))
+    }
+  }, [paymentWindowClosed, orderId, dispatch])
 
   // Re-poll right away when the app returns to the foreground.
   useEffect(() => {
@@ -595,6 +621,22 @@ function TuCOPRampOnrampFlow(_props: Props) {
                 {t('tucopramp.amountPesos', { amount: formatCop(order.gross_amount_cop) })}
               </Text>
             </View>
+            {!!formatPayBy(order.expires_at) && (
+              <View style={styles.infoBox}>
+                <Text style={styles.infoLabel}>{t('tucopramp.payByLabel')}</Text>
+                <Text style={styles.infoValue} testID="tucopramp-onramp-pay-by">
+                  {formatPayBy(order.expires_at)}
+                </Text>
+              </View>
+            )}
+            {paymentWindowClosed && (
+              <InLineNotification
+                variant={NotificationVariant.Warning}
+                description={t('tucopramp.paymentWindowClosed')}
+                style={styles.amountAlert}
+                testID="tucopramp-onramp-payment-window-closed"
+              />
+            )}
             {!!order.instructions && <Text style={styles.body}>{order.instructions}</Text>}
             {!!proofUploadErrorCode && (
               <InLineNotification
@@ -613,6 +655,7 @@ function TuCOPRampOnrampFlow(_props: Props) {
               onPress={onUploadProof}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
+              disabled={paymentWindowClosed}
               testID="tucopramp-onramp-upload-proof"
             />
             {/* Cancel escape hatch: on-ramp is cancelable only while status ===

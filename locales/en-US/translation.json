@@ -2989,6 +2989,8 @@
     "transferToLabel": "Transfer to",
     "transferAmountLabel": "Amount to transfer",
     "uploadProofCta": "Upload receipt",
+    "payByLabel": "Pay and upload the receipt before",
+    "paymentWindowClosed": "The time to pay and upload the receipt is over. We are checking your order's status.",
     "awaitingReviewHeading": "Reviewing your transfer",
     "awaitingReviewBody": "An operator will confirm your transfer and we will send the digital pesos to your wallet. It can take up to 24 hours.",
     "cancelOrderButton": "Cancel order",
