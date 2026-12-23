@@ -691,23 +691,36 @@ function limitLine(
   rangeError: 'min' | 'max' | null,
   range: UsdcRange
 ): LimitLine | null {
-  const min = (value: string | number) => ({
-    text: t('bridgeRampPay.limit.min', { amount: usdLabel(value) }),
-    fix: { label: t('bridgeRampPay.limit.useMin'), amount: new BigNumber(value).toFixed() },
+  // The amount is typed in dollars: only a dollar limit can fill it in.
+  const inPesos = (asset?: string) => asset === 'COP'
+  const label = (value: string | number, asset?: string) =>
+    inPesos(asset) ? copLabel(value) : usdLabel(value)
+  const min = (value: string | number, asset?: string) => ({
+    text: t('bridgeRampPay.limit.min', { amount: label(value, asset) }),
+    fix: inPesos(asset)
+      ? null
+      : { label: t('bridgeRampPay.limit.useMin'), amount: new BigNumber(value).toFixed() },
   })
-  const max = (value: string | number) => ({
-    text: t('bridgeRampPay.limit.max', { amount: usdLabel(value) }),
-    fix: { label: t('bridgeRampPay.limit.useMax'), amount: new BigNumber(value).toFixed() },
+  const max = (value: string | number, asset?: string) => ({
+    text: t('bridgeRampPay.limit.max', { amount: label(value, asset) }),
+    fix: inPesos(asset)
+      ? null
+      : { label: t('bridgeRampPay.limit.useMax'), amount: new BigNumber(value).toFixed() },
   })
   if (rangeError === 'min') return min(range.min)
   if (rangeError === 'max') return max(range.max)
   if (!error) return null
-  if (error.code === 'amount_below_minimum') return min(error.limit ?? range.min)
+  if (error.code === 'amount_below_minimum') {
+    return error.limit ? min(error.limit, error.limitAsset) : min(range.min)
+  }
   if (error.code === 'pay_limit_exceeded' && error.check === 'per_operation') {
-    return max(error.limit ?? range.max)
+    return error.limit ? max(error.limit, error.limitAsset) : max(range.max)
   }
   if (error.code === 'pay_limit_exceeded' && error.check === 'integrator_day' && error.limit) {
-    return { text: t('bridgeRampPay.limit.day', { amount: usdLabel(error.limit) }), fix: null }
+    return {
+      text: t('bridgeRampPay.limit.day', { amount: label(error.limit, error.limitAsset) }),
+      fix: null,
+    }
   }
   return null
 }
