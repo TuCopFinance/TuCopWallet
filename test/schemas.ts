@@ -3881,6 +3881,9 @@ export const v254Schema = {
       errorCode: null,
       errorRetryAfterSeconds: null,
       errorRequestId: null,
+      proofUrl: null,
+      proofUrlLoading: false,
+      proofUrlErrorCode: null,
       depositTxHash: null,
       depositTxStatus: 'idle',
       depositTxErrorCode: null,
@@ -4062,6 +4065,23 @@ export const v259Schema = {
   },
 }
 
+export const v260Schema = {
+  ...v259Schema,
+  _persist: {
+    ...v259Schema._persist,
+    version: 260,
+  },
+  tucopramp: {
+    ...v259Schema.tucopramp,
+    offramp: _.omit(
+      v259Schema.tucopramp.offramp,
+      'proofUrl',
+      'proofUrlLoading',
+      'proofUrlErrorCode'
+    ),
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v259Schema as Partial<RootState>
+  return v260Schema as Partial<RootState>
 }

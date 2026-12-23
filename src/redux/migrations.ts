@@ -2227,4 +2227,21 @@ export const migrations = {
         : {}),
     }
   },
+  260: (state: any) => {
+    // The P2P receipt is no longer opened from a signed link kept in state:
+    // drop any link a device still has stored.
+    if (!state.tucopramp?.offramp) return state
+    return {
+      ...state,
+      tucopramp: {
+        ...state.tucopramp,
+        offramp: _.omit(
+          state.tucopramp.offramp,
+          'proofUrl',
+          'proofUrlLoading',
+          'proofUrlErrorCode'
+        ),
+      },
+    }
+  },
 }

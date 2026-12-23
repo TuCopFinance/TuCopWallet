@@ -70,6 +70,8 @@ import {
   v256Schema,
   v257Schema,
   v258Schema,
+  v259Schema,
+  v260Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -1983,9 +1985,23 @@ describe('Redux persist migrations', () => {
     expect(migratedSchema).toStrictEqual(expectedSchema)
   })
 
-  it('works from the 1.118.13 store (255) up to 259', () => {
+  it('works from 259 to 260: drops the stored P2P receipt link', () => {
+    const oldSchema: any = _.cloneDeep(v259Schema)
+    oldSchema.tucopramp.offramp.proofUrl = {
+      url: 'https://example.test/p2p/proofs/x?exp=1&sig=2',
+      expires_at: '2026-12-23T00:00:00Z',
+    }
+    const migratedSchema = migrations[260](oldSchema)
+    expect(migratedSchema).toStrictEqual({
+      ..._.cloneDeep(v260Schema),
+      _persist: oldSchema._persist,
+    })
+    expect(migratedSchema.tucopramp.offramp).not.toHaveProperty('proofUrl')
+  })
+
+  it('works from the 1.118.13 store (255) up to 260', () => {
     let schema: any = _.cloneDeep(v255Schema)
-    for (const version of [256, 257, 258, 259] as const) {
+    for (const version of [256, 257, 258, 259, 260] as const) {
       schema = migrations[version](schema)
     }
     expect(schema.swap.lastPair).toBeNull()
