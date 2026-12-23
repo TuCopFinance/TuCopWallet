@@ -8686,20 +8686,30 @@
                             "additionalProperties": false,
                             "properties": {
                                 "cedula_last_4": {
-                                    "description": "Last 4 characters of the document number. Always a string: the full number is never returned.",
-                                    "type": "string"
+                                    "description": "Last 4 characters of the document number; the full number is never returned. Null when persons_count is above 1.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
                                 },
                                 "document_type": {
-                                    "enum": [
-                                        "CC",
-                                        "CE",
-                                        "NIT",
-                                        "NUIP",
-                                        "PAS",
-                                        "PPT",
-                                        "TI"
-                                    ],
-                                    "type": "string"
+                                    "anyOf": [
+                                        {
+                                            "enum": [
+                                                "CC",
+                                                "CE",
+                                                "NIT",
+                                                "NUIP",
+                                                "PAS",
+                                                "PPT",
+                                                "TI"
+                                            ],
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
                                 },
                                 "full_name": {
                                     "description": "The name the signing wallet sent on the most recent order it created with the key of this request. Null when the wallet has created no order through this integrator.",
@@ -8707,6 +8717,10 @@
                                         "null",
                                         "string"
                                     ]
+                                },
+                                "persons_count": {
+                                    "description": "How many people this wallet is linked to, counted across all integrators. Above 1, every personal field is null and PATCH /p2p/users/cedula answers 409 cedula_change_requires_support.",
+                                    "type": "number"
                                 },
                                 "primary_email": {
                                     "description": "The email the signing wallet sent on the most recent order it created with the key of this request that carried one. Null when it has sent none through this integrator.",
@@ -8723,17 +8737,25 @@
                                     ]
                                 },
                                 "user_id": {
-                                    "description": "Format: uuid",
-                                    "type": "string"
+                                    "description": "The person of the signing wallet. Null, like every personal field below, when more than one person has used this wallet (persons_count above 1): a wallet can be another person's origin, so it no longer names one person. Do not cache wallet-to-person data.",
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
                                 },
                                 "wallets_count": {
-                                    "type": "number"
+                                    "description": "Wallets linked to the person. Null when persons_count is above 1.",
+                                    "type": [
+                                        "null",
+                                        "number"
+                                    ]
                                 }
                             },
                             "required": [
                                 "cedula_last_4",
                                 "document_type",
                                 "full_name",
+                                "persons_count",
                                 "primary_email",
                                 "primary_phone",
                                 "user_id",
