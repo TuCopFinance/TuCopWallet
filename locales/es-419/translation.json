@@ -5898,7 +5898,7 @@
     "close": "Cerrar",
     "loading": "Cargando comprobante...",
     "missing": "Todavía no hay comprobante para esta orden. Intenta de nuevo más tarde.",
-    "error": "No pudimos abrir el comprobante. Revisa tu conexión e intenta de nuevo.",
+    "error": "No pudimos abrir el comprobante en este momento. Intenta de nuevo en unos minutos.",
     "retry": "Intentar de nuevo"
   }
 }

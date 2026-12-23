@@ -3624,7 +3624,7 @@
     "close": "Close",
     "loading": "Loading receipt...",
     "missing": "There is no receipt for this order yet. Try again later.",
-    "error": "We couldn't open the receipt. Check your connection and try again.",
+    "error": "We couldn't open the receipt right now. Try again in a few minutes.",
     "retry": "Try again"
   }
 }
