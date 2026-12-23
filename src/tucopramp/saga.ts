@@ -105,6 +105,7 @@ import { tucoprampPrivateDataSaga } from 'src/tucopramp/privateDataSaga'
 import Logger from 'src/utils/Logger'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
+import { sanitizeMeResponse } from 'src/tucopramp/profile'
 import { walletAddressSelector } from 'src/web3/selectors'
 import {
   call,
@@ -304,7 +305,7 @@ export function* fetchUserProfileSaga() {
   if (!auth) return
   try {
     const me = yield* call(apiGetMe, auth)
-    yield* put(setUserProfile(me))
+    yield* put(setUserProfile(sanitizeMeResponse(me)))
   } catch (err) {
     // 404 wallet_not_linked is expected on first-time users; not an error.
     if (err instanceof TucopRampError && err.code === 'wallet_not_linked') {
