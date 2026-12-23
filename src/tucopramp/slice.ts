@@ -748,6 +748,20 @@ export const slice = createSlice({
     },
 
     // Cedula update transitions
+    // Boot hand-off from privateDataSaga, once the keychain holds the data.
+    privateDataRestored: (
+      state,
+      action: PayloadAction<{
+        userProfile: MeResponse | null
+        savedPayoutProfiles: SavedPayoutProfile[]
+      }>
+    ) => {
+      // A value set while the keychain was being written wins.
+      state.userProfile = state.userProfile ?? action.payload.userProfile
+      state.offramp.savedPayoutProfiles = state.offramp.savedPayoutProfiles.length
+        ? [...state.offramp.savedPayoutProfiles]
+        : [...action.payload.savedPayoutProfiles]
+    },
     cedulaUpdateReset: (state) => {
       state.cedulaUpdate = { ...initialCedulaUpdate }
     },
@@ -804,6 +818,7 @@ export const slice = createSlice({
 })
 
 export const {
+  privateDataRestored,
   setBanks,
   setReceivingAccount,
   setUserProfile,

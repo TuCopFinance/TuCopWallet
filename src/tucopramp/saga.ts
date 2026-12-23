@@ -101,6 +101,7 @@ import {
   QuoteResponse,
   TucopRampError,
 } from 'src/tucopramp/types'
+import { tucoprampPrivateDataSaga } from 'src/tucopramp/privateDataSaga'
 import Logger from 'src/utils/Logger'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
@@ -1308,6 +1309,7 @@ export function* tucoprampSaga() {
   // warm cache. Forked so the takeLatest registrations below don't wait
   // for the network call.
   yield* fork(fetchLimitsSaga)
+  yield* fork(tucoprampPrivateDataSaga)
 
   yield* takeLatest(fetchLimits.type, fetchLimitsSaga)
   yield* takeLatest(fetchBanks.type, fetchBanksSaga)
