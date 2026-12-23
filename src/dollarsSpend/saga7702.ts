@@ -1,9 +1,17 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import { call, delay, put, select } from 'typed-redux-saga'
-import { Address, encodeFunctionData, erc20Abi, Hex, TypedDataDefinition } from 'viem'
+import {
+  Address,
+  encodeFunctionData,
+  erc20Abi,
+  Hex,
+  TransactionReceipt,
+  TypedDataDefinition,
+} from 'viem'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FeeEvents } from 'src/analytics/Events'
+import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
@@ -11,6 +19,8 @@ import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
 import { ExecuteMultiSwapPayload, MULTI_SWAP_SLIPPAGE_PERCENTAGE } from 'src/dollarsSpend/saga'
 import {
   multiSwapCompleted,
+  multiSwapLegFailed,
+  multiSwapLegSubmitted,
   multiSwapStarted,
   multiSwapStepFailed,
   multiSwapStepSucceeded,
@@ -37,8 +47,10 @@ import type { TokenBalance } from 'src/tokens/slice'
 import { Network, NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
+import { extractRevertReason } from 'src/viem/extractRevertSelector'
 import { sendWithLiveFeeCurrency } from 'src/viem/feeCurrencyAtSend'
 import { TransactionRequest, tryEstimateTransactions } from 'src/viem/prepareTransactions'
+import { revertNameForSelector } from 'src/viem/revertNames'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
@@ -318,6 +330,15 @@ function* buildBatchInnerCalls(
   return { kind: 'ok' as const, innerCalls, stepOutcomes }
 }
 
+// Past this the batch shows as pending instead of holding the progress sheet.
+const BATCH_RECEIPT_TIMEOUT_MS = 60_000
+
+function* markBatchSubmitted(legCount: number) {
+  for (let i = 0; i < legCount; i++) {
+    yield* put(multiSwapLegSubmitted({ index: i, attempt: 1 }))
+  }
+}
+
 /**
  * EIP-7702 + CIP-64 saga path for dollarsSpend.
  *
@@ -492,6 +513,7 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
     return
   }
 
+  let broadcastHash: Hex | null = null
   try {
     const wallet = yield* call(getViemWallet, networkConfig.viemChain[Network.Celo])
     const account = wallet.account
@@ -668,6 +690,8 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
       ReturnType<typeof sendWithLiveFeeCurrency>
     >
     const hash: Hex = sent.hash
+    broadcastHash = hash
+    const broadcastAt = Date.now()
     const finalCandidate: TokenBalance = sent.feeCurrency ?? cascadeCandidates[preparedIndex]
     const cascadeAttempts = preparedIndex + sent.attempts - 1
 
@@ -769,10 +793,54 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
       )
     }
 
-    // Mark each step as succeeded optimistically — the batch is atomic, so
-    // once submitted the user-facing progress reaches 100%. A production
-    // follow-up polls the receipt and dispatches multiSwapStepFailed if the
-    // tx reverts. For this scaffold we stay simple.
+    // The batch is atomic, so one receipt decides every leg. A revert moved
+    // nothing: the legs are failed and a retry is safe. When the receipt
+    // cannot be read the outcome is unknown: the legs stay submitted and are
+    // never retried, or the same dollars could be swapped twice.
+    let batchReceipt: TransactionReceipt
+    try {
+      batchReceipt = yield* call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+        hash,
+        timeout: BATCH_RECEIPT_TIMEOUT_MS,
+      })
+    } catch (err) {
+      Logger.warn(TAG, 'Receipt wait failed for the 7702 batch; outcome unknown', {
+        err: err instanceof Error ? err.message : String(err),
+      })
+      trackTxPending({ flow: 'swap', broadcastAt })
+      yield* call(markBatchSubmitted, steps.length)
+      return
+    }
+    trackTxConfirmed({ flow: 'swap', broadcastAt, status: batchReceipt.status })
+
+    if (batchReceipt.status === 'reverted') {
+      const decoded = yield* call(extractRevertReason, hash)
+      const revertName = revertNameForSelector(decoded?.selector)
+      // "reverted" + "viem" + "Request Arguments" so PartialSuccessSheet's
+      // looksLikeOnchainRevert picks the price-moved copy.
+      const summary = `Batch tx reverted on chain${
+        revertName ? ` (${revertName})` : ''
+      }. Request Arguments: viem receipt.`
+      captureBusinessError(new Error(summary), {
+        feature: 'dollars_spend',
+        provider: 'internal',
+        action: 'atomic_batch_7702_reverted',
+        errorCode: 'reverted_onchain',
+        extra: {
+          legCount: steps.length,
+          ...(decoded?.selector && { revertSelector: decoded.selector }),
+          ...(revertName && { revertName }),
+        },
+      })
+      for (let i = 0; i < steps.length; i++) {
+        yield* put(multiSwapLegFailed({ index: i, attempt: 1, errorMessage: summary }))
+      }
+      yield* put(multiSwapStepFailed({ index: 0, errorMessage: summary }))
+      yield* delay(50)
+      yield* put(multiSwapTransitionComplete())
+      return
+    }
+
     for (let i = 0; i < steps.length; i++) {
       yield* put(multiSwapStepSucceeded({ index: i }))
     }
@@ -780,12 +848,6 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
 
     // Navigate to TransactionSuccessScreen, mirroring the legacy swap saga
     // (src/swap/saga.ts), the gold saga, the send saga, and the earn saga.
-    // The success screen renders a StateCard with title + amounts + explorer
-    // link, and its "Continuar" button takes the user to TabActivity (the
-    // activity / history tab). Previously the saga called navigateHome()
-    // directly, skipping the success screen entirely and breaking parity
-    // with every other transaction flow in the wallet.
-    //
     // When the batch had more than one leg, use the synthetic virtual
     // "Dolares" tokenId so the header row renders as "3.00 Dolares" (via
     // the DOLARES_VIRTUAL_TOKEN_ID branch of TokenAmountWithBrand) instead
@@ -802,22 +864,10 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
       return o.outAmountTokenWhole.multipliedBy(pct)
     })
     const appFeeUsdTotal = legAppFees.reduce((sum, u) => sum.plus(u), new BigNumber(0)).toString()
-    // Persist the aggregate under the batch txHash. Atomic 7702 batches
-    // land as a single tx on-chain, so one metadata entry suffices — the
-    // per-leg amounts already sum into it and the tx-details screen only
-    // has one hash to look up.
-    // Wait for the receipt so we can compute the on-chain network fee
-    // (gasUsed * effectiveGasPrice) and persist it alongside the Squid
-    // integrator fee. Otherwise the success + tx-details screen would show
-    // no 'Tarifa de red' row for this batch since the standby record has
-    // no fees array populated yet at navigation time. Try/catch so a slow
-    // Forno does not delay the success screen — the row simply hides if
-    // the receipt is not ready.
+    // On-chain network fee (gasUsed * effectiveGasPrice) for the success and
+    // tx-details 'Tarifa de red' row. A failed compute only hides the row.
     let batchNetworkFee: { value: string; tokenId: string } | null = null
     try {
-      const batchReceipt = yield* call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
-        hash,
-      })
       const nativeFeeCurrencyForSaga = yield* select((s) =>
         nativeFeeCurrencySelector(s, NetworkId['celo-mainnet'])
       )
@@ -832,7 +882,7 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
         tokensById: tokensByIdForSaga,
       })
     } catch (err) {
-      Logger.warn(TAG, 'Failed to fetch batch receipt for fee compute', {
+      Logger.warn(TAG, 'Failed to compute batch network fee', {
         err: err instanceof Error ? err.message : String(err),
       })
     }
@@ -890,6 +940,19 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+    if (broadcastHash) {
+      // Already broadcast: whatever failed after it, the batch may still
+      // land, so it must not be offered for retry.
+      Logger.warn(TAG, `7702 batch error after broadcast: ${message}`)
+      captureBusinessError(err, {
+        feature: 'dollars_spend',
+        provider: 'internal',
+        action: 'atomic_batch_7702_after_broadcast',
+        errorCode: classifyHttpError(err),
+      })
+      yield* call(markBatchSubmitted, steps.length)
+      return
+    }
     Logger.warn(TAG, `7702 batch failed: ${message}`)
     // Terminal failure of the atomic EIP-7702 batch. Distinct action tag
     // from the non-7702 step-by-step failure so the Sentry dashboard can
