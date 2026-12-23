@@ -34,6 +34,7 @@ import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { OrderStatusChip } from 'src/tucopramp/OrderStatusChip'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { useP2POrderList } from 'src/tucopramp/useP2POrders'
+import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrdersScreen>
@@ -191,8 +192,9 @@ function TuCOPRampOrdersScreen(_props: Props) {
 }
 
 function HistoryRow({ item }: { item: RampHistoryItem }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const created = new Date(item.createdAt)
+  const payByMs = Date.parse(item.payBy ?? '')
   const onPress = item.p2pOrderId
     ? () => navigate(Screens.TuCOPRampOrderDetailScreen, { orderId: item.p2pOrderId! })
     : item.directRef
@@ -228,6 +230,16 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
             time: created.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           })}
         </Text>
+        {Number.isFinite(payByMs) && (
+          <Text style={styles.rowPayBy} testID={`p2p-order-pay-by-${item.p2pOrderId}`}>
+            {new Date(payByMs).toDateString() === new Date().toDateString()
+              ? t('p2pOrders.payBy', { time: formatHourMinute(payByMs, i18n) })
+              : t('p2pOrders.payByDate', {
+                  date: formatShortDayMonth(payByMs, i18n),
+                  time: formatHourMinute(payByMs, i18n),
+                })}
+          </Text>
+        )}
       </View>
       <View style={styles.rowSide}>
         {!!amount && <Text style={styles.rowAmount}>{amount}</Text>}
@@ -279,6 +291,7 @@ const styles = StyleSheet.create({
   },
   rampTagDirect: { color: Colors.infoDark, backgroundColor: Colors.infoLight },
   rampTagP2P: { color: Colors.warningDark, backgroundColor: Colors.warningLight },
+  rowPayBy: { ...typeScale.labelSemiBoldXSmall, color: Colors.warningDark, marginTop: 2 },
   rowDate: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: 2 },
   rowSide: { alignItems: 'flex-end', gap: Spacing.Tiny4 },
   rowAmount: { ...typeScale.labelSemiBoldMedium, color: Colors.black },

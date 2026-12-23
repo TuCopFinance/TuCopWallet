@@ -10,6 +10,7 @@ import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
 import { P2POrderDetail } from 'src/tucopramp/orderStatus'
 import { TucopRampError } from 'src/tucopramp/types'
 import { unlockWallet } from 'src/tucopramp/unlock'
+import { formatHourMinute } from 'src/utils/time'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/tucopramp/api', () => ({
@@ -89,6 +90,32 @@ describe('TuCOPRampOrdersScreen', () => {
     fireEvent.press(getByTestId('p2p-order-ord-1'))
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })
   }, 20000)
+
+  it('shows the pay-by time only on a buy still waiting for its payment', async () => {
+    const expiresMs = Date.now() + 2 * 60 * 60 * 1000
+    const buy = {
+      ...summary,
+      id: 'ord-buy',
+      order_type: 'onramp' as const,
+      status: 'AWAITING_PROOF',
+      expires_at: new Date(expiresMs).toISOString(),
+    }
+    const doneBuy = { ...buy, id: 'ord-done', status: 'COMPLETED' }
+    jest
+      .mocked(listOrders)
+      .mockResolvedValue({ orders: [buy, doneBuy, summary], next_cursor: null })
+    const { findByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    const payBy = await findByTestId('p2p-order-pay-by-ord-buy')
+    const time = formatHourMinute(expiresMs, { language: 'en' } as never)
+    expect(payBy).toHaveTextContent(time)
+    expect(payBy).toHaveTextContent(/p2pOrders\.payBy/)
+    expect(queryByTestId('p2p-order-pay-by-ord-done')).toBeNull()
+    expect(queryByTestId('p2p-order-pay-by-ord-1')).toBeNull()
+  })
 
   it('shows the empty state', async () => {
     jest.mocked(listOrders).mockResolvedValue({ orders: [], next_cursor: null })
