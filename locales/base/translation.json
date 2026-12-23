@@ -5045,6 +5045,7 @@
     "fee": "Fee",
     "iTransferred": "I already transferred",
     "moneyNotMoved": "Your money didn't move. Try again.",
+    "providerReason": "Reason given: {{reason}}",
     "viewActivity": "See activity",
     "doneDeposit": {
       "title": "You topped up {{amount}}",

@@ -58,6 +58,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
+import { withProviderReason } from 'src/bridgeramp/providerRejection'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
@@ -257,7 +258,11 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
     error.code === 'pay_limit_exceeded' && error.check
       ? `\n${t(`bridgeRampPay.limitChecks.${error.check}`, { defaultValue: '' })}`
       : ''
-  return withSupportCode(t, `${message}${limitDetail}`.trim(), error.requestId)
+  return withSupportCode(
+    t,
+    withProviderReason(t, error.code, `${message}${limitDetail}`.trim()),
+    error.requestId
+  )
 }
 
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {

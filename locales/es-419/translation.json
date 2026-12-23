@@ -5172,6 +5172,7 @@
     "fee": "Comisión",
     "iTransferred": "Ya transferí",
     "moneyNotMoved": "Tu plata no se movió. Inténtalo otra vez.",
+    "providerReason": "Motivo: {{reason}}",
     "viewActivity": "Ver movimiento",
     "doneDeposit": {
       "title": "Recargaste {{amount}}",

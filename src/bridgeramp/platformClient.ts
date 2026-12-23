@@ -7,6 +7,7 @@ import {
   isDeviceSessionError,
   needsDeviceSession,
 } from 'src/deviceAttestation/session'
+import { rememberProviderRejection } from 'src/bridgeramp/providerRejection'
 import { getSiweSigningFunction } from 'src/fiatconnect/clients'
 import {
   FetchImpl,
@@ -16,9 +17,10 @@ import {
 } from 'src/tucopramp/client'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { reportServiceError } from 'src/tucopramp/serviceErrors'
-import { TucopRampError } from 'src/tucopramp/types'
+import { ErrorEnvelope, TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
+import { sleep } from 'src/utils/sleep'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
 import { TUCOPRAMP_API_BASE_URL } from 'src/web3/networkConfig'
 
@@ -28,6 +30,12 @@ const REQUEST_TIMEOUT_MS = 30_000
 // bare paths are gone. Callers keep naming the bare path; the prefix is added
 // on the wire only.
 const DIRECT_PATH_PREFIX = '/direct'
+// 502 provider_unavailable stores nothing against the Idempotency-Key, so the
+// same write with the same key is safe to send again. Each wait is at least
+// the backoff step and at least Retry-After, capped so a stuck provider
+// cannot hold a screen for long.
+const PROVIDER_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]
+const MAX_PROVIDER_WAIT_MS = 10_000
 
 // Bridge Ramp talks to TuCOPRamp's platform API (/sessions, /parties,
 // /destinations, /quotes, ...), not to the /p2p/* routes TuCOP Ramp
@@ -77,12 +85,36 @@ export interface PlatformFetchArgs {
 }
 
 export function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
-  return platformFetchAttempt<T>(args, false)
+  return platformFetchAttempt<T>(args, false, 0)
+}
+
+function providerRetryDelayMs(
+  args: PlatformFetchArgs,
+  status: number,
+  envelope: ErrorEnvelope,
+  retryAfterSeconds: number | undefined,
+  retriesSoFar: number
+): number | null {
+  if (status !== 502 || envelope.code !== 'provider_unavailable') return null
+  if (args.method === 'GET' || !args.idempotencyKey) return null
+  if (retriesSoFar >= PROVIDER_RETRY_DELAYS_MS.length) return null
+  const bodySeconds = Number((envelope as unknown as Record<string, unknown>).retry_after_seconds)
+  const askedSeconds =
+    typeof retryAfterSeconds === 'number' && Number.isFinite(retryAfterSeconds)
+      ? retryAfterSeconds
+      : Number.isFinite(bodySeconds)
+        ? bodySeconds
+        : 0
+  return Math.min(
+    MAX_PROVIDER_WAIT_MS,
+    Math.max(PROVIDER_RETRY_DELAYS_MS[retriesSoFar], askedSeconds * 1000)
+  )
 }
 
 async function platformFetchAttempt<T>(
   args: PlatformFetchArgs,
-  isDeviceRetry: boolean
+  isDeviceRetry: boolean,
+  providerRetries: number
 ): Promise<T> {
   const isBackendPath = BACKEND_PATH_PREFIXES.some(
     (p) => args.path === p || args.path.startsWith(`${p}?`)
@@ -141,9 +173,23 @@ async function platformFetchAttempt<T>(
   // Refused before reaching the ramp, so a request sent again is not repeated.
   if (isDeviceSessionError(envelope.code) && !isDeviceRetry) {
     forgetDeviceSession()
-    if (hasDeviceSession(await deviceHeaders())) return platformFetchAttempt<T>(args, true)
+    if (hasDeviceSession(await deviceHeaders())) {
+      return platformFetchAttempt<T>(args, true, providerRetries)
+    }
+  }
+  const waitMs = providerRetryDelayMs(
+    args,
+    response.status,
+    envelope,
+    Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
+    providerRetries
+  )
+  if (waitMs !== null) {
+    await sleep(waitMs)
+    return platformFetchAttempt<T>(args, isDeviceRetry, providerRetries + 1)
   }
   rememberClientLimitError(envelope)
+  rememberProviderRejection(envelope)
   const error = new TucopRampError({
     httpStatus: response.status,
     code: envelope.code,

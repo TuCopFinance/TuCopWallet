@@ -14,8 +14,11 @@ import {
 } from 'src/bridgeramp/platformClient'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { TucopRampError } from 'src/tucopramp/types'
+import { providerRejectionReason } from 'src/bridgeramp/providerRejection'
+import { sleep } from 'src/utils/sleep'
 
 jest.mock('src/utils/Logger')
+jest.mock('src/utils/sleep', () => ({ sleep: jest.fn(() => Promise.resolve()) }))
 jest.mock('src/sentry/captureBusinessError', () => ({
   captureBusinessError: jest.fn(),
 }))
@@ -295,5 +298,106 @@ describe('api wrappers', () => {
       },
       body: undefined,
     })
+  })
+})
+
+describe('payments provider unavailable', () => {
+  const unavailable = (headers: Record<string, string> = {}, body: object = {}) =>
+    response(502, { status: 502, code: 'provider_unavailable', ...body }, headers)
+  const write = (fetchImpl: jest.Mock, extra: object = {}) =>
+    platformFetch<{ id: string }>({
+      method: 'POST',
+      path: '/payments',
+      body: { quote_id: 'qte_1' },
+      partySession: 'tps_1',
+      idempotencyKey: 'idem-pay',
+      baseUrl: BASE,
+      fetchImpl,
+      ...extra,
+    })
+  const keysSent = (fetchImpl: jest.Mock) =>
+    fetchImpl.mock.calls.map((call) => call[1].headers['Idempotency-Key'])
+
+  beforeEach(() => jest.mocked(sleep).mockClear())
+
+  it('retries a write with the same Idempotency-Key and returns the result', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(unavailable())
+      .mockResolvedValueOnce(response(201, { id: 'pay_1' }))
+    await expect(write(fetchImpl)).resolves.toEqual({ id: 'pay_1' })
+    expect(keysSent(fetchImpl)).toEqual(['idem-pay', 'idem-pay'])
+    expect(fetchImpl.mock.calls[1][1].body).toBe(fetchImpl.mock.calls[0][1].body)
+    expect(sleep).toHaveBeenCalledWith(1_000)
+  })
+
+  it('waits at least Retry-After, capped at 10 seconds', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(unavailable({ 'Retry-After': '3' }))
+      .mockResolvedValueOnce(unavailable({ 'Retry-After': '60' }))
+      .mockResolvedValueOnce(response(201, { id: 'pay_1' }))
+    await write(fetchImpl)
+    expect(jest.mocked(sleep).mock.calls).toEqual([[3_000], [10_000]])
+  })
+
+  it('uses retry_after_seconds from the body when there is no header', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(unavailable({}, { retry_after_seconds: 5 }))
+      .mockResolvedValueOnce(response(201, { id: 'pay_1' }))
+    await write(fetchImpl)
+    expect(sleep).toHaveBeenCalledWith(5_000)
+  })
+
+  it('gives up after three retries and throws provider_unavailable', async () => {
+    const fetchImpl = jest.fn().mockImplementation(async () => unavailable())
+    await expect(write(fetchImpl)).rejects.toMatchObject({
+      code: 'provider_unavailable',
+      httpStatus: 502,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(4)
+    expect(new Set(keysSent(fetchImpl))).toEqual(new Set(['idem-pay']))
+    expect(jest.mocked(sleep).mock.calls).toEqual([[1_000], [2_000], [4_000]])
+  })
+
+  it('does not retry a read, a write without a key, or another 502', async () => {
+    const read = jest.fn().mockResolvedValue(unavailable())
+    await expect(
+      platformFetch({ method: 'GET', path: '/payments/pay_1', baseUrl: BASE, fetchImpl: read })
+    ).rejects.toBeInstanceOf(TucopRampError)
+    expect(read).toHaveBeenCalledTimes(1)
+
+    const noKey = jest.fn().mockResolvedValue(unavailable())
+    await expect(write(noKey, { idempotencyKey: undefined })).rejects.toBeInstanceOf(TucopRampError)
+    expect(noKey).toHaveBeenCalledTimes(1)
+
+    const providerError = jest
+      .fn()
+      .mockResolvedValue(response(502, { status: 502, code: 'provider_error' }))
+    await expect(write(providerError)).rejects.toMatchObject({ code: 'provider_error' })
+    expect(providerError).toHaveBeenCalledTimes(1)
+    expect(sleep).not.toHaveBeenCalled()
+  })
+
+  it('treats 422 provider_rejected as final and keeps the reason to show', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(
+      response(422, {
+        status: 422,
+        code: 'provider_rejected',
+        provider_reason: {
+          code: 'invalid_parameters',
+          fields: [],
+          message: 'Postal code is not valid.',
+        },
+      })
+    )
+    await expect(write(fetchImpl, { path: '/deposits' })).rejects.toMatchObject({
+      code: 'provider_rejected',
+      httpStatus: 422,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(sleep).not.toHaveBeenCalled()
+    expect(providerRejectionReason('provider_rejected')).toBe('Postal code is not valid.')
   })
 })

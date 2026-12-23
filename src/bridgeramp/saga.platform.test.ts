@@ -1040,7 +1040,7 @@ describe('deposit sagas', () => {
     return { ...initialState.swap, status: 'confirmed' as const, flowId, amountIn }
   }
 
-  it('creates the deposit account with a per-wallet key and records the on-chain baseline', async () => {
+  it('creates the deposit account with a fresh key and records the on-chain baseline', async () => {
     mockedApi.createDepositAccount.mockResolvedValue(account)
     const { storeState } = await expectSaga(startDepositSaga)
       .withReducer(rootReducer, root(withSession()))
@@ -1049,7 +1049,7 @@ describe('deposit sagas', () => {
     expect(mockedApi.createDepositAccount).toHaveBeenCalledWith(
       'tps_live',
       { wallet_address: USER },
-      `deposit-${USER.toLowerCase()}`
+      expect.stringMatching(/^[0-9a-f-]{36}$/)
     )
     expect(storeState.bridgeramp.deposit).toMatchObject({
       status: 'ready',
