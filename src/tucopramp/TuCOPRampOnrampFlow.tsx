@@ -33,6 +33,7 @@ import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLim
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
+import { LATE_PROOF_WINDOW_MS } from 'src/tucopramp/orderStatus'
 import {
   DOCUMENT_TYPES,
   DocumentType,
@@ -133,8 +134,6 @@ function proofFileName(uri: string, type: string): string {
   return `comprobante.${type === 'image/png' ? 'png' : 'jpg'}`
 }
 
-// The ramp takes the receipt of an EXPIRED purchase for this long after expires_at.
-const LATE_PROOF_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 // Answers after which another late upload would only fail again.
 const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_accepted']
 

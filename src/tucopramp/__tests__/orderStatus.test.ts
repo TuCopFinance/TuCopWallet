@@ -2,8 +2,10 @@ import {
   P2POrderDetail,
   availableReceipt,
   canCancelOrder,
+  LATE_PROOF_WINDOW_MS,
   describeOrderStatus,
   orderTxHash,
+  withinLateProofWindow,
 } from 'src/tucopramp/orderStatus'
 
 function order(overrides: Partial<P2POrderDetail>): P2POrderDetail {
@@ -37,15 +39,43 @@ function order(overrides: Partial<P2POrderDetail>): P2POrderDetail {
   }
 }
 
+const DAY = 24 * 60 * 60 * 1000
+
+describe('withinLateProofWindow', () => {
+  it('is open until 7 days after expires_at', () => {
+    const expires = '2026-12-01T00:00:00.000Z'
+    const expiresMs = Date.parse(expires)
+    expect(LATE_PROOF_WINDOW_MS).toBe(7 * DAY)
+    expect(withinLateProofWindow(expires, expiresMs + 7 * DAY - 1)).toBe(true)
+    expect(withinLateProofWindow(expires, expiresMs + 7 * DAY)).toBe(false)
+    expect(withinLateProofWindow(null, expiresMs)).toBe(false)
+    expect(withinLateProofWindow(undefined, expiresMs)).toBe(false)
+  })
+})
+
 describe('describeOrderStatus', () => {
   it('keeps following an off-ramp order that was cancelled or expired', () => {
     expect(describeOrderStatus('offramp', 'CANCELLED').followed).toBe(true)
     expect(describeOrderStatus('offramp', 'EXPIRED').followed).toBe(true)
   })
 
-  it('treats on-ramp CANCELLED and EXPIRED as final', () => {
+  it('treats on-ramp CANCELLED as final, and EXPIRED without a known deadline', () => {
     expect(describeOrderStatus('onramp', 'CANCELLED').followed).toBe(false)
     expect(describeOrderStatus('onramp', 'EXPIRED').followed).toBe(false)
+    expect(describeOrderStatus('onramp', 'EXPIRED', 'not-a-date').followed).toBe(false)
+  })
+
+  it('keeps following an expired buy only while it still takes a late receipt', () => {
+    const dayAgo = new Date(Date.now() - DAY).toISOString()
+    const eightDaysAgo = new Date(Date.now() - 8 * DAY).toISOString()
+    expect(describeOrderStatus('onramp', 'EXPIRED', dayAgo)).toMatchObject({
+      followed: true,
+      tone: 'neutral',
+      key: 'p2pOrders.status.onramp.EXPIRED',
+    })
+    expect(describeOrderStatus('onramp', 'EXPIRED', eightDaysAgo).followed).toBe(false)
+    expect(describeOrderStatus('onramp', 'CANCELLED', dayAgo).followed).toBe(false)
+    expect(describeOrderStatus('offramp', 'EXPIRED', eightDaysAgo).followed).toBe(true)
   })
 
   it('never treats REFUND_OWED as final', () => {

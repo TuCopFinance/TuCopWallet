@@ -229,6 +229,42 @@ describe('TuCOPRampOrderDetailScreen', () => {
     expect(second.queryByTestId('p2p-order-late-proof')).toBeNull()
   })
 
+  it('keeps refreshing an expired buy only while it takes a late receipt', async () => {
+    const intervalSpy = jest.spyOn(global, 'setInterval')
+    const clearSpy = jest.spyOn(global, 'clearInterval')
+    try {
+      jest.mocked(getOrder).mockResolvedValueOnce(
+        detail({
+          order_type: 'onramp',
+          status: 'EXPIRED',
+          expires_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+          proofs_available: [],
+        })
+      )
+      const recent = renderDetail()
+      expect(await recent.findByTestId('p2p-order-status-EXPIRED')).toBeTruthy()
+      expect(intervalSpy).toHaveBeenCalledWith(expect.any(Function), 15_000)
+      expect(clearSpy).not.toHaveBeenCalled()
+      recent.unmount()
+
+      clearSpy.mockClear()
+      jest.mocked(getOrder).mockResolvedValueOnce(
+        detail({
+          order_type: 'onramp',
+          status: 'EXPIRED',
+          expires_at: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+          proofs_available: [],
+        })
+      )
+      const old = renderDetail()
+      expect(await old.findByTestId('p2p-order-status-EXPIRED')).toBeTruthy()
+      await waitFor(() => expect(clearSpy).toHaveBeenCalledTimes(1))
+    } finally {
+      intervalSpy.mockRestore()
+      clearSpy.mockRestore()
+    }
+  })
+
   it('shows the payout receipt inside the app, never through a link', async () => {
     jest.mocked(getOrder).mockResolvedValue(detail())
     jest.mocked(getProofFile).mockResolvedValue({ contentType: 'image/jpeg', base64: 'AAAA' })

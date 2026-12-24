@@ -26,6 +26,7 @@ import {
   availableReceipt,
   canCancelOrder,
   describeOrderStatus,
+  withinLateProofWindow,
   orderTxHash,
 } from 'src/tucopramp/orderStatus'
 import ProofViewer from 'src/tucopramp/proof/ProofViewer'
@@ -43,7 +44,9 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
   const { orderId } = route.params
   const state = useP2POrder(orderId)
   const { order } = state
-  const followed = order ? describeOrderStatus(order.order_type, order.status).followed : true
+  const followed = order
+    ? describeOrderStatus(order.order_type, order.status, order.expires_at).followed
+    : true
 
   useEffect(() => {
     if (!followed) return
@@ -135,14 +138,9 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
   )
 }
 
-// The ramp takes the receipt of an EXPIRED purchase for 7 days after expires_at; past that
-// the upload answers late_proof_window_closed.
-const LATE_PROOF_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
-
 function takesLateProof(order: P2POrderDetail): boolean {
   if (order.order_type !== 'onramp' || order.status !== 'EXPIRED') return false
-  const expiresMs = Date.parse(order.expires_at)
-  return Number.isFinite(expiresMs) && Date.now() < expiresMs + LATE_PROOF_WINDOW_MS
+  return withinLateProofWindow(order.expires_at)
 }
 
 function StatusCard({ order }: { order: P2POrderDetail }) {
@@ -236,7 +234,7 @@ function Payout({ order }: { order: P2POrderDetail }) {
 
 function Dates({ order }: { order: P2POrderDetail }) {
   const { t } = useTranslation()
-  const view = describeOrderStatus(order.order_type, order.status)
+  const view = describeOrderStatus(order.order_type, order.status, order.expires_at)
   const expiring = order.status === 'AWAITING_DEPOSIT' || order.status === 'AWAITING_PROOF'
   return (
     <View style={styles.section}>
