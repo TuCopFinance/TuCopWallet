@@ -1042,9 +1042,11 @@ export function* pollOnrampOrderSaga(action: PayloadAction<{ orderId: string }>)
       }
       const status = detail.status as OnrampOrderStatus
       const terminal = isOnrampTerminal(status)
-      const { status: localStatus, proofUploaded } = yield* select(
-        (s: RootState) => s.tucopramp.onramp
-      )
+      const {
+        status: localStatus,
+        proofUploaded,
+        proofRejectedForRetry,
+      } = yield* select((s: RootState) => s.tucopramp.onramp)
       // Regressive transition from a review-side state back to AWAITING_PROOF
       // only happens when an operator rejected the proof with retryable=true.
       // Dispatch a dedicated action so the slice flips the rejection banner
@@ -1062,8 +1064,20 @@ export function* pollOnrampOrderSaga(action: PayloadAction<{ orderId: string }>)
         status === 'AWAITING_PROOF' &&
         !isRetryableRollback &&
         (localStatus === 'uploading-proof' || (localStatus === 'awaiting-review' && proofUploaded))
-      if (isRetryableRollback) {
-        yield* put(onrampProofRejectedForRetry({ expiresAt: detail.expires_at }))
+      // rejected_reason on AWAITING_PROOF marks a retry even when the poll
+      // never saw the order in review (restart, resume from Mis ordenes).
+      const isRetryByReason =
+        status === 'AWAITING_PROOF' &&
+        !!detail.rejected_reason &&
+        localStatus === 'awaiting-proof-upload' &&
+        !proofRejectedForRetry
+      if (isRetryableRollback || isRetryByReason) {
+        yield* put(
+          onrampProofRejectedForRetry({
+            expiresAt: detail.expires_at,
+            rejectedReason: detail.rejected_reason ?? null,
+          })
+        )
       } else if (!isStaleAwaitingProof) {
         const mapped = mapOnrampDetailStatus(status)
         if (mapped && (terminal || !isOnrampLocallySettled(localStatus))) {
@@ -1163,7 +1177,9 @@ export function* checkActiveOnrampOrderSaga(
         instructions: '',
       }
     }
-    yield* put(onrampActiveResumed({ currentOrder, status }))
+    yield* put(
+      onrampActiveResumed({ currentOrder, status, rejectedReason: detail.rejected_reason ?? null })
+    )
   } catch (err) {
     Logger.warn(TAG, 'checkActiveOnrampOrder failed', err)
     yield* put(onrampActiveCheckFailed())

@@ -4097,6 +4097,21 @@ export const v261Schema = {
   },
 }
 
+export const v262Schema = {
+  ...v261Schema,
+  _persist: {
+    ...v261Schema._persist,
+    version: 262,
+  },
+  tucopramp: {
+    ...v261Schema.tucopramp,
+    onramp: {
+      ...v261Schema.tucopramp.onramp,
+      proofRejectedReason: null,
+    },
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v261Schema as Partial<RootState>
+  return v262Schema as Partial<RootState>
 }

@@ -15,6 +15,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import { navigateToURI } from 'src/utils/linking'
 import Dialog from 'src/components/Dialog'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import { launchImageLibrary } from 'react-native-image-picker'
@@ -33,7 +34,7 @@ import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLim
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
-import { LATE_PROOF_WINDOW_MS } from 'src/tucopramp/orderStatus'
+import { LATE_PROOF_WINDOW_MS, rejectedReasonText } from 'src/tucopramp/orderStatus'
 import {
   DOCUMENT_TYPES,
   DocumentType,
@@ -73,6 +74,7 @@ import {
   onrampErrorRetryAfterSecondsSelector,
   onrampLastQuoteSelector,
   onrampProofRejectedForRetrySelector,
+  onrampProofRejectedReasonSelector,
   onrampProofUploadErrorCodeSelector,
   onrampStatusSelector,
   receivingAccountSelector,
@@ -135,6 +137,7 @@ function proofFileName(uri: string, type: string): string {
 }
 
 // Answers after which another late upload would only fail again.
+const SUPPORT_MAIL = 'mailto:support@tucop.org'
 const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_accepted']
 
 function TuCOPRampOnrampFlow({ route }: Props) {
@@ -155,6 +158,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const errorRetryAfterSeconds = useSelector(onrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(onrampErrorRequestIdSelector)
   const proofRejectedForRetry = useSelector(onrampProofRejectedForRetrySelector)
+  const proofRejectedReason = rejectedReasonText(useSelector(onrampProofRejectedReasonSelector))
   const proofUploadErrorCode = useSelector(onrampProofUploadErrorCodeSelector)
   const activeCheckStatus = useSelector(onrampActiveCheckStatusSelector)
   const limits = useSelector(effectiveLimitsSelector)
@@ -607,10 +611,28 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 <Text style={styles.rejectionBannerBody}>
                   {t('tucopramp.proofRejectedForRetryBody')}
                 </Text>
+                {!!proofRejectedReason && (
+                  <Text
+                    style={styles.rejectionBannerBody}
+                    testID="tucopramp-onramp-rejected-reason"
+                  >
+                    {t('tucopramp.retryProof.reason', { reason: proofRejectedReason })}
+                  </Text>
+                )}
+                <Text style={styles.rejectionBannerTitle} testID="tucopramp-onramp-do-not-pay">
+                  {t('tucopramp.retryProof.doNotPay')}
+                </Text>
               </View>
             )}
-            <Text style={styles.statusHeading}>{t('tucopramp.awaitingProofHeading')}</Text>
-            {order.receiving_account?.bre_b_key ? (
+            <Text style={styles.statusHeading}>
+              {t(
+                proofRejectedForRetry
+                  ? 'tucopramp.retryProof.heading'
+                  : 'tucopramp.awaitingProofHeading'
+              )}
+            </Text>
+            {/* After a retry rejection the user already paid: no key, no amount to pay. */}
+            {proofRejectedForRetry ? null : order.receiving_account?.bre_b_key ? (
               <View style={styles.infoBox}>
                 <Text style={styles.infoLabel}>{t('tucopramp.transferToLabel')}</Text>
                 <Text style={styles.infoValue} selectable testID="tucopramp-onramp-transfer-to">
@@ -635,16 +657,29 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 />
               </View>
             )}
-            <View style={styles.infoBox}>
-              <Text style={styles.infoLabel}>{t('tucopramp.transferAmountLabel')}</Text>
-              <Text style={styles.infoValue} testID="tucopramp-onramp-transfer-amount">
-                {t('tucopramp.amountPesos', { amount: formatCop(order.gross_amount_cop) })}
-              </Text>
-            </View>
+            {!proofRejectedForRetry && (
+              <View style={styles.infoBox}>
+                <Text style={styles.infoLabel}>{t('tucopramp.transferAmountLabel')}</Text>
+                <Text style={styles.infoValue} testID="tucopramp-onramp-transfer-amount">
+                  {t('tucopramp.amountPesos', { amount: formatCop(order.gross_amount_cop) })}
+                </Text>
+              </View>
+            )}
             {!!formatPayBy(order.expires_at, i18n) && (
               <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>{t('tucopramp.payByLabel')}</Text>
-                <Text style={styles.infoValue} testID="tucopramp-onramp-pay-by">
+                <Text style={styles.infoLabel}>
+                  {t(
+                    proofRejectedForRetry
+                      ? 'tucopramp.retryProof.uploadByLabel'
+                      : 'tucopramp.payByLabel'
+                  )}
+                </Text>
+                <Text
+                  style={styles.infoValue}
+                  testID={
+                    proofRejectedForRetry ? 'tucopramp-onramp-upload-by' : 'tucopramp-onramp-pay-by'
+                  }
+                >
                   {formatPayBy(order.expires_at, i18n)}
                 </Text>
               </View>
@@ -657,7 +692,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 testID="tucopramp-onramp-payment-window-closed"
               />
             )}
-            {!!order.instructions && <Text style={styles.body}>{order.instructions}</Text>}
+            {!proofRejectedForRetry && !!order.instructions && (
+              <Text style={styles.body}>{order.instructions}</Text>
+            )}
             {!!proofUploadErrorCode && (
               <InLineNotification
                 variant={NotificationVariant.Error}
@@ -681,14 +718,27 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 AWAITING_PROOF. Server returns 409 order_not_cancelable if the
                 proof already uploaded and moved to AWAITING_REVIEW; the saga
                 treats that as a race and resumes the poll. */}
-            <Button
-              text={t('tucopramp.cancelOrderButton')}
-              onPress={() => setCancelConfirmVisible(true)}
-              size={BtnSizes.FULL}
-              type={BtnTypes.SECONDARY}
-              style={styles.cancelOrderButton}
-              testID="tucopramp-onramp-cancel-order-button"
-            />
+            {/* After a retry rejection the user already paid: cancelling would leave
+                their pesos without an order, so support replaces cancel. */}
+            {proofRejectedForRetry ? (
+              <Button
+                text={t('tucopramp.retryProof.supportCta')}
+                onPress={() => navigateToURI(SUPPORT_MAIL)}
+                size={BtnSizes.FULL}
+                type={BtnTypes.TERTIARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-onramp-retry-support"
+              />
+            ) : (
+              <Button
+                text={t('tucopramp.cancelOrderButton')}
+                onPress={() => setCancelConfirmVisible(true)}
+                size={BtnSizes.FULL}
+                type={BtnTypes.SECONDARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-onramp-cancel-order-button"
+              />
+            )}
           </View>
         )}
 

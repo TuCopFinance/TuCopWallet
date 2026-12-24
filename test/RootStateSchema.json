@@ -5068,6 +5068,12 @@
                 "proofRejectedForRetry": {
                     "type": "boolean"
                 },
+                "proofRejectedReason": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "proofUploadErrorCode": {
                     "type": [
                         "null",
@@ -5094,6 +5100,7 @@
                 "pendingIdempotencyKey",
                 "pendingRequestFingerprint",
                 "proofRejectedForRetry",
+                "proofRejectedReason",
                 "proofUploadErrorCode",
                 "proofUploaded",
                 "status"

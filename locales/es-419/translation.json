@@ -4149,6 +4149,13 @@
     "sharedWallet": {
       "onrampBody": "Esta billetera la usa más de una persona, por eso no llenamos los datos de nadie. Escribe los datos de quien compra.",
       "offrampBody": "Esta billetera la usa más de una persona, por eso no llenamos los datos de nadie. Escribe los datos de quien vende."
+    },
+    "retryProof": {
+      "heading": "Sube un comprobante nuevo",
+      "reason": "Motivo: {{reason}}",
+      "doNotPay": "Ya pagaste: no vuelvas a pagar. Solo sube un comprobante nuevo.",
+      "uploadByLabel": "Sube el comprobante antes de",
+      "supportCta": "¿Problemas? Escríbenos a support@tucop.org"
     }
   },
   "p2pOrders": {
@@ -4157,8 +4164,8 @@
     "subtitle": "Tus compras y ventas con TuCOP Ramp P2P.",
     "empty": "Todavía no tienes órdenes P2P.",
     "createdAt": "{{date}}, {{time}}",
-    "payBy": "Paga antes de las {{time}}",
-    "payByDate": "Paga antes del {{date}} a las {{time}}",
+    "payBy": "Vence a las {{time}}",
+    "payByDate": "Vence el {{date}} a las {{time}}",
     "type": {
       "offramp": "Venta",
       "onramp": "Compra"
@@ -4200,7 +4207,7 @@
       },
       "onramp": {
         "AWAITING_PROOF": "Paga el monto por Bre-B y sube el comprobante antes de que la orden venza.",
-        "PROOF_REJECTED": "Tu comprobante no fue aceptado. Súbelo de nuevo desde la pantalla de recarga.",
+        "PROOF_REJECTED": "Tu comprobante no fue aceptado. Ya pagaste: no vuelvas a pagar. Sube un comprobante nuevo desde la pantalla de compra.",
         "AWAITING_REVIEW": "Recibimos tu comprobante. Un operador lo revisará.",
         "VERIFYING": "Un operador está verificando tu pago.",
         "COMPLETED": "Tus Pesos ya están en tu cuenta.",

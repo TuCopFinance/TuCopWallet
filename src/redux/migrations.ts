@@ -2258,4 +2258,18 @@ export const migrations = {
       },
     }
   },
+  262: (state: any) => {
+    // A receipt rejected for retry keeps the ramp's reason next to the flag.
+    if (!state.tucopramp?.onramp) return state
+    return {
+      ...state,
+      tucopramp: {
+        ...state.tucopramp,
+        onramp: {
+          ...state.tucopramp.onramp,
+          proofRejectedReason: state.tucopramp.onramp.proofRejectedReason ?? null,
+        },
+      },
+    }
+  },
 }

@@ -3175,6 +3175,13 @@
       "NUIP": "10 digits",
       "NIT": "9 digits, optionally with a hyphen and check digit",
       "PAS": "Between 5 and 20 letters or numbers"
+    },
+    "retryProof": {
+      "heading": "Upload a new receipt",
+      "reason": "Reason: {{reason}}",
+      "doNotPay": "You already paid: do not pay again. Just upload a new receipt.",
+      "uploadByLabel": "Upload the receipt before",
+      "supportCta": "Problems? Write to support@tucop.org"
     }
   },
   "transactionSuccess": {

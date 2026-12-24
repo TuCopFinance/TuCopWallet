@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 261,
+          "version": 262,
         },
         "account": {
           "acceptedTerms": false,
@@ -538,6 +538,7 @@ describe('store state', () => {
             "pendingIdempotencyKey": null,
             "pendingRequestFingerprint": null,
             "proofRejectedForRetry": false,
+            "proofRejectedReason": null,
             "proofUploadErrorCode": null,
             "proofUploaded": false,
             "status": "idle",

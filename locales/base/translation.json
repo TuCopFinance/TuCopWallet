@@ -4112,6 +4112,13 @@
     "sharedWallet": {
       "onrampBody": "More than one person uses this wallet, so we don't fill in anyone's data. Enter the details of the person who is buying.",
       "offrampBody": "More than one person uses this wallet, so we don't fill in anyone's data. Enter the details of the person who is selling."
+    },
+    "retryProof": {
+      "heading": "Upload a new receipt",
+      "reason": "Reason: {{reason}}",
+      "doNotPay": "You already paid: do not pay again. Just upload a new receipt.",
+      "uploadByLabel": "Upload the receipt before",
+      "supportCta": "Problems? Write to support@tucop.org"
     }
   },
   "p2pOrders": {
@@ -4120,8 +4127,8 @@
     "subtitle": "Your TuCOP Ramp P2P purchases and sales.",
     "empty": "You have no P2P orders yet.",
     "createdAt": "{{date}}, {{time}}",
-    "payBy": "Pay before {{time}}",
-    "payByDate": "Pay before {{date}}, {{time}}",
+    "payBy": "Due at {{time}}",
+    "payByDate": "Due on {{date}} at {{time}}",
     "type": {
       "offramp": "Sale",
       "onramp": "Purchase"
@@ -4163,7 +4170,7 @@
       },
       "onramp": {
         "AWAITING_PROOF": "Pay the amount by Bre-B and upload the receipt before the order expires.",
-        "PROOF_REJECTED": "Your receipt was not accepted. Upload it again from the deposit screen.",
+        "PROOF_REJECTED": "Your receipt was not accepted. You already paid: do not pay again. Upload a new receipt from the buy screen.",
         "AWAITING_REVIEW": "We got your receipt. An operator will review it.",
         "VERIFYING": "An operator is checking your payment.",
         "COMPLETED": "Your digital pesos were sent to your wallet.",
