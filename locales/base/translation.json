@@ -4759,7 +4759,7 @@
       "reverted": "The transaction did not complete and your dollars are still in your wallet.",
       "receipt_unknown": "We sent your dollars but do not have a confirmation yet. We keep checking the payment status.",
       "rate_limited": "Too many attempts. Wait a moment and try again.",
-      "client_limit_exceeded": "This payment goes over the limits of your level.",
+      "client_limit_exceeded": "This payment goes over the limit of your level. Check Your level or write to us at support@tucop.org.",
       "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes.",
       "pending_expired": "We couldn't confirm how your last payment ended. If you sent dollars and the payment did not arrive, contact support with this code.",
       "payment_not_found": "We couldn't find this payment. If you sent dollars and the payment did not arrive, contact support with this code."
@@ -4869,7 +4869,7 @@
       "and": " and "
     },
     "errors": {
-      "generic": "This operation goes over the limits of your level.",
+      "generic": "You went over the limit of your level. Check Your level or write to us at support@tucop.org.",
       "blocked": "Your level does not allow operations right now. Write to support@tucop.org.",
       "unavailable": "This is not available at your level yet. It opens up as you complete more operations.",
       "below_minimum": "At your level the minimum per operation is {{limit}}. Try a larger amount.",

@@ -273,6 +273,9 @@ describe('helpers', () => {
       remaining: '15.5',
       resets_at: '2026-12-11T05:00:00.000Z',
     }
+    const bare = toPayError(apiError(409, 'client_limit_exceeded', {}), 'quote', 'x')
+    expect(bare.code).toBe('client_limit_exceeded')
+    expect(bare.clientLimit).toBeNull()
     const error = toPayError(apiError(409, 'client_limit_exceeded', body), 'payment', 'x')
     expect(error.code).toBe('client_limit_exceeded')
     expect(error.clientLimit).toEqual({

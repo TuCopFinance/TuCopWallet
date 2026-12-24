@@ -4894,7 +4894,7 @@
       "reverted": "La transacción no se completó y tus dólares siguen en tu billetera.",
       "receipt_unknown": "Enviamos tus dólares pero aún no tenemos confirmación. Seguimos revisando el estado del pago.",
       "rate_limited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
-      "client_limit_exceeded": "Este pago supera los límites de tu nivel.",
+      "client_limit_exceeded": "Este pago supera el límite de tu nivel. Revisa Tu nivel o escríbenos a support@tucop.org.",
       "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
       "pending_expired": "No pudimos confirmar cómo terminó tu pago anterior. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
       "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código."
@@ -5004,7 +5004,7 @@
       "and": " y "
     },
     "errors": {
-      "generic": "Esta operación supera los límites de tu nivel.",
+      "generic": "Superaste el límite de tu nivel. Revisa Tu nivel o escríbenos a support@tucop.org.",
       "blocked": "Tu nivel no permite hacer operaciones por ahora. Escríbenos a support@tucop.org.",
       "unavailable": "Esto todavía no está disponible en tu nivel. Se habilita a medida que completes más operaciones.",
       "below_minimum": "Con tu nivel el mínimo por operación es {{limit}}. Prueba con un monto mayor.",
