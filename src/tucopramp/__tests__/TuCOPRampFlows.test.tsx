@@ -19,6 +19,7 @@ import reducer, { State, offrampReset, onrampReset } from 'src/tucopramp/slice'
 import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tucopramp/types'
 import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
+import { navigateToURI } from 'src/utils/linking'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
 
@@ -1077,6 +1078,9 @@ describe('TuCOPRampOnrampFlow', () => {
       expect(queryByTestId('tucopramp-onramp-transfer-amount')).toBeNull()
       expect(queryByTestId('tucopramp-onramp-pay-by')).toBeNull()
       expect(queryByTestId('tucopramp-onramp-payment-details-missing')).toBeNull()
+      expect(queryByTestId('tucopramp-onramp-cancel-order-button')).toBeNull()
+      fireEvent.press(getByTestId('tucopramp-onramp-retry-support'))
+      expect(navigateToURI).toHaveBeenCalledWith('mailto:support@tucop.org')
     })
 
     it('still shows where to pay on a fresh order', () => {
@@ -1090,6 +1094,8 @@ describe('TuCOPRampOnrampFlow', () => {
       expect(getByTestId('tucopramp-onramp-transfer-amount')).toBeTruthy()
       expect(getByTestId('tucopramp-onramp-pay-by')).toBeTruthy()
       expect(queryByTestId('tucopramp-onramp-do-not-pay')).toBeNull()
+      expect(getByTestId('tucopramp-onramp-cancel-order-button')).toBeTruthy()
+      expect(queryByTestId('tucopramp-onramp-retry-support')).toBeNull()
     })
   })
 

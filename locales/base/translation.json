@@ -4117,7 +4117,8 @@
       "heading": "Upload a new receipt",
       "reason": "Reason: {{reason}}",
       "doNotPay": "You already paid: do not pay again. Just upload a new receipt.",
-      "uploadByLabel": "Upload the receipt before"
+      "uploadByLabel": "Upload the receipt before",
+      "supportCta": "Problems? Write to support@tucop.org"
     }
   },
   "p2pOrders": {

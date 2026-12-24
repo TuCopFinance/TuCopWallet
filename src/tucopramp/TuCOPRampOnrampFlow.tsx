@@ -15,6 +15,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import { navigateToURI } from 'src/utils/linking'
 import Dialog from 'src/components/Dialog'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import { launchImageLibrary } from 'react-native-image-picker'
@@ -136,6 +137,7 @@ function proofFileName(uri: string, type: string): string {
 }
 
 // Answers after which another late upload would only fail again.
+const SUPPORT_MAIL = 'mailto:support@tucop.org'
 const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_accepted']
 
 function TuCOPRampOnrampFlow({ route }: Props) {
@@ -716,14 +718,27 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 AWAITING_PROOF. Server returns 409 order_not_cancelable if the
                 proof already uploaded and moved to AWAITING_REVIEW; the saga
                 treats that as a race and resumes the poll. */}
-            <Button
-              text={t('tucopramp.cancelOrderButton')}
-              onPress={() => setCancelConfirmVisible(true)}
-              size={BtnSizes.FULL}
-              type={BtnTypes.SECONDARY}
-              style={styles.cancelOrderButton}
-              testID="tucopramp-onramp-cancel-order-button"
-            />
+            {/* After a retry rejection the user already paid: cancelling would leave
+                their pesos without an order, so support replaces cancel. */}
+            {proofRejectedForRetry ? (
+              <Button
+                text={t('tucopramp.retryProof.supportCta')}
+                onPress={() => navigateToURI(SUPPORT_MAIL)}
+                size={BtnSizes.FULL}
+                type={BtnTypes.TERTIARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-onramp-retry-support"
+              />
+            ) : (
+              <Button
+                text={t('tucopramp.cancelOrderButton')}
+                onPress={() => setCancelConfirmVisible(true)}
+                size={BtnSizes.FULL}
+                type={BtnTypes.SECONDARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-onramp-cancel-order-button"
+              />
+            )}
           </View>
         )}
 

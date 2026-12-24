@@ -4154,7 +4154,8 @@
       "heading": "Sube un comprobante nuevo",
       "reason": "Motivo: {{reason}}",
       "doNotPay": "Ya pagaste: no vuelvas a pagar. Solo sube un comprobante nuevo.",
-      "uploadByLabel": "Sube el comprobante antes de"
+      "uploadByLabel": "Sube el comprobante antes de",
+      "supportCta": "¿Problemas? Escríbenos a support@tucop.org"
     }
   },
   "p2pOrders": {
