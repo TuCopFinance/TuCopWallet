@@ -60,6 +60,17 @@ export function withinLateProofWindow(expiresAt: string | null | undefined, now 
   return Number.isFinite(expiresMs) && now < expiresMs + LATE_PROOF_WINDOW_MS
 }
 
+// rejected_reason is operator text: shown as plain text, one paragraph, capped.
+const REJECTED_REASON_MAX_CHARS = 280
+
+export function rejectedReasonText(reason: string | null | undefined): string | null {
+  const text = (reason ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return null
+  return text.length > REJECTED_REASON_MAX_CHARS
+    ? `${text.slice(0, REJECTED_REASON_MAX_CHARS - 3).trimEnd()}...`
+    : text
+}
+
 // An unknown status is never final: TuCOPRamp asks integrators to keep
 // following it.
 export function describeOrderStatus(

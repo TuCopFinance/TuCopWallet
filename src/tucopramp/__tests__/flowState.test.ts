@@ -36,7 +36,9 @@ import reducer, {
   onrampNoActiveFound,
   onrampProofRejectedForRetry,
   onrampProofUploadFailed,
+  onrampProofUploaded,
   onrampReset,
+  onrampUploadingProof,
   OfframpFlowStatus,
   OnrampFlowStatus,
   SavedPayoutProfile,
@@ -802,7 +804,62 @@ describe('pollOnrampOrderSaga', () => {
               : next(),
         },
       ])
-      .put(onrampProofRejectedForRetry({ expiresAt: makeDetail().expires_at }))
+      .put(
+        onrampProofRejectedForRetry({ expiresAt: makeDetail().expires_at, rejectedReason: null })
+      )
+      .run()
+  })
+
+  it('flags a retry from rejected_reason on AWAITING_PROOF without seeing the review', async () => {
+    const statuses = ['AWAITING_PROOF', 'CANCELLED']
+    await expectSaga(pollOnrampOrderSaga, { type: 'x', payload: { orderId: 'on-1' } })
+      .withState(
+        rootState((s) => {
+          s.onramp.currentOrder = onrampOrder
+          s.onramp.status = 'awaiting-proof-upload'
+        })
+      )
+      .provide([
+        skipDelays,
+        {
+          call: ({ fn }: any, next: any) =>
+            fn === api.getOrder
+              ? makeDetail({
+                  id: 'on-1',
+                  status: statuses.shift() ?? 'CANCELLED',
+                  rejected_reason: 'Receipt is blurry',
+                })
+              : next(),
+        },
+      ])
+      .put(
+        onrampProofRejectedForRetry({
+          expiresAt: makeDetail().expires_at,
+          rejectedReason: 'Receipt is blurry',
+        })
+      )
+      .run()
+  })
+
+  it('does not flag a fresh order without rejected_reason', async () => {
+    const statuses = ['AWAITING_PROOF', 'CANCELLED']
+    await expectSaga(pollOnrampOrderSaga, { type: 'x', payload: { orderId: 'on-1' } })
+      .withState(
+        rootState((s) => {
+          s.onramp.currentOrder = onrampOrder
+          s.onramp.status = 'awaiting-proof-upload'
+        })
+      )
+      .provide([
+        skipDelays,
+        {
+          call: ({ fn }: any, next: any) =>
+            fn === api.getOrder
+              ? makeDetail({ id: 'on-1', status: statuses.shift() ?? 'CANCELLED' })
+              : next(),
+        },
+      ])
+      .not.put.actionType(onrampProofRejectedForRetry.type)
       .run()
   })
 })
@@ -844,9 +901,40 @@ describe('checkActiveOnrampOrderSaga', () => {
             instructions: '',
           },
           status: 'awaiting-proof-upload',
+          rejectedReason: null,
         })
       )
       .run()
+  })
+
+  it('resumes a retry after a restart from rejected_reason on AWAITING_PROOF', async () => {
+    const detail = makeDetail({
+      id: 'on-6',
+      order_type: 'onramp',
+      status: 'AWAITING_PROOF',
+      rejected_reason: 'Receipt is blurry',
+    })
+    const { effects } = await expectSaga(checkActiveOnrampOrderSaga)
+      .withState(rootState())
+      .provide([
+        [
+          matchers.call.fn(api.listOrders),
+          { orders: [{ ...detail, order_type: 'onramp' }], next_cursor: null },
+        ],
+        [matchers.call.fn(api.getOrder), detail],
+        [matchers.call.fn(api.getReceivingAccount), throwError(new Error('down'))],
+      ])
+      .run()
+    const resumed = (effects.put ?? []).find(
+      (e: any) => e.payload.action.type === onrampActiveResumed.type
+    )
+    expect(resumed?.payload.action.payload).toMatchObject({
+      status: 'awaiting-proof-upload',
+      rejectedReason: 'Receipt is blurry',
+    })
+    const next = reducer(baseSliceState(), resumed!.payload.action)
+    expect(next.onramp.proofRejectedForRetry).toBe(true)
+    expect(next.onramp.proofRejectedReason).toBe('Receipt is blurry')
   })
 
   it('leaves the receiving account out when it cannot be loaded, never an empty key', async () => {
@@ -973,6 +1061,41 @@ describe('late receipt and retry deadline', () => {
     expect(next.onramp.currentOrder?.expires_at).toBe('2026-12-23T17:00:00Z')
     expect(next.onramp.status).toBe('awaiting-proof-upload')
     expect(next.onramp.proofRejectedForRetry).toBe(true)
+  })
+
+  it('keeps the retry through a failed upload and clears it once the receipt is in', () => {
+    const state = baseSliceState()
+    state.onramp.currentOrder = onrampOrder
+    const rejected = reducer(
+      state,
+      onrampProofRejectedForRetry({ rejectedReason: 'Receipt is blurry' })
+    )
+    const failed = reducer(
+      reducer(rejected, onrampUploadingProof()),
+      onrampProofUploadFailed({ code: 'proof_upload_failed' })
+    )
+    expect(failed.onramp.status).toBe('awaiting-proof-upload')
+    expect(failed.onramp.proofRejectedForRetry).toBe(true)
+    expect(failed.onramp.proofRejectedReason).toBe('Receipt is blurry')
+    const uploaded = reducer(failed, onrampProofUploaded())
+    expect(uploaded.onramp.proofRejectedForRetry).toBe(false)
+    expect(uploaded.onramp.proofRejectedReason).toBeNull()
+  })
+
+  it('drops the retry when the resumed order has no rejected_reason', () => {
+    const state = baseSliceState()
+    state.onramp.proofRejectedForRetry = true
+    state.onramp.proofRejectedReason = 'old'
+    const next = reducer(
+      state,
+      onrampActiveResumed({
+        currentOrder: onrampOrder,
+        status: 'awaiting-proof-upload',
+        rejectedReason: null,
+      })
+    )
+    expect(next.onramp.proofRejectedForRetry).toBe(false)
+    expect(next.onramp.proofRejectedReason).toBeNull()
   })
 })
 

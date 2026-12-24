@@ -5,6 +5,7 @@ import {
   LATE_PROOF_WINDOW_MS,
   describeOrderStatus,
   orderTxHash,
+  rejectedReasonText,
   withinLateProofWindow,
 } from 'src/tucopramp/orderStatus'
 
@@ -156,5 +157,16 @@ describe('orderTxHash', () => {
       orderTxHash(order({ status: 'REFUNDED', refund_tx_hash: '0x2', incoming_tx_hash: '0x3' }))
     ).toBe('0x2')
     expect(orderTxHash(order({ status: 'PROCESSING', incoming_tx_hash: '0x3' }))).toBe('0x3')
+  })
+})
+
+describe('rejectedReasonText', () => {
+  it('shows operator text as one capped line', () => {
+    expect(rejectedReasonText(null)).toBeNull()
+    expect(rejectedReasonText('   ')).toBeNull()
+    expect(rejectedReasonText(' Receipt\n  is blurry ')).toBe('Receipt is blurry')
+    const capped = rejectedReasonText('a'.repeat(500))
+    expect(capped).toHaveLength(280)
+    expect(capped?.endsWith('...')).toBe(true)
   })
 })

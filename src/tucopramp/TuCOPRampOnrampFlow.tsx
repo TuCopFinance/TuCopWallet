@@ -33,7 +33,7 @@ import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLim
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
-import { LATE_PROOF_WINDOW_MS } from 'src/tucopramp/orderStatus'
+import { LATE_PROOF_WINDOW_MS, rejectedReasonText } from 'src/tucopramp/orderStatus'
 import {
   DOCUMENT_TYPES,
   DocumentType,
@@ -73,6 +73,7 @@ import {
   onrampErrorRetryAfterSecondsSelector,
   onrampLastQuoteSelector,
   onrampProofRejectedForRetrySelector,
+  onrampProofRejectedReasonSelector,
   onrampProofUploadErrorCodeSelector,
   onrampStatusSelector,
   receivingAccountSelector,
@@ -155,6 +156,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const errorRetryAfterSeconds = useSelector(onrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(onrampErrorRequestIdSelector)
   const proofRejectedForRetry = useSelector(onrampProofRejectedForRetrySelector)
+  const proofRejectedReason = rejectedReasonText(useSelector(onrampProofRejectedReasonSelector))
   const proofUploadErrorCode = useSelector(onrampProofUploadErrorCodeSelector)
   const activeCheckStatus = useSelector(onrampActiveCheckStatusSelector)
   const limits = useSelector(effectiveLimitsSelector)
@@ -607,10 +609,28 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 <Text style={styles.rejectionBannerBody}>
                   {t('tucopramp.proofRejectedForRetryBody')}
                 </Text>
+                {!!proofRejectedReason && (
+                  <Text
+                    style={styles.rejectionBannerBody}
+                    testID="tucopramp-onramp-rejected-reason"
+                  >
+                    {t('tucopramp.retryProof.reason', { reason: proofRejectedReason })}
+                  </Text>
+                )}
+                <Text style={styles.rejectionBannerTitle} testID="tucopramp-onramp-do-not-pay">
+                  {t('tucopramp.retryProof.doNotPay')}
+                </Text>
               </View>
             )}
-            <Text style={styles.statusHeading}>{t('tucopramp.awaitingProofHeading')}</Text>
-            {order.receiving_account?.bre_b_key ? (
+            <Text style={styles.statusHeading}>
+              {t(
+                proofRejectedForRetry
+                  ? 'tucopramp.retryProof.heading'
+                  : 'tucopramp.awaitingProofHeading'
+              )}
+            </Text>
+            {/* After a retry rejection the user already paid: no key, no amount to pay. */}
+            {proofRejectedForRetry ? null : order.receiving_account?.bre_b_key ? (
               <View style={styles.infoBox}>
                 <Text style={styles.infoLabel}>{t('tucopramp.transferToLabel')}</Text>
                 <Text style={styles.infoValue} selectable testID="tucopramp-onramp-transfer-to">
@@ -635,16 +655,29 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 />
               </View>
             )}
-            <View style={styles.infoBox}>
-              <Text style={styles.infoLabel}>{t('tucopramp.transferAmountLabel')}</Text>
-              <Text style={styles.infoValue} testID="tucopramp-onramp-transfer-amount">
-                {t('tucopramp.amountPesos', { amount: formatCop(order.gross_amount_cop) })}
-              </Text>
-            </View>
+            {!proofRejectedForRetry && (
+              <View style={styles.infoBox}>
+                <Text style={styles.infoLabel}>{t('tucopramp.transferAmountLabel')}</Text>
+                <Text style={styles.infoValue} testID="tucopramp-onramp-transfer-amount">
+                  {t('tucopramp.amountPesos', { amount: formatCop(order.gross_amount_cop) })}
+                </Text>
+              </View>
+            )}
             {!!formatPayBy(order.expires_at, i18n) && (
               <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>{t('tucopramp.payByLabel')}</Text>
-                <Text style={styles.infoValue} testID="tucopramp-onramp-pay-by">
+                <Text style={styles.infoLabel}>
+                  {t(
+                    proofRejectedForRetry
+                      ? 'tucopramp.retryProof.uploadByLabel'
+                      : 'tucopramp.payByLabel'
+                  )}
+                </Text>
+                <Text
+                  style={styles.infoValue}
+                  testID={
+                    proofRejectedForRetry ? 'tucopramp-onramp-upload-by' : 'tucopramp-onramp-pay-by'
+                  }
+                >
                   {formatPayBy(order.expires_at, i18n)}
                 </Text>
               </View>
@@ -657,7 +690,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 testID="tucopramp-onramp-payment-window-closed"
               />
             )}
-            {!!order.instructions && <Text style={styles.body}>{order.instructions}</Text>}
+            {!proofRejectedForRetry && !!order.instructions && (
+              <Text style={styles.body}>{order.instructions}</Text>
+            )}
             {!!proofUploadErrorCode && (
               <InLineNotification
                 variant={NotificationVariant.Error}

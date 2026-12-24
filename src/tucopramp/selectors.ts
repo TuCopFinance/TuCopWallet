@@ -65,6 +65,8 @@ export const onrampPendingIdempotencyKeySelector = (state: RootState) =>
 // creation). Drives the "comprobante rechazado, sube uno nuevo" banner.
 export const onrampProofRejectedForRetrySelector = (state: RootState) =>
   state.tucopramp.onramp.proofRejectedForRetry
+export const onrampProofRejectedReasonSelector = (state: RootState) =>
+  state.tucopramp.onramp.proofRejectedReason
 
 // Cedula update (settings flow)
 export const cedulaUpdateStatusSelector = (state: RootState) => state.tucopramp.cedulaUpdate.status

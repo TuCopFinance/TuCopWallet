@@ -1048,9 +1048,48 @@ describe('TuCOPRampOnrampFlow', () => {
       const ms = Date.parse(retryOrder.expires_at)
       const appI18n = { language: 'en' } as unknown as i18nType
       expect(getByTestId('tucopramp-onramp-proof-rejected-banner')).toBeTruthy()
-      expect(getByTestId('tucopramp-onramp-pay-by')).toHaveTextContent(
+      expect(getByTestId('tucopramp-onramp-upload-by')).toHaveTextContent(
         `${formatShortDayMonth(ms, appI18n)}, ${formatHourMinute(ms, appI18n)}`
       )
+    })
+
+    it('asks only for a new receipt after a retry rejection, never to pay again', () => {
+      const longReason = `Receipt is blurry. ${'x'.repeat(400)}`
+      const { getByTestId, queryByTestId } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'awaiting-proof-upload'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.currentOrder = twoHourOrder
+          s.onramp.proofRejectedForRetry = true
+          s.onramp.proofRejectedReason = longReason
+        })
+      )
+      expect(getByTestId('tucopramp-onramp-do-not-pay')).toHaveTextContent(
+        'tucopramp.retryProof.doNotPay'
+      )
+      const reason = getByTestId('tucopramp-onramp-rejected-reason')
+      expect(reason).toHaveTextContent(/Receipt is blurry/)
+      expect(reason).toHaveTextContent(/\.\.\./)
+      expect(reason).not.toHaveTextContent(new RegExp('x{300}'))
+      expect(getByTestId('tucopramp-onramp-upload-proof')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-upload-by')).toBeTruthy()
+      expect(queryByTestId('tucopramp-onramp-transfer-to')).toBeNull()
+      expect(queryByTestId('tucopramp-onramp-transfer-amount')).toBeNull()
+      expect(queryByTestId('tucopramp-onramp-pay-by')).toBeNull()
+      expect(queryByTestId('tucopramp-onramp-payment-details-missing')).toBeNull()
+    })
+
+    it('still shows where to pay on a fresh order', () => {
+      const { getByTestId, queryByTestId } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'awaiting-proof-upload'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.currentOrder = twoHourOrder
+        })
+      )
+      expect(getByTestId('tucopramp-onramp-transfer-amount')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-pay-by')).toBeTruthy()
+      expect(queryByTestId('tucopramp-onramp-do-not-pay')).toBeNull()
     })
   })
 

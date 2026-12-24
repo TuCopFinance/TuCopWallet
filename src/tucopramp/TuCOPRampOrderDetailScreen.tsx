@@ -26,6 +26,7 @@ import {
   availableReceipt,
   canCancelOrder,
   describeOrderStatus,
+  rejectedReasonText,
   withinLateProofWindow,
   orderTxHash,
 } from 'src/tucopramp/orderStatus'
@@ -166,9 +167,9 @@ function StatusCard({ order }: { order: P2POrderDetail }) {
       {order.status === 'DEPOSIT_CONFIRMED' && order.deposit_confirmed_via === 'operator' && (
         <Text style={styles.body}>{t('p2pOrders.depositAppliedByOperator')}</Text>
       )}
-      {!!order.rejected_reason && (
+      {!!rejectedReasonText(order.rejected_reason) && (
         <Text style={styles.reason} testID="p2p-order-rejected-reason">
-          {t('p2pOrders.rejectedReason', { reason: order.rejected_reason })}
+          {t('p2pOrders.rejectedReason', { reason: rejectedReasonText(order.rejected_reason) })}
         </Text>
       )}
     </View>

@@ -204,11 +204,13 @@ interface OnrampFlow extends FlowErrorMeta {
   // True when the server state machine moved the order backwards from
   // AWAITING_REVIEW / VERIFYING to AWAITING_PROOF, which is the signal that an
   // operator rejected the previous proof with retryable=true and expects the
-  // user to upload a new one. Set by the polling saga on the regressive
-  // transition, cleared when the user starts a new upload. UI reads this to
-  // show a "comprobante rechazado, sube uno nuevo" banner so the user knows
-  // they returned to the upload step by design, not by a UI glitch.
+  // user to upload a new one. Set from the order's rejected_reason on
+  // AWAITING_PROOF (resume and poll) and on the regressive transition, cleared
+  // once a new receipt is uploaded. The user already paid: the UI must ask for
+  // a new receipt only, never show where to pay again.
   proofRejectedForRetry: boolean
+  // The ramp's rejected_reason for that retry, shown as plain text.
+  proofRejectedReason: string | null
 }
 
 // Server-provided operational caps (min / max / daily / monthly in COP).
@@ -286,6 +288,7 @@ const initialOnramp: OnrampFlow = {
   proofUploadErrorCode: null,
   activeCheckStatus: 'idle',
   proofRejectedForRetry: false,
+  proofRejectedReason: null,
   ...initialErrorMeta,
 }
 
@@ -669,6 +672,7 @@ export const slice = createSlice({
       state.onramp.proofUploaded = false
       state.onramp.proofUploadErrorCode = null
       state.onramp.proofRejectedForRetry = false
+      state.onramp.proofRejectedReason = null
     },
     onrampPendingIdempotencyKeyCleared: (state) => {
       state.onramp.pendingIdempotencyKey = null
@@ -677,15 +681,15 @@ export const slice = createSlice({
     onrampUploadingProof: (state) => {
       state.onramp.status = 'uploading-proof'
       state.onramp.proofUploadErrorCode = null
-      // Starting a new upload clears the rejection banner from any previous
-      // retryable rejection. If the operator rejects THIS upload too, the
-      // polling saga will re-set the flag on the next regressive transition.
-      state.onramp.proofRejectedForRetry = false
     },
     onrampProofUploaded: (state) => {
       state.onramp.status = 'awaiting-review'
       state.onramp.proofUploaded = true
       state.onramp.proofUploadErrorCode = null
+      // Cleared only once the new receipt is in: a failed upload must go back
+      // to the retry step, not to the pay step.
+      state.onramp.proofRejectedForRetry = false
+      state.onramp.proofRejectedReason = null
     },
     // Upload (or local file check) failed: stay on the upload step with an
     // inline error. The order is kept, the user only retries the upload.
@@ -714,12 +718,19 @@ export const slice = createSlice({
     },
     onrampActiveResumed: (
       state,
-      action: PayloadAction<{ currentOrder: OnrampOrderResponse; status: OnrampFlowStatus }>
+      action: PayloadAction<{
+        currentOrder: OnrampOrderResponse
+        status: OnrampFlowStatus
+        rejectedReason?: string | null
+      }>
     ) => {
       state.onramp.activeCheckStatus = 'done'
-      if (state.onramp.currentOrder?.order_id !== action.payload.currentOrder.order_id) {
-        state.onramp.proofRejectedForRetry = false
-      }
+      // The server's rejected_reason on AWAITING_PROOF decides the retry, so it
+      // survives a restart or a resume from Mis ordenes.
+      const rejectedReason = action.payload.rejectedReason ?? null
+      const retry = action.payload.status === 'awaiting-proof-upload' && !!rejectedReason
+      state.onramp.proofRejectedForRetry = retry
+      state.onramp.proofRejectedReason = retry ? rejectedReason : null
       state.onramp.currentOrder = action.payload.currentOrder
       state.onramp.status = action.payload.status
       state.onramp.proofUploaded =
@@ -746,11 +757,12 @@ export const slice = createSlice({
     // set so the UI can distinguish this state from the initial upload step.
     onrampProofRejectedForRetry: (
       state,
-      action: PayloadAction<{ expiresAt?: string } | undefined>
+      action: PayloadAction<{ expiresAt?: string; rejectedReason?: string | null } | undefined>
     ) => {
       state.onramp.status = 'awaiting-proof-upload'
       state.onramp.proofUploaded = false
       state.onramp.proofRejectedForRetry = true
+      state.onramp.proofRejectedReason = action.payload?.rejectedReason ?? null
       // The retry gets a new deadline counted from the rejection.
       const expiresAt = action.payload?.expiresAt
       if (expiresAt && state.onramp.currentOrder) {
