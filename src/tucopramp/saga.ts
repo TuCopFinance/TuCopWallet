@@ -203,7 +203,11 @@ export const pollOnrampOrder = createAction<{ orderId: string }>('tucopramp/poll
 export const stopOnrampPolling = createAction('tucopramp/stopOnrampPolling')
 // On-ramp counterpart of checkActiveOfframpOrder: resumes an open on-ramp
 // order (AWAITING_PROOF / AWAITING_REVIEW / VERIFYING) on screen mount.
-export const checkActiveOnrampOrder = createAction('tucopramp/checkActiveOnrampOrder')
+// With an orderId (from Mis ordenes), that order is resumed whatever its status, so an
+// EXPIRED purchase can still take its late receipt.
+export const checkActiveOnrampOrder = createAction<{ orderId?: string } | undefined>(
+  'tucopramp/checkActiveOnrampOrder'
+)
 export const cancelOnrampOrder = createAction<{ orderId: string; idempotencyKey?: string }>(
   'tucopramp/cancelOnrampOrder'
 )
@@ -950,6 +954,7 @@ export function* uploadOnrampProofSaga(
     yield* put(onrampProofUploadFailed({ code: 'no_wallet' }))
     return
   }
+  const priorStatus = yield* select((s: RootState) => s.tucopramp.onramp.status)
   yield* put(onrampUploadingProof())
   try {
     yield* call(apiUploadProof, auth, action.payload.orderId, action.payload.file)
@@ -978,7 +983,27 @@ export function* uploadOnrampProofSaga(
     }
     // The user already paid: keep the order on the upload step with an
     // inline error and let them retry the upload only.
-    yield* put(onrampProofUploadFailed({ code: errorCode(err) }))
+    const lateWindowClosed =
+      err instanceof TucopRampError &&
+      err.code === 'proof_not_acceptable_in_state' &&
+      err.envelope.details?.reason === 'late_proof_window_closed'
+    // A ramp that does not take late receipts yet answers any 409 here: say so once,
+    // with no retry, and keep the order expired.
+    const lateRefused =
+      !lateWindowClosed &&
+      priorStatus === 'expired' &&
+      err instanceof TucopRampError &&
+      err.httpStatus === 409
+    yield* put(
+      onrampProofUploadFailed({
+        code: lateWindowClosed
+          ? 'late_proof_window_closed'
+          : lateRefused
+            ? 'late_proof_not_accepted'
+            : errorCode(err),
+        ...(lateWindowClosed || priorStatus === 'expired' ? { status: 'expired' as const } : {}),
+      })
+    )
     reportTucoprampError(err, 'onramp_upload_proof')
   }
 }
@@ -1038,7 +1063,7 @@ export function* pollOnrampOrderSaga(action: PayloadAction<{ orderId: string }>)
         !isRetryableRollback &&
         (localStatus === 'uploading-proof' || (localStatus === 'awaiting-review' && proofUploaded))
       if (isRetryableRollback) {
-        yield* put(onrampProofRejectedForRetry())
+        yield* put(onrampProofRejectedForRetry({ expiresAt: detail.expires_at }))
       } else if (!isStaleAwaitingProof) {
         const mapped = mapOnrampDetailStatus(status)
         if (mapped && (terminal || !isOnrampLocallySettled(localStatus))) {
@@ -1072,7 +1097,9 @@ function* pollOnrampOrderUntilStopped(action: PayloadAction<{ orderId: string }>
 // form. For AWAITING_PROOF the user needs the receiving Bre-B key and the
 // exact amount again, so the order is rebuilt from the local copy when it is
 // the same order, else from the server detail + the public receiving account.
-export function* checkActiveOnrampOrderSaga() {
+export function* checkActiveOnrampOrderSaga(
+  action?: PayloadAction<{ orderId?: string } | undefined>
+) {
   const auth = yield* call(resolveAuth)
   if (!auth) {
     yield* put(onrampActiveCheckFailed())
@@ -1080,9 +1107,10 @@ export function* checkActiveOnrampOrderSaga() {
   }
   yield* put(onrampActiveCheckStarted())
   try {
+    const requestedId = action?.payload?.orderId
     const params: ListOrdersParams = { type: 'onramp', limit: 10 }
-    const page = yield* call(apiListOrders, auth, params)
-    const activeSummary = (page.orders ?? []).find(
+    const page = requestedId ? null : yield* call(apiListOrders, auth, params)
+    const activeSummary = (page?.orders ?? []).find(
       (o) =>
         o.status === 'AWAITING_PROOF' ||
         o.status === 'AWAITING_REVIEW' ||
@@ -1091,19 +1119,21 @@ export function* checkActiveOnrampOrderSaga() {
         // tracking across app restarts.
         o.status === 'REFUND_OWED'
     )
-    if (!activeSummary) {
+    const resumeId = requestedId ?? activeSummary?.id
+    if (!resumeId) {
       yield* put(onrampNoActiveFound())
       return
     }
-    const detail = yield* call(apiGetOrder, auth, activeSummary.id)
+    const detail = yield* call(apiGetOrder, auth, resumeId)
     const status =
       mapOnrampDetailStatus(detail.status as OnrampOrderStatus) ??
-      mapOnrampDetailStatus(activeSummary.status as OnrampOrderStatus) ??
+      (activeSummary ? mapOnrampDetailStatus(activeSummary.status as OnrampOrderStatus) : null) ??
       'awaiting-review'
     const localCurrent = yield* select((s: RootState) => s.tucopramp.onramp.currentOrder)
     let currentOrder: OnrampOrderResponse
     if (localCurrent && localCurrent.order_id === detail.id && localCurrent.receiving_account) {
-      currentOrder = localCurrent
+      // The server's expires_at wins: a rejected receipt resets it.
+      currentOrder = { ...localCurrent, expires_at: detail.expires_at }
     } else {
       let account = yield* select(receivingAccountSelector)
       if (!account) {

@@ -689,8 +689,15 @@ export const slice = createSlice({
     },
     // Upload (or local file check) failed: stay on the upload step with an
     // inline error. The order is kept, the user only retries the upload.
-    onrampProofUploadFailed: (state, action: PayloadAction<{ code: string }>) => {
-      state.onramp.status = 'awaiting-proof-upload'
+    onrampProofUploadFailed: (
+      state,
+      action: PayloadAction<{ code: string; status?: OnrampFlowStatus }>
+    ) => {
+      // A late receipt for an EXPIRED purchase stays on the expired step: going back to the
+      // pay step would show the key to pay again.
+      if (state.onramp.status !== 'expired') {
+        state.onramp.status = action.payload.status ?? 'awaiting-proof-upload'
+      }
       state.onramp.proofUploadErrorCode = action.payload.code
     },
     onrampAdvance: (state, action: PayloadAction<{ status: OnrampFlowStatus }>) => {
@@ -737,10 +744,18 @@ export const slice = createSlice({
     // server state machine only produces when an operator rejects the previous
     // proof with retryable=true. Combines status update with rejection-flag
     // set so the UI can distinguish this state from the initial upload step.
-    onrampProofRejectedForRetry: (state) => {
+    onrampProofRejectedForRetry: (
+      state,
+      action: PayloadAction<{ expiresAt?: string } | undefined>
+    ) => {
       state.onramp.status = 'awaiting-proof-upload'
       state.onramp.proofUploaded = false
       state.onramp.proofRejectedForRetry = true
+      // The retry gets a new deadline counted from the rejection.
+      const expiresAt = action.payload?.expiresAt
+      if (expiresAt && state.onramp.currentOrder) {
+        state.onramp.currentOrder.expires_at = expiresAt
+      }
     },
     onrampError: (state, action: PayloadAction<FlowErrorPayload>) => {
       state.onramp.status = 'error'
