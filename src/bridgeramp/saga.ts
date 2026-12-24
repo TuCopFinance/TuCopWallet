@@ -1,6 +1,7 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import { Address, Hex, decodeFunctionData, erc20Abi } from 'viem'
+import { v4 as uuidv4 } from 'uuid'
 import {
   COPM_DECIMALS,
   MENTO_ROUTER_ABI,
@@ -1133,7 +1134,10 @@ function* readUsdcBalance(): Generator<unknown, bigint | null, any> {
 }
 
 // Asks TuCOPRamp for the virtual account the user pays (create or return;
-// the idempotency key is per wallet because there is one account per wallet)
+// a new idempotency key per start: TuCOPRamp returns the same account for the
+// same wallet, and a key is tied to the party session and stores 4xx answers,
+// so a fixed per-wallet key would replay an old refusal or answer
+// idempotency_key_reuse from the next session)
 // and records the USDC balance the arrival check compares against.
 export function* startDepositSaga() {
   yield* put(depositCreating())
@@ -1145,11 +1149,7 @@ export function* startDepositSaga() {
   const balance = yield* readUsdcBalance()
   try {
     const account = yield* withSession((token) =>
-      createDepositAccount(
-        token,
-        { wallet_address: walletAddress as Address },
-        `deposit-${walletAddress.toLowerCase()}`
-      )
+      createDepositAccount(token, { wallet_address: walletAddress as Address }, uuidv4())
     )
     // Unknown balance: leave the baseline unset rather than 0, or the whole
     // existing USDC balance would read as a deposit. checkDepositSaga sets it.

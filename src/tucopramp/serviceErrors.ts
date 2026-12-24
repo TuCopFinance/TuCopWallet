@@ -13,6 +13,10 @@ const SERVICE_ERROR_COPY: Record<string, string> = {
   integrator_limit_exceeded: 'rampCommon.serviceErrors.limitReached',
   // Our backend did not forward the end-user IP: nothing the user can fix.
   client_ip_required: 'rampCommon.serviceErrors.tryLater',
+  // Still unknown after the retries with the same key. Tapping again reuses
+  // that key (see platformClient), so the copy can say nothing runs twice.
+  provider_unavailable: 'rampCommon.serviceErrors.checking',
+  upstream_unavailable: 'rampCommon.serviceErrors.checking',
 }
 
 export function isServiceErrorCode(code: string | null | undefined): boolean {
