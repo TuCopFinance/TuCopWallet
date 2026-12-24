@@ -187,6 +187,48 @@ describe('TuCOPRampOrderDetailScreen', () => {
     )
   }
 
+  it('offers a late receipt on a buy expired less than 7 days ago', async () => {
+    const expiredAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'onramp',
+        status: 'EXPIRED',
+        expires_at: expiredAt,
+        proofs_available: [],
+      })
+    )
+    const { findByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-late-proof'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow, {
+      lateProofOrderId: 'ord-1',
+    })
+  })
+
+  it('offers no late receipt once the 7 days are over, nor on a sale', async () => {
+    const longAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+    jest.mocked(getOrder).mockResolvedValueOnce(
+      detail({
+        order_type: 'onramp',
+        status: 'EXPIRED',
+        expires_at: longAgo,
+        proofs_available: [],
+      })
+    )
+    const first = renderDetail()
+    expect(await first.findByTestId('p2p-order-status-EXPIRED')).toBeTruthy()
+    expect(first.queryByTestId('p2p-order-late-proof')).toBeNull()
+    first.unmount()
+
+    jest
+      .mocked(getOrder)
+      .mockResolvedValueOnce(
+        detail({ status: 'EXPIRED', expires_at: new Date().toISOString(), proofs_available: [] })
+      )
+    const second = renderDetail()
+    expect(await second.findByTestId('p2p-order-status-EXPIRED')).toBeTruthy()
+    expect(second.queryByTestId('p2p-order-late-proof')).toBeNull()
+  })
+
   it('shows the payout receipt inside the app, never through a link', async () => {
     jest.mocked(getOrder).mockResolvedValue(detail())
     jest.mocked(getProofFile).mockResolvedValue({ contentType: 'image/jpeg', base64: 'AAAA' })

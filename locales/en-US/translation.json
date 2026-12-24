@@ -3006,6 +3006,12 @@
     "cancelledBody": "We cancelled your order and freed up your cap. You can create a new one whenever you want.",
     "expired": "Order expired",
     "expiredBody": "This order expired before it could be completed. You can create a new one whenever you want.",
+    "lateProof": {
+      "heading": "Your order expired",
+      "body": "If you already paid, upload the receipt and we will review it. You can upload it until {{date}}. If you did not pay, do not pay this order: start a new purchase.",
+      "bodyNoDate": "If you already paid, upload the receipt and we will review it. If you did not pay, do not pay this order: start a new purchase.",
+      "uploadCta": "Upload receipt"
+    },
     "refundOwedBody": "You will get the digital pesos back in your wallet. It may take a few hours.",
     "errorHeading": "Something went wrong",
     "errors": {
@@ -3033,6 +3039,8 @@
       "proof_invalid_type": "The receipt must be a PNG or JPG image.",
       "proof_too_large": "The file is too large. The maximum is 10 MB.",
       "proof_not_acceptable_in_state": "The receipt cannot be uploaded right now.",
+      "late_proof_not_accepted": "We could not take the receipt for this expired order. If you already paid, write to support with the order id and we will review it. Do not pay again.",
+      "late_proof_window_closed": "We can no longer take the receipt for this order: more than 7 days have passed since it expired. Write to support with the order id.",
       "proof_url_expired": "The link expired. Reload to get a new one.",
       "rate_limited_ip": "Too many requests. Wait a moment.",
       "rate_limited_consumer": "Service busy. Try in a minute.",

@@ -3961,6 +3961,12 @@
     "cancelledBody": "Cancelamos tu orden y liberamos tu cupo. Puedes crear una nueva cuando quieras.",
     "expired": "Orden vencida",
     "expiredBody": "Esta orden se venció antes de completarse. Puedes crear una nueva cuando quieras.",
+    "lateProof": {
+      "heading": "Tu orden venció",
+      "body": "Si ya pagaste, sube el comprobante y lo revisamos. Puedes subirlo hasta el {{date}}. Si no pagaste, no pagues esta orden: haz una compra nueva.",
+      "bodyNoDate": "Si ya pagaste, sube el comprobante y lo revisamos. Si no pagaste, no pagues esta orden: haz una compra nueva.",
+      "uploadCta": "Subir comprobante"
+    },
     "refundOwedBody": "Te vamos a devolver tus Pesos. Puede tardar unas horas.",
     "errorHeading": "Algo salió mal",
     "errors": {
@@ -3988,6 +3994,8 @@
       "proof_invalid_type": "El comprobante debe ser una imagen PNG o JPG.",
       "proof_too_large": "El archivo es muy grande. El máximo es 10 MB.",
       "proof_not_acceptable_in_state": "El comprobante no se puede subir en este momento.",
+      "late_proof_not_accepted": "No pudimos recibir el comprobante de esta orden vencida. Si ya pagaste, escribe a soporte con el id de la orden y lo revisamos. No pagues otra vez.",
+      "late_proof_window_closed": "Ya no podemos recibir el comprobante de esta orden: pasaron más de 7 días desde que venció. Escribe a soporte con el id de la orden.",
       "proof_url_expired": "El enlace expiró. Recarga para obtener uno nuevo.",
       "rate_limited_ip": "Muchas peticiones. Espera un momento.",
       "rate_limited_consumer": "Servicio ocupado. Intenta en un minuto.",
@@ -4188,7 +4196,7 @@
         "REFUND_OWED": "No se pudo completar el retiro. Te vamos a devolver tus Pesos.",
         "REFUNDED": "Tus Pesos volvieron a tu cuenta.",
         "CANCELLED": "Orden cancelada. Si enviaste Pesos después de cancelar, soporte te los devuelve.",
-        "EXPIRED": "No llegó el depósito a tiempo. No se debe nada; inicia un nuevo retiro para intentarlo otra vez."
+        "EXPIRED": "No llegaron tus Pesos a tiempo. Si ya los enviaste, no los envíes otra vez: los revisamos y aquí ves el resultado. Si no, inicia una venta nueva."
       },
       "onramp": {
         "AWAITING_PROOF": "Paga el monto por Bre-B y sube el comprobante antes de que la orden venza.",
@@ -4200,7 +4208,7 @@
         "REFUND_OWED": "Tus pesos llegaron pero la orden no se puede completar. Te los devolveremos a tu cuenta.",
         "REFUNDED": "Tus pesos volvieron a tu cuenta.",
         "CANCELLED": "No se debe nada.",
-        "EXPIRED": "No llegó el comprobante a tiempo. Inicia una nueva recarga para intentarlo otra vez."
+        "EXPIRED": "La orden venció. Si ya pagaste, sube el comprobante en los 7 días siguientes y lo revisamos. Si no pagaste, haz una compra nueva."
       },
       "unknown": "Tu orden sigue en proceso."
     },
@@ -4220,6 +4228,7 @@
       "operator_refund": "Ver comprobante de la devolución",
       "user_incoming": "Ver el comprobante que subiste"
     },
+    "lateProofCta": "Subir comprobante",
     "reference": "Orden {{id}}"
   },
   "usdcRamp": {

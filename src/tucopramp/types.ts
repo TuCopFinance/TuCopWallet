@@ -103,6 +103,7 @@ export interface ErrorEnvelope {
   detail?: string
   request_id?: string
   issues?: Array<{ path?: string; code: string }>
+  details?: { reason?: string; [key: string]: unknown }
 }
 
 // Error codes cross-checked with Ramp on 2026-09-03 against the actual

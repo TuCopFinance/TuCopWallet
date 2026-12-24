@@ -13,6 +13,7 @@ import {
 import { digitalPesosLabel, pesosLabel } from 'src/bridgeramp/display'
 import Screen from 'src/components/Screen'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import Colors from 'src/styles/colors'
@@ -119,9 +120,29 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           testID="p2p-order-cancel"
         />
       )}
+      {takesLateProof(order) && (
+        <Button
+          text={t('p2pOrders.lateProofCta')}
+          onPress={() => navigate(Screens.TuCOPRampOnrampFlow, { lateProofOrderId: order.id })}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cancel}
+          testID="p2p-order-late-proof"
+        />
+      )}
       <Text style={styles.reference}>{t('p2pOrders.reference', { id: order.id })}</Text>
     </Screen>
   )
+}
+
+// The ramp takes the receipt of an EXPIRED purchase for 7 days after expires_at; past that
+// the upload answers late_proof_window_closed.
+const LATE_PROOF_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+function takesLateProof(order: P2POrderDetail): boolean {
+  if (order.order_type !== 'onramp' || order.status !== 'EXPIRED') return false
+  const expiresMs = Date.parse(order.expires_at)
+  return Number.isFinite(expiresMs) && Date.now() < expiresMs + LATE_PROOF_WINDOW_MS
 }
 
 function StatusCard({ order }: { order: P2POrderDetail }) {
