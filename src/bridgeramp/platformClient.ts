@@ -138,7 +138,15 @@ function reportProviderRejection(error: TucopRampError, envelope: ErrorEnvelope,
   if (!PROVIDER_REJECTION_CODES.has(error.code)) return
   const reason = (envelope as unknown as { provider_reason?: { code?: unknown; fields?: unknown } })
     .provider_reason
-  captureBusinessError(error, {
+  // A copy without the provider's text: the thrown error keeps the envelope.
+  const reported = new TucopRampError({
+    httpStatus: error.httpStatus,
+    code: error.code,
+    message: error.code,
+    request_id: error.request_id,
+    envelope: { status: error.httpStatus, code: error.code } as ErrorEnvelope,
+  })
+  captureBusinessError(reported, {
     feature: 'bridgeramp',
     provider: 'bridge',
     action: 'provider_rejected',
