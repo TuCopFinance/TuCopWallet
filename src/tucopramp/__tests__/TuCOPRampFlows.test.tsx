@@ -1178,6 +1178,17 @@ describe('P2P refusals by the new client limit checks', () => {
     expect(body).not.toHaveTextContent(/clientLimits\.errors\.generic/)
   })
 
+  it('shows the generic level copy for a bare refusal, without amounts or reset time', () => {
+    clearClientLimitErrors()
+    rememberClientLimitError({ code: 'client_limit_exceeded' })
+    const onrampBody = renderOnramp(onrampError()).getByTestId('tucopramp-onramp-error-body')
+    expect(onrampBody).toHaveTextContent('clientLimits.errors.generic')
+    expect(onrampBody).not.toHaveTextContent(/resetsAt|undefined/)
+    const offrampBody = renderOfframp(offrampError()).getByTestId('tucopramp-offramp-error-body')
+    expect(offrampBody).toHaveTextContent('clientLimits.errors.generic')
+    expect(offrampBody).not.toHaveTextContent(/resetsAt|undefined/)
+  })
+
   it('sends an offramp identity_mismatch to support too', () => {
     refusal('p2p_offramp', 'identity_mismatch', null)
     const body = renderOfframp(offrampError()).getByTestId('tucopramp-offramp-error-body')

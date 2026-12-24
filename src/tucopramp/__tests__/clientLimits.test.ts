@@ -259,6 +259,74 @@ describe('client limit errors', () => {
   })
 })
 
+describe('a bare client_limit_exceeded (wallet not proven to be the document)', () => {
+  const services = ['p2p_onramp', 'p2p_offramp', 'pay', 'withdraw', 'deposit'] as const
+
+  it('keeps no detail and shows the generic level copy, with no amounts or reset time', async () => {
+    const p2pFetch = jest
+      .fn()
+      .mockResolvedValueOnce(
+        response(409, {
+          code: 'client_limit_exceeded',
+          check: 'day',
+          service: 'p2p_offramp',
+          currency: 'COP',
+          level: 2,
+          limit: '1000000',
+          remaining: '0',
+          resets_at: '2026-12-25T05:00:00Z',
+        })
+      )
+      .mockResolvedValueOnce(response(409, { code: 'client_limit_exceeded' }))
+    const p2pCall = () =>
+      tucopRampFetch({
+        method: 'GET',
+        upstreamPath: '/p2p/me',
+        skipWalletAuth: true,
+        baseUrl: BASE,
+        fetchImpl: p2pFetch,
+      }).catch(() => undefined)
+    await p2pCall()
+    expect(lastClientLimitError('p2p_offramp')).not.toBeNull()
+    await p2pCall()
+
+    const directFetch = jest
+      .fn()
+      .mockResolvedValue(response(409, { code: 'client_limit_exceeded', status: 409 }))
+    await platformFetch({
+      method: 'POST',
+      path: '/deposits',
+      baseUrl: BASE,
+      fetchImpl: directFetch,
+    }).catch(() => undefined)
+
+    for (const service of services) {
+      expect(lastClientLimitError(service)).toBeNull()
+      const copy = clientLimitCopyForCode(t, 'client_limit_exceeded', service)
+      expect(copy).toBe('clientLimits.errors.generic')
+      expect(copy).not.toMatch(/resetsAt|undefined|\b0\b/)
+    }
+  })
+
+  it('reads a bare body as no detail', () => {
+    expect(parseClientLimitError({ code: 'client_limit_exceeded' })).toBeNull()
+    expect(
+      parseClientLimitError({ code: 'client_limit_exceeded', check: 'day', service: 'pay' })
+    ).toMatchObject({ level: null, limit: null, remaining: null, resets_at: null })
+    expect(
+      clientLimitErrorMessage(t, {
+        check: 'day',
+        service: 'pay',
+        currency: 'USDC',
+        level: null,
+        limit: null,
+        remaining: null,
+        resets_at: null,
+      })
+    ).toBe('clientLimits.errors.generic')
+  })
+})
+
 describe('contract v3 fields on the 409', () => {
   const body = {
     code: 'client_limit_exceeded',
