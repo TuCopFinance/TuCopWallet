@@ -21,6 +21,7 @@ export interface OrderStatusView {
   // TuCOPRamp still moves the order on its own (or an operator can): keep
   // reading it. Off-ramp CANCELLED and EXPIRED stay followed because an
   // operator can apply a late transfer and take them to DEPOSIT_CONFIRMED.
+  // An on-ramp EXPIRED stays followed while it still takes a late receipt.
   followed: boolean
   // Receipt TuCOPRamp keeps for this state, opened through proof-url.
   receipt: ProofKind | null
@@ -50,14 +51,31 @@ const KNOWN: Record<P2POrderType, Record<string, Omit<OrderStatusView, 'key'>>> 
   },
 }
 
+// The ramp takes the receipt of an EXPIRED purchase for 7 days after expires_at; past that
+// the upload answers late_proof_window_closed.
+export const LATE_PROOF_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+export function withinLateProofWindow(expiresAt: string | null | undefined, now = Date.now()) {
+  const expiresMs = expiresAt ? Date.parse(expiresAt) : NaN
+  return Number.isFinite(expiresMs) && now < expiresMs + LATE_PROOF_WINDOW_MS
+}
+
 // An unknown status is never final: TuCOPRamp asks integrators to keep
 // following it.
-export function describeOrderStatus(type: P2POrderType, status: string): OrderStatusView {
+export function describeOrderStatus(
+  type: P2POrderType,
+  status: string,
+  expiresAt?: string | null
+): OrderStatusView {
   const known = KNOWN[type]?.[status]
   if (!known) {
     return { tone: 'pending', key: `p2pOrders.status.unknown`, followed: true, receipt: null }
   }
-  return { ...known, key: `p2pOrders.status.${type}.${status}` }
+  const view = { ...known, key: `p2pOrders.status.${type}.${status}` }
+  if (type === 'onramp' && status === 'EXPIRED') {
+    view.followed = withinLateProofWindow(expiresAt)
+  }
+  return view
 }
 
 // The user may cancel only before money moved: an off-ramp before the COPm
