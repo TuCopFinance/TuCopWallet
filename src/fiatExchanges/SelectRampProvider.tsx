@@ -3,6 +3,7 @@ import React, { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import OnrampChooser from 'src/fiatExchanges/OnrampChooser'
 import { RampDirection } from 'src/fiatExchanges/rampProviders'
+import RampOrdersHeaderButton from 'src/fiatExchanges/RampOrdersHeaderButton'
 import WithdrawChooser from 'src/fiatExchanges/WithdrawChooser'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -20,6 +21,7 @@ function SelectRampProvider({ route, navigation }: Props) {
         (direction === 'onramp'
           ? t('rampProviders.onramp.title')
           : t('tokenDetails.actions.withdraw')) ?? '',
+      headerRight: () => <RampOrdersHeaderButton />,
     })
   }, [navigation, direction])
   return direction === 'onramp' ? <OnrampChooser /> : <WithdrawChooser />

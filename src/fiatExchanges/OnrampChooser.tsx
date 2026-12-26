@@ -11,7 +11,6 @@ import {
 } from 'src/bridgeramp/useBridgeRampAvailability'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
 import StateCard from 'src/components/StateCard'
@@ -20,6 +19,7 @@ import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
 import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import { mergeHistory, p2pItem } from 'src/fiatExchanges/rampHistory'
+import RampNoticeRow from 'src/fiatExchanges/RampNoticeRow'
 import RampWhichOneSheet from 'src/fiatExchanges/RampWhichOneSheet'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
@@ -54,7 +54,7 @@ function BridgeAvailability({
   return children(availability)
 }
 
-// Recargar (redesign v5, s3-02 to s3-03a). The wallet is unlocked on entry (s3-14) because
+// Recargar: one short row per service and one link. The wallet is unlocked on entry (s3-14) because
 // the limits and the order history read here are signed; nothing signed runs before that.
 export default function OnrampChooser() {
   const { t } = useTranslation()
@@ -78,7 +78,6 @@ export default function OnrampChooser() {
   const returning = !!deposit.account && (!party.value || partyCanTransact(party.value))
 
   const p2pLimits = useClientLimitsState('p2p', unlocked && p2pShown, p2pAttempt)
-  const directLimits = useClientLimitsState('direct', unlocked && bridgeShown)
   const p2pOrders = useP2POrderList(p2pShown ? (unlocked ? true : null) : false)
   const directHistory = useDirectHistory(bridgeShown && returning, unlocked ? true : null)
   const hasActiveP2POfframp = useHasActiveP2POfframp(unlocked)
@@ -162,7 +161,6 @@ export default function OnrampChooser() {
         const bridgeOffHours = availability.state === 'unavailable'
         const bridgeError = availability.state === 'error'
         const bridgeUnreachable = bridgeOffHours || bridgeError
-        const p2pUsable = p2pShown && !p2pUnreachable
         const loading =
           !unlocked ||
           (bridgeShown && availability.state === 'checking') ||
@@ -229,12 +227,10 @@ export default function OnrampChooser() {
               <Text style={styles.title}>{t('rampProviders.chooser.onramp.title')}</Text>
 
               {hasActiveP2POfframp ? (
-                <InLineNotification
-                  variant={NotificationVariant.Info}
+                <RampNoticeRow
                   title={t('rampProviders.resumeOfframp.title')}
-                  description={t('rampProviders.resumeOfframp.description')}
-                  ctaLabel={t('rampProviders.resumeOfframp.cta')}
-                  onPressCta={() =>
+                  cta={t('rampProviders.resumeOfframp.cta')}
+                  onPress={() =>
                     openAfterPin(
                       () => navigate(Screens.TuCOPRampOfframpFlow),
                       t('rampProviders.tucopramp.name')
@@ -269,24 +265,18 @@ export default function OnrampChooser() {
                       icon={<User color={Colors.primary} size={20} />}
                       serviceName={t('rampProviders.bridgeramp.name')}
                       pill={lastBuy?.ramp === 'direct' ? t('rampProviders.v5.lastUsed') : null}
-                      headline={
+                      body=""
+                      summary={
                         returning
-                          ? t('rampProviders.v5.direct.headlineReturning')
-                          : t('rampProviders.v5.direct.headline')
-                      }
-                      body={
-                        returning
-                          ? t('rampProviders.v5.direct.bodyReturning')
-                          : t('rampProviders.v5.direct.body')
+                          ? t('rampProviders.v5.direct.lineReturning')
+                          : t('rampProviders.v5.direct.line')
                       }
                       disabledPill={t('rampProviders.v5.unavailable')}
                       disabledReason={
                         bridgeOffHours
-                          ? p2pUsable
-                            ? t('rampProviders.bridgeramp.outsideHours')
-                            : t('rampProviders.bridgeramp.outsideHoursNoAlternative')
+                          ? t('rampProviders.v5.opensInBankingHours')
                           : bridgeError
-                            ? t('rampProviders.unreachableShort')
+                            ? t('rampProviders.v5.notResponding')
                             : null
                       }
                       onPress={openBridge}
@@ -310,10 +300,10 @@ export default function OnrampChooser() {
                       icon={<Clipboard color={Colors.primary} size={20} />}
                       serviceName={t('rampProviders.tucopramp.name')}
                       pill={lastBuy?.ramp === 'p2p' ? t('rampProviders.v5.lastUsed') : null}
-                      headline={t('rampProviders.v5.p2p.headline')}
-                      body={t('rampProviders.v5.p2p.body')}
+                      body=""
+                      summary={t('rampProviders.v5.p2p.line')}
                       disabledPill={t('rampProviders.v5.unavailable')}
-                      disabledReason={p2pUnreachable ? t('rampProviders.unreachableShort') : null}
+                      disabledReason={p2pUnreachable ? t('rampProviders.v5.notResponding') : null}
                       onPress={openP2P}
                       footer={
                         p2pUnreachable ? (
@@ -332,8 +322,9 @@ export default function OnrampChooser() {
                   <ChooserRow
                     testID="ramp-provider-exchange"
                     icon={<QRCode color={Colors.primary} />}
-                    headline={t('rampProviders.v5.exchange.headline')}
-                    body={t('rampProviders.v5.exchange.body')}
+                    serviceName={t('rampProviders.v5.exchange.title')}
+                    body=""
+                    summary={t('rampProviders.v5.exchange.line')}
                     onPress={openExchange}
                   />
                 </View>
@@ -351,32 +342,10 @@ export default function OnrampChooser() {
                   <Text style={styles.link}>{t('rampProviders.v5.whichOne')}</Text>
                 </View>
               </Touchable>
-
-              {bridgeShown || p2pShown ? (
-                <TextButton
-                  onPress={openLevel}
-                  style={styles.link}
-                  containerStyle={styles.linkContainer}
-                  testID="ramp-view-level"
-                >
-                  {t('rampProviders.v5.viewLevel')}
-                </TextButton>
-              ) : null}
-
-              <Touchable
-                onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
-                accessibilityRole="button"
-                testID="ramp-orders"
-                style={styles.ordersLinkTouchable}
-              >
-                <Text style={styles.ordersLink}>{t('rampOrders.entry')}</Text>
-              </Touchable>
             </View>
             <RampWhichOneSheet
               forwardedRef={sheetRef}
               direction="onramp"
-              p2pLimits={p2pLimits}
-              directLimits={directLimits}
               p2pShown={p2pShown}
               directShown={bridgeShown}
               onViewLevel={openLevel}
@@ -427,15 +396,5 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minHeight: 44,
     justifyContent: 'center',
-  },
-  ordersLinkTouchable: {
-    alignSelf: 'center',
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.Regular16,
-  },
-  ordersLink: {
-    ...typeScale.labelSemiBoldMedium,
-    color: Colors.primary,
   },
 })

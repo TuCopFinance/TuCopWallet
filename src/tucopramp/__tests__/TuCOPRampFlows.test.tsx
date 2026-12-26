@@ -798,7 +798,7 @@ describe('TuCOPRampOfframpFlow', () => {
         s.offramp.activeCheckStatus = 'done'
       })
     )
-    expect(getByText('rampProviders.badge.withdraw')).toBeTruthy()
+    expect(getByText('rampProviders.badge.withdrawP2p')).toBeTruthy()
     expect(queryByTestId('ramp-title')).toBeNull()
     expect(queryByTestId('ramp-step-badge-step')).toBeNull()
   })

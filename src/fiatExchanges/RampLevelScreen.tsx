@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import React, { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -6,6 +7,8 @@ import Screen from 'src/components/Screen'
 import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
+import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
@@ -17,6 +20,15 @@ import { ClientLimitsState, useClientLimitsState } from 'src/tucopramp/clientLim
 
 const P2P_SERVICES: ClientLimitService[] = ['p2p_onramp', 'p2p_offramp']
 const DIRECT_SERVICES: ClientLimitService[] = ['deposit', 'withdraw']
+
+function StatusCard({ name, line, testID }: { name: string; line: string; testID: string }) {
+  return (
+    <View style={styles.card} testID={testID}>
+      <Text style={styles.cardTitle}>{name}</Text>
+      <Text style={styles.body}>{line}</Text>
+    </View>
+  )
+}
 
 function LevelSection({
   name,
@@ -36,11 +48,7 @@ function LevelSection({
   const { t } = useTranslation()
   if (state.status === 'loading' || state.status === 'idle') {
     if (state.status === 'idle' && missingText) {
-      return (
-        <Text style={styles.body} testID={`${testID}-missing`}>
-          {missingText}
-        </Text>
-      )
+      return <StatusCard name={name} line={missingText} testID={`${testID}-missing`} />
     }
     return (
       <View
@@ -57,8 +65,9 @@ function LevelSection({
   }
   if (state.status === 'unreachable') {
     return (
-      <View style={styles.section} testID={`${testID}-error`}>
-        <Text style={styles.error}>{t('rampLevel.error', { service: name })}</Text>
+      <View style={styles.card} testID={`${testID}-error`}>
+        <Text style={styles.cardTitle}>{name}</Text>
+        <Text style={styles.error}>{t('rampLevel.error')}</Text>
         <Button
           text={t('common.retry')}
           onPress={onRetry}
@@ -70,19 +79,22 @@ function LevelSection({
     )
   }
   if (!state.limits) {
-    return (
-      <Text style={styles.body} testID={`${testID}-empty`}>
-        {t('rampLevel.empty', { service: name })}
-      </Text>
-    )
+    return <StatusCard name={name} line={t('rampLevel.empty')} testID={`${testID}-empty`} />
   }
-  return <ClientLevelCard limits={state.limits} services={services} testID={testID} />
+  return (
+    <ClientLevelCard limits={state.limits} services={services} serviceName={name} testID={testID} />
+  )
 }
 
 // "Tu nivel": the client's level and limits for each service that is on, outside any flow, so
 // a failed read inside a flow still has a place to be seen. Both reads are signed: PIN first.
-export default function RampLevelScreen() {
+type Props = NativeStackScreenProps<StackParamList, Screens.RampLevelScreen>
+
+export default function RampLevelScreen({ navigation }: Props) {
   const { t } = useTranslation()
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerTitle: t('rampLevel.title') ?? '' })
+  }, [navigation])
   const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
     'rampProviders.pinReason.level'
   )
@@ -113,8 +125,6 @@ export default function RampLevelScreen() {
 
   return (
     <Screen edges={['bottom']} padding="Thick24" scroll testID="RampLevelScreen">
-      <Text style={styles.title}>{t('rampLevel.title')}</Text>
-      <Text style={styles.body}>{t('rampLevel.body')}</Text>
       {!unlocked ? (
         <View
           accessible
@@ -130,7 +140,6 @@ export default function RampLevelScreen() {
         <>
           {p2pShown ? (
             <View style={styles.section}>
-              <Text style={styles.heading}>{t('rampProviders.tucopramp.name')}</Text>
               <LevelSection
                 name={t('rampProviders.tucopramp.name')}
                 state={p2pLimits}
@@ -143,7 +152,6 @@ export default function RampLevelScreen() {
           ) : null}
           {directShown ? (
             <View style={styles.section}>
-              <Text style={styles.heading}>{t('rampProviders.bridgeramp.name')}</Text>
               {/* The direct half is read with the Rampa Externa session, which only exists
                   after that service was opened in this run. */}
               <LevelSection
@@ -163,13 +171,14 @@ export default function RampLevelScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: {
-    ...typeScale.titleMedium,
-    color: Colors.black,
-    marginBottom: Spacing.Smallest8,
+  card: {
+    backgroundColor: Colors.gray1,
+    borderRadius: Spacing.Small12,
+    padding: Spacing.Small12,
+    gap: Spacing.Tiny4,
   },
-  heading: {
-    ...typeScale.labelSemiBoldMedium,
+  cardTitle: {
+    ...typeScale.labelSemiBoldSmall,
     color: Colors.black,
   },
   body: {
@@ -181,8 +190,7 @@ const styles = StyleSheet.create({
     color: Colors.errorDark,
   },
   section: {
-    marginTop: Spacing.Thick24,
-    gap: Spacing.Smallest8,
+    marginBottom: Spacing.Small12,
   },
   skeleton: {
     height: 96,

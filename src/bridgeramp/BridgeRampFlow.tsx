@@ -152,7 +152,11 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
           step={retirarServiceStep(bridgeSellInProgress(withdrawStatus))}
         />
       ) : (
-        <RampStepBadge action="sell" step={bridgeSellStep(withdrawStatus)} />
+        <RampStepBadge
+          action="sell"
+          label={t('rampProviders.bridgeramp.name')}
+          step={bridgeSellStep(withdrawStatus)}
+        />
       )}
 
       {usdcEnabled && !fromRetirar && (

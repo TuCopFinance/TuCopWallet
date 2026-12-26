@@ -9,8 +9,10 @@ import { Spacing } from 'src/styles/styles'
 interface Props {
   testID: string
   icon: React.ReactNode
+  // First line: the service name, or the headline when the row is not a service.
   serviceName?: string | null
-  headline: string
+  headline?: string
+  // Second line, one sentence.
   body: string
   // Short form (Retirar step 3): the service name and this one line only; a reason for a row
   // that cannot be used takes the line's place.
@@ -18,14 +20,14 @@ interface Props {
   // Short tag next to the service name ("La ultima vez").
   pill?: string | null
   // Set when the row cannot be used: the pill reads "No disponible" and this
-  // reason shows under the body.
+  // reason replaces the body.
   disabledReason?: string | null
   disabledPill?: string | null
   onPress: () => void
   footer?: React.ReactNode
 }
 
-// One option of the Recargar / Retirar choosers (redesign v5, s3-02 and s3-30).
+// One option of the Recargar / Retirar choosers: a name and one line.
 export default function ChooserRow({
   testID,
   icon,
@@ -42,7 +44,7 @@ export default function ChooserRow({
   const disabled = !!disabledReason
   const short = !!summary
   const accessibilityLabel = [
-    serviceName,
+    serviceName ?? headline,
     disabled ? disabledPill : pill,
     ...(short ? [disabled ? disabledReason : summary] : [headline, body, disabledReason]),
   ]
@@ -82,7 +84,9 @@ export default function ChooserRow({
               </Text>
             ) : (
               <>
-                <Text style={[styles.headline, disabled && styles.muted]}>{headline}</Text>
+                {headline ? (
+                  <Text style={[styles.headline, disabled && styles.muted]}>{headline}</Text>
+                ) : null}
                 <Text style={styles.body}>{body}</Text>
               </>
             )}
@@ -134,7 +138,7 @@ const styles = StyleSheet.create({
     gap: Spacing.Smallest8,
   },
   serviceName: {
-    ...typeScale.labelSemiBoldSmall,
+    ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
   },
   headline: {

@@ -68,7 +68,7 @@ function BankStep({ draft }: StepProps) {
   return (
     <Screen edges={['bottom']} padding={0}>
       <View style={styles.header}>
-        <RampStepBadge action="sell" step={{ step: 2, total: 4 }} />
+        <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.bank.title')}</Text>
         <SearchInput
           value={query}
@@ -144,7 +144,7 @@ function AccountTypeStep({ draft, bankCode, bankName }: StepProps) {
   return (
     <Screen edges={['bottom']} padding={0}>
       <ScrollView contentContainerStyle={styles.content}>
-        <RampStepBadge action="sell" step={{ step: 2, total: 4 }} />
+        <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.accountType.title')}</Text>
         <Text style={styles.subtitle}>{bankName}</Text>
         <View accessibilityRole="radiogroup" style={styles.radioList}>
@@ -217,7 +217,7 @@ function AccountNumberStep({ draft, bankCode, bankName, accountType }: StepProps
   return (
     <Screen edges={['bottom']} padding={0} keyboardAware>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <RampStepBadge action="sell" step={{ step: 2, total: 4 }} />
+        <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.accountNumber.title')}</Text>
         <Text style={styles.subtitle}>
           {`${bankName ?? ''} · ${t(`tucopramp.accountType_${accountType ?? 'savings'}`)}`}

@@ -21,17 +21,23 @@ describe('SelectRampProvider', () => {
     const { getByTestId, queryByTestId } = render(<SelectRampProvider {...props} />)
     expect(getByTestId('onramp-chooser')).toBeTruthy()
     expect(queryByTestId('withdraw-chooser')).toBeNull()
-    expect(props.navigation.setOptions).toHaveBeenCalledWith({
-      headerTitle: 'rampProviders.onramp.title',
-    })
+    expect(props.navigation.setOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headerTitle: 'rampProviders.onramp.title',
+        headerRight: expect.any(Function),
+      })
+    )
   })
 
   it('opens Retirar for the offramp direction', () => {
     const props = getMockStackScreenProps(Screens.SelectRampProvider, { direction: 'offramp' })
     const { getByTestId } = render(<SelectRampProvider {...props} />)
     expect(getByTestId('withdraw-chooser')).toBeTruthy()
-    expect(props.navigation.setOptions).toHaveBeenCalledWith({
-      headerTitle: 'tokenDetails.actions.withdraw',
-    })
+    expect(props.navigation.setOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headerTitle: 'tokenDetails.actions.withdraw',
+        headerRight: expect.any(Function),
+      })
+    )
   })
 })

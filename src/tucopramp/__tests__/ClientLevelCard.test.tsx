@@ -216,4 +216,23 @@ describe('ClientLevelCard with five levels', () => {
     expect(notPaused.queryByTestId('client-level-card-withdraw-paused')).toBeNull()
     expect(queryByTestId('client-level-card-unproven')).toBeNull()
   })
+
+  it('shows one short line per service under the service name in compact mode', () => {
+    const { getByTestId } = render(
+      <ClientLevelCard limits={HALF} services={['withdraw', 'pay']} serviceName="Rampa Externa" />
+    )
+    expect(getByTestId('client-level-card-level')).toHaveTextContent(
+      'clientLimits.titleService, {"service":"Rampa Externa","level":"clientLimits.levels.nuevo"}'
+    )
+    const withdraw = getByTestId('client-level-card-withdraw')
+    expect(withdraw).toHaveTextContent(
+      /^clientLimits\.services\.withdraw: clientLimits\.short\.maxAndDay/
+    )
+    expect(withdraw).toHaveTextContent(/500\.00/)
+    expect(withdraw).toHaveTextContent(/800\.00/)
+    expect(withdraw).not.toHaveTextContent(/clientLimits\.perOperation/)
+    expect(getByTestId('client-level-card-pay')).toHaveTextContent(
+      'clientLimits.services.pay: clientLimits.short.notAvailable'
+    )
+  })
 })

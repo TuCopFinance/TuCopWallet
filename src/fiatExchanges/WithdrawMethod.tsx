@@ -385,8 +385,6 @@ export default function WithdrawMethod({ route }: Props) {
       <RampWhichOneSheet
         forwardedRef={sheetRef}
         direction="offramp"
-        p2pLimits={p2pLimits}
-        directLimits={directLimits}
         p2pShown={p2pShown}
         directShown={bridgeShown}
         onViewLevel={() => {

@@ -6,13 +6,13 @@ import { FiatExchangeEvents } from 'src/analytics/Events'
 import { copLabel } from 'src/bridgeramp/display'
 import { bridgeRampWithdrawSelector } from 'src/bridgeramp/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
+import RampNoticeRow from 'src/fiatExchanges/RampNoticeRow'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import WithdrawEnterAmount from 'src/fiatExchanges/WithdrawEnterAmount'
@@ -32,7 +32,6 @@ import {
   offrampActiveOrderDetailSelector,
 } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
-import { getDatetimeDisplayString } from 'src/utils/time'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -44,10 +43,10 @@ function StateScreen({ children }: { children: React.ReactNode }) {
   )
 }
 
-// Retirar (redesign v5, s3-32 / s3-32b / s3-30b / s3-26e / s3-30). The wallet is unlocked
+// Retirar entry: amount first, with one-line notices for withdrawals in flight. The wallet is unlocked
 // on entry because the active order check is signed; nothing signed runs before that.
 export default function WithdrawChooser() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
     'rampProviders.pinReason.withdraw'
   )
@@ -138,9 +137,7 @@ export default function WithdrawChooser() {
       <StateScreen>
         <View style={styles.content}>
           <Text style={styles.title}>{t('rampWithdraw.active.title')}</Text>
-          <Text style={styles.body}>
-            {t('rampWithdraw.active.body', { p2p: t('rampProviders.tucopramp.name') })}
-          </Text>
+          <Text style={styles.body}>{t('rampWithdraw.active.body')}</Text>
           {activeOrder ? (
             <View style={styles.list} testID="withdraw-active-order">
               <View style={styles.row}>
@@ -155,15 +152,6 @@ export default function WithdrawChooser() {
                   </Text>
                 </View>
               ) : null}
-              <View style={styles.row}>
-                <Text style={styles.rowLabel}>{t('p2pOrders.created')}</Text>
-                <Text style={styles.rowValue}>
-                  {getDatetimeDisplayString(new Date(activeOrder.created_at).getTime(), i18n)}
-                </Text>
-              </View>
-              <Text style={styles.orderId} selectable testID="withdraw-active-order-id">
-                {activeOrder.id}
-              </Text>
             </View>
           ) : null}
         </View>
@@ -258,25 +246,19 @@ export default function WithdrawChooser() {
     <WithdrawEnterAmount
       notice={
         directOnItsWay ? (
-          <InLineNotification
-            variant={NotificationVariant.Info}
+          <RampNoticeRow
             title={t('rampWithdraw.activeDirect.title')}
-            description={t('rampWithdraw.activeDirect.body')}
-            ctaLabel={t('rampWithdraw.activeDirect.cta')}
-            onPressCta={() =>
+            cta={t('rampWithdraw.notice.view')}
+            onPress={() =>
               openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp' }))
             }
             testID="withdraw-active-direct"
           />
         ) : hasActiveOrder ? (
-          <InLineNotification
-            variant={NotificationVariant.Info}
-            description={t('rampWithdraw.active.otherService', {
-              p2p: t('rampProviders.tucopramp.name'),
-              service: t('rampProviders.bridgeramp.name'),
-            })}
-            ctaLabel={t('rampOrders.v5.viewWithdrawal')}
-            onPressCta={viewActiveP2P}
+          <RampNoticeRow
+            title={t('rampWithdraw.notice.activeP2p')}
+            cta={t('rampWithdraw.notice.view')}
+            onPress={viewActiveP2P}
             testID="WithdrawEnterAmount/ActiveP2P"
           />
         ) : null
@@ -336,10 +318,6 @@ const styles = StyleSheet.create({
     color: Colors.black,
     flexShrink: 1,
     textAlign: 'right',
-  },
-  orderId: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
   },
   link: {
     ...typeScale.labelSemiBoldSmall,
