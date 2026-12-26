@@ -5,7 +5,7 @@ import {
   forgetDeviceSession,
   isDeviceSessionError,
 } from 'src/deviceAttestation/session'
-import { Address, Hex } from 'viem'
+import { Address, getAddress, Hex } from 'viem'
 import {
   parseCacheControlMaxAgeMs,
   signTucopRampRequest,
@@ -136,7 +136,7 @@ export interface UpdateCedulaRequest {
   // to 'CC' when omitted (backwards-compat for wallets on older builds).
   // Enum kept as a string literal union to avoid a circular import from
   // types.ts, mirrors DocumentType exactly.
-  new_document_type?: 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+  new_document_type?: 'CC' | 'CE' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
   reason: string
 }
 
@@ -217,7 +217,7 @@ function ownWalletOnrampBody(
 ): OnrampOrderRequest {
   const own: Record<string, unknown> = { ...body }
   delete own.destination
-  own.wallet_address = walletAddress.toLowerCase()
+  own.wallet_address = getAddress(walletAddress)
   return own as OnrampOrderRequest
 }
 

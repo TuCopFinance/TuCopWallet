@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 262,
+          "version": 263,
         },
         "account": {
           "acceptedTerms": false,
@@ -392,6 +392,7 @@ describe('store state', () => {
         },
         "neeru": {
           "closeStatus": "idle",
+          "closedPositionIds": [],
           "closingPositionId": null,
           "fetchStatus": "idle",
           "lastError": null,

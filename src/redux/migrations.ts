@@ -2272,4 +2272,11 @@ export const migrations = {
       },
     }
   },
+  263: (state: any) => {
+    if (!state.neeru) return state
+    return {
+      ...state,
+      neeru: { ...state.neeru, closedPositionIds: state.neeru.closedPositionIds ?? [] },
+    }
+  },
 }

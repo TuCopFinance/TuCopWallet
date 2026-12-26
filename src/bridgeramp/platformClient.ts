@@ -15,6 +15,7 @@ import {
   parseErrorEnvelope,
   signTucopRampRequest,
 } from 'src/tucopramp/client'
+import { checksumAddressFields } from 'src/tucopramp/checksumAddresses'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { reportServiceError } from 'src/tucopramp/serviceErrors'
 import { ErrorEnvelope, TucopRampError } from 'src/tucopramp/types'
@@ -201,7 +202,8 @@ async function platformFetchAttempt<T>(
   const doFetch: FetchImpl =
     args.fetchImpl ?? ((url, init) => fetchWithTimeout(url, init ?? null, REQUEST_TIMEOUT_MS))
 
-  const bodyStr = args.body === undefined ? undefined : JSON.stringify(args.body)
+  const bodyStr =
+    args.body === undefined ? undefined : JSON.stringify(checksumAddressFields(args.body))
   const requestId = args.requestId ?? uuidv4()
   const headers: Record<string, string> = { [REQUEST_ID_HEADER]: requestId }
   if (bodyStr !== undefined) {
