@@ -3869,6 +3869,12 @@
                 "closeStatus": {
                     "$ref": "#/definitions/NeeruCloseStatus"
                 },
+                "closedPositionIds": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
                 "closingPositionId": {
                     "type": [
                         "null",
@@ -3914,6 +3920,7 @@
             },
             "required": [
                 "closeStatus",
+                "closedPositionIds",
                 "closingPositionId",
                 "fetchStatus",
                 "lastError",
