@@ -4600,7 +4600,8 @@
         "a11yLabel": "Tu llave de recarga",
         "receiveIn": "Recibes en",
         "onlyYours": "Esta llave es solo tuya: úsala en tus próximas recargas.",
-        "errorTitle": "No pudimos traer tu llave de recarga"
+        "errorTitle": "No pudimos traer tu llave de recarga",
+        "lockedByTucop": "Esta llave de recarga fue desactivada. Escríbenos a support@tucop.org y te ayudamos a activarla de nuevo."
       },
       "supportCodeLabel": "Código para soporte",
       "supportCodeCopied": "Código copiado",

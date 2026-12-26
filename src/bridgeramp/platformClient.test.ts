@@ -489,3 +489,21 @@ describe('payments provider unavailable', () => {
     )
   })
 })
+
+describe('addresses in bodies', () => {
+  it('sends wallet and return addresses checksummed (EIP-55)', async () => {
+    const fetchImpl = jest.fn().mockImplementation(async () => response(201, { id: 'x' }))
+    await createDepositAccount('tps_1', { wallet_address: USER.toLowerCase() as any }, 'idem-a', {
+      baseUrl: BASE,
+      fetchImpl,
+    })
+    await createWithdrawal(
+      'tps_1',
+      { destination_id: 'dst_1', return_address: USER.toLowerCase() as any },
+      'idem-b',
+      { baseUrl: BASE, fetchImpl }
+    )
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).wallet_address).toBe(USER)
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body).return_address).toBe(USER)
+  })
+})

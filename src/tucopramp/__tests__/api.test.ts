@@ -1,5 +1,5 @@
 import { FetchMock } from 'jest-fetch-mock'
-import { Address } from 'viem'
+import { Address, getAddress } from 'viem'
 import {
   cancelOrder,
   createOfframpOrder,
@@ -519,7 +519,7 @@ describe('tucopramp/api', () => {
       }
       await createOnrampOrder(makeAuth(), smuggled as any, 'idem-own')
       const body = JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string)
-      expect(body.wallet_address).toBe(TEST_WALLET.toLowerCase())
+      expect(body.wallet_address).toBe(getAddress(TEST_WALLET))
       expect(body).not.toHaveProperty('destination')
       // origin is the paying bank account, not the destination: it passes through.
       expect(body.origin).toEqual({ ownership: 'own' })
@@ -560,7 +560,7 @@ describe('tucopramp/api', () => {
       const init = mockFetch.mock.calls[0][1] as RequestInit
       const body = JSON.parse(init.body as string)
       // The destination is always the signing wallet, lowercased.
-      expect(body.wallet_address).toBe(TEST_WALLET.toLowerCase())
+      expect(body.wallet_address).toBe(getAddress(TEST_WALLET))
       // ADR-011 was reverted: the on-ramp POSTs are wallet-signed again.
       const headers = init.headers as Record<string, string>
       expect(headers['X-Wallet-Address']).toBe(TEST_WALLET.toLowerCase())
