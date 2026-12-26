@@ -27,17 +27,6 @@ export function prefillProfile(profile: MeResponse | null | undefined): MeRespon
   return profile
 }
 
-// Splits a full name for the two-input form: an odd word count puts the extra
-// word on the given-name side (2+2 is most common, 1+2 and 2+1 also occur).
-export function splitFullName(fullName: string): { firstName: string; lastName: string } {
-  const words = fullName.trim().split(/\s+/).filter(Boolean)
-  const givenCount = Math.ceil(words.length / 2)
-  return {
-    firstName: words.slice(0, givenCount).join(' '),
-    lastName: words.slice(givenCount).join(' '),
-  }
-}
-
 // /me returns only the last 4 characters of the document. A full number the
 // user typed on an earlier sale is reused only when it belongs to the same
 // name and ends in those 4 characters.

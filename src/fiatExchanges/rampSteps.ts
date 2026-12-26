@@ -42,17 +42,18 @@ const P2P_SELL: Record<OfframpFlowStatus, number | null> = {
   error: null,
 }
 
+// Amount 1, personal data 2, review 3, pay and upload 4, review by an operator 5.
 const P2P_BUY: Record<OnrampFlowStatus, number | null> = {
   idle: 1,
-  quoting: 1,
-  'quote-ready': 2,
-  'creating-order': 2,
-  'awaiting-proof-upload': 3,
-  'uploading-proof': 3,
-  'awaiting-review': 4,
-  verifying: 4,
-  'poll-timeout': 4,
-  'refund-owed': 4,
+  quoting: 3,
+  'quote-ready': 3,
+  'creating-order': 3,
+  'awaiting-proof-upload': 4,
+  'uploading-proof': 4,
+  'awaiting-review': 5,
+  verifying: 5,
+  'poll-timeout': 5,
+  'refund-owed': 5,
   completed: 5,
   rejected: null,
   refunded: null,
@@ -104,7 +105,12 @@ export const retirarServiceStep = (inProgress: boolean): RampStep | null =>
 export const bridgeSellInProgress = (status: BridgeRampWithdrawStatus) =>
   status === 'awaiting_payout' || status === 'completed' || status === 'failed'
 export const p2pSellStep = (status: OfframpFlowStatus) => atOrNone(P2P_SELL, status)
-export const p2pBuyStep = (status: OnrampFlowStatus) => atOrNone(P2P_BUY, status)
+// The form is one question per screen: only the amount is step 1, the personal data is step 2.
+export const p2pBuyStep = (status: OnrampFlowStatus, onAmountStep = true): RampStep | null => {
+  const step = atOrNone(P2P_BUY, status)
+  if (step && status === 'idle' && !onAmountStep) return { ...step, step: 2 }
+  return step
+}
 // Without the Pesos/Dolares pick (only one has a balance) the flow is one step shorter.
 export const payStep = (step: PayStep, fundingSkipped = false): RampStep | null => {
   const n = PAY[step]

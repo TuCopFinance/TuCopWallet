@@ -1,3 +1,4 @@
+import Clipboard from '@react-native-clipboard/clipboard'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { i18n as i18nType } from 'i18next'
@@ -34,7 +35,6 @@ import {
   useQuoteDeadline,
   useSecondsLeft,
 } from 'src/fiatExchanges/quoteDeadline'
-import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
@@ -51,15 +51,19 @@ import {
 } from 'src/tucopramp/limits'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
-import { prefillProfile, savedDocumentFor, splitFullName } from 'src/tucopramp/profile'
+import { prefillProfile, savedDocumentFor } from 'src/tucopramp/profile'
+import { isAmountInBounds, p2pAmountBounds, useStepBack } from 'src/tucopramp/formSteps'
 import {
-  MAX_NAME_LENGTH,
+  MAX_FULL_NAME_LENGTH,
   formatAmountDigits,
   isValidEmail,
+  isValidFullName,
+  normalizeFullName,
   parseAmountDigits,
   sanitizeAmountDigits,
-  sanitizePersonName,
+  sanitizeFullName,
 } from 'src/tucopramp/validation'
+import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import {
   cancelOnrampOrder,
   checkActiveOnrampOrder,
@@ -84,7 +88,6 @@ import {
   onrampProofRejectedReasonSelector,
   onrampProofUploadErrorCodeSelector,
   onrampStatusSelector,
-  receivingAccountSelector,
   sharedWalletProfileSelector,
   userProfileSelector,
 } from 'src/tucopramp/selectors'
@@ -148,6 +151,16 @@ function proofFileName(uri: string, type: string): string {
 const SUPPORT_MAIL = 'mailto:support@tucop.org'
 const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_accepted']
 
+// One question per screen before the quote. 'saved' replaces document, name and email when
+// the profile and an earlier sale already hold all three.
+type BuyStep = 'amount' | 'document' | 'name' | 'email' | 'saved'
+const PREVIOUS_BUY_STEP: Record<Exclude<BuyStep, 'amount'>, BuyStep> = {
+  document: 'amount',
+  name: 'document',
+  email: 'name',
+  saved: 'amount',
+}
+
 function TuCOPRampOnrampFlow({ route }: Props) {
   // An order opened from Mis ordenes: the flow loads that order, never another open one.
   const requestedOrderId = route.params?.orderId ?? route.params?.lateProofOrderId
@@ -156,7 +169,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const dispatch = useDispatch()
 
   const status = useSelector(onrampStatusSelector)
-  const account = useSelector(receivingAccountSelector)
   const sharedWallet = useSelector(sharedWalletProfileSelector)
   const userProfile = useSelector(userProfileSelector)
   const savedPayoutProfiles = useSelector(offrampSavedPayoutProfilesSelector)
@@ -180,8 +192,11 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const [documentType, setDocumentType] = useState<DocumentType>('CC')
   const [cedula, setCedula] = useState('')
   const [email, setEmail] = useState('')
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [buyStep, setBuyStep] = useState<BuyStep>('amount')
+  // The user said they transferred: the upload step replaces the payment details.
+  const [paid, setPaid] = useState(false)
+  const [keyCopied, setKeyCopied] = useState(false)
   const [consentAccepted, setConsentAccepted] = useState<boolean>(false)
   const [docTypePickerOpen, setDocTypePickerOpen] = useState<boolean>(false)
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState<boolean>(false)
@@ -257,16 +272,14 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   // wallet fills nothing, and takes back what it filled before /me said so.
   const prefilledRef = useRef<{
     email?: string
-    firstName?: string
-    lastName?: string
+    fullName?: string
     cedula?: string
   }>({})
   useEffect(() => {
     if (sharedWallet) {
       const prefilled = prefilledRef.current
       if (prefilled.email !== undefined && email === prefilled.email) setEmail('')
-      if (prefilled.firstName !== undefined && firstName === prefilled.firstName) setFirstName('')
-      if (prefilled.lastName !== undefined && lastName === prefilled.lastName) setLastName('')
+      if (prefilled.fullName !== undefined && fullName === prefilled.fullName) setFullName('')
       if (prefilled.cedula !== undefined && cedula === prefilled.cedula) setCedula('')
       prefilledRef.current = {}
       return
@@ -277,12 +290,10 @@ function TuCOPRampOnrampFlow({ route }: Props) {
       setEmail(profile.primary_email)
       prefilledRef.current.email = profile.primary_email
     }
-    if (profile.full_name && !firstName && !lastName) {
-      const names = splitFullName(profile.full_name)
-      setFirstName(names.firstName)
-      setLastName(names.lastName)
-      prefilledRef.current.firstName = names.firstName
-      prefilledRef.current.lastName = names.lastName
+    if (profile.full_name && !fullName) {
+      const name = normalizeFullName(profile.full_name)
+      setFullName(name)
+      prefilledRef.current.fullName = name
     }
     const profileDocType = DOCUMENT_TYPES.find((v) => v === profile.document_type)
     if (profileDocType && !cedula) {
@@ -297,12 +308,22 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   }, [userProfile?.primary_email, userProfile?.full_name, userProfile?.document_type, sharedWallet])
 
   const amountNum = useMemo(() => parseAmountDigits(amount), [amount])
-  const amountValid = amountNum >= limits.min_order_cop && amountNum <= limits.max_order_cop
-  const firstNameValid = firstName.trim().length > 0
-  const lastNameValid = lastName.trim().length > 0
+  const bounds = p2pAmountBounds(limits, clientLimits, clientLimits?.services.p2p_onramp)
+  const amountValid = isAmountInBounds(amountNum, bounds)
+  const nameValid = isValidFullName(fullName)
   const cedulaValid = isValidDocument(documentType, cedula)
   const emailValid = isValidEmail(email)
-  const formValid = amountValid && cedulaValid && emailValid && firstNameValid && lastNameValid
+  const formValid = amountValid && cedulaValid && emailValid && nameValid
+  // Everything the order needs came from the profile and an earlier sale, untouched.
+  const prefilled = prefilledRef.current
+  const savedDataComplete =
+    !sharedWallet &&
+    cedulaValid &&
+    emailValid &&
+    nameValid &&
+    prefilled.cedula === cedula &&
+    prefilled.email === email &&
+    prefilled.fullName === fullName
 
   const onRequestQuote = () => {
     if (!formValid) return
@@ -326,8 +347,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
           gross_amount_cop: amountNum,
           document_type: documentType,
           cedula,
-          full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-          email,
+          full_name: normalizeFullName(fullName),
+          email: email.trim(),
           consent_accepted: true,
         },
       })
@@ -409,6 +430,27 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     dispatch(onrampEditRequest())
   }
 
+  const onAmountContinue = () => {
+    if (!amountValid) return
+    setBuyStep(savedDataComplete ? 'saved' : 'document')
+  }
+
+  const formStepsOpen = status === 'idle' && activeCheckStatus !== 'checking'
+  useStepBack(
+    formStepsOpen && buyStep !== 'amount'
+      ? () => setBuyStep(PREVIOUS_BUY_STEP[buyStep as Exclude<BuyStep, 'amount'>])
+      : status === 'quote-ready'
+        ? onEditRequest
+        : status === 'awaiting-proof-upload' && paid && !proofRejectedForRetry
+          ? () => setPaid(false)
+          : null
+  )
+
+  const onCopyKey = (key: string) => {
+    Clipboard.setString(key)
+    setKeyCopied(true)
+  }
+
   const onRefreshOrder = () => {
     if (orderId) {
       dispatch(pollOnrampOrder({ orderId }))
@@ -424,9 +466,28 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     [t]
   )
 
-  const showForm =
-    (status === 'idle' || status === 'quoting' || status === 'quote-ready') &&
-    !(status === 'idle' && activeCheckStatus === 'checking')
+  const showUpload =
+    paid || proofRejectedForRetry || !!proofUploadErrorCode || status === 'uploading-proof'
+  const payKey = order?.receiving_account?.bre_b_key ?? null
+  // One line for the deadline, the countdown under it.
+  const renderDeadline = (labelKey: string, testID: string) => {
+    const payBy = order ? formatPayBy(order.expires_at, i18n) : null
+    if (!payBy) return null
+    return (
+      <View style={styles.deadline}>
+        <Text style={styles.helper}>
+          {`${t(labelKey)} `}
+          <Text testID={testID}>{payBy}</Text>
+        </Text>
+        {!!paymentSecondsLeft && (
+          <Text style={styles.helper} testID="tucopramp-onramp-time-left">
+            {t('tucopramp.payTimeLeft', { time: formatSecondsLeft(paymentSecondsLeft) })}
+          </Text>
+        )}
+      </View>
+    )
+  }
+  const documentLast4 = cedula.slice(-4)
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -435,7 +496,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         <RampStepBadge
           action="buy"
           label={t('rampProviders.tucopramp.name')}
-          step={p2pBuyStep(status)}
+          step={p2pBuyStep(status, buyStep === 'amount')}
         />
 
         {status === 'idle' && activeCheckStatus === 'checking' && (
@@ -445,53 +506,87 @@ function TuCOPRampOnrampFlow({ route }: Props) {
           </View>
         )}
 
-        {showForm && (
-          <View>
-            {account && (
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>{t('tucopramp.receivingAccountLabel')}</Text>
-                <Text style={styles.infoValue}>{account.bre_b_key}</Text>
-              </View>
+        {formStepsOpen && buyStep === 'amount' && (
+          <View testID="tucopramp-onramp-step-amount">
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.buyAmountTitle')}</Text>
+            {bounds.blocked ? (
+              <InLineNotification
+                variant={NotificationVariant.Warning}
+                description={t('clientLimits.blocked')}
+                style={styles.amountAlert}
+                testID="tucopramp-onramp-level-blocked"
+              />
+            ) : (
+              <>
+                <TextInput
+                  style={styles.input}
+                  placeholder={t('tucopramp.amountPlaceholder') ?? ''}
+                  keyboardType="number-pad"
+                  value={formatAmountDigits(amount)}
+                  onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
+                  autoFocus
+                  testID="tucopramp-onramp-amount"
+                />
+                {amount.length === 0 || amountNum === 0 ? (
+                  <Text style={styles.helper} testID="tucopramp-onramp-amount-range">
+                    {t('tucopramp.amountRange', {
+                      min: formatCop(bounds.min),
+                      max: formatCop(bounds.max),
+                    })}
+                    {bounds.remaining !== null &&
+                      ` ${t('tucopramp.steps.remainingToday', { left: formatCop(bounds.remaining) })}`}
+                  </Text>
+                ) : amountNum < bounds.min ? (
+                  <InLineNotification
+                    variant={NotificationVariant.Error}
+                    description={t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
+                    style={styles.amountAlert}
+                    testID="tucopramp-onramp-amount-below-min"
+                  />
+                ) : amountNum > bounds.max ? (
+                  <InLineNotification
+                    variant={NotificationVariant.Error}
+                    description={t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
+                    style={styles.amountAlert}
+                    testID="tucopramp-onramp-amount-above-max"
+                  />
+                ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
+                  <InLineNotification
+                    variant={NotificationVariant.Error}
+                    description={t('tucopramp.steps.amountAboveRemaining', {
+                      left: formatCop(bounds.remaining),
+                    })}
+                    style={styles.amountAlert}
+                    testID="tucopramp-onramp-amount-above-remaining"
+                  />
+                ) : null}
+              </>
             )}
-
-            <ClientLevelCard limits={clientLimits} services={['p2p_onramp']} />
-            <Text style={styles.label}>{t('tucopramp.amountLabel')}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={t('tucopramp.amountPlaceholder') ?? ''}
-              keyboardType="number-pad"
-              value={formatAmountDigits(amount)}
-              onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
-              editable={status === 'idle'}
-              testID="tucopramp-onramp-amount"
-            />
-            {amount.length === 0 || amountNum === 0 ? (
-              <Text style={styles.helper}>
-                {t('tucopramp.amountRange', {
-                  min: formatCop(limits.min_order_cop),
-                  max: formatCop(limits.max_order_cop),
-                })}
+            {!!clientLimits && (
+              <Text
+                style={styles.consentLink}
+                onPress={() => navigate(Screens.RampLevelScreen)}
+                accessibilityRole="link"
+                testID="tucopramp-onramp-level-link"
+              >
+                {t('rampCommon.limits.viewLevel')}
               </Text>
-            ) : amountNum < limits.min_order_cop ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.amountBelowMin', {
-                  min: formatCop(limits.min_order_cop),
-                })}
-                style={styles.amountAlert}
-                testID="tucopramp-onramp-amount-below-min"
-              />
-            ) : amountNum > limits.max_order_cop ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.amountAboveMax', {
-                  max: formatCop(limits.max_order_cop),
-                })}
-                style={styles.amountAlert}
-                testID="tucopramp-onramp-amount-above-max"
-              />
-            ) : null}
+            )}
+            <Button
+              text={t('continue')}
+              onPress={onAmountContinue}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!amountValid}
+              style={styles.ctaSpacer}
+              testID="tucopramp-onramp-amount-continue"
+            />
+          </View>
+        )}
 
+        {formStepsOpen && buyStep === 'document' && (
+          <View testID="tucopramp-onramp-step-document">
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.buyDocumentTitle')}</Text>
             {sharedWallet && (
               <InLineNotification
                 variant={NotificationVariant.Info}
@@ -500,46 +595,16 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 testID="tucopramp-onramp-shared-wallet"
               />
             )}
-
-            <Text style={styles.label}>{t('tucopramp.firstNameLabel')}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={t('tucopramp.firstNamePlaceholder') ?? ''}
-              autoCapitalize="words"
-              autoCorrect={false}
-              value={firstName}
-              onChangeText={(v) => setFirstName(toTitleCase(sanitizePersonName(v)))}
-              maxLength={MAX_NAME_LENGTH}
-              editable={status === 'idle'}
-              testID="tucopramp-onramp-firstname"
-            />
-
-            <Text style={styles.label}>{t('tucopramp.lastNameLabel')}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={t('tucopramp.lastNamePlaceholder') ?? ''}
-              autoCapitalize="words"
-              autoCorrect={false}
-              value={lastName}
-              onChangeText={(v) => setLastName(toTitleCase(sanitizePersonName(v)))}
-              maxLength={MAX_NAME_LENGTH}
-              editable={status === 'idle'}
-              testID="tucopramp-onramp-lastname"
-            />
-
             <Text style={styles.label}>{t('tucopramp.documentTypeLabel')}</Text>
             <TouchableOpacity
               style={styles.pickerTouchable}
               onPress={() => setDocTypePickerOpen(true)}
               testID="tucopramp-onramp-doc-type-picker"
               accessibilityRole="button"
-              disabled={status !== 'idle'}
-              accessibilityState={{ disabled: status !== 'idle' }}
             >
               <Text style={styles.pickerValue}>{t(`tucopramp.documentType.${documentType}`)}</Text>
               <DownArrowIcon color={Colors.accent} strokeWidth={2} />
             </TouchableOpacity>
-
             <Text style={styles.label}>{t('tucopramp.documentValueLabel')}</Text>
             <TextInput
               style={styles.input}
@@ -549,15 +614,16 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               value={cedula}
               onChangeText={(v) => setCedula(sanitizeDocument(documentType, v))}
               maxLength={MAX_DOCUMENT_LENGTH}
-              editable={status === 'idle'}
               testID="tucopramp-onramp-cedula"
             />
-            {cedula.length > 0 && !cedulaValid && (
+            {cedula.length > 0 && !cedulaValid ? (
               <Text style={styles.helperError}>
                 {t(`tucopramp.documentInvalid.${documentType}`)}
               </Text>
+            ) : (
+              <Text style={styles.helper}>{t('tucopramp.steps.adultsOnly')}</Text>
             )}
-            {!sharedWallet && !!userProfile?.cedula_last_4 && status === 'idle' && (
+            {!sharedWallet && !!userProfile?.cedula_last_4 && (
               <Text
                 style={styles.consentLink}
                 onPress={() => navigate(Screens.TuCOPRampUpdateCedulaScreen)}
@@ -567,54 +633,172 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 {t('tucopramp.updateDocumentLink')}
               </Text>
             )}
+            <Button
+              text={t('continue')}
+              onPress={() => cedulaValid && setBuyStep('name')}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!cedulaValid}
+              style={styles.ctaSpacer}
+              testID="tucopramp-onramp-document-continue"
+            />
+          </View>
+        )}
 
-            <Text style={styles.label}>{t('tucopramp.emailLabel')}</Text>
+        {formStepsOpen && buyStep === 'name' && (
+          <View testID="tucopramp-onramp-step-name">
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.nameTitle')}</Text>
+            <Text style={styles.helper}>{t('tucopramp.steps.nameHelp')}</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, styles.stepInput]}
+              placeholder={t('tucopramp.steps.namePlaceholder') ?? ''}
+              autoCapitalize="words"
+              autoCorrect={false}
+              value={fullName}
+              onChangeText={(v) => setFullName(toTitleCase(sanitizeFullName(v)))}
+              maxLength={MAX_FULL_NAME_LENGTH}
+              testID="tucopramp-onramp-fullname"
+            />
+            {fullName.trim().length > 0 && !nameValid && (
+              <Text style={styles.helperError} testID="tucopramp-onramp-fullname-incomplete">
+                {t('tucopramp.steps.nameIncomplete')}
+              </Text>
+            )}
+            <Button
+              text={t('continue')}
+              onPress={() => nameValid && setBuyStep('email')}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!nameValid}
+              style={styles.ctaSpacer}
+              testID="tucopramp-onramp-name-continue"
+            />
+          </View>
+        )}
+
+        {formStepsOpen && buyStep === 'email' && (
+          <View testID="tucopramp-onramp-step-email">
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.emailTitle')}</Text>
+            <TextInput
+              style={[styles.input, styles.stepInput]}
+              placeholder={t('tucopramp.emailLabel') ?? ''}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
               value={email}
               onChangeText={setEmail}
-              editable={status === 'idle'}
               testID="tucopramp-onramp-email"
             />
             {email.length > 0 && !emailValid && (
               <Text style={styles.helperError}>{t('tucopramp.emailInvalid')}</Text>
             )}
+            <Button
+              text={t('tucopramp.steps.seeQuoteCta')}
+              onPress={onRequestQuote}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!formValid}
+              style={styles.ctaSpacer}
+              testID="tucopramp-onramp-get-quote"
+            />
+          </View>
+        )}
 
-            {status === 'quoting' && <ActivityIndicator style={styles.spinner} />}
-
-            {status === 'idle' && (
-              <View style={styles.ctaSpacer}>
-                <Button
-                  text={t('tucopramp.getQuoteCta')}
-                  onPress={onRequestQuote}
-                  size={BtnSizes.FULL}
-                  type={BtnTypes.PRIMARY}
-                  disabled={!formValid}
-                  testID="tucopramp-onramp-get-quote"
-                />
-              </View>
+        {formStepsOpen && buyStep === 'saved' && (
+          <View testID="tucopramp-onramp-step-saved">
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.buySavedTitle')}</Text>
+            <ReviewCard testID="tucopramp-onramp-saved-data">
+              <ReviewRow label={t('tucopramp.steps.nameLabel')} value={fullName} />
+              <ReviewRow
+                label={t(`tucopramp.documentType.${documentType}`)}
+                value={`****${documentLast4}`}
+              />
+              <ReviewRow label={t('tucopramp.emailLabel')} value={email} />
+            </ReviewCard>
+            <Button
+              text={t('tucopramp.steps.savedContinueCta')}
+              onPress={onRequestQuote}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!formValid}
+              style={styles.ctaSpacer}
+              testID="tucopramp-onramp-saved-continue"
+            />
+            <Button
+              text={t('tucopramp.steps.savedEditCta')}
+              onPress={() => setBuyStep('document')}
+              size={BtnSizes.FULL}
+              type={BtnTypes.SECONDARY}
+              style={styles.cancelOrderButton}
+              testID="tucopramp-onramp-saved-edit"
+            />
+            {!!userProfile?.cedula_last_4 && (
+              <Text
+                style={styles.consentLink}
+                onPress={() => navigate(Screens.TuCOPRampUpdateCedulaScreen)}
+                accessibilityRole="link"
+                testID="tucopramp-onramp-update-document"
+              >
+                {t('tucopramp.updateDocumentLink')}
+              </Text>
             )}
+          </View>
+        )}
 
-            {status === 'quote-ready' && quote && (
-              <View style={styles.quoteBox}>
-                <Text style={styles.quoteLabel}>{t('tucopramp.quoteReceivedLabel')}</Text>
-                <Text style={styles.quoteAmount} testID="tucopramp-onramp-quote-amount">
-                  {t('tucopramp.amountDigitalPesos', {
-                    amount: formatCop(quote.gross_amount_copm),
-                  })}
+        {status === 'quoting' && (
+          <View style={styles.centered} testID="tucopramp-onramp-quoting">
+            <ActivityIndicator />
+            <Text style={styles.helper}>{t('tucopramp.steps.quoting')}</Text>
+          </View>
+        )}
+
+        {status === 'quote-ready' && quote && (
+          <View testID="tucopramp-onramp-review">
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.buyReviewTitle')}</Text>
+            <ReviewCard>
+              <ReviewRow
+                label={t('tucopramp.steps.youTransfer')}
+                value={t('tucopramp.amountPesos', { amount: formatCop(quote.gross_amount_cop) })}
+              />
+              {quote.fee_amount_cop > 0 && (
+                <ReviewRow
+                  label={t('rampCommon.fee')}
+                  value={t('tucopramp.amountPesos', { amount: formatCop(quote.fee_amount_cop) })}
+                  testID="tucopramp-onramp-quote-fee"
+                />
+              )}
+              <ReviewDivider />
+              <ReviewRow
+                label={t('rampCommon.youReceive')}
+                value={t('tucopramp.amountDigitalPesos', {
+                  amount: formatCop(quote.net_amount_to_user_cop),
+                })}
+                emphasis
+                testID="tucopramp-onramp-quote-amount"
+              />
+              {quote.fee_amount_cop === 0 && !!quote.display_text?.trim() && (
+                <Text style={styles.noFeeNote} testID="tucopramp-onramp-no-fee">
+                  {quote.display_text.trim()}
                 </Text>
-                {quote.fee_amount_cop > 0 ? (
-                  <Text style={styles.quoteFee}>
-                    {t('tucopramp.quoteFee', { fee: formatCop(quote.fee_amount_cop) })}
+              )}
+            </ReviewCard>
+            {quoteExpired ? (
+              <InLineNotification
+                variant={NotificationVariant.Warning}
+                title={t('rampWithdraw.review.expiredTitle')}
+                description={t('rampWithdraw.review.expiredBody')}
+                style={styles.amountAlert}
+                testID="tucopramp-onramp-quote-expired"
+              />
+            ) : (
+              <>
+                {quoteSecondsLeft !== null && (
+                  <Text style={styles.helper} testID="tucopramp-onramp-quote-countdown">
+                    {t('bridgeRampPay.review.expiresIn', {
+                      time: formatSecondsLeft(quoteSecondsLeft),
+                    })}
                   </Text>
-                ) : quote.display_text?.trim() ? (
-                  <Text style={styles.noFeeNote} testID="tucopramp-onramp-no-fee">
-                    {quote.display_text.trim()}
-                  </Text>
-                ) : null}
+                )}
                 <TouchableOpacity
                   style={styles.consentRow}
                   onPress={() => setConsentAccepted((v) => !v)}
@@ -644,51 +828,34 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                     </Text>
                   </View>
                 </TouchableOpacity>
-                {quoteExpired ? (
-                  <InLineNotification
-                    variant={NotificationVariant.Warning}
-                    title={t('rampWithdraw.review.expiredTitle')}
-                    description={t('rampWithdraw.review.expiredBody')}
-                    style={styles.amountAlert}
-                    testID="tucopramp-onramp-quote-expired"
-                  />
-                ) : (
-                  quoteSecondsLeft !== null && (
-                    <Text style={styles.helper} testID="tucopramp-onramp-quote-countdown">
-                      {t('bridgeRampPay.review.expiresIn', {
-                        time: formatSecondsLeft(quoteSecondsLeft),
-                      })}
-                    </Text>
-                  )
-                )}
-                {quoteExpired ? (
-                  <Button
-                    text={t('bridgeRampPay.review.requote')}
-                    onPress={onRequestQuote}
-                    size={BtnSizes.FULL}
-                    type={BtnTypes.PRIMARY}
-                    testID="tucopramp-onramp-requote"
-                  />
-                ) : (
-                  <Button
-                    text={t('tucopramp.confirmCreateOrderCta')}
-                    onPress={onSubmitOrder}
-                    size={BtnSizes.FULL}
-                    type={BtnTypes.PRIMARY}
-                    disabled={!consentAccepted}
-                    testID="tucopramp-onramp-create-order"
-                  />
-                )}
-                <Button
-                  text={t('tucopramp.editCta')}
-                  onPress={onEditRequest}
-                  size={BtnSizes.FULL}
-                  type={BtnTypes.SECONDARY}
-                  style={styles.cancelOrderButton}
-                  testID="tucopramp-onramp-edit"
-                />
-              </View>
+              </>
             )}
+            {quoteExpired ? (
+              <Button
+                text={t('bridgeRampPay.review.requote')}
+                onPress={onRequestQuote}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="tucopramp-onramp-requote"
+              />
+            ) : (
+              <Button
+                text={t('tucopramp.confirmCreateOrderCta')}
+                onPress={onSubmitOrder}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                disabled={!consentAccepted}
+                testID="tucopramp-onramp-create-order"
+              />
+            )}
+            <Button
+              text={t('tucopramp.editCta')}
+              onPress={onEditRequest}
+              size={BtnSizes.FULL}
+              type={BtnTypes.TERTIARY}
+              style={styles.cancelOrderButton}
+              testID="tucopramp-onramp-edit"
+            />
           </View>
         )}
 
@@ -699,46 +866,58 @@ function TuCOPRampOnrampFlow({ route }: Props) {
           </View>
         )}
 
-        {status === 'awaiting-proof-upload' && order && (
-          <View>
-            {proofRejectedForRetry && (
-              <View style={styles.rejectionBanner} testID="tucopramp-onramp-proof-rejected-banner">
-                <Text style={styles.rejectionBannerTitle}>
-                  {t('tucopramp.proofRejectedForRetryTitle')}
+        {status === 'awaiting-proof-upload' && order && !showUpload && (
+          <View testID="tucopramp-onramp-step-pay">
+            {payKey ? (
+              <>
+                <Text style={styles.stepTitle} testID="tucopramp-onramp-transfer-amount">
+                  {t('tucopramp.steps.payTitle', {
+                    amount: t('tucopramp.amountPesos', {
+                      amount: formatCop(order.gross_amount_cop),
+                    }),
+                  })}
                 </Text>
-                <Text style={styles.rejectionBannerBody}>
-                  {t('tucopramp.proofRejectedForRetryBody')}
-                </Text>
-                {!!proofRejectedReason && (
-                  <Text
-                    style={styles.rejectionBannerBody}
-                    testID="tucopramp-onramp-rejected-reason"
-                  >
-                    {t('tucopramp.retryProof.reason', { reason: proofRejectedReason })}
-                  </Text>
+                <View style={styles.infoBox}>
+                  <Text style={styles.infoLabel}>{t('tucopramp.transferToLabel')}</Text>
+                  <View style={styles.keyRow}>
+                    <Text
+                      style={[styles.infoValue, styles.keyValue]}
+                      selectable
+                      testID="tucopramp-onramp-transfer-to"
+                    >
+                      {payKey}
+                    </Text>
+                    <Text
+                      style={styles.copyLink}
+                      onPress={() => onCopyKey(payKey)}
+                      accessibilityRole="button"
+                      testID="tucopramp-onramp-copy-key"
+                    >
+                      {keyCopied ? t('tucopramp.steps.keyCopied') : t('tucopramp.steps.copyKey')}
+                    </Text>
+                  </View>
+                </View>
+                {renderDeadline('tucopramp.payByLabel', 'tucopramp-onramp-pay-by')}
+                {paymentWindowClosed && (
+                  <InLineNotification
+                    variant={NotificationVariant.Warning}
+                    description={t('tucopramp.paymentWindowClosed')}
+                    style={styles.amountAlert}
+                    testID="tucopramp-onramp-payment-window-closed"
+                  />
                 )}
-                <Text style={styles.rejectionBannerTitle} testID="tucopramp-onramp-do-not-pay">
-                  {t('tucopramp.retryProof.doNotPay')}
-                </Text>
-              </View>
-            )}
-            <Text style={styles.statusHeading}>
-              {t(
-                proofRejectedForRetry
-                  ? 'tucopramp.retryProof.heading'
-                  : 'tucopramp.awaitingProofHeading'
-              )}
-            </Text>
-            {/* After a retry rejection the user already paid: no key, no amount to pay. */}
-            {proofRejectedForRetry ? null : order.receiving_account?.bre_b_key ? (
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>{t('tucopramp.transferToLabel')}</Text>
-                <Text style={styles.infoValue} selectable testID="tucopramp-onramp-transfer-to">
-                  {order.receiving_account.bre_b_key}
-                </Text>
-              </View>
+                {!!order.instructions && <Text style={styles.body}>{order.instructions}</Text>}
+                <Button
+                  text={t('tucopramp.steps.paidCta')}
+                  onPress={() => setPaid(true)}
+                  size={BtnSizes.FULL}
+                  type={BtnTypes.PRIMARY}
+                  style={styles.ctaSpacer}
+                  testID="tucopramp-onramp-paid"
+                />
+              </>
             ) : (
-              // Never show an empty key to pay to.
+              // Never show an empty key to pay to, nor an amount or an upload without one.
               <View>
                 <InLineNotification
                   variant={NotificationVariant.Error}
@@ -755,48 +934,55 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 />
               </View>
             )}
-            {!proofRejectedForRetry && (
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>{t('tucopramp.transferAmountLabel')}</Text>
-                <Text style={styles.infoValue} testID="tucopramp-onramp-transfer-amount">
-                  {t('tucopramp.amountPesos', { amount: formatCop(order.gross_amount_cop) })}
-                </Text>
-              </View>
+            {/* Past the deadline the user may have paid: cancel is no longer offered. Server
+                returns 409 order_not_cancelable once the proof moved the order on. */}
+            {!paymentWindowClosed && (
+              <Button
+                text={t('tucopramp.cancelOrderButton')}
+                onPress={() => setCancelConfirmVisible(true)}
+                size={BtnSizes.FULL}
+                type={BtnTypes.TERTIARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-onramp-cancel-order-button"
+              />
             )}
-            {!!formatPayBy(order.expires_at, i18n) && (
-              <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>
-                  {t(
-                    proofRejectedForRetry
-                      ? 'tucopramp.retryProof.uploadByLabel'
-                      : 'tucopramp.payByLabel'
-                  )}
+          </View>
+        )}
+
+        {status === 'awaiting-proof-upload' && order && showUpload && (
+          <View testID="tucopramp-onramp-step-upload">
+            {proofRejectedForRetry && (
+              <View style={styles.rejectionBanner} testID="tucopramp-onramp-proof-rejected-banner">
+                <Text style={styles.rejectionBannerTitle} testID="tucopramp-onramp-do-not-pay">
+                  {t('tucopramp.retryProof.doNotPay')}
                 </Text>
-                <Text
-                  style={styles.infoValue}
-                  testID={
-                    proofRejectedForRetry ? 'tucopramp-onramp-upload-by' : 'tucopramp-onramp-pay-by'
-                  }
-                >
-                  {formatPayBy(order.expires_at, i18n)}
-                </Text>
-                {!!paymentSecondsLeft && (
-                  <Text style={styles.helper} testID="tucopramp-onramp-time-left">
-                    {t('tucopramp.payTimeLeft', { time: formatSecondsLeft(paymentSecondsLeft) })}
+                {!!proofRejectedReason && (
+                  <Text
+                    style={styles.rejectionBannerBody}
+                    testID="tucopramp-onramp-rejected-reason"
+                  >
+                    {t('tucopramp.retryProof.reason', { reason: proofRejectedReason })}
                   </Text>
                 )}
               </View>
             )}
-            {paymentWindowClosed && (
+            <Text style={styles.stepTitle}>
+              {t(
+                proofRejectedForRetry
+                  ? 'tucopramp.retryProof.heading'
+                  : 'tucopramp.steps.uploadTitle'
+              )}
+            </Text>
+            {proofRejectedForRetry
+              ? renderDeadline('tucopramp.retryProof.uploadByLabel', 'tucopramp-onramp-upload-by')
+              : renderDeadline('tucopramp.payByLabel', 'tucopramp-onramp-pay-by')}
+            {paymentWindowClosed && !proofRejectedForRetry && (
               <InLineNotification
                 variant={NotificationVariant.Warning}
                 description={t('tucopramp.paymentWindowClosed')}
                 style={styles.amountAlert}
                 testID="tucopramp-onramp-payment-window-closed"
               />
-            )}
-            {!proofRejectedForRetry && !!order.instructions && (
-              <Text style={styles.body}>{order.instructions}</Text>
             )}
             {!!proofUploadErrorCode && (
               <InLineNotification
@@ -815,12 +1001,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               onPress={onUploadProof}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
+              style={styles.ctaSpacer}
               testID="tucopramp-onramp-upload-proof"
             />
-            {/* Cancel escape hatch: on-ramp is cancelable only while status ===
-                AWAITING_PROOF. Server returns 409 order_not_cancelable if the
-                proof already uploaded and moved to AWAITING_REVIEW; the saga
-                treats that as a race and resumes the poll. */}
             {/* After a retry rejection the user already paid: cancelling would leave
                 their pesos without an order, so support replaces cancel. */}
             {proofRejectedForRetry ? (
@@ -834,12 +1017,12 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               />
             ) : (
               <Button
-                text={t('tucopramp.cancelOrderButton')}
-                onPress={() => setCancelConfirmVisible(true)}
+                text={t('tucopramp.steps.backToPay')}
+                onPress={() => setPaid(false)}
                 size={BtnSizes.FULL}
-                type={BtnTypes.SECONDARY}
+                type={BtnTypes.TERTIARY}
                 style={styles.cancelOrderButton}
-                testID="tucopramp-onramp-cancel-order-button"
+                testID="tucopramp-onramp-back-to-pay"
               />
             )}
           </View>
@@ -1102,6 +1285,12 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
   content: { padding: Spacing.Thick24 },
   title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Regular16 },
+  stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
+  stepInput: { marginTop: Spacing.Regular16 },
+  deadline: { marginBottom: Spacing.Small12 },
+  keyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  keyValue: { flexShrink: 1, marginRight: Spacing.Small12 },
+  copyLink: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   label: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.gray4,
@@ -1204,27 +1393,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.Smallest8,
   },
   infoValue: { ...typeScale.labelSemiBoldSmall, color: Colors.black },
-  quoteBox: {
-    backgroundColor: Colors.gray1,
-    borderRadius: 12,
-    padding: Spacing.Regular16,
-    marginTop: Spacing.Thick24,
-  },
-  quoteLabel: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.gray4,
-    marginBottom: Spacing.Smallest8,
-  },
-  quoteAmount: {
-    ...typeScale.titleMedium,
-    color: Colors.black,
-    marginBottom: Spacing.Smallest8,
-  },
-  quoteFee: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    marginBottom: Spacing.Smallest8,
-  },
   noFeeNote: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.successDark,

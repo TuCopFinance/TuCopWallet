@@ -1,4 +1,4 @@
-import { savedDocumentFor, splitFullName } from 'src/tucopramp/profile'
+import { savedDocumentFor } from 'src/tucopramp/profile'
 import { MeResponse } from 'src/tucopramp/types'
 
 const me: MeResponse = {
@@ -11,17 +11,6 @@ const me: MeResponse = {
   wallets_count: 1,
   persons_count: 1,
 }
-
-describe('splitFullName', () => {
-  it('puts the extra word of an odd count on the given-name side', () => {
-    expect(splitFullName('Ana Maria Perez')).toEqual({ firstName: 'Ana Maria', lastName: 'Perez' })
-    expect(splitFullName(' Ana  Maria Perez Gomez ')).toEqual({
-      firstName: 'Ana Maria',
-      lastName: 'Perez Gomez',
-    })
-    expect(splitFullName('Ana')).toEqual({ firstName: 'Ana', lastName: '' })
-  })
-})
 
 describe('savedDocumentFor', () => {
   const saved = (cedula: string, fullName: string, lastUsedAt: number) => ({
