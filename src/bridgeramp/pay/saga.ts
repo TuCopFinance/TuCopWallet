@@ -50,6 +50,7 @@ import {
   quoteCopmForExactUsdc,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
+import { isSwapQuoteGuardError } from 'src/swap/quoteGuards'
 import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
@@ -687,11 +688,14 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
         copmToken: liveCopm.spendToken,
         usdcToken: liveUsdc.spendToken,
         feeCurrencies: liveCopm.feeCurrencies,
+        feature: 'bridgeramp' as const,
       })
     } catch (err) {
-      const code = err instanceof CopmSwapError ? err.code : 'no_route'
+      const guarded = isSwapQuoteGuardError(err)
+      const code = err instanceof CopmSwapError ? err.code : guarded ? 'invalid_quote' : 'no_route'
       Logger.warn(TAG, `pay swap quote failed: ${code}`)
-      if (code !== 'insufficient_copm' && code !== 'insufficient_gas') {
+      // guardSwapQuote already reported its refusal.
+      if (!guarded && code !== 'insufficient_copm' && code !== 'insufficient_gas') {
         report(err, 'pay_swap_quote_failed', code)
       }
       return { error: code } as FundResult

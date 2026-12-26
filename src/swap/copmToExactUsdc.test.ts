@@ -3,6 +3,7 @@ import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, erc20Abi } 
 import {
   assertCopmSwapTransactions,
   CopmSwapError,
+  isAllowedCopmSwapRouter,
   nextCopmIn,
   quoteCopmForExactUsdc,
   usdcReceivedInReceipt,
@@ -189,6 +190,30 @@ describe('assertCopmSwapTransactions', () => {
     expect(() => assertCopmSwapTransactions([{ ...swapTx(), value: BigInt(1) }], expected)).toThrow(
       'swap carries value'
     )
+  })
+})
+
+describe('isAllowedCopmSwapRouter', () => {
+  it('accepts single-call routers from the shared allowlist', () => {
+    expect(isAllowedCopmSwapRouter('squid', ROUTER)).toBe(true)
+    expect(
+      isAllowedCopmSwapRouter('uniswap-v3', '0x5615CDAb10dc425a742d643d949a7F474C01abc4')
+    ).toBe(true)
+    expect(isAllowedCopmSwapRouter('mento', '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6')).toBe(
+      true
+    )
+  })
+
+  it('refuses Permit2, the V4 router, other providers and unknown routers', () => {
+    expect(
+      isAllowedCopmSwapRouter('uniswap-v4', '0x000000000022D473030F116dDEE9F6B43aC78BA3')
+    ).toBe(false)
+    expect(
+      isAllowedCopmSwapRouter('uniswap-v4', '0x8b844f885672f333bc0042cb669255f93a4c1e6b')
+    ).toBe(false)
+    expect(isAllowedCopmSwapRouter('mento', ROUTER)).toBe(false)
+    expect(isAllowedCopmSwapRouter('squid', OTHER)).toBe(false)
+    expect(isAllowedCopmSwapRouter('0x', ROUTER)).toBe(false)
   })
 })
 

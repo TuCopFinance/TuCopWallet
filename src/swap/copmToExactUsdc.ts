@@ -8,7 +8,10 @@ import {
   parseEventLogs,
   TransactionReceipt,
 } from 'viem'
+import { normalizeSwapProvider } from 'src/swap/quoteGuards'
+import { PERMIT2, SWAP_PROVIDER_CONTRACTS } from 'src/swap/swapContracts'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
+import { BusinessFeature } from 'src/sentry/captureBusinessError'
 import { TokenBalance } from 'src/tokens/slice'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
 
@@ -25,19 +28,15 @@ const MAX_QUOTE_ATTEMPTS = 4
 // First guess over the spot price, so most quotes cover on the first try.
 const FIRST_GUESS_MARGIN = new BigNumber('1.03')
 
-// Single-call routers the app signs for, per provider (backend swap chain
-// contract, section 6). Anything else is refused even if the backend sends it.
-export const COPM_SWAP_ROUTERS: Record<string, string[]> = {
-  squid: ['0xce16F69375520ab01377ce7B88f5BA8C48F8D666'],
-  'uniswap-v3': ['0x5615CDAb10dc425a742d643d949a7F474C01abc4'],
-  mento: [
-    '0x777A8255cA72412f0d706dc03C9D1987306B4CaD',
-    '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6',
-  ],
-}
-
+// The approve spender is also the swap target, so the router must be both a
+// target and a spender of its provider. Permit2 is never a single-call router.
 export function isAllowedCopmSwapRouter(provider: string, router: string): boolean {
-  return (COPM_SWAP_ROUTERS[provider] ?? []).some((a) => a.toLowerCase() === router.toLowerCase())
+  const key = normalizeSwapProvider(provider)
+  if (!key) return false
+  const r = router.toLowerCase()
+  if (r === PERMIT2.toLowerCase()) return false
+  const { targets, spenders } = SWAP_PROVIDER_CONTRACTS[key]
+  return targets.some((a) => a.toLowerCase() === r) && spenders.some((a) => a.toLowerCase() === r)
 }
 
 export type CopmSwapErrorCode =
@@ -75,6 +74,8 @@ export interface QuoteCopmForExactUsdcArgs {
   usdcToken: TokenBalance
   feeCurrencies: TokenBalance[]
   slippagePercentage?: string
+  // Sentry feature for quote guard refusals. Defaults to swap.
+  feature?: BusinessFeature
 }
 
 function toBaseUnits(amount: BigNumber.Value, decimals: number): bigint {
@@ -177,6 +178,7 @@ export async function quoteCopmForExactUsdc(
       slippagePercentage,
       fromToken: copmToken,
       feeCurrencies,
+      feature: args.feature,
     })
     if (quote.swapType !== 'same-chain' || quote.permit2 || quote.batchCalls) {
       throw new CopmSwapError('invalid_quote', `unsupported route ${quote.provider}`)
