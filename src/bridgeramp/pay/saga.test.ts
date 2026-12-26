@@ -50,7 +50,7 @@ import { TucopRampError } from 'src/tucopramp/types'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
 import { sendPreparedTransactions } from 'src/viem/saga'
-import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
+import { findRecordByIndexSelector, sentLogByFlowSelector } from 'src/viem/sentTransactionLog'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -182,6 +182,7 @@ function providers(receiptStatus: 'success' | 'reverted' = 'success') {
     select(effect: any, next: () => any) {
       if (effect.selector === walletAddressSelector) return USER
       if (effect.selector === findRecordByIndexSelector) return undefined
+      if (effect.selector === sentLogByFlowSelector) return undefined
       if (effect.selector === tokensByIdSelector) {
         return { [networkConfig.usdcTokenId]: usdcToken }
       }
@@ -419,7 +420,7 @@ describe('confirm, estimate and quote', () => {
       { destinationId: 'dst_1', amountCop: '100000.00' },
       expect.stringMatching(/^estimate-dst_1-/)
     )
-    expect(getPayState().step).toBe('amount')
+    expect(getPayState().step).toBe('funding')
     expect(getPayState().effectiveRate).toBe('4000')
   })
 

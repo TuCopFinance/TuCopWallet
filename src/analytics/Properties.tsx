@@ -87,7 +87,7 @@ export type PayPayoutOutcome =
   | 'timeout'
   | 'dropped'
 
-export type PaySendFailedStep = 'precheck' | 'payment' | 'deposit' | 'transfer' | 'receipt'
+export type PaySendFailedStep = 'precheck' | 'payment' | 'deposit' | 'swap' | 'transfer' | 'receipt'
 
 export type TxFlow =
   | 'send'

@@ -1001,6 +1001,9 @@
                         "null",
                         "string"
                     ]
+                },
+                "usdc": {
+                    "type": "string"
                 }
             },
             "required": [

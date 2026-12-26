@@ -19,6 +19,8 @@ export type PayStep =
   | 'verifying'
   // Show holder name, bank, last four of the document; the payer confirms.
   | 'confirm_recipient'
+  // Pick Pesos or Dolares to pay with.
+  | 'funding'
   // Type the dollars; the COP estimate shows under it.
   | 'amount'
   // Quote, fee, recipient, 2-minute countdown.
@@ -29,6 +31,10 @@ export type PayStep =
   | 'tracking'
   // Terminal: completed / refunded / canceled / failed.
   | 'done'
+
+// What the user pays with. USDC is always what reaches the payment; with
+// pesos the missing USDC is bought with COPm into the user's own wallet first.
+export type PayFunding = 'usdc' | 'copm'
 
 export type PayErrorScope = 'recipient' | 'estimate' | 'quote' | 'payment' | 'send' | 'tracking'
 
@@ -60,6 +66,7 @@ interface PayState {
   ownerName: string
   // Whole dollars the user asked to send; kept to requote on expiry.
   usdc: string | null
+  funding: PayFunding
   quote: PayQuote | null
   payment: Payment | null
   txHash: string | null
@@ -75,6 +82,7 @@ export const initialPayState: PayState = {
   breBKey: '',
   ownerName: '',
   usdc: null,
+  funding: 'usdc',
   quote: null,
   payment: null,
   txHash: null,
