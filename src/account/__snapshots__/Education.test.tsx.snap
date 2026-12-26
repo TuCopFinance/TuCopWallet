@@ -24,7 +24,7 @@ exports[`Education renders correctly 1`] = `
     style={
       {
         "flexDirection": "row",
-        "paddingLeft": 24,
+        "paddingLeft": 16,
         "paddingVertical": 16,
         "width": "100%",
       }
