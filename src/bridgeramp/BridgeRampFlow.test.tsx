@@ -34,7 +34,13 @@ import {
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
 import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
-import { navigate, navigateBack, navigateHome, popToScreen } from 'src/navigator/NavigationService'
+import {
+  navigate,
+  navigateBack,
+  navigateHome,
+  popToScreen,
+  replace,
+} from 'src/navigator/NavigationService'
 import { navigateToURI } from 'src/utils/linking'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
@@ -1567,6 +1573,8 @@ describe('BridgeRampFlow', () => {
       store.clearActions()
       fireEvent.press(getByTestId('bridgeramp-retry'))
       expect(store.getActions()).toEqual([withdrawReset()])
+      // Opened from the home card, with no draft: the new withdrawal starts at Retirar.
+      expect(replace).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
     })
 
     it('opens Movimientos from a finished withdrawal', () => {

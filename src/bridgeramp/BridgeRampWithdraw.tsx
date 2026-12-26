@@ -62,7 +62,7 @@ import {
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
-import { navigateBack, popToScreen } from 'src/navigator/NavigationService'
+import { navigateBack, popToScreen, replace } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
@@ -1073,7 +1073,9 @@ function ReviewStep({
               ? undefined
               : () => {
                   dispatch(withdrawReset())
+                  // From the home card there is no draft: a new withdrawal starts at Retirar.
                   if (prefill) popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })
+                  else replace(Screens.SelectRampProvider, { direction: 'offramp' })
                 }
           }
           style={styles.noticeTop}
@@ -1155,8 +1157,10 @@ function ReviewStep({
         text={t('bridgeramp.review.cancelCta')}
         onPress={() => {
           dispatch(withdrawReset())
-          // Nothing moved: back to step 3, where the draft is still chosen.
+          // Nothing moved: back to step 3, where the draft is still chosen. From the home card
+          // there is no draft, so a new withdrawal starts at Retirar.
           if (prefill) navigateBack()
+          else replace(Screens.SelectRampProvider, { direction: 'offramp' })
         }}
         disabled={submitting || receiptUnknown}
         type={BtnTypes.SECONDARY}

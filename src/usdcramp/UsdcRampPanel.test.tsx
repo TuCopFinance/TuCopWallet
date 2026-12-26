@@ -9,6 +9,8 @@ import {
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
+import { replace } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { NetworkId } from 'src/transactions/types'
 import { sendUsdcToBridgeWithdrawal } from 'src/usdcramp/saga'
@@ -208,6 +210,8 @@ describe('UsdcRampPanel', () => {
 
     fireEvent.press(getByTestId('usdcramp-back'))
     expect(store.getActions()).toContainEqual(withdrawReset())
+    // No draft from Retirar: a new withdrawal starts at Retirar, not at the old amount form.
+    expect(replace).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
   })
 
   it('shows the network fee of the transfer in the review costs', () => {

@@ -18,7 +18,9 @@ import InLineNotification, { NotificationVariant } from 'src/components/InLineNo
 import StateCard from 'src/components/StateCard'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
+import { navigateHome, replace } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -87,6 +89,7 @@ export default function DirectWithdrawStatus({
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
+  const prefill = useDirectWithdrawPrefill()
   const openActivity = useOpenActivity()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const swap = useSelector(bridgeRampSwapSelector)
@@ -188,7 +191,11 @@ export default function DirectWithdrawStatus({
         {refunded && (
           <Button
             text={t('common.retry')}
-            onPress={() => dispatch(withdrawReset())}
+            onPress={() => {
+              dispatch(withdrawReset())
+              // From the home card there is no draft to fill again: start at Retirar.
+              if (!prefill) replace(Screens.SelectRampProvider, { direction: 'offramp' })
+            }}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
             style={styles.cta}
