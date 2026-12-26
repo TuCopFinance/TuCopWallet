@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.successLight,
   },
   container: {
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
     marginBottom: Spacing.Regular16,
   },
   textContainer: {

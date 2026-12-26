@@ -105,10 +105,10 @@ function FilterChipsCarousel<T>({
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: -Spacing.Thick24,
+    marginHorizontal: -Spacing.Regular16,
   },
   contentContainer: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     gap: Spacing.Smallest8,
   },
   filterChipBackground: {

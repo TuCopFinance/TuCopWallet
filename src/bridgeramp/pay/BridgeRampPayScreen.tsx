@@ -65,7 +65,7 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { walletAddressSelector } from 'src/web3/selectors'
-import StepLabel from 'src/components/StepLabel'
+import StepProgress from 'src/components/StepProgress'
 import { unformatNumberForProcessing } from 'src/components/TokenEnterAmount'
 import EnterAmountOptions from 'src/send/EnterAmountOptions'
 import { ExchangeTokenRow } from 'src/swap/ExchangeTokenSheet'
@@ -266,7 +266,7 @@ function BridgeRampPayScreen() {
         pay.step === 'amount' || pay.step === 'problem' ? styles.contentTight : styles.content
       }
     >
-      {!!step && <StepLabel step={step.step} total={step.total} />}
+      {!!step && <StepProgress step={step.step} totalSteps={step.total} />}
       <ClientLimitsContext.Provider value={clientLimits}>{content}</ClientLimitsContext.Provider>
     </Screen>
   )

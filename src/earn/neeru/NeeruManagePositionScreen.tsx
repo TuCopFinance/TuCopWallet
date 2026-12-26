@@ -98,7 +98,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={termName}
       />
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.Regular16,
   },
   content: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
     gap: Spacing.Regular16,
   },

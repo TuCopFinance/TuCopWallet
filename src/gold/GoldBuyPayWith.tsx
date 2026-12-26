@@ -71,7 +71,7 @@ export default function GoldBuyPayWith(_props: Props) {
 
   const header = (
     <CustomHeader
-      style={{ paddingHorizontal: Spacing.Thick24 }}
+      style={{ paddingHorizontal: Spacing.Regular16 }}
       left={<BackButton />}
       title={t('goldFlow.buy.title')}
     />
@@ -154,7 +154,7 @@ export default function GoldBuyPayWith(_props: Props) {
 const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
     gap: Spacing.Smallest8,
@@ -170,6 +170,6 @@ const styles = StyleSheet.create({
   stateContainer: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
   },
 })

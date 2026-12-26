@@ -95,7 +95,8 @@ function GetStartedSection() {
 const getStartedStyles = StyleSheet.create({
   container: {
     backgroundColor: colors.gray1,
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
     margin: Spacing.Regular16,
     marginTop: Spacing.Large32,
     borderRadius: 10,

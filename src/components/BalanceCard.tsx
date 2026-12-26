@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   cardBehind: {
     height: CARD_BEHIND_HEIGHT,
     borderRadius: Spacing.Regular16,
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     // Trimmed with the height reduction so the label sits centered in the
     // shorter card instead of hugging the top edge.
     paddingTop: Spacing.Small12,
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
   },
   cardFront: {
     borderRadius: Spacing.Regular16,
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     // Compact front card. Tight but the number still has room to breathe
     // thanks to titleLarge's built-in line-height.
     paddingTop: Spacing.Small12,

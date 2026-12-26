@@ -196,7 +196,7 @@ describe('BridgeRampPayScreen payment status', () => {
   it('shows the paid amount and offers the order detail once completed', () => {
     updatePayState({ step: 'done', payment, destination: HOLDER, quote: quote() })
     const { getByTestId, queryByTestId } = renderPay()
-    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('StepProgress')).toBeNull()
     expect(getByTestId('bridgeramppay-status-completed')).toHaveTextContent(
       /bridgeRampPay\.status\.completed\.title, \{"amount":"US\$20\.00"\}/
     )
@@ -395,7 +395,7 @@ describe('BridgeRampPayScreen PIN on entry', () => {
     jest.mocked(useRampUnlock).mockReturnValue({ status: 'checking', retry: jest.fn() })
     const { store, getByTestId, queryByTestId } = renderPay()
     expect(getByTestId('bridgeramppay-unlocking')).toBeTruthy()
-    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('StepProgress')).toBeNull()
     const types = actionTypes(store)
     SIGNED.forEach((type) => expect(types).not.toContain(type))
     expect(types.some((type) => /fetch.*party/i.test(type))).toBe(false)
@@ -451,8 +451,8 @@ describe('BridgeRampPayScreen key and name steps', () => {
   it('asks for the key first, as step 1 of 5', () => {
     const { getByTestId } = renderPay()
     expect(getByTestId('bridgeramppay-recipient')).toBeTruthy()
-    expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":1,"total":6}'
+    expect(getByTestId('StepProgress')).toHaveTextContent(
+      'registrationSteps, {"step":1,"totalSteps":6}'
     )
     expect(getByTestId('bridgeramppay-recipient-continue')).toBeDisabled()
   })
@@ -462,8 +462,8 @@ describe('BridgeRampPayScreen key and name steps', () => {
     fireEvent.changeText(getByTestId('bridgeramppay-key-input'), '@tienda.rosa')
     fireEvent.press(getByTestId('bridgeramppay-recipient-continue'))
     expect(getByTestId('bridgeramppay-name')).toBeTruthy()
-    expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":2,"total":6}'
+    expect(getByTestId('StepProgress')).toHaveTextContent(
+      'registrationSteps, {"step":2,"totalSteps":6}'
     )
     expect(getByTestId('bridgeramppay-name')).toHaveTextContent(/@tienda\.rosa/)
     expect(actions(store).map((a) => a.type)).not.toContain('bridgeRampPay/registerRecipient')
@@ -573,7 +573,7 @@ describe('BridgeRampPayScreen key and name steps', () => {
     expect(getByTestId('bridgeramppay-verifying')).toHaveTextContent(
       /bridgeRampPay\.verifying\.title/
     )
-    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('StepProgress')).toBeNull()
   })
 
   it('lets the user change the key or the name when no account matched', () => {
@@ -587,7 +587,7 @@ describe('BridgeRampPayScreen key and name steps', () => {
     expect(getByTestId('bridgeramppay-not-found')).toHaveTextContent(
       /bridgeRampPay\.notFound\.title/
     )
-    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('StepProgress')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-change-name'))
     expect(getPayState()).toMatchObject({ step: 'name', error: null, ownerName: 'Rosa Martinez' })
     expect(getByTestId('bridgeramppay-name-input').props.value).toBe('Rosa Martinez')
@@ -679,8 +679,8 @@ describe('BridgeRampPayScreen amount step', () => {
     expect(getByTestId('bridgeramppay-amount')).toHaveTextContent(
       /bridgeRampPay\.amount\.title, \{"name":"Rosa"\}/
     )
-    expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":5,"total":6}'
+    expect(getByTestId('StepProgress')).toHaveTextContent(
+      'registrationSteps, {"step":5,"totalSteps":6}'
     )
     expect(queryByTestId('bridgeramppay-limit')).toBeNull()
   })
@@ -762,8 +762,8 @@ describe('BridgeRampPayScreen review step', () => {
   it('shows what is paid with the fee, who gets it and the pay button with the amount', () => {
     updatePayState({ step: 'review', destination: HOLDER, quote: quote(), usdc: '20' })
     const { getByTestId } = renderPay('60')
-    expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":6,"total":6}'
+    expect(getByTestId('StepProgress')).toHaveTextContent(
+      'registrationSteps, {"step":6,"totalSteps":6}'
     )
     expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20\.00/)
     expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(
@@ -838,7 +838,7 @@ describe('BridgeRampPayScreen pre-checks', () => {
       /bridgeRampPay\.identity\.title/
     )
     expect(getByTestId('bridgeramppay-identity-steps/2')).toBeTruthy()
-    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('StepProgress')).toBeNull()
     expect(queryByTestId('bridgeramppay-no-usdc')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-identity-start'))
     expect(queryByTestId('bridgeramppay-identity')).toBeNull()
@@ -859,7 +859,7 @@ describe('BridgeRampPayScreen pre-checks', () => {
   it('sends a user with no Pesos nor Dolares to top up', () => {
     const { getByTestId, queryByTestId } = renderPay('0')
     expect(getByTestId('bridgeramppay-no-usdc')).toHaveTextContent(/bridgeRampPay\.noUsdc\.title/)
-    expect(queryByTestId('StepLabel')).toBeNull()
+    expect(queryByTestId('StepProgress')).toBeNull()
     expect(queryByTestId('bridgeramppay-recipient')).toBeNull()
     // Nothing to change: no swap offered.
     expect(queryByTestId('bridgeramppay-no-usdc-swap')).toBeNull()

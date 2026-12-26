@@ -172,7 +172,7 @@ describe('EnterAmount', () => {
 
   it('shows the step, the question with the name, the info line and the keypad', () => {
     const { getByText, getByTestId } = renderAmount({ recipientName: 'Mama' })
-    expect(getByTestId('StepLabel')).toHaveTextContent('rampProviders.badge.step')
+    expect(getByTestId('StepProgress')).toHaveTextContent('registrationSteps')
     expect(getByText('sendFlow.amount.title, {"name":"Mama"}')).toBeTruthy()
     expect(getByTestId('SendEnterAmount/InfoLine')).toHaveTextContent(
       'sendFlow.amount.for, {"name":"Mama"}'

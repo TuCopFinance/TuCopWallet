@@ -112,7 +112,7 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
     return (
       <Screen padding={0}>
         <CustomHeader
-          style={{ paddingHorizontal: Spacing.Thick24 }}
+          style={{ paddingHorizontal: Spacing.Regular16 }}
           left={<BackButton />}
           title={t('review')}
         />
@@ -316,7 +316,7 @@ export default function MarranitoWithdrawReviewScreen({ navigation, route }: Pro
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={t('review')}
       />

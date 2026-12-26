@@ -252,7 +252,7 @@ GoldPriceAlerts.navigationOptions = () => ({
 const styles = StyleSheet.create({
   content: {
     flex: 1,
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
   },
   currentPriceCard: {

@@ -283,9 +283,11 @@ export type StackParamList = {
     | undefined
   [Screens.TabHome]: { notice?: HomeNotice } | undefined
   [Screens.TabActivity]: {} | undefined
-  [Screens.TabWallet]: { activeAssetTab?: AssetTabType } | undefined
+  [Screens.TabInvest]: undefined
+  [Screens.TabSwap]: StackParamList[Screens.SwapScreenWithBack]
+  [Screens.MyMoney]: { activeAssetTab?: AssetTabType } | undefined
   [Screens.TabNavigator]: {
-    initialScreen?: Screens.TabHome | Screens.TabWallet | Screens.TabActivity
+    initialScreen?: Screens.TabHome | Screens.TabSwap | Screens.TabInvest | Screens.TabActivity
   }
   [Screens.TokenDetails]: { tokenId: string }
   [Screens.TransactionDetailsScreen]: {

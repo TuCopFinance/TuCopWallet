@@ -251,7 +251,7 @@ export const tabHeader: NativeStackNavigationOptions = {
   ...emptyHeader,
   headerRight: () => {
     return (
-      <View style={[styles.topElementsContainer, { marginRight: Spacing.Regular16 }]}>
+      <View style={[styles.topElementsContainer, { marginRight: Spacing.Tiny4 }]}>
         <QrScanButton testID="TabHeader/QRScanButton" />
         <SettingsGearButton testID="TabHeader/SettingsGearButton" />
       </View>

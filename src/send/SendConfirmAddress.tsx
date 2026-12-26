@@ -8,7 +8,7 @@ import { SendEvents } from 'src/analytics/Events'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import FullAddress from 'src/components/FullAddress'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import StepLabel from 'src/components/StepLabel'
+import StepProgress from 'src/components/StepProgress'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { customTabHeader, noHeader } from 'src/navigator/Headers'
 import { navigate } from 'src/navigator/NavigationService'
@@ -60,7 +60,7 @@ export default function SendConfirmAddress({ route }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      <StepLabel step={1} total={4} />
+      <StepProgress step={1} totalSteps={4} />
       <ScrollView contentContainerStyle={styles.content}>
         {lookalike ? (
           <>

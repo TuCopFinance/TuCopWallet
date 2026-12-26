@@ -21,7 +21,7 @@ import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet
 import Button, { BtnSizes } from 'src/components/Button'
 import { ErrorMessage } from 'src/components/ErrorMessage'
 import Screen from 'src/components/Screen'
-import StepLabel from 'src/components/StepLabel'
+import StepProgress from 'src/components/StepProgress'
 import TextInput from 'src/components/TextInput'
 import TokenEnterAmount, {
   FETCH_UPDATED_TRANSACTIONS_DEBOUNCE_TIME_MS,
@@ -343,11 +343,11 @@ export default function EnterAmount({
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={t('sendSelectRecipient.header')}
       />
-      <StepLabel step={step} total={totalSteps} />
+      <StepProgress step={step} totalSteps={totalSteps} />
       <ScrollView
         contentContainerStyle={[
           styles.contentContainer,
@@ -513,7 +513,7 @@ export default function EnterAmount({
 
 const styles = StyleSheet.create({
   contentContainer: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     flexGrow: 1,
     gap: Spacing.Smallest8,

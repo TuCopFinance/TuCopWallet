@@ -49,7 +49,7 @@ function CustomHeader({ left, right, title, style }: Props) {
     )
 
   return (
-    <View style={style ? [styles.container, style] : styles.container}>
+    <View style={[styles.container, style, styles.noSidePadding]}>
       <View style={[styles.side, { width: sideWidth }]} testID="CustomHeaderLeft">
         <View
           style={[styles.sideContent, styles.leftContent]}
@@ -68,7 +68,7 @@ function CustomHeader({ left, right, title, style }: Props) {
           onLayout={onRightLayout}
           testID="CustomHeaderRightContent"
         >
-          {right}
+          {right ? <View style={styles.rightInset}>{right}</View> : null}
         </View>
       </View>
     </View>
@@ -113,6 +113,14 @@ const styles = StyleSheet.create({
   },
   titleText: {
     maxWidth: '100%',
+  },
+  // Side slots are mirrored, so padding from callers would push the title off center.
+  noSidePadding: {
+    paddingLeft: 0,
+    paddingRight: 0,
+  },
+  rightInset: {
+    marginRight: 16,
   },
 })
 

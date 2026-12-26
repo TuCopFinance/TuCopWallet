@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import StateCard from 'src/components/StateCard'
-import StepLabel from 'src/components/StepLabel'
+import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
@@ -76,7 +76,7 @@ export default function SendSelectToken({ route, navigation }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      {withStep && <StepLabel step={2} total={4} />}
+      {withStep && <StepProgress step={2} totalSteps={4} />}
     </>
   )
 

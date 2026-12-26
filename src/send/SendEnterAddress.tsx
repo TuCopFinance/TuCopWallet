@@ -7,7 +7,7 @@ import Button, { BtnSizes } from 'src/components/Button'
 import FullAddress from 'src/components/FullAddress'
 import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import QrScanButton from 'src/components/QrScanButton'
-import StepLabel from 'src/components/StepLabel'
+import StepProgress from 'src/components/StepProgress'
 import Touchable from 'src/components/Touchable'
 import { PasteAwareWrappedElementProps, withPasteAware } from 'src/components/WithPasteAware'
 import CustomHeader from 'src/components/header/CustomHeader'
@@ -126,7 +126,7 @@ export default function SendEnterAddress({ route }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      <StepLabel step={1} total={4} />
+      <StepProgress step={1} totalSteps={4} />
       <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('sendFlow.address.title')}</Text>
         <Text style={styles.body2}>{t('sendFlow.address.body')}</Text>

@@ -124,7 +124,8 @@ export function ConfirmationSheet(props: ConfirmationSheetProps) {
 
 const styles = StyleSheet.create({
   container: {
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
     backgroundColor: Colors.white,
   },
   rowsContainer: {
@@ -171,12 +172,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
   modalContent: {
     backgroundColor: Colors.white,
     borderRadius: 16,
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
     width: '100%',
   },
   advisoryText: {

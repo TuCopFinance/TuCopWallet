@@ -12,7 +12,7 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import FullAddress from 'src/components/FullAddress'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
-import StepLabel from 'src/components/StepLabel'
+import StepProgress from 'src/components/StepProgress'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
@@ -240,7 +240,7 @@ function SendConfirmation(props: Props) {
         left={<BackButton eventName={SendEvents.send_confirm_back} disabled={isSending} />}
         title={t('review')}
       />
-      {!amountFromCode && <StepLabel step={totalSteps} total={totalSteps} />}
+      {!amountFromCode && <StepProgress step={totalSteps} totalSteps={totalSteps} />}
       <DisconnectBanner />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('sendFlow.review.title')}</Text>

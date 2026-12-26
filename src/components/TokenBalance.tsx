@@ -31,7 +31,7 @@ import {
   getLocalCurrencySymbol,
   localCurrencyExchangeRateErrorSelector,
 } from 'src/localCurrency/selectors'
-import { navigateClearingStack } from 'src/navigator/NavigationService'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { totalPositionsBalanceUsdSelector } from 'src/positions/selectors'
 import { useDispatch, useSelector } from 'src/redux/hooks'
@@ -244,7 +244,7 @@ export function FiatExchangeTokenBalance() {
     AppAnalytics.track(FiatExchangeEvents.cico_landing_token_balance, {
       totalBalance: totalBalance?.toString(),
     })
-    navigateClearingStack(Screens.TabNavigator, { initialScreen: Screens.TabWallet })
+    navigate(Screens.MyMoney)
   }
 
   return (
