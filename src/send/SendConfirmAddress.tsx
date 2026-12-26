@@ -60,7 +60,9 @@ export default function SendConfirmAddress({ route }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      <StepProgress step={1} totalSteps={4} />
+      <View style={styles.stepProgress}>
+        <StepProgress step={1} totalSteps={4} />
+      </View>
       <ScrollView contentContainerStyle={styles.content}>
         {lookalike ? (
           <>
@@ -173,6 +175,9 @@ export default function SendConfirmAddress({ route }: Props) {
 SendConfirmAddress.navigationOptions = noHeader
 
 const styles = StyleSheet.create({
+  stepProgress: {
+    paddingHorizontal: Spacing.Regular16,
+  },
   body: {
     flex: 1,
   },
