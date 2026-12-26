@@ -113,8 +113,44 @@ describe('quoteCopmForExactUsdc', () => {
     }
   })
 
+  it.each([
+    ['permit2', { permit2: { domain: {} } }],
+    ['batchCalls', { batchCalls: [{ to: ROUTER, data: '0xdeadbeef', value: '0' }] }],
+  ])('treats a Uniswap V4 %s quote as no route and returns no calls', async (_, extra) => {
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', {
+        provider: 'uniswap-v4',
+        allowanceTarget: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+        preparedTransactions: {
+          type: 'possible',
+          transactions: [
+            approveTx('0x000000000022D473030F116dDEE9F6B43aC78BA3', BigInt(a.amount)),
+            { from: WALLET, to: '0x8b844f885672f333bc0042cb669255f93a4c1e6b', data: '0x' },
+          ],
+          feeCurrency: copmToken,
+        },
+        ...extra,
+      })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'no_route' })
+    expect(fetchQuote).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a swap call with empty calldata', () => {
+    expect(() =>
+      assertCopmSwapTransactions([{ from: WALLET, to: ROUTER, data: '0x' } as any], {
+        walletAddress: WALLET,
+        copmAddress: COPM,
+        allowanceTarget: ROUTER,
+        copmIn: BigInt(1),
+      })
+    ).toThrow('swap has no calldata')
+  })
+
   it('refuses a route that is not a prebuilt swap into USDC', async () => {
-    fetchQuote.mockImplementation(async (a: any) => quote(a.amount, '0.00025', { permit2: {} }))
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', { swapType: 'cross-chain' })
+    )
     await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'invalid_quote' })
     fetchQuote.mockImplementation(async (a: any) =>
       quote(a.amount, '0.00025', { buyTokenAddress: OTHER })

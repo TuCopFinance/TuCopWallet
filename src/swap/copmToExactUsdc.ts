@@ -180,7 +180,12 @@ export async function quoteCopmForExactUsdc(
       feeCurrencies,
       feature: args.feature,
     })
-    if (quote.swapType !== 'same-chain' || quote.permit2 || quote.batchCalls) {
+    // Permit2 / batchCalls routes need the Uniswap V4 saga; these calls run one
+    // by one, so such a quote is never executed here, not even partly.
+    if (quote.permit2 || quote.batchCalls) {
+      throw new CopmSwapError('no_route', `unsupported route ${quote.provider}`)
+    }
+    if (quote.swapType !== 'same-chain') {
       throw new CopmSwapError('invalid_quote', `unsupported route ${quote.provider}`)
     }
     if (
