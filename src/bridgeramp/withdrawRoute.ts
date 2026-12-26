@@ -18,6 +18,7 @@ import {
   buildBridgeWithdrawCalls,
 } from 'src/bridgeramp/swapCalls'
 import {
+  CopmSwapError,
   CopmToUsdcExactInPlan,
   assertCopmSwapTransactions,
   isAllowedCopmSwapRouter,
@@ -240,8 +241,12 @@ export function usePrimaryWithdrawRoute(
         if (!cancelled) setAvailable(true)
       })
       .catch((error) => {
-        Logger.warn(TAG, 'primary route unavailable for the entry check', error)
-        if (!cancelled) setAvailable(false)
+        // A balance shortfall means the route priced it: the amount step tells the user why.
+        const priced =
+          error instanceof CopmSwapError &&
+          (error.code === 'insufficient_copm' || error.code === 'insufficient_gas')
+        if (!priced) Logger.warn(TAG, 'primary route unavailable for the entry check', error)
+        if (!cancelled) setAvailable(priced)
       })
     return () => {
       cancelled = true

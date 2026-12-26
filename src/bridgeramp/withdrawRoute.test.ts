@@ -10,6 +10,7 @@ import {
   WithdrawRouteTokens,
   buildWithdrawRouteCalls,
   quoteWithdrawRoute,
+  usePrimaryWithdrawRoute,
 } from 'src/bridgeramp/withdrawRoute'
 import {
   CopmSwapError,
@@ -18,6 +19,7 @@ import {
 } from 'src/swap/copmToExactUsdc'
 import { TokenBalance } from 'src/tokens/slice'
 import { encodeFunctionData, erc20Abi } from 'viem'
+import { renderHook, waitFor } from '@testing-library/react-native'
 
 jest.mock('src/utils/Logger')
 jest.mock('src/bridgeramp/mentoRouter', () => ({
@@ -156,5 +158,28 @@ describe('buildWithdrawRouteCalls', () => {
     expect(() =>
       buildWithdrawRouteCalls(other, '0x1111111111111111111111111111111111111111', other.quotedAt)
     ).toThrow('swap is not from the wallet')
+  })
+})
+
+describe('usePrimaryWithdrawRoute', () => {
+  const copmIn = BigInt('800000000000000000000000')
+  const run = () => renderHook(() => usePrimaryWithdrawRoute(USER, copmIn, tokens, true))
+
+  it.each([
+    ['no route', new CopmSwapError('no_route', 'none'), false],
+    ['an invalid quote', new CopmSwapError('invalid_quote', 'bad'), false],
+    ['a network error', new Error('offline'), false],
+    ['a COPm shortfall', new CopmSwapError('insufficient_copm', 'low'), true],
+    ['a gas shortfall', new CopmSwapError('insufficient_gas', 'low'), true],
+  ])('reads %s as available=%s', async (_label, error, expected) => {
+    mockBackend.mockRejectedValueOnce(error)
+    const { result } = run()
+    await waitFor(() => expect(result.current).toBe(expected))
+  })
+
+  it('is available when the route quotes', async () => {
+    mockBackend.mockResolvedValueOnce({} as CopmToUsdcExactInPlan)
+    const { result } = run()
+    await waitFor(() => expect(result.current).toBe(true))
   })
 })
