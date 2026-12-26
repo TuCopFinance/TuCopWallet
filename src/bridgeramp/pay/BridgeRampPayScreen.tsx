@@ -4,7 +4,7 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
@@ -251,8 +251,8 @@ function BridgeRampPayScreen() {
     <Screen
       edges={['bottom']}
       padding="Thick24"
-      keyboardAware
-      scroll
+      keyboardAware={pay.step !== 'amount'}
+      scroll={pay.step !== 'amount'}
       contentContainerStyle={pay.step === 'amount' ? styles.contentTight : styles.content}
     >
       {!!step && <StepLabel step={step.step} total={step.total} />}
@@ -938,86 +938,94 @@ function AmountStep() {
 
   return (
     <View style={styles.amountStep} testID="bridgeramppay-amount">
-      <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
-      <Text style={styles.helper} testID="bridgeramppay-range">
-        {t('bridgeRampPay.amount.range', { min: usdLabel(range.min), max: usdLabel(range.max) })}
-      </Text>
-      <Text style={styles.helper} testID="bridgeramppay-available">
-        {withPesos
-          ? t('bridgeRampPay.amount.availableWithPesos', {
-              dollars: usdLabel(usdcBalance),
-              pesos: copLabel(copmToken?.balance ?? 0),
-            })
-          : t('sendFlow.amount.available', { amount: usdLabel(balance) })}
-      </Text>
-      <Text
-        style={[styles.amount, (!!limit || exceedsBalance) && styles.amountError]}
-        testID="bridgeramppay-amount-value"
+      <ScrollView
+        style={styles.amountTop}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        {usdLabel(usdc ?? 0)}
-      </Text>
-      {!!estimate && !limit && (
-        <Text style={styles.helper} testID="bridgeramppay-estimate">
-          {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
+        <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
+        <Text style={styles.helper} testID="bridgeramppay-range">
+          {t('bridgeRampPay.amount.range', { min: usdLabel(range.min), max: usdLabel(range.max) })}
         </Text>
-      )}
-      {withPesos && !!usdc && !exceedsBalance && !limit && (
-        <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
-      )}
-      {exceedsBalance && (
-        <View style={styles.limitRow} testID="bridgeramppay-exceeds-balance">
-          <Text style={styles.fieldError}>
-            {withPesos
-              ? t('bridgeRampPay.amount.overBalanceWithPesos', { amount: usdLabel(balance) })
-              : t('sendFlow.amount.overBalance', {
-                  amount: usdLabel(balance),
-                  coin: t('sendFlow.token.dollarsOf', { symbol: 'USDC' }),
-                })}
+        <Text style={styles.helper} testID="bridgeramppay-available">
+          {withPesos
+            ? t('bridgeRampPay.amount.availableWithPesos', {
+                dollars: usdLabel(usdcBalance),
+                pesos: copLabel(copmToken?.balance ?? 0),
+              })
+            : t('sendFlow.amount.available', { amount: usdLabel(balance) })}
+        </Text>
+        <Text
+          style={[styles.amount, (!!limit || exceedsBalance) && styles.amountError]}
+          testID="bridgeramppay-amount-value"
+        >
+          {usdLabel(usdc ?? 0)}
+        </Text>
+        {!!estimate && !limit && (
+          <Text style={styles.helper} testID="bridgeramppay-estimate">
+            {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
           </Text>
-          <Text
-            style={styles.link}
-            onPress={() =>
-              changeAmount(balance.decimalPlaces(PERCENT_DECIMALS, BigNumber.ROUND_DOWN).toFixed())
-            }
-            testID="bridgeramppay-use-balance"
-          >
-            {t('sendFlow.amount.useMax')}
-          </Text>
-        </View>
-      )}
-      {!!limit && (
-        <View style={styles.limitRow} testID="bridgeramppay-limit">
-          <Text style={styles.fieldError}>{limit.text}</Text>
-        </View>
-      )}
-      {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
-      {(!!limit?.fix || canViewLimits) && (
-        <View style={styles.limitActions}>
-          {!!limit?.fix && (
-            <Touchable
-              style={styles.viewLimits}
-              onPress={() => limit.fix && changeAmount(limit.fix.amount)}
-              accessibilityRole="button"
-              testID="bridgeramppay-limit-fix"
+        )}
+        {withPesos && !!usdc && !exceedsBalance && !limit && (
+          <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
+        )}
+        {exceedsBalance && (
+          <View style={styles.limitRow} testID="bridgeramppay-exceeds-balance">
+            <Text style={styles.fieldError}>
+              {withPesos
+                ? t('bridgeRampPay.amount.overBalanceWithPesos', { amount: usdLabel(balance) })
+                : t('sendFlow.amount.overBalance', {
+                    amount: usdLabel(balance),
+                    coin: t('sendFlow.token.dollarsOf', { symbol: 'USDC' }),
+                  })}
+            </Text>
+            <Text
+              style={styles.link}
+              onPress={() =>
+                changeAmount(
+                  balance.decimalPlaces(PERCENT_DECIMALS, BigNumber.ROUND_DOWN).toFixed()
+                )
+              }
+              testID="bridgeramppay-use-balance"
             >
-              <Text style={styles.viewLimitsText}>{limit.fix.label}</Text>
-            </Touchable>
-          )}
-          {canViewLimits && (
-            <Touchable
-              style={styles.viewLimits}
-              onPress={() => setShowLevel((shown) => !shown)}
-              accessibilityRole="button"
-              testID="bridgeramppay-view-limits"
-            >
-              <Text style={styles.viewLimitsText}>{t('bridgeRampPay.limit.viewLimits')}</Text>
-            </Touchable>
-          )}
-        </View>
-      )}
-      {canViewLimits && showLevel && (
-        <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
-      )}
+              {t('sendFlow.amount.useMax')}
+            </Text>
+          </View>
+        )}
+        {!!limit && (
+          <View style={styles.limitRow} testID="bridgeramppay-limit">
+            <Text style={styles.fieldError}>{limit.text}</Text>
+          </View>
+        )}
+        {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
+        {(!!limit?.fix || canViewLimits) && (
+          <View style={styles.limitActions}>
+            {!!limit?.fix && (
+              <Touchable
+                style={styles.viewLimits}
+                onPress={() => limit.fix && changeAmount(limit.fix.amount)}
+                accessibilityRole="button"
+                testID="bridgeramppay-limit-fix"
+              >
+                <Text style={styles.viewLimitsText}>{limit.fix.label}</Text>
+              </Touchable>
+            )}
+            {canViewLimits && (
+              <Touchable
+                style={styles.viewLimits}
+                onPress={() => setShowLevel((shown) => !shown)}
+                accessibilityRole="button"
+                testID="bridgeramppay-view-limits"
+              >
+                <Text style={styles.viewLimitsText}>{t('bridgeRampPay.limit.viewLimits')}</Text>
+              </Touchable>
+            )}
+          </View>
+        )}
+        {canViewLimits && showLevel && (
+          <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
+        )}
+      </ScrollView>
       <View style={styles.amountSpacer} />
       <EnterAmountOptions
         inline
@@ -1607,7 +1615,7 @@ function ProblemStep() {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
-  contentTight: { paddingTop: Spacing.Regular16, paddingBottom: Spacing.Small12 },
+  contentTight: { paddingTop: Spacing.Small12, paddingBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
@@ -1619,7 +1627,8 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.Smallest8,
     padding: Spacing.Small12,
   },
-  amountStep: { flexGrow: 1 },
+  amountStep: { flex: 1 },
+  amountTop: { flexGrow: 0, flexShrink: 1 },
   amountSpacer: { flexGrow: 1, minHeight: Spacing.Smallest8 },
   amount: { ...typeScale.titleLarge, color: Colors.black, marginTop: Spacing.Smallest8 },
   amountError: { color: Colors.errorDark },
