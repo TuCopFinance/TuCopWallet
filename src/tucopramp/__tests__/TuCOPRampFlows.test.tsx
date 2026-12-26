@@ -1382,6 +1382,54 @@ describe('P2P refusals by the new client limit checks', () => {
     expect(offrampBody).not.toHaveTextContent(/resetsAt|undefined/)
   })
 
+  it.each([
+    ['onramp', 'minor_document_not_accepted'],
+    ['offramp', 'minor_document_not_accepted'],
+  ] as const)('maps %s %s to its own copy', (side, code) => {
+    const state = tucopramp((s) => {
+      s[side].status = 'error'
+      s[side].activeCheckStatus = 'done'
+      s[side].errorCode = code
+    })
+    const screen = side === 'onramp' ? renderOnramp(state) : renderOfframp(state)
+    expect(screen.getByTestId(`tucopramp-${side}-error-body`)).toHaveTextContent(
+      `tucopramp.errors.${code}`
+    )
+  })
+
+  it.each(['onramp', 'offramp'] as const)(
+    'gives the %s person limit its own screen: no amounts, no retry, a way out',
+    (side) => {
+      clearClientLimitErrors()
+      const state = tucopramp((s) => {
+        s[side].status = 'error'
+        s[side].activeCheckStatus = 'done'
+        s[side].errorCode = 'person_limit_exceeded'
+      })
+      const screen = side === 'onramp' ? renderOnramp(state) : renderOfframp(state)
+      expect(screen.getByTestId(`tucopramp-${side}-error-heading`)).toHaveTextContent(
+        'tucopramp.personLimitHeading'
+      )
+      const body = screen.getByTestId(`tucopramp-${side}-error-body`)
+      expect(body).toHaveTextContent('tucopramp.errors.person_limit_exceeded')
+      expect(body).not.toHaveTextContent(/clientLimits|undefined|\d/)
+      expect(screen.queryByTestId(`tucopramp-${side}-error-limits`)).toBeNull()
+      expect(screen.queryByTestId(`tucopramp-${side}-retry`)).toBeNull()
+      expect(screen.getByTestId(`tucopramp-${side}-person-limit-close`)).toBeTruthy()
+    }
+  )
+
+  it('keeps our own client limit refusal apart from the person limit', () => {
+    clearClientLimitErrors()
+    rememberClientLimitError({ code: 'client_limit_exceeded' })
+    const screen = renderOnramp(onrampError())
+    expect(screen.getByTestId('tucopramp-onramp-error-heading')).toHaveTextContent(
+      'tucopramp.errorHeading'
+    )
+    expect(screen.queryByTestId('tucopramp-onramp-person-limit-close')).toBeNull()
+    expect(screen.getByTestId('tucopramp-onramp-retry')).toBeTruthy()
+  })
+
   it('sends an offramp identity_mismatch to support too', () => {
     refusal('p2p_offramp', 'identity_mismatch', null)
     const body = renderOfframp(offrampError()).getByTestId('tucopramp-offramp-error-body')

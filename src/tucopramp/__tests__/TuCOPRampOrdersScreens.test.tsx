@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Alert, Linking } from 'react-native'
 import { Provider } from 'react-redux'
@@ -12,6 +12,7 @@ import { TucopRampError } from 'src/tucopramp/types'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { formatHourMinute } from 'src/utils/time'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
+import { mockNavigation } from 'test/values'
 
 jest.mock('src/tucopramp/api', () => ({
   ...jest.requireActual('src/tucopramp/api'),
@@ -89,6 +90,30 @@ describe('TuCOPRampOrdersScreen', () => {
 
     fireEvent.press(getByTestId('p2p-order-ord-1'))
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })
+  }, 20000)
+
+  it('reads the list again when the user comes back, so a reopened order shows its new status', async () => {
+    jest
+      .mocked(listOrders)
+      .mockResolvedValueOnce({ orders: [{ ...summary, status: 'COMPLETED' }], next_cursor: null })
+      .mockResolvedValueOnce({ orders: [{ ...summary, status: 'PROCESSING' }], next_cursor: null })
+    const { findByText } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(
+      await findByText('p2pOrders.status.offramp.COMPLETED, {"status":"COMPLETED"}')
+    ).toBeTruthy()
+    const onFocus = jest
+      .mocked(mockNavigation.addListener)
+      .mock.calls.find(([event]) => event === 'focus')?.[1] as () => void
+    expect(onFocus).toBeDefined()
+    await act(async () => onFocus())
+    expect(
+      await findByText('p2pOrders.status.offramp.PROCESSING, {"status":"PROCESSING"}')
+    ).toBeTruthy()
+    expect(listOrders).toHaveBeenCalledTimes(2)
   }, 20000)
 
   it('shows the pay-by time only on a buy still waiting for its payment', async () => {

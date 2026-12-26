@@ -29,7 +29,7 @@ import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
-import { errorMessageKey } from 'src/tucopramp/errorCopy'
+import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop, formatPercent } from 'src/tucopramp/format'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import {
@@ -1740,7 +1740,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
         {status === 'error' && (
           <View style={styles.centered}>
-            <Text style={styles.errorHeading}>{t('tucopramp.errorHeading')}</Text>
+            <Text style={styles.errorHeading} testID="tucopramp-offramp-error-heading">
+              {t(
+                isPersonLimitCode(errorCode)
+                  ? 'tucopramp.personLimitHeading'
+                  : 'tucopramp.errorHeading'
+              )}
+            </Text>
             <Text style={styles.body} testID="tucopramp-offramp-error-body">
               {clientLimitCopyForCode(t, errorCode, 'p2p_offramp') ??
                 t(errorMessageKey(errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
@@ -1757,9 +1763,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               errorCode={errorCode}
               retryAfterSeconds={errorRetryAfterSeconds}
               requestId={errorRequestId}
-              onRetry={onRetryAfterError}
+              onRetry={isPersonLimitCode(errorCode) ? undefined : onRetryAfterError}
               retryButtonTestId="tucopramp-offramp-retry"
             />
+            {isPersonLimitCode(errorCode) && (
+              <Button
+                text={t('tucopramp.closeCta')}
+                onPress={onCloseAndExit}
+                size={BtnSizes.FULL}
+                type={BtnTypes.SECONDARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-offramp-person-limit-close"
+              />
+            )}
           </View>
         )}
       </ScrollView>

@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
@@ -57,7 +57,7 @@ function directEnabled() {
 // "Mis ordenes": purchases, sales and payments of both ramps in one list,
 // newest first, each row tagged with its ramp. A P2P row opens the order's
 // detail; a payment still on its way reopens the pay screen.
-function TuCOPRampOrdersScreen(_props: Props) {
+function TuCOPRampOrdersScreen({ navigation }: Props) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<Filter>('all')
   const walletAddress = useSelector(walletAddressSelector)
@@ -86,6 +86,16 @@ function TuCOPRampOrdersScreen(_props: Props) {
     p2p.refresh()
     direct.refresh()
   }
+
+  // The ramp can reopen a closed order, so the list is read again each time
+  // the user comes back to it (not while the first load or the PIN is pending).
+  const refreshOnReturn = useRef<() => void>(() => undefined)
+  refreshOnReturn.current = () => {
+    if (canSign !== true || p2p.status === 'loading') return
+    p2p.refresh()
+    direct.refresh()
+  }
+  useEffect(() => navigation.addListener('focus', () => refreshOnReturn.current()), [navigation])
 
   if (loading && items.length === 0) {
     return (

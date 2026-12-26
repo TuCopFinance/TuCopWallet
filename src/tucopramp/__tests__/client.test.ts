@@ -598,7 +598,7 @@ describe('tucopRampFetch', () => {
   // or normalization step, the widening on line 177 of types.ts would still
   // accept them but this test would fail loudly.
   describe.each([
-    'wallet_linked_to_other_user',
+    'minor_document_not_accepted',
     'cedula_invalid_format',
     'cedula_locked_by_active_order',
     'user_not_found',
@@ -632,6 +632,93 @@ describe('tucopRampFetch', () => {
       expect(caught?.code).toBe(code)
       expect(caught?.request_id).toBe('req_z')
     })
+  })
+})
+
+describe('503 person_check_unavailable on an order create', () => {
+  beforeAll(() => {
+    jest.useRealTimers()
+  })
+  afterAll(() => {
+    jest.useFakeTimers()
+  })
+
+  const unavailable = (retryAfter?: string) =>
+    new Response(JSON.stringify({ code: 'person_check_unavailable', request_id: 'req_p' }), {
+      status: 503,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(retryAfter ? { 'Retry-After': retryAfter } : {}),
+      },
+    })
+  const created = () =>
+    new Response(JSON.stringify({ order_id: 'o1' }), {
+      status: 201,
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+  function create(path: string, answers: Response[], idempotencyKey: string | null = 'key-1') {
+    const fetchImpl = jest.fn(async (url: string, _init?: RequestInit) =>
+      url.endsWith(path) ? answers.shift()! : new Response('{}', { status: 200 })
+    )
+    const run = tucopRampFetch({
+      method: 'POST',
+      upstreamPath: path,
+      body: { gross_amount_cop: 150000 },
+      idempotencyKey: idempotencyKey ?? undefined,
+      walletAddress: TEST_WALLET,
+      keychainAccounts: makeFakeKeychainAccounts('0xsig'),
+      baseUrl: TEST_BASE_URL,
+      fetchImpl,
+    })
+    const sentKeys = () =>
+      fetchImpl.mock.calls
+        .filter(([url]) => url.endsWith(path))
+        .map(([, init]) => new Headers((init as RequestInit).headers).get('Idempotency-Key'))
+    return { run, sentKeys }
+  }
+
+  it.each(['/p2p/onramp/orders', '/p2p/offramp/orders'])(
+    'retries %s with the same Idempotency-Key',
+    async (path) => {
+      const { run, sentKeys } = create(path, [unavailable('1'), created()])
+      await expect(run).resolves.toEqual({ order_id: 'o1' })
+      expect(sentKeys()).toEqual(['key-1', 'key-1'])
+    },
+    20000
+  )
+
+  it('gives up after 3 retries and surfaces the code', async () => {
+    const { run, sentKeys } = create('/p2p/onramp/orders', [
+      unavailable(),
+      unavailable(),
+      unavailable(),
+      unavailable(),
+    ])
+    await expect(run).rejects.toMatchObject({ code: 'person_check_unavailable', httpStatus: 503 })
+    expect(sentKeys()).toEqual(['key-1', 'key-1', 'key-1', 'key-1'])
+  }, 30000)
+
+  it('does not retry when asked to wait more than 10 seconds', async () => {
+    const { run, sentKeys } = create('/p2p/offramp/orders', [unavailable('30'), created()])
+    await expect(run).rejects.toMatchObject({ code: 'person_check_unavailable' })
+    expect(sentKeys()).toEqual(['key-1'])
+  })
+
+  it('never retries a write without an Idempotency-Key', async () => {
+    const { run, sentKeys } = create('/p2p/onramp/orders', [unavailable('1'), created()], null)
+    await expect(run).rejects.toMatchObject({ code: 'person_check_unavailable' })
+    expect(sentKeys()).toHaveLength(1)
+  })
+
+  it('answers 409 person_limit_exceeded at once, without a retry', async () => {
+    const refusal = new Response(
+      JSON.stringify({ code: 'person_limit_exceeded', status: 409, request_id: 'req_l' }),
+      { status: 409, headers: { 'Content-Type': 'application/json' } }
+    )
+    const { run, sentKeys } = create('/p2p/onramp/orders', [refusal, created()])
+    await expect(run).rejects.toMatchObject({ code: 'person_limit_exceeded', httpStatus: 409 })
+    expect(sentKeys()).toEqual(['key-1'])
   })
 })
 
