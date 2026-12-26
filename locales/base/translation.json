@@ -4627,6 +4627,9 @@
         "title": "Your Dollars arrived",
         "body": "You received {{usd}}. They are in your wallet now."
       }
+    },
+    "prefilled": {
+      "change": "Change amount or key"
     }
   },
   "bridgeRampPay": {
@@ -5149,7 +5152,8 @@
     },
     "active": {
       "title": "You already have a withdrawal in progress",
-      "body": "With P2P TuCOP only one can be open at a time."
+      "body": "With P2P TuCOP only one can be open at a time.",
+      "otherService": "You have a withdrawal in progress with {{p2p}}. Meanwhile you can withdraw with {{service}}."
     },
     "youWithdraw": "You withdraw",
     "arrivesAt": "Goes to",
@@ -5174,7 +5178,10 @@
       "p2pNeedsFullKey": "Add the whole key again to use this option.",
       "directNeedsVerifiedKey": "Only pays to keys verified in Rampa Externa.",
       "outOfLimits": "Your amount is outside its limits.",
-      "changeAmount": "Change amount"
+      "changeAmount": "Change amount",
+      "directVerify": "Verify my identity",
+      "directAddKey": "Add this key",
+      "p2pActive": "You already have a withdrawal in progress with this service."
     },
     "amount": {
       "title": "How much do you want to withdraw?",

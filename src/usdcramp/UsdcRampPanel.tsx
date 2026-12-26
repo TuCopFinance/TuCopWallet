@@ -1,16 +1,24 @@
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import {
   DestinationSection,
   PartySection,
+  PrefilledWithdraw,
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
 import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
-import { copLabel, dollarsLabel, usdLabel } from 'src/bridgeramp/display'
+import { copLabel, dollarsLabel, feeUnitLabel, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
@@ -37,13 +45,17 @@ import {
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { useTokenInfo } from 'src/tokens/hooks'
+import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { sendUsdcToBridgeWithdrawal, usdcToBaseUnits } from 'src/usdcramp/saga'
+import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
+import { walletAddressSelector } from 'src/web3/selectors'
 
 // Withdraw dollars (USDC on Celo) with TuCOP Ramp's On/Off Ramp service, without
 // converting through Mento (deposits in dollars go through DepositKey). Same party, keys and Bre-B
@@ -136,6 +148,13 @@ function UsdcAmountStep() {
   )
   const selected =
     verified.find((d) => d.id === selectedId) ?? (verified.length === 1 ? verified[0] : undefined)
+  // Opened from Retirar with the amount and a verified key already chosen (see the pesos step).
+  const prefilledDollars = prefill?.currency === 'dollars'
+  const prefilledDestination = prefilledDollars
+    ? verified.find((d) => d.id === prefill.destinationId)
+    : undefined
+  const waitingPrefill =
+    prefilledDollars && (destinations.status === 'idle' || destinations.status === 'loading')
   const baseUnits = usdcToBaseUnits(amount)
   const balance = usdc?.balance ?? new BigNumber(0)
   const exceedsBalance =
@@ -155,39 +174,53 @@ function UsdcAmountStep() {
         copmAmountIn: baseUnits,
         usdcMinOut: new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS).toFixed(),
         idempotencyKey: uuidv4(),
+        currency: 'dollars',
       })
     )
   }
 
   return (
     <View testID="usdcramp-amount">
-      <DestinationSection
-        destinations={verified}
-        selectedId={selected?.id ?? null}
-        onSelect={setSelectedId}
-      />
-      <Text style={styles.label}>{t('usdcRamp.offramp.amountLabel')}</Text>
-      <View style={styles.amountRow}>
-        <TextInput
-          style={[styles.input, styles.amountInput]}
-          value={amount}
-          onChangeText={setAmount}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          placeholderTextColor={Colors.gray3}
-          testID="usdcramp-amount-input"
+      {prefilledDestination ? (
+        <PrefilledWithdraw
+          amount={usdLabel(amount)}
+          destination={prefilledDestination.key_masked}
         />
-        <TouchableOpacity
-          onPress={() =>
-            setAmount(balance.decimalPlaces(USDC_DECIMALS, BigNumber.ROUND_DOWN).toFixed())
-          }
-          style={styles.maxButton}
-          testID="usdcramp-max"
-        >
-          <Text style={styles.link}>{t('usdcRamp.max')}</Text>
-        </TouchableOpacity>
-      </View>
-      <Text style={styles.hint}>{t('usdcRamp.balance', { amount: dollarsLabel(t, balance) })}</Text>
+      ) : waitingPrefill ? (
+        <ActivityIndicator style={styles.spinner} testID="usdcramp-prefill-loading" />
+      ) : (
+        <>
+          <DestinationSection
+            destinations={verified}
+            selectedId={selected?.id ?? null}
+            onSelect={setSelectedId}
+          />
+          <Text style={styles.label}>{t('usdcRamp.offramp.amountLabel')}</Text>
+          <View style={styles.amountRow}>
+            <TextInput
+              style={[styles.input, styles.amountInput]}
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              placeholderTextColor={Colors.gray3}
+              testID="usdcramp-amount-input"
+            />
+            <TouchableOpacity
+              onPress={() =>
+                setAmount(balance.decimalPlaces(USDC_DECIMALS, BigNumber.ROUND_DOWN).toFixed())
+              }
+              style={styles.maxButton}
+              testID="usdcramp-max"
+            >
+              <Text style={styles.link}>{t('usdcRamp.max')}</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.hint}>
+            {t('usdcRamp.balance', { amount: dollarsLabel(t, balance) })}
+          </Text>
+        </>
+      )}
       {outOfRange && (
         <Text style={styles.error} testID="usdcramp-out-of-range">
           {t('usdcRamp.outOfRange', {
@@ -258,6 +291,27 @@ function UsdcReviewStep() {
   useEffect(() => setRefreshing(false), [quote?.id, withdraw.status, withdraw.errorCode])
   const refreshFailed = withdraw.status === 'review' && !!withdraw.errorCode
 
+  // Fee estimate only, for the review: the saga prepares the transfer it signs on its own.
+  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
+  const walletAddress = useSelector(walletAddressSelector)
+  const feeCurrencies = useSelector((state) =>
+    usdcToken ? feeCurrenciesSelector(state, usdcToken.networkId) : []
+  )
+  const depositAddress = withdrawal.deposit.address
+  const { prepareTransactionsResult, refreshPreparedTransactions } = usePrepareSendTransactions()
+  useEffect(() => {
+    if (!usdcToken || !walletAddress || !depositAddress || amountWhole.lte(0)) return
+    refreshPreparedTransactions({
+      amount: amountWhole,
+      token: usdcToken,
+      recipientAddress: depositAddress,
+      walletAddress,
+      feeCurrencies,
+    }).catch(() => undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usdcToken?.tokenId, walletAddress, depositAddress, amountBase])
+  const { feeCurrency, estimatedFeeAmount } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
+
   const onRequote = () => {
     if (refreshing) return
     setRefreshing(true)
@@ -313,6 +367,14 @@ function UsdcReviewStep() {
             muted={expired}
           />
         )}
+        {feeCurrency && estimatedFeeAmount ? (
+          <ReviewRow
+            label={t('rampCommon.networkFee')}
+            value={`${estimatedFeeAmount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`}
+            muted={expired}
+            testID="usdcramp-review-network-fee"
+          />
+        ) : null}
         <ReviewDivider />
         <ReviewRow
           label={t('rampWithdraw.review.receiveApprox')}
@@ -410,6 +472,7 @@ const styles = StyleSheet.create({
   maxButton: { paddingHorizontal: Spacing.Smallest8 },
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
   cta: { marginTop: Spacing.Thick24 },
+  spinner: { marginVertical: Spacing.Regular16 },
   ctaSecondary: { marginTop: Spacing.Small12 },
 })
 

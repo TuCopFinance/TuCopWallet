@@ -1201,6 +1201,20 @@
                         "string"
                     ]
                 },
+                "currency": {
+                    "anyOf": [
+                        {
+                            "enum": [
+                                "dollars",
+                                "pesos"
+                            ],
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "errorCode": {
                     "type": [
                         "null",
@@ -1286,6 +1300,7 @@
             "required": [
                 "attemptId",
                 "copmAmountIn",
+                "currency",
                 "errorCode",
                 "errorMinimumUsd",
                 "errorRequestId",

@@ -111,10 +111,14 @@ function enableGates(gates: StatsigFeatureGates[]) {
   jest.mocked(getFeatureGate).mockImplementation((gate) => gates.includes(gate))
 }
 
-function renderScreen(draft: WithdrawDraftWithDestination, profiles: any[] = []) {
+function renderScreen(
+  draft: WithdrawDraftWithDestination,
+  profiles: any[] = [],
+  { party = verifiedParty as any, offramp = {} as any } = {}
+) {
   const store = createMockStore({
-    bridgeramp: { party: { value: verifiedParty } },
-    tucopramp: { offramp: { savedPayoutProfiles: profiles } },
+    bridgeramp: { party: { value: party } },
+    tucopramp: { offramp: { savedPayoutProfiles: profiles, ...offramp } },
   } as any)
   const props = getMockStackScreenProps(Screens.WithdrawMethod, { draft })
   return render(
@@ -256,6 +260,37 @@ describe('WithdrawMethod', () => {
     expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent(
       /rampWithdraw\.method\.directNeedsVerifiedKey/
     )
+  })
+
+  it('offers to add a new key on the verified service, with the amount kept', async () => {
+    const { getByTestId } = renderScreen(keyDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/DirectSetup')).toHaveTextContent(
+      'rampWithdraw.method.directAddKey'
+    )
+    fireEvent.press(getByTestId('WithdrawMethod/DirectSetup'))
+    await flush()
+    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, {
+      direction: 'offramp',
+      prefill: { currency: keyDraft.currency, amount: keyDraft.amount, destinationId: '' },
+    })
+  })
+
+  it('offers to verify the identity when the user is not verified yet', async () => {
+    const { getByTestId } = renderScreen(keyDraft, [], { party: null })
+    await flush()
+    expect(getByTestId('WithdrawMethod/DirectSetup')).toHaveTextContent(
+      'rampWithdraw.method.directVerify'
+    )
+  })
+
+  it('disables only P2P while a P2P withdrawal is open', async () => {
+    const { getByTestId } = renderScreen(directDraft, [], {
+      offramp: { activeCheckStatus: 'done', activeOrderId: 'ord_1' },
+    })
+    await flush()
+    expect(getByTestId('WithdrawMethod/P2P')).toHaveTextContent(/rampWithdraw\.method\.p2pActive/)
+    expect(getByTestId('WithdrawMethod/Direct')).not.toBeDisabled()
   })
 
   it('disables a service when the amount is outside its limits and offers to change it', async () => {

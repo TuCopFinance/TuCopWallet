@@ -4664,6 +4664,9 @@
         "title": "Llegaron tus Dólares",
         "body": "Recibiste {{usd}}. Ya están en tu billetera."
       }
+    },
+    "prefilled": {
+      "change": "Cambiar monto o llave"
     }
   },
   "transactionSuccess": {
@@ -5276,7 +5279,8 @@
     },
     "active": {
       "title": "Ya tienes un retiro en curso",
-      "body": "Con P2P TuCOP solo puede haber uno abierto a la vez."
+      "body": "Con P2P TuCOP solo puede haber uno abierto a la vez.",
+      "otherService": "Tienes un retiro en curso con {{p2p}}. Mientras tanto puedes retirar con {{service}}."
     },
     "youWithdraw": "Retiras",
     "arrivesAt": "Llega a",
@@ -5301,7 +5305,10 @@
       "p2pNeedsFullKey": "Agrega la llave completa otra vez para usar esta opción.",
       "directNeedsVerifiedKey": "Solo paga a llaves verificadas en Rampa Externa.",
       "outOfLimits": "Tu monto está fuera de sus límites.",
-      "changeAmount": "Cambiar monto"
+      "changeAmount": "Cambiar monto",
+      "directVerify": "Verificar mi identidad",
+      "directAddKey": "Agregar esta llave",
+      "p2pActive": "Ya tienes un retiro en curso con este servicio."
     },
     "amount": {
       "title": "¿Cuánto quieres retirar?",

@@ -148,9 +148,11 @@ export function useInProgressItems(): InProgressItem[] {
         title: t('inProgress.withdraw'),
         status: t('inProgress.sending'),
         amount: withdraw.copmAmountIn
-          ? new BigNumber(withdraw.copmAmountIn).shiftedBy(-COPM_DECIMALS)
+          ? new BigNumber(withdraw.copmAmountIn).shiftedBy(
+              withdraw.currency === 'dollars' ? -USDC_DECIMALS : -COPM_DECIMALS
+            )
           : null,
-        currency: 'COP',
+        currency: withdraw.currency === 'dollars' ? 'USD' : 'COP',
         outgoing: true,
         // The withdrawal status reads the party session, which is signed: PIN first.
         onPress: open('directWithdraw', () => {
@@ -219,6 +221,7 @@ export function useInProgressItems(): InProgressItem[] {
     pendingPayment,
     withdraw.status,
     withdraw.copmAmountIn,
+    withdraw.currency,
     deposit.pending,
     onrampOrder,
     onrampStatus,

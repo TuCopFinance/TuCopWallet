@@ -40,6 +40,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
@@ -58,6 +59,8 @@ export default function WithdrawMethod({ route }: Props) {
   const p2pShown = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
   const bridgeShown = getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP)
   const verified = !!party.value && partyCanTransact(party.value)
+  // Retirar's entry already asked the server; this reads its answer.
+  const p2pActive = useHasActiveP2POfframp(false)
   const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
     'rampProviders.pinReason.withdraw'
   )
@@ -132,6 +135,27 @@ export default function WithdrawMethod({ route }: Props) {
     openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp', prefill: direct }))
   }
 
+  // A typed key the direct service does not know yet: open it to verify the identity or add the
+  // key there, with the amount kept. Not a dead end.
+  const directSetup =
+    bridgeShown && destination.kind === 'p2p_key' && !direct
+      ? verified
+        ? 'addKey'
+        : 'verify'
+      : null
+  const openDirectSetup = () => {
+    AppAnalytics.track(FiatExchangeEvents.ramp_chooser_select, {
+      ramp: 'tucopramp_bridge',
+      direction: 'offramp',
+    })
+    openAfterPin(() =>
+      navigate(Screens.BridgeRampFlow, {
+        direction: 'offramp',
+        prefill: { currency: draft.currency, amount: draft.amount, destinationId: '' },
+      })
+    )
+  }
+
   const availability = useBridgeRampAvailability(bridgeShown && unlocked, availabilityAttempt)
   // 'unavailable' is the pesos price closed outside banking hours: retrying does not help.
   const bridgeOffHours = availability.state === 'unavailable'
@@ -148,8 +172,9 @@ export default function WithdrawMethod({ route }: Props) {
     )
   }
 
-  const p2pReason =
-    draft.currency === 'dollars'
+  const p2pReason = p2pActive
+    ? t('rampWithdraw.method.p2pActive')
+    : draft.currency === 'dollars'
       ? t('rampWithdraw.method.p2pNoDollars')
       : destination.kind !== 'p2p_account' && !isBreBKeyPayoutEnabled()
         ? t('rampWithdraw.method.p2pBankOnly')
@@ -217,6 +242,19 @@ export default function WithdrawMethod({ route }: Props) {
             testID="WithdrawMethod/DirectRetry"
           >
             {t('rampProviders.retry')}
+          </TextButton>
+        ) : directSetup && !bridgeError ? (
+          <TextButton
+            onPress={openDirectSetup}
+            style={styles.link}
+            containerStyle={styles.linkContainer}
+            testID="WithdrawMethod/DirectSetup"
+          >
+            {t(
+              directSetup === 'verify'
+                ? 'rampWithdraw.method.directVerify'
+                : 'rampWithdraw.method.directAddKey'
+            )}
           </TextButton>
         ) : null
       }

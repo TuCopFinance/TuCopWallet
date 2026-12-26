@@ -80,6 +80,14 @@ const at = <S extends string>(steps: Record<S, number>, status: S): RampStep => 
 })
 
 export const bridgeSellStep = (status: BridgeRampWithdrawStatus) => at(BRIDGE_SELL, status)
+
+// Retirar is amount, destination, service, then the service's own screen as its last step.
+// A service opened from there keeps counting on that step; its results show no step.
+export const RETIRAR_TOTAL = 4
+export const retirarServiceStep = (inProgress: boolean): RampStep | null =>
+  inProgress ? null : { step: RETIRAR_TOTAL, total: RETIRAR_TOTAL }
+export const bridgeSellInProgress = (status: BridgeRampWithdrawStatus) =>
+  status === 'awaiting_payout' || status === 'completed' || status === 'failed'
 export const p2pSellStep = (status: OfframpFlowStatus) => at(P2P_SELL, status)
 export const p2pBuyStep = (status: OnrampFlowStatus) => at(P2P_BUY, status)
 export const payStep = (step: PayStep): RampStep | null => {

@@ -157,6 +157,18 @@ const withdrawHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('tokenDetails.actions.withdraw') ?? '',
 })
+// Retirar's service step keeps the Retirar title; a top-up says Recargar.
+const bridgeRampFlowHeader = ({
+  route,
+}: {
+  route: { params?: { direction?: string } }
+}): NativeStackNavigationOptions => ({
+  ...headerWithBackButton,
+  headerTitle:
+    (route.params?.direction === 'onramp'
+      ? i18n.t('rampProviders.onramp.title')
+      : i18n.t('tokenDetails.actions.withdraw')) ?? '',
+})
 const payHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('rampProviders.actions.pay') ?? '',
@@ -624,7 +636,7 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.BridgeRampFlow}
       component={BridgeRampFlow}
-      options={headerWithBackButton}
+      options={bridgeRampFlowHeader}
     />
     <Navigator.Screen
       name={Screens.DepositReceiveChoice}

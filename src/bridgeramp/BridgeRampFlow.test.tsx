@@ -33,7 +33,7 @@ import {
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
 import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
-import { navigate, navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateBack, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -260,7 +260,7 @@ describe('BridgeRampFlow', () => {
       enableUsdc('offramp')
       const { getByTestId, getByText, queryByTestId } = renderFlow('offramp', readyState())
 
-      expect(getByText('rampProviders.actions.sell')).toBeTruthy()
+      expect(getByText('rampProviders.badge.sell')).toBeTruthy()
       expect(queryByTestId('usdcramp-amount')).toBeNull()
 
       fireEvent.press(getByTestId('bridgeramp-source-usdc'))
@@ -298,7 +298,7 @@ describe('BridgeRampFlow', () => {
     it('checks the party and keeps the onboarding on screen until it can transact', () => {
       const { store, replace, getByText } = renderEntry(bridgerampInitialState)
       expect(store.getActions()).toEqual(expect.arrayContaining([fetchBridgeRampParty()]))
-      expect(getByText('rampProviders.actions.buy')).toBeTruthy()
+      expect(getByText('rampProviders.badge.buy')).toBeTruthy()
       expect(replace).not.toHaveBeenCalled()
     })
 
@@ -325,40 +325,91 @@ describe('BridgeRampFlow', () => {
   })
 
   describe('withdraw: amount step', () => {
-    it('starts with the amount and key chosen in Retirar', () => {
+    const twoKeys = {
+      destinations: {
+        status: 'loaded' as const,
+        items: [destination, { ...destination, id: 'dst_2', key_masked: '****9999' }],
+        errorCode: null,
+        registering: { destinationId: null, status: 'idle' as const },
+      },
+    }
+
+    it('shows the amount and key chosen in Retirar instead of asking again', () => {
       const prefill: DirectWithdrawPrefill = {
         currency: 'pesos',
         amount: '150000',
         destinationId: 'dst_1',
       }
-      const { getByTestId } = renderFlow(
-        'offramp',
-        readyState({
-          destinations: {
-            status: 'loaded',
-            items: [destination, { ...destination, id: 'dst_2' }],
-            errorCode: null,
-            registering: { destinationId: null, status: 'idle' },
-          },
-        }),
-        prefill
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(twoKeys), prefill)
+      expect(getByTestId('withdraw-prefilled')).toHaveTextContent(/150[.,]000/)
+      expect(getByTestId('withdraw-prefilled')).toHaveTextContent(/\*\*\*\*4567/)
+      expect(queryByTestId('bridgeramp-amount')).toBeNull()
+      expect(queryByTestId('bridgeramp-destination-dst_2')).toBeNull()
+      // Retirar's last step, not a new count from 1.
+      expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
+        'rampProviders.badge.step, {"step":4,"total":4}'
       )
-      expect(getByTestId('bridgeramp-amount').props.value).toBe('150000')
-      expect(getByTestId('bridgeramp-destination-dst_1')).toHaveProp('accessibilityState', {
-        selected: true,
+    })
+
+    it('goes back to Retirar to change the amount or the key', () => {
+      const { getByTestId } = renderFlow('offramp', readyState(twoKeys), {
+        currency: 'pesos',
+        amount: '150000',
+        destinationId: 'dst_1',
       })
+      fireEvent.press(getByTestId('withdraw-prefilled-change'))
+      expect(navigateBack).toHaveBeenCalled()
+    })
+
+    it('falls back to the full form with the amount kept when the key is not verified here', () => {
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(twoKeys), {
+        currency: 'pesos',
+        amount: '150000',
+        destinationId: '',
+      })
+      expect(queryByTestId('withdraw-prefilled')).toBeNull()
+      expect(getByTestId('bridgeramp-amount').props.value).toBe('150000')
+      expect(getByTestId('bridgeramp-destination-dst_2')).toBeTruthy()
+    })
+
+    it('counts from step 1 when opened on its own', () => {
+      const { getByTestId } = renderFlow('offramp', readyState(twoKeys))
+      expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
+        'rampProviders.badge.step, {"step":1,"total":4}'
+      )
     })
 
     it('opens the dollars withdraw with its amount when Retirar chose Dolares', () => {
       jest
         .mocked(getFeatureGate)
         .mockImplementation((g) => g === StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
-      const { getByTestId } = renderFlow('offramp', readyState(), {
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(), {
         currency: 'dollars',
         amount: '60',
         destinationId: 'dst_1',
       })
-      expect(getByTestId('usdcramp-amount-input').props.value).toBe('60')
+      expect(getByTestId('withdraw-prefilled')).toHaveTextContent(/60/)
+      expect(queryByTestId('usdcramp-amount-input')).toBeNull()
+    })
+
+    it('opens a dollars withdrawal already under way in the dollars panel', () => {
+      jest
+        .mocked(getFeatureGate)
+        .mockImplementation((g) => g === StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
+      const { getByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          withdraw: {
+            ...bridgerampInitialState.withdraw,
+            status: 'awaiting_payout',
+            currency: 'dollars',
+          },
+        })
+      )
+      expect(getByTestId('bridgeramp-source-usdc')).toHaveProp('accessibilityState', {
+        selected: true,
+        disabled: true,
+      })
     })
 
     it('loads the party on mount and leaves destinations until the party is ready', () => {
@@ -1389,9 +1440,9 @@ describe('BridgeRampFlow', () => {
       )
     })
 
-    it('titles the screen TuCOP Ramp', () => {
+    it('shows the buy badge on the top-up entry', () => {
       const { getByText } = renderFlow('onramp')
-      expect(getByText('rampProviders.actions.buy')).toBeTruthy()
+      expect(getByText('rampProviders.badge.buy')).toBeTruthy()
     })
   })
 })
