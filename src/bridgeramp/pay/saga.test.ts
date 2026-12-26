@@ -407,7 +407,7 @@ describe('registerRecipientSaga', () => {
 })
 
 describe('confirm, estimate and quote', () => {
-  it('confirms the holder then fetches the estimate rate', async () => {
+  it('confirms the holder, fetches the estimate rate and skips the pick with only Dolares', async () => {
     updatePayState({ step: 'confirm_recipient', destination: verifiedDestination })
     api.confirmPayDestination.mockResolvedValue(confirmedDestination)
     api.createPayQuote.mockResolvedValue(quote())
@@ -420,7 +420,7 @@ describe('confirm, estimate and quote', () => {
       { destinationId: 'dst_1', amountCop: '100000.00' },
       expect.stringMatching(/^estimate-dst_1-/)
     )
-    expect(getPayState().step).toBe('funding')
+    expect(getPayState()).toMatchObject({ step: 'amount', funding: 'usdc', fundingSkipped: true })
     expect(getPayState().effectiveRate).toBe('4000')
   })
 
@@ -654,7 +654,7 @@ describe('sendSaga', () => {
       .run()
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState().error?.code).toBe('reverted')
-    expect(getPayState().step).toBe('amount')
+    expect(getPayState()).toMatchObject({ step: 'problem', problem: 'send_failed' })
     expect(AppAnalytics.track).toHaveBeenCalledWith(TransactionEvents.tx_confirmed, {
       flow: 'pay',
       status: 'reverted',
@@ -790,7 +790,7 @@ describe('pollPaymentSaga and abandonSaga', () => {
       .put(payPendingCleared({ paymentId: 'pay_1' }))
       .run()
     expect(api.getPayment).not.toHaveBeenCalled()
-    expect(getPayState().step).toBe('recipient')
+    expect(getPayState()).toMatchObject({ step: 'problem', problem: 'lost' })
     expect(getPayState().error).toMatchObject({
       scope: 'tracking',
       code: 'pending_expired',
@@ -809,7 +809,12 @@ describe('pollPaymentSaga and abandonSaga', () => {
       .run()
     expect(api.getPayment).not.toHaveBeenCalled()
     expect(getPayState().error).toMatchObject({ scope: 'tracking', code: 'pending_expired' })
-    expect(getPayState()).toMatchObject({ step: 'recipient', payment: null, txHash: null })
+    expect(getPayState()).toMatchObject({
+      step: 'problem',
+      problem: 'lost',
+      payment: null,
+      txHash: null,
+    })
   })
 
   it.each([404, 403])('drops the pending payment when the API answers %i', async (status) => {
@@ -825,7 +830,12 @@ describe('pollPaymentSaga and abandonSaga', () => {
       code: 'payment_not_found',
       requestId: 'pay_1',
     })
-    expect(getPayState()).toMatchObject({ step: 'recipient', payment: null, txHash: null })
+    expect(getPayState()).toMatchObject({
+      step: 'problem',
+      problem: 'lost',
+      payment: null,
+      txHash: null,
+    })
   })
 
   it('does not poll again on re-entry after dropping the payment', async () => {
@@ -845,7 +855,7 @@ describe('pollPaymentSaga and abandonSaga', () => {
       })
       .run()
     expect(api.getPayment).toHaveBeenCalledTimes(1)
-    expect(getPayState().step).toBe('recipient')
+    expect(getPayState().step).toBe('problem')
   })
 
   it('runs a single poll loop per payment', async () => {

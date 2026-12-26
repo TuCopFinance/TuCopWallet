@@ -944,13 +944,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         ) && (
           <RampStepBadge
             action="withdraw"
-            label={
-              prefill
-                ? t('tucopramp.steps.withdrawBadge', {
-                    service: t('rampProviders.tucopramp.name'),
-                  })
-                : undefined
-            }
+            label={t('rampProviders.badge.withdrawP2p')}
             step={
               prefill && (status === 'idle' || status === 'quoting' || status === 'quote-ready')
                 ? retirarServiceStep(false)

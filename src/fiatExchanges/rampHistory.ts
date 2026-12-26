@@ -182,6 +182,7 @@ export function pendingPaymentItem(
   payment: {
     paymentId: string
     createdAt: number
+    usdc?: string
   },
   keyMasked?: string
 ): RampHistoryItem {
@@ -191,7 +192,7 @@ export function pendingPaymentItem(
     kind: 'pay',
     createdAt: new Date(payment.createdAt).toISOString(),
     amountCop: null,
-    amountUsd: null,
+    amountUsd: payment.usdc ?? null,
     tone: 'pending',
     ...payLabel({ tone: 'pending', label: 'paying' }, keyMasked),
   }
@@ -214,6 +215,36 @@ export function p2pItem(order: OrderSummary): RampHistoryItem {
       ? { payBy: order.expires_at }
       : {}),
   }
+}
+
+export type OrderGroup = 'inProgress' | 'finished'
+
+export type OrderListEntry =
+  | { type: 'header'; group: OrderGroup }
+  | { type: 'item'; item: RampHistoryItem }
+  | { type: 'more'; group: OrderGroup }
+
+export const ORDER_GROUP_PREVIEW = 5
+
+// "En curso" first, then "Terminadas", each cut to a few rows until opened.
+export function groupOrders(
+  items: RampHistoryItem[],
+  expanded: Partial<Record<OrderGroup, boolean>> = {}
+): OrderListEntry[] {
+  const groups: Record<OrderGroup, RampHistoryItem[]> = {
+    inProgress: items.filter((item) => item.tone === 'pending'),
+    finished: items.filter((item) => item.tone !== 'pending'),
+  }
+  const entries: OrderListEntry[] = []
+  for (const group of ['inProgress', 'finished'] as const) {
+    const list = groups[group]
+    if (list.length === 0) continue
+    entries.push({ type: 'header', group })
+    const shown = expanded[group] ? list : list.slice(0, ORDER_GROUP_PREVIEW)
+    shown.forEach((item) => entries.push({ type: 'item', item }))
+    if (list.length > shown.length) entries.push({ type: 'more', group })
+  }
+  return entries
 }
 
 export function mergeHistory(...lists: RampHistoryItem[][]): RampHistoryItem[] {

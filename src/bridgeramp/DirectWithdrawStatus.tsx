@@ -18,7 +18,9 @@ import InLineNotification, { NotificationVariant } from 'src/components/InLineNo
 import StateCard from 'src/components/StateCard'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
+import { navigateHome, replace } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -56,10 +58,7 @@ export function directWithdrawTimeline({
   return [
     { title: t('rampWithdraw.tl.sent', { amount: sent }), state: 'done' },
     {
-      title:
-        currency === 'dollars'
-          ? t('rampWithdraw.tl.receivedDollars')
-          : t('rampWithdraw.tl.received'),
+      title: t('rampWithdraw.tl.receivedDirect'),
       state: received ? 'done' : 'current',
     },
     {
@@ -90,6 +89,7 @@ export default function DirectWithdrawStatus({
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
+  const prefill = useDirectWithdrawPrefill()
   const openActivity = useOpenActivity()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const swap = useSelector(bridgeRampSwapSelector)
@@ -191,7 +191,11 @@ export default function DirectWithdrawStatus({
         {refunded && (
           <Button
             text={t('common.retry')}
-            onPress={() => dispatch(withdrawReset())}
+            onPress={() => {
+              dispatch(withdrawReset())
+              // From the home card there is no draft to fill again: start at Retirar.
+              if (!prefill) replace(Screens.SelectRampProvider, { direction: 'offramp' })
+            }}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
             style={styles.cta}
@@ -226,9 +230,8 @@ export default function DirectWithdrawStatus({
   const pollTimedOut = withdraw.errorCode === 'poll_timeout'
   return (
     <View testID={`${testIDPrefix}-progress-paying`}>
-      <Text style={styles.header}>{t('rampWithdraw.header')}</Text>
       <Text style={styles.title} testID={`${testIDPrefix}-status-heading`}>
-        {t('rampWithdraw.progress.title')}
+        {t('rampWithdraw.progress.titleDirect')}
       </Text>
       <Text style={styles.body} testID={`${testIDPrefix}-status-body`}>
         {/* A payout that cannot be made is refunded in USDC, also when the user started from
@@ -276,7 +279,6 @@ export default function DirectWithdrawStatus({
 }
 
 const styles = StyleSheet.create({
-  header: { ...typeScale.labelSemiBoldSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Tiny4 },

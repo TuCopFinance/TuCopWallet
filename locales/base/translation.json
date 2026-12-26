@@ -2241,7 +2241,7 @@
       },
       "pay": {
         "title": "Pay to a Bre-B key",
-        "subtitle": "With your Dollars. They receive pesos."
+        "subtitle": "With Pesos or Dollars. It reaches their bank."
       },
       "saved": "Saved",
       "unnamed": "Unnamed address",
@@ -4160,8 +4160,7 @@
       "sellNameTitle": "What is your name?",
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
-      "emailOptional": "Optional: you can leave it empty.",
-      "withdrawBadge": "Withdrawal with {{service}}"
+      "emailOptional": "Optional: you can leave it empty."
     }
   },
   "p2pOrders": {
@@ -4255,7 +4254,6 @@
       "usdc": "Dollars"
     },
     "offramp": {
-      "explainer": "Your dollars leave your wallet and you get pesos on your own Bre-B key. No conversion to digital pesos, so it works at any hour.",
       "amountLabel": "Dollars to sell",
       "sending": "Sending..."
     },
@@ -4355,7 +4353,8 @@
       "sell": "Sale",
       "pay": "Payment",
       "step": "Step {{step}} of {{total}}",
-      "withdraw": "Withdrawal"
+      "withdraw": "Withdrawal",
+      "withdrawP2p": "Withdrawal with P2P TuCOP"
     },
     "rows": {
       "buy": "Buy",
@@ -4374,15 +4373,20 @@
         "headline": "Verify your identity",
         "body": "Once, with photos. Then you use a key that is only yours.",
         "headlineReturning": "To your top-up key",
-        "bodyReturning": "You already verified your identity. Transfer to your key whenever you want."
+        "bodyReturning": "You already verified your identity. Transfer to your key whenever you want.",
+        "line": "Arrives in minutes · verify your identity once",
+        "lineReturning": "Arrives in minutes · to your top-up key"
       },
       "p2p": {
         "headline": "Upload a receipt",
-        "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment."
+        "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
+        "line": "Up to 24 hours · upload the receipt, no photos"
       },
       "exchange": {
         "headline": "From an exchange or wallet",
-        "body": "You receive at your wallet address."
+        "body": "You receive at your wallet address.",
+        "title": "From another wallet",
+        "line": "You receive at your address"
       },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
@@ -4404,9 +4408,15 @@
         "feeNote": "You see the fee before you pay.",
         "limitsTitle": "Your limits with {{service}}",
         "directBodyOfframp": "You verify your identity with photos of your document once. Then you withdraw to your verified Bre-B key and it arrives in minutes.",
-        "p2pBodyOfframp": "You enter your name, document and email once. You send your Pesos and a TuCOP person pays you in your account: it is not instant."
+        "p2pBodyOfframp": "You enter your name, document and email once. You send your Pesos and a TuCOP person pays you in your account: it is not instant.",
+        "directHow": "You verify your identity once, with photos",
+        "p2pHow": "No photos: a person reviews your receipt",
+        "directHowOfframp": "You receive at your verified Bre-B key",
+        "p2pHowOfframp": "You send your Pesos and a person pays your account"
       },
-      "viewLevel": "See your level and limits"
+      "viewLevel": "See your level and limits",
+      "opensInBankingHours": "Opens in banking hours",
+      "notResponding": "Not responding now"
     },
     "pinReason": {
       "deposit": "To see your top-up options and limits",
@@ -4414,7 +4424,8 @@
       "pay": "To pay a Bre-B key",
       "openService": "To open {{service}}",
       "level": "To see your level and limits",
-      "order": "To see your order details"
+      "order": "To see your order details",
+      "orders": "To see your orders"
     },
     "pinCancelled": {
       "title": "We need your PIN to continue",
@@ -4423,7 +4434,6 @@
   },
   "bridgeramp": {
     "offramp": {
-      "explainer": "Your digital pesos are converted and you get pesos on your Bre-B key. It is a single transaction: if anything fails, your digital pesos do not move.",
       "quoteIn": "You send",
       "quoteOut": "Digital dollars to liquidate"
     },
@@ -4436,7 +4446,6 @@
     "insufficientBalance": "You do not have enough digital pesos. Your balance is {{balance}}.",
     "retry": "Retry",
     "party": {
-      "loadError": "We could not check your TuCOP account. Try again.",
       "openKyc": "Continue verification",
       "refresh": "Check again",
       "openTos": "Accept the terms",
@@ -4469,7 +4478,9 @@
           "title": "Your account is restricted",
           "body": "You cannot use Rampa Externa for now. Write to support@tucop.org so we can review your case."
         }
-      }
+      },
+      "loadErrorTitle": "We could not check your Rampa Externa account",
+      "notNow": "Not now"
     },
     "destination": {
       "label": "Bre-B key you receive to",
@@ -4526,7 +4537,6 @@
       }
     },
     "review": {
-      "note": "You sign one transaction: your digital pesos are converted to digital dollars, which pay your Bre-B key. If the conversion fails, your digital pesos do not move.",
       "badDeposit": "The account TuCOP returned is not valid for digital dollars. We stopped before moving anything.",
       "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}} pesos. Start over with a larger amount.",
       "startOver": "Start over",
@@ -4539,7 +4549,7 @@
       "checkStatusCta": "Check status",
       "rateMovedUsd": "The rate changed and this withdrawal is no longer between {{min}} and {{max}}. Start over with another amount.",
       "finishCta": "Finish withdrawal",
-      "finishBody": "Your withdrawal stopped halfway. Tap Finish withdrawal to check it and send your dollars to your key."
+      "finishBody": "Your withdrawal is half done. One tap left to send it."
     },
     "swapError": {
       "reverted": "The conversion did not go through and your balance did not move (only the network fee was charged). Try again.",
@@ -4564,11 +4574,8 @@
       "payout_refunded": "The payout was refunded: the dollars are back in your wallet."
     },
     "onboarding": {
-      "title": "Create your TuCOP account",
-      "body": "To use Rampa Externa you need a one-time identity verification. We ask for your names, your document and an email; then you finish the verification on a secure page.",
       "firstNames": "Given names",
       "lastNames": "Surnames",
-      "namesPlaceholder": "As on your ID",
       "email": "Email",
       "emailHelper": "We write to you there about the verification.",
       "consent": "I authorize TuCOP to verify my identity and accept the terms and conditions.",
@@ -4588,7 +4595,18 @@
         "rate_limited_party_session": "Too many attempts in a row. Wait a few minutes and try again.",
         "provider_unavailable": "The verification service is not available right now. Try again in a few minutes.",
         "redirect_url_not_allowed": "We could not open the verification. Update the app and try again."
-      }
+      },
+      "stepBadge": "Rampa Externa · Step {{step}} of {{total}}",
+      "nameTitle": "What is your name?",
+      "nameBody": "Write it as it appears on your ID.",
+      "nameInvalid": "Use letters only, as on your ID.",
+      "documentTitle": "What is your ID?",
+      "foreignerHint": "If you are not Colombian, use Cédula de extranjería or Passport.",
+      "emailTitle": "Which email should we write to?",
+      "fixDocument": "Fix document",
+      "next": "Continue",
+      "back": "Back",
+      "pinReason": "To create your Rampa Externa account"
     },
     "deposit": {
       "keyCopied": "Key copied",
@@ -4616,24 +4634,31 @@
         "pesosBody": "When your money arrives, move it to Pesos with one tap.",
         "dollarsBody": "It stays in your Dollars.",
         "pesosClosed": "Changing to Pesos opens during banking hours.",
-        "closedNow": "Closed now"
+        "closedNow": "Closed now",
+        "priceErrorTitle": "We could not check the price",
+        "priceErrorBody": "Check your connection and try again."
       },
       "key": {
         "title": "Transfer from your bank",
-        "subtitle": "Send pesos by Bre-B, any amount you want.",
         "label": "Your top-up key (Bre-B)",
         "a11yLabel": "Your top-up key",
-        "receiveIn": "You receive in",
         "onlyYours": "This key is only yours: use it for your next top-ups.",
         "errorTitle": "We couldn't get your top-up key",
-        "lockedByTucop": "This top-up key was turned off. Write to us at support@tucop.org and we'll help you turn it back on."
+        "lockedByTucop": "This top-up key was turned off. Write to us at support@tucop.org and we'll help you turn it back on.",
+        "subtitlePesos": "Send pesos by Bre-B, any amount you want. You receive Pesos.",
+        "subtitleDollars": "Send pesos by Bre-B, any amount you want. You receive Dollars.",
+        "window": "Transfer within the next 2 hours so we can detect it.",
+        "pinReason": "To see your top-up key",
+        "pinTitle": "We need your PIN",
+        "pinBody": "We need your PIN to show your top-up key.",
+        "pausedTitle": "Your top-ups are paused",
+        "wrongWalletTitle": "Do not use this key"
       },
       "supportCodeLabel": "Support code",
       "supportCodeCopied": "Code copied",
       "waiting": {
-        "header": "Your top-up",
         "title": "Waiting for your transfer",
-        "body": "You can leave. When it arrives, open Add digital pesos and tap \"To your top-up key\".",
+        "body": "You can leave. We will let you know on Home when it arrives.",
         "bodyDollars": "You can leave. When it arrives, you will see it in your Dollars.",
         "toKey": "To your key {{key}}",
         "tapReceive": "You tap \"Receive my Pesos\"",
@@ -4644,22 +4669,19 @@
       },
       "arrived": {
         "title": "Your transfer arrived",
-        "body": "One tap left to have it in your Pesos.",
         "receiveApprox": "You receive approx.",
         "atRateNow": "At the dollar price right now",
         "arrived": "Arrived",
         "inDollarsUntil": "It is in your Dollars until you confirm",
         "receivePesos": "Receive my Pesos",
-        "arrivedAt": "Arrived {{date}}"
+        "arrivedAt": "Arrived {{date}}",
+        "arrivedToday": "Arrived today at {{time}}",
+        "viewInActivity": "View in Activity"
       },
       "closed": {
         "title": "Your money already arrived",
         "body": "You have {{usd}} in your Dollars.",
-        "noticeTitle": "Changing to Pesos is closed right now",
-        "noticeBody": "Come back during banking hours to change them to Pesos, or keep them in Dollars.",
-        "arrivedStep": "Your transfer arrived",
-        "convertStep": "Change to Pesos",
-        "bankHours": "During banking hours"
+        "later": "Convert later"
       },
       "convertFailed": {
         "title": "We couldn't change it to Pesos",
@@ -4668,10 +4690,12 @@
       "arrivedDollars": {
         "title": "Your Dollars arrived",
         "body": "You received {{usd}}. They are in your wallet now."
+      },
+      "convertNoGas": {
+        "title": "Not enough for the network fee",
+        "body": "Your {{usd}} are still in your Dollars. You can keep them there or try later.",
+        "later": "Try later"
       }
-    },
-    "prefilled": {
-      "change": "Change amount or key"
     }
   },
   "bridgeRampPay": {
@@ -4718,7 +4742,8 @@
       "availableWithPesos": "You have {{dollars}} in Dollars and {{pesos}} in Pesos",
       "pesosLine": "About {{pesos}} of your Pesos will be used",
       "pesosMixedLine": "Your {{dollars}} in Dollars and about {{pesos}} of your Pesos will be used",
-      "overBalanceWithPesos": "Your Dollars and Pesos cover up to {{amount}}"
+      "overBalanceWithPesos": "Your Dollars and Pesos cover up to {{amount}}",
+      "range": "Between {{min}} and {{max}}"
     },
     "review": {
       "title": "Review your payment",
@@ -4745,7 +4770,11 @@
     "status": {
       "sending": {
         "title": "Sending {{amount}} to {{name}}",
-        "body": "Don't close the app."
+        "body": "Don't close the app.",
+        "resumeTitle": "Finishing your payment",
+        "pesosTitle": "Paying {{name}}",
+        "swapStep": "Changing your Pesos to Dollars",
+        "sendStep": "Sending {{amount}}"
       },
       "processing": {
         "title": "Your payment is still in progress",
@@ -4851,10 +4880,12 @@
     },
     "key": {
       "title": "Which key are you paying?",
-      "body": "You pay with your Dollars. The person gets pesos in their bank.",
+      "body": "The person gets pesos in their bank.",
       "otherLabel": "Another Bre-B key",
       "placeholder": "Type the key",
-      "lastPaid": "You paid {{amount}} on {{date}}"
+      "lastPaid": "You paid {{amount}} on {{date}}",
+      "showAll": "See all",
+      "showLess": "See fewer"
     },
     "name": {
       "title": "What is the recipient's name?",
@@ -4900,17 +4931,45 @@
     },
     "noUsdc": {
       "title": "You need Dollars to pay",
-      "body": "This payment comes from your USDC Dollars. The person you pay sees pesos in their bank.",
+      "body": "To pay you need Pesos or Dollars.",
       "step1": "Change {{from}} to USDC Dollars.",
       "step2": "When it is done, you continue with the payment here.",
       "cta": "Change {{from}} to Dollars",
       "fromDollars": "{{name}} {{symbol}}",
-      "fromPesos": "Pesos"
+      "fromPesos": "Pesos",
+      "topUp": "Top up"
     },
     "notNow": "Not now",
     "funding": {
       "title": "What do you want to pay with?",
       "body": "With Pesos, we use any Dollars you already have first and change only what is missing."
+    },
+    "problem": {
+      "home": "Back to home",
+      "payWithDollars": "Pay with Dollars",
+      "payAgainWithDollars": "Pay again with those Dollars",
+      "help": "Get help",
+      "newPayment": "Make another payment",
+      "swap_failed": {
+        "title": "We could not change your Pesos",
+        "body": "Nothing left your wallet."
+      },
+      "in_dollars": {
+        "title": "Your Pesos are now Dollars",
+        "body": "They are in your wallet. The payment was not sent."
+      },
+      "swap_pending": {
+        "title": "Your change is still in progress",
+        "body": "Come back in a few minutes to finish the payment. You will not be charged twice."
+      },
+      "send_failed": {
+        "title": "We could not send your Dollars",
+        "body": "Nothing left your wallet."
+      },
+      "lost": {
+        "title": "We could not confirm your last payment",
+        "body": "If your Dollars left and the payment did not arrive, write to support."
+      }
     }
   },
   "clientLimits": {
@@ -4924,8 +4983,8 @@
       "unknown": "Level {{level}}"
     },
     "services": {
-      "p2p_onramp": "P2P TuCOP purchases",
-      "p2p_offramp": "P2P TuCOP sales",
+      "p2p_onramp": "Purchases",
+      "p2p_offramp": "Sales",
       "pay": "Payments",
       "withdraw": "Sales",
       "deposit": "Purchases"
@@ -4971,6 +5030,17 @@
       "service_pausedNoTime": "We are not taking more operations of this kind this month. Try again next month.",
       "capacity_reached": "We cannot take more business operations for now. It renews on {{time}}.",
       "capacity_reachedNoTime": "We cannot take more business operations for now. Try again later."
+    },
+    "titleService": "{{service}} · {{level}}",
+    "inactiveShort": "You dropped a level after 6 months without operations.",
+    "short": {
+      "notAvailable": "Not yet at your level",
+      "paused": "Paused until {{time}}",
+      "maxAndDay": "up to {{max}} · today {{day}}",
+      "maxAndMonth": "up to {{max}} · this month {{month}}",
+      "max": "up to {{max}}",
+      "day": "today {{day}}",
+      "month": "this month {{month}}"
     }
   },
   "rampOrders": {
@@ -4997,7 +5067,7 @@
       "p2p": "P2P TuCOP"
     },
     "status": {
-      "paying": "Paying your key",
+      "paying": "Paying to your account",
       "inReview": "In review",
       "paid": "Paid",
       "returnedToWallet": "Returned to your wallet",
@@ -5036,7 +5106,22 @@
     "pinCancelled": {
       "title": "We could not open your order",
       "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
-    }
+    },
+    "rowTitle": "{{kind}} · {{service}}",
+    "groups": {
+      "inProgress": "In progress",
+      "finished": "Finished"
+    },
+    "seeMore": "See more",
+    "showDetail": "See detail",
+    "loadError": {
+      "title": "We could not load your orders"
+    },
+    "pinCancelledList": {
+      "title": "We could not open your orders",
+      "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
+    },
+    "headerLink": "My orders"
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
@@ -5180,8 +5265,6 @@
     "networkFee": "Network fee",
     "youReceive": "You receive",
     "feePercent": "{{percent}}%",
-    "dollarPrice": "Dollar price",
-    "dollarPriceValue": "US$1 = {{cop}}",
     "techDetail": "See technical detail",
     "helpPrefill": "I need help with my order {{id}}.",
     "orderId": "Order number",
@@ -5199,7 +5282,7 @@
     },
     "active": {
       "title": "You already have a withdrawal in progress",
-      "body": "With P2P TuCOP only one can be open at a time.",
+      "body": "Only one can be open at a time.",
       "otherService": "You have a withdrawal in progress with {{p2p}}. Meanwhile you can withdraw with {{service}}."
     },
     "youWithdraw": "You withdraw",
@@ -5219,16 +5302,21 @@
       "directBodyVerified": "The payment goes to your own Bre-B key.",
       "subtitleKey": "{{amount}} to your key {{key}}.",
       "subtitleAccount": "{{amount}} to your account ending in {{last4}}.",
-      "directKeysOnly": "Only pays to Bre-B keys.",
-      "p2pNoDollars": "Only withdraws from Pesos.",
-      "p2pBankOnly": "For now it only pays to a bank account.",
-      "p2pNeedsFullKey": "Add the whole key again to use this option.",
-      "directNeedsVerifiedKey": "Only pays to keys verified in Rampa Externa.",
-      "outOfLimits": "Your amount is outside its limits.",
+      "directKeysOnly": "Bre-B keys only",
+      "p2pNoDollars": "Only withdraws from Pesos",
+      "p2pBankOnly": "For now only pays to a bank account",
+      "p2pNeedsFullKey": "Add the full key again",
+      "directNeedsVerifiedKey": "Only pays to verified keys",
+      "outOfLimits": "Outside its limits",
       "changeAmount": "Change amount",
       "directVerify": "Verify my identity",
       "directAddKey": "Add this key",
-      "p2pActive": "You already have a withdrawal in progress with this service."
+      "p2pActive": "You already have a withdrawal in progress",
+      "p2pSummary": "Up to 24 hours · No photos",
+      "directSummary": "Arrives in minutes · Fee between 1.5% and 2%",
+      "directVerifyFirst": "First you verify your identity, once",
+      "directVerifyKey": "Verify your key with one tap",
+      "changeDestination": "Change destination"
     },
     "amount": {
       "title": "How much do you want to withdraw?",
@@ -5236,7 +5324,10 @@
       "fromPesos": "From your Pesos",
       "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
-      "notEnoughDollars": "Not enough: you have {{balance}} in Dollars."
+      "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
+      "range": "Between {{min}} and {{max}}",
+      "directClosed": "Rampa Externa opens during banking hours. You can withdraw now with P2P TuCOP.",
+      "directClosedNoAlternative": "Rampa Externa opens during banking hours. Try again later."
     },
     "currencySheet": {
       "title": "Choose the currency",
@@ -5258,7 +5349,10 @@
       "myKeyBody": "You receive by Bre-B.",
       "myAccount": "My bank account",
       "myAccountBody": "You receive by bank transfer.",
-      "dollarsKeyOnly": "From Dollars you can only receive to a Bre-B key."
+      "dollarsKeyOnly": "From Dollars you can only receive to a Bre-B key.",
+      "myAccountOnlyP2P": "Only with P2P TuCOP",
+      "accountSubOnlyP2P": "Bank account · Only with P2P TuCOP",
+      "addNew": "Add a key or account"
     },
     "key": {
       "title": "What is your Bre-B key?",
@@ -5293,19 +5387,22 @@
       "fromPesos": "From your Pesos",
       "feeApart": "Separate, from your Pesos",
       "cta": "Withdraw {{amount}}",
-      "pesosToDollars": "Your Pesos become Dollars to pay you",
       "receiveApprox": "You receive approx.",
       "window": "Between {{min}} and {{max}} minutes",
       "expiredTitle": "This value expired",
       "expiredBody": "Update it to see the current value. Your money did not move.",
-      "refreshFailed": "We couldn't update the value. Try again."
+      "refreshFailed": "We couldn't update the value. Try again.",
+      "costs": "Costs",
+      "costsBoth": "{{percent}} + network {{networkFee}}",
+      "costsNetwork": "Network {{networkFee}}",
+      "rateLine": "US$1 = {{cop}}. This cannot be undone."
     },
-    "header": "Your withdrawal",
     "progress": {
       "title": "Your withdrawal is in progress",
       "body": "You can leave: it stays in Activity. If the payment can't be made, your Pesos go back to your wallet.",
       "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet.",
-      "bodyPesosToDollars": "You can leave: it stays in Activity. If the payment can't be made, the money comes back to your wallet as Dollars."
+      "bodyPesosToDollars": "You can leave: it stays in Activity. If it cannot be paid, the money comes back as Dollars.",
+      "titleDirect": "Your withdrawal is on its way"
     },
     "tl": {
       "sent": "You sent {{amount}}",
@@ -5313,7 +5410,7 @@
       "payingKey": "Paying to your key {{key}}",
       "payingAccount": "Paying to your account ending in {{last4}}",
       "youReceive": "You receive {{amount}}",
-      "receivedDollars": "TuCOP received your Dollars"
+      "receivedDirect": "Rampa Externa received your money"
     },
     "sending": {
       "title": "Sending your {{amount}}...",
@@ -5343,6 +5440,20 @@
       "title": "Your withdrawal is on its way",
       "body": "You have a Rampa Externa withdrawal that has not reached your key yet.",
       "cta": "See my withdrawal"
+    },
+    "start": {
+      "preparing": "Preparing your withdrawal…",
+      "preparingBody": "We are working out how much you receive. Your money has not moved.",
+      "failedTitle": "We could not open your withdrawal",
+      "withP2P": "Withdraw with P2P TuCOP",
+      "keyTitle": "Verify your key",
+      "keyChosen": "The key you chose in Withdraw",
+      "keyBody": "It takes about a minute. Your money has not moved.",
+      "keyCta": "Verify key"
+    },
+    "notice": {
+      "view": "Tap to see it.",
+      "activeP2p": "You have a withdrawal in progress"
     }
   },
   "pinReason": {
@@ -5975,9 +6086,9 @@
     "title": "Your level",
     "body": "This is what you can move with each service and what you have left today and this month.",
     "loading": "Loading your level",
-    "error": "We could not load your level with {{service}}. Try again in a few minutes.",
-    "empty": "There are no limits to show with {{service}} yet. You see them after you sign up for the service.",
-    "directNoSession": "You see your level with Rampa Externa when you open Rampa Externa from Top up or Withdraw.",
+    "error": "It did not load. Try again in a few minutes.",
+    "empty": "You see them after you sign up.",
+    "directNoSession": "You see it when you open this service today.",
     "pinCancelled": {
       "title": "We could not show your level",
       "body": "Your level is checked with your wallet unlocked. Enter your PIN to see it."

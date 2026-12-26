@@ -15,11 +15,15 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import {
+  OrderGroup,
+  OrderListEntry,
   RampHistoryItem,
   RampHistoryKind,
+  groupOrders,
   mergeHistory,
   p2pItem,
 } from 'src/fiatExchanges/rampHistory'
+import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { navigate } from 'src/navigator/NavigationService'
 import { useSelector } from 'src/redux/hooks'
@@ -41,7 +45,9 @@ type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrdersScree
 
 type Filter = 'all' | RampHistoryKind
 
-const FILTERS: Filter[] = ['all', 'buy', 'sell', 'pay']
+// Payments only exist with the pay gate on.
+export const orderFilters = (payEnabled: boolean): Filter[] =>
+  payEnabled ? ['all', 'buy', 'sell', 'pay'] : ['all', 'buy', 'sell']
 
 export const matchesOrderFilter = (filter: Filter, kind: RampHistoryKind) =>
   filter === 'all' || filter === kind
@@ -60,13 +66,15 @@ function directEnabled() {
 function TuCOPRampOrdersScreen({ navigation }: Props) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<Filter>('all')
+  const [expanded, setExpanded] = useState<Partial<Record<OrderGroup, boolean>>>({})
+  const filters = orderFilters(getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP))
   const walletAddress = useSelector(walletAddressSelector)
   // null while the PIN is asked; false when it was cancelled. What needs no
   // signature (an open session, payments already read) still shows.
   const [canSign, setCanSign] = useState<boolean | null>(null)
   const askPin = useCallback(() => {
     setCanSign(null)
-    void unlockWallet(walletAddress).then(setCanSign)
+    void unlockWallet(walletAddress, t('rampProviders.pinReason.orders')).then(setCanSign)
   }, [walletAddress])
   useEffect(askPin, [askPin])
 
@@ -97,6 +105,20 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   }
   useEffect(() => navigation.addListener('focus', () => refreshOnReturn.current()), [navigation])
 
+  const entries = groupOrders(items, expanded)
+
+  // Nothing could be read without the PIN: say so instead of an empty list.
+  if (canSign === false && locked && items.length === 0) {
+    return (
+      <RampPinCancelled
+        title={t('rampOrders.pinCancelledList.title')}
+        body={t('rampOrders.pinCancelledList.body')}
+        onRetry={askPin}
+        testID="ramp-orders-pin-cancelled"
+      />
+    )
+  }
+
   if (loading && items.length === 0) {
     return (
       <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.centered}>
@@ -108,15 +130,23 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   if (p2p.status === 'error' && direct.status !== 'loaded' && items.length === 0) {
     return (
       <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.centered}>
+        <Text style={styles.title}>{t('rampOrders.loadError.title')}</Text>
         <Text style={styles.errorText} testID="p2p-orders-error">
           {t(errorMessageKey(p2p.errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
         </Text>
         <Button
           text={t('tucopramp.retryCta')}
           onPress={refresh}
-          type={BtnTypes.SECONDARY}
+          type={BtnTypes.PRIMARY}
           size={BtnSizes.MEDIUM}
           testID="p2p-orders-retry"
+        />
+        <Button
+          text={t('rampOrders.help')}
+          onPress={() => navigate(Screens.SupportContact)}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.MEDIUM}
+          testID="p2p-orders-help"
         />
       </Screen>
     )
@@ -125,20 +155,23 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   return (
     <Screen edges={['bottom']} padding={0}>
       <FlatList
-        data={items}
-        keyExtractor={(item) => item.id}
+        data={entries}
+        keyExtractor={entryKey}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={styles.title}>{t('rampOrders.title')}</Text>
             <View style={styles.tabs} accessibilityRole="tablist">
-              {FILTERS.map((option) => {
+              {filters.map((option) => {
                 const selected = option === filter
                 return (
                   <TouchableOpacity
                     key={option}
                     style={[styles.tab, selected && styles.tabSelected]}
-                    onPress={() => setFilter(option)}
+                    onPress={() => {
+                      setFilter(option)
+                      setExpanded({})
+                    }}
                     accessibilityRole="tab"
                     accessibilityState={{ selected }}
                     testID={`ramp-orders-filter-${option}`}
@@ -183,12 +216,16 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
             </Text>
           )
         }
-        renderItem={({ item }) => <HistoryRow item={item} />}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        renderItem={({ item: entry }) => (
+          <ListEntry
+            entry={entry}
+            onMore={(group) => setExpanded((open) => ({ ...open, [group]: true }))}
+          />
+        )}
         refreshControl={
           <RefreshControl refreshing={loading} onRefresh={refresh} tintColor={Colors.primary} />
         }
-        onEndReached={p2p.loadMore}
+        onEndReached={expanded.finished ? p2p.loadMore : undefined}
         onEndReachedThreshold={0.4}
         ListFooterComponent={
           p2p.loadingMore ? (
@@ -199,6 +236,39 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
       />
     </Screen>
   )
+}
+
+function entryKey(entry: OrderListEntry): string {
+  return entry.type === 'item' ? entry.item.id : `${entry.type}-${entry.group}`
+}
+
+function ListEntry({
+  entry,
+  onMore,
+}: {
+  entry: OrderListEntry
+  onMore: (group: OrderGroup) => void
+}) {
+  const { t } = useTranslation()
+  if (entry.type === 'header') {
+    return (
+      <Text style={styles.groupTitle} testID={`ramp-orders-group-${entry.group}`}>
+        {t(`rampOrders.groups.${entry.group}`)}
+      </Text>
+    )
+  }
+  if (entry.type === 'more') {
+    return (
+      <TouchableOpacity
+        onPress={() => onMore(entry.group)}
+        style={styles.more}
+        testID={`ramp-orders-more-${entry.group}`}
+      >
+        <Text style={styles.moreText}>{t('rampOrders.seeMore')}</Text>
+      </TouchableOpacity>
+    )
+  }
+  return <HistoryRow item={entry.item} />
 }
 
 function HistoryRow({ item }: { item: RampHistoryItem }) {
@@ -225,15 +295,12 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
       testID={item.p2pOrderId ? `p2p-order-${item.p2pOrderId}` : `ramp-order-${item.id}`}
     >
       <View style={styles.rowMain}>
-        <View style={styles.rowTitleLine}>
-          <Text style={styles.rowTitle}>{t(`rampOrders.kind.${item.kind}`)}</Text>
-          <Text
-            style={[styles.rampTag, item.ramp === 'p2p' ? styles.rampTagP2P : styles.rampTagDirect]}
-            testID={`ramp-order-tag-${item.ramp}`}
-          >
-            {t(`rampOrders.ramp.${item.ramp}`)}
-          </Text>
-        </View>
+        <Text style={styles.rowTitle} numberOfLines={1} testID={`ramp-order-tag-${item.ramp}`}>
+          {t('rampOrders.rowTitle', {
+            kind: t(`rampOrders.kind.${item.kind}`),
+            service: t(`rampOrders.ramp.${item.ramp}`),
+          })}
+        </Text>
         <Text style={styles.rowDate}>
           {t('p2pOrders.createdAt', {
             date: created.toLocaleDateString(),
@@ -287,20 +354,22 @@ const styles = StyleSheet.create({
   partialError: { marginTop: Spacing.Tiny4 },
   empty: { ...typeScale.bodyMedium, color: Colors.gray4, marginTop: Spacing.Thick24 },
   errorText: { ...typeScale.bodyMedium, color: Colors.black, textAlign: 'center' },
-  separator: { height: 1, backgroundColor: Colors.gray2 },
-  row: { flexDirection: 'row', paddingVertical: Spacing.Regular16, alignItems: 'center' },
-  rowMain: { flex: 1 },
-  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Smallest8 },
-  rowTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
-  rampTag: {
-    ...typeScale.labelSmall,
-    borderRadius: Spacing.Tiny4,
-    paddingHorizontal: Spacing.Smallest8,
-    paddingVertical: 2,
-    overflow: 'hidden',
+  row: {
+    flexDirection: 'row',
+    paddingVertical: Spacing.Regular16,
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray2,
   },
-  rampTagDirect: { color: Colors.infoDark, backgroundColor: Colors.infoLight },
-  rampTagP2P: { color: Colors.warningDark, backgroundColor: Colors.warningLight },
+  rowMain: { flex: 1 },
+  rowTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
+  groupTitle: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.gray4,
+    marginTop: Spacing.Regular16,
+  },
+  more: { minHeight: 44, justifyContent: 'center' },
+  moreText: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
   rowPayBy: { ...typeScale.labelSemiBoldXSmall, color: Colors.warningDark, marginTop: 2 },
   rowDate: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: 2 },
   rowSide: { alignItems: 'flex-end', gap: Spacing.Tiny4 },

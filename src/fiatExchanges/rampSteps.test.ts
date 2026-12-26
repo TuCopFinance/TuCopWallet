@@ -44,5 +44,13 @@ describe('rampSteps', () => {
     expect(payStep('sending')).toBeNull()
     expect(payStep('tracking')).toBeNull()
     expect(payStep('done')).toBeNull()
+    expect(payStep('problem')).toBeNull()
+  })
+
+  it('counts one step less when the Pesos/Dolares pick is skipped', () => {
+    expect(payStep('confirm_recipient', true)).toEqual({ step: 3, total: 5 })
+    expect(payStep('funding', true)).toBeNull()
+    expect(payStep('amount', true)).toEqual({ step: 4, total: 5 })
+    expect(payStep('review', true)).toEqual({ step: 5, total: 5 })
   })
 })

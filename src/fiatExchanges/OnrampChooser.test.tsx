@@ -11,7 +11,7 @@ import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
-import { ClientLimitsHalf, useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { checkActiveOfframpOrder } from 'src/tucopramp/saga'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { useP2POrderList } from 'src/tucopramp/useP2POrders'
@@ -56,25 +56,6 @@ const depositAccount = {
     bank_name: null,
   },
 } as const
-
-const p2pLimits: ClientLimitsHalf = {
-  level: 1,
-  level_name: 'nuevo',
-  manual: false,
-  blocked: false,
-  next_level: null,
-  services: {
-    p2p_onramp: {
-      currency: 'COP',
-      available: true,
-      min_per_operation: '20000',
-      max_per_operation: '500000',
-      day: { limit: '1000000', used: '0', remaining: '1000000' },
-      month: { limit: '3000000', used: '0', remaining: '3000000' },
-      open_operations: null,
-    },
-  },
-}
 
 function enableGates(gates: StatsigFeatureGates[]) {
   jest.mocked(getFeatureGate).mockImplementation((gate) => gates.includes(gate))
@@ -173,10 +154,10 @@ describe('OnrampChooser', () => {
 
     expect(getByText('rampProviders.chooser.onramp.title')).toBeTruthy()
     expect(getByTestId('ramp-provider-bridgeramp')).toHaveTextContent(
-      'rampProviders.bridgeramp.namerampProviders.v5.direct.headlinerampProviders.v5.direct.body'
+      'rampProviders.bridgeramp.namerampProviders.v5.direct.line'
     )
     expect(getByTestId('ramp-provider-tucopramp')).toHaveTextContent(
-      'rampProviders.tucopramp.namerampProviders.v5.p2p.headlinerampProviders.v5.p2p.body'
+      'rampProviders.tucopramp.namerampProviders.v5.p2p.line'
     )
     expect(getByTestId('ramp-provider-exchange')).toBeTruthy()
     expect(queryByTestId('ramp-provider-pay')).toBeNull()
@@ -193,7 +174,7 @@ describe('OnrampChooser', () => {
     await rowsShown(queryByTestId)
 
     expect(getByTestId('ramp-provider-bridgeramp')).toHaveTextContent(
-      /rampProviders.v5.direct.headlineReturning/
+      /rampProviders.v5.direct.lineReturning/
     )
     expect(useDirectHistory).toHaveBeenCalledWith(true, true)
   })
@@ -250,7 +231,7 @@ describe('OnrampChooser', () => {
 
     await waitFor(() =>
       expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
-        'rampProviders.unreachableShort'
+        'rampProviders.v5.notResponding'
       )
     )
     expect(getByTestId('ramp-provider-bridgeramp-pill')).toHaveTextContent(
@@ -291,13 +272,8 @@ describe('OnrampChooser', () => {
     expect(getCopmOracleStatus).not.toHaveBeenCalled()
   })
 
-  it('shows the client limits in the which-one sheet only when the backend returns them', async () => {
+  it('compares the services in the which-one sheet without limits', async () => {
     enableGates(ONRAMP_GATES)
-    jest
-      .mocked(useClientLimitsState)
-      .mockImplementation((half) =>
-        half === 'p2p' ? { limits: p2pLimits, status: 'loaded' } : { limits: null, status: 'idle' }
-      )
 
     const { getByTestId, queryByTestId } = renderChooser()
     await rowsShown(queryByTestId)
@@ -306,29 +282,23 @@ describe('OnrampChooser', () => {
     expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.ramp_which_one_open, {
       direction: 'onramp',
     })
-    expect(getByTestId('RampWhichOne/Limits/p2p/min')).toHaveTextContent('COP$20,000')
-    expect(getByTestId('RampWhichOne/Limits/p2p/month')).toHaveTextContent('COP$3,000,000')
-    expect(queryByTestId('RampWhichOne/Limits/direct')).toBeNull()
+    expect(getByTestId('RampWhichOne/Direct')).toHaveTextContent(
+      'rampProviders.bridgeramp.namerampProviders.bridgeramp.timingrampProviders.v5.sheet.directHowrampProviders.bridgeramp.cost'
+    )
+    expect(getByTestId('RampWhichOne/P2P')).toHaveTextContent(
+      'rampProviders.tucopramp.namerampProviders.tucopramp.timingrampProviders.v5.sheet.p2pHowrampProviders.tucopramp.cost'
+    )
+    expect(queryByTestId('RampWhichOne/Limits/p2p')).toBeNull()
   })
 
-  it('shows no limit rows when none were returned', async () => {
+  it('shows one line per service and no in-body links', async () => {
     enableGates(ONRAMP_GATES)
 
     const { queryByTestId } = renderChooser()
     await rowsShown(queryByTestId)
 
-    expect(queryByTestId('RampWhichOne/Limits/p2p')).toBeNull()
-    expect(queryByTestId('RampWhichOne/Limits/direct')).toBeNull()
-  })
-
-  it('links to the order list', async () => {
-    enableGates(ONRAMP_GATES)
-
-    const { getByTestId, queryByTestId } = renderChooser()
-    await rowsShown(queryByTestId)
-
-    fireEvent.press(getByTestId('ramp-orders'))
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrdersScreen)
+    expect(queryByTestId('ramp-orders')).toBeNull()
+    expect(queryByTestId('ramp-view-level')).toBeNull()
   })
 
   it('asks for the PIN with the service name when a service is opened', async () => {
@@ -352,7 +322,7 @@ describe('OnrampChooser', () => {
 
     await waitFor(() =>
       expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
-        'rampProviders.bridgeramp.outsideHours'
+        'rampProviders.v5.opensInBankingHours'
       )
     )
     expect(queryByTestId('ramp-provider-bridgeramp-retry')).toBeNull()
@@ -404,17 +374,17 @@ describe('OnrampChooser', () => {
     const { getByTestId, queryByTestId } = renderChooser()
     await rowsShown(queryByTestId)
 
-    expect(getByTestId('RampWhichOne/P2P')).toHaveTextContent(/rampProviders\.v5\.sheet\.p2pBody/)
+    expect(getByTestId('RampWhichOne/P2P')).toHaveTextContent(/rampProviders\.v5\.sheet\.p2pHow/)
     expect(queryByTestId('RampWhichOne/Direct')).toBeNull()
   })
 
-  it('opens Tu nivel from the chooser', async () => {
+  it('opens Tu nivel from the which-one sheet', async () => {
     enableGates(ONRAMP_GATES)
 
     const { getByTestId, queryByTestId } = renderChooser()
     await rowsShown(queryByTestId)
 
-    fireEvent.press(getByTestId('ramp-view-level'))
+    fireEvent.press(getByTestId('RampWhichOne/ViewLevel'))
     expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
   })
 })

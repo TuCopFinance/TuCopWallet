@@ -7,14 +7,17 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import Toast from 'react-native-simple-toast'
 import { Row } from 'src/bridgeramp/BridgeRampWithdraw'
-import DepositPausedNotice, { useDepositPause } from 'src/bridgeramp/DepositPausedNotice'
+import { DepositPause, useDepositPause } from 'src/bridgeramp/DepositPausedNotice'
 import { ClientLimitsContext } from 'src/bridgeramp/limits'
-import { checkBridgeRampDeposit, startBridgeRampDeposit } from 'src/bridgeramp/saga'
+import {
+  DEPOSIT_PIN_CANCELLED,
+  checkBridgeRampDeposit,
+  startBridgeRampDeposit,
+} from 'src/bridgeramp/saga'
 import { bridgeRampDepositSelector } from 'src/bridgeramp/selectors'
 import { depositReceiveChosen } from 'src/bridgeramp/slice'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import DataFieldWithCopy from 'src/components/DataFieldWithCopy'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StatusTimeline from 'src/components/StatusTimeline'
@@ -22,7 +25,7 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { refreshAllBalances } from 'src/home/actions'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
@@ -34,6 +37,8 @@ import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLim
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { navigateToURI } from 'src/utils/linking'
 import { walletAddressSelector } from 'src/web3/selectors'
+import type { TFunction } from 'i18next'
+import { BRIDGE_BUY_STEPS, RampStep } from 'src/fiatExchanges/rampSteps'
 
 const DEPOSIT_LOCKED_BY_ADMIN = 'deposit_locked_by_admin'
 const SUPPORT_MAIL = 'mailto:support@tucop.org'
@@ -45,11 +50,11 @@ export const ARRIVAL_POLL_MS = 15_000
 
 type Props = NativeStackScreenProps<StackParamList, Screens.DepositKey>
 
-// Recargar con TuCOP Ramp, step 2 of 2 (redesign v5 s3-15, s3-15b, s3-16): the user's own
-// Bre-B key to pay, then the wait. With Pesos the arrival is watched here (and on Inicio /
+// Recargar con Rampa Externa, steps 2 and 3 of 3 (1 and 2 of 2 when the receive choice was
+// skipped): the user's own Bre-B key to pay, then the wait. With Pesos the arrival is watched here (and on Inicio /
 // Movimientos focus) and opens DepositArrived; nothing converts without the user's tap.
 export default function DepositKey({ route, navigation }: Props) {
-  const { receive } = route.params
+  const { receive, skippedChoice } = route.params
   const dispatch = useDispatch()
   const focused = useIsFocused()
   const deposit = useSelector(bridgeRampDepositSelector)
@@ -91,7 +96,8 @@ export default function DepositKey({ route, navigation }: Props) {
         waiting={waiting}
         setWaiting={setWaiting}
         walletAddress={walletAddress}
-        onCancel={() => navigation.navigate(Screens.SelectRampProvider, { direction: 'onramp' })}
+        skippedChoice={!!skippedChoice}
+        onBack={() => navigation.goBack()}
       />
     </ClientLimitsContext.Provider>
   )
@@ -102,19 +108,42 @@ function DepositKeyBody({
   waiting,
   setWaiting,
   walletAddress,
-  onCancel,
+  skippedChoice,
+  onBack,
 }: {
   receive: 'pesos' | 'dollars'
   waiting: boolean
   setWaiting: (waiting: boolean) => void
   walletAddress: string | null
-  onCancel: () => void
+  skippedChoice: boolean
+  onBack: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
   const deposit = useSelector(bridgeRampDepositSelector)
   const pause = useDepositPause(deposit.account)
   const pesos = receive === 'pesos'
+  const total = skippedChoice ? BRIDGE_BUY_STEPS - 1 : BRIDGE_BUY_STEPS
+  const keyStep: RampStep = { step: total - 1, total }
+  const waitStep: RampStep = { step: total, total }
+  const serviceName = t('rampProviders.bridgeramp.name')
+
+  if (deposit.status === 'failed' && deposit.errorCode === DEPOSIT_PIN_CANCELLED) {
+    return (
+      <StatusScreen
+        variant="warning"
+        title={t('bridgeramp.v5.key.pinTitle')}
+        subtitle={t('bridgeramp.v5.key.pinBody')}
+        testID="deposit-key-pin-cancelled"
+        primary={{
+          text: t('common.retry'),
+          onPress: () => dispatch(startBridgeRampDeposit()),
+          testID: 'deposit-key-pin-cancelled/Retry',
+        }}
+        secondary={{ text: t('goBack'), onPress: onBack, testID: 'deposit-key-pin-cancelled/Back' }}
+      />
+    )
+  }
 
   if (deposit.status === 'failed') {
     // TuCOP turned the account off: only support turns it back on, so a retry
@@ -162,7 +191,7 @@ function DepositKeyBody({
           )}
           <Button
             text={t('cancel')}
-            onPress={onCancel}
+            onPress={onBack}
             type={BtnTypes.SECONDARY}
             size={BtnSizes.FULL}
             style={styles.secondary}
@@ -188,21 +217,44 @@ function DepositKeyBody({
   // somewhere other than this wallet.
   const wrongWallet =
     !walletAddress || destination.address.toLowerCase() !== walletAddress.toLowerCase()
-  if (wrongWallet || pause.paused) {
+  if (wrongWallet) {
     return (
-      <Screen edges={['bottom']} padding="Thick24">
-        <View style={styles.content}>
-          {wrongWallet ? (
-            <InLineNotification
-              variant={NotificationVariant.Error}
-              description={t('bridgeramp.deposit.wrongWallet')}
-              testID="deposit-key-wrong-wallet"
-            />
-          ) : (
-            <DepositPausedNotice pause={pause} testID="deposit-key-paused" />
-          )}
-        </View>
-      </Screen>
+      <StatusScreen
+        variant="error"
+        title={t('bridgeramp.v5.key.wrongWalletTitle')}
+        subtitle={t('bridgeramp.deposit.wrongWallet')}
+        testID="deposit-key-wrong-wallet"
+        primary={{
+          text: t('contactSupport'),
+          onPress: () => navigateToURI(SUPPORT_MAIL),
+          testID: 'deposit-key-wrong-wallet/Support',
+        }}
+        secondary={{
+          text: t('rampCommon.backHome'),
+          onPress: () => navigateHome(),
+          testID: 'deposit-key-wrong-wallet/Home',
+        }}
+      />
+    )
+  }
+  if (pause.paused) {
+    return (
+      <StatusScreen
+        variant="warning"
+        title={t('bridgeramp.v5.key.pausedTitle')}
+        subtitle={pausedCopy(t, pause)}
+        testID="deposit-key-paused"
+        primary={{
+          text: t('rampCommon.limits.viewLevel'),
+          onPress: () => navigate(Screens.RampLevelScreen),
+          testID: 'deposit-key-paused/Level',
+        }}
+        secondary={{
+          text: t('rampCommon.backHome'),
+          onPress: () => navigateHome(),
+          testID: 'deposit-key-paused/Home',
+        }}
+      />
     )
   }
 
@@ -217,7 +269,7 @@ function DepositKeyBody({
     return (
       <Screen edges={['bottom']} padding={0} scroll>
         <View style={styles.content} testID="deposit-key-waiting">
-          <Text style={styles.header}>{t('bridgeramp.v5.waiting.header')}</Text>
+          <RampStepBadge action="buy" label={serviceName} step={waitStep} />
           <Text style={styles.title}>{t('bridgeramp.v5.waiting.title')}</Text>
           <Text style={styles.subtitle}>
             {pesos ? t('bridgeramp.v5.waiting.body') : t('bridgeramp.v5.waiting.bodyDollars')}
@@ -249,6 +301,7 @@ function DepositKeyBody({
                   ]
             }
           />
+          <Text style={styles.info}>{t('bridgeramp.v5.key.onlyYours')}</Text>
           <TextButton
             onPress={() => setWaiting(false)}
             style={styles.link}
@@ -274,9 +327,11 @@ function DepositKeyBody({
   return (
     <Screen edges={['bottom']} padding={0} scroll>
       <View style={styles.content} testID="deposit-key-instructions">
-        <RampStepBadge action="buy" step={{ step: 2, total: 2 }} />
+        <RampStepBadge action="buy" label={serviceName} step={keyStep} />
         <Text style={styles.title}>{t('bridgeramp.v5.key.title')}</Text>
-        <Text style={styles.subtitle}>{t('bridgeramp.v5.key.subtitle')}</Text>
+        <Text style={styles.subtitle}>
+          {pesos ? t('bridgeramp.v5.key.subtitlePesos') : t('bridgeramp.v5.key.subtitleDollars')}
+        </Text>
         <View
           accessible
           accessibilityLabel={`${t('bridgeramp.v5.key.a11yLabel')} ${key}`}
@@ -299,29 +354,79 @@ function DepositKeyBody({
         )}
         <Row
           label={t('rampCommon.fee')}
-          value={t('usdcRamp.percent', { value: new BigNumber(feeBps).div(100).toFixed() })}
+          value={t('usdcRamp.percent', { value: percentLabel(feeBps, i18n.language) })}
         />
-        <Row
-          label={t('bridgeramp.v5.key.receiveIn')}
-          value={pesos ? t('assets.pesos') : t('assets.dollars')}
-        />
-        <Text style={styles.info}>{t('bridgeramp.v5.key.onlyYours')}</Text>
+        <Text style={styles.info} testID="deposit-key-window">
+          {t('bridgeramp.v5.key.window')}
+        </Text>
       </View>
       <StickyCtaBottom>
         <Button
-          text={t('usdcRamp.copy')}
-          onPress={copyKey}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          testID="deposit-key-copy"
-        />
-        <Button
           text={t('rampCommon.iTransferred')}
           onPress={() => setWaiting(true)}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID="deposit-key-transferred"
+        />
+      </StickyCtaBottom>
+    </Screen>
+  )
+}
+
+// Basis points as a percent with the locale's decimal mark: 150 -> "1,5" in Spanish.
+function percentLabel(bps: BigNumber.Value, language: string | undefined): string {
+  const value = new BigNumber(bps).div(100).toFixed()
+  return language?.startsWith('es') ? value.replace('.', ',') : value
+}
+
+function pausedCopy(t: TFunction, pause: DepositPause): string {
+  return pause.until
+    ? t('bridgeramp.deposit.pausedUntil', { time: pause.until })
+    : t('bridgeramp.deposit.paused')
+}
+
+interface StatusAction {
+  text: string
+  onPress: () => void
+  testID: string
+}
+
+// A state the user cannot move past from here: what happened and where to go.
+function StatusScreen({
+  variant,
+  title,
+  subtitle,
+  testID,
+  primary,
+  secondary,
+}: {
+  variant: 'error' | 'warning'
+  title: string
+  subtitle: string
+  testID: string
+  primary: StatusAction
+  secondary: StatusAction
+}) {
+  return (
+    <Screen edges={['bottom']} padding={0}>
+      <View style={styles.stateContent}>
+        <StateCard variant={variant} title={title} subtitle={subtitle} testID={testID} />
+      </View>
+      <StickyCtaBottom>
+        <Button
+          text={primary.text}
+          onPress={primary.onPress}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          testID={primary.testID}
+        />
+        <Button
+          text={secondary.text}
+          onPress={secondary.onPress}
           type={BtnTypes.SECONDARY}
           size={BtnSizes.FULL}
           style={styles.secondary}
-          testID="deposit-key-transferred"
+          testID={secondary.testID}
         />
       </StickyCtaBottom>
     </Screen>
@@ -331,7 +436,6 @@ function DepositKeyBody({
 const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: Spacing.Thick24, gap: Spacing.Small12 },
   stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Thick24 },
-  header: { ...typeScale.labelSemiBoldMedium, color: Colors.gray4 },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   info: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },

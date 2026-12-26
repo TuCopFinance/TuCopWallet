@@ -4,6 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
+import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
+import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
+import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
@@ -12,13 +16,18 @@ import TextButton from 'src/components/TextButton'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
 import Touchable from 'src/components/Touchable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
-import RampWhichOneSheet from 'src/fiatExchanges/RampWhichOneSheet'
 import {
+  DirectRangeInput,
+  WithdrawAmountRange,
   WithdrawCurrency,
   WithdrawDraft,
+  withdrawAmountRange,
   withdrawLimitIssue,
 } from 'src/fiatExchanges/withdrawDraft'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import Activity from 'src/icons/features/Activity'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
+import { useNavigation } from '@react-navigation/native'
 import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -41,6 +50,9 @@ import { walletAddressSelector } from 'src/web3/selectors'
 
 // Same debounce as Enviar: the fee estimate follows the typing without a request per key.
 const PREPARE_DEBOUNCE_MS = 250
+// Whether Rampa Externa can price Pesos now does not depend on the amount, so step 1 asks
+// with a fixed one (only while the on-chain market is closed).
+const HOURS_PROBE_COPM = BigInt(new BigNumber(100_000).shiftedBy(COPM_DECIMALS).toFixed(0))
 
 function cleanInput(text: string, currency: WithdrawCurrency, decimalSeparator: string) {
   if (currency === 'pesos') return text.replace(/[^0-9]/g, '')
@@ -78,10 +90,51 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
   const [input, setInput] = useState('')
   const [chip, setChip] = useState<number | null>(null)
   const currencySheetRef = useRef<BottomSheetModalRefType>(null)
-  const limitsSheetRef = useRef<BottomSheetModalRefType>(null)
 
   const p2pLimits = useClientLimitsState('p2p', p2pShown)
   const directLimits = useClientLimitsState('direct', bridgeShown)
+
+  // Rampa Externa swaps Pesos first: outside the on-chain market's hours only the primary
+  // route can price them. Said here, before the amount, instead of on step 3.
+  const checkHours = bridgeShown && currency === 'pesos'
+  const availability = useBridgeRampAvailability(checkHours)
+  const oracleClosed = availability.state === 'unavailable'
+  const routeTokens = useWithdrawRouteTokens()
+  const primaryRoute = usePrimaryWithdrawRoute(
+    walletAddress,
+    HOURS_PROBE_COPM,
+    routeTokens,
+    checkHours && oracleClosed
+  )
+  const directClosed = checkHours && oracleClosed && primaryRoute === false
+  const copPerUsd =
+    copm?.priceUsd && copm.priceUsd.gt(0) ? new BigNumber(1).dividedBy(copm.priceUsd) : null
+  const directRange: DirectRangeInput | null =
+    bridgeShown && !directClosed
+      ? {
+          usd: applyClientLimits(usdcTierRange('withdraw'), directLimits.limits, 'withdraw'),
+          copPerUsd,
+        }
+      : null
+  const range = withdrawAmountRange(currency, p2pLimits.limits, directLimits.limits, directRange)
+
+  const navigation = useNavigation()
+  useEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Touchable
+          onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
+          borderless
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('rampOrders.entry')}
+          testID="WithdrawEnterAmount/Orders"
+        >
+          <Activity />
+        </Touchable>
+      ),
+    })
+  }, [navigation])
 
   const token: TokenBalance | undefined = currency === 'pesos' ? copm : usdc
   const balance = token?.balance ?? new BigNumber(0)
@@ -137,7 +190,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
       : null
   const limitIssue =
     amount && !overBalance && !gasIssue
-      ? withdrawLimitIssue(amount, currency, p2pLimits.limits, directLimits.limits)
+      ? withdrawLimitIssue(amount, currency, p2pLimits.limits, directLimits.limits, directRange)
       : null
 
   const canContinue =
@@ -214,27 +267,6 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
     )
   } else if (gasIssue?.type === 'not-enough-balance-for-gas') {
     errorLine = <ErrorLine text={t('tucopramp.balanceErrors.notEnoughForGas')} actions={[]} />
-  } else if (limitIssue) {
-    const value = limitIssue.value
-    errorLine = (
-      <ErrorLine
-        text={t(limitIssue.kind === 'min' ? 'rampCommon.minIs' : 'rampCommon.maxIs', {
-          amount: amountLabel(currency, value),
-        })}
-        actions={[
-          {
-            label: t(limitIssue.kind === 'min' ? 'rampCommon.useMin' : 'rampCommon.useMax'),
-            onPress: () => setAmountFrom(value),
-            testID: 'WithdrawEnterAmount/UseLimit',
-          },
-          {
-            label: t('rampCommon.viewLimits'),
-            onPress: () => limitsSheetRef.current?.snapToIndex(0),
-            testID: 'WithdrawEnterAmount/ViewLimits',
-          },
-        ]}
-      />
-    )
   }
 
   const dollarsEmpty = !usdc || usdc.balance.lte(0)
@@ -242,9 +274,21 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
   return (
     <Screen edges={['bottom']} padding={0}>
       <View style={styles.content}>
-        <RampStepBadge action="sell" step={{ step: 1, total: 4 }} />
+        <RampStepBadge action="withdraw" step={{ step: 1, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.amount.title')}</Text>
         {notice}
+        {directClosed ? (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            description={t(
+              p2pShown
+                ? 'rampWithdraw.amount.directClosed'
+                : 'rampWithdraw.amount.directClosedNoAlternative'
+            )}
+            style={styles.notice}
+            testID="WithdrawEnterAmount/DirectClosed"
+          />
+        ) : null}
 
         <Touchable
           onPress={dollarsShown ? () => currencySheetRef.current?.snapToIndex(0) : undefined}
@@ -283,12 +327,18 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         />
 
         <View style={styles.feeRow}>
-          <Text style={styles.feeText}>
-            {t(
-              currency === 'pesos'
-                ? 'rampWithdraw.amount.fromPesos'
-                : 'rampWithdraw.amount.fromDollars'
-            )}
+          <Text
+            style={[styles.feeText, !!limitIssue && styles.rangeOut]}
+            accessibilityLiveRegion="polite"
+            testID="WithdrawEnterAmount/Range"
+          >
+            {range
+              ? rangeHint(t, range, currency)
+              : t(
+                  currency === 'pesos'
+                    ? 'rampWithdraw.amount.fromPesos'
+                    : 'rampWithdraw.amount.fromDollars'
+                )}
           </Text>
           {feeText ? (
             <Text style={styles.feeText} testID="WithdrawEnterAmount/Fee">
@@ -298,15 +348,6 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         </View>
 
         {errorLine}
-
-        <TextButton
-          onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
-          style={styles.ordersLink}
-          containerStyle={styles.ordersLinkContainer}
-          testID="WithdrawEnterAmount/Orders"
-        >
-          {t('rampOrders.entry')}
-        </TextButton>
       </View>
 
       <EnterAmountOptions
@@ -364,21 +405,23 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           </View>
         </BottomSheet>
       ) : null}
-
-      <RampWhichOneSheet
-        forwardedRef={limitsSheetRef}
-        direction="offramp"
-        p2pLimits={p2pLimits}
-        directLimits={directLimits}
-        p2pShown={p2pShown}
-        directShown={bridgeShown}
-        onViewLevel={() => {
-          limitsSheetRef.current?.dismiss()
-          navigate(Screens.RampLevelScreen)
-        }}
-      />
     </Screen>
   )
+}
+
+function rangeHint(
+  t: (key: string, options?: Record<string, string>) => string,
+  range: WithdrawAmountRange,
+  currency: WithdrawCurrency
+): string {
+  if (range.min && range.max) {
+    return t('rampWithdraw.amount.range', {
+      min: amountLabel(currency, range.min),
+      max: amountLabel(currency, range.max),
+    })
+  }
+  if (range.min) return t('rampCommon.minIs', { amount: amountLabel(currency, range.min) })
+  return t('rampCommon.maxIs', { amount: amountLabel(currency, range.max!) })
 }
 
 function ErrorLine({
@@ -491,6 +534,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.Smallest8,
   },
   feeText: { ...typeScale.bodySmall, color: Colors.gray4 },
+  rangeOut: { color: Colors.errorDark },
+  notice: { marginBottom: Spacing.Regular16 },
   errorBlock: { marginTop: Spacing.Regular16, gap: Spacing.Smallest8 },
   errorText: { ...typeScale.bodySmall, color: Colors.errorDark },
   errorActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.Regular16 },
@@ -504,6 +549,4 @@ const styles = StyleSheet.create({
   },
   currencyValue: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   disabledText: { color: Colors.gray4 },
-  ordersLink: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
-  ordersLinkContainer: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
 })

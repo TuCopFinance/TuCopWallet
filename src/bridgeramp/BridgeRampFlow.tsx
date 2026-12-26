@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { partyCanTransact } from 'src/bridgeramp/api'
@@ -76,9 +76,18 @@ function DepositEntry({ navigation }: Props) {
     navigation.replace(hasPending ? Screens.DepositArrived : Screens.DepositReceiveChoice)
   }, [canTransact])
 
+  const { t } = useTranslation()
+  // The account steps carry their own badge with the step count.
+  const onboarding = party.status === 'loaded' && (party.needsOnboarding || !party.value)
+
   return (
-    <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.content}>
-      <RampStepBadge action="buy" />
+    <Screen
+      edges={['bottom']}
+      padding="Thick24"
+      keyboardAware
+      contentContainerStyle={styles.content}
+    >
+      {!onboarding && <RampStepBadge action="buy" label={t('rampProviders.bridgeramp.name')} />}
       <PartySection />
     </Screen>
   )
@@ -89,6 +98,8 @@ function DepositEntry({ navigation }: Props) {
 // other route priced the swap; the steps below say so then.
 function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const party = useSelector(bridgeRampPartySelector)
   const usdcEnabled = getFeatureGate(USDC_RAMP_GATES.offramp)
   const withdrawStatus = useSelector((state) => bridgeRampWithdrawSelector(state).status)
   const withdrawCurrency = useSelector((state) => bridgeRampWithdrawSelector(state).currency)
@@ -115,7 +126,10 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
       (inReview && swap.status === 'failed' && swap.errorCode === 'receipt_unknown'),
   })
   const clientLimits = useClientLimits('direct')
-  const showLevel = WITHDRAW_AMOUNT_STEP.has(withdrawStatus)
+  // From Retirar the currency, the amount and the limits were settled in steps 1 to 3: this
+  // screen only prepares, reviews and follows the withdrawal.
+  const fromRetirar = !!prefill
+  const showLevel = !fromRetirar && WITHDRAW_AMOUNT_STEP.has(withdrawStatus)
   const usdc = usdcEnabled && source === 'usdc'
   const availability = useBridgeRampAvailability(true)
   const oracleStale = availability.state === 'unavailable' || availability.state === 'error'
@@ -126,6 +140,35 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
       ? t('rampProviders.bridgeramp.unreachable')
       : t('rampProviders.bridgeramp.outsideHours')
 
+  useEffect(() => {
+    dispatch(fetchBridgeRampParty())
+  }, [])
+
+  // Before the withdrawal starts, an account that cannot transact yet (sign-up, pending
+  // verification, loading) is the only thing on screen: no currency tabs, level card or amount.
+  // The sign-up steps carry their own badge with the step count.
+  const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
+  // The panels below fetch the party again on mount; once it was ready, a refetch must not
+  // swap them out for the spinner, or each remount would fetch again.
+  const partyWasReady = useRef(false)
+  partyWasReady.current = partyWasReady.current || partyReady
+  if (!partyReady && !partyWasReady.current && WITHDRAW_AMOUNT_STEP.has(withdrawStatus)) {
+    const onboarding = party.status === 'loaded' && (party.needsOnboarding || !party.value)
+    return (
+      <Screen
+        edges={['bottom']}
+        padding="Thick24"
+        keyboardAware
+        contentContainerStyle={styles.content}
+      >
+        {!onboarding && (
+          <RampStepBadge action="withdraw" label={t('rampProviders.bridgeramp.name')} />
+        )}
+        <PartySection />
+      </Screen>
+    )
+  }
+
   return (
     <Screen
       edges={['bottom']}
@@ -133,16 +176,21 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
       keyboardAware
       contentContainerStyle={styles.content}
     >
-      <RampStepBadge
-        action="sell"
-        step={
-          prefill
-            ? retirarServiceStep(bridgeSellInProgress(withdrawStatus))
-            : bridgeSellStep(withdrawStatus)
-        }
-      />
+      {fromRetirar ? (
+        <RampStepBadge
+          action="withdraw"
+          label={t('rampProviders.bridgeramp.name')}
+          step={retirarServiceStep(bridgeSellInProgress(withdrawStatus))}
+        />
+      ) : (
+        <RampStepBadge
+          action="sell"
+          label={t('rampProviders.bridgeramp.name')}
+          step={bridgeSellStep(withdrawStatus)}
+        />
+      )}
 
-      {usdcEnabled && (
+      {usdcEnabled && !fromRetirar && (
         <View
           style={styles.sourceRow}
           accessibilityRole="radiogroup"
@@ -169,11 +217,14 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
         </View>
       )}
 
-      <Text style={styles.body}>
-        {t(usdc ? 'usdcRamp.offramp.explainer' : 'bridgeramp.offramp.explainer')}
-      </Text>
-
-      {showLevel && <ClientLevelCard limits={clientLimits} services={['withdraw']} />}
+      {/* Short level card and no explainer, so the amount fits a small phone without scroll. */}
+      {showLevel && (
+        <ClientLevelCard
+          limits={clientLimits}
+          services={['withdraw']}
+          serviceName={t('rampProviders.bridgeramp.name')}
+        />
+      )}
 
       <ClientLimitsContext.Provider value={clientLimits}>
         <DirectWithdrawPrefillContext.Provider value={prefill}>
@@ -190,7 +241,6 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
-  body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
   sourceRow: {
     flexDirection: 'row',
     backgroundColor: Colors.gray1,

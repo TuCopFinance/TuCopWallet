@@ -381,12 +381,17 @@ export type StackParamList = {
   [Screens.SelectRampProvider]: { direction: RampDirection }
   [Screens.BridgeRampFlow]: { direction: RampDirection; prefill?: DirectWithdrawPrefill }
   [Screens.DepositArrived]: undefined
-  [Screens.DepositKey]: { receive: 'pesos' | 'dollars' }
+  [Screens.DepositKey]: { receive: 'pesos' | 'dollars'; skippedChoice?: boolean }
   [Screens.DepositReceiveChoice]: undefined
   [Screens.BridgeRampPay]: undefined
   [Screens.TuCOPRampOfframpFlow]: { prefill?: P2POfframpPrefill } | undefined
   [Screens.WithdrawEnterAmount]: undefined
-  [Screens.WithdrawDestination]: { draft: WithdrawDraft; added?: WithdrawDestinationChoice }
+  [Screens.WithdrawDestination]: {
+    draft: WithdrawDraft
+    added?: WithdrawDestinationChoice
+    // Opens the choice of a new key or account, as the first time.
+    addNew?: boolean
+  }
   [Screens.WithdrawAddBreBKey]: { draft: WithdrawDraft }
   [Screens.WithdrawBankAccount]: {
     draft: WithdrawDraft

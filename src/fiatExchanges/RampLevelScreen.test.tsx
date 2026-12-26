@@ -6,7 +6,8 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { ClientLimitsHalf, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { unlockWallet } from 'src/tucopramp/unlock'
-import { createMockStore } from 'test/utils'
+import { Screens } from 'src/navigator/Screens'
+import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/statsig')
 jest.mock('src/tucopramp/unlock')
@@ -49,7 +50,7 @@ async function flush() {
 function renderScreen() {
   return render(
     <Provider store={createMockStore({})}>
-      <RampLevelScreen />
+      <RampLevelScreen {...getMockStackScreenProps(Screens.RampLevelScreen)} />
     </Provider>
   )
 }
@@ -82,7 +83,12 @@ describe('RampLevelScreen', () => {
       )
     const { getByTestId, queryByTestId } = renderScreen()
     await flush()
-    expect(getByTestId('ramp-level-p2p-level')).toBeTruthy()
+    expect(getByTestId('ramp-level-p2p-level')).toHaveTextContent(
+      'clientLimits.titleService, {"service":"rampProviders.tucopramp.name","level":"clientLimits.levels.basico"}'
+    )
+    expect(getByTestId('ramp-level-p2p-p2p_onramp')).toHaveTextContent(
+      'clientLimits.services.p2p_onramp: clientLimits.short.maxAndDay'
+    )
     expect(queryByTestId('ramp-level-direct-missing')).toBeNull()
   })
 
@@ -99,11 +105,25 @@ describe('RampLevelScreen', () => {
     jest.mocked(useClientLimitsState).mockReturnValue({ limits: null, status: 'unreachable' })
     const { getByTestId } = renderScreen()
     await flush()
-    expect(getByTestId('ramp-level-p2p-error')).toBeTruthy()
+    expect(getByTestId('ramp-level-p2p-error')).toHaveTextContent(
+      'rampProviders.tucopramp.namerampLevel.error'
+    )
     const before = jest.mocked(useClientLimitsState).mock.calls.length
     fireEvent.press(getByTestId('ramp-level-p2p-retry'))
     const last = jest.mocked(useClientLimitsState).mock.calls.slice(before)
     expect(last.some((call) => call[0] === 'p2p' && call[2] === 1)).toBe(true)
+  })
+
+  it('sets the header title', async () => {
+    enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP])
+    const props = getMockStackScreenProps(Screens.RampLevelScreen)
+    render(
+      <Provider store={createMockStore({})}>
+        <RampLevelScreen {...props} />
+      </Provider>
+    )
+    await flush()
+    expect(props.navigation.setOptions).toHaveBeenCalledWith({ headerTitle: 'rampLevel.title' })
   })
 
   it('says when there is no level yet', async () => {

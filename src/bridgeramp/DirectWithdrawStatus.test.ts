@@ -17,7 +17,7 @@ describe('directWithdrawTimeline', () => {
     const steps = directWithdrawTimeline({ ...base, currency: 'dollars', payoutStatus: null })
     expect(steps.map((s) => s.state)).toEqual(['done', 'current', 'pending', 'pending'])
     expect(steps[0].title).toContain('US$100.00')
-    expect(steps[1].title).toBe('rampWithdraw.tl.receivedDollars')
+    expect(steps[1].title).toBe('rampWithdraw.tl.receivedDirect')
     expect(steps[2].title).toContain('@ju***ez')
     expect(steps[2].subtitle).toContain('rampWithdraw.review.window')
     expect(steps[3].subtitle).toContain('COP$390,000')
@@ -27,7 +27,7 @@ describe('directWithdrawTimeline', () => {
     for (const payoutStatus of ['processing', 'funds_received', 'payment_submitted'] as const) {
       const steps = directWithdrawTimeline({ ...base, currency: 'pesos', payoutStatus })
       expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'current', 'pending'])
-      expect(steps[1].title).toBe('rampWithdraw.tl.received')
+      expect(steps[1].title).toBe('rampWithdraw.tl.receivedDirect')
     }
   })
 

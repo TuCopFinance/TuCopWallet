@@ -5,7 +5,7 @@
 import { TFunction } from 'i18next'
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 import { showErrorMessage } from 'src/components/ErrorMessage'
 import { ErrorContext } from 'src/components/ErrorMessage/types'
@@ -45,6 +45,10 @@ interface Props {
   honorPinLock?: boolean
 }
 
+// Below this window height (iPhone SE and smaller) the full layout pushes the keypad's last
+// row off screen, so the spacing tightens and the second "PIN" heading goes.
+const SHORT_SCREEN_HEIGHT = 700
+
 export function formatPinLockTime(t: TFunction, ms: number) {
   const seconds = Math.ceil(ms / 1000)
   if (seconds < 60) {
@@ -71,6 +75,7 @@ function Pincode({
   honorPinLock = false,
 }: Props) {
   const { t } = useTranslation()
+  const short = useWindowDimensions().height < SHORT_SCREEN_HEIGHT
   const lockMs = usePinLockRemainingMs(honorPinLock)
   const locked = lockMs > 0
   const shownErrorText = locked
@@ -132,9 +137,9 @@ function Pincode({
         </View>
       )}
       {header ? <View style={styles.header}>{header}</View> : null}
-      <CenteredLogo style={styles.logo} />
+      <CenteredLogo style={[styles.logo, short && styles.logoShort]} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <Title style={styles.logo} />
+        {!short && <Title style={styles.logo} />}
         {title ? <Text style={styles.title}>{title}</Text> : null}
         <View style={styles.messageSlot}>
           {shownErrorText ? (
@@ -169,11 +174,15 @@ function Pincode({
             <Text style={styles.subtitle}>{subtitle}</Text>
           ) : null}
         </View>
-        <View style={styles.pincodeContainer}>
+        <View style={[styles.pincodeContainer, short && styles.pincodeContainerShort]}>
           <PincodeDisplay pin={pin} maxLength={maxLength} />
         </View>
         <View style={styles.spacer} />
-        <NumberKeypad onDigitPress={onDigitPress} onBackspacePress={onBackspacePress} />
+        <NumberKeypad
+          onDigitPress={onDigitPress}
+          onBackspacePress={onBackspacePress}
+          compact={short}
+        />
         {linkLabel && onPressLink ? (
           <Touchable onPress={onPressLink} style={styles.link} testID="Pincode/Link">
             <Text style={styles.linkText}>{linkLabel}</Text>
@@ -237,6 +246,12 @@ const styles = StyleSheet.create({
   logo: {
     marginBottom: Spacing.Large32,
     alignSelf: 'center',
+  },
+  logoShort: {
+    marginBottom: Spacing.Regular16,
+  },
+  pincodeContainerShort: {
+    marginVertical: Spacing.Thick24,
   },
   pincodeContainer: {
     marginVertical: Spacing.XLarge48,

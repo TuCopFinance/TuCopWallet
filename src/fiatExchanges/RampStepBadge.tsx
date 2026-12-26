@@ -25,7 +25,7 @@ export default function RampStepBadge({
 }: {
   action: RampAction
   step?: RampStep | null
-  // Replaces the action word, e.g. with the service name.
+  // In place of the action, e.g. the service name on a step that runs inside one service.
   label?: string
   style?: object
 }) {

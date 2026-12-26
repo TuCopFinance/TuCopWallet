@@ -9,6 +9,10 @@ export interface RampStep {
   total: number
 }
 
+// Rampa Externa buy: what to receive, the key, the wait. Without the receive choice
+// (only Pesos offered) the key screen counts 1 of 2.
+export const BRIDGE_BUY_STEPS = 3
+
 const BRIDGE_SELL: Record<BridgeRampWithdrawStatus, number> = {
   idle: 1,
   creating: 1,
@@ -71,6 +75,7 @@ const PAY: Record<PayStep, number | null> = {
   sending: null,
   tracking: null,
   done: null,
+  problem: null,
 }
 const PAY_TOTAL = 6
 
@@ -106,7 +111,10 @@ export const p2pBuyStep = (status: OnrampFlowStatus, onAmountStep = true): RampS
   if (step && status === 'idle' && !onAmountStep) return { ...step, step: 2 }
   return step
 }
-export const payStep = (step: PayStep): RampStep | null => {
+// Without the Pesos/Dolares pick (only one has a balance) the flow is one step shorter.
+export const payStep = (step: PayStep, fundingSkipped = false): RampStep | null => {
   const n = PAY[step]
-  return n === null ? null : { step: n, total: PAY_TOTAL }
+  if (n === null || (fundingSkipped && step === 'funding')) return null
+  if (!fundingSkipped) return { step: n, total: PAY_TOTAL }
+  return { step: n > PAY.funding! ? n - 1 : n, total: PAY_TOTAL - 1 }
 }
