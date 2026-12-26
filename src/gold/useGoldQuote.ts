@@ -157,8 +157,11 @@ async function fetchBackendQuote(
     slippagePercentage: DEFAULT_SLIPPAGE_PERCENTAGE,
   }
 
-  const response = await fetchSwapQuoteAtomic(params, (url) =>
-    fetchWithTimeout(url, { method: 'GET' })
+  // createSwapTransactionsFromQuote wraps batchCalls in one BatchExecutor.execute.
+  const response = await fetchSwapQuoteAtomic(
+    params,
+    (url) => fetchWithTimeout(url, { method: 'GET' }),
+    { atomicBatch: true }
   )
 
   if (!response.ok) {

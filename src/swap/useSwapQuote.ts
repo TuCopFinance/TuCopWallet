@@ -579,7 +579,10 @@ function useSwapQuote({
         slippagePercentage,
         ...(enableAppFee === true && { enableAppFee: enableAppFee.toString() }),
       }
-      const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url))
+      // Cambiar runs any batchCalls through one BatchExecutor.execute (uniswapV4Saga).
+      const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url), {
+        atomicBatch: true,
+      })
 
       if (!response.ok) {
         const bodyText = await response.text()
