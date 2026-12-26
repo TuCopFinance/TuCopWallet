@@ -37,6 +37,7 @@ export type BusinessProvider =
   | 'marranitos'
   | 'squid'
   | 'uniswap-v4'
+  | 'uniswap-v3'
   | 'allbridge'
   | 'jumpstart'
   | 'wri'

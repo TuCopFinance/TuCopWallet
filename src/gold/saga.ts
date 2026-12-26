@@ -29,6 +29,7 @@ import {
 import {
   GoldBuyInfo,
   GoldSellInfo,
+  GoldSwapQuote,
   PriceAlert,
   XAUT0_DECIMALS,
   XAUT0_NAME,
@@ -60,7 +61,11 @@ import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { safely } from 'src/utils/safely'
 import { publicClient } from 'src/viem'
 import { extractRevertReason } from 'src/viem/extractRevertSelector'
-import { SpendBalanceShortError } from 'src/viem/feeCurrencyAtSend'
+import { SpendBalanceShortError, withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
+import { prepareTransactions } from 'src/viem/prepareTransactions'
+import { swapBusinessProvider } from 'src/swap/quoteGuards'
+import { UniswapV4Permit2Metadata } from 'src/swap/types'
+import { signAndBuildUniswapV4SwapTx } from 'src/swap/uniswapV4Saga'
 import { revertNameForSelector } from 'src/viem/revertNames'
 import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
@@ -68,7 +73,7 @@ import { getPreparedTransactions } from 'src/viem/preparedTransactionSerializati
 import { SendPreparedTransactionsOptions, sendPreparedTransactions } from 'src/viem/saga'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, put, select, takeEvery, takeLeading } from 'typed-redux-saga'
-import { Hash, decodeFunctionData, erc20Abi } from 'viem'
+import { Address, Hash, decodeFunctionData, erc20Abi } from 'viem'
 import type { NetworkId as _NID } from 'src/transactions/types'
 import type { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import type { TokenBalance } from 'src/tokens/slice'
@@ -106,6 +111,7 @@ function* submitGoldTxsWithOpRethRetry({
   fromToken,
   amount,
   progressFlowId,
+  quote,
 }: {
   serializablePreparedTransactions: SerializableTransactionRequest[]
   networkId: _NID
@@ -115,6 +121,7 @@ function* submitGoldTxsWithOpRethRetry({
   fromToken: TokenBalance
   amount: string
   progressFlowId?: string
+  quote: GoldSwapQuote
 }) {
   // With the spend, the send-time check refuses to sign when the Pesos left
   // cannot cover amount + fee (store gold buys reverted that way).
@@ -126,7 +133,18 @@ function* submitGoldTxsWithOpRethRetry({
     progressFlowId,
     spend,
     feature: 'gold',
-    provider: 'squid',
+    provider: swapBusinessProvider(quote.swapProvider),
+  }
+  if (quote.permit2) {
+    return yield* call(submitGoldPermit2Swap, {
+      serializablePreparedTransactions,
+      networkId,
+      createStandbyTxHandlers,
+      fromToken,
+      amount,
+      permit2: quote.permit2,
+      sendOptions,
+    })
   }
   try {
     return yield* call(
@@ -166,6 +184,9 @@ function* submitGoldTxsWithOpRethRetry({
       throw err
     }
     if (freshQuote.preparedTransactions.type !== 'possible') throw err
+    // A prebuilt route's prepared txs hold only the approve; resending them
+    // would look like a finished swap.
+    if (freshQuote.permit2 || freshQuote.batchCalls?.length) throw err
 
     const freshTxs = getSerializablePreparedTransactions(
       freshQuote.preparedTransactions.transactions
@@ -183,6 +204,81 @@ function* submitGoldTxsWithOpRethRetry({
 }
 
 const TAG = 'gold/saga'
+
+// Undelegated uniswap-v4 route: send the approve (if any) and wait for it,
+// then sign Permit2, fetch the swap from build-tx and send it.
+function* submitGoldPermit2Swap({
+  serializablePreparedTransactions,
+  networkId,
+  createStandbyTxHandlers,
+  fromToken,
+  amount,
+  permit2,
+  sendOptions,
+}: {
+  serializablePreparedTransactions: SerializableTransactionRequest[]
+  networkId: _NID
+  createStandbyTxHandlers: ((transactionHash: string, feeCurrencyId?: string) => _BST | null)[]
+  fromToken: TokenBalance
+  amount: string
+  permit2: UniswapV4Permit2Metadata
+  sendOptions: SendPreparedTransactionsOptions
+}) {
+  const network = getNetworkFromNetworkId(networkId)
+  if (!network) throw new Error('Unknown network')
+  const hashes: Hash[] = []
+  if (serializablePreparedTransactions.length > 0) {
+    const approveHashes = yield* call(
+      sendPreparedTransactions,
+      serializablePreparedTransactions,
+      networkId,
+      serializablePreparedTransactions.map(() => () => null),
+      false,
+      undefined,
+      sendOptions
+    )
+    for (const hash of approveHashes) {
+      const receipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
+        hash: hash as Hash,
+      })
+      if (receipt.status !== 'success') {
+        throw new Error(`Gold approve reverted: ${receipt.transactionHash}`)
+      }
+      hashes.push(hash)
+    }
+  }
+
+  const swapTx = yield* call(signAndBuildUniswapV4SwapTx, permit2, network)
+  const walletAddress = yield* select(walletAddressSelector)
+  const cachedFeeCurrencies = yield* select((s) => feeCurrenciesSelector(s, networkId))
+  const live = yield* call(withLiveSpendBalances, {
+    network,
+    spendToken: fromToken,
+    feeCurrencies: cachedFeeCurrencies,
+    address: (walletAddress ?? swapTx.from) as Address,
+  })
+  const prepared = yield* call(prepareTransactions, {
+    feeCurrencies: live.feeCurrencies,
+    spendToken: live.spendToken,
+    spendTokenAmount: new BigNumber(amount),
+    baseTransactions: [swapTx],
+    throwOnSpendTokenAmountExceedsBalance: false,
+    origin: 'swap' as const,
+  })
+  if (prepared.type !== 'possible') {
+    throw new Error(`Gold swap tx not preparable: ${prepared.type}`)
+  }
+  const swapHashes: Hash[] = yield* call(
+    sendPreparedTransactions,
+    getSerializablePreparedTransactions(prepared.transactions),
+    networkId,
+    [createStandbyTxHandlers[createStandbyTxHandlers.length - 1]],
+    false,
+    undefined,
+    sendOptions
+  )
+  return [...hashes, ...swapHashes]
+}
 
 /**
  * Fetch gold price from API and update Redux state
@@ -288,14 +384,14 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
   // still happens (e.g. stale state, race with quote refetch), fail early
   // with a user-actionable message instead of hitting the mismatch check in
   // sendPreparedTransactions.
-  if (preparedTransactions.length === 0) {
+  if (preparedTransactions.length === 0 && !quote.permit2) {
     const error = new Error('preparedTransactions empty at buyGoldStart')
     Logger.error(TAG, error.message)
     yield* put(buyGoldError('Estamos preparando tu compra, esperá un momento y probá de nuevo.'))
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
     captureBusinessError(error, {
       feature: 'earn',
-      provider: 'squid',
+      provider: swapBusinessProvider(quote.swapProvider),
       action: 'buy_gold_empty_prepared_txs',
       errorCode: 'empty_prepared_txs',
       extra: { fromTokenId, fromAmount },
@@ -392,6 +488,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
       fromToken,
       amount: new BigNumber(fromAmount).shiftedBy(fromToken.decimals).toFixed(0),
       progressFlowId: flowId,
+      quote,
     })
 
     Logger.debug(TAG, 'Successfully sent gold buy transaction(s)', txHashes)
@@ -593,7 +690,7 @@ export function* buyGoldSaga(action: PayloadAction<GoldBuyInfo>) {
     })
     captureBusinessError(error, {
       feature: 'gold',
-      provider: 'squid',
+      provider: swapBusinessProvider(quote.swapProvider),
       action: 'buy_gold_execute',
       errorCode,
       extra: {
@@ -656,14 +753,14 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
   const preparedTransactions = getPreparedTransactions(serializablePreparedTransactions)
 
   // Defence-in-depth: mirror of buyGoldSaga guard. See notes there.
-  if (preparedTransactions.length === 0) {
+  if (preparedTransactions.length === 0 && !quote.permit2) {
     const error = new Error('preparedTransactions empty at sellGoldStart')
     Logger.error(TAG, error.message)
     yield* put(sellGoldError('Estamos preparando tu venta, esperá un momento y probá de nuevo.'))
     yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
     captureBusinessError(error, {
       feature: 'earn',
-      provider: 'squid',
+      provider: swapBusinessProvider(quote.swapProvider),
       action: 'sell_gold_empty_prepared_txs',
       errorCode: 'empty_prepared_txs',
       extra: { toTokenId, xautAmount },
@@ -756,6 +853,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
           fromToken: xaut0FromToken,
           amount: new BigNumber(xautAmount).shiftedBy(XAUT0_DECIMALS).toFixed(0),
           progressFlowId: flowId,
+          quote,
         })
       : yield* call(
           sendPreparedTransactions,
@@ -923,7 +1021,7 @@ export function* sellGoldSaga(action: PayloadAction<GoldSellInfo>) {
     })
     captureBusinessError(error, {
       feature: 'gold',
-      provider: 'squid',
+      provider: swapBusinessProvider(quote.swapProvider),
       action: 'sell_gold_execute',
       errorCode,
       extra: {

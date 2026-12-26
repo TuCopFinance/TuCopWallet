@@ -94,6 +94,20 @@ type StepOutcome = {
   inAmountTokenWhole: BigNumber
   usd: BigNumber
   appFeePercentageIncludedInPrice?: string
+  provider: string
+}
+
+// One venue keeps today's labels ('squid', 'squid-7702'); mixed venues are
+// joined with '+' so the details row names each one.
+export function batchProviderLabel(
+  outcomes: Array<{ provider: string }>,
+  isMultiLeg: boolean
+): string {
+  const providers = Array.from(new Set(outcomes.map((o) => o.provider || 'squid')))
+  if (providers.length === 1) {
+    return providers[0] === 'squid' && isMultiLeg ? 'squid-7702' : providers[0]
+  }
+  return providers.join('+')
 }
 
 /**
@@ -249,7 +263,7 @@ function* buildBatchInnerCalls(
     //     /build-tx, append the returned {to, data, value}.
     //
     // Non-V4 legs (Squid) skip this whole block.
-    if (freshQuote.provider === UNISWAP_V4_PROVIDER && freshQuote.batchCalls) {
+    if (freshQuote.batchCalls?.length) {
       for (const call of freshQuote.batchCalls) {
         innerCalls.push({
           target: call.to as Address,
@@ -324,6 +338,7 @@ function* buildBatchInnerCalls(
       inAmountTokenWhole: inAmountWhole,
       usd: usdContribution,
       appFeePercentageIncludedInPrice: freshQuote.appFeePercentageIncludedInPrice,
+      provider: freshQuote.provider || 'squid',
     })
   }
 
@@ -909,7 +924,7 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
       recordSwapFeeMetadata({
         txHash: hash,
         appFeeUsd: new BigNumber(appFeeUsdTotal).gt(0) ? appFeeUsdTotal : '0',
-        provider: isMultiLeg ? 'squid-7702' : 'squid',
+        provider: batchProviderLabel(stepOutcomes, isMultiLeg),
         networkFeeValue: batchNetworkFee?.value,
         networkFeeTokenId: batchNetworkFee?.tokenId,
         legFees: legFeesForPersist,
