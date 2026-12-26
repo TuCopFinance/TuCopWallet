@@ -72,6 +72,8 @@ import {
   v258Schema,
   v260Schema,
   v261Schema,
+  v262Schema,
+  v263Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -1997,6 +1999,16 @@ describe('Redux persist migrations', () => {
       _persist: oldSchema._persist,
     })
     expect(migratedSchema.tucopramp.offramp).not.toHaveProperty('proofUrl')
+  })
+
+  it('works from 262 to 263: adds the closed-position list', () => {
+    const oldSchema: any = _.cloneDeep(v262Schema)
+    const migratedSchema = migrations[263](oldSchema)
+    expect(migratedSchema).toStrictEqual({
+      ..._.cloneDeep(v263Schema),
+      _persist: oldSchema._persist,
+    })
+    expect(migratedSchema.neeru.closedPositionIds).toEqual([])
   })
 
   it('works from the 1.118.13 store (255) up to 261', () => {

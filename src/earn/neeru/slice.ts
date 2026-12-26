@@ -17,6 +17,10 @@ export interface NeeruState {
   // consumes it once and clears it, so the amount-only sheet flips without a
   // second triggerShortcut round-trip. Transient (not persisted).
   pendingEmergencyFallback: Record<string, RawShortcutTransaction[]>
+  // Positions this device saw close (a confirmed close or an already-closed
+  // answer). The backend list can lag behind the chain, so these stay hidden
+  // until the list stops returning them.
+  closedPositionIds: string[]
 }
 
 export const initialState: NeeruState = {
@@ -29,6 +33,12 @@ export const initialState: NeeruState = {
   closingPositionId: null,
   lastError: null,
   pendingEmergencyFallback: {},
+  closedPositionIds: [],
+}
+
+function rememberClosed(state: NeeruState, positionId: string) {
+  if (!state.closedPositionIds.includes(positionId)) state.closedPositionIds.push(positionId)
+  state.positions = state.positions.filter((p) => p.positionId !== positionId)
 }
 
 const slice = createSlice({
@@ -48,7 +58,10 @@ const slice = createSlice({
       }>
     ) => {
       state.fetchStatus = 'success'
-      state.positions = action.payload.positions
+      const listed = new Set(action.payload.positions.map((p) => p.positionId))
+      const closed = new Set(state.closedPositionIds)
+      state.positions = action.payload.positions.filter((p) => !closed.has(p.positionId))
+      state.closedPositionIds = state.closedPositionIds.filter((id) => listed.has(id))
       state.lastSyncedBlock = action.payload.lastSyncedBlock
       state.lastSyncedAt = action.payload.lastSyncedAt
     },
@@ -64,12 +77,15 @@ const slice = createSlice({
     closePositionSuccess: (state, action: PayloadAction<{ positionId: string }>) => {
       state.closeStatus = 'success'
       state.closingPositionId = null
-      state.positions = state.positions.filter((p) => p.positionId !== action.payload.positionId)
+      rememberClosed(state, action.payload.positionId)
     },
     closePositionFailure: (state, action: PayloadAction<{ positionId: string; error: string }>) => {
       state.closeStatus = 'error'
       state.closingPositionId = null
       state.lastError = action.payload.error
+    },
+    markPositionClosed: (state, action: PayloadAction<{ positionId: string }>) => {
+      rememberClosed(state, action.payload.positionId)
     },
     closePositionCancel: (state) => {
       state.closeStatus = 'idle'
@@ -144,6 +160,7 @@ export const {
   closePositionSuccess,
   closePositionFailure,
   closePositionCancel,
+  markPositionClosed,
   emergencyCloseStart,
   addOptimisticPosition,
   removeOptimisticPosition,

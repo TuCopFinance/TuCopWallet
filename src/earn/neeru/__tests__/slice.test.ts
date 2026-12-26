@@ -12,6 +12,7 @@ import reducer, {
   fetchPositionsSuccess,
   initialState,
   markOptimisticPositionStale,
+  markPositionClosed,
   removeOptimisticPosition,
 } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
@@ -193,5 +194,34 @@ describe('neeru slice', () => {
     const state = reducer(started, closePositionCancel())
     expect(state.closeStatus).toBe('idle')
     expect(state.closingPositionId).toBeNull()
+  })
+})
+
+describe('neeru slice: positions known to be closed', () => {
+  const other = { ...fixturePosition, positionId: '5678' }
+  const listed = (positions: NeeruIndividualPosition[]) =>
+    fetchPositionsSuccess({ positions, lastSyncedBlock: 1, lastSyncedAt: '2026-12-23T19:04:38Z' })
+
+  it('markPositionClosed hides the position and remembers its id once', () => {
+    let state = reducer(initialState, listed([fixturePosition, other]))
+    state = reducer(state, markPositionClosed({ positionId: '1234' }))
+    state = reducer(state, markPositionClosed({ positionId: '1234' }))
+    expect(state.positions.map((p) => p.positionId)).toEqual(['5678'])
+    expect(state.closedPositionIds).toEqual(['1234'])
+  })
+
+  it('a lagging list that still returns a closed position does not bring it back', () => {
+    let state = reducer(initialState, listed([fixturePosition, other]))
+    state = reducer(state, closePositionSuccess({ positionId: '1234' }))
+    state = reducer(state, listed([fixturePosition, other]))
+    expect(state.positions.map((p) => p.positionId)).toEqual(['5678'])
+    expect(state.closedPositionIds).toEqual(['1234'])
+  })
+
+  it('forgets the id once the list stops returning it', () => {
+    let state = reducer(initialState, markPositionClosed({ positionId: '1234' }))
+    state = reducer(state, listed([other]))
+    expect(state.closedPositionIds).toEqual([])
+    expect(state.positions.map((p) => p.positionId)).toEqual(['5678'])
   })
 })

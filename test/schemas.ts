@@ -4112,6 +4112,18 @@ export const v262Schema = {
   },
 }
 
+export const v263Schema = {
+  ...v262Schema,
+  _persist: {
+    ...v262Schema._persist,
+    version: 263,
+  },
+  neeru: {
+    ...v262Schema.neeru,
+    closedPositionIds: [],
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v262Schema as Partial<RootState>
+  return v263Schema as Partial<RootState>
 }

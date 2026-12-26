@@ -54,10 +54,14 @@ const position = (overrides: Partial<NeeruIndividualPosition> = {}): NeeruIndivi
   ...overrides,
 })
 
-function renderScreen(p: NeeruIndividualPosition, positions: NeeruIndividualPosition[] = []) {
+function renderScreen(
+  p: NeeruIndividualPosition,
+  positions: NeeruIndividualPosition[] = [],
+  closedPositionIds: string[] = []
+) {
   const store = createMockStore({
     tokens: { tokenBalances: mockTokenBalances },
-    neeru: { ...initialNeeruState, positions },
+    neeru: { ...initialNeeruState, positions, closedPositionIds },
     neeruConfig: { catalogue },
   } as any)
   return render(
@@ -187,5 +191,23 @@ describe('NeeruManagePositionScreen', () => {
     const fresh = position({ accruedInterest: '100' })
     const { getByTestId } = renderScreen(position(), [fresh])
     expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(/COP\$100/)
+  })
+})
+
+describe('NeeruManagePositionScreen on a position already closed', () => {
+  it('shows it is already withdrawn and offers no withdraw', () => {
+    const { getByTestId, queryByTestId } = renderScreen(position(), [], ['pos-1'])
+    expect(getByTestId('NeeruManagePosition/AlreadyClosed')).toBeTruthy()
+    expect(queryByTestId('NeeruManagePosition/Withdraw')).toBeNull()
+    expect(queryByTestId('NeeruManagePosition/InvestMore')).toBeNull()
+    fireEvent.press(getByTestId('NeeruManagePosition/Back'))
+    expect(navigateBack).toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('still offers withdraw for a position not known to be closed', () => {
+    const { getByTestId, queryByTestId } = renderScreen(position(), [], ['other'])
+    expect(getByTestId('NeeruManagePosition/Withdraw')).toBeTruthy()
+    expect(queryByTestId('NeeruManagePosition/AlreadyClosed')).toBeNull()
   })
 })
