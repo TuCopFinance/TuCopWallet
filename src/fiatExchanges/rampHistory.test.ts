@@ -64,6 +64,28 @@ describe('rampHistory', () => {
     )
   })
 
+  it('names the key a payment on its way goes to, never "your key"', () => {
+    const payment = {
+      id: 'pay_8',
+      status: 'processing',
+      destination_amount: null,
+      source_amount: { amount: '50.00', asset: 'USDC' },
+      created_at: '2026-12-07T10:00:00Z',
+    } as Payment
+    expect(paymentItem(payment, false, '****4567')).toMatchObject({
+      labelKey: 'rampOrders.status.payingTo',
+      labelParams: { key: '****4567' },
+    })
+    expect(paymentItem(payment).labelKey).toBe('rampOrders.status.payingPayment')
+    expect(pendingPaymentItem({ paymentId: 'pay_8', createdAt: 1 }, '****4567')).toMatchObject({
+      labelKey: 'rampOrders.status.payingTo',
+      labelParams: { key: '****4567' },
+    })
+    expect(paymentItem({ ...payment, status: 'completed' }, false, '****4567').labelKey).toBe(
+      'rampOrders.status.paid'
+    )
+  })
+
   it('turns a payment from the backend list into the same row', () => {
     const payment = {
       id: 'pay_7',

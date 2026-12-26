@@ -4951,7 +4951,8 @@
     "filters": {
       "all": "All",
       "buy": "Purchases",
-      "sell": "Sales"
+      "sell": "Sales",
+      "pay": "Payments"
     },
     "kind": {
       "buy": "Purchase",
@@ -4971,7 +4972,9 @@
       "canceled": "Canceled",
       "inProgress": "In progress",
       "received": "Received",
-      "returnedToAccount": "Returned to your account"
+      "returnedToAccount": "Returned to your account",
+      "payingTo": "Paying {{key}}",
+      "payingPayment": "Payment on its way"
     },
     "detail": {
       "amount": "Amount",
@@ -4982,7 +4985,9 @@
       "updated": "Last update",
       "operationId": "Operation code",
       "notFound": "We could not find this order.",
-      "error": "We could not load this order."
+      "error": "We could not load this order.",
+      "paidTo": "To",
+      "payeeKey": "Key"
     },
     "partialError": {
       "direct": "We could not load your Rampa Externa purchases and sales.",

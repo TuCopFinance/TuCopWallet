@@ -129,9 +129,22 @@ function depositEventItem(account: DepositAccount, event: DepositEvent): RampHis
   }
 }
 
+// A payment on its way names the key it goes to when this phone knows it: the
+// key is someone else's, never "your key".
+function payLabel(view: OrderView, keyMasked?: string) {
+  if (view.label !== 'paying') return { labelKey: `rampOrders.status.${view.label}` }
+  return keyMasked
+    ? { labelKey: 'rampOrders.status.payingTo', labelParams: { key: keyMasked } }
+    : { labelKey: 'rampOrders.status.payingPayment' }
+}
+
 // A payment to a key read back with GET /payments/{id}. The one still being
 // tracked by the pay screen has no detail ref: its row resumes that screen.
-export function paymentItem(payment: Payment, resumable = false): RampHistoryItem {
+export function paymentItem(
+  payment: Payment,
+  resumable = false,
+  keyMasked?: string
+): RampHistoryItem {
   const view = paymentView(payment.status)
   return {
     id: `direct-pay-${payment.id}`,
@@ -141,12 +154,16 @@ export function paymentItem(payment: Payment, resumable = false): RampHistoryIte
     amountCop: amountOf(payment.destination_amount, 'COP'),
     amountUsd: amountOf(payment.total_amount ?? payment.source_amount, 'USDC'),
     tone: view.tone,
-    labelKey: `rampOrders.status.${view.label}`,
+    ...payLabel(view, keyMasked),
     ...(resumable ? {} : { directRef: { kind: 'pay' as const, paymentId: payment.id } }),
   }
 }
 
-export function clientPaymentItem(payment: ClientPayment, resumable = false): RampHistoryItem {
+export function clientPaymentItem(
+  payment: ClientPayment,
+  resumable = false,
+  keyMasked?: string
+): RampHistoryItem {
   const view = paymentView(payment.status)
   return {
     id: `direct-pay-${payment.id}`,
@@ -156,15 +173,18 @@ export function clientPaymentItem(payment: ClientPayment, resumable = false): Ra
     amountCop: payment.amount_cop,
     amountUsd: payment.amount_usdc,
     tone: view.tone,
-    labelKey: `rampOrders.status.${view.label}`,
+    ...payLabel(view, keyMasked),
     ...(resumable ? {} : { directRef: { kind: 'pay' as const, paymentId: payment.id } }),
   }
 }
 
-export function pendingPaymentItem(payment: {
-  paymentId: string
-  createdAt: number
-}): RampHistoryItem {
+export function pendingPaymentItem(
+  payment: {
+    paymentId: string
+    createdAt: number
+  },
+  keyMasked?: string
+): RampHistoryItem {
   return {
     id: `direct-pay-${payment.paymentId}`,
     ramp: 'direct',
@@ -173,7 +193,7 @@ export function pendingPaymentItem(payment: {
     amountCop: null,
     amountUsd: null,
     tone: 'pending',
-    labelKey: 'rampOrders.status.paying',
+    ...payLabel({ tone: 'pending', label: 'paying' }, keyMasked),
   }
 }
 

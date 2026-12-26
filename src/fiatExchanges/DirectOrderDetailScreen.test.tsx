@@ -3,7 +3,7 @@ import * as React from 'react'
 import { navigate } from 'src/navigator/NavigationService'
 import { Provider } from 'react-redux'
 import { DepositAccount, Withdrawal, getDeposit, getWithdrawal } from 'src/bridgeramp/api'
-import { Payment, getPayment } from 'src/bridgeramp/pay/api'
+import { Payment, getPayDestination, getPayment } from 'src/bridgeramp/pay/api'
 import DirectOrderDetailScreen, { pollDelayMs } from 'src/fiatExchanges/DirectOrderDetailScreen'
 import { DirectOrderRef } from 'src/fiatExchanges/rampHistory'
 import { Screens } from 'src/navigator/Screens'
@@ -14,6 +14,7 @@ import { createMockStore, getMockStackScreenProps } from 'test/utils'
 jest.mock('src/bridgeramp/pay/api', () => ({
   ...jest.requireActual('src/bridgeramp/pay/api'),
   getPayment: jest.fn(),
+  getPayDestination: jest.fn(),
 }))
 jest.mock('src/bridgeramp/api', () => ({
   ...jest.requireActual('src/bridgeramp/api'),
@@ -119,6 +120,50 @@ describe('DirectOrderDetailScreen', () => {
     expect(getByTestId('direct-order-sent')).toHaveTextContent(/50\.75/)
     expect(getByTestId('direct-order-received')).toHaveTextContent(/200,000/)
     expect(getByText(/rampOrders\.status\.paid/)).toBeTruthy()
+  })
+
+  it('shows who a payment went to and names their key while it is on its way', async () => {
+    jest.mocked(getPayment).mockResolvedValue({
+      id: 'pay_9',
+      status: 'processing',
+      destination_id: 'dst_1',
+      destination_amount: { amount: '200000.00', asset: 'COP' },
+      source_amount: { amount: '50.00', asset: 'USDC' },
+      created_at: '2026-12-07T10:00:00Z',
+      updated_at: '2026-12-07T10:20:00Z',
+    } as Payment)
+    jest.mocked(getPayDestination).mockResolvedValue({
+      id: 'dst_1',
+      key_masked: '****4567',
+      owner_name: 'Rosa',
+      holder: { name: 'ROSA DIAZ' },
+    } as any)
+    const { getByTestId, getByText } = renderScreen({ kind: 'pay', paymentId: 'pay_9' })
+    await waitFor(() => expect(getByTestId('direct-order-payee')).toBeTruthy())
+    expect(jest.mocked(getPayDestination).mock.calls[0].slice(0, 2)).toEqual(['tok', 'dst_1'])
+    expect(getByTestId('direct-order-payee')).toHaveTextContent(/ROSA DIAZ/)
+    expect(getByTestId('direct-order-payee-key')).toHaveTextContent(/\*\*\*\*4567/)
+    expect(getByText(/rampOrders\.status\.payingTo.*4567/)).toBeTruthy()
+  })
+
+  it('still shows a payment when its recipient cannot be read', async () => {
+    jest.mocked(getPayment).mockResolvedValue({
+      id: 'pay_10',
+      status: 'processing',
+      destination_id: 'dst_2',
+      destination_amount: { amount: '200000.00', asset: 'COP' },
+      source_amount: { amount: '50.00', asset: 'USDC' },
+      created_at: '2026-12-07T10:00:00Z',
+      updated_at: '2026-12-07T10:20:00Z',
+    } as Payment)
+    jest.mocked(getPayDestination).mockRejectedValue(new Error('network'))
+    const { getByTestId, getByText, queryByTestId } = renderScreen({
+      kind: 'pay',
+      paymentId: 'pay_10',
+    })
+    await waitFor(() => expect(getByTestId('direct-order-sent')).toBeTruthy())
+    expect(queryByTestId('direct-order-payee')).toBeNull()
+    expect(getByText(/rampOrders\.status\.payingPayment/)).toBeTruthy()
   })
 
   it('polls every 15 s and backs off to 30 and 60 s after failed reads', () => {

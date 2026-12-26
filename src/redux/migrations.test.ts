@@ -74,6 +74,7 @@ import {
   v261Schema,
   v262Schema,
   v263Schema,
+  v264Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -2009,6 +2010,21 @@ describe('Redux persist migrations', () => {
       _persist: oldSchema._persist,
     })
     expect(migratedSchema.neeru.closedPositionIds).toEqual([])
+  })
+
+  it('works from 263 to 264: stamps the closed ids so they expire after 7 days', () => {
+    const oldSchema: any = _.cloneDeep(v263Schema)
+    const migratedSchema = migrations[264](oldSchema)
+    expect(migratedSchema).toStrictEqual({
+      ..._.cloneDeep(v264Schema),
+      _persist: oldSchema._persist,
+    })
+
+    jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
+    const withIds: any = _.cloneDeep(v263Schema)
+    withIds.neeru.closedPositionIds = ['12']
+    expect(migrations[264](withIds).neeru.closedPositionAt).toEqual({ '12': 1_800_000_000_000 })
+    jest.restoreAllMocks()
   })
 
   it('works from the 1.118.13 store (255) up to 261', () => {
