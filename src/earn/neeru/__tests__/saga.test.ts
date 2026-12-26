@@ -37,6 +37,7 @@ import {
   fetchPositionsSuccess,
   initialState as neeruInitialState,
   markOptimisticPositionStale,
+  markPositionClosed,
   removeOptimisticPosition,
   setEmergencyFallback,
 } from 'src/earn/neeru/slice'
@@ -46,11 +47,15 @@ import { hooksApiUrlSelector } from 'src/positions/selectors'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { prepareTransactions } from 'src/viem/prepareTransactions'
 import { sendPreparedTransactions } from 'src/viem/saga'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 jest.mock('src/earn/neeru/eventParsing', () => ({
   parseDepositEvent: jest.fn(),
+}))
+jest.mock('src/sentry/captureBusinessError', () => ({
+  captureBusinessError: jest.fn(),
 }))
 
 // Resolved neeruMetaSelector value that all sagas expect when they read the
@@ -795,5 +800,78 @@ describe('emergencyCloseNeeruPositionSaga pre-built fallback consumption', () =>
       .put(closePositionSuccess({ positionId: POSITION_ID }))
       .run()
     expect(triggerCalled).toBe(true)
+  })
+})
+
+describe('close on a position that is already closed', () => {
+  const WALLET = '0x' + 'a'.repeat(40)
+  const POSITION_ID = '9001'
+  const alreadyClosed = new Error(
+    'Unable to trigger shortcut: 400 undefined {"error":"POSITION_ALREADY_CLOSED"}'
+  )
+  const provides = (trigger: any): any[] => [
+    [matchers.select(walletAddressSelector), WALLET],
+    [matchers.select(hooksApiUrlSelector), 'https://x.test/hooks-api'],
+    [matchers.select(neeruMetaSelector), RESOLVED_META],
+    [matchers.select.like({ selector: feeCurrenciesSelector }), []],
+    [matchers.call.fn(triggerShortcutRequest), trigger],
+  ]
+
+  beforeEach(() => jest.mocked(captureBusinessError).mockClear())
+
+  it('close: hides the position, shows already closed, refetches and reports nothing', async () => {
+    await expectSaga(closeNeeruPositionSaga, closePositionStart({ positionId: POSITION_ID }))
+      .withState({ neeru: neeruInitialState, sentTransactionLog: { byFlow: {} } })
+      .provide(provides(Promise.reject(alreadyClosed)))
+      .put(markPositionClosed({ positionId: POSITION_ID }))
+      .put(closePositionFailure({ positionId: POSITION_ID, error: NEERU_ALREADY_CLOSED_ERROR }))
+      .put(fetchPositionsStart())
+      .run()
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('emergency close: same handling', async () => {
+    await expectSaga(
+      emergencyCloseNeeruPositionSaga,
+      emergencyCloseStart({ positionId: POSITION_ID })
+    )
+      .withState({ neeru: neeruInitialState, sentTransactionLog: { byFlow: {} } })
+      .provide(provides(Promise.reject(alreadyClosed)))
+      .put(markPositionClosed({ positionId: POSITION_ID }))
+      .put(closePositionFailure({ positionId: POSITION_ID, error: NEERU_ALREADY_CLOSED_ERROR }))
+      .put(fetchPositionsStart())
+      .run()
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('simulation answer (e2 selector): also hides the position and refetches', async () => {
+    await expectSaga(closeNeeruPositionSaga, closePositionStart({ positionId: POSITION_ID }))
+      .withState({ neeru: neeruInitialState })
+      .provide(
+        provides({
+          transactions: [],
+          dataProps: { simulationRevert: { selector: '0x9acb7e52', reason: 'E2' } },
+        })
+      )
+      .put(markPositionClosed({ positionId: POSITION_ID }))
+      .put(closePositionFailure({ positionId: POSITION_ID, error: NEERU_ALREADY_CLOSED_ERROR }))
+      .put(fetchPositionsStart())
+      .run()
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('other 4xx answers are still reported', async () => {
+    await expectSaga(closeNeeruPositionSaga, closePositionStart({ positionId: POSITION_ID }))
+      .withState({ neeru: neeruInitialState, sentTransactionLog: { byFlow: {} } })
+      .provide(
+        provides(
+          Promise.reject(
+            new Error('Unable to trigger shortcut: 400 undefined {"error":"POSITION_NOT_FOUND"}')
+          )
+        )
+      )
+      .not.put(markPositionClosed({ positionId: POSITION_ID }))
+      .run()
+    expect(captureBusinessError).toHaveBeenCalledTimes(1)
   })
 })

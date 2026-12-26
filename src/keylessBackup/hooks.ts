@@ -11,6 +11,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Logger from 'src/utils/Logger'
 import { PhoneNumberVerificationStatus } from 'src/verify/hooks'
 import networkConfig from 'src/web3/networkConfig'
+import { walletTucopApiKeyHeader } from 'src/web3/walletTucopApiKey'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 const TAG = 'keylessBackup/hooks'
@@ -27,7 +28,7 @@ async function registerPhoneInRegularSystem(phoneNumber: string, walletAddress: 
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': 'tu-cop-intechchain-1234567890',
+        ...walletTucopApiKeyHeader(),
       },
       body: JSON.stringify({
         phone: phoneNumber,

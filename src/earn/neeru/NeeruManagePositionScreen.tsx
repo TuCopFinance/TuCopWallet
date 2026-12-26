@@ -16,7 +16,7 @@ import { formatRate, positionValue, termLabel, termRateEa } from 'src/earn/inves
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
 import { FREE_WINDOW_DAYS, plazoState } from 'src/earn/neeru/plazoState'
-import { neeruPositionsSelector } from 'src/earn/neeru/selectors'
+import { neeruClosedPositionIdsSelector, neeruPositionsSelector } from 'src/earn/neeru/selectors'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
 import i18n from 'src/i18n'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
@@ -46,6 +46,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const catalogueCategory = useSelector((state) =>
     neeruCatalogueCategoryByIdSelector(state, position.category)
   )
+  const alreadyClosed = useSelector(neeruClosedPositionIdsSelector).includes(position.positionId)
 
   const nowSeconds = useNowSeconds(navigation)
   const state = plazoState(position, nowSeconds)
@@ -188,7 +189,19 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
-          {phase === 'running' ? (
+          {alreadyClosed ? (
+            <>
+              <Text style={styles.closedNote} testID="NeeruManagePosition/AlreadyClosed">
+                {t('neeruVaults.errors.positionAlreadyClosed')}
+              </Text>
+              <Button
+                text={t('goBack')}
+                onPress={navigateBack}
+                size={BtnSizes.FULL}
+                testID="NeeruManagePosition/Back"
+              />
+            </>
+          ) : phase === 'running' ? (
             <>
               <Button
                 text={t('earnFlow.hub.investMore')}
@@ -322,6 +335,12 @@ function DateColumn({
 }
 
 const styles = StyleSheet.create({
+  closedNote: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Regular16,
+  },
   content: {
     paddingHorizontal: Spacing.Thick24,
     paddingBottom: Spacing.Thick24,

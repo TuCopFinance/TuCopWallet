@@ -11,6 +11,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Logger from 'src/utils/Logger'
 import getPhoneHash from 'src/utils/getPhoneHash'
 import networkConfig from 'src/web3/networkConfig'
+import { walletTucopApiKeyHeader } from 'src/web3/walletTucopApiKey'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 const TAG = 'verify/hooks'
@@ -140,7 +141,7 @@ export function useVerifyPhoneNumber(phoneNumber: string, countryCallingCode: st
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': 'tu-cop-intechchain-1234567890',
+          ...walletTucopApiKeyHeader(),
         },
         body: JSON.stringify({
           phone: phoneNumber,
@@ -208,7 +209,7 @@ export function useVerifyPhoneNumber(phoneNumber: string, countryCallingCode: st
         headers: {
           'Content-Type': 'application/json',
           // authorization: `${networkConfig.authHeaderIssuer} ${address}:${signedMessage}`,
-          'x-api-key': 'tu-cop-intechchain-1234567890',
+          ...walletTucopApiKeyHeader(),
         },
         body: JSON.stringify({
           phone: phoneNumber,
@@ -277,7 +278,7 @@ export function useRevokeCurrentPhoneNumber() {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': 'tu-cop-intechchain-1234567890',
+          ...walletTucopApiKeyHeader(),
         },
         // body: JSON.stringify({
         //   phoneNumber: e164Number,

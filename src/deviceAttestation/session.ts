@@ -27,6 +27,17 @@ const REQUEST_TIMEOUT_MS = 30_000
 const RENEW_MARGIN_MS = 60_000
 const NOT_REQUIRED_MS = 10 * 60_000
 const RETRY_AFTER_FAILURE_MS = 30_000
+// The backend cannot check devices right now (for example Android before its
+// Play project is set up). Asking again every 30 s would only add load.
+const CHECK_UNAVAILABLE_MS = 10 * 60_000
+const MAX_CHECK_UNAVAILABLE_MS = 60 * 60_000
+
+class DeviceCheckUnavailableError extends Error {
+  constructor(readonly waitMs: number) {
+    super('device_check_unavailable')
+    this.name = 'DeviceCheckUnavailableError'
+  }
+}
 
 // Asked before the wallet is unlocked, the same for everybody.
 const PATHS_WITHOUT_SESSION = ['/p2p/limits', '/p2p/banks', '/document-types', '/client-limits']
@@ -62,6 +73,7 @@ let lastFailure: DeviceCheckUnavailable = 'failed'
 let lastAuth: DeviceSessionAuth | null = null
 let notRequiredUntil = 0
 let failedUntil = 0
+let checkUnavailableUntil = 0
 let inFlight: Promise<void> | null = null
 
 export function needsDeviceSession(path: string): boolean {
@@ -85,6 +97,7 @@ export function _resetDeviceSessionForTests(): void {
   forgetDeviceSession()
   lastAuth = null
   failedUntil = 0
+  checkUnavailableUntil = 0
   inFlight = null
   lastFailure = 'failed'
 }
@@ -103,8 +116,16 @@ async function post(
   const doFetch: FetchImpl =
     fetchImpl ?? ((u, i) => fetchWithTimeout(u, i ?? null, REQUEST_TIMEOUT_MS))
   const response = await doFetch(url, { method: 'POST', ...init })
-  const body = await response.json().catch(() => ({}))
-  return { status: response.status, body: body ?? {} }
+  const body = (await response.json().catch(() => ({}))) ?? {}
+  if (response.status === 503 && body.code === 'device_check_unavailable') {
+    const seconds = Number(response.headers.get('Retry-After'))
+    const waitMs =
+      Number.isFinite(seconds) && seconds > 0
+        ? Math.min(seconds * 1000, MAX_CHECK_UNAVAILABLE_MS)
+        : CHECK_UNAVAILABLE_MS
+    throw new DeviceCheckUnavailableError(waitMs)
+  }
+  return { status: response.status, body }
 }
 
 async function open(
@@ -182,12 +203,17 @@ async function ensure(auth: DeviceSessionAuth, args: DeviceSessionArgs): Promise
   // Screens poll: a phone that cannot be verified should not ask every time.
   // Someone pressing the button to create an order does ask again.
   if (!fresh && Date.now() < failedUntil) return
+  // Not even an order create asks again before the backend said it can check.
+  if (Date.now() < checkUnavailableUntil) return
 
   inFlight = open(auth, args.baseUrl ?? TUCOPRAMP_API_BASE_URL, args.fetchImpl, false)
     .catch((err) => {
       // The caller stops there too, instead of asking for the PIN again.
       if (err === CANCELLED_PIN_INPUT) throw err
       failedUntil = Date.now() + RETRY_AFTER_FAILURE_MS
+      if (err instanceof DeviceCheckUnavailableError) {
+        checkUnavailableUntil = Date.now() + err.waitMs
+      }
       lastFailure = err instanceof DeviceCheckUnsupportedError ? 'unsupported' : 'failed'
       // Name only: native and backend errors can echo request data.
       Logger.warn(TAG, `could not open a device session: ${errorNameOnly(err)}`)

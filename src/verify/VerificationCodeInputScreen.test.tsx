@@ -64,7 +64,6 @@ const expectedVerifyPhoneNumberRequest = {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    'x-api-key': 'tu-cop-intechchain-1234567890',
   },
   body: JSON.stringify({ phone: e164Number, wallet: walletAddress }),
 }
@@ -74,7 +73,6 @@ const expectedVerifySmsCodeRequest = (smsCode: string) => ({
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    'x-api-key': 'tu-cop-intechchain-1234567890',
   },
   body: JSON.stringify({ phone: e164Number, otp: smsCode, wallet: walletAddress }),
 })

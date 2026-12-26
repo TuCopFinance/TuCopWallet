@@ -17,6 +17,7 @@ import {
   NEERU_CATEGORY_LABEL_KEYS,
   NeeruCategoryId,
 } from 'src/earn/neeru/constants'
+import { extractNeeruErrorCode } from 'src/earn/neeru/errorMapping'
 import { parseDepositEvent } from 'src/earn/neeru/eventParsing'
 import { computePayout } from 'src/earn/neeru/rateConversion'
 import {
@@ -30,6 +31,7 @@ import {
   fetchPositionsStart,
   fetchPositionsSuccess,
   markOptimisticPositionStale,
+  markPositionClosed,
   removeOptimisticPosition,
   setEmergencyFallback,
 } from 'src/earn/neeru/slice'
@@ -275,6 +277,25 @@ function trackVaultReceiptOutcome(broadcastAt: number | null, error: Error) {
   }
 }
 
+// The hooks API answers 400 POSITION_ALREADY_CLOSED when the list the user
+// saw was behind the chain. Nothing to report: hide the position, say it is
+// already withdrawn and refetch.
+function isAlreadyClosedAnswer(error: Error) {
+  return extractNeeruErrorCode(error) === 'POSITION_ALREADY_CLOSED'
+}
+
+function* settleAlreadyClosed(
+  kind: VaultWithdrawKind,
+  step: VaultWithdrawStep,
+  positionId: string
+) {
+  Logger.info(TAG, 'close on a position that is already closed', { kind, step })
+  trackVaultWithdrawFailed(kind, step, 'already_closed', 'conflict')
+  yield* put(markPositionClosed({ positionId }))
+  yield* put(closePositionFailure({ positionId, error: NEERU_ALREADY_CLOSED_ERROR }))
+  yield* put(fetchPositionsStart())
+}
+
 function* wasBroadcastWithoutRevert(flowId: string, error: Error) {
   if (error.message.startsWith(ON_CHAIN_REVERT_PREFIX)) return false
   return yield* select((state) => sentLogByFlowSelector(state, flowId).length > 0)
@@ -418,8 +439,7 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
         return
       }
       if (category === 'already_closed') {
-        trackVaultWithdrawFailed('close', 'trigger', 'already_closed', 'conflict')
-        yield* put(closePositionFailure({ positionId, error: NEERU_ALREADY_CLOSED_ERROR }))
+        yield* settleAlreadyClosed('close', 'trigger', positionId)
         return
       }
       if (category === 'not_owner') {
@@ -485,6 +505,10 @@ export function* closeNeeruPositionSaga(action: ReturnType<typeof closePositionS
   } catch (e) {
     const error = ensureError(e)
     trackVaultReceiptOutcome(broadcastAt, error)
+    if (isAlreadyClosedAnswer(error)) {
+      yield* settleAlreadyClosed('close', step, positionId)
+      return
+    }
     if (isLowPoolError(error, meta.errorSelectors.e1)) {
       yield* put({
         type: NEERU_LOW_POOL_ACTION,
@@ -610,6 +634,10 @@ export function* emergencyCloseNeeruPositionSaga(action: ReturnType<typeof emerg
   } catch (e) {
     const error = ensureError(e)
     trackVaultReceiptOutcome(broadcastAt, error)
+    if (isAlreadyClosedAnswer(error)) {
+      yield* settleAlreadyClosed('emergency', step, positionId)
+      return
+    }
     if (yield* wasBroadcastWithoutRevert(flowId, error)) {
       Logger.error(TAG, 'emergency close sent, outcome unknown', error)
       trackVaultWithdrawFailed('emergency', step, 'outcome_unknown', 'chain', error.message)

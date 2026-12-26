@@ -48,10 +48,10 @@ const sign = jest.fn(async () => ({
 const auth: DeviceSessionAuth = { walletAddress: WALLET, keychainAccounts, sign }
 
 const calls: { path: string; headers: Record<string, string>; body: any }[] = []
-let answers: Record<string, { status: number; body: unknown }[]>
+let answers: Record<string, { status: number; body: unknown; headers?: Record<string, string> }[]>
 
-function answer(status: number, body: unknown) {
-  return { status, body }
+function answer(status: number, body: unknown, headers?: Record<string, string>) {
+  return { status, body, headers }
 }
 
 const fetchImpl = jest.fn(async (url: string, init?: RequestInit) => {
@@ -63,7 +63,7 @@ const fetchImpl = jest.fn(async (url: string, init?: RequestInit) => {
   })
   const queue = answers[path] ?? []
   const next = queue.length > 1 ? queue.shift()! : queue[0]
-  return new Response(JSON.stringify(next.body), { status: next.status })
+  return new Response(JSON.stringify(next.body), { status: next.status, headers: next.headers })
 })
 const opts = { baseUrl: BASE, fetchImpl }
 
@@ -301,6 +301,50 @@ describe('ramp calls', () => {
     await platformFetch({ ...opts, method: 'GET', path: '/parties/me' })
     expect(sign).not.toHaveBeenCalled()
     expect(sentTo('/direct/parties/me')[1].headers[CHECK]).toBe('locked')
+  })
+
+  it('waits the Retry-After the backend gives when it cannot check devices', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    answers['/device/challenge'] = [
+      answer(503, { code: 'device_check_unavailable' }, { 'Retry-After': '120' }),
+    ]
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'failed' })
+    // Not even an order create asks again before then.
+    now.mockReturnValue(1_000_000 + 119_000)
+    expect(await deviceSessionHeaders({ ...opts, auth, fresh: true })).toEqual({
+      [CHECK]: 'failed',
+    })
+    expect(sentTo('/device/challenge')).toHaveLength(1)
+    now.mockReturnValue(1_000_000 + 121_000)
+    await deviceSessionHeaders({ ...opts, auth, fresh: true })
+    expect(sentTo('/device/challenge')).toHaveLength(2)
+    now.mockRestore()
+  })
+
+  it('waits 10 minutes when it cannot check devices and gives no Retry-After', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    answers['/device/session'] = [answer(503, { code: 'device_check_unavailable' })]
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'failed' })
+    now.mockReturnValue(1_000_000 + 9 * 60_000)
+    await deviceSessionHeaders({ ...opts, auth, fresh: true })
+    expect(sentTo('/device/session')).toHaveLength(1)
+    now.mockReturnValue(1_000_000 + 10 * 60_000 + 1_000)
+    await deviceSessionHeaders({ ...opts, auth })
+    expect(sentTo('/device/session')).toHaveLength(2)
+    now.mockRestore()
+  })
+
+  it('asks again after 30 s on any other failure', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    answers['/device/challenge'] = [answer(503, { code: 'something_else' })]
+    expect(await deviceSessionHeaders({ ...opts, auth })).toEqual({ [CHECK]: 'failed' })
+    now.mockReturnValue(1_000_000 + 29_000)
+    await deviceSessionHeaders({ ...opts, auth })
+    expect(sentTo('/device/challenge')).toHaveLength(1)
+    now.mockReturnValue(1_000_000 + 31_000)
+    await deviceSessionHeaders({ ...opts, auth })
+    expect(sentTo('/device/challenge')).toHaveLength(2)
+    now.mockRestore()
   })
 
   it('sends the unavailable marker with the order and never blocks it', async () => {

@@ -57,6 +57,11 @@ interface NetworkConfig {
   resolveId: string
   getNftsByOwnerAddressUrl: string
   cabApiKey: string
+  /**
+   * Optional x-api-key for the phone services on api-wallet-tucop (phone
+   * lookup, OTP, revoke). Empty by default: no header is sent.
+   */
+  walletTucopApiKey: string
   cabIssueSmsCodeUrl: string
   cabIssueAppKeyshareUrl: string
   cabStoreEncryptedMnemonicUrl: string
@@ -243,6 +248,7 @@ const NFTS_APP_URL = 'https://nfts.valoraapp.com/'
 // a local backend (e.g. http://localhost:8080 for iOS simulator smoke tests
 // of the Uniswap V4 executor with flags ON). Falls back to prod.
 const TUCOP_BACKEND_BASE_URL = Config.TUCOP_BACKEND_BASE_URL || 'https://backend.tucop.xyz'
+const WALLET_TUCOP_API_KEY = Config.WALLET_TUCOP_API_KEY || ''
 
 const GET_SWAP_QUOTE_URL = `${TUCOP_BACKEND_BASE_URL}/api/swap/quote`
 
@@ -421,6 +427,7 @@ const networkConfig: NetworkConfig = {
   resolveId: RESOLVE_ID_MAINNET,
   getNftsByOwnerAddressUrl: GET_NFTS_BY_OWNER_ADDRESS_MAINNET,
   cabApiKey: CAB_API_KEY_MAINNET,
+  walletTucopApiKey: WALLET_TUCOP_API_KEY,
   cabIssueSmsCodeUrl: CAB_ISSUE_SMS_CODE_MAINNET,
   cabIssueAppKeyshareUrl: CAB_ISSUE_APP_KEYSHARE_MAINNET,
   cabStoreEncryptedMnemonicUrl: CAB_STORE_ENCRYPTED_MNEMONIC_MAINNET,
