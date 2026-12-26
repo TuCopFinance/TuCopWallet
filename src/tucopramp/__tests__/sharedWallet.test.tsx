@@ -135,10 +135,16 @@ describe('fetchUserProfileSaga', () => {
 })
 
 describe('sell flow with a shared wallet', () => {
+  const params = {
+    prefill: { amountCop: '150000', payout: { method: 'bre_b_key' as const, breBKey: '@juana' } },
+  }
+  const Sell = () => (
+    <TuCOPRampOfframpFlow {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow, params)} />
+  )
   const renderSell = (state: RootState['tucopramp']) =>
     render(
       <Provider store={store(state)}>
-        <TuCOPRampOfframpFlow {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow)} />
+        <Sell />
       </Provider>
     )
 
@@ -147,8 +153,11 @@ describe('sell flow with a shared wallet', () => {
     expect(getByTestId('tucopramp-offramp-shared-wallet')).toHaveTextContent(
       'tucopramp.sharedWallet.offrampBody'
     )
-    expect(getByTestId('tucopramp-offramp-firstname').props.value).toBe('')
-    expect(getByTestId('tucopramp-offramp-lastname').props.value).toBe('')
+    expect(getByTestId('tucopramp-offramp-fullname').props.value).toBe('')
+    fireEvent.changeText(getByTestId('tucopramp-offramp-fullname'), 'Otra Persona')
+    fireEvent.press(getByTestId('tucopramp-offramp-name-continue'))
+    fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1020304050')
+    fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
     expect(getByTestId('tucopramp-offramp-email').props.value).toBe('')
   })
 
@@ -157,22 +166,16 @@ describe('sell flow with a shared wallet', () => {
       tucopramp((s) => (s.userProfile = ownProfile))
     )
     expect(queryByTestId('tucopramp-offramp-shared-wallet')).toBeNull()
-    expect(getByTestId('tucopramp-offramp-firstname').props.value).toBe('Ana Maria')
-    expect(getByTestId('tucopramp-offramp-lastname').props.value).toBe('Perez Gomez')
-    expect(getByTestId('tucopramp-offramp-email').props.value).toBe('ana@example.com')
+    // Name and email came from the profile: only the document is asked.
+    expect(queryByTestId('tucopramp-offramp-step-name')).toBeNull()
+    expect(getByTestId('tucopramp-offramp-step-document')).toBeTruthy()
   })
 
   it('takes back what a restored profile prefilled once /me says the wallet is shared', () => {
-    const Sell = () => (
-      <TuCOPRampOfframpFlow {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow)} />
+    const { getByTestId, queryByTestId, rerender } = renderSell(
+      tucopramp((s) => (s.userProfile = ownProfile))
     )
-    const { getByTestId, rerender } = render(
-      <Provider store={store(tucopramp((s) => (s.userProfile = ownProfile)))}>
-        <Sell />
-      </Provider>
-    )
-    expect(getByTestId('tucopramp-offramp-firstname').props.value).toBe('Ana Maria')
-    fireEvent.changeText(getByTestId('tucopramp-offramp-email'), 'otra@example.com')
+    expect(queryByTestId('tucopramp-offramp-step-name')).toBeNull()
 
     rerender(
       <Provider store={store(tucopramp((s) => (s.userProfile = sharedProfile)))}>
@@ -180,10 +183,7 @@ describe('sell flow with a shared wallet', () => {
       </Provider>
     )
     expect(getByTestId('tucopramp-offramp-shared-wallet')).toBeTruthy()
-    expect(getByTestId('tucopramp-offramp-firstname').props.value).toBe('')
-    expect(getByTestId('tucopramp-offramp-lastname').props.value).toBe('')
-    // What the user typed stays.
-    expect(getByTestId('tucopramp-offramp-email').props.value).toBe('otra@example.com')
+    expect(getByTestId('tucopramp-offramp-fullname').props.value).toBe('')
   })
 })
 
@@ -194,17 +194,25 @@ describe('buy flow with a shared wallet', () => {
         <TuCOPRampOnrampFlow {...getMockStackScreenProps(Screens.TuCOPRampOnrampFlow)} />
       </Provider>
     )
+  const toData = (getByTestId: (id: string) => any) => {
+    fireEvent.changeText(getByTestId('tucopramp-onramp-amount'), '200000')
+    fireEvent.press(getByTestId('tucopramp-onramp-amount-continue'))
+  }
 
   it('asks who is buying', () => {
     const { getByTestId } = renderBuy(tucopramp((s) => (s.userProfile = sharedProfile)))
+    toData(getByTestId)
     expect(getByTestId('tucopramp-onramp-shared-wallet')).toHaveTextContent(
       'tucopramp.sharedWallet.onrampBody'
     )
-    expect(getByTestId('tucopramp-onramp-firstname').props.value).toBe('')
+    fireEvent.changeText(getByTestId('tucopramp-onramp-cedula'), '1012345678')
+    fireEvent.press(getByTestId('tucopramp-onramp-document-continue'))
+    expect(getByTestId('tucopramp-onramp-fullname').props.value).toBe('')
   })
 
   it('shows no notice for a one-person wallet', () => {
-    const { queryByTestId } = renderBuy(tucopramp((s) => (s.userProfile = ownProfile)))
+    const { getByTestId, queryByTestId } = renderBuy(tucopramp((s) => (s.userProfile = ownProfile)))
+    toData(getByTestId)
     expect(queryByTestId('tucopramp-onramp-shared-wallet')).toBeNull()
   })
 })

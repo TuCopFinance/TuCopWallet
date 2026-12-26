@@ -9,7 +9,10 @@ describe('rampSteps', () => {
 
   it('numbers the P2P flows', () => {
     expect(p2pSellStep('awaiting-deposit')).toEqual({ step: 3, total: 5 })
-    expect(p2pBuyStep('awaiting-proof-upload')).toEqual({ step: 3, total: 5 })
+    expect(p2pBuyStep('idle')).toEqual({ step: 1, total: 5 })
+    expect(p2pBuyStep('idle', false)).toEqual({ step: 2, total: 5 })
+    expect(p2pBuyStep('quote-ready')).toEqual({ step: 3, total: 5 })
+    expect(p2pBuyStep('awaiting-proof-upload')).toEqual({ step: 4, total: 5 })
     expect(p2pBuyStep('completed')).toEqual({ step: 5, total: 5 })
     expect(p2pSellStep('completed')).toEqual({ step: 5, total: 5 })
   })

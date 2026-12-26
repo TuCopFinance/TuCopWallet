@@ -9,10 +9,9 @@
 
 // --------------- length caps ---------------
 
-// 60 chars per name field is enough for realistic Colombian first + last
-// names including compound apellidos like "de la Rosa" or "Villegas Ortiz".
-// Prevents accidental paste of a full paragraph.
-export const MAX_NAME_LENGTH = 60
+// The single "Nombre completo" field: names and surnames as on the document,
+// including compound apellidos like "de la Rosa". Stops a pasted paragraph.
+export const MAX_FULL_NAME_LENGTH = 120
 
 // Colombian bank account numbers are typically 10-11 digits; a few
 // cooperativa / cuenta corriente formats go up to ~16. 20 is a comfortable
@@ -54,17 +53,21 @@ export function isValidEmail(value: string): boolean {
 // digits, emojis, symbols, punctuation other than the three above.
 const NAME_CHAR_REGEX = /^[\p{L}\s'-]+$/u
 
-// Strips any character not allowed in a person name and truncates to
-// MAX_NAME_LENGTH. Applied on every keystroke so paste from a source with
-// emojis or symbols gets cleaned before the caret advances.
-export function sanitizePersonName(value: string): string {
-  return value.replace(/[^\p{L}\s'-]/gu, '').slice(0, MAX_NAME_LENGTH)
+// Strips any character not allowed in a person name and truncates. Applied on
+// every keystroke so paste from a source with emojis or symbols gets cleaned
+// before the caret advances.
+export function sanitizeFullName(value: string): string {
+  return value.replace(/[^\p{L}\s'-]/gu, '').slice(0, MAX_FULL_NAME_LENGTH)
 }
 
-export function isValidPersonName(value: string): boolean {
-  const trimmed = value.trim()
-  if (trimmed.length === 0 || trimmed.length > MAX_NAME_LENGTH) return false
-  return NAME_CHAR_REGEX.test(trimmed)
+// The ramp refuses a full_name of fewer than two words (full_name_incomplete).
+export function isValidFullName(value: string): boolean {
+  const words = value.trim().split(/\s+/).filter(Boolean)
+  return words.length >= 2 && words.every((w) => NAME_CHAR_REGEX.test(w))
+}
+
+export function normalizeFullName(value: string): string {
+  return value.trim().split(/\s+/).filter(Boolean).join(' ')
 }
 
 // --------------- digits-only fields (cedula, bank account number) ---------------

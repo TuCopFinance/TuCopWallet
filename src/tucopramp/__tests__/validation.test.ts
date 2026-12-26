@@ -9,17 +9,18 @@ import {
 } from 'src/tucopramp/limits'
 import {
   MAX_ACCOUNT_NUMBER_LENGTH,
-  MAX_NAME_LENGTH,
+  MAX_FULL_NAME_LENGTH,
   detectBreBKeyKind,
   formatAmountDigits,
   isValidBankAccountNumber,
   isValidBreBKey,
   isValidEmail,
-  isValidPersonName,
+  isValidFullName,
+  normalizeFullName,
   parseAmountDigits,
   sanitizeAmountDigits,
   sanitizeDigits,
-  sanitizePersonName,
+  sanitizeFullName,
 } from 'src/tucopramp/validation'
 
 describe('isValidEmail', () => {
@@ -45,37 +46,46 @@ describe('isValidEmail', () => {
   })
 })
 
-describe('sanitizePersonName', () => {
+describe('sanitizeFullName', () => {
   it('strips digits, emojis and punctuation but keeps letters + space + hyphen + apostrophe', () => {
-    expect(sanitizePersonName('Juan1 Pablo!')).toBe('Juan Pablo')
-    expect(sanitizePersonName('María-José')).toBe('María-José')
-    expect(sanitizePersonName("d'Angelo")).toBe("d'Angelo")
-    expect(sanitizePersonName('Ana 😀 Sofía')).toBe('Ana  Sofía')
-    expect(sanitizePersonName('Núñez_2026')).toBe('Núñez')
+    expect(sanitizeFullName('Juan1 Pablo!')).toBe('Juan Pablo')
+    expect(sanitizeFullName('María-José')).toBe('María-José')
+    expect(sanitizeFullName("d'Angelo")).toBe("d'Angelo")
+    expect(sanitizeFullName('Ana 😀 Sofía')).toBe('Ana  Sofía')
+    expect(sanitizeFullName('Núñez_2026')).toBe('Núñez')
   })
 
-  it(`truncates to ${MAX_NAME_LENGTH} chars`, () => {
-    expect(sanitizePersonName('a'.repeat(MAX_NAME_LENGTH + 20))).toHaveLength(MAX_NAME_LENGTH)
+  it(`truncates to ${MAX_FULL_NAME_LENGTH} chars`, () => {
+    expect(sanitizeFullName('a'.repeat(MAX_FULL_NAME_LENGTH + 20))).toHaveLength(
+      MAX_FULL_NAME_LENGTH
+    )
   })
 
   it('is empty-safe', () => {
-    expect(sanitizePersonName('')).toBe('')
+    expect(sanitizeFullName('')).toBe('')
   })
 })
 
-describe('isValidPersonName', () => {
+describe('isValidFullName', () => {
   it.each([
     ['Juan Pablo', true],
-    ['María-José', true],
-    ["d'Angelo", true],
-    ['Núñez', true],
+    ['Ana María Pérez Gómez', true],
+    ["María-José d'Angelo", true],
+    ['  Ana   Pérez  ', true],
+    ['Núñez', false], // one word: the ramp answers full_name_incomplete
     ['', false],
     ['   ', false],
-    ['Juan1', false], // has a digit
+    ['Juan1 Pérez', false], // has a digit
     ['Ana 😀', false], // has emoji
-    ['Ana_Sofia', false], // underscore not allowed
+    ['Ana_Sofia Pérez', false], // underscore not allowed
   ])('%s -> %s', (input, expected) => {
-    expect(isValidPersonName(input)).toBe(expected)
+    expect(isValidFullName(input)).toBe(expected)
+  })
+})
+
+describe('normalizeFullName', () => {
+  it('trims and collapses the spaces between words', () => {
+    expect(normalizeFullName('  Ana   María  Pérez ')).toBe('Ana María Pérez')
   })
 })
 
