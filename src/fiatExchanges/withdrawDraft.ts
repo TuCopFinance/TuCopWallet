@@ -4,6 +4,7 @@ import { ClientLimitsHalf, ClientServiceLimits } from 'src/tucopramp/clientLimit
 import { ClientLimitService } from 'src/tucopramp/clientLimitErrors'
 import { SavedPayoutProfile } from 'src/tucopramp/slice'
 import { Bank } from 'src/tucopramp/types'
+import { UsdcRange } from 'src/bridgeramp/limits'
 
 // Retirar v5 (s3-26 to s3-30) collects what the user wants before picking the service: the
 // draft travels in the route params until the service's own review screen takes over.
@@ -22,23 +23,108 @@ export interface WithdrawLimitIssue {
   service: ClientLimitService
 }
 
+// A per-operation range in the currency being withdrawn; null ends are unknown.
+export interface WithdrawAmountRange {
+  min: BigNumber | null
+  max: BigNumber | null
+}
+
 interface ServiceCandidate {
   service: ClientLimitService
-  limits: ClientServiceLimits
+  range: WithdrawAmountRange
+}
+
+// Rampa Externa's range in dollars, as the service itself enforces it, plus the price used
+// to show it in Pesos on step 1.
+export interface DirectRangeInput {
+  usd: UsdcRange
+  // Null when the price is unknown: the range then is not shown in Pesos.
+  copPerUsd: BigNumber | null
+}
+
+// The swap delivers a little less than the Pesos are worth, so the Pesos bounds keep a small
+// margin inside the dollar range and round to the thousand: step 1 must not let through an
+// amount the service refuses later.
+const PESOS_RANGE_MARGIN = 0.02
+const PESOS_ROUNDING = 1000
+
+export function directPesosRange(usd: UsdcRange, copPerUsd: BigNumber): WithdrawAmountRange {
+  const min = new BigNumber(usd.min)
+    .times(copPerUsd)
+    .times(1 + PESOS_RANGE_MARGIN)
+    .dividedBy(PESOS_ROUNDING)
+    .integerValue(BigNumber.ROUND_CEIL)
+    .times(PESOS_ROUNDING)
+  const max = new BigNumber(usd.max)
+    .times(copPerUsd)
+    .times(1 - PESOS_RANGE_MARGIN)
+    .dividedBy(PESOS_ROUNDING)
+    .integerValue(BigNumber.ROUND_FLOOR)
+    .times(PESOS_ROUNDING)
+  return { min, max }
+}
+
+function limitsRange(limits: ClientServiceLimits): WithdrawAmountRange {
+  return {
+    min: limits.min_per_operation === null ? null : new BigNumber(limits.min_per_operation),
+    max: limits.max_per_operation === null ? null : new BigNumber(limits.max_per_operation),
+  }
 }
 
 function candidates(
   currency: WithdrawCurrency,
   p2p: ClientLimitsHalf | null,
-  direct: ClientLimitsHalf | null
+  direct: ClientLimitsHalf | null,
+  directRange?: DirectRangeInput | null
 ): ServiceCandidate[] {
   const wanted = currency === 'pesos' ? 'COP' : 'USDC'
   const list: ServiceCandidate[] = []
   const p2pOfframp = p2p?.services.p2p_offramp
-  if (p2pOfframp) list.push({ service: 'p2p_offramp', limits: p2pOfframp })
+  if (p2pOfframp && p2pOfframp.available && p2pOfframp.currency === wanted) {
+    list.push({ service: 'p2p_offramp', range: limitsRange(p2pOfframp) })
+  }
   const withdraw = direct?.services.withdraw
-  if (withdraw) list.push({ service: 'withdraw', limits: withdraw })
-  return list.filter(({ limits }) => limits.available && limits.currency === wanted)
+  if (directRange !== undefined) {
+    // The caller knows the direct service's own range (tier plus level, in dollars); null
+    // means the service cannot take this withdrawal now (closed, hidden).
+    if (directRange && withdraw?.available !== false) {
+      if (currency === 'dollars') {
+        list.push({
+          service: 'withdraw',
+          range: {
+            min: new BigNumber(directRange.usd.min),
+            max: new BigNumber(directRange.usd.max),
+          },
+        })
+      } else if (directRange.copPerUsd) {
+        list.push({
+          service: 'withdraw',
+          range: directPesosRange(directRange.usd, directRange.copPerUsd),
+        })
+      }
+    }
+  } else if (withdraw && withdraw.available && withdraw.currency === wanted) {
+    list.push({ service: 'withdraw', range: limitsRange(withdraw) })
+  }
+  return list
+}
+
+// The range shown under the amount on step 1: from the lowest minimum to the highest maximum
+// of the services that take this currency. Null when no service says.
+export function withdrawAmountRange(
+  currency: WithdrawCurrency,
+  p2p: ClientLimitsHalf | null,
+  direct: ClientLimitsHalf | null,
+  directRange?: DirectRangeInput | null
+): WithdrawAmountRange | null {
+  const list = candidates(currency, p2p, direct, directRange)
+  if (list.length === 0) return null
+  // One service without a bound leaves that end open for the whole range.
+  const mins = list.map((c) => c.range.min)
+  const maxs = list.map((c) => c.range.max)
+  const min = mins.some((m) => m === null) ? null : BigNumber.min(...(mins as BigNumber[]))
+  const max = maxs.some((m) => m === null) ? null : BigNumber.max(...(maxs as BigNumber[]))
+  return min === null && max === null ? null : { min, max }
 }
 
 // s3-26g: the amount is refused here only when it is below the minimum of EVERY service that
@@ -48,51 +134,55 @@ export function withdrawLimitIssue(
   amount: BigNumber,
   currency: WithdrawCurrency,
   p2p: ClientLimitsHalf | null,
-  direct: ClientLimitsHalf | null
+  direct: ClientLimitsHalf | null,
+  directRange?: DirectRangeInput | null
 ): WithdrawLimitIssue | null {
   if (!amount.isFinite() || amount.lte(0)) return null
-  const list = candidates(currency, p2p, direct)
+  const list = candidates(currency, p2p, direct, directRange)
   if (list.length === 0) return null
 
-  let lowestMin: ServiceCandidate | null = null
-  let highestMax: ServiceCandidate | null = null
+  let lowestMin: { value: BigNumber; service: ClientLimitService } | null = null
+  let highestMax: { value: BigNumber; service: ClientLimitService } | null = null
   let fitsOne = false
-  for (const candidate of list) {
-    const min = candidate.limits.min_per_operation
-    const max = candidate.limits.max_per_operation
-    const belowMin = min !== null && amount.lt(min)
-    const aboveMax = max !== null && amount.gt(max)
+  for (const { service, range } of list) {
+    const belowMin = range.min !== null && amount.lt(range.min)
+    const aboveMax = range.max !== null && amount.gt(range.max)
     if (!belowMin && !aboveMax) fitsOne = true
-    if (
-      min !== null &&
-      (!lowestMin || new BigNumber(min).lt(lowestMin.limits.min_per_operation!))
-    ) {
-      lowestMin = candidate
+    if (range.min !== null && (!lowestMin || range.min.lt(lowestMin.value))) {
+      lowestMin = { value: range.min, service }
     }
-    if (
-      max !== null &&
-      (!highestMax || new BigNumber(max).gt(highestMax.limits.max_per_operation!))
-    ) {
-      highestMax = candidate
+    if (range.max !== null && (!highestMax || range.max.gt(highestMax.value))) {
+      highestMax = { value: range.max, service }
     }
   }
   if (fitsOne) return null
-  if (lowestMin && amount.lt(lowestMin.limits.min_per_operation!)) {
-    return {
-      kind: 'min',
-      value: new BigNumber(lowestMin.limits.min_per_operation!),
-      service: lowestMin.service,
-    }
-  }
-  if (highestMax && amount.gt(highestMax.limits.max_per_operation!)) {
-    return {
-      kind: 'max',
-      value: new BigNumber(highestMax.limits.max_per_operation!),
-      service: highestMax.service,
-    }
-  }
+  if (lowestMin && amount.lt(lowestMin.value)) return { kind: 'min', ...lowestMin }
+  if (highestMax && amount.gt(highestMax.value)) return { kind: 'max', ...highestMax }
   // Below one service's minimum and above another's maximum: no single value to suggest.
   return null
+}
+
+export function outsideRange(amount: BigNumber, range: WithdrawAmountRange): boolean {
+  return (
+    (range.min !== null && amount.lt(range.min)) || (range.max !== null && amount.gt(range.max))
+  )
+}
+
+// Rampa Externa's own range for this draft (dollars as is, pesos converted the same way step 1
+// shows it). Without a COPm price a pesos amount is left to the service's own check.
+export function outsideDirectRange(
+  amount: BigNumber,
+  currency: WithdrawCurrency,
+  directRange: DirectRangeInput
+): boolean {
+  if (currency === 'dollars') {
+    return outsideRange(amount, {
+      min: new BigNumber(directRange.usd.min),
+      max: new BigNumber(directRange.usd.max),
+    })
+  }
+  if (!directRange.copPerUsd) return false
+  return outsideRange(amount, directPesosRange(directRange.usd, directRange.copPerUsd))
 }
 
 // ---------- Step 2: where the money arrives ----------
@@ -202,7 +292,10 @@ export interface P2POfframpPrefill {
 export interface DirectWithdrawPrefill {
   currency: WithdrawCurrency
   amount: string
+  // Empty when the key is not verified by Rampa Externa yet: then breBKey, when known, is the
+  // key typed in Retirar, verified there with one tap.
   destinationId: string
+  breBKey?: string
 }
 
 export function p2pPrefill(draft: WithdrawDraftWithDestination): P2POfframpPrefill | null {

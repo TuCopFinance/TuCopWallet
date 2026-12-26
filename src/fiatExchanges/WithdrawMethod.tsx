@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { partyCanTransact } from 'src/bridgeramp/api'
+import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
@@ -26,6 +27,7 @@ import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import {
   directPrefill,
   maskBreBKey,
+  outsideDirectRange,
   outsideServiceLimits,
   p2pPrefill,
 } from 'src/fiatExchanges/withdrawDraft'
@@ -41,11 +43,13 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { useTokenInfo } from 'src/tokens/hooks'
 import { useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
+import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.WithdrawMethod>
@@ -73,6 +77,7 @@ export default function WithdrawMethod({ route }: Props) {
   const sheetRef = useRef<BottomSheetModalRefType>(null)
   const opening = useRef(false)
 
+  const copm = useTokenInfo(networkConfig.copmTokenId)
   const amount = new BigNumber(draft.amount)
   const amountText = draft.currency === 'pesos' ? copLabel(amount) : usdLabel(amount)
   const destination = draft.destination
@@ -106,10 +111,10 @@ export default function WithdrawMethod({ route }: Props) {
   const lastUsed = destination.kind === 'direct_key' ? 'direct' : savedForP2P ? 'p2p' : null
 
   // The unlock lasts 600 s: a service opened later may need the PIN again.
-  const openAfterPin = (open: () => void) => {
+  const openAfterPin = (service: string, open: () => void) => {
     if (opening.current) return
     opening.current = true
-    unlockWallet(walletAddress)
+    unlockWallet(walletAddress, t('rampProviders.pinReason.openService', { service }))
       .then((ok) => {
         if (ok) open()
       })
@@ -125,7 +130,9 @@ export default function WithdrawMethod({ route }: Props) {
       ramp: 'tucopramp_p2p',
       direction: 'offramp',
     })
-    openAfterPin(() => navigate(Screens.TuCOPRampOfframpFlow, { prefill: p2p }))
+    openAfterPin(t('rampProviders.tucopramp.name'), () =>
+      navigate(Screens.TuCOPRampOfframpFlow, { prefill: p2p })
+    )
   }
 
   const openDirect = () => {
@@ -134,7 +141,9 @@ export default function WithdrawMethod({ route }: Props) {
       ramp: 'tucopramp_bridge',
       direction: 'offramp',
     })
-    openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp', prefill: direct }))
+    openAfterPin(t('rampProviders.bridgeramp.name'), () =>
+      navigate(Screens.BridgeRampFlow, { direction: 'offramp', prefill: direct })
+    )
   }
 
   // A typed key the direct service does not know yet: open it to verify the identity or add the
@@ -150,10 +159,16 @@ export default function WithdrawMethod({ route }: Props) {
       ramp: 'tucopramp_bridge',
       direction: 'offramp',
     })
-    openAfterPin(() =>
+    openAfterPin(t('rampProviders.bridgeramp.name'), () =>
       navigate(Screens.BridgeRampFlow, {
         direction: 'offramp',
-        prefill: { currency: draft.currency, amount: draft.amount, destinationId: '' },
+        prefill: {
+          currency: draft.currency,
+          amount: draft.amount,
+          destinationId: '',
+          // The key typed in Retirar is verified there, not typed again.
+          ...(destination.kind === 'p2p_key' ? { breBKey: destination.key } : {}),
+        },
       })
     )
   }
@@ -210,19 +225,44 @@ export default function WithdrawMethod({ route }: Props) {
   const directReason =
     destination.kind === 'p2p_account'
       ? t('rampWithdraw.method.directKeysOnly')
-      : !direct
+      : !direct && !directSetup
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
         : bridgeOffHours
           ? t('rampProviders.bridgeramp.outsideHoursNoAlternative')
           : bridgeError
             ? t('rampProviders.unreachableShort')
-            : outsideServiceLimits(amount, draft.currency, directLimits.limits?.services.withdraw)
+            : outsideServiceLimits(
+                  amount,
+                  draft.currency,
+                  directLimits.limits?.services.withdraw
+                ) ||
+                outsideDirectRange(amount, draft.currency, {
+                  usd: applyClientLimits(
+                    usdcTierRange('withdraw'),
+                    directLimits.limits,
+                    'withdraw'
+                  ),
+                  copPerUsd:
+                    copm?.priceUsd && copm.priceUsd.gt(0)
+                      ? new BigNumber(1).dividedBy(copm.priceUsd)
+                      : null,
+                })
               ? t('rampWithdraw.method.outOfLimits')
               : null
   const shown = [p2pShown ? p2pReason : undefined, bridgeShown ? directReason : undefined].filter(
     (reason) => reason !== undefined
   )
   const noneUsable = shown.length > 0 && shown.every((reason) => !!reason)
+  // The way out matches the cause: another destination helps when a service refuses this one
+  // (an account, a key it does not know); otherwise it is the amount or the currency, both on
+  // step 1. Either way, what was typed is kept.
+  const destinationReasons = [
+    t('rampWithdraw.method.directKeysOnly'),
+    t('rampWithdraw.method.directNeedsVerifiedKey'),
+    t('rampWithdraw.method.p2pNeedsFullKey'),
+    t('rampWithdraw.method.p2pBankOnly'),
+  ]
+  const exitToDestination = noneUsable && shown.some((r) => destinationReasons.includes(r!))
   const loading = !unlocked || directChecking
 
   const p2pRow = p2pShown ? (
@@ -233,6 +273,7 @@ export default function WithdrawMethod({ route }: Props) {
       serviceName={t('rampProviders.tucopramp.name')}
       headline={t('rampWithdraw.method.p2pHeadline')}
       body={t('rampWithdraw.method.p2pBody')}
+      summary={t('rampWithdraw.method.p2pSummary')}
       pill={lastUsed === 'p2p' ? t('rampProviders.v5.lastUsed') : null}
       disabledPill={t('rampProviders.v5.unavailable')}
       disabledReason={p2pReason}
@@ -253,10 +294,17 @@ export default function WithdrawMethod({ route }: Props) {
       body={
         verified ? t('rampWithdraw.method.directBodyVerified') : t('rampWithdraw.method.directBody')
       }
+      summary={
+        directSetup === 'verify'
+          ? t('rampWithdraw.method.directVerifyFirst')
+          : directSetup === 'addKey'
+            ? t('rampWithdraw.method.directVerifyKey')
+            : t('rampWithdraw.method.directSummary')
+      }
       pill={lastUsed === 'direct' ? t('rampProviders.v5.lastUsed') : null}
       disabledPill={t('rampProviders.v5.unavailable')}
       disabledReason={directReason}
-      onPress={openDirect}
+      onPress={directSetup ? openDirectSetup : openDirect}
       footer={
         bridgeError && destination.kind === 'direct_key' ? (
           <TextButton
@@ -267,19 +315,6 @@ export default function WithdrawMethod({ route }: Props) {
           >
             {t('rampProviders.retry')}
           </TextButton>
-        ) : directSetup && !bridgeError ? (
-          <TextButton
-            onPress={openDirectSetup}
-            style={styles.link}
-            containerStyle={styles.linkContainer}
-            testID="WithdrawMethod/DirectSetup"
-          >
-            {t(
-              directSetup === 'verify'
-                ? 'rampWithdraw.method.directVerify'
-                : 'rampWithdraw.method.directAddKey'
-            )}
-          </TextButton>
         ) : null
       }
     />
@@ -289,7 +324,7 @@ export default function WithdrawMethod({ route }: Props) {
   return (
     <Screen edges={['bottom']} padding={0}>
       <ScrollView contentContainerStyle={styles.content}>
-        <RampStepBadge action="sell" step={{ step: 3, total: 4 }} />
+        <RampStepBadge action="withdraw" step={{ step: 3, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.method.title')}</Text>
         <Text style={styles.subtitle} testID="WithdrawMethod/Subtitle">
           {subtitle}
@@ -328,13 +363,23 @@ export default function WithdrawMethod({ route }: Props) {
       </ScrollView>
       {noneUsable && !loading ? (
         <StickyCtaBottom>
-          <Button
-            text={t('rampWithdraw.method.changeAmount')}
-            onPress={() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })}
-            type={BtnTypes.SECONDARY}
-            size={BtnSizes.FULL}
-            testID="WithdrawMethod/ChangeAmount"
-          />
+          {exitToDestination ? (
+            <Button
+              text={t('rampWithdraw.method.changeDestination')}
+              onPress={() => popToScreen(Screens.WithdrawDestination, { draft })}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              testID="WithdrawMethod/ChangeDestination"
+            />
+          ) : (
+            <Button
+              text={t('rampWithdraw.method.changeAmount')}
+              onPress={() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              testID="WithdrawMethod/ChangeAmount"
+            />
+          )}
         </StickyCtaBottom>
       ) : null}
       <RampWhichOneSheet

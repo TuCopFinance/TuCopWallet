@@ -1,24 +1,21 @@
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import {
   DestinationSection,
   PartySection,
-  PrefilledWithdraw,
+  RetirarKeyCheck,
+  RetirarPreparing,
+  RetirarStartFailed,
+  costsLabel,
+  networkFeeLabel,
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
 import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
-import { copLabel, dollarsLabel, feeUnitLabel, usdLabel } from 'src/bridgeramp/display'
+import { copLabel, dollarsLabel, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
@@ -44,6 +41,7 @@ import {
 } from 'src/fiatExchanges/quoteDeadline'
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
 import Colors from 'src/styles/colors'
@@ -94,6 +92,7 @@ function UsdcWithdraw() {
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const swap = useSelector(bridgeRampSwapSelector)
   const partyReady = usePartyReady()
+  const prefill = useDirectWithdrawPrefill()
 
   useEffect(() => {
     if (withdraw.status === 'awaiting_payout' && withdraw.withdrawal) {
@@ -127,7 +126,92 @@ function UsdcWithdraw() {
   ) {
     return <DirectWithdrawStatus currency="dollars" testIDPrefix="usdcramp" />
   }
+  if (prefill?.currency === 'dollars') return <UsdcRetirarStart />
   return <UsdcAmountStep />
+}
+
+function usdcStartErrorCopy(
+  t: ReturnType<typeof useTranslation>['t'],
+  withdraw: ReturnType<typeof bridgeRampWithdrawSelector>,
+  range: { min: BigNumber.Value; max: BigNumber.Value }
+) {
+  return (
+    clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
+    t(`usdcRamp.startErrors.${withdraw.errorCode}`, {
+      defaultValue: t('usdcRamp.startErrors.generic', {
+        code: withdraw.errorCode ?? 'unknown',
+      }),
+      minUsd: dollarsLabel(t, range.min),
+      maxUsd: dollarsLabel(t, range.max),
+    })
+  )
+}
+
+// Step 4 of Retirar in Dollars: same as the pesos one, without a swap to price.
+function UsdcRetirarStart() {
+  const range = useUsdcRange('withdraw')
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const prefill = useDirectWithdrawPrefill()
+  const destinations = useSelector(bridgeRampDestinationsSelector)
+  const withdraw = useSelector(bridgeRampWithdrawSelector)
+  const usdc = useTokenInfo(networkConfig.usdcTokenId)
+  const started = useRef(false)
+
+  const baseUnits = usdcToBaseUnits(prefill?.amount ?? '')
+  const whole = baseUnits ? new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS) : null
+  const exceedsBalance = !!whole && whole.isGreaterThan(usdc?.balance ?? 0)
+  const outOfRange = !!whole && !usdcInRange(whole, range)
+  const verified = destinations.items.filter(
+    (d) => d.ownership === 'first_party' && d.status === 'verified'
+  )
+  const registeredId =
+    destinations.registering.status === 'idle' ? destinations.registering.destinationId : null
+  const destination =
+    verified.find((d) => d.id === prefill?.destinationId) ??
+    (prefill?.breBKey ? verified.find((d) => d.id === registeredId) : undefined)
+  const destinationsLoading = destinations.status === 'idle' || destinations.status === 'loading'
+  const blocked = !baseUnits || outOfRange || exceedsBalance
+  const canStart = !!destination && !blocked && withdraw.status === 'idle'
+
+  useEffect(() => {
+    if (!canStart || started.current || !destination || !baseUnits) return
+    started.current = true
+    dispatch(
+      startBridgeRampWithdraw({
+        destinationId: destination.id,
+        copmAmountIn: baseUnits,
+        usdcMinOut: new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS).toFixed(),
+        idempotencyKey: uuidv4(),
+        currency: 'dollars',
+      })
+    )
+  }, [canStart])
+
+  if (withdraw.status === 'start_failed' || blocked) {
+    const reason =
+      withdraw.status === 'start_failed'
+        ? usdcStartErrorCopy(t, withdraw, range)
+        : exceedsBalance
+          ? t('usdcRamp.exceedsBalance')
+          : t('usdcRamp.outOfRange', {
+              min: dollarsLabel(t, range.min),
+              max: dollarsLabel(t, range.max),
+            })
+    return (
+      <RetirarStartFailed
+        reason={reason}
+        requestId={withdraw.status === 'start_failed' ? withdraw.errorRequestId : null}
+      />
+    )
+  }
+  if (!destination && prefill?.breBKey && !destinationsLoading) {
+    return <RetirarKeyCheck breBKey={prefill.breBKey} />
+  }
+  if (!destination && !destinationsLoading) {
+    return <RetirarStartFailed reason={t('rampWithdraw.method.directNeedsVerifiedKey')} />
+  }
+  return <RetirarPreparing />
 }
 
 function UsdcAmountStep() {
@@ -137,24 +221,14 @@ function UsdcAmountStep() {
   const destinations = useSelector(bridgeRampDestinationsSelector)
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const usdc = useTokenInfo(networkConfig.usdcTokenId)
-  const prefill = useDirectWithdrawPrefill()
-  const [amount, setAmount] = useState(prefill?.currency === 'dollars' ? prefill.amount : '')
-  const [selectedId, setSelectedId] = useState<string | null>(
-    prefill?.currency === 'dollars' ? prefill.destinationId : null
-  )
+  const [amount, setAmount] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const verified = destinations.items.filter(
     (d) => d.ownership === 'first_party' && d.status === 'verified'
   )
   const selected =
     verified.find((d) => d.id === selectedId) ?? (verified.length === 1 ? verified[0] : undefined)
-  // Opened from Retirar with the amount and a verified key already chosen (see the pesos step).
-  const prefilledDollars = prefill?.currency === 'dollars'
-  const prefilledDestination = prefilledDollars
-    ? verified.find((d) => d.id === prefill.destinationId)
-    : undefined
-  const waitingPrefill =
-    prefilledDollars && (destinations.status === 'idle' || destinations.status === 'loading')
   const baseUnits = usdcToBaseUnits(amount)
   const balance = usdc?.balance ?? new BigNumber(0)
   const exceedsBalance =
@@ -181,46 +255,33 @@ function UsdcAmountStep() {
 
   return (
     <View testID="usdcramp-amount">
-      {prefilledDestination ? (
-        <PrefilledWithdraw
-          amount={usdLabel(amount)}
-          destination={prefilledDestination.key_masked}
+      <DestinationSection
+        destinations={verified}
+        selectedId={selected?.id ?? null}
+        onSelect={setSelectedId}
+      />
+      <Text style={styles.label}>{t('usdcRamp.offramp.amountLabel')}</Text>
+      <View style={styles.amountRow}>
+        <TextInput
+          style={[styles.input, styles.amountInput]}
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          placeholderTextColor={Colors.gray3}
+          testID="usdcramp-amount-input"
         />
-      ) : waitingPrefill ? (
-        <ActivityIndicator style={styles.spinner} testID="usdcramp-prefill-loading" />
-      ) : (
-        <>
-          <DestinationSection
-            destinations={verified}
-            selectedId={selected?.id ?? null}
-            onSelect={setSelectedId}
-          />
-          <Text style={styles.label}>{t('usdcRamp.offramp.amountLabel')}</Text>
-          <View style={styles.amountRow}>
-            <TextInput
-              style={[styles.input, styles.amountInput]}
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={Colors.gray3}
-              testID="usdcramp-amount-input"
-            />
-            <TouchableOpacity
-              onPress={() =>
-                setAmount(balance.decimalPlaces(USDC_DECIMALS, BigNumber.ROUND_DOWN).toFixed())
-              }
-              style={styles.maxButton}
-              testID="usdcramp-max"
-            >
-              <Text style={styles.link}>{t('usdcRamp.max')}</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.hint}>
-            {t('usdcRamp.balance', { amount: dollarsLabel(t, balance) })}
-          </Text>
-        </>
-      )}
+        <TouchableOpacity
+          onPress={() =>
+            setAmount(balance.decimalPlaces(USDC_DECIMALS, BigNumber.ROUND_DOWN).toFixed())
+          }
+          style={styles.maxButton}
+          testID="usdcramp-max"
+        >
+          <Text style={styles.link}>{t('usdcRamp.max')}</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.hint}>{t('usdcRamp.balance', { amount: dollarsLabel(t, balance) })}</Text>
       {outOfRange && (
         <Text style={styles.error} testID="usdcramp-out-of-range">
           {t('usdcRamp.outOfRange', {
@@ -239,14 +300,7 @@ function UsdcAmountStep() {
           variant={NotificationVariant.Error}
           description={withSupportCode(
             t,
-            clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
-              t(`usdcRamp.startErrors.${withdraw.errorCode}`, {
-                defaultValue: t('usdcRamp.startErrors.generic', {
-                  code: withdraw.errorCode ?? 'unknown',
-                }),
-                minUsd: dollarsLabel(t, range.min),
-                maxUsd: dollarsLabel(t, range.max),
-              }),
+            usdcStartErrorCopy(t, withdraw, range),
             withdraw.errorRequestId
           )}
           style={styles.notice}
@@ -311,6 +365,12 @@ function UsdcReviewStep() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usdcToken?.tokenId, walletAddress, depositAddress, amountBase])
   const { feeCurrency, estimatedFeeAmount } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
+  const costs = costsLabel(
+    t,
+    withdrawal.fee_bps,
+    networkFeeLabel(t, feeCurrency, estimatedFeeAmount, null)
+  )
+  const prefill = useDirectWithdrawPrefill()
 
   const onRequote = () => {
     if (refreshing) return
@@ -326,7 +386,6 @@ function UsdcReviewStep() {
   return (
     <View testID="usdcramp-review">
       <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
-      <Text style={styles.reviewSubtitle}>{t('rampWithdraw.review.subtitle')}</Text>
       {expired && (
         <InLineNotification
           variant={NotificationVariant.Warning}
@@ -358,23 +417,14 @@ function UsdcReviewStep() {
             testID="usdcramp-review-destination"
           />
         )}
-        {withdrawal.fee_bps !== null && withdrawal.fee_bps !== undefined && (
+        {!!costs && (
           <ReviewRow
-            label={t('rampCommon.fee')}
-            value={t('rampCommon.feePercent', {
-              percent: new BigNumber(withdrawal.fee_bps).div(100).toFormat(),
-            })}
+            label={t('rampWithdraw.review.costs')}
+            value={costs}
             muted={expired}
+            testID="usdcramp-review-costs"
           />
         )}
-        {feeCurrency && estimatedFeeAmount ? (
-          <ReviewRow
-            label={t('rampCommon.networkFee')}
-            value={`${estimatedFeeAmount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`}
-            muted={expired}
-            testID="usdcramp-review-network-fee"
-          />
-        ) : null}
         <ReviewDivider />
         <ReviewRow
           label={t('rampWithdraw.review.receiveApprox')}
@@ -392,6 +442,7 @@ function UsdcReviewStep() {
           testID="usdcramp-review-receive"
         />
       </ReviewCard>
+      <Text style={styles.hint}>{t('rampWithdraw.review.subtitle')}</Text>
       {swap.status === 'failed' && (
         <InLineNotification
           variant={NotificationVariant.Error}
@@ -440,7 +491,11 @@ function UsdcReviewStep() {
       {!sending && (
         <Button
           text={t('usdcRamp.back')}
-          onPress={() => dispatch(withdrawReset())}
+          onPress={() => {
+            dispatch(withdrawReset())
+            // Nothing moved: back to step 3, where the draft is still chosen.
+            if (prefill) navigateBack()
+          }}
           type={BtnTypes.SECONDARY}
           size={BtnSizes.FULL}
           style={styles.ctaSecondary}
@@ -458,7 +513,6 @@ const styles = StyleSheet.create({
   error: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   notice: { marginTop: Spacing.Regular16 },
   reviewNotice: { marginBottom: Spacing.Regular16 },
-  reviewSubtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   input: {
     ...typeScale.bodyMedium,
     color: Colors.black,
@@ -472,7 +526,6 @@ const styles = StyleSheet.create({
   maxButton: { paddingHorizontal: Spacing.Smallest8 },
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
   cta: { marginTop: Spacing.Thick24 },
-  spinner: { marginVertical: Spacing.Regular16 },
   ctaSecondary: { marginTop: Spacing.Small12 },
 })
 

@@ -4493,7 +4493,6 @@
       }
     },
     "review": {
-      "note": "You sign one transaction: your digital pesos are converted to digital dollars, which pay your Bre-B key. If the conversion fails, your digital pesos do not move.",
       "badDeposit": "The account TuCOP returned is not valid for digital dollars. We stopped before moving anything.",
       "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}} pesos. Start over with a larger amount.",
       "startOver": "Start over",
@@ -4506,7 +4505,7 @@
       "checkStatusCta": "Check status",
       "rateMovedUsd": "The rate changed and this withdrawal is no longer between {{min}} and {{max}}. Start over with another amount.",
       "finishCta": "Finish withdrawal",
-      "finishBody": "Your withdrawal stopped halfway. Tap Finish withdrawal to check it and send your dollars to your key."
+      "finishBody": "Your withdrawal is half done. One tap left to send it."
     },
     "swapError": {
       "reverted": "The conversion did not go through and your balance did not move (only the network fee was charged). Try again.",
@@ -4636,9 +4635,6 @@
         "title": "Your Dollars arrived",
         "body": "You received {{usd}}. They are in your wallet now."
       }
-    },
-    "prefilled": {
-      "change": "Change amount or key"
     }
   },
   "bridgeRampPay": {
@@ -5147,8 +5143,6 @@
     "networkFee": "Network fee",
     "youReceive": "You receive",
     "feePercent": "{{percent}}%",
-    "dollarPrice": "Dollar price",
-    "dollarPriceValue": "US$1 = {{cop}}",
     "techDetail": "See technical detail",
     "helpPrefill": "I need help with my order {{id}}.",
     "orderId": "Order number",
@@ -5195,7 +5189,12 @@
       "changeAmount": "Change amount",
       "directVerify": "Verify my identity",
       "directAddKey": "Add this key",
-      "p2pActive": "You already have a withdrawal in progress with this service."
+      "p2pActive": "You already have a withdrawal in progress with this service.",
+      "p2pSummary": "Up to 24 hours · No photos",
+      "directSummary": "Arrives in minutes · Fee between 1.5% and 2%",
+      "directVerifyFirst": "First you verify your identity, once",
+      "directVerifyKey": "Verify your key with one tap",
+      "changeDestination": "Change destination"
     },
     "amount": {
       "title": "How much do you want to withdraw?",
@@ -5203,7 +5202,10 @@
       "fromPesos": "From your Pesos",
       "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
-      "notEnoughDollars": "Not enough: you have {{balance}} in Dollars."
+      "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
+      "range": "Between {{min}} and {{max}}",
+      "directClosed": "Rampa Externa opens during banking hours. You can withdraw now with P2P TuCOP.",
+      "directClosedNoAlternative": "Rampa Externa opens during banking hours. Try again later."
     },
     "currencySheet": {
       "title": "Choose the currency",
@@ -5225,7 +5227,10 @@
       "myKeyBody": "You receive by Bre-B.",
       "myAccount": "My bank account",
       "myAccountBody": "You receive by bank transfer.",
-      "dollarsKeyOnly": "From Dollars you can only receive to a Bre-B key."
+      "dollarsKeyOnly": "From Dollars you can only receive to a Bre-B key.",
+      "myAccountOnlyP2P": "Only with P2P TuCOP",
+      "accountSubOnlyP2P": "Bank account · Only with P2P TuCOP",
+      "addNew": "Add a key or account"
     },
     "key": {
       "title": "What is your Bre-B key?",
@@ -5260,19 +5265,22 @@
       "fromPesos": "From your Pesos",
       "feeApart": "Separate, from your Pesos",
       "cta": "Withdraw {{amount}}",
-      "pesosToDollars": "Your Pesos become Dollars to pay you",
       "receiveApprox": "You receive approx.",
       "window": "Between {{min}} and {{max}} minutes",
       "expiredTitle": "This value expired",
       "expiredBody": "Update it to see the current value. Your money did not move.",
-      "refreshFailed": "We couldn't update the value. Try again."
+      "refreshFailed": "We couldn't update the value. Try again.",
+      "costs": "Costs",
+      "costsBoth": "{{percent}} + network {{networkFee}}",
+      "costsNetwork": "Network {{networkFee}}",
+      "rateLine": "US$1 = {{cop}}. This cannot be undone."
     },
-    "header": "Your withdrawal",
     "progress": {
       "title": "Your withdrawal is in progress",
       "body": "You can leave: it stays in Activity. If the payment can't be made, your Pesos go back to your wallet.",
       "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet.",
-      "bodyPesosToDollars": "You can leave: it stays in Activity. If the payment can't be made, the money comes back to your wallet as Dollars."
+      "bodyPesosToDollars": "You can leave: it stays in Activity. If it cannot be paid, the money comes back as Dollars.",
+      "titleDirect": "Your withdrawal is on its way"
     },
     "tl": {
       "sent": "You sent {{amount}}",
@@ -5280,7 +5288,7 @@
       "payingKey": "Paying to your key {{key}}",
       "payingAccount": "Paying to your account ending in {{last4}}",
       "youReceive": "You receive {{amount}}",
-      "receivedDollars": "TuCOP received your Dollars"
+      "receivedDirect": "Rampa Externa received your money"
     },
     "sending": {
       "title": "Sending your {{amount}}...",
@@ -5310,6 +5318,16 @@
       "title": "Your withdrawal is on its way",
       "body": "You have a Rampa Externa withdrawal that has not reached your key yet.",
       "cta": "See my withdrawal"
+    },
+    "start": {
+      "preparing": "Preparing your withdrawal…",
+      "preparingBody": "We are working out how much you receive. Your money has not moved.",
+      "failedTitle": "We could not open your withdrawal",
+      "withP2P": "Withdraw with P2P TuCOP",
+      "keyTitle": "Verify your key",
+      "keyChosen": "The key you chose in Withdraw",
+      "keyBody": "It takes about a minute. Your money has not moved.",
+      "keyCta": "Verify key"
     }
   },
   "pinReason": {

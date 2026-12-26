@@ -115,7 +115,10 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
       (inReview && swap.status === 'failed' && swap.errorCode === 'receipt_unknown'),
   })
   const clientLimits = useClientLimits('direct')
-  const showLevel = WITHDRAW_AMOUNT_STEP.has(withdrawStatus)
+  // From Retirar the currency, the amount and the limits were settled in steps 1 to 3: this
+  // screen only prepares, reviews and follows the withdrawal.
+  const fromRetirar = !!prefill
+  const showLevel = !fromRetirar && WITHDRAW_AMOUNT_STEP.has(withdrawStatus)
   const usdc = usdcEnabled && source === 'usdc'
   const availability = useBridgeRampAvailability(true)
   const oracleStale = availability.state === 'unavailable' || availability.state === 'error'
@@ -133,16 +136,17 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
       keyboardAware
       contentContainerStyle={styles.content}
     >
-      <RampStepBadge
-        action="sell"
-        step={
-          prefill
-            ? retirarServiceStep(bridgeSellInProgress(withdrawStatus))
-            : bridgeSellStep(withdrawStatus)
-        }
-      />
+      {fromRetirar ? (
+        <RampStepBadge
+          action="withdraw"
+          label={t('rampProviders.bridgeramp.name')}
+          step={retirarServiceStep(bridgeSellInProgress(withdrawStatus))}
+        />
+      ) : (
+        <RampStepBadge action="sell" step={bridgeSellStep(withdrawStatus)} />
+      )}
 
-      {usdcEnabled && (
+      {usdcEnabled && !fromRetirar && (
         <View
           style={styles.sourceRow}
           accessibilityRole="radiogroup"
@@ -169,9 +173,11 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
         </View>
       )}
 
-      <Text style={styles.body}>
-        {t(usdc ? 'usdcRamp.offramp.explainer' : 'bridgeramp.offramp.explainer')}
-      </Text>
+      {!fromRetirar && (
+        <Text style={styles.body}>
+          {t(usdc ? 'usdcRamp.offramp.explainer' : 'bridgeramp.offramp.explainer')}
+        </Text>
+      )}
 
       {showLevel && <ClientLevelCard limits={clientLimits} services={['withdraw']} />}
 
