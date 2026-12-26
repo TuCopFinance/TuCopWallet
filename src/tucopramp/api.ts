@@ -136,7 +136,7 @@ export interface UpdateCedulaRequest {
   // to 'CC' when omitted (backwards-compat for wallets on older builds).
   // Enum kept as a string literal union to avoid a circular import from
   // types.ts, mirrors DocumentType exactly.
-  new_document_type?: 'CC' | 'CE' | 'NUIP' | 'NIT' | 'PAS'
+  new_document_type?: 'CC' | 'CE' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
   reason: string
 }
 

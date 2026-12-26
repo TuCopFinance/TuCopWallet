@@ -27,7 +27,7 @@ export const MAX_ACCOUNT_NUMBER_LENGTH = 20
 export const MIN_BREB_KEY_LENGTH = 3
 export const MAX_BREB_KEY_LENGTH = 100
 
-// Document-type validation (CC / CE / NUIP / NIT / PAS) lives in
+// Document-type validation (CC / CE / NUIP / NIT / PAS / PPT) lives in
 // src/tucopramp/limits.ts alongside the server-driven amount limits, since
 // both are Ramp-authoritative rules the wallet mirrors. Import from there:
 //   import { DocumentType, DOCUMENT_TYPES, MAX_DOCUMENT_LENGTH,

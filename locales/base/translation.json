@@ -3877,16 +3877,19 @@
       "pickerTitle": "Choose document type",
       "CC": "Cédula",
       "CE": "Foreigner ID",
+      "TI": "Identity card",
       "NUIP": "NUIP",
       "NIT": "NIT",
-      "PAS": "Passport"
+      "PAS": "Passport",
+      "PPT": "PPT (Temporary Protection Permit)"
     },
     "documentInvalid": {
       "CC": "The cédula de ciudadanía must have between 1 and 10 digits.",
       "CE": "The foreigner ID must have between 1 and 10 digits.",
       "NUIP": "The NUIP must have exactly 10 digits.",
       "NIT": "The NIT must have 9 digits, optionally followed by a hyphen and a check digit (for example 890903938 or 890903938-8).",
-      "PAS": "The passport must have between 5 and 20 alphanumeric characters."
+      "PAS": "The passport must have between 5 and 20 alphanumeric characters.",
+      "PPT": "The PPT must have between 6 and 10 digits and not start with 0."
     },
     "emailLabel": "Email",
     "emailInvalid": "Invalid email. Check that it has an @ and a domain.",
@@ -4103,7 +4106,8 @@
       "CE": "Between 1 and 10 digits",
       "NUIP": "10 digits",
       "NIT": "9 digits, optionally with a hyphen and check digit",
-      "PAS": "Between 5 and 20 letters or numbers"
+      "PAS": "Between 5 and 20 letters or numbers",
+      "PPT": "Between 6 and 10 digits"
     },
     "orderLimitsSummary": "Each order must be between {{min}} and {{max}} pesos.",
     "depositDetailsMissing": "We couldn't load where to send your Pesos, so nothing was sent. Try again.",

@@ -35,9 +35,16 @@ export const TUCOPRAMP_HARDCODED_LIMITS: TucopRampLimits = {
 
 // No TI: the ramp serves adults only and refuses a minor's document with
 // 400 minor_document_not_accepted since 2026-12-24.
-export type DocumentType = 'CC' | 'CE' | 'NUIP' | 'NIT' | 'PAS'
+export type DocumentType = 'CC' | 'CE' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
 
-export const DOCUMENT_TYPES: readonly DocumentType[] = ['CC', 'CE', 'NUIP', 'NIT', 'PAS'] as const
+export const DOCUMENT_TYPES: readonly DocumentType[] = [
+  'CC',
+  'CE',
+  'NUIP',
+  'NIT',
+  'PAS',
+  'PPT',
+] as const
 
 // Longest tolerated by the server (`cedula` maxLength on the openapi is 20).
 // Sized to fit PAS which is the widest shape.
@@ -123,6 +130,14 @@ const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     sanitize: sanitizePassport,
     keyboardType: 'default',
     autoCapitalize: 'characters',
+  },
+  // Permiso por Proteccion Temporal: 6 to 10 digits, no leading zero, as the
+  // ramp checks it (P2P only; parties do not take it).
+  PPT: {
+    regex: /^[1-9]\d{5,9}$/,
+    sanitize: (v) => digitsOnly(v, 10),
+    keyboardType: 'numeric',
+    autoCapitalize: 'none',
   },
 }
 

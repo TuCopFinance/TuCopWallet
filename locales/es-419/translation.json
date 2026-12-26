@@ -3914,16 +3914,19 @@
       "pickerTitle": "Elige tipo de documento",
       "CC": "Cédula",
       "CE": "Cédula de extranjería",
+      "TI": "Tarjeta de identidad",
       "NUIP": "NUIP",
       "NIT": "NIT",
-      "PAS": "Pasaporte"
+      "PAS": "Pasaporte",
+      "PPT": "PPT (Permiso por Protección Temporal)"
     },
     "documentInvalid": {
       "CC": "La cédula de ciudadanía debe tener entre 1 y 10 dígitos.",
       "CE": "La cédula de extranjería debe tener entre 1 y 10 dígitos.",
       "NUIP": "El NUIP debe tener exactamente 10 dígitos.",
       "NIT": "El NIT debe tener 9 dígitos, opcionalmente seguido de guion y dígito de verificación (por ejemplo 890903938 o 890903938-8).",
-      "PAS": "El pasaporte debe tener entre 5 y 20 caracteres alfanuméricos."
+      "PAS": "El pasaporte debe tener entre 5 y 20 caracteres alfanuméricos.",
+      "PPT": "El PPT debe tener entre 6 y 10 dígitos y no empezar en 0."
     },
     "emailLabel": "Correo electrónico",
     "emailInvalid": "Correo no válido. Verifica que tenga @ y un dominio.",
@@ -4140,7 +4143,8 @@
       "CE": "Entre 1 y 10 dígitos",
       "NUIP": "10 dígitos",
       "NIT": "9 dígitos, opcionalmente con guion y dígito de verificación",
-      "PAS": "Entre 5 y 20 letras o números"
+      "PAS": "Entre 5 y 20 letras o números",
+      "PPT": "Entre 6 y 10 dígitos"
     },
     "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos.",
     "depositDetailsMissing": "No pudimos cargar a dónde enviar tus Pesos, así que no se envió nada. Intenta de nuevo.",

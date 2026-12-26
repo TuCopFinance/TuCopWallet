@@ -140,7 +140,7 @@ describe('isValidBreBKey', () => {
 
 describe('DOCUMENT_TYPES', () => {
   it('offers only adult documents: TI is refused with minor_document_not_accepted', () => {
-    expect(DOCUMENT_TYPES).toEqual(['CC', 'CE', 'NUIP', 'NIT', 'PAS'])
+    expect(DOCUMENT_TYPES).toEqual(['CC', 'CE', 'NUIP', 'NIT', 'PAS', 'PPT'])
     expect(isDocumentType('TI')).toBe(false)
     expect(isDocumentType('CC')).toBe(true)
   })
@@ -173,6 +173,25 @@ describe('isValidDocument', () => {
       ['', false],
     ])('%s -> %s', (input, expected) => {
       expect(isValidDocument('CE', input)).toBe(expected)
+    })
+  })
+
+  describe('PPT - 6 to 10 digits, no leading zero (as the ramp checks it)', () => {
+    it.each([
+      ['123456', true],
+      ['1234567890', true],
+      ['12345', false],
+      ['12345678901', false],
+      ['0123456', false],
+      ['12345A', false],
+      ['', false],
+    ])('%s -> %s', (input, expected) => {
+      expect(isValidDocument('PPT', input)).toBe(expected)
+    })
+
+    it('keeps digits only, at most 10', () => {
+      expect(sanitizeDocument('PPT', '1.234.567.890.12')).toBe('1234567890')
+      expect(getDocumentKeyboardType('PPT')).toBe('numeric')
     })
   })
 
