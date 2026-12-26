@@ -11,8 +11,10 @@ import { navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
+import { navigateToURI } from 'src/utils/linking'
 import { createMockStore, getMockStackScreenProps, RecursivePartial } from 'test/utils'
 
+jest.mock('src/utils/linking', () => ({ navigateToURI: jest.fn() }))
 jest.mock('src/tucopramp/clientLimits', () => ({
   ...jest.requireActual('src/tucopramp/clientLimits'),
   useClientLimits: jest.fn(() => null),
@@ -193,6 +195,26 @@ describe('DepositKey', () => {
     expect(navigation.navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, {
       direction: 'onramp',
     })
+  })
+
+  it('sends a key TuCOP turned off to support, with no retry', () => {
+    const { getByTestId, queryByTestId, store } = renderKey(
+      'pesos',
+      depositState({
+        status: 'failed',
+        account: null,
+        errorCode: 'deposit_locked_by_admin',
+        errorRequestId: 'req_9',
+      })
+    )
+    expect(getByTestId('deposit-key-error')).toHaveTextContent('bridgeramp.v5.key.lockedByTucop')
+    expect(queryByTestId('deposit-key-error/Retry')).toBeNull()
+    const before = typesOf(store).filter((type) => type === startBridgeRampDeposit.type).length
+    fireEvent.press(getByTestId('deposit-key-error/Support'))
+    expect(navigateToURI).toHaveBeenCalledWith('mailto:support@tucop.org')
+    expect(typesOf(store).filter((type) => type === startBridgeRampDeposit.type)).toHaveLength(
+      before
+    )
   })
 
   it('never shows a key that pays another wallet', () => {

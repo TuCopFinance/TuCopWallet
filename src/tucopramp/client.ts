@@ -9,6 +9,7 @@ import {
   needsDeviceSession,
 } from 'src/deviceAttestation/session'
 import { getPassword } from 'src/pincode/authentication'
+import { checksumAddressFields } from 'src/tucopramp/checksumAddresses'
 import { UNLOCK_DURATION } from 'src/web3/consts'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { reportServiceError } from 'src/tucopramp/serviceErrors'
@@ -267,7 +268,8 @@ async function tucopRampFetchAttempt<T>(
     args.fetchImpl ?? ((url, init) => fetchWithTimeout(url, init ?? null, REQUEST_TIMEOUT_MS))
   const url = `${baseUrl}${args.requestPath ?? args.upstreamPath}${args.queryString ? `?${args.queryString}` : ''}`
 
-  const bodyStr = args.body === undefined ? undefined : JSON.stringify(args.body)
+  const bodyStr =
+    args.body === undefined ? undefined : JSON.stringify(checksumAddressFields(args.body))
   const headers: Record<string, string> = { ...args.extraHeaders }
   if (bodyStr !== undefined) {
     headers['Content-Type'] = 'application/json'

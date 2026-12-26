@@ -32,7 +32,11 @@ import { vibrateInformative } from 'src/styles/hapticFeedback'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
+import { navigateToURI } from 'src/utils/linking'
 import { walletAddressSelector } from 'src/web3/selectors'
+
+const DEPOSIT_LOCKED_BY_ADMIN = 'deposit_locked_by_admin'
+const SUPPORT_MAIL = 'mailto:support@tucop.org'
 
 // How often the screen refreshes balances while waiting for the ramp's payout.
 // It settles a Bre-B deposit in a few minutes; 15 s keeps the wait short
@@ -113,9 +117,13 @@ function DepositKeyBody({
   const pesos = receive === 'pesos'
 
   if (deposit.status === 'failed') {
-    const limitCopy =
-      clientLimitCopyForCode(t, deposit.errorCode, 'deposit') ??
-      serviceErrorCopy(t, deposit.errorCode)
+    // TuCOP turned the account off: only support turns it back on, so a retry
+    // would get the same answer.
+    const lockedByTucop = deposit.errorCode === DEPOSIT_LOCKED_BY_ADMIN
+    const limitCopy = lockedByTucop
+      ? t('bridgeramp.v5.key.lockedByTucop')
+      : (clientLimitCopyForCode(t, deposit.errorCode, 'deposit') ??
+        serviceErrorCopy(t, deposit.errorCode))
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
@@ -135,13 +143,23 @@ function DepositKeyBody({
           )}
         </View>
         <StickyCtaBottom>
-          <Button
-            text={t('common.retry')}
-            onPress={() => dispatch(startBridgeRampDeposit())}
-            type={BtnTypes.PRIMARY}
-            size={BtnSizes.FULL}
-            testID="deposit-key-error/Retry"
-          />
+          {lockedByTucop ? (
+            <Button
+              text={t('contactSupport')}
+              onPress={() => navigateToURI(SUPPORT_MAIL)}
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="deposit-key-error/Support"
+            />
+          ) : (
+            <Button
+              text={t('common.retry')}
+              onPress={() => dispatch(startBridgeRampDeposit())}
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="deposit-key-error/Retry"
+            />
+          )}
           <Button
             text={t('cancel')}
             onPress={onCancel}

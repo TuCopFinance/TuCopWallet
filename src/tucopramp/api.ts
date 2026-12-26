@@ -5,7 +5,7 @@ import {
   forgetDeviceSession,
   isDeviceSessionError,
 } from 'src/deviceAttestation/session'
-import { Address, Hex } from 'viem'
+import { Address, getAddress, Hex } from 'viem'
 import {
   parseCacheControlMaxAgeMs,
   signTucopRampRequest,
@@ -217,7 +217,7 @@ function ownWalletOnrampBody(
 ): OnrampOrderRequest {
   const own: Record<string, unknown> = { ...body }
   delete own.destination
-  own.wallet_address = walletAddress.toLowerCase()
+  own.wallet_address = getAddress(walletAddress)
   return own as OnrampOrderRequest
 }
 
