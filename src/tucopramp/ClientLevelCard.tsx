@@ -1,12 +1,15 @@
 import React from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { ClientLimitService } from 'src/tucopramp/clientLimitErrors'
 import {
   ClientLimitsHalf,
+  ClientServiceLimits,
   levelLabel,
   limitAmountLabel,
   nextLevelHint,
@@ -19,22 +22,89 @@ interface Props {
   // The services this flow uses, in display order. Services the half does
   // not list are skipped.
   services: ClientLimitService[]
+  // Tu nivel: the card is titled "<service> · <level>" and each service is one short line.
+  serviceName?: string
   testID?: string
+}
+
+function moneyLabel(limit: ClientServiceLimits, amount: string) {
+  return limit.currency === 'USDC' ? usdLabel(amount) : copLabel(amount)
+}
+
+// "Compras: hasta COP$2.000.000 · hoy COP$1.500.000"
+function shortLine(t: TFunction, limit: ClientServiceLimits): string | null {
+  if (!limit.available) return t('clientLimits.short.notAvailable')
+  const pausedUntil = resetsAtLabel(limit.paused_until)
+  if (pausedUntil) return t('clientLimits.short.paused', { time: pausedUntil })
+  const max = limit.max_per_operation ? moneyLabel(limit, limit.max_per_operation) : null
+  const day = limit.day ? moneyLabel(limit, limit.day.remaining) : null
+  const month = limit.month ? moneyLabel(limit, limit.month.remaining) : null
+  if (max && day) return t('clientLimits.short.maxAndDay', { max, day })
+  if (max && month) return t('clientLimits.short.maxAndMonth', { max, month })
+  if (max) return t('clientLimits.short.max', { max })
+  if (day) return t('clientLimits.short.day', { day })
+  if (month) return t('clientLimits.short.month', { month })
+  return null
 }
 
 // "Tu nivel": the person's own level, what they can move per operation and
 // what is left today / this month, plus how to reach the next level.
-export default function ClientLevelCard({ limits, services, testID = 'client-level-card' }: Props) {
+export default function ClientLevelCard({
+  limits,
+  services,
+  serviceName,
+  testID = 'client-level-card',
+}: Props) {
   const { t } = useTranslation()
   if (!limits) return null
   const shown = services.filter((service) => !!limits.services[service])
   if (shown.length === 0 && !limits.blocked) return null
   const hint = limits.blocked ? null : nextLevelHint(t, limits.next_level)
+  const level = levelLabel(t, limits.level_name, limits.level)
+
+  if (serviceName) {
+    return (
+      <View style={styles.card} testID={testID}>
+        <Text style={styles.title} testID={`${testID}-level`}>
+          {t('clientLimits.titleService', { service: serviceName, level })}
+        </Text>
+        {!limits.blocked && !!limits.inactive && (
+          <Text style={styles.line} testID={`${testID}-inactive`}>
+            {t('clientLimits.inactiveShort')}
+          </Text>
+        )}
+        {!limits.blocked && limits.wallet_proven === false && limits.level > 1 && (
+          <Text style={styles.line} testID={`${testID}-unproven`}>
+            {t('clientLimits.walletUnproven')}
+          </Text>
+        )}
+        {limits.blocked ? (
+          <Text style={styles.line} testID={`${testID}-blocked`}>
+            {t('clientLimits.blocked')}
+          </Text>
+        ) : (
+          shown.map((service) => {
+            const line = shortLine(t, limits.services[service]!)
+            return line ? (
+              <Text key={service} style={styles.line} testID={`${testID}-${service}`}>
+                {`${t(`clientLimits.services.${service}`)}: ${line}`}
+              </Text>
+            ) : null
+          })
+        )}
+        {!!hint && (
+          <Text style={styles.hint} testID={`${testID}-next`}>
+            {hint}
+          </Text>
+        )}
+      </View>
+    )
+  }
 
   return (
     <View style={styles.card} testID={testID}>
       <Text style={styles.title} testID={`${testID}-level`}>
-        {t('clientLimits.title', { level: levelLabel(t, limits.level_name, limits.level) })}
+        {t('clientLimits.title', { level })}
       </Text>
       {!limits.blocked && !!limits.inactive && (
         <Text style={styles.line} testID={`${testID}-inactive`}>

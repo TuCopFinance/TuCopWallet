@@ -2241,7 +2241,7 @@
       },
       "pay": {
         "title": "Pay to a Bre-B key",
-        "subtitle": "With your Dollars. They receive pesos."
+        "subtitle": "With Pesos or Dollars. It reaches their bank."
       },
       "saved": "Saved",
       "unnamed": "Unnamed address",
@@ -4322,7 +4322,8 @@
       "sell": "Sale",
       "pay": "Payment",
       "step": "Step {{step}} of {{total}}",
-      "withdraw": "Withdrawal"
+      "withdraw": "Withdrawal",
+      "withdrawP2p": "Withdrawal with P2P TuCOP"
     },
     "rows": {
       "buy": "Buy",
@@ -4341,15 +4342,20 @@
         "headline": "Verify your identity",
         "body": "Once, with photos. Then you use a key that is only yours.",
         "headlineReturning": "To your top-up key",
-        "bodyReturning": "You already verified your identity. Transfer to your key whenever you want."
+        "bodyReturning": "You already verified your identity. Transfer to your key whenever you want.",
+        "line": "Arrives in minutes · verify your identity once",
+        "lineReturning": "Arrives in minutes · to your top-up key"
       },
       "p2p": {
         "headline": "Upload a receipt",
-        "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment."
+        "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
+        "line": "Up to 24 hours · upload the receipt, no photos"
       },
       "exchange": {
         "headline": "From an exchange or wallet",
-        "body": "You receive at your wallet address."
+        "body": "You receive at your wallet address.",
+        "title": "From another wallet",
+        "line": "You receive at your address"
       },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
@@ -4371,9 +4377,15 @@
         "feeNote": "You see the fee before you pay.",
         "limitsTitle": "Your limits with {{service}}",
         "directBodyOfframp": "You verify your identity with photos of your document once. Then you withdraw to your verified Bre-B key and it arrives in minutes.",
-        "p2pBodyOfframp": "You enter your name, document and email once. You send your Pesos and a TuCOP person pays you in your account: it is not instant."
+        "p2pBodyOfframp": "You enter your name, document and email once. You send your Pesos and a TuCOP person pays you in your account: it is not instant.",
+        "directHow": "You verify your identity once, with photos",
+        "p2pHow": "No photos: a person reviews your receipt",
+        "directHowOfframp": "You receive at your verified Bre-B key",
+        "p2pHowOfframp": "You send your Pesos and a person pays your account"
       },
-      "viewLevel": "See your level and limits"
+      "viewLevel": "See your level and limits",
+      "opensInBankingHours": "Opens in banking hours",
+      "notResponding": "Not responding now"
     },
     "pinReason": {
       "deposit": "To see your top-up options and limits",
@@ -4838,7 +4850,7 @@
     },
     "key": {
       "title": "Which key are you paying?",
-      "body": "You pay with your Dollars. The person gets pesos in their bank.",
+      "body": "The person gets pesos in their bank.",
       "otherLabel": "Another Bre-B key",
       "placeholder": "Type the key",
       "lastPaid": "You paid {{amount}} on {{date}}",
@@ -4889,7 +4901,7 @@
     },
     "noUsdc": {
       "title": "You need Dollars to pay",
-      "body": "This payment comes from your USDC Dollars. The person you pay sees pesos in their bank.",
+      "body": "To pay you need Pesos or Dollars.",
       "step1": "Change {{from}} to USDC Dollars.",
       "step2": "When it is done, you continue with the payment here.",
       "cta": "Change {{from}} to Dollars",
@@ -4941,8 +4953,8 @@
       "unknown": "Level {{level}}"
     },
     "services": {
-      "p2p_onramp": "P2P TuCOP purchases",
-      "p2p_offramp": "P2P TuCOP sales",
+      "p2p_onramp": "Purchases",
+      "p2p_offramp": "Sales",
       "pay": "Payments",
       "withdraw": "Sales",
       "deposit": "Purchases"
@@ -4988,6 +5000,17 @@
       "service_pausedNoTime": "We are not taking more operations of this kind this month. Try again next month.",
       "capacity_reached": "We cannot take more business operations for now. It renews on {{time}}.",
       "capacity_reachedNoTime": "We cannot take more business operations for now. Try again later."
+    },
+    "titleService": "{{service}} · {{level}}",
+    "inactiveShort": "You dropped a level after 6 months without operations.",
+    "short": {
+      "notAvailable": "Not yet at your level",
+      "paused": "Paused until {{time}}",
+      "maxAndDay": "up to {{max}} · today {{day}}",
+      "maxAndMonth": "up to {{max}} · this month {{month}}",
+      "max": "up to {{max}}",
+      "day": "today {{day}}",
+      "month": "this month {{month}}"
     }
   },
   "rampOrders": {
@@ -5067,7 +5090,8 @@
     "pinCancelledList": {
       "title": "We could not open your orders",
       "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
-    }
+    },
+    "headerLink": "My orders"
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
@@ -5228,7 +5252,7 @@
     },
     "active": {
       "title": "You already have a withdrawal in progress",
-      "body": "With P2P TuCOP only one can be open at a time.",
+      "body": "Only one can be open at a time.",
       "otherService": "You have a withdrawal in progress with {{p2p}}. Meanwhile you can withdraw with {{service}}."
     },
     "youWithdraw": "You withdraw",
@@ -5248,16 +5272,16 @@
       "directBodyVerified": "The payment goes to your own Bre-B key.",
       "subtitleKey": "{{amount}} to your key {{key}}.",
       "subtitleAccount": "{{amount}} to your account ending in {{last4}}.",
-      "directKeysOnly": "Only pays to Bre-B keys.",
-      "p2pNoDollars": "Only withdraws from Pesos.",
-      "p2pBankOnly": "For now it only pays to a bank account.",
-      "p2pNeedsFullKey": "Add the whole key again to use this option.",
-      "directNeedsVerifiedKey": "Only pays to keys verified in Rampa Externa.",
-      "outOfLimits": "Your amount is outside its limits.",
+      "directKeysOnly": "Bre-B keys only",
+      "p2pNoDollars": "Only withdraws from Pesos",
+      "p2pBankOnly": "For now only pays to a bank account",
+      "p2pNeedsFullKey": "Add the full key again",
+      "directNeedsVerifiedKey": "Only pays to verified keys",
+      "outOfLimits": "Outside its limits",
       "changeAmount": "Change amount",
       "directVerify": "Verify my identity",
       "directAddKey": "Add this key",
-      "p2pActive": "You already have a withdrawal in progress with this service.",
+      "p2pActive": "You already have a withdrawal in progress",
       "p2pSummary": "Up to 24 hours · No photos",
       "directSummary": "Arrives in minutes · Fee between 1.5% and 2%",
       "directVerifyFirst": "First you verify your identity, once",
@@ -5396,6 +5420,10 @@
       "keyChosen": "The key you chose in Withdraw",
       "keyBody": "It takes about a minute. Your money has not moved.",
       "keyCta": "Verify key"
+    },
+    "notice": {
+      "view": "Tap to see it.",
+      "activeP2p": "You have a withdrawal in progress"
     }
   },
   "pinReason": {
@@ -6028,9 +6056,9 @@
     "title": "Your level",
     "body": "This is what you can move with each service and what you have left today and this month.",
     "loading": "Loading your level",
-    "error": "We could not load your level with {{service}}. Try again in a few minutes.",
-    "empty": "There are no limits to show with {{service}} yet. You see them after you sign up for the service.",
-    "directNoSession": "You see your level with Rampa Externa when you open Rampa Externa from Top up or Withdraw.",
+    "error": "It did not load. Try again in a few minutes.",
+    "empty": "You see them after you sign up.",
+    "directNoSession": "You see it when you open this service today.",
     "pinCancelled": {
       "title": "We could not show your level",
       "body": "Your level is checked with your wallet unlocked. Enter your PIN to see it."

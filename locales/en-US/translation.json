@@ -3679,9 +3679,9 @@
     "title": "Your level",
     "body": "This is what you can move with each service and what you have left today and this month.",
     "loading": "Loading your level",
-    "error": "We could not load your level with {{service}}. Try again in a few minutes.",
-    "empty": "There are no limits to show with {{service}} yet. You see them after you sign up for the service.",
-    "directNoSession": "You see your level with Rampa Externa when you open Rampa Externa from Top up or Withdraw.",
+    "error": "It did not load. Try again in a few minutes.",
+    "empty": "You see them after you sign up.",
+    "directNoSession": "You see it when you open this service today.",
     "pinCancelled": {
       "title": "We could not show your level",
       "body": "Your level is checked with your wallet unlocked. Enter your PIN to see it."

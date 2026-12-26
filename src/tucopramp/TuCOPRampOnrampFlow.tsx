@@ -432,7 +432,11 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <RampTitle action="buy" style={styles.title} />
-        <RampStepBadge action="buy" step={p2pBuyStep(status)} />
+        <RampStepBadge
+          action="buy"
+          label={t('rampProviders.tucopramp.name')}
+          step={p2pBuyStep(status)}
+        />
 
         {status === 'idle' && activeCheckStatus === 'checking' && (
           <View style={styles.centered}>

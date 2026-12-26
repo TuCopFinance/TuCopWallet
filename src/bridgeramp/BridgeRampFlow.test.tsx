@@ -298,7 +298,7 @@ describe('BridgeRampFlow', () => {
       enableUsdc('offramp')
       const { getByTestId, getByText, queryByTestId } = renderFlow('offramp', readyState())
 
-      expect(getByText('rampProviders.badge.sell')).toBeTruthy()
+      expect(getByText('rampProviders.bridgeramp.name')).toBeTruthy()
       expect(queryByTestId('usdcramp-amount')).toBeNull()
 
       fireEvent.press(getByTestId('bridgeramp-source-usdc'))

@@ -140,7 +140,7 @@ export default function WithdrawAddBreBKey({ route }: Props) {
   return (
     <Screen edges={['bottom']} padding={0} keyboardAware>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <RampStepBadge action="sell" step={{ step: 2, total: 4 }} />
+        <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.key.title')}</Text>
         <Text style={styles.subtitle}>{t('rampWithdraw.key.subtitle')}</Text>
         <Text style={styles.label}>{t('rampWithdraw.key.label')}</Text>

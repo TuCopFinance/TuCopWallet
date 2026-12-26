@@ -884,7 +884,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           !!activeOrderId &&
           activeOrderMissingMultisig &&
           status === 'awaiting-deposit'
-        ) && <RampStepBadge action="withdraw" step={p2pSellStep(status)} />}
+        ) && (
+          <RampStepBadge
+            action="withdraw"
+            label={t('rampProviders.badge.withdrawP2p')}
+            step={p2pSellStep(status)}
+          />
+        )}
 
         {/* Hold the whole screen behind a spinner while we ask the server if
             there is already an active order. Prevents the user from typing
