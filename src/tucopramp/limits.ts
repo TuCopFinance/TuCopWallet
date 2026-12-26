@@ -33,15 +33,17 @@ export const TUCOPRAMP_HARDCODED_LIMITS: TucopRampLimits = {
 // cedulas issued before the 6-digit reform. `isValidDocument('CC', '4321')`
 // now returns true, matching the server.
 
-export type DocumentType = 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+// No TI: the ramp serves adults only and refuses a minor's document with
+// 400 minor_document_not_accepted since 2026-12-24.
+export type DocumentType = 'CC' | 'CE' | 'NUIP' | 'NIT' | 'PAS' | 'PPT'
 
 export const DOCUMENT_TYPES: readonly DocumentType[] = [
   'CC',
   'CE',
-  'TI',
   'NUIP',
   'NIT',
   'PAS',
+  'PPT',
 ] as const
 
 // Longest tolerated by the server (`cedula` maxLength on the openapi is 20).
@@ -111,12 +113,6 @@ const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     keyboardType: 'numeric',
     autoCapitalize: 'none',
   },
-  TI: {
-    regex: /^\d{10,11}$/,
-    sanitize: (v) => digitsOnly(v, 11),
-    keyboardType: 'numeric',
-    autoCapitalize: 'none',
-  },
   NUIP: {
     regex: /^\d{10}$/,
     sanitize: (v) => digitsOnly(v, 10),
@@ -135,6 +131,18 @@ const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     keyboardType: 'default',
     autoCapitalize: 'characters',
   },
+  // Permiso por Proteccion Temporal: 6 to 10 digits, no leading zero, as the
+  // ramp checks it (P2P only; parties do not take it).
+  PPT: {
+    regex: /^[1-9]\d{5,9}$/,
+    sanitize: (v) => digitsOnly(v, 10),
+    keyboardType: 'numeric',
+    autoCapitalize: 'none',
+  },
+}
+
+export function isDocumentType(value: string): value is DocumentType {
+  return (DOCUMENT_TYPES as readonly string[]).includes(value)
 }
 
 export function isValidDocument(type: DocumentType, value: string): boolean {

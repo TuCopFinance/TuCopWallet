@@ -3,6 +3,7 @@ import {
   MAX_DOCUMENT_LENGTH,
   getDocumentAutoCapitalize,
   getDocumentKeyboardType,
+  isDocumentType,
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
@@ -138,8 +139,10 @@ describe('isValidBreBKey', () => {
 })
 
 describe('DOCUMENT_TYPES', () => {
-  it('exposes the 6 openapi enum values', () => {
-    expect(DOCUMENT_TYPES).toEqual(['CC', 'CE', 'TI', 'NUIP', 'NIT', 'PAS'])
+  it('offers only adult documents: TI is refused with minor_document_not_accepted', () => {
+    expect(DOCUMENT_TYPES).toEqual(['CC', 'CE', 'NUIP', 'NIT', 'PAS', 'PPT'])
+    expect(isDocumentType('TI')).toBe(false)
+    expect(isDocumentType('CC')).toBe(true)
   })
 
   it('MAX_DOCUMENT_LENGTH matches the openapi cedula.maxLength cap (20)', () => {
@@ -173,15 +176,22 @@ describe('isValidDocument', () => {
     })
   })
 
-  describe('TI (Tarjeta Identidad) - 10 or 11 digits', () => {
+  describe('PPT - 6 to 10 digits, no leading zero (as the ramp checks it)', () => {
     it.each([
+      ['123456', true],
       ['1234567890', true],
-      ['12345678901', true],
-      ['123456789', false], // 9 digits, under min
-      ['123456789012', false], // 12 digits, over max
+      ['12345', false],
+      ['12345678901', false],
+      ['0123456', false],
+      ['12345A', false],
       ['', false],
     ])('%s -> %s', (input, expected) => {
-      expect(isValidDocument('TI', input)).toBe(expected)
+      expect(isValidDocument('PPT', input)).toBe(expected)
+    })
+
+    it('keeps digits only, at most 10', () => {
+      expect(sanitizeDocument('PPT', '1.234.567.890.12')).toBe('1234567890')
+      expect(getDocumentKeyboardType('PPT')).toBe('numeric')
     })
   })
 
@@ -232,10 +242,6 @@ describe('sanitizeDocument', () => {
     expect(sanitizeDocument('CC', 'CC 4321')).toBe('4321')
   })
 
-  it('TI: strips non-digits and truncates to 11', () => {
-    expect(sanitizeDocument('TI', '12345678901234')).toBe('12345678901')
-  })
-
   it('NUIP: strips non-digits and truncates to 10', () => {
     expect(sanitizeDocument('NUIP', 'NUIP-1023456789')).toBe('1023456789')
   })
@@ -264,7 +270,6 @@ describe('getDocumentKeyboardType', () => {
   it.each([
     ['CC', 'numeric'],
     ['CE', 'numeric'],
-    ['TI', 'numeric'],
     ['NUIP', 'numeric'],
     ['NIT', 'default'], // needs hyphen
     ['PAS', 'default'], // needs letters

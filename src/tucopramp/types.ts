@@ -119,11 +119,13 @@ export type TucopRampErrorCode =
   | 'signature_expired'
   // User
   | 'wallet_not_linked'
-  | 'wallet_linked_to_other_user'
   | 'user_not_found'
   | 'cedula_invalid_format'
   | 'cedula_locked_by_active_order'
   | 'cedula_change_requires_support'
+  | 'minor_document_not_accepted'
+  | 'person_limit_exceeded'
+  | 'person_check_unavailable'
   | 'document_already_registered'
   // Body / validation
   | 'invalid_body'

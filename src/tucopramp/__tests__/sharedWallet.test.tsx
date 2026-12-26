@@ -229,6 +229,22 @@ describe('document change with a shared wallet', () => {
     expect(queryByTestId('tucopramp-update-cedula-new')).toBeNull()
   })
 
+  it('names a TI registered before the adults-only rule, but offers CC to change to', () => {
+    const { getByText, getByTestId } = renderCedula(
+      tucopramp((s) => (s.userProfile = { ...ownProfile, document_type: 'TI' }))
+    )
+    expect(
+      getByText(
+        'tucopramp.settings.updateCedula.currentValue, {"type":"tucopramp.documentType.TI","last4":"4567"}'
+      )
+    ).toBeTruthy()
+    expect(getByTestId('tucopramp-cedula-update-doc-type-picker')).toHaveTextContent(
+      'tucopramp.documentType.CC'
+    )
+    expect(es.tucopramp.documentType.TI).toBe('Tarjeta de identidad')
+    expect(base.tucopramp.documentType.TI).toBe('Identity card')
+  })
+
   it('keeps the form for a one-person wallet', () => {
     const { getByTestId, queryByTestId } = renderCedula(
       tucopramp((s) => (s.userProfile = ownProfile))

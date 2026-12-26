@@ -107,11 +107,11 @@ const BRIDGE_RAMP_CONSENT_VERSION = '2026-10-10'
 const TUCOP_TERMS_URL = 'https://tucop.xyz/terminos-y-condiciones/'
 // TuCOPRamp verifies people (individuals) here; NIT is a company document and
 // POST /parties refuses it for an individual.
-type IndividualDocumentType = Exclude<DocumentType, 'NIT' | 'TI'>
+type IndividualDocumentType = Exclude<DocumentType, 'NIT' | 'PPT'>
 // TuCOPRamp parties take CC, CE, NUIP and PAS for a person: NIT is a business
-// document and TI a minor's (identity verification is for adults only).
+// document and PPT is accepted on P2P only.
 const INDIVIDUAL_DOCUMENT_TYPES = DOCUMENT_TYPES.filter(
-  (d): d is IndividualDocumentType => d !== 'NIT' && d !== 'TI'
+  (d): d is IndividualDocumentType => d !== 'NIT' && d !== 'PPT'
 )
 // Results the user has seen; leaving the screen on one of these starts the
 // next withdrawal from scratch.

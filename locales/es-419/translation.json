@@ -3917,15 +3917,16 @@
       "TI": "Tarjeta de identidad",
       "NUIP": "NUIP",
       "NIT": "NIT",
-      "PAS": "Pasaporte"
+      "PAS": "Pasaporte",
+      "PPT": "PPT (Permiso por Protección Temporal)"
     },
     "documentInvalid": {
       "CC": "La cédula de ciudadanía debe tener entre 1 y 10 dígitos.",
       "CE": "La cédula de extranjería debe tener entre 1 y 10 dígitos.",
-      "TI": "La tarjeta de identidad debe tener 10 u 11 dígitos.",
       "NUIP": "El NUIP debe tener exactamente 10 dígitos.",
       "NIT": "El NIT debe tener 9 dígitos, opcionalmente seguido de guion y dígito de verificación (por ejemplo 890903938 o 890903938-8).",
-      "PAS": "El pasaporte debe tener entre 5 y 20 caracteres alfanuméricos."
+      "PAS": "El pasaporte debe tener entre 5 y 20 caracteres alfanuméricos.",
+      "PPT": "El PPT debe tener entre 6 y 10 dígitos y no empezar en 0."
     },
     "emailLabel": "Correo electrónico",
     "emailInvalid": "Correo no válido. Verifica que tenga @ y un dominio.",
@@ -3969,6 +3970,7 @@
     },
     "refundOwedBody": "Te vamos a devolver tus Pesos. Puede tardar unas horas.",
     "errorHeading": "Algo salió mal",
+    "personLimitHeading": "Por ahora no puedes hacer esta orden",
     "errors": {
       "idempotency_in_progress": "Tu solicitud anterior todavía se está procesando. Espera un momento e intenta de nuevo.",
       "idempotency_key_invalid": "No pudimos procesar la solicitud. Intenta de nuevo.",
@@ -3996,6 +3998,9 @@
       "proof_not_acceptable_in_state": "El comprobante no se puede subir en este momento.",
       "late_proof_not_accepted": "No pudimos recibir el comprobante de esta orden vencida. Si ya pagaste, escribe a soporte con el id de la orden y lo revisamos. No pagues otra vez.",
       "late_proof_window_closed": "Ya no podemos recibir el comprobante de esta orden: pasaron más de 7 días desde que venció. Escribe a soporte con el id de la orden.",
+      "person_limit_exceeded": "No creamos la orden: alcanzaste el límite de seguridad permitido por persona. Este límite es por persona y cuenta todas tus órdenes, sin importar desde dónde las hagas. No transfieras nada. Puedes intentar otra vez mañana, o desde el 1 del próximo mes si se llenó el límite del mes. Si tienes dudas, escríbenos a support@tucop.org.",
+      "person_check_unavailable": "No pudimos revisar tu orden en este momento y no la creamos. No transfieras nada. Intenta de nuevo en unos minutos.",
+      "minor_document_not_accepted": "Solo atendemos a personas mayores de edad. Usa tu cédula u otro documento de adulto.",
       "proof_url_expired": "El enlace expiró. Recarga para obtener uno nuevo.",
       "rate_limited_ip": "Muchas peticiones. Espera un momento.",
       "rate_limited_consumer": "Servicio ocupado. Intenta en un minuto.",
@@ -4010,7 +4015,6 @@
       "device_check_unavailable": "No pudimos verificar tu teléfono en este momento. Espera un poco e intenta de nuevo.",
       "order_already_open": "Ya tienes una orden abierta. Termínala o cancélala antes de crear otra.",
       "order_limit_reached": "Llegaste al límite de órdenes nuevas por ahora. Intenta más tarde.",
-      "wallet_linked_to_other_user": "Esta billetera ya está vinculada a otro usuario.",
       "cedula_invalid_format": "El número de documento no es válido.",
       "cedula_locked_by_active_order": "No puedes cambiar el documento mientras tengas una orden activa.",
       "user_not_found": "No encontramos tu usuario.",
@@ -4137,10 +4141,10 @@
     "documentHint": {
       "CC": "Entre 1 y 10 dígitos",
       "CE": "Entre 1 y 10 dígitos",
-      "TI": "10 u 11 dígitos",
       "NUIP": "10 dígitos",
       "NIT": "9 dígitos, opcionalmente con guion y dígito de verificación",
-      "PAS": "Entre 5 y 20 letras o números"
+      "PAS": "Entre 5 y 20 letras o números",
+      "PPT": "Entre 6 y 10 dígitos"
     },
     "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos.",
     "depositDetailsMissing": "No pudimos cargar a dónde enviar tus Pesos, así que no se envió nada. Intenta de nuevo.",
