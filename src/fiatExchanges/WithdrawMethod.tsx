@@ -323,7 +323,7 @@ export default function WithdrawMethod({ route }: Props) {
 
   return (
     <Screen edges={['bottom']} padding={0}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <RampStepBadge action="withdraw" step={{ step: 3, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.method.title')}</Text>
         <Text style={styles.subtitle} testID="WithdrawMethod/Subtitle">
@@ -397,6 +397,7 @@ export default function WithdrawMethod({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1 },
   content: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
