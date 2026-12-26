@@ -635,7 +635,11 @@ describe('BridgeRampFlow', () => {
       expect(queryByTestId('bridgeramp-onboarding-document')).toBeNull()
       expect(queryByTestId('bridgeramp-onboarding-email')).toBeNull()
       expect(getByTestId('bridgeramp-onboarding-next')).toBeDisabled()
-      expect(getByTestId('bridgeramp-continue')).toBeDisabled()
+      // The sign-up is the whole screen: no currency tabs, level card or amount, one badge.
+      expect(queryByTestId('bridgeramp-continue')).toBeNull()
+      expect(queryByTestId('bridgeramp-source-copm')).toBeNull()
+      expect(queryByTestId('client-level-card')).toBeNull()
+      expect(queryByTestId('ramp-step-badge')).toBeNull()
     })
 
     it('refuses numbers and symbols in the names as they are typed', () => {
@@ -803,7 +807,11 @@ describe('BridgeRampFlow', () => {
       expect(store.getActions()).not.toEqual(
         expect.arrayContaining([expect.objectContaining({ type: 'APP/OPEN_URL' })])
       )
-      expect(getByTestId('bridgeramp-continue')).toBeDisabled()
+      // The pending card stands alone: no currency tabs, level card or amount.
+      expect(queryByTestId('bridgeramp-continue')).toBeNull()
+      expect(queryByTestId('bridgeramp-source-copm')).toBeNull()
+      expect(queryByTestId('client-level-card')).toBeNull()
+      expect(getByTestId('ramp-step-badge')).toBeTruthy()
     })
 
     it('offers the terms link once KYC is approved and only the TOS is pending', () => {

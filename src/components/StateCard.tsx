@@ -17,20 +17,24 @@ interface Props {
   icon?: ReactNode
   children?: ReactNode
   testID?: string
+  // Smaller icon and no card frame, for a state that shares the screen with its buttons and
+  // must fit small phones without scrolling.
+  compact?: boolean
 }
 
 const ICON_SIZE = 64
+const COMPACT_ICON_SIZE = 32
 
-function defaultIcon(variant: StateVariant): ReactNode {
+function defaultIcon(variant: StateVariant, size: number): ReactNode {
   switch (variant) {
     case 'success':
-      return <Celebration size={ICON_SIZE} color={Colors.primary} />
+      return <Celebration size={size} color={Colors.primary} />
     case 'error':
-      return <ErrorIcon width={ICON_SIZE} color={Colors.errorDark} />
+      return <ErrorIcon width={size} color={Colors.errorDark} />
     case 'warning':
-      return <Warning size={ICON_SIZE} color={Colors.warningDark} />
+      return <Warning size={size} color={Colors.warningDark} />
     case 'info':
-      return <InfoIcon size={ICON_SIZE} color={Colors.infoDark} />
+      return <InfoIcon size={size} color={Colors.infoDark} />
     case 'loading':
       return <ActivityIndicator size="large" color={Colors.primary} />
   }
@@ -51,14 +55,30 @@ function iconBgColor(variant: StateVariant): string {
   }
 }
 
-export default function StateCard({ variant, title, subtitle, icon, children, testID }: Props) {
+export default function StateCard({
+  variant,
+  title,
+  subtitle,
+  icon,
+  children,
+  testID,
+  compact = false,
+}: Props) {
   return (
-    <View style={styles.card} testID={testID}>
-      <View style={[styles.iconContainer, { backgroundColor: iconBgColor(variant) }]}>
-        {icon ?? defaultIcon(variant)}
+    <View style={compact ? styles.compact : styles.card} testID={testID}>
+      <View
+        style={[
+          styles.iconContainer,
+          compact && styles.compactIconContainer,
+          { backgroundColor: iconBgColor(variant) },
+        ]}
+      >
+        {icon ?? defaultIcon(variant, compact ? COMPACT_ICON_SIZE : ICON_SIZE)}
       </View>
-      <Text style={styles.title}>{title}</Text>
-      {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+      <Text style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
+      {!!subtitle && (
+        <Text style={[styles.subtitle, compact && styles.compactSubtitle]}>{subtitle}</Text>
+      )}
       {children}
     </View>
   )
@@ -77,6 +97,19 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.Smallest8,
     marginVertical: Spacing.Smallest8,
   },
+  compact: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    paddingVertical: Spacing.Regular16,
+  },
+  compactIconContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    marginBottom: Spacing.Regular16,
+  },
+  compactTitle: { paddingTop: 0, paddingBottom: Spacing.Smallest8 },
+  compactSubtitle: { marginBottom: 0 },
   iconContainer: {
     width: 120,
     height: 120,
