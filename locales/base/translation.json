@@ -4495,7 +4495,9 @@
       "quoteFailed": "We could not refresh the quote.",
       "prepareFailed": "We could not prepare the transaction.",
       "checkStatusCta": "Check status",
-      "rateMovedUsd": "The rate changed and this withdrawal is no longer between {{min}} and {{max}}. Start over with another amount."
+      "rateMovedUsd": "The rate changed and this withdrawal is no longer between {{min}} and {{max}}. Start over with another amount.",
+      "finishCta": "Finish withdrawal",
+      "finishBody": "Your withdrawal stopped halfway. Tap Finish withdrawal to check it and send your dollars to your key."
     },
     "swapError": {
       "reverted": "The conversion did not go through and your balance did not move (only the network fee was charged). Try again.",
@@ -4505,7 +4507,8 @@
       "generic": "The conversion failed. Try again.",
       "receipt_unknown": "Still confirming: we sent the transaction and the network has not confirmed it yet. Check its status; we never send it twice.",
       "market_closed": "We will convert your dollars when the market opens. They are safe in your account; keep this screen open or come back later.",
-      "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your dollars are still in your account."
+      "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your dollars are still in your account.",
+      "insufficient_usdc": "Your wallet does not hold enough dollars to finish this withdrawal. Nothing more was sent."
     },
     "progress": {
       "completedBody": "{{amount}} pesos were paid to your Bre-B key.",

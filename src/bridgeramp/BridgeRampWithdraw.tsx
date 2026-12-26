@@ -27,13 +27,7 @@ import {
   partyBlocker,
 } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
-import {
-  COPM_DECIMALS,
-  MentoQuote,
-  USDC_ADDRESS_CELO,
-  USDC_DECIMALS,
-  minAmountOut,
-} from 'src/bridgeramp/mentoRouter'
+import { COPM_DECIMALS, USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
 import {
@@ -43,6 +37,7 @@ import {
   executeBridgeRampSwap,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
+  finishBridgeRampWithdraw,
   openBridgeRampPartyLink,
   pollBridgeRampWithdrawal,
   refreshBridgeRampWithdrawQuote,
@@ -57,13 +52,12 @@ import {
   bridgeRampWithdrawSelector,
 } from 'src/bridgeramp/selectors'
 import { BridgeRampWithdrawStatus, withdrawReset } from 'src/bridgeramp/slice'
+import { InvalidRecipientError, StaleQuoteError } from 'src/bridgeramp/swapCalls'
 import {
-  BRIDGE_RAMP_SLIPPAGE_BPS,
-  InvalidRecipientError,
-  StaleQuoteError,
-  buildBridgeWithdrawCalls,
-} from 'src/bridgeramp/swapCalls'
-import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
+  buildWithdrawRouteCalls,
+  useWithdrawRoute,
+  useWithdrawRouteTokens,
+} from 'src/bridgeramp/withdrawRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import {
@@ -81,7 +75,7 @@ import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
-import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
+import { PreparedTransactionsResult, getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import {
   DOCUMENT_TYPES,
@@ -205,6 +199,7 @@ function AmountStep({ oracleStale }: Props) {
   const destinations = useSelector(bridgeRampDestinationsSelector)
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
+  const walletAddress = useSelector(walletAddressSelector)
 
   const prefill = useDirectWithdrawPrefill()
   const [amountCop, setAmountCop] = useState(() =>
@@ -223,15 +218,17 @@ function AmountStep({ oracleStale }: Props) {
       amountValid ? BigInt(new BigNumber(amountNum).shiftedBy(COPM_DECIMALS).toFixed(0)) : null,
     [amountNum, amountValid]
   )
-  const quoteState = useMentoQuote('copmToUsdc', amountIn)
+  const routeTokens = useWithdrawRouteTokens()
+  const quoteState = useWithdrawRoute(walletAddress, amountIn, routeTokens)
   // The bounds are per operation in dollars; check the dollars the swap
   // guarantees, the same number the withdrawal is started with.
   const usdcMinOutWhole =
     quoteState.state === 'ready'
-      ? new BigNumber(
-          minAmountOut(quoteState.quote, BRIDGE_RAMP_SLIPPAGE_BPS).toString()
-        ).shiftedBy(-USDC_DECIMALS)
+      ? new BigNumber(quoteState.quote.minOut.toString()).shiftedBy(-USDC_DECIMALS)
       : null
+  // A closed oracle only matters when the on-chain market is the route.
+  const marketBlocked =
+    oracleStale && (quoteState.state !== 'ready' || quoteState.quote.route === 'mento')
   const outOfRange = usdcMinOutWhole !== null && !usdcInRange(usdcMinOutWhole, range)
   const exceedsBalance =
     amountValid && !!copmTokenInfo && copmTokenInfo.balance.isLessThan(amountNum)
@@ -250,12 +247,12 @@ function AmountStep({ oracleStale }: Props) {
     quoteState.state === 'ready' &&
     !outOfRange &&
     !exceedsBalance &&
-    !oracleStale &&
+    !marketBlocked &&
     withdraw.status !== 'creating'
 
   const onContinue = () => {
     if (!canContinue || quoteState.state !== 'ready' || !selectedDestination) return
-    const minOut = minAmountOut(quoteState.quote, BRIDGE_RAMP_SLIPPAGE_BPS)
+    const minOut = quoteState.quote.minOut
     dispatch(
       startBridgeRampWithdraw({
         destinationId: selectedDestination.id,
@@ -799,13 +796,14 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
   // Bumped by the retry on the inline notices: re-quote and re-price now.
   const [retryKey, setRetryKey] = useState(0)
 
-  // Re-quote Mento for the review so the calls are built on a fresh price,
-  // for exactly the COPm the user typed in step 1.
+  // Re-quote for the review so the calls are built on a fresh price, for
+  // exactly the COPm the user typed in step 1.
   const copmAmountIn = useMemo(
     () => (withdraw.copmAmountIn ? BigInt(withdraw.copmAmountIn) : null),
     [withdraw.copmAmountIn]
   )
-  const quoteState = useMentoQuote('copmToUsdc', copmAmountIn, undefined, retryKey)
+  const routeTokens = useWithdrawRouteTokens()
+  const quoteState = useWithdrawRoute(walletAddress, copmAmountIn, routeTokens, undefined, retryKey)
 
   const depositOk =
     withdrawal.deposit.chain === 'eip155:42220' &&
@@ -813,8 +811,7 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
 
   // The address pays out anything at or above Bridge's floor; re-check the
   // estimate on the fresh Mento price so a moved rate cannot drop it below.
-  const minOut =
-    quoteState.state === 'ready' ? minAmountOut(quoteState.quote, BRIDGE_RAMP_SLIPPAGE_BPS) : null
+  const minOut = quoteState.state === 'ready' ? quoteState.quote.minOut : null
   const estimatedCop =
     minOut !== null && quote
       ? estimateWithdrawCop(
@@ -834,24 +831,27 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
   const calls = useMemo(() => {
     if (quoteState.state !== 'ready' || !walletAddress || rateMoved || !depositOk) return null
     try {
-      return buildBridgeWithdrawCalls({
-        quote: quoteState.quote,
-        user: walletAddress as Address,
-        liquidationAddress: withdrawal.deposit.address,
-      })
+      return buildWithdrawRouteCalls(quoteState.quote, walletAddress as Address)
     } catch (error) {
       if (!(error instanceof StaleQuoteError) && !(error instanceof InvalidRecipientError)) {
         Logger.warn(TAG, 'could not build withdraw calls', error)
       }
       return null
     }
-  }, [quoteState, walletAddress, withdrawal.deposit.address, rateMoved, depositOk])
+  }, [quoteState, walletAddress, rateMoved, depositOk])
 
   const prepare = useAsyncCallback(prepareBridgeRampCalls, {
     onError: (error) => Logger.warn(TAG, 'prepare failed', error),
   })
+  const backendPlan = quoteState.state === 'ready' ? quoteState.quote.backend : undefined
   useEffect(() => {
-    if (!calls || !walletAddress || !copmTokenInfo || quoteState.state !== 'ready') {
+    if (
+      !calls ||
+      !walletAddress ||
+      !copmTokenInfo ||
+      quoteState.state !== 'ready' ||
+      quoteState.quote.route !== 'mento'
+    ) {
       prepare.reset()
       return
     }
@@ -867,7 +867,16 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calls, walletAddress, copmTokenInfo?.tokenId, feeCurrencies.length, retryKey])
 
-  const prepared = prepare.result
+  // The backend route arrives priced for fees; only the on-chain market is
+  // priced here.
+  const prepared: PreparedTransactionsResult | undefined =
+    backendPlan && calls
+      ? {
+          type: 'possible',
+          transactions: backendPlan.transactions,
+          feeCurrency: backendPlan.feeCurrency,
+        }
+      : prepare.result
   const { feeCurrency, estimatedFeeAmount } = getFeeCurrencyAndAmounts(prepared)
   const submitting = swap.status === 'submitting' || swap.status === 'broadcast'
   const flowId = withdrawSwapFlowId(withdrawal.id, withdraw.attemptId)
@@ -881,6 +890,12 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
     !submitting &&
     ((swap.status === 'failed' && swap.errorCode === 'receipt_unknown' && swap.flowId === flowId) ||
       !!withdraw.swapTxHash)
+  // The swap into the wallet went out but the USDC has not been sent on yet:
+  // the button waits for the swap and sends it (behind the PIN).
+  const transferPending =
+    receiptUnknown && !!withdraw.transferUsdc && !!withdraw.swapTxHash && !withdraw.transferTxHash
+  const marketBlocked =
+    oracleStale && (quoteState.state !== 'ready' || quoteState.quote.route === 'mento')
   const retry = () => setRetryKey((k) => k + 1)
   const expired = secondsLeft === 0 && !receiptUnknown && !submitting
   // Never sign while a refresh is pricing new calldata: the result on screen
@@ -894,7 +909,7 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
       !prepare.loading &&
       quoteState.state === 'ready' &&
       !submitting &&
-      !oracleStale
+      !marketBlocked
 
   const onRequote = () => {
     if (minOut === null || refreshing) return
@@ -909,20 +924,32 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
 
   const onConfirm = () => {
     if (receiptUnknown) {
-      if (canConfirm) dispatch(checkBridgeRampWithdrawSwap())
+      if (!canConfirm) return
+      dispatch(transferPending ? finishBridgeRampWithdraw() : checkBridgeRampWithdrawSwap())
       return
     }
-    if (!canConfirm || !calls || prepared?.type !== 'possible' || quoteState.state !== 'ready')
+    if (
+      !canConfirm ||
+      !calls ||
+      prepared?.type !== 'possible' ||
+      quoteState.state !== 'ready' ||
+      !walletAddress
+    )
       return
-    const q: MentoQuote = quoteState.quote
+    const q = quoteState.quote
     dispatch(
       executeBridgeRampSwap({
         flowId,
         direction: 'copmToUsdc',
+        route: q.route,
+        provider: q.backend?.provider,
         amountIn: q.amountIn.toString(),
         quotedAmountOut: q.amountOut.toString(),
         quotedAt: q.quotedAt,
-        recipient: withdrawal.deposit.address,
+        // The swap pays the wallet; exactly the guaranteed USDC then goes
+        // from the wallet to the address.
+        recipient: walletAddress as Address,
+        transferUsdc: q.minOut.toString(),
         serializablePreparedTransactions: getSerializablePreparedTransactions(
           prepared.transactions
         ),
@@ -1090,9 +1117,13 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
       {receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Warning}
-          description={t('bridgeramp.swapError.receipt_unknown')}
+          description={t(
+            transferPending
+              ? 'bridgeramp.review.finishBody'
+              : 'bridgeramp.swapError.receipt_unknown'
+          )}
           style={styles.noticeTop}
-          testID="bridgeramp-swap-unconfirmed"
+          testID={transferPending ? 'bridgeramp-withdraw-finish' : 'bridgeramp-swap-unconfirmed'}
         />
       )}
 
@@ -1115,11 +1146,15 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
       ) : (
         <Button
           text={
-            receiptUnknown
-              ? t('bridgeramp.review.checkStatusCta')
-              : quoteState.state === 'ready'
-                ? t('rampWithdraw.review.cta', { amount: copLabel(quoteState.quote.amountInWhole) })
-                : t('bridgeramp.review.confirmCta')
+            transferPending
+              ? t('bridgeramp.review.finishCta')
+              : receiptUnknown
+                ? t('bridgeramp.review.checkStatusCta')
+                : quoteState.state === 'ready'
+                  ? t('rampWithdraw.review.cta', {
+                      amount: copLabel(quoteState.quote.amountInWhole),
+                    })
+                  : t('bridgeramp.review.confirmCta')
           }
           onPress={onConfirm}
           disabled={!canConfirm}

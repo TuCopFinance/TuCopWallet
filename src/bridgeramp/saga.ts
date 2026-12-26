@@ -75,6 +75,7 @@ import {
   swapFailed,
   swapSubmitting,
   withdrawAwaitingPayout,
+  withdrawTransferPlanned,
   withdrawCreating,
   withdrawFailed,
   withdrawPollTimedOut,
@@ -89,6 +90,11 @@ import {
   buildBridgeDepositConversionCalls,
 } from 'src/bridgeramp/swapCalls'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import {
+  assertCopmSwapTransactions,
+  isAllowedCopmSwapRouter,
+  usdcReceivedInReceipt,
+} from 'src/swap/copmToExactUsdc'
 import { isServiceError } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
@@ -100,6 +106,7 @@ import { sleep } from 'src/utils/sleep'
 import { publicClient } from 'src/viem'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
+import { TransactionRequest } from 'src/viem/prepareTransactions'
 import {
   SerializableTransactionRequest,
   getSerializablePreparedTransactions,
@@ -143,6 +150,14 @@ export interface ExecuteBridgeRampSwapPayload {
   recipient: Address
   // [approve, swap] from prepareBridgeRampCalls, already fee-priced.
   serializablePreparedTransactions: SerializableTransactionRequest[]
+  // Who built the calls: our backend's quote (checked against the provider's
+  // routers) or the on-chain market. Mento when left out.
+  route?: 'mento' | 'backend'
+  provider?: string
+  // Pesos withdraw: once the swap delivered at least this USDC (base units)
+  // to `recipient` (the user's wallet), send exactly this much on to the
+  // withdrawal address. Only signing callers pass it.
+  transferUsdc?: string
   // Only check a swap that was already broadcast (receipt unknown, or the
   // app restarted while waiting): wait for the logged transaction, or for
   // `swapTxHash` when the log no longer has it. Never signs.
@@ -214,6 +229,29 @@ export function assertRampTransactions(
   }
 }
 
+// Same last line of defence for the backend route: the router must be on the
+// provider's allowlist and the calls exactly [approve?, swap] from `recipient`
+// (the user's wallet) for `amountIn` COPm.
+export function assertBackendRampTransactions(
+  txs: SerializableTransactionRequest[],
+  expected: { amountIn: bigint; recipient: Address; provider: string }
+) {
+  const router = txs[txs.length - 1]?.to ?? ''
+  if (!isAllowedCopmSwapRouter(expected.provider, router)) {
+    throw new RampTransactionGuardError(`router not allowed for ${expected.provider}`)
+  }
+  try {
+    assertCopmSwapTransactions(txs as unknown as TransactionRequest[], {
+      walletAddress: expected.recipient,
+      copmAddress: inputTokenFor('copmToUsdc'),
+      allowanceTarget: router,
+      copmIn: expected.amountIn,
+    })
+  } catch (err) {
+    throw new RampTransactionGuardError(err instanceof Error ? err.message : String(err))
+  }
+}
+
 function tokenIdsFor(direction: MentoDirection): { inTokenId: string; outTokenId: string } {
   return direction === 'copmToUsdc'
     ? { inTokenId: networkConfig.copmTokenId, outTokenId: networkConfig.usdcTokenId }
@@ -255,6 +293,9 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
     recipient,
     serializablePreparedTransactions,
     waitOnly,
+    route = 'mento',
+    provider,
+    transferUsdc,
   } = action.payload
   const logFlowId = sentLogFlowId(flowId)
   yield* put(swapSubmitting({ flowId, direction, amountIn, quotedAmountOut, recipient }))
@@ -264,10 +305,10 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
     yield* put(swapFailed({ code }))
     captureBusinessError(error, {
       feature: 'bridgeramp',
-      provider: 'mento',
+      provider: route === 'mento' ? 'mento' : provider === 'squid' ? 'squid' : 'internal',
       action: actionName,
       errorCode: code,
-      extra: { direction },
+      extra: { direction, route, swapProvider: provider },
     })
   }
 
@@ -303,11 +344,19 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
       return
     }
     try {
-      assertRampTransactions(serializablePreparedTransactions, {
-        direction,
-        amountIn: BigInt(amountIn),
-        recipient,
-      })
+      if (route === 'backend') {
+        assertBackendRampTransactions(serializablePreparedTransactions, {
+          amountIn: BigInt(amountIn),
+          recipient,
+          provider: provider ?? '',
+        })
+      } else {
+        assertRampTransactions(serializablePreparedTransactions, {
+          direction,
+          amountIn: BigInt(amountIn),
+          recipient,
+        })
+      }
     } catch (err) {
       yield* fail(
         'invalid_recipient',
@@ -341,7 +390,7 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
       transactionHash: string,
       feeCurrencyId?: string
     ): BaseStandbyTransaction =>
-      direction === 'copmToUsdc'
+      direction === 'copmToUsdc' && !transferUsdc
         ? {
             context: swapContext,
             networkId,
@@ -365,6 +414,9 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
             feeCurrencyId,
           }
 
+    if (transferUsdc) {
+      yield* put(withdrawTransferPlanned({ usdc: transferUsdc }))
+    }
     try {
       const hashes = yield* call(
         sendPreparedTransactions,
@@ -404,6 +456,17 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
       yield* fail('reverted', new Error(`Bridge Ramp swap reverted: ${swapHash}`), 'swap_reverted')
       return
     }
+    if (
+      transferUsdc &&
+      usdcReceivedInReceipt(receipt, USDC_ADDRESS_CELO, recipient) < BigInt(transferUsdc)
+    ) {
+      yield* fail(
+        'invalid_recipient',
+        new Error(`swap ${swapHash} did not pay the wallet the USDC to send`),
+        'swap_output_short'
+      )
+      return
+    }
     yield* put(swapConfirmed({ confirmedAt: Math.floor(Date.now() / 1000) }))
     Logger.info(TAG, `swap ${flowId} confirmed`, swapHash)
   } catch (err) {
@@ -413,6 +476,13 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
       'receipt_unknown',
       err instanceof Error ? err : new Error(String(err)),
       'swap_receipt_failed'
+    )
+    return
+  }
+  if (transferUsdc) {
+    yield* call(
+      sendUsdcToBridgeWithdrawalSaga,
+      sendUsdcToBridgeWithdrawal({ amount: transferUsdc })
     )
   }
 }
@@ -906,10 +976,36 @@ export const checkBridgeRampWithdrawSwap = createAction('bridgeramp/checkWithdra
 // transaction only: no new quote or pricing is needed, and nothing is signed,
 // so it works even after the swap landed and the COPm balance dropped.
 export function* checkWithdrawSwapSaga() {
+  yield* call(resumeWithdrawSaga, false)
+}
+
+export const finishBridgeRampWithdraw = createAction('bridgeramp/finishWithdraw')
+
+// The pesos withdraw stopped between its swap and its transfer (the app
+// closed, or the transfer could not go out): wait for the swap, then send
+// the USDC on. Signs, so it runs behind the PIN.
+export function* finishWithdrawSaga() {
+  yield* call(resumeWithdrawSaga, true)
+}
+
+function* resumeWithdrawSaga(sendTransfer: boolean) {
   const withdraw = yield* select(bridgeRampWithdrawSelector)
   const swap = yield* select(bridgeRampSwapSelector)
   if (withdraw.status !== 'review' || !withdraw.withdrawal) return
   if (swap.status === 'submitting' || swap.status === 'broadcast') return
+  if (withdraw.transferUsdc && withdraw.transferTxHash) {
+    yield* call(
+      sendUsdcToBridgeWithdrawalSaga,
+      sendUsdcToBridgeWithdrawal({
+        amount: withdraw.transferUsdc,
+        waitOnly: { txHash: withdraw.transferTxHash },
+      })
+    )
+    return
+  }
+  const viaWallet = !!withdraw.transferUsdc
+  const walletAddress = viaWallet ? yield* select(walletAddressSelector) : null
+  if (viaWallet && !walletAddress) return
   const flowId = withdrawSwapFlowId(withdraw.withdrawal.id, withdraw.attemptId)
   yield* call(
     executeBridgeRampSwapSaga,
@@ -919,9 +1015,10 @@ export function* checkWithdrawSwapSaga() {
       amountIn: withdraw.copmAmountIn ?? ((swap.flowId === flowId && swap.amountIn) || '0'),
       quotedAmountOut: (swap.flowId === flowId && swap.quotedAmountOut) || '0',
       quotedAt: 0,
-      recipient: withdraw.withdrawal.deposit.address,
+      recipient: viaWallet ? (walletAddress as Address) : withdraw.withdrawal.deposit.address,
       serializablePreparedTransactions: [],
       waitOnly: { swapTxHash: withdraw.swapTxHash },
+      ...(sendTransfer && withdraw.transferUsdc ? { transferUsdc: withdraw.transferUsdc } : {}),
     })
   )
 }
@@ -1376,6 +1473,7 @@ export function* bridgeRampSaga() {
   yield* fork(depositQueueSaga)
   yield* takeLeading(executeBridgeRampSwap.type, withPin(executeBridgeRampSwapSaga))
   yield* takeLeading(checkBridgeRampWithdrawSwap.type, checkWithdrawSwapSaga)
+  yield* takeLeading(finishBridgeRampWithdraw.type, withPin(finishWithdrawSaga))
   yield* takeLatest(fetchBridgeRampParty.type, fetchPartySaga)
   yield* takeLeading(openBridgeRampPartyLink.type, openPartyLinkSaga)
   yield* takeLatest(fetchBridgeRampDestinations.type, fetchDestinationsSaga)

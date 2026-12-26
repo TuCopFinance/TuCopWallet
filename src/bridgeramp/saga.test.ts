@@ -4,32 +4,36 @@ import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
 import { dynamic, throwError } from 'redux-saga-test-plan/providers'
 import { call } from 'redux-saga/effects'
+import { Address, encodeAbiParameters, encodeEventTopics, encodeFunctionData, erc20Abi } from 'viem'
 import {
   COPM_ADDRESS_CELO,
   MENTO_ROUTER_ADDRESS_CELO,
   MentoQuote,
   USDC_ADDRESS_CELO,
+  encodeMentoSwap,
+  minAmountOut,
 } from 'src/bridgeramp/mentoRouter'
 import {
   ExecuteBridgeRampSwapPayload,
   RampTransactionGuardError,
   SWAP_RECEIPT_TIMEOUT_MS,
   assertRampTransactions,
+  assertBackendRampTransactions,
   checkWithdrawSwapSaga,
   executeBridgeRampSwap,
   executeBridgeRampSwapSaga,
+  finishWithdrawSaga,
 } from 'src/bridgeramp/saga'
 import bridgerampReducer, {
   swapBroadcast,
   swapConfirmed,
   swapFailed,
   swapSubmitting,
+  withdrawTransferPlanned,
 } from 'src/bridgeramp/slice'
-import {
-  buildBridgeDepositConversionCalls,
-  buildBridgeWithdrawCalls,
-} from 'src/bridgeramp/swapCalls'
+import { buildBridgeDepositConversionCalls } from 'src/bridgeramp/swapCalls'
 import { Network, TokenTransactionTypeV2 } from 'src/transactions/types'
+import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
 import { publicClient } from 'src/viem'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
@@ -40,6 +44,7 @@ import {
   sentTransactionLogReducer,
 } from 'src/viem/sentTransactionLog'
 import networkConfig from 'src/web3/networkConfig'
+import { walletAddressSelector } from 'src/web3/selectors'
 
 jest.mock('src/utils/Logger')
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
@@ -82,14 +87,24 @@ function toSerializable(calls: { to: string; data: string }[]): SerializableTran
   })) as SerializableTransactionRequest[]
 }
 
-const withdrawTxs = toSerializable(
-  buildBridgeWithdrawCalls({
-    quote: withdrawQuote,
-    user: USER,
-    liquidationAddress: LIQUIDATION,
-    now: NOW,
-  })
-)
+// The direct pair (output straight to an address) the guard still supports.
+const withdrawTxs = toSerializable([
+  {
+    to: COPM_ADDRESS_CELO,
+    data: encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'approve',
+      args: [MENTO_ROUTER_ADDRESS_CELO, withdrawQuote.amountIn],
+    }),
+  },
+  encodeMentoSwap({
+    direction: 'copmToUsdc',
+    amountIn: withdrawQuote.amountIn,
+    amountOutMin: minAmountOut(withdrawQuote, 50),
+    recipient: LIQUIDATION,
+    deadline: BigInt(NOW + 600),
+  }),
+])
 const depositTxs = toSerializable(
   buildBridgeDepositConversionCalls({ quote: depositQuote, user: USER, now: NOW })
 )
@@ -583,6 +598,242 @@ describe('checkWithdrawSwapSaga', () => {
     state.bridgeramp.withdraw.status = 'awaiting_payout' as any
     await expectSaga(checkWithdrawSwapSaga)
       .withReducer(rootReducer, state)
+      .not.call.fn(executeBridgeRampSwapSaga)
+      .run()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Pesos withdraw through the wallet: swap into the wallet, then send exactly
+// the reviewed USDC on to the withdrawal address.
+// ---------------------------------------------------------------------------
+
+const SQUID_ROUTER_CELO = '0xce16F69375520ab01377ce7B88f5BA8C48F8D666'
+const SQUID_COPM_IN = BigInt('200000000000000000000000')
+const TRANSFER_USDC = '53700000'
+
+function usdcTransferLog(to: string, value: bigint) {
+  return {
+    address: USDC_ADDRESS_CELO,
+    topics: encodeEventTopics({
+      abi: erc20Abi,
+      eventName: 'Transfer',
+      args: { from: SQUID_ROUTER_CELO, to: to as `0x${string}` },
+    }),
+    data: encodeAbiParameters([{ type: 'uint256' }], [value]),
+    blockNumber: BigInt(1),
+    transactionHash: '0x2',
+    logIndex: 0,
+  }
+}
+
+const squidTxs = toSerializable([
+  {
+    to: COPM_ADDRESS_CELO,
+    data: encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'approve',
+      args: [SQUID_ROUTER_CELO, SQUID_COPM_IN],
+    }),
+  },
+  {
+    to: SQUID_ROUTER_CELO,
+    data: `0x846a1bc6${'0'.repeat(24)}${USER.slice(2).toLowerCase()}`,
+  },
+])
+
+const squidPayload: ExecuteBridgeRampSwapPayload = {
+  flowId: 'wdr_1:a1',
+  direction: 'copmToUsdc',
+  route: 'backend',
+  provider: 'squid',
+  amountIn: SQUID_COPM_IN.toString(),
+  quotedAmountOut: '53970000',
+  quotedAt: NOW - 10,
+  recipient: USER,
+  transferUsdc: TRANSFER_USDC,
+  serializablePreparedTransactions: squidTxs,
+}
+
+describe('assertBackendRampTransactions', () => {
+  const expected = { amountIn: SQUID_COPM_IN, recipient: USER as Address, provider: 'squid' }
+
+  it('accepts approve to an allowed router and a router call from the wallet', () => {
+    expect(() => assertBackendRampTransactions(squidTxs, expected)).not.toThrow()
+    expect(() => assertBackendRampTransactions([squidTxs[1]], expected)).not.toThrow()
+  })
+
+  it('refuses another wallet, a bigger approve, a router off the list or a native value', () => {
+    expect(() =>
+      assertBackendRampTransactions(squidTxs, { ...expected, recipient: LIQUIDATION as Address })
+    ).toThrow('swap is not from the wallet')
+    expect(() =>
+      assertBackendRampTransactions(squidTxs, { ...expected, amountIn: SQUID_COPM_IN - BigInt(1) })
+    ).toThrow('approve above the COPm sold')
+    expect(() =>
+      assertBackendRampTransactions(
+        [squidTxs[0], { ...squidTxs[1], to: MENTO_ROUTER_ADDRESS_CELO }],
+        expected
+      )
+    ).toThrow('router not allowed for squid')
+    expect(() =>
+      assertBackendRampTransactions(squidTxs, { ...expected, provider: 'uniswap-v3' })
+    ).toThrow('router not allowed for uniswap-v3')
+    expect(() =>
+      assertBackendRampTransactions([squidTxs[0], { ...squidTxs[1], value: '1' } as any], expected)
+    ).toThrow('swap carries value')
+  })
+})
+
+describe('pesos withdraw through the wallet', () => {
+  const withdrawal = {
+    id: 'wdr_1',
+    deposit: { address: LIQUIDATION },
+  } as any
+  const sendProvider = [
+    matchers.call.fn(sendPreparedTransactions),
+    dynamic(({ args: [txs] }) => (txs as any[]).map((_tx, i) => `0x${i + 1}`)),
+  ] as const
+
+  function state(withdrawOverrides: Record<string, unknown> = {}) {
+    const base = rootReducer(undefined, { type: 'init' })
+    return {
+      ...base,
+      bridgeramp: {
+        ...base.bridgeramp,
+        withdraw: {
+          ...base.bridgeramp.withdraw,
+          status: 'review' as const,
+          withdrawal,
+          attemptId: 'a1',
+          copmAmountIn: SQUID_COPM_IN.toString(),
+          ...withdrawOverrides,
+        },
+      },
+    }
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.spyOn(Date, 'now').mockReturnValue(NOW * 1000)
+  })
+
+  it('swaps into the wallet, then sends exactly the reviewed USDC on', async () => {
+    const { storeState } = await expectSaga(
+      executeBridgeRampSwapSaga,
+      executeBridgeRampSwap(squidPayload)
+    )
+      .withReducer(rootReducer, state())
+      .provide([
+        sendProvider as any,
+        [
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
+          { status: 'success', logs: [usdcTransferLog(USER, BigInt(53_950_000))] },
+        ],
+        [matchers.call.fn(sendUsdcToBridgeWithdrawalSaga), undefined],
+      ])
+      .put(withdrawTransferPlanned({ usdc: TRANSFER_USDC }))
+      .put(swapConfirmed({ confirmedAt: NOW }))
+      .call(sendUsdcToBridgeWithdrawalSaga, sendUsdcToBridgeWithdrawal({ amount: TRANSFER_USDC }))
+      .run()
+
+    expect(storeState.bridgeramp.withdraw).toMatchObject({
+      swapTxHash: '0x2',
+      transferUsdc: TRANSFER_USDC,
+      transferTxHash: null,
+    })
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing on when the swap paid the wallet less than the reviewed USDC', async () => {
+    await expectSaga(executeBridgeRampSwapSaga, executeBridgeRampSwap(squidPayload))
+      .withReducer(rootReducer, state())
+      .provide([
+        sendProvider as any,
+        [
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
+          { status: 'success', logs: [usdcTransferLog(LIQUIDATION, BigInt(53_950_000))] },
+        ],
+      ])
+      .put(swapFailed({ code: 'invalid_recipient' }))
+      .not.call.fn(sendUsdcToBridgeWithdrawalSaga)
+      .not.put(swapConfirmed({ confirmedAt: NOW }))
+      .run()
+  })
+
+  it('signs nothing when the route calls do not pay the wallet', async () => {
+    await expectSaga(
+      executeBridgeRampSwapSaga,
+      executeBridgeRampSwap({ ...squidPayload, recipient: LIQUIDATION })
+    )
+      .withReducer(rootReducer, state())
+      .put(swapFailed({ code: 'invalid_recipient' }))
+      .not.call.fn(sendPreparedTransactions)
+      .not.put(withdrawTransferPlanned({ usdc: TRANSFER_USDC }))
+      .run()
+  })
+
+  it('after a restart, the automatic check only waits for the swap and never sends', async () => {
+    await expectSaga(checkWithdrawSwapSaga)
+      .withReducer(
+        rootReducer,
+        state({ swapTxHash: '0x2', transferUsdc: TRANSFER_USDC, transferTxHash: null })
+      )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), USER],
+        [
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
+          { status: 'success', logs: [usdcTransferLog(USER, BigInt(53_950_000))] },
+        ],
+      ])
+      .not.call.fn(sendPreparedTransactions)
+      .not.call.fn(sendUsdcToBridgeWithdrawalSaga)
+      .put(swapConfirmed({ confirmedAt: NOW }))
+      .run()
+  })
+
+  it('finishing after a restart waits for the swap and then sends the USDC on', async () => {
+    await expectSaga(finishWithdrawSaga)
+      .withReducer(
+        rootReducer,
+        state({ swapTxHash: '0x2', transferUsdc: TRANSFER_USDC, transferTxHash: null })
+      )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), USER],
+        [
+          call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+            hash: '0x2',
+            timeout: SWAP_RECEIPT_TIMEOUT_MS,
+          }),
+          { status: 'success', logs: [usdcTransferLog(USER, BigInt(53_950_000))] },
+        ],
+        [matchers.call.fn(sendUsdcToBridgeWithdrawalSaga), undefined],
+      ])
+      .not.call.fn(sendPreparedTransactions)
+      .call(sendUsdcToBridgeWithdrawalSaga, sendUsdcToBridgeWithdrawal({ amount: TRANSFER_USDC }))
+      .run()
+  })
+
+  it('a transfer already broadcast is only waited for, never signed again', async () => {
+    await expectSaga(checkWithdrawSwapSaga)
+      .withReducer(
+        rootReducer,
+        state({ swapTxHash: '0x2', transferUsdc: TRANSFER_USDC, transferTxHash: '0x9' })
+      )
+      .provide([[matchers.call.fn(sendUsdcToBridgeWithdrawalSaga), undefined]])
+      .call(
+        sendUsdcToBridgeWithdrawalSaga,
+        sendUsdcToBridgeWithdrawal({ amount: TRANSFER_USDC, waitOnly: { txHash: '0x9' } })
+      )
       .not.call.fn(executeBridgeRampSwapSaga)
       .run()
   })

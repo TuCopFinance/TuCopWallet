@@ -1,6 +1,6 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
-import { Hex } from 'viem'
+import { Address, Hex, erc20Abi } from 'viem'
 import { USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import { bridgeRampWithdrawSelector } from 'src/bridgeramp/selectors'
 import {
@@ -33,17 +33,26 @@ const TAG = 'usdcramp/saga'
 // startBridgeRampWithdraw opens the operation, and swapConfirmed (reused as
 // "the funding transaction confirmed") makes onSwapConfirmedSaga follow the
 // payout. No Mento, so no dependency on the COPm oracle or market hours.
-export const sendUsdcToBridgeWithdrawal = createAction<{
+export interface SendUsdcToBridgeWithdrawalPayload {
   // USDC base units (6 decimals) as a decimal string.
   amount: string
-}>('usdcramp/sendToWithdrawal')
+  // Only wait for a transfer already broadcast (the app closed while waiting).
+  // Never signs.
+  waitOnly?: { txHash: string }
+}
+
+export const sendUsdcToBridgeWithdrawal = createAction<SendUsdcToBridgeWithdrawalPayload>(
+  'usdcramp/sendToWithdrawal'
+)
 
 export function usdcSendFlowId(withdrawalId: string, attemptId: string | null): string {
   return `usdcramp-${withdrawalId}:${attemptId ?? 'none'}`
 }
 
-export function* sendUsdcToBridgeWithdrawalSaga(action: PayloadAction<{ amount: string }>) {
-  const { amount } = action.payload
+export function* sendUsdcToBridgeWithdrawalSaga(
+  action: PayloadAction<SendUsdcToBridgeWithdrawalPayload>
+) {
+  const { amount, waitOnly } = action.payload
   const withdraw = yield* select(bridgeRampWithdrawSelector)
   const withdrawal = withdraw.withdrawal
   if (withdraw.status !== 'review' || !withdrawal) {
@@ -80,6 +89,16 @@ export function* sendUsdcToBridgeWithdrawalSaga(action: PayloadAction<{ amount: 
     return
   }
 
+  // The pesos withdraw sends exactly the USDC reviewed and swapped for it.
+  if (withdraw.transferUsdc && withdraw.transferUsdc !== amount) {
+    yield* fail(
+      'invalid_recipient',
+      new Error('transfer amount differs from the reviewed amount'),
+      'usdc_send_amount_mismatch'
+    )
+    return
+  }
+
   yield* put(
     swapSubmitting({
       flowId,
@@ -93,10 +112,21 @@ export function* sendUsdcToBridgeWithdrawalSaga(action: PayloadAction<{ amount: 
   const networkId = NetworkId['celo-mainnet']
   let txHash: Hex
   const alreadySent = yield* select(findRecordByIndexSelector, flowId, 0)
-  if (alreadySent && alreadySent.status !== 'failed') {
-    txHash = alreadySent.hash as Hex
+  const knownHash =
+    alreadySent && (alreadySent.status !== 'failed' || waitOnly)
+      ? alreadySent.hash
+      : (waitOnly?.txHash ?? null)
+  if (knownHash) {
+    txHash = knownHash as Hex
     Logger.info(TAG, `${flowId} already broadcast, waiting for its receipt`, txHash)
     yield* put(swapBroadcast({ approveTxHash: null, swapTxHash: txHash }))
+  } else if (waitOnly) {
+    yield* fail(
+      'broadcast_failed',
+      new Error('no broadcast transfer to check'),
+      'usdc_send_nothing_sent'
+    )
+    return
   } else {
     const walletAddress = yield* select(walletAddressSelector)
     const tokensById = yield* select(tokensByIdSelector, [networkId])
@@ -107,6 +137,15 @@ export function* sendUsdcToBridgeWithdrawalSaga(action: PayloadAction<{ amount: 
         'broadcast_failed',
         new Error('no wallet or USDC token info'),
         'usdc_send_no_token'
+      )
+      return
+    }
+    const balance = yield* call(readUsdcBalanceOf, walletAddress as Address)
+    if (balance !== null && balance < BigInt(amount)) {
+      yield* fail(
+        'insufficient_usdc',
+        new Error('USDC balance below the amount'),
+        'usdc_send_short'
       )
       return
     }
@@ -176,6 +215,22 @@ export function* sendUsdcToBridgeWithdrawalSaga(action: PayloadAction<{ amount: 
       err instanceof Error ? err : new Error(String(err)),
       'usdc_send_receipt_failed'
     )
+  }
+}
+
+// On-chain USDC balance; null when it cannot be read (the transfer's own
+// pricing still refuses an amount the wallet cannot cover).
+async function readUsdcBalanceOf(walletAddress: Address): Promise<bigint | null> {
+  try {
+    return await publicClient[networkIdToNetwork[NetworkId['celo-mainnet']]].readContract({
+      address: USDC_ADDRESS_CELO,
+      abi: erc20Abi,
+      functionName: 'balanceOf',
+      args: [walletAddress],
+    })
+  } catch (error) {
+    Logger.warn(TAG, 'USDC balance read failed', error)
+    return null
   }
 }
 

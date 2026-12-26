@@ -40,6 +40,8 @@ export type BridgeRampSwapErrorCode =
   // A deposit conversion cannot pay the network fee, not even after
   // converting less USDC to leave room for it. Nothing was signed.
   | 'insufficient_gas'
+  // The pesos withdraw: the wallet holds less USDC than the amount to send on.
+  | 'insufficient_usdc'
 
 export interface BridgeRampSwapState {
   status: BridgeRampSwapStatus
@@ -134,6 +136,11 @@ export interface BridgeRampWithdrawState {
   // The swap that funded this withdrawal, kept here so progress still shows
   // it after a restart (the swap slice resets on cold start).
   swapTxHash: string | null
+  // Pesos withdraw: the swap lands in the user's wallet and this exact USDC
+  // (base units) is then sent to the address, from that wallet. Set when the
+  // swap is signed; the transfer hash once it is broadcast.
+  transferUsdc: string | null
+  transferTxHash: string | null
   // Payouts already on the address before this swap, so the one this swap
   // causes can be told apart.
   knownPayoutIds: string[]
@@ -287,6 +294,8 @@ const initialWithdrawState: BridgeRampWithdrawState = {
   estimatedCop: null,
   attemptId: null,
   swapTxHash: null,
+  transferUsdc: null,
+  transferTxHash: null,
   knownPayoutIds: [],
   payout: null,
   errorCode: null,
@@ -483,6 +492,8 @@ const slice = createSlice({
       state.withdraw.status = 'review'
       state.withdraw.attemptId = action.payload.attemptId
       state.withdraw.swapTxHash = null
+      state.withdraw.transferUsdc = null
+      state.withdraw.transferTxHash = null
       state.withdraw.quote = action.payload.quote
       state.withdraw.withdrawal = action.payload.withdrawal
       state.withdraw.estimatedCop = action.payload.estimatedCop
@@ -508,6 +519,12 @@ const slice = createSlice({
       if (state.withdraw.status !== 'review') return
       state.withdraw.errorCode = action.payload.code
       state.withdraw.errorRequestId = action.payload.requestId ?? null
+    },
+    // The pesos swap is about to be signed: remember what goes on to the address.
+    withdrawTransferPlanned: (state, action: PayloadAction<{ usdc: string }>) => {
+      if (state.withdraw.status !== 'review') return
+      state.withdraw.transferUsdc = action.payload.usdc
+      state.withdraw.transferTxHash = null
     },
     withdrawAwaitingPayout: (state) => {
       state.withdraw.status = 'awaiting_payout'
@@ -702,7 +719,16 @@ const slice = createSlice({
       // The off-ramp swap under review funds the withdrawal: keep its hash
       // with the withdrawal so it survives a restart.
       if (state.swap.direction === 'copmToUsdc' && state.withdraw.status === 'review') {
-        state.withdraw.swapTxHash = action.payload.swapTxHash
+        const deposit = state.withdraw.withdrawal?.deposit.address
+        const isTransfer =
+          !!state.withdraw.transferUsdc &&
+          !!deposit &&
+          state.swap.recipient?.toLowerCase() === deposit.toLowerCase()
+        if (isTransfer) {
+          state.withdraw.transferTxHash = action.payload.swapTxHash
+        } else {
+          state.withdraw.swapTxHash = action.payload.swapTxHash
+        }
       }
     },
     swapConfirmed: (state, _action: PayloadAction<{ confirmedAt: number }>) => {
@@ -720,13 +746,25 @@ const slice = createSlice({
         state.swap.flowId = action.payload.flowId
       }
       // A mined revert of the swap funding the withdrawal under review: the
-      // COPm never left, so the next Confirm signs a new swap.
+      // COPm never left, so the next Confirm signs a new swap. A reverted
+      // transfer of the pesos withdraw keeps the swap: its USDC is in the
+      // wallet and only the transfer is sent again.
       if (
         action.payload.code === 'reverted' &&
         state.swap.direction === 'copmToUsdc' &&
         state.withdraw.status === 'review'
       ) {
-        state.withdraw.swapTxHash = null
+        const deposit = state.withdraw.withdrawal?.deposit.address
+        const isTransfer =
+          !!state.withdraw.transferUsdc &&
+          !!deposit &&
+          state.swap.recipient?.toLowerCase() === deposit.toLowerCase()
+        if (isTransfer) {
+          state.withdraw.transferTxHash = null
+        } else {
+          state.withdraw.swapTxHash = null
+          state.withdraw.transferUsdc = null
+        }
       }
     },
   },
@@ -855,6 +893,7 @@ export const {
   withdrawReady,
   withdrawQuoteRefreshed,
   withdrawQuoteRefreshFailed,
+  withdrawTransferPlanned,
   withdrawAwaitingPayout,
   withdrawPayoutUpdated,
   withdrawFailed,

@@ -1121,6 +1121,7 @@
                             "enum": [
                                 "broadcast_failed",
                                 "insufficient_gas",
+                                "insufficient_usdc",
                                 "invalid_recipient",
                                 "market_closed",
                                 "receipt_unknown",
@@ -1259,6 +1260,18 @@
                         "string"
                     ]
                 },
+                "transferTxHash": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
+                "transferUsdc": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "withdrawal": {
                     "anyOf": [
                         {
@@ -1282,6 +1295,8 @@
                 "quote",
                 "status",
                 "swapTxHash",
+                "transferTxHash",
+                "transferUsdc",
                 "withdrawal"
             ],
             "type": "object"

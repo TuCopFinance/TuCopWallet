@@ -277,6 +277,8 @@ describe('store state', () => {
             "quote": null,
             "status": "idle",
             "swapTxHash": null,
+            "transferTxHash": null,
+            "transferUsdc": null,
             "withdrawal": null,
           },
         },
