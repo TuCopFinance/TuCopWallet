@@ -10,6 +10,7 @@ import reducer, {
   fetchPositionsFailure,
   fetchPositionsStart,
   fetchPositionsSuccess,
+  CLOSED_POSITION_TTL_MS,
   initialState,
   markOptimisticPositionStale,
   markPositionClosed,
@@ -218,10 +219,42 @@ describe('neeru slice: positions known to be closed', () => {
     expect(state.closedPositionIds).toEqual(['1234'])
   })
 
-  it('forgets the id once the list stops returning it', () => {
-    let state = reducer(initialState, markPositionClosed({ positionId: '1234' }))
-    state = reducer(state, listed([other]))
-    expect(state.closedPositionIds).toEqual([])
-    expect(state.positions.map((p) => p.positionId)).toEqual(['5678'])
+  describe('after the list stops returning the id', () => {
+    const start = 1_800_000_000_000
+    let now = start
+    beforeEach(() => {
+      now = start
+      jest.spyOn(Date, 'now').mockImplementation(() => now)
+    })
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it('keeps it hidden for 7 days so a lagging list cannot bring it back', () => {
+      let state = reducer(initialState, markPositionClosed({ positionId: '1234' }))
+      state = reducer(state, listed([other]))
+      expect(state.closedPositionIds).toEqual(['1234'])
+      now = start + CLOSED_POSITION_TTL_MS - 1000
+      state = reducer(state, listed([fixturePosition, other]))
+      expect(state.positions.map((p) => p.positionId)).toEqual(['5678'])
+      expect(state.closedPositionAt).toEqual({ '1234': start })
+    })
+
+    it('forgets it once the 7 days are over', () => {
+      let state = reducer(initialState, markPositionClosed({ positionId: '1234' }))
+      now = start + CLOSED_POSITION_TTL_MS
+      state = reducer(state, listed([other]))
+      expect(state.closedPositionIds).toEqual([])
+      expect(state.closedPositionAt).toEqual({})
+      expect(state.positions.map((p) => p.positionId)).toEqual(['5678'])
+    })
+
+    it('keeps an id past 7 days while a list still returns it', () => {
+      let state = reducer(initialState, markPositionClosed({ positionId: '1234' }))
+      now = start + 2 * CLOSED_POSITION_TTL_MS
+      state = reducer(state, listed([fixturePosition, other]))
+      expect(state.closedPositionIds).toEqual(['1234'])
+      expect(state.positions.map((p) => p.positionId)).toEqual(['5678'])
+    })
   })
 })

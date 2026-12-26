@@ -3869,6 +3869,9 @@
                 "closeStatus": {
                     "$ref": "#/definitions/NeeruCloseStatus"
                 },
+                "closedPositionAt": {
+                    "$ref": "#/definitions/Record<string,number>"
+                },
                 "closedPositionIds": {
                     "items": {
                         "type": "string"
@@ -3920,6 +3923,7 @@
             },
             "required": [
                 "closeStatus",
+                "closedPositionAt",
                 "closedPositionIds",
                 "closingPositionId",
                 "fetchStatus",
@@ -6392,6 +6396,10 @@
             "type": "object"
         },
         "Record<string,any>": {
+            "additionalProperties": false,
+            "type": "object"
+        },
+        "Record<string,number>": {
             "additionalProperties": false,
             "type": "object"
         },

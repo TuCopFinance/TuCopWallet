@@ -18,10 +18,15 @@ export interface NeeruState {
   // second triggerShortcut round-trip. Transient (not persisted).
   pendingEmergencyFallback: Record<string, RawShortcutTransaction[]>
   // Positions this device saw close (a confirmed close or an already-closed
-  // answer). The backend list can lag behind the chain, so these stay hidden
-  // until the list stops returning them.
+  // answer). The backend list can lag behind the chain, and a fallback list can
+  // lag even after the main one dropped a position, so an id stays hidden while
+  // any list returns it and for CLOSED_POSITION_TTL_MS after it was seen closed.
   closedPositionIds: string[]
+  // When each closed id was first seen closed, in ms.
+  closedPositionAt: Record<string, number>
 }
+
+export const CLOSED_POSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 export const initialState: NeeruState = {
   fetchStatus: 'idle',
@@ -34,10 +39,14 @@ export const initialState: NeeruState = {
   lastError: null,
   pendingEmergencyFallback: {},
   closedPositionIds: [],
+  closedPositionAt: {},
 }
 
 function rememberClosed(state: NeeruState, positionId: string) {
   if (!state.closedPositionIds.includes(positionId)) state.closedPositionIds.push(positionId)
+  if (state.closedPositionAt[positionId] === undefined) {
+    state.closedPositionAt[positionId] = Date.now()
+  }
   state.positions = state.positions.filter((p) => p.positionId !== positionId)
 }
 
@@ -61,7 +70,14 @@ const slice = createSlice({
       const listed = new Set(action.payload.positions.map((p) => p.positionId))
       const closed = new Set(state.closedPositionIds)
       state.positions = action.payload.positions.filter((p) => !closed.has(p.positionId))
-      state.closedPositionIds = state.closedPositionIds.filter((id) => listed.has(id))
+      const now = Date.now()
+      const closedAt = state.closedPositionAt
+      state.closedPositionIds = state.closedPositionIds.filter(
+        (id) => listed.has(id) || now - (closedAt[id] ?? 0) < CLOSED_POSITION_TTL_MS
+      )
+      state.closedPositionAt = Object.fromEntries(
+        state.closedPositionIds.map((id) => [id, closedAt[id] ?? now])
+      )
       state.lastSyncedBlock = action.payload.lastSyncedBlock
       state.lastSyncedAt = action.payload.lastSyncedAt
     },

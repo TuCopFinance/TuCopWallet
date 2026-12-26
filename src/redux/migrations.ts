@@ -2279,4 +2279,16 @@ export const migrations = {
       neeru: { ...state.neeru, closedPositionIds: state.neeru.closedPositionIds ?? [] },
     }
   },
+  264: (state: any) => {
+    if (!state.neeru) return state
+    const now = Date.now()
+    const ids: string[] = state.neeru.closedPositionIds ?? []
+    return {
+      ...state,
+      neeru: {
+        ...state.neeru,
+        closedPositionAt: Object.fromEntries(ids.map((id) => [id, now])),
+      },
+    }
+  },
 }
