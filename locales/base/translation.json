@@ -4031,7 +4031,7 @@
         "title": "Change your ID",
         "subtitle": "Update the document number linked to your P2P TuCOP account.",
         "currentLabel": "Current ID",
-        "activeOrderWarning": "If you have an active order, close it before changing the ID. The server will reject the change while an order is active.",
+        "activeOrderWarning": "Close your active orders before changing it.",
         "newCedulaLabel": "New ID",
         "reasonLabel": "Reason for change",
         "reasonPlaceholder": "e.g. I typed the wrong ID on the first order",

@@ -4068,7 +4068,7 @@
         "title": "Cambia tu cédula",
         "subtitle": "Actualiza el número de documento asociado a tu cuenta de P2P TuCOP.",
         "currentLabel": "Cédula actual",
-        "activeOrderWarning": "Si tienes una orden en curso, ciérrala antes de cambiar la cédula. El servidor rechazará el cambio con una orden activa.",
+        "activeOrderWarning": "Cierra tus órdenes en curso antes de cambiarla.",
         "newCedulaLabel": "Nueva cédula",
         "reasonLabel": "Razón del cambio",
         "reasonPlaceholder": "Ej: escribí la cédula equivocada en la primera orden",
