@@ -4440,7 +4440,6 @@
     "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
     "retry": "Reintentar",
     "party": {
-      "loadError": "No pudimos consultar tu cuenta en TuCOP. Intenta de nuevo.",
       "openKyc": "Continuar verificación",
       "refresh": "Volver a consultar",
       "openTos": "Aceptar términos",
@@ -4473,7 +4472,9 @@
           "title": "Tu cuenta tiene una restricción",
           "body": "Por ahora no puedes usar Rampa Externa. Escríbenos a support@tucop.org para revisar tu caso."
         }
-      }
+      },
+      "loadErrorTitle": "No pudimos consultar tu cuenta de Rampa Externa",
+      "notNow": "Ahora no"
     },
     "destination": {
       "label": "Llave Bre-B donde recibes",
@@ -4568,11 +4569,8 @@
       "payout_refunded": "El pago se reembolsó: los dólares volvieron a tu billetera."
     },
     "onboarding": {
-      "title": "Crea tu cuenta en TuCOP",
-      "body": "Para usar Rampa Externa necesitas verificar tu identidad una sola vez. Te pedimos tus nombres y apellidos, tu documento y un correo; después completas la verificación en una página segura.",
       "firstNames": "Nombres",
       "lastNames": "Apellidos",
-      "namesPlaceholder": "Como aparecen en tu documento",
       "email": "Correo electrónico",
       "emailHelper": "Te escribimos ahí sobre la verificación.",
       "consent": "Autorizo a TuCOP a verificar mi identidad y acepto los términos y condiciones.",
@@ -4592,7 +4590,18 @@
         "rate_limited_party_session": "Hiciste demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.",
         "provider_unavailable": "El servicio de verificación no está disponible en este momento. Intenta de nuevo en unos minutos.",
         "redirect_url_not_allowed": "No pudimos abrir la verificación. Actualiza la app e intenta de nuevo."
-      }
+      },
+      "stepBadge": "Rampa Externa · Paso {{step}} de {{total}}",
+      "nameTitle": "¿Cómo te llamas?",
+      "nameBody": "Escríbelo como aparece en tu documento.",
+      "nameInvalid": "Usa solo letras, como en tu documento.",
+      "documentTitle": "¿Cuál es tu documento?",
+      "foreignerHint": "Si no eres colombiano, usa Cédula de extranjería o Pasaporte.",
+      "emailTitle": "¿A qué correo te escribimos?",
+      "fixDocument": "Corregir documento",
+      "next": "Continuar",
+      "back": "Atrás",
+      "pinReason": "Para crear tu cuenta de Rampa Externa"
     },
     "deposit": {
       "keyCopied": "Llave copiada",
@@ -4620,24 +4629,31 @@
         "pesosBody": "Cuando llegue tu plata, la pasas a Pesos con un toque.",
         "dollarsBody": "Se quedan en tus Dólares.",
         "pesosClosed": "El cambio a Pesos abre en horario bancario.",
-        "closedNow": "Cerrado ahora"
+        "closedNow": "Cerrado ahora",
+        "priceErrorTitle": "No pudimos revisar el precio",
+        "priceErrorBody": "Revisa tu conexión e intenta de nuevo."
       },
       "key": {
         "title": "Transfiere desde tu banco",
-        "subtitle": "Envía pesos por Bre-B, el monto que quieras.",
         "label": "Tu llave de recarga (Bre-B)",
         "a11yLabel": "Tu llave de recarga",
-        "receiveIn": "Recibes en",
         "onlyYours": "Esta llave es solo tuya: úsala en tus próximas recargas.",
         "errorTitle": "No pudimos traer tu llave de recarga",
-        "lockedByTucop": "Esta llave de recarga fue desactivada. Escríbenos a support@tucop.org y te ayudamos a activarla de nuevo."
+        "lockedByTucop": "Esta llave de recarga fue desactivada. Escríbenos a support@tucop.org y te ayudamos a activarla de nuevo.",
+        "subtitlePesos": "Envía pesos por Bre-B, el monto que quieras. Recibes en Pesos.",
+        "subtitleDollars": "Envía pesos por Bre-B, el monto que quieras. Recibes en Dólares.",
+        "window": "Transfiere en las próximas 2 horas para que la detectemos.",
+        "pinReason": "Para ver tu llave de recarga",
+        "pinTitle": "Necesitamos tu PIN",
+        "pinBody": "Necesitamos tu PIN para mostrar tu llave de recarga.",
+        "pausedTitle": "Tus recargas están en pausa",
+        "wrongWalletTitle": "No uses esta llave"
       },
       "supportCodeLabel": "Código para soporte",
       "supportCodeCopied": "Código copiado",
       "waiting": {
-        "header": "Tu recarga",
         "title": "Esperando tu transferencia",
-        "body": "Puedes salir. Cuando llegue, entra a Recargar y toca \"A tu llave de recarga\".",
+        "body": "Puedes salir. Te avisamos en Inicio cuando llegue.",
         "bodyDollars": "Puedes salir. Cuando llegue, la ves en tus Dólares.",
         "toKey": "A tu llave {{key}}",
         "tapReceive": "Tocas \"Recibir mis Pesos\"",
@@ -4648,22 +4664,19 @@
       },
       "arrived": {
         "title": "Llegó tu transferencia",
-        "body": "Falta un toque para tenerla en tus Pesos.",
         "receiveApprox": "Recibes aprox.",
         "atRateNow": "Al precio del dólar de ahora",
         "arrived": "Llegó",
         "inDollarsUntil": "Está en tus Dólares hasta que confirmes",
         "receivePesos": "Recibir mis Pesos",
-        "arrivedAt": "Llegó el {{date}}"
+        "arrivedAt": "Llegó el {{date}}",
+        "arrivedToday": "Llegó hoy a las {{time}}",
+        "viewInActivity": "Ver en Movimientos"
       },
       "closed": {
         "title": "Tu plata ya llegó",
         "body": "Tienes {{usd}} en tus Dólares.",
-        "noticeTitle": "El cambio a Pesos está cerrado ahora",
-        "noticeBody": "Vuelve en horario bancario para cambiarlos a Pesos, o déjalos en Dólares.",
-        "arrivedStep": "Llegó tu transferencia",
-        "convertStep": "Cambio a Pesos",
-        "bankHours": "En horario bancario"
+        "later": "Cambiar después"
       },
       "convertFailed": {
         "title": "No pudimos cambiar a Pesos",
@@ -4672,6 +4685,11 @@
       "arrivedDollars": {
         "title": "Llegaron tus Dólares",
         "body": "Recibiste {{usd}}. Ya están en tu billetera."
+      },
+      "convertNoGas": {
+        "title": "No alcanza para la tarifa de red",
+        "body": "Tus {{usd}} siguen en tus Dólares. Puedes dejarlos así o intentar más tarde.",
+        "later": "Intentar más tarde"
       }
     },
     "prefilled": {

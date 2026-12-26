@@ -1242,6 +1242,9 @@ function* readUsdcBalance(): Generator<unknown, bigint | null, any> {
 // so a fixed per-wallet key would replay an old refusal or answer
 // idempotency_key_reuse from the next session)
 // and records the USDC balance the arrival check compares against.
+// Deposit error code for a PIN the user closed while asking for the key.
+export const DEPOSIT_PIN_CANCELLED = 'pin_cancelled'
+
 export function* startDepositSaga() {
   yield* put(depositCreating())
   const walletAddress = yield* select(walletAddressSelector)
@@ -1500,7 +1503,16 @@ export function usdcSendPinReason(action: PayloadAction<SendUsdcToBridgeWithdraw
 }
 
 export function* bridgeRampSaga() {
-  yield* takeLeading(startBridgeRampDeposit.type, withPin(startDepositSaga))
+  yield* takeLeading(
+    startBridgeRampDeposit.type,
+    withPin(startDepositSaga, {
+      reason: () => i18n.t('bridgeramp.v5.key.pinReason'),
+      // Without this the key screen would wait on a spinner with no way out.
+      *onCancel() {
+        yield* put(depositFailed({ code: DEPOSIT_PIN_CANCELLED }))
+      },
+    })
+  )
   yield* fork(depositQueueSaga)
   yield* takeLeading(
     executeBridgeRampSwap.type,
@@ -1514,7 +1526,10 @@ export function* bridgeRampSaga() {
   yield* takeLatest(fetchBridgeRampParty.type, fetchPartySaga)
   yield* takeLeading(openBridgeRampPartyLink.type, openPartyLinkSaga)
   yield* takeLatest(fetchBridgeRampDestinations.type, fetchDestinationsSaga)
-  yield* takeLeading(createBridgeRampParty.type, withPin(createPartySaga))
+  yield* takeLeading(
+    createBridgeRampParty.type,
+    withPin(createPartySaga, { reason: () => i18n.t('bridgeramp.onboarding.pinReason') })
+  )
   yield* takeLeading(registerBridgeRampDestination.type, withPin(registerDestinationSaga))
   yield* takeLeading(startBridgeRampWithdraw.type, withPin(startWithdrawSaga))
   yield* takeLeading(refreshBridgeRampWithdrawQuote.type, withPin(refreshWithdrawQuoteSaga))

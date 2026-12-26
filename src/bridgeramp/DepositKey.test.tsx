@@ -7,7 +7,7 @@ import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import { checkBridgeRampDeposit, startBridgeRampDeposit } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, depositReceiveChosen } from 'src/bridgeramp/slice'
 import { refreshAllBalances } from 'src/home/actions'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
@@ -57,10 +57,15 @@ function depositState(overrides: RecursivePartial<RootState['bridgeramp']['depos
   } as RootState['bridgeramp']
 }
 
-function renderKey(receive: 'pesos' | 'dollars', bridgeramp: RootState['bridgeramp']) {
-  const props = getMockStackScreenProps(Screens.DepositKey, { receive })
+function renderKey(
+  receive: 'pesos' | 'dollars',
+  bridgeramp: RootState['bridgeramp'],
+  skippedChoice?: boolean
+) {
+  const props = getMockStackScreenProps(Screens.DepositKey, { receive, skippedChoice })
   const replace = jest.fn()
-  const navigation = { ...props.navigation, replace } as any
+  const goBack = jest.fn()
+  const navigation = { ...props.navigation, replace, goBack } as any
   const store = createMockStore({ web3: { account: USER }, bridgeramp })
   const utils = render(
     <Provider store={store}>
@@ -89,20 +94,53 @@ describe('DepositKey', () => {
     expect(getByTestId('deposit-key-loading')).toBeTruthy()
   })
 
-  it('shows the key, holder, bank, fee and what the user receives', () => {
-    const { getByTestId, getByText } = renderKey('pesos', depositState())
+  it('shows the key, holder, bank, fee, what the user receives and the 2 hour window', () => {
+    const { getByTestId, getByText, queryByTestId } = renderKey('pesos', depositState())
 
     expect(getByTestId('deposit-key-key/Value')).toHaveTextContent('@U6X8YSHWJ')
     expect(getByText('TUCOP COLOMBIA')).toBeTruthy()
     expect(getByText('Banco Ejemplo')).toBeTruthy()
     expect(getByText('usdcRamp.percent, {"value":"1"}')).toBeTruthy()
-    expect(getByText('assets.pesos')).toBeTruthy()
+    expect(getByText('bridgeramp.v5.key.subtitlePesos')).toBeTruthy()
+    expect(getByTestId('deposit-key-window')).toHaveTextContent('bridgeramp.v5.key.window')
+    expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":2,"total":3}'
+    )
+    // Copying lives in the key field; the one button is "Ya transferi".
+    expect(queryByTestId('deposit-key-copy')).toBeNull()
   })
 
-  it('copies the key with the primary button', () => {
+  it('counts the key as step 1 of 2 when the receive choice was skipped', () => {
+    const { getByTestId } = renderKey('pesos', depositState(), true)
+    expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":1,"total":2}'
+    )
+    fireEvent.press(getByTestId('deposit-key-transferred'))
+    expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":2,"total":2}'
+    )
+  })
+
+  it('copies the key from the key field', () => {
     const { getByTestId } = renderKey('pesos', depositState())
-    fireEvent.press(getByTestId('deposit-key-copy'))
+    fireEvent.press(getByTestId('deposit-key-key/Copy'))
     expect(Clipboard.setString).toHaveBeenCalledWith('@U6X8YSHWJ')
+  })
+
+  it('offers to ask for the PIN again when it was closed, instead of a spinner', () => {
+    const { getByTestId, queryByTestId, store, navigation } = renderKey(
+      'pesos',
+      depositState({ status: 'failed', account: null, errorCode: 'pin_cancelled' })
+    )
+    expect(queryByTestId('deposit-key-loading')).toBeNull()
+    expect(getByTestId('deposit-key-pin-cancelled')).toHaveTextContent('bridgeramp.v5.key.pinTitle')
+    const before = typesOf(store).filter((type) => type === startBridgeRampDeposit.type).length
+    fireEvent.press(getByTestId('deposit-key-pin-cancelled/Retry'))
+    expect(typesOf(store).filter((type) => type === startBridgeRampDeposit.type)).toHaveLength(
+      before + 1
+    )
+    fireEvent.press(getByTestId('deposit-key-pin-cancelled/Back'))
+    expect(navigation.goBack).toHaveBeenCalled()
   })
 
   it('waits for the transfer and looks for the payout every 15 seconds (Pesos)', async () => {
@@ -135,7 +173,7 @@ describe('DepositKey', () => {
     const { getByTestId, store, getByText } = renderKey('dollars', depositState())
 
     expect(store.getActions()).toContainEqual(depositReceiveChosen({ receive: 'dollars' }))
-    expect(getByText('assets.dollars')).toBeTruthy()
+    expect(getByText('bridgeramp.v5.key.subtitleDollars')).toBeTruthy()
     fireEvent.press(getByTestId('deposit-key-transferred'))
     expect(getByTestId('deposit-key-timeline/1/pending')).toBeTruthy()
     await act(async () => {
@@ -192,9 +230,7 @@ describe('DepositKey', () => {
       before + 1
     )
     fireEvent.press(getByTestId('deposit-key-error/Cancel'))
-    expect(navigation.navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, {
-      direction: 'onramp',
-    })
+    expect(navigation.goBack).toHaveBeenCalled()
   })
 
   it('sends a key TuCOP turned off to support, with no retry', () => {
@@ -232,6 +268,10 @@ describe('DepositKey', () => {
     )
     expect(getByTestId('deposit-key-wrong-wallet')).toBeTruthy()
     expect(queryByTestId('deposit-key-key')).toBeNull()
+    fireEvent.press(getByTestId('deposit-key-wrong-wallet/Support'))
+    expect(navigateToURI).toHaveBeenCalledWith('mailto:support@tucop.org')
+    fireEvent.press(getByTestId('deposit-key-wrong-wallet/Home'))
+    expect(navigateHome).toHaveBeenCalled()
   })
 
   it('hides the key while deposits are paused', () => {
@@ -239,7 +279,11 @@ describe('DepositKey', () => {
       services: { deposit: { paused_until: '2099-01-01T00:00:00Z' } },
     } as any)
     const { getByTestId, queryByTestId } = renderKey('pesos', depositState())
-    expect(getByTestId('deposit-key-paused')).toBeTruthy()
+    expect(getByTestId('deposit-key-paused')).toHaveTextContent('bridgeramp.v5.key.pausedTitle')
     expect(queryByTestId('deposit-key-key')).toBeNull()
+    fireEvent.press(getByTestId('deposit-key-paused/Level'))
+    expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
+    fireEvent.press(getByTestId('deposit-key-paused/Home'))
+    expect(navigateHome).toHaveBeenCalled()
   })
 })

@@ -17,11 +17,10 @@ import { depositDoneDismissed } from 'src/bridgeramp/slice'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
 import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
-import StatusTimeline from 'src/components/StatusTimeline'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -29,9 +28,8 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { OrderStatusChip } from 'src/tucopramp/OrderStatusChip'
 import { transactionsSelector } from 'src/transactions/selectors'
-import { getDatetimeDisplayString } from 'src/utils/time'
+import { formatHourMinute, getDatetimeDisplayString } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.DepositArrived>
 
@@ -70,8 +68,12 @@ export default function DepositArrived(_props: Props) {
     dispatch(depositDoneDismissed())
     navigateHome()
   }
-  const arrivedAtLabel = (at: number | null | undefined) =>
-    at ? t('bridgeramp.v5.arrived.arrivedAt', { date: getDatetimeDisplayString(at, i18n) }) : null
+  const arrivedAtLabel = (at: number | null | undefined) => {
+    if (!at) return null
+    return new Date(at).toDateString() === new Date().toDateString()
+      ? t('bridgeramp.v5.arrived.arrivedToday', { time: formatHourMinute(at, i18n) })
+      : t('bridgeramp.v5.arrived.arrivedAt', { date: getDatetimeDisplayString(at, i18n) })
+  }
 
   const thisFlow = !!pending && swap.flowId === pending.flowId
   const failed = thisFlow && swap.status === 'failed'
@@ -85,6 +87,8 @@ export default function DepositArrived(_props: Props) {
   // A broadcast swap may still land: keeping the dollars now would forget a conversion
   // that can still spend them.
   const mayStillLand = failed && swap.errorCode === 'receipt_unknown'
+  // The network fee comes out of the same dollars: retrying now fails the same way.
+  const noGas = failed && swap.errorCode === 'insufficient_gas'
 
   const amountIn = pending ? BigInt(pending.convertAmount ?? pending.usdcAmount) : null
   const quote = useMentoQuote(
@@ -141,7 +145,7 @@ export default function DepositArrived(_props: Props) {
             testID="deposit-arrived-done/Done"
           />
           <Button
-            text={t('rampCommon.viewActivity')}
+            text={t('bridgeramp.v5.arrived.viewInActivity')}
             onPress={openActivity}
             type={BtnTypes.SECONDARY}
             size={BtnSizes.FULL}
@@ -178,6 +182,38 @@ export default function DepositArrived(_props: Props) {
     />
   )
 
+  if (noGas) {
+    return (
+      <Screen edges={['bottom']} padding={0}>
+        <View style={styles.stateContent}>
+          <StateCard
+            variant="warning"
+            title={t('bridgeramp.v5.convertNoGas.title')}
+            subtitle={t('bridgeramp.v5.convertNoGas.body', { usd })}
+            testID="deposit-arrived-no-gas"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('bridgeramp.deposit.keepUsdc')}
+            onPress={keep}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="deposit-arrived-keep"
+          />
+          <Button
+            text={t('bridgeramp.v5.convertNoGas.later')}
+            onPress={() => navigateHome()}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            style={styles.secondary}
+            testID="deposit-arrived-no-gas/Later"
+          />
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+
   if (failed && !marketClosed) {
     return (
       <Screen edges={['bottom']} padding={0}>
@@ -207,35 +243,18 @@ export default function DepositArrived(_props: Props) {
 
   if (marketClosed) {
     return (
-      <Screen edges={['bottom']} padding={0} scroll>
-        <View style={styles.content} testID="deposit-arrived-closed">
-          <Text style={styles.header}>{t('bridgeramp.v5.waiting.header')}</Text>
-          <View style={styles.pillRow}>
-            <OrderStatusChip tone="pending" label={t('rampOrders.v5.status.inProgress')} />
-          </View>
-          <Text style={styles.title}>{t('bridgeramp.v5.closed.title')}</Text>
-          <Text style={styles.subtitle}>{t('bridgeramp.v5.closed.body', { usd })}</Text>
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('bridgeramp.v5.closed.noticeTitle')}
-            description={t('bridgeramp.v5.closed.noticeBody')}
-          />
-          <StatusTimeline
-            testID="deposit-arrived-timeline"
-            steps={[
-              { title: t('bridgeramp.v5.closed.arrivedStep'), subtitle: usd, state: 'done' },
-              {
-                title: t('bridgeramp.v5.closed.convertStep'),
-                subtitle: t('bridgeramp.v5.closed.bankHours'),
-                state: 'pending',
-              },
-              { title: t('bridgeramp.v5.waiting.inWallet'), state: 'pending' },
-            ]}
+      <Screen edges={['bottom']} padding={0}>
+        <View style={styles.stateContent} testID="deposit-arrived-closed">
+          <RampStepBadge action="buy" label={t('rampProviders.bridgeramp.name')} />
+          <StateCard
+            variant="warning"
+            title={t('bridgeramp.v5.closed.title')}
+            subtitle={`${t('bridgeramp.v5.closed.body', { usd })}\n${t('bridgeramp.v5.receive.pesosClosed')}`}
           />
         </View>
         <StickyCtaBottom>
           <Button
-            text={t('done')}
+            text={t('bridgeramp.v5.closed.later')}
             onPress={() => navigateHome()}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
@@ -255,17 +274,13 @@ export default function DepositArrived(_props: Props) {
   return (
     <Screen edges={['bottom']} padding={0} scroll>
       <View style={styles.content} testID="deposit-arrived">
-        <Text style={styles.header}>{t('bridgeramp.v5.waiting.header')}</Text>
-        <View style={styles.pillRow}>
-          <OrderStatusChip tone="pending" label={t('rampOrders.v5.status.inProgress')} />
-        </View>
+        <RampStepBadge action="buy" label={t('rampProviders.bridgeramp.name')} />
         <Text style={styles.title}>{t('bridgeramp.v5.arrived.title')}</Text>
-        <Text style={styles.subtitle}>{t('bridgeramp.v5.arrived.body')}</Text>
-        {pending.detectedAt ? (
-          <Text style={styles.arrivedAt} testID="deposit-arrived-at">
-            {arrivedAtLabel(pending.detectedAt)}
-          </Text>
-        ) : null}
+        <Text style={styles.subtitle} testID="deposit-arrived-at">
+          {[arrivedAtLabel(pending.detectedAt), t('bridgeramp.v5.arrived.inDollarsUntil')]
+            .filter(Boolean)
+            .join('. ')}
+        </Text>
         <AmountRow
           label={t('bridgeramp.v5.arrived.receiveApprox')}
           value={approx ?? '...'}
@@ -275,7 +290,6 @@ export default function DepositArrived(_props: Props) {
         <AmountRow
           label={t('bridgeramp.v5.arrived.arrived')}
           value={usd}
-          note={t('bridgeramp.v5.arrived.inDollarsUntil')}
           testID="deposit-arrived-usd"
         />
       </View>
@@ -303,14 +317,14 @@ function AmountRow({
 }: {
   label: string
   value: string
-  note: string
+  note?: string
   testID: string
 }) {
   return (
     <View style={styles.amountRow} testID={testID}>
       <View style={styles.amountTexts}>
         <Text style={styles.amountLabel}>{label}</Text>
-        <Text style={styles.amountNote}>{note}</Text>
+        {!!note && <Text style={styles.amountNote}>{note}</Text>}
       </View>
       <Text style={styles.amountValue} testID={`${testID}/Value`}>
         {value}
@@ -322,12 +336,9 @@ function AmountRow({
 const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: Spacing.Thick24, gap: Spacing.Small12 },
   stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Thick24 },
-  header: { ...typeScale.labelSemiBoldMedium, color: Colors.gray4 },
-  pillRow: { flexDirection: 'row' },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   secondary: { marginTop: Spacing.Small12 },
-  arrivedAt: { ...typeScale.bodySmall, color: Colors.gray4 },
   amountRow: {
     flexDirection: 'row',
     alignItems: 'center',

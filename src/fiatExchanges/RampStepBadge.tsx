@@ -19,17 +19,20 @@ export function RampTitle({ action, style }: { action: RampAction; style?: objec
 
 export default function RampStepBadge({
   action,
+  label,
   step,
   style,
 }: {
   action: RampAction
+  // Names the service instead of the action, once the user picked one.
+  label?: string
   step?: RampStep | null
   style?: object
 }) {
   const { t } = useTranslation()
   return (
     <View style={[styles.badge, style]} testID="ramp-step-badge">
-      <Text style={styles.label}>{t(`rampProviders.badge.${action}`)}</Text>
+      <Text style={styles.label}>{label ?? t(`rampProviders.badge.${action}`)}</Text>
       {!!step && (
         <Text style={styles.step} testID="ramp-step-badge-step">
           {t('rampProviders.badge.step', { step: step.step, total: step.total })}

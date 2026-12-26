@@ -19,6 +19,7 @@ const mockAvailability = jest.mocked(useBridgeRampAvailability)
 
 function renderChoice() {
   const props = getMockStackScreenProps(Screens.DepositReceiveChoice)
+  props.navigation.replace = jest.fn()
   const utils = render(
     <Provider store={createMockStore({})}>
       <DepositReceiveChoice {...props} />
@@ -66,10 +67,36 @@ describe('DepositReceiveChoice', () => {
     expect(navigation.navigate).toHaveBeenCalledWith(Screens.DepositKey, { receive: 'dollars' })
   })
 
-  it('hides Dolares while its gate is off', () => {
+  it('counts the choice as step 1 of 3 under the service badge', () => {
+    dollarsGate(true)
+    const { getByTestId } = renderChoice()
+    expect(getByTestId('ramp-step-badge')).toHaveTextContent('rampProviders.bridgeramp.name')
+    expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
+      'rampProviders.badge.step, {"step":1,"total":3}'
+    )
+  })
+
+  it('skips the choice and opens the Pesos key when Pesos is the only option', () => {
     dollarsGate(false)
-    const { queryByTestId } = renderChoice()
+    const { queryByTestId, navigation } = renderChoice()
     expect(queryByTestId('deposit-receive-dollars')).toBeNull()
+    expect(queryByTestId('deposit-receive-continue')).toBeNull()
+    expect(navigation.replace).toHaveBeenCalledWith(Screens.DepositKey, {
+      receive: 'pesos',
+      skippedChoice: true,
+    })
+    expect(AppAnalytics.track).toHaveBeenCalledWith(
+      FiatExchangeEvents.ramp_deposit_receive_choice,
+      { receive: 'pesos' }
+    )
+  })
+
+  it('waits for the price check before skipping the choice', () => {
+    dollarsGate(false)
+    mockAvailability.mockReturnValue({ state: 'checking' } as any)
+    const { getByTestId, navigation } = renderChoice()
+    expect(getByTestId('deposit-receive-checking')).toBeTruthy()
+    expect(navigation.replace).not.toHaveBeenCalled()
   })
 
   it('closes Pesos outside banking hours and preselects Dolares', () => {
@@ -84,13 +111,27 @@ describe('DepositReceiveChoice', () => {
     expect(navigation.navigate).toHaveBeenCalledWith(Screens.DepositKey, { receive: 'dollars' })
   })
 
-  it('says top-ups are not possible now when Pesos is closed and Dolares is off', () => {
+  it('says top-ups are not possible outside banking hours when Dolares is off', () => {
     dollarsGate(false)
-    mockAvailability.mockReturnValue({ state: 'error' } as any)
-    const { getByTestId } = renderChoice()
+    mockAvailability.mockReturnValue({ state: 'unavailable' } as any)
+    const { getByTestId, queryByTestId } = renderChoice()
 
-    expect(getByTestId('deposit-receive-closed')).toBeTruthy()
+    expect(getByTestId('deposit-receive-closed')).toHaveTextContent('rampProviders.v5.none.title')
+    expect(queryByTestId('deposit-receive-closed/Retry')).toBeNull()
     fireEvent.press(getByTestId('deposit-receive-closed/Done'))
     expect(navigateHome).toHaveBeenCalled()
+  })
+
+  it('offers a retry when the price could not be read, apart from banking hours', () => {
+    dollarsGate(false)
+    mockAvailability.mockReturnValue({ state: 'error' } as any)
+    const { getByTestId, queryByTestId } = renderChoice()
+
+    expect(getByTestId('deposit-receive-closed')).toHaveTextContent(
+      'bridgeramp.v5.receive.priceErrorTitle'
+    )
+    expect(queryByTestId('deposit-receive-closed/Done')).toBeNull()
+    fireEvent.press(getByTestId('deposit-receive-closed/Retry'))
+    expect(mockAvailability).toHaveBeenLastCalledWith(true, 1)
   })
 })

@@ -5,9 +5,6 @@ import { useAsyncCallback } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
-  AppState,
-  AppStateStatus,
-  Linking,
   StyleSheet,
   Text,
   TextInput,
@@ -18,13 +15,11 @@ import { v4 as uuidv4 } from 'uuid'
 import { Address } from 'viem'
 import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
-  PartyBlocker,
   copLabel,
   digitalPesosLabel,
   dollarsLabel,
   feeUnitLabel,
   formatCop,
-  partyBlocker,
 } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -32,13 +27,11 @@ import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
 import {
   checkBridgeRampWithdrawSwap,
-  createBridgeRampParty,
   estimateWithdrawCop,
   executeBridgeRampSwap,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
   finishBridgeRampWithdraw,
-  openBridgeRampPartyLink,
   pollBridgeRampWithdrawal,
   refreshBridgeRampWithdrawQuote,
   registerBridgeRampDestination,
@@ -69,6 +62,8 @@ import {
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
 import { navigateBack } from 'src/navigator/NavigationService'
+import PartySection from 'src/bridgeramp/party/PartySection'
+import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -79,36 +74,19 @@ import { NetworkId } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { PreparedTransactionsResult, getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
-import {
-  DOCUMENT_TYPES,
-  DocumentType,
-  isValidDocument,
-  sanitizeDocument,
-} from 'src/tucopramp/limits'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
-import { PickerModal } from 'src/tucopramp/PickerModal'
-import { userProfileSelector } from 'src/tucopramp/selectors'
-import { BRIDGE_RAMP_KYC_REDIRECT_URL, COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
+import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 const TAG = 'bridgeramp/BridgeRampWithdraw'
 
+export { default as PartySection } from 'src/bridgeramp/party/PartySection'
+export { withSupportCode } from 'src/bridgeramp/supportCode'
+
 // A Bre-B key is a phone, a document, an email or an alphanumeric key; the
 // server validates for real, this only stops obvious typos.
 const BRE_B_KEY_MIN_LENGTH = 6
-// Version of the consent text the user accepts in the onboarding form. Bump
-// when `bridgeramp.onboarding.consent` changes; TuCOPRamp records it per app.
-const BRIDGE_RAMP_CONSENT_VERSION = '2026-10-10'
-const TUCOP_TERMS_URL = 'https://tucop.xyz/terminos-y-condiciones/'
-// TuCOPRamp verifies people (individuals) here; NIT is a company document and
-// POST /parties refuses it for an individual.
-type IndividualDocumentType = Exclude<DocumentType, 'NIT' | 'PPT'>
-// TuCOPRamp parties take CC, CE, NUIP and PAS for a person: NIT is a business
-// document and PPT is accepted on P2P only.
-const INDIVIDUAL_DOCUMENT_TYPES = DOCUMENT_TYPES.filter(
-  (d): d is IndividualDocumentType => d !== 'NIT' && d !== 'PPT'
-)
 // Results the user has seen; leaving the screen on one of these starts the
 // next withdrawal from scratch.
 const FINISHED_STATUSES: ReadonlySet<BridgeRampWithdrawStatus> = new Set([
@@ -134,16 +112,6 @@ function MarketClosedNotice({ message }: { message?: string }) {
       testID="bridgeramp-oracle-stale"
     />
   )
-}
-
-// Appends TuCOPRamp's request id, when there is one, so support can find the
-// call.
-export function withSupportCode(
-  t: TFunction,
-  message: string,
-  requestId: string | null | undefined
-): string {
-  return requestId ? `${message}\n${t('bridgeramp.supportCode', { requestId })}` : message
 }
 
 // COPm -> COP to the user's own Bre-B key through Bridge. Three steps:
@@ -410,285 +378,6 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
         size={BtnSizes.FULL}
         style={styles.cta}
         testID="bridgeramp-continue"
-      />
-    </View>
-  )
-}
-
-// Party state shared by the deposit and the withdraw screens: loading,
-// onboarding form, or what is still missing before the party can transact.
-export function PartySection() {
-  const { t } = useTranslation()
-  const dispatch = useDispatch()
-  const party = useSelector(bridgeRampPartySelector)
-  const blocker = party.status === 'loaded' && party.value ? partyBlocker(party.value) : null
-
-  // Verification and the terms happen in the browser; when the user comes
-  // back to the app with something pending, ask TuCOPRamp again instead of
-  // making them tap retry.
-  useEffect(() => {
-    if (!blocker) return
-    const sub = AppState.addEventListener('change', (status: AppStateStatus) => {
-      if (status === 'active') dispatch(fetchBridgeRampParty())
-    })
-    return () => sub.remove()
-  }, [blocker])
-
-  if (party.status === 'idle' || party.status === 'loading') {
-    return <ActivityIndicator style={styles.spinner} testID="bridgeramp-party-loading" />
-  }
-  if (party.status === 'error') {
-    return (
-      <InLineNotification
-        variant={NotificationVariant.Error}
-        description={t('bridgeramp.party.loadError')}
-        ctaLabel={t('bridgeramp.retry')}
-        onPressCta={() => dispatch(fetchBridgeRampParty())}
-        style={styles.notice}
-        testID="bridgeramp-party-error"
-      />
-    )
-  }
-  if (party.needsOnboarding || !party.value) {
-    return <PartyOnboardingForm />
-  }
-  if (blocker) {
-    const link = blockerLink(blocker, party.value.links)
-    return (
-      <InLineNotification
-        variant={
-          BLOCKER_IS_FINAL[blocker] ? NotificationVariant.Error : NotificationVariant.Warning
-        }
-        title={t(`bridgeramp.party.state.${blocker}.title`)}
-        description={t(`bridgeramp.party.state.${blocker}.body`)}
-        ctaLabel={link ? t(link.label) : undefined}
-        onPressCta={
-          link ? () => dispatch(openBridgeRampPartyLink({ link: link.field })) : undefined
-        }
-        ctaLabel2={t('bridgeramp.party.refresh')}
-        onPressCta2={() => dispatch(fetchBridgeRampParty())}
-        style={styles.notice}
-        testID="bridgeramp-party-pending"
-      />
-    )
-  }
-  return null
-}
-
-// Blockers only support can lift.
-const BLOCKER_IS_FINAL: Record<PartyBlocker, boolean> = {
-  restricted: true,
-  rejected: true,
-  suspended: true,
-  under_review: false,
-  kyc_incomplete: false,
-  tos_pending: false,
-  endorsement_pending: false,
-}
-
-// The hosted page that moves the party forward, when there is one.
-function blockerLink(
-  blocker: PartyBlocker,
-  links: { kyc?: string; tos?: string } | undefined
-): { field: 'kyc' | 'tos'; label: string } | null {
-  if (blocker === 'kyc_incomplete' && links?.kyc) {
-    return { field: 'kyc', label: 'bridgeramp.party.openKyc' }
-  }
-  if (blocker === 'tos_pending') {
-    if (links?.tos) return { field: 'tos', label: 'bridgeramp.party.openTos' }
-    // Bridge's KYC page also collects the terms when there is no separate link.
-    if (links?.kyc) return { field: 'kyc', label: 'bridgeramp.party.openTos' }
-  }
-  return null
-}
-
-// CC and NUIP are issued only to Colombians, so they also settle the
-// nationality; for CE and passports it is left for the verification to read.
-const COLOMBIAN_ONLY_DOCUMENTS: ReadonlySet<IndividualDocumentType> = new Set(['CC', 'NUIP'])
-
-// Creates the party on TuCOPRamp for this wallet: names, identity
-// document, contact email and consent. The answer carries the hosted KYC and
-// TOS links, which PartySection then shows as "verification pending".
-function PartyOnboardingForm() {
-  const { t } = useTranslation()
-  const dispatch = useDispatch()
-  const party = useSelector(bridgeRampPartySelector)
-  // Prefill from the TuCOP Ramp profile when the user already has one; the
-  // document number is never echoed by the server, so it is always typed.
-  const tucopRampProfile = useSelector(userProfileSelector)
-
-  const [firstNames, setFirstNames] = useState('')
-  const [lastNames, setLastNames] = useState('')
-  const [documentType, setDocumentType] = useState<IndividualDocumentType>(
-    INDIVIDUAL_DOCUMENT_TYPES.find((d) => d === tucopRampProfile?.document_type) ?? 'CC'
-  )
-  const [documentNumber, setDocumentNumber] = useState('')
-  const [email, setEmail] = useState(tucopRampProfile?.primary_email ?? '')
-  const [consent, setConsent] = useState(false)
-  const [pickerOpen, setPickerOpen] = useState(false)
-
-  const nameValid = firstNames.trim().length > 0 && lastNames.trim().length > 0
-  const documentValid = isValidDocument(documentType, documentNumber)
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  const submitting = party.onboarding.status === 'submitting'
-  const canSubmit = nameValid && documentValid && emailValid && consent && !submitting
-
-  const onSubmit = () => {
-    if (!canSubmit) return
-    dispatch(
-      createBridgeRampParty({
-        request: {
-          type: 'individual',
-          country: 'COL',
-          first_names: firstNames.trim().replace(/\s+/g, ' '),
-          last_names: lastNames.trim().replace(/\s+/g, ' '),
-          ...(COLOMBIAN_ONLY_DOCUMENTS.has(documentType) ? { nationality: 'COL' } : {}),
-          document_type: documentType,
-          document_number: documentNumber,
-          email: email.trim(),
-          consent: {
-            version: BRIDGE_RAMP_CONSENT_VERSION,
-            accepted_at: new Date().toISOString(),
-          },
-          redirect_url: BRIDGE_RAMP_KYC_REDIRECT_URL,
-        },
-        idempotencyKey: uuidv4(),
-      })
-    )
-  }
-
-  return (
-    <View style={styles.section} testID="bridgeramp-party-onboarding">
-      <Text style={styles.stepTitle}>{t('bridgeramp.onboarding.title')}</Text>
-      <Text style={styles.body}>{t('bridgeramp.onboarding.body')}</Text>
-
-      <Text style={styles.label}>{t('bridgeramp.onboarding.firstNames')}</Text>
-      <TextInput
-        style={styles.input}
-        value={firstNames}
-        onChangeText={setFirstNames}
-        autoCapitalize="words"
-        placeholder={t('bridgeramp.onboarding.namesPlaceholder') ?? ''}
-        placeholderTextColor={Colors.gray4}
-        editable={!submitting}
-        testID="bridgeramp-onboarding-first-names"
-      />
-
-      <Text style={[styles.label, styles.fieldGap]}>{t('bridgeramp.onboarding.lastNames')}</Text>
-      <TextInput
-        style={styles.input}
-        value={lastNames}
-        onChangeText={setLastNames}
-        autoCapitalize="words"
-        placeholder={t('bridgeramp.onboarding.namesPlaceholder') ?? ''}
-        placeholderTextColor={Colors.gray4}
-        editable={!submitting}
-        testID="bridgeramp-onboarding-last-names"
-      />
-
-      <Text style={[styles.label, styles.fieldGap]}>{t('tucopramp.documentTypeLabel')}</Text>
-      <TouchableOpacity
-        style={styles.input}
-        onPress={() => setPickerOpen(true)}
-        disabled={submitting}
-        testID="bridgeramp-onboarding-doctype"
-      >
-        <Text style={styles.pickerValue}>{t(`tucopramp.documentType.${documentType}`)}</Text>
-      </TouchableOpacity>
-      <PickerModal<IndividualDocumentType>
-        visible={pickerOpen}
-        title={t('tucopramp.documentType.pickerTitle')}
-        options={INDIVIDUAL_DOCUMENT_TYPES.map((value) => ({
-          value,
-          label: t(`tucopramp.documentType.${value}`),
-        }))}
-        selectedValue={documentType}
-        testIdPrefix="bridgeramp-onboarding-doctype-option"
-        onClose={() => setPickerOpen(false)}
-        onSelect={(value) => {
-          setDocumentType(value)
-          setDocumentNumber(sanitizeDocument(value, documentNumber))
-          setPickerOpen(false)
-        }}
-      />
-
-      <Text style={[styles.label, styles.fieldGap]}>{t('tucopramp.documentValueLabel')}</Text>
-      <TextInput
-        style={styles.input}
-        value={documentNumber}
-        onChangeText={(raw) => setDocumentNumber(sanitizeDocument(documentType, raw))}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        editable={!submitting}
-        testID="bridgeramp-onboarding-document"
-      />
-      {documentNumber.length > 0 && !documentValid && (
-        <Text style={styles.helperError}>{t(`tucopramp.documentInvalid.${documentType}`)}</Text>
-      )}
-
-      <Text style={[styles.label, styles.fieldGap]}>{t('bridgeramp.onboarding.email')}</Text>
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        editable={!submitting}
-        testID="bridgeramp-onboarding-email"
-      />
-      <Text style={styles.helper}>{t('bridgeramp.onboarding.emailHelper')}</Text>
-
-      <TouchableOpacity
-        style={styles.consentRow}
-        onPress={() => setConsent((v) => !v)}
-        disabled={submitting}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: consent, disabled: submitting }}
-        testID="bridgeramp-onboarding-consent"
-      >
-        <View style={[styles.consentCheckbox, consent && styles.consentCheckboxChecked]}>
-          {consent && <Text style={styles.consentCheckmark}>✓</Text>}
-        </View>
-        <View style={styles.consentTextBlock}>
-          <Text style={styles.consentLabel}>{t('bridgeramp.onboarding.consent')}</Text>
-          <Text
-            style={styles.consentLink}
-            onPress={() => Linking.openURL(TUCOP_TERMS_URL)}
-            testID="bridgeramp-onboarding-terms"
-          >
-            {t('tucopramp.consent.linkText')}
-          </Text>
-        </View>
-      </TouchableOpacity>
-
-      {party.onboarding.status === 'error' && (
-        <InLineNotification
-          variant={NotificationVariant.Error}
-          description={withSupportCode(
-            t,
-            serviceErrorCopy(t, party.onboarding.errorCode) ??
-              t(`bridgeramp.onboarding.error.${party.onboarding.errorCode}`, {
-                defaultValue: t('bridgeramp.onboarding.error.generic', {
-                  code: party.onboarding.errorCode,
-                }),
-              }),
-            party.onboarding.errorRequestId
-          )}
-          style={styles.noticeTop}
-          testID="bridgeramp-onboarding-error"
-        />
-      )}
-
-      <Button
-        text={t('bridgeramp.onboarding.submitCta')}
-        onPress={onSubmit}
-        disabled={!canSubmit}
-        showLoading={submitting}
-        type={BtnTypes.PRIMARY}
-        size={BtnSizes.FULL}
-        style={styles.cta}
-        testID="bridgeramp-onboarding-submit"
       />
     </View>
   )
@@ -1318,24 +1007,6 @@ const styles = StyleSheet.create({
   rowValue: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   quoteNote: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   countdown: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Regular16 },
-  fieldGap: { marginTop: Spacing.Regular16 },
-  pickerValue: { ...typeScale.bodyMedium, color: Colors.black },
-  consentRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: Spacing.Regular16 },
-  consentCheckbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: Colors.gray3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.Small12,
-  },
-  consentCheckboxChecked: { backgroundColor: Colors.black, borderColor: Colors.black },
-  consentCheckmark: { ...typeScale.labelSmall, color: Colors.white },
-  consentTextBlock: { flex: 1 },
-  consentLabel: { ...typeScale.bodySmall, color: Colors.black },
-  consentLink: { ...typeScale.labelSmall, color: Colors.accent, marginTop: Spacing.Tiny4 },
   cta: { marginTop: Spacing.Thick24 },
   secondaryCta: { marginTop: Spacing.Small12 },
 })
