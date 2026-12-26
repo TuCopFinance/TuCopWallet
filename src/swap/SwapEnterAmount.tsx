@@ -59,6 +59,7 @@ type Props = NativeStackScreenProps<StackParamList, Screens.SwapEnterAmount>
 export default function SwapEnterAmount({ route }: Props) {
   // Small phones: the amount and the button stay on screen above the keypad.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const scrollRef = useRef<ScrollView>(null)
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const { origin, totalSteps = 3 } = route.params
@@ -338,8 +339,13 @@ export default function SwapEnterAmount({ route }: Props) {
         title={t('swapScreen.title')}
       />
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.contentContainer}
+        // Small phones: the footer leaves little room, so keep the typed amount in view.
+        onContentSizeChange={
+          small ? () => scrollRef.current?.scrollToEnd({ animated: false }) : undefined
+        }
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress step={step} totalSteps={totalSteps} testID="SwapEnterAmount/StepProgress" />

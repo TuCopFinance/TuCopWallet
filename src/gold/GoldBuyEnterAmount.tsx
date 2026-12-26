@@ -59,6 +59,7 @@ const OUNCES_DISPLAY_DECIMALS = 6
 export default function GoldBuyEnterAmount({ route }: Props) {
   // Small phones: the amount and the button stay on screen above the keypad.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const scrollRef = useRef<ScrollView>(null)
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
@@ -289,8 +290,13 @@ export default function GoldBuyEnterAmount({ route }: Props) {
         title={t('goldFlow.buy.title')}
       />
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.contentContainer}
+        // Small phones: the footer leaves little room, so keep the typed amount in view.
+        onContentSizeChange={
+          small ? () => scrollRef.current?.scrollToEnd({ animated: false }) : undefined
+        }
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress step={2} totalSteps={3} testID="GoldBuyEnterAmount/StepProgress" />

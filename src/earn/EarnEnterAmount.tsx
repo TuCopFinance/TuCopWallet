@@ -128,6 +128,7 @@ type AmountLine =
 function EarnEnterAmount({ route }: Props) {
   // Small phones: the amount and the button stay on screen above the keypad.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const scrollRef = useRef<ScrollView>(null)
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
 
@@ -538,8 +539,13 @@ function EarnEnterAmount({ route }: Props) {
         title={isWithdrawal ? t('earnFlow.withdrawStep.title') : t('earnFlow.intro.title')}
       />
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.contentContainer}
+        // Small phones: the footer leaves little room, so keep the typed amount in view.
+        onContentSizeChange={
+          small ? () => scrollRef.current?.scrollToEnd({ animated: false }) : undefined
+        }
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress
