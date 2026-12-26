@@ -19,14 +19,14 @@ export function RampTitle({ action, style }: { action: RampAction; style?: objec
 
 export default function RampStepBadge({
   action,
-  label,
   step,
+  label,
   style,
 }: {
   action: RampAction
-  // Names the service instead of the action, once the user picked one.
-  label?: string
   step?: RampStep | null
+  // In place of the action, e.g. the service name on a step that runs inside one service.
+  label?: string
   style?: object
 }) {
   const { t } = useTranslation()

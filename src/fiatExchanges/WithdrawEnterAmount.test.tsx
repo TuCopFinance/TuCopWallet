@@ -10,6 +10,8 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { NetworkId } from 'src/transactions/types'
 import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
+import { usePrimaryWithdrawRoute } from 'src/bridgeramp/withdrawRoute'
 import networkConfig from 'src/web3/networkConfig'
 import { createMockStore } from 'test/utils'
 import { mockAccount } from 'test/values'
@@ -19,6 +21,13 @@ jest.mock('src/send/usePrepareSendTransactions')
 jest.mock('src/tucopramp/clientLimits', () => ({
   ...jest.requireActual('src/tucopramp/clientLimits'),
   useClientLimitsState: jest.fn(),
+}))
+jest.mock('src/bridgeramp/useBridgeRampAvailability', () => ({
+  useBridgeRampAvailability: jest.fn(() => ({ state: 'available' })),
+}))
+jest.mock('src/bridgeramp/withdrawRoute', () => ({
+  usePrimaryWithdrawRoute: jest.fn(() => null),
+  useWithdrawRouteTokens: jest.fn(() => null),
 }))
 jest.mock('src/viem/prepareTransactions', () => ({
   ...jest.requireActual('src/viem/prepareTransactions'),
@@ -38,7 +47,7 @@ function setPrepared(result: any) {
   } as any)
 }
 
-function token(tokenId: string, symbol: string, decimals: number, balance: string) {
+function token(tokenId: string, symbol: string, decimals: number, balance: string, priceUsd = '1') {
   return {
     name: symbol,
     networkId: NetworkId['celo-mainnet'],
@@ -47,7 +56,7 @@ function token(tokenId: string, symbol: string, decimals: number, balance: strin
     symbol,
     decimals,
     balance,
-    priceUsd: '1',
+    priceUsd,
     priceFetchedAt: Date.now(),
   }
 }
@@ -57,7 +66,8 @@ function renderScreen(copm = '200000', usdc = '100') {
     web3: { account: mockAccount },
     tokens: {
       tokenBalances: {
-        [networkConfig.copmTokenId]: token(networkConfig.copmTokenId, 'COPm', 18, copm),
+        // US$1 = COP$4.000
+        [networkConfig.copmTokenId]: token(networkConfig.copmTokenId, 'COPm', 18, copm, '0.00025'),
         [networkConfig.usdcTokenId]: token(networkConfig.usdcTokenId, 'USDC', 6, usdc),
       },
     },
@@ -145,14 +155,41 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('200000')
   })
 
-  it('shows the lowest minimum of the services for the currency', () => {
-    setPrepared({ type: 'possible', transactions: [], feeCurrency: {} })
+  it('shows the range of both services in Pesos before typing', () => {
     const { getByTestId } = renderScreen()
+    // P2P TuCOP from COP$100,000; Rampa Externa US$50 to US$2.000 at COP$4.000, with margin.
+    expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
+      'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$7,840,000"}'
+    )
+  })
+
+  it('turns off Continuar outside the range without a new line', () => {
+    setPrepared({ type: 'possible', transactions: [], feeCurrency: {} })
+    const { getByTestId, queryByTestId } = renderScreen()
     fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
-    expect(getByTestId('WithdrawEnterAmount/Error')).toHaveTextContent(/rampCommon\.minIs/)
     expect(getByTestId('WithdrawEnterAmount/Continue')).toBeDisabled()
-    fireEvent.press(getByTestId('WithdrawEnterAmount/UseLimit'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('100000')
+    expect(queryByTestId('WithdrawEnterAmount/Error')).toBeNull()
+    expect(getByTestId('WithdrawEnterAmount/Range')).toHaveStyle({ color: expect.any(String) })
+  })
+
+  it('says on step 1 when Rampa Externa is outside banking hours', () => {
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
+      'rampWithdraw.amount.directClosed'
+    )
+    // Only P2P TuCOP's range is left.
+    expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
+      'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
+    )
+  })
+
+  it('keeps Rampa Externa when the primary route prices Pesos off hours', () => {
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(true)
+    const { queryByTestId } = renderScreen()
+    expect(queryByTestId('WithdrawEnterAmount/DirectClosed')).toBeNull()
   })
 
   it('offers the amount that leaves room for the network fee', () => {

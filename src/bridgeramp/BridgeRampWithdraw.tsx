@@ -17,6 +17,7 @@ import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
   copLabel,
   digitalPesosLabel,
+  usdLabel,
   dollarsLabel,
   feeUnitLabel,
   formatCop,
@@ -53,18 +54,21 @@ import {
 } from 'src/bridgeramp/withdrawRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
-import TextButton from 'src/components/TextButton'
 import {
   formatSecondsLeft,
   useQuoteDeadline,
   useSecondsLeft,
 } from 'src/fiatExchanges/quoteDeadline'
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
+import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
-import { navigateBack } from 'src/navigator/NavigationService'
+import { navigateBack, popToScreen } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -124,6 +128,7 @@ function MarketClosedNotice({ message }: { message?: string }) {
 //   3. progress: swap status on-chain, then the payout from TuCOPRamp.
 function BridgeRampWithdraw({ oracleStale, staleMessage }: Props) {
   const dispatch = useDispatch()
+  const prefill = useDirectWithdrawPrefill()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const party = useSelector(bridgeRampPartySelector)
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
@@ -175,6 +180,9 @@ function BridgeRampWithdraw({ oracleStale, staleMessage }: Props) {
   ) {
     return <DirectWithdrawStatus currency="pesos" testIDPrefix="bridgeramp" />
   }
+  if (prefill?.currency === 'pesos') {
+    return <RetirarStart oracleStale={oracleStale} staleMessage={staleMessage} />
+  }
   return <AmountStep oracleStale={oracleStale} staleMessage={staleMessage} />
 }
 
@@ -192,15 +200,8 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
   const walletAddress = useSelector(walletAddressSelector)
 
-  const prefill = useDirectWithdrawPrefill()
-  const [amountCop, setAmountCop] = useState(() =>
-    prefill?.currency === 'pesos'
-      ? new BigNumber(prefill.amount).integerValue(BigNumber.ROUND_DOWN).toFixed(0)
-      : ''
-  )
-  const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(
-    prefill?.currency === 'pesos' ? prefill.destinationId : null
-  )
+  const [amountCop, setAmountCop] = useState('')
+  const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(null)
 
   const amountNum = Number(amountCop.replace(/[^0-9]/g, ''))
   const amountValid = Number.isFinite(amountNum) && amountNum > 0
@@ -230,15 +231,6 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
   const selectedDestination =
     verifiedDestinations.find((d) => d.id === selectedDestinationId) ??
     (verifiedDestinations.length === 1 ? verifiedDestinations[0] : undefined)
-
-  // Opened from Retirar with the amount and a verified key already chosen: show them, do not
-  // ask again. A key that is no longer verified falls back to the full form.
-  const prefilledPesos = prefill?.currency === 'pesos'
-  const prefilledDestination = prefilledPesos
-    ? verifiedDestinations.find((d) => d.id === prefill.destinationId)
-    : undefined
-  const waitingPrefill =
-    prefilledPesos && (destinations.status === 'idle' || destinations.status === 'loading')
 
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const canContinue =
@@ -270,35 +262,24 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
     <View>
       {showMarketClosed && <MarketClosedNotice message={staleMessage} />}
       <PartySection />
-      {partyReady && prefilledDestination ? (
-        <PrefilledWithdraw
-          amount={copLabel(amountNum)}
-          destination={prefilledDestination.key_masked}
+      {partyReady && (
+        <DestinationSection
+          destinations={verifiedDestinations}
+          selectedId={selectedDestination?.id ?? null}
+          onSelect={setSelectedDestinationId}
         />
-      ) : partyReady && waitingPrefill ? (
-        <ActivityIndicator style={styles.spinner} testID="bridgeramp-prefill-loading" />
-      ) : (
-        <>
-          {partyReady && (
-            <DestinationSection
-              destinations={verifiedDestinations}
-              selectedId={selectedDestination?.id ?? null}
-              onSelect={setSelectedDestinationId}
-            />
-          )}
-
-          <Text style={styles.label}>{t('bridgeramp.amountLabel')}</Text>
-          <TextInput
-            style={styles.input}
-            value={amountCop}
-            onChangeText={setAmountCop}
-            keyboardType="number-pad"
-            placeholder={t('bridgeramp.amountPlaceholder') ?? ''}
-            placeholderTextColor={Colors.gray4}
-            testID="bridgeramp-amount"
-          />
-        </>
       )}
+
+      <Text style={styles.label}>{t('bridgeramp.amountLabel')}</Text>
+      <TextInput
+        style={styles.input}
+        value={amountCop}
+        onChangeText={setAmountCop}
+        keyboardType="number-pad"
+        placeholder={t('bridgeramp.amountPlaceholder') ?? ''}
+        placeholderTextColor={Colors.gray4}
+        testID="bridgeramp-amount"
+      />
       {outOfRange && quoteState.state === 'ready' && (
         <Text style={styles.helperError} testID="bridgeramp-out-of-range">
           {t('bridgeramp.amountOutOfRangeUsd', {
@@ -347,21 +328,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           variant={NotificationVariant.Error}
           description={withSupportCode(
             t,
-            clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
-              serviceErrorCopy(t, withdraw.errorCode) ??
-              (withdraw.errorCode === 'amount_below_minimum' && withdraw.errorMinimumUsd
-                ? t('bridgeramp.withdraw.startError.amount_below_minimum_usd', {
-                    minUsd: dollarsLabel(t, withdraw.errorMinimumUsd),
-                  })
-                : null) ??
-              t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
-                defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
-                min: formatCop(
-                  withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0
-                ),
-                minUsd: dollarsLabel(t, range.min),
-                maxUsd: dollarsLabel(t, range.max),
-              }),
+            startErrorCopy(t, withdraw, range),
             withdraw.errorRequestId
           )}
           style={styles.noticeTop}
@@ -379,6 +346,277 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
         style={styles.cta}
         testID="bridgeramp-continue"
       />
+    </View>
+  )
+}
+
+type WithdrawState = ReturnType<typeof bridgeRampWithdrawSelector>
+
+// Why the service did not open the withdrawal, in our own words.
+function startErrorCopy(
+  t: TFunction,
+  withdraw: WithdrawState,
+  range: { min: BigNumber.Value; max: BigNumber.Value }
+): string {
+  return (
+    clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
+    serviceErrorCopy(t, withdraw.errorCode) ??
+    (withdraw.errorCode === 'amount_below_minimum' && withdraw.errorMinimumUsd
+      ? t('bridgeramp.withdraw.startError.amount_below_minimum_usd', {
+          minUsd: dollarsLabel(t, withdraw.errorMinimumUsd),
+        })
+      : null) ??
+    t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
+      defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
+      min: formatCop(withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0),
+      minUsd: dollarsLabel(t, range.min),
+      maxUsd: dollarsLabel(t, range.max),
+    })
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Step 4 of Retirar: the amount and the key were chosen in steps 1 to 3
+// ---------------------------------------------------------------------------
+
+// Opened from Retirar with Pesos: nothing is asked again. A verified key starts the withdrawal
+// at once ("Preparando tu retiro"), then the review. A key the service does not know yet is
+// checked with one tap. Anything that stops the start gets its own screen with a way out.
+function RetirarStart({ oracleStale, staleMessage }: Props) {
+  const range = useUsdcRange('withdraw')
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const prefill = useDirectWithdrawPrefill()
+  const party = useSelector(bridgeRampPartySelector)
+  const destinations = useSelector(bridgeRampDestinationsSelector)
+  const withdraw = useSelector(bridgeRampWithdrawSelector)
+  const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
+  const walletAddress = useSelector(walletAddressSelector)
+  const started = useRef(false)
+
+  const amountNum = prefill
+    ? new BigNumber(prefill.amount).integerValue(BigNumber.ROUND_DOWN).toNumber()
+    : 0
+  const amountIn = useMemo(
+    () =>
+      amountNum > 0 ? BigInt(new BigNumber(amountNum).shiftedBy(COPM_DECIMALS).toFixed(0)) : null,
+    [amountNum]
+  )
+  const routeTokens = useWithdrawRouteTokens()
+  const quoteState = useWithdrawRoute(walletAddress, amountIn, routeTokens)
+  const usdcMinOutWhole =
+    quoteState.state === 'ready'
+      ? new BigNumber(quoteState.quote.minOut.toString()).shiftedBy(-USDC_DECIMALS)
+      : null
+  const marketBlocked =
+    oracleStale && (quoteState.state !== 'ready' || quoteState.quote.route === 'mento')
+  const outOfRange = usdcMinOutWhole !== null && !usdcInRange(usdcMinOutWhole, range)
+  const exceedsBalance = !!copmTokenInfo && copmTokenInfo.balance.isLessThan(amountNum)
+
+  const verified = destinations.items.filter(
+    (d) => d.ownership === 'first_party' && d.status === 'verified'
+  )
+  // The key checked here becomes the destination as soon as the directory accepts it.
+  const registeredId =
+    destinations.registering.status === 'idle' ? destinations.registering.destinationId : null
+  const destination =
+    verified.find((d) => d.id === prefill?.destinationId) ??
+    (prefill?.breBKey ? verified.find((d) => d.id === registeredId) : undefined)
+  const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
+  const destinationsLoading = destinations.status === 'idle' || destinations.status === 'loading'
+
+  const blocked =
+    quoteState.state === 'error' ||
+    (marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading') ||
+    outOfRange ||
+    exceedsBalance
+  const canStart =
+    partyReady &&
+    !!destination &&
+    quoteState.state === 'ready' &&
+    !blocked &&
+    withdraw.status === 'idle'
+
+  useEffect(() => {
+    if (!canStart || started.current || quoteState.state !== 'ready' || !destination) return
+    started.current = true
+    dispatch(
+      startBridgeRampWithdraw({
+        destinationId: destination.id,
+        copmAmountIn: quoteState.quote.amountIn.toString(),
+        usdcMinOut: usdcMinOutWhole!.toFixed(),
+        idempotencyKey: uuidv4(),
+      })
+    )
+  }, [canStart])
+
+  if (!partyReady) return <PartySection />
+
+  if (withdraw.status === 'start_failed' || blocked) {
+    const reason =
+      withdraw.status === 'start_failed'
+        ? startErrorCopy(t, withdraw, range)
+        : exceedsBalance
+          ? t('bridgeramp.insufficientBalance', {
+              balance: formatCop(copmTokenInfo?.balance ?? 0),
+            })
+          : outOfRange && quoteState.state === 'ready'
+            ? t('bridgeramp.amountOutOfRangeUsd', {
+                min: dollarsLabel(t, range.min),
+                max: dollarsLabel(t, range.max),
+                minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
+                maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
+              })
+            : marketBlocked
+              ? (staleMessage ?? t('bridgeramp.review.marketClosed'))
+              : t('bridgeramp.quoteError')
+    return (
+      <RetirarStartFailed
+        reason={reason}
+        requestId={withdraw.status === 'start_failed' ? withdraw.errorRequestId : null}
+      />
+    )
+  }
+
+  if (!destination && prefill?.breBKey && !destinationsLoading) {
+    return <RetirarKeyCheck breBKey={prefill.breBKey} />
+  }
+  if (!destination && !destinationsLoading && destinations.status !== 'error') {
+    // The key chosen in Retirar is no longer verified there: choose it again in step 2.
+    return <RetirarStartFailed reason={t('rampWithdraw.method.directNeedsVerifiedKey')} />
+  }
+  if (destinations.status === 'error') {
+    return (
+      <InLineNotification
+        variant={NotificationVariant.Error}
+        description={t('bridgeramp.destination.loadError')}
+        ctaLabel={t('bridgeramp.retry')}
+        onPressCta={() => dispatch(fetchBridgeRampDestinations())}
+        style={styles.notice}
+        testID="bridgeramp-destinations-error"
+      />
+    )
+  }
+
+  return <RetirarPreparing />
+}
+
+export function RetirarPreparing() {
+  const { t } = useTranslation()
+  return (
+    <View style={styles.preparing} testID="withdraw-preparing">
+      <ActivityIndicator size="large" color={Colors.primary} />
+      <Text style={styles.preparingTitle}>{t('rampWithdraw.start.preparing')}</Text>
+      <Text style={styles.body}>{t('rampWithdraw.start.preparingBody')}</Text>
+    </View>
+  )
+}
+
+// A start the service refused, or one the app cannot ask for now. The way out keeps the draft:
+// back to step 3 (the other service) or to step 1 (the amount).
+export function RetirarStartFailed({
+  reason,
+  requestId,
+}: {
+  reason: string
+  requestId?: string | null
+}) {
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const p2pShown = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
+  const leave = (go: () => void) => {
+    dispatch(withdrawReset())
+    go()
+  }
+  return (
+    <View testID="withdraw-start-failed">
+      <Text style={styles.stepTitle}>{t('rampWithdraw.start.failedTitle')}</Text>
+      <Text style={styles.body} testID="withdraw-start-failed-reason">
+        {reason}
+      </Text>
+      {!!requestId && (
+        <Text style={styles.quoteNote} testID="withdraw-start-failed-code">
+          {t('bridgeramp.supportCode', { requestId })}
+        </Text>
+      )}
+      {p2pShown && (
+        <Button
+          text={t('rampWithdraw.start.withP2P')}
+          onPress={() => leave(navigateBack)}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="withdraw-start-failed-p2p"
+        />
+      )}
+      <Button
+        text={t('rampWithdraw.method.changeAmount')}
+        onPress={() =>
+          leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
+        }
+        type={p2pShown ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        style={p2pShown ? styles.secondaryCta : styles.cta}
+        testID="withdraw-start-failed-amount"
+      />
+    </View>
+  )
+}
+
+// The key typed in Retirar, checked by the service with one tap: it is not typed again.
+export function RetirarKeyCheck({ breBKey }: { breBKey: string }) {
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const state = useSelector(bridgeRampDestinationsSelector)
+  const registering = state.registering.status === 'pending'
+  const registeringDestination = state.items.find((d) => d.id === state.registering.destinationId)
+  const rejected =
+    registeringDestination?.status === 'rejected' ? registeringDestination.rejection_reason : null
+  const onVerify = () =>
+    dispatch(registerBridgeRampDestination({ breBKey: breBKey.trim(), idempotencyKey: uuidv4() }))
+
+  return (
+    <View testID="withdraw-key-check">
+      <Text style={styles.stepTitle}>{t('rampWithdraw.start.keyTitle')}</Text>
+      <View style={[styles.destination, styles.destinationSelected]}>
+        <Text style={styles.destinationKey}>{maskBreBKey(breBKey)}</Text>
+        <Text style={styles.destinationMeta}>{t('rampWithdraw.start.keyChosen')}</Text>
+      </View>
+      <Text style={styles.body} testID="withdraw-key-check-note">
+        {registering ? t('bridgeramp.destination.pending') : t('rampWithdraw.start.keyBody')}
+      </Text>
+      {!!rejected && (
+        <Text style={styles.helperError} testID="bridgeramp-destination-rejected">
+          {t(`bridgeramp.destination.rejected.${rejected}`, {
+            defaultValue: t('bridgeramp.destination.rejected.other'),
+          })}
+        </Text>
+      )}
+      {state.registering.status === 'error' && (
+        <Text style={styles.helperError} testID="bridgeramp-destination-failed">
+          {destinationErrorMessage(t, state.errorCode)}
+        </Text>
+      )}
+      <Button
+        text={t('rampWithdraw.start.keyCta')}
+        onPress={onVerify}
+        disabled={registering}
+        showLoading={registering}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        style={styles.cta}
+        testID="withdraw-key-check-verify"
+      />
+      {!!rejected && (
+        <Button
+          text={t('rampWithdraw.method.changeDestination')}
+          onPress={navigateBack}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondaryCta}
+          testID="withdraw-key-check-change"
+        />
+      )}
     </View>
   )
 }
@@ -526,6 +764,7 @@ function ReviewStep({
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
   const destinations = useSelector(bridgeRampDestinationsSelector)
+  const prefill = useDirectWithdrawPrefill()
   const quote = withdraw.quote
   const destination = destinations.items.find((d) => d.id === withdrawal.destination_id)
   // The price on screen is valid for the server's TTL, counted on this device from when it
@@ -622,6 +861,13 @@ function ReviewStep({
         }
       : prepare.result
   const { feeCurrency, estimatedFeeAmount } = getFeeCurrencyAndAmounts(prepared)
+  const networkFee = networkFeeLabel(
+    t,
+    feeCurrency,
+    estimatedFeeAmount,
+    copmTokenInfo?.priceUsd ?? undefined
+  )
+  const costs = costsLabel(t, withdrawal.fee_bps, networkFee)
   const submitting = swap.status === 'submitting' || swap.status === 'broadcast'
   const flowId = withdrawSwapFlowId(withdrawal.id, withdraw.attemptId)
   // The last attempt for this withdrawal was sent but not confirmed (receipt
@@ -707,7 +953,6 @@ function ReviewStep({
         <MarketClosedNotice message={staleMessage} />
       )}
       <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
-      <Text style={styles.body}>{t('rampWithdraw.review.subtitle')}</Text>
       {expired && (
         <InLineNotification
           variant={NotificationVariant.Warning}
@@ -731,7 +976,6 @@ function ReviewStep({
           <ReviewRow
             label={t('rampWithdraw.youWithdraw')}
             value={copLabel(quoteState.quote.amountInWhole)}
-            sub={t('rampWithdraw.review.fromPesos')}
             muted={expired}
           />
           {!!destination && (
@@ -742,28 +986,12 @@ function ReviewStep({
               testID="bridgeramp-review-destination"
             />
           )}
-          {withdrawal.fee_bps !== null && withdrawal.fee_bps !== undefined && (
+          {!!costs && (
             <ReviewRow
-              label={t('rampCommon.fee')}
-              value={t('rampCommon.feePercent', {
-                percent: new BigNumber(withdrawal.fee_bps).dividedBy(100).toFormat(),
-              })}
+              label={t('rampWithdraw.review.costs')}
+              value={costs}
               muted={expired}
-            />
-          )}
-          <ReviewRow
-            label={t('rampCommon.dollarPrice')}
-            value={t('rampCommon.dollarPriceValue', { cop: copLabel(quote.rate.value) })}
-            sub={t('rampWithdraw.review.pesosToDollars')}
-            muted={expired}
-            testID="bridgeramp-review-rate"
-          />
-          {feeCurrency && estimatedFeeAmount && (
-            <ReviewRow
-              label={t('rampCommon.networkFee')}
-              value={`${estimatedFeeAmount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`}
-              sub={t('rampWithdraw.review.feeApart')}
-              muted={expired}
+              testID="bridgeramp-review-costs"
             />
           )}
           <ReviewDivider />
@@ -784,7 +1012,11 @@ function ReviewStep({
           />
         </ReviewCard>
       )}
-      <Text style={styles.quoteNote}>{t('bridgeramp.review.note')}</Text>
+      {quoteState.state === 'ready' && quote && (
+        <Text style={styles.quoteNote} testID="bridgeramp-review-rate">
+          {t('rampWithdraw.review.rateLine', { cop: copLabel(quote.rate.value) })}
+        </Text>
+      )}
 
       {quoteState.state === 'oracle-unavailable' && (
         <InLineNotification
@@ -836,7 +1068,14 @@ function ReviewStep({
                 })
           }
           ctaLabel={receiptUnknown ? undefined : t('bridgeramp.review.startOver')}
-          onPressCta={receiptUnknown ? undefined : () => dispatch(withdrawReset())}
+          onPressCta={
+            receiptUnknown
+              ? undefined
+              : () => {
+                  dispatch(withdrawReset())
+                  if (prefill) popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })
+                }
+          }
           style={styles.noticeTop}
           testID="bridgeramp-rate-moved"
         />
@@ -914,7 +1153,11 @@ function ReviewStep({
       )}
       <Button
         text={t('bridgeramp.review.cancelCta')}
-        onPress={() => dispatch(withdrawReset())}
+        onPress={() => {
+          dispatch(withdrawReset())
+          // Nothing moved: back to step 3, where the draft is still chosen.
+          if (prefill) navigateBack()
+        }}
         disabled={submitting || receiptUnknown}
         type={BtnTypes.SECONDARY}
         size={BtnSizes.FULL}
@@ -927,28 +1170,39 @@ function ReviewStep({
 
 // ---------------------------------------------------------------------------
 
-// What Retirar already chose, with a way back to change it there.
-export function PrefilledWithdraw({
-  amount,
-  destination,
-}: {
-  amount: string
-  destination: string
-}) {
-  const { t } = useTranslation()
-  return (
-    <View style={styles.quoteBox} testID="withdraw-prefilled">
-      <Row label={t('rampWithdraw.youWithdraw')} value={amount} />
-      <Row label={t('rampWithdraw.arrivesAt')} value={destination} />
-      <TextButton
-        onPress={navigateBack}
-        style={styles.prefilledLink}
-        testID="withdraw-prefilled-change"
-      >
-        {t('bridgeramp.prefilled.change')}
-      </TextButton>
-    </View>
-  )
+// The network fee in the currency being withdrawn when the prices are known (review:
+// "1,5% + red COP$45" / "1,5% + red US$0,01"), else in the fee token. A null copmPriceUsd
+// asks for dollars.
+export function networkFeeLabel(
+  t: TFunction,
+  feeCurrency: { symbol: string; priceUsd?: BigNumber | null } | undefined,
+  amount: BigNumber | undefined,
+  copmPriceUsd: BigNumber | null | undefined
+): string | null {
+  if (!feeCurrency || !amount) return null
+  if (feeCurrency.priceUsd && copmPriceUsd === null) {
+    const usd = amount.times(feeCurrency.priceUsd)
+    return usdLabel(BigNumber.max(usd.decimalPlaces(2, BigNumber.ROUND_CEIL), 0.01))
+  }
+  if (feeCurrency.priceUsd && copmPriceUsd && copmPriceUsd.gt(0)) {
+    const cop = amount.times(feeCurrency.priceUsd).dividedBy(copmPriceUsd)
+    return copLabel(BigNumber.max(cop.integerValue(BigNumber.ROUND_CEIL), 1))
+  }
+  return `${amount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`
+}
+
+export function costsLabel(
+  t: TFunction,
+  feeBps: number | null | undefined,
+  networkFee: string | null
+): string | null {
+  const percent =
+    feeBps !== null && feeBps !== undefined
+      ? t('rampCommon.feePercent', { percent: new BigNumber(feeBps).dividedBy(100).toFormat() })
+      : null
+  if (percent && networkFee) return t('rampWithdraw.review.costsBoth', { percent, networkFee })
+  if (networkFee) return t('rampWithdraw.review.costsNetwork', { networkFee })
+  return percent
 }
 
 export function Row({ label, value }: { label: string; value: string }) {
@@ -962,6 +1216,8 @@ export function Row({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   section: { marginBottom: Spacing.Regular16 },
+  preparing: { alignItems: 'center', paddingVertical: Spacing.XLarge48, gap: Spacing.Regular16 },
+  preparingTitle: { ...typeScale.titleSmall, color: Colors.black, textAlign: 'center' },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   notice: { marginBottom: Spacing.Regular16 },
@@ -995,7 +1251,6 @@ const styles = StyleSheet.create({
   destinationSelected: { borderColor: Colors.black },
   destinationKey: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   destinationMeta: { ...typeScale.bodySmall, color: Colors.gray4 },
-  prefilledLink: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   quoteBox: {
     marginTop: Spacing.Regular16,
     padding: Spacing.Regular16,

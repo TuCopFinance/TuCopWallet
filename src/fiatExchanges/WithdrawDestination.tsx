@@ -40,7 +40,7 @@ type Props = NativeStackScreenProps<StackParamList, Screens.WithdrawDestination>
 // Retirar v5, step 2 of 4 (s3-27 / s3-27b). Saved destinations come from TuCOP Ramp (verified
 // keys of the user's own party) and from earlier TuCOP Ramp P2P withdrawals on this phone.
 export default function WithdrawDestination({ route }: Props) {
-  const { draft, added } = route.params
+  const { draft, added, addNew } = route.params
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const party = useSelector(bridgeRampPartySelector)
@@ -96,6 +96,11 @@ export default function WithdrawDestination({ route }: Props) {
 
   const addKey = () => navigate(Screens.WithdrawAddBreBKey, { draft })
   const addAccount = () => navigate(Screens.WithdrawBankAccount, { draft, step: 'bank' })
+  // One link for both kinds: it opens the same choice as the first time. From Dollars only a
+  // key can be added, so it goes straight there.
+  const accountAllowed = !dollars && p2pShown
+  const addNewDestination = () =>
+    accountAllowed ? navigate(Screens.WithdrawDestination, { draft, addNew: true }) : addKey()
 
   if (unlockStatus === 'cancelled') {
     return (
@@ -108,11 +113,11 @@ export default function WithdrawDestination({ route }: Props) {
     )
   }
 
-  if (!loading && saved.length === 0) {
+  if (addNew || (!loading && saved.length === 0)) {
     return (
       <Screen edges={['bottom']} padding={0}>
         <ScrollView contentContainerStyle={styles.content}>
-          <RampStepBadge action="sell" step={{ step: 2, total: 4 }} />
+          <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
           <Text style={styles.title}>{t('rampWithdraw.dest.title')}</Text>
           <Text style={styles.subtitle}>{t('rampWithdraw.dest.subtitleFirst')}</Text>
           <OptionRow
@@ -126,7 +131,11 @@ export default function WithdrawDestination({ route }: Props) {
             icon={<Wallet color={Colors.primary} size={20} />}
             title={t('rampWithdraw.dest.myAccount')}
             body={
-              dollars ? t('rampWithdraw.dest.dollarsKeyOnly') : t('rampWithdraw.dest.myAccountBody')
+              dollars
+                ? t('rampWithdraw.dest.dollarsKeyOnly')
+                : bridgeShown
+                  ? t('rampWithdraw.dest.myAccountOnlyP2P')
+                  : t('rampWithdraw.dest.myAccountBody')
             }
             onPress={addAccount}
             disabled={dollars || !p2pShown}
@@ -140,9 +149,13 @@ export default function WithdrawDestination({ route }: Props) {
   return (
     <Screen edges={['bottom']} padding={0}>
       <ScrollView contentContainerStyle={styles.content}>
-        <RampStepBadge action="sell" step={{ step: 2, total: 4 }} />
+        <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.dest.title')}</Text>
-        <Text style={styles.subtitle}>{t('rampWithdraw.dest.subtitleSaved')}</Text>
+        {dollars ? (
+          <Text style={styles.subtitle}>{t('rampWithdraw.dest.dollarsKeyOnly')}</Text>
+        ) : (
+          <View style={styles.titleGap} />
+        )}
         <View accessibilityRole="radiogroup" style={styles.list}>
           {saved.map((choice) => {
             const key = destinationChoiceKey(choice)
@@ -163,7 +176,7 @@ export default function WithdrawDestination({ route }: Props) {
                       {choiceTitle(t, choice)}
                     </Text>
                     <Text style={styles.rowBody} numberOfLines={1}>
-                      {choiceSub(t, choice)}
+                      {choiceSub(t, choice, bridgeShown)}
                     </Text>
                   </View>
                 </>
@@ -172,23 +185,13 @@ export default function WithdrawDestination({ route }: Props) {
           })}
         </View>
         <TextButton
-          onPress={addKey}
+          onPress={addNewDestination}
           style={styles.addAnother}
           containerStyle={styles.addAnotherContainer}
-          testID="WithdrawDestination/AddAnother"
+          testID="WithdrawDestination/AddNew"
         >
-          {`+ ${t('rampWithdraw.dest.addAnother')}`}
+          {`+ ${t(accountAllowed ? 'rampWithdraw.dest.addNew' : 'rampWithdraw.dest.addAnother')}`}
         </TextButton>
-        {!dollars && p2pShown ? (
-          <TextButton
-            onPress={addAccount}
-            style={styles.addAnother}
-            containerStyle={styles.addAnotherContainer}
-            testID="WithdrawDestination/AddAccount"
-          >
-            {`+ ${t('rampWithdraw.dest.addAccount')}`}
-          </TextButton>
-        ) : null}
       </ScrollView>
       <StickyCtaBottom>
         <Button
@@ -222,9 +225,12 @@ function choiceTitle(t: TFunction, choice: WithdrawDestinationChoice) {
   }
 }
 
-function choiceSub(t: TFunction, choice: WithdrawDestinationChoice) {
+function choiceSub(t: TFunction, choice: WithdrawDestinationChoice, directShown: boolean) {
   if (choice.kind === 'p2p_account') {
-    return t('rampWithdraw.dest.accountSub', { bank: choice.bankName ?? '' })
+    // Rampa Externa pays only to Bre-B keys: say so here instead of on step 3.
+    return directShown
+      ? t('rampWithdraw.dest.accountSubOnlyP2P')
+      : t('rampWithdraw.dest.accountSub', { bank: choice.bankName ?? '' })
   }
   return choice.bankName
     ? t('rampWithdraw.dest.keySub', { bank: choice.bankName })
@@ -281,6 +287,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.Regular16,
   },
   list: { gap: Spacing.Smallest8 },
+  titleGap: { height: Spacing.Regular16 },
   savedRow: {
     flexDirection: 'row',
     alignItems: 'center',
