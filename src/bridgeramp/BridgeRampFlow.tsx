@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { partyCanTransact } from 'src/bridgeramp/api'
@@ -98,6 +98,8 @@ function DepositEntry({ navigation }: Props) {
 // other route priced the swap; the steps below say so then.
 function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const party = useSelector(bridgeRampPartySelector)
   const usdcEnabled = getFeatureGate(USDC_RAMP_GATES.offramp)
   const withdrawStatus = useSelector((state) => bridgeRampWithdrawSelector(state).status)
   const withdrawCurrency = useSelector((state) => bridgeRampWithdrawSelector(state).currency)
@@ -137,6 +139,35 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
     availability.state === 'error'
       ? t('rampProviders.bridgeramp.unreachable')
       : t('rampProviders.bridgeramp.outsideHours')
+
+  useEffect(() => {
+    dispatch(fetchBridgeRampParty())
+  }, [])
+
+  // Before the withdrawal starts, an account that cannot transact yet (sign-up, pending
+  // verification, loading) is the only thing on screen: no currency tabs, level card or amount.
+  // The sign-up steps carry their own badge with the step count.
+  const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
+  // The panels below fetch the party again on mount; once it was ready, a refetch must not
+  // swap them out for the spinner, or each remount would fetch again.
+  const partyWasReady = useRef(false)
+  partyWasReady.current = partyWasReady.current || partyReady
+  if (!partyReady && !partyWasReady.current && WITHDRAW_AMOUNT_STEP.has(withdrawStatus)) {
+    const onboarding = party.status === 'loaded' && (party.needsOnboarding || !party.value)
+    return (
+      <Screen
+        edges={['bottom']}
+        padding="Thick24"
+        keyboardAware
+        contentContainerStyle={styles.content}
+      >
+        {!onboarding && (
+          <RampStepBadge action="withdraw" label={t('rampProviders.bridgeramp.name')} />
+        )}
+        <PartySection />
+      </Screen>
+    )
+  }
 
   return (
     <Screen
