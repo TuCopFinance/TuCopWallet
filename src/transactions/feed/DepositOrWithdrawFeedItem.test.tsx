@@ -6,6 +6,7 @@ import { HomeEvents } from 'src/analytics/Events'
 import DepositOrWithdrawFeedItem from 'src/transactions/feed/DepositOrWithdrawFeedItem'
 import { NetworkId, TokenTransactionTypeV2, TransactionStatus } from 'src/transactions/types'
 import { createMockStore } from 'test/utils'
+import networkConfig from 'src/web3/networkConfig'
 import { mockCeloTokenId, mockCusdTokenId } from 'test/values'
 
 describe('DepositOrWithdrawFeedItem', () => {
@@ -46,6 +47,36 @@ describe('DepositOrWithdrawFeedItem', () => {
     expect(getByText('transactionFeed.depositSubtitle, {"txAppName":"Some Dapp"}')).toBeTruthy()
     expect(getByTestId('DepositOrWithdrawFeedItem/DEPOSIT-amount-crypto')).toBeTruthy()
     expect(getByTestId('DepositOrWithdrawFeedItem/DEPOSIT-amount-local')).toBeTruthy()
+  })
+
+  it('names Pesos in the title when Pesos went in', () => {
+    const { getByText } = render(
+      <Provider store={store}>
+        <DepositOrWithdrawFeedItem
+          transaction={{
+            ...depositTransaction,
+            outAmount: { value: '100', tokenId: networkConfig.copmTokenId },
+          }}
+        />
+      </Provider>
+    )
+
+    expect(getByText('transactionFeed.depositTitle, {"context":"pesos"}')).toBeTruthy()
+  })
+
+  it('names Dolares in the title when Dolares came out', () => {
+    const { getByText } = render(
+      <Provider store={store}>
+        <DepositOrWithdrawFeedItem
+          transaction={{
+            ...withdrawTransaction,
+            inAmount: { value: '100', tokenId: networkConfig.usdtTokenId },
+          }}
+        />
+      </Provider>
+    )
+
+    expect(getByText('transactionFeed.withdrawTitle, {"context":"dollars"}')).toBeTruthy()
   })
 
   it('renders withdraw correctly', () => {

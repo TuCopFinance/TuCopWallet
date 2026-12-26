@@ -2135,7 +2135,7 @@
       "receive": "Recibir",
       "receiveDetails": "Muestra tu código o tu dirección",
       "recharge": "Recargar",
-      "rechargeDetails": "Pasa pesos desde tu banco",
+      "rechargeDetails": "De tu banco a tus Pesos o Dólares",
       "withdrawDetails": "Pasa tu plata a tu banco"
     },
     "moreActions": "Más acciones",
@@ -2480,10 +2480,14 @@
     "revokeApprovalDescription": "{{tokenSymbol}} revocado para operar",
     "descriptionLabel": "Detalles",
     "crossChainSwapTransactionLabel": "Entre redes",
-    "depositTitle": "Fondos depositados",
+    "depositTitle": "Depositaste",
+    "depositTitle_pesos": "Depositaste Pesos",
+    "depositTitle_dollars": "Depositaste Dólares",
     "depositSubtitle": "en una pool de {{txAppName}}",
     "depositSubtitle_noTxAppName": "a app desconocida",
-    "withdrawTitle": "Fondos retirados",
+    "withdrawTitle": "Retiraste",
+    "withdrawTitle_pesos": "Retiraste Pesos",
+    "withdrawTitle_dollars": "Retiraste Dólares",
     "withdrawSubtitle": "de la pool de {{txAppName}}",
     "withdrawSubtitle_noTxAppName": "desde pool no identificada",
     "claimRewardTitle": "Ganancias recibidas",
@@ -3163,7 +3167,7 @@
       "swapDeposit": "Invertir con tus Dólares",
       "swapDepositSub": "Se cambian a Pesos y se invierten",
       "swapSub": "Tienes {{amount}} en Dólares",
-      "rechargeSub": "Pasa pesos desde tu banco",
+      "rechargeSub": "De tu banco a tus Pesos o Dólares",
       "receiveSub": "Desde otra billetera o un exchange",
       "titleDollars": "Todavía no tienes Dólares para invertir",
       "subtitleDollars": "Este fondo es en Dólares y tu saldo en Dólares es {{amount}}.",
@@ -3547,7 +3551,7 @@
     },
     "rechargeCard": {
       "title": "Recarga tu billetera",
-      "subtitle": "Pasa pesos desde tu banco"
+      "subtitle": "De tu banco a tus Pesos o Dólares"
     },
     "backupCard": {
       "title": "Guarda tu frase",
@@ -5013,7 +5017,7 @@
     },
     "swapDone": {
       "title": "Cambiaste {{amount}} a Dólares",
-      "body": "Recibiste {{amount}} en Dólares USDC. Ya puedes seguir con tu pago.",
+      "body": "Recibiste {{amount}} en Dólares. Ya puedes seguir con tu pago.",
       "cta": "Seguir con el pago"
     },
     "limit": {
@@ -5035,7 +5039,7 @@
     "noUsdc": {
       "title": "Te faltan Dólares para pagar",
       "body": "Para pagar necesitas Pesos o Dólares.",
-      "step1": "Cambia {{from}} a Dólares USDC.",
+      "step1": "Cambia {{from}} a Dólares.",
       "step2": "Al terminar, sigues con el pago aquí.",
       "cta": "Cambiar {{from}} a Dólares",
       "fromDollars": "{{name}} {{symbol}}",

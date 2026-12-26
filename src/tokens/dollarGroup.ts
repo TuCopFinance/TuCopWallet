@@ -15,6 +15,14 @@ export function isDollarToken(tokenId: string): boolean {
   return DOLLAR_TOKEN_IDS.has(tokenId)
 }
 
+// i18n context for copy that names the money: Pesos for COPm, Dolares for the dollar group.
+export function moneyContext(tokenId: string | undefined): 'pesos' | 'dollars' | undefined {
+  if (!tokenId) return undefined
+  if (tokenId === networkConfig.copmTokenId) return 'pesos'
+  if (isDollarToken(tokenId)) return 'dollars'
+  return undefined
+}
+
 export function getDollarTokenIds(): string[] {
   return Array.from(DOLLAR_TOKEN_IDS)
 }

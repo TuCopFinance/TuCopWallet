@@ -2113,7 +2113,7 @@
       "receive": "Receive",
       "receiveDetails": "Show your code or your address",
       "recharge": "Top up",
-      "rechargeDetails": "Move pesos from your bank",
+      "rechargeDetails": "From your bank to your Pesos or Dollars",
       "withdrawDetails": "Move your money to your bank"
     },
     "moreActions": "More Actions",
@@ -2459,9 +2459,13 @@
     "descriptionLabel": "Details",
     "crossChainSwapTransactionLabel": "Cross-chain",
     "depositTitle": "Deposited",
+    "depositTitle_pesos": "Deposited Pesos",
+    "depositTitle_dollars": "Deposited Dollars",
     "depositSubtitle": "to {{txAppName}} Pool",
     "depositSubtitle_noTxAppName": "to an app",
     "withdrawTitle": "Withdrew",
+    "withdrawTitle_pesos": "Withdrew Pesos",
+    "withdrawTitle_dollars": "Withdrew Dollars",
     "withdrawSubtitle": "from {{txAppName}} Pool",
     "withdrawSubtitle_noTxAppName": "from an app",
     "claimRewardTitle": "Collected",
@@ -3144,7 +3148,7 @@
       "swapDeposit": "Invest with your Dollars",
       "swapDepositSub": "They are changed to Pesos and invested",
       "swapSub": "You have {{amount}} in Dollars",
-      "rechargeSub": "Move pesos from your bank",
+      "rechargeSub": "From your bank to your Pesos or Dollars",
       "receiveSub": "From another wallet or an exchange",
       "titleDollars": "You don't have Dollars to invest yet",
       "subtitleDollars": "This fund is in Dollars and your Dollars balance is {{amount}}.",
@@ -3516,7 +3520,7 @@
     },
     "rechargeCard": {
       "title": "Top up your wallet",
-      "subtitle": "Move pesos from your bank"
+      "subtitle": "From your bank to your Pesos or Dollars"
     },
     "backupCard": {
       "title": "Save your phrase",
@@ -4878,7 +4882,7 @@
     },
     "swapDone": {
       "title": "You swapped {{amount}} to Dollars",
-      "body": "You got {{amount}} in USDC Dollars. You can continue with your payment.",
+      "body": "You got {{amount}} in Dollars. You can continue with your payment.",
       "cta": "Continue with the payment"
     },
     "limit": {
@@ -4900,7 +4904,7 @@
     "noUsdc": {
       "title": "You need Dollars to pay",
       "body": "To pay you need Pesos or Dollars.",
-      "step1": "Change {{from}} to USDC Dollars.",
+      "step1": "Change {{from}} to Dollars.",
       "step2": "When it is done, you continue with the payment here.",
       "cta": "Change {{from}} to Dollars",
       "fromDollars": "{{name}} {{symbol}}",

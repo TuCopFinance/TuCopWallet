@@ -11,6 +11,7 @@ import { Screens } from 'src/navigator/Screens'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { moneyContext } from 'src/tokens/dollarGroup'
 import variables from 'src/styles/variables'
 import TransactionFeedItemImage from 'src/transactions/feed/TransactionFeedItemImage'
 import { DepositOrWithdraw, TokenTransactionTypeV2 } from 'src/transactions/types'
@@ -27,14 +28,18 @@ function Description({ transaction }: DescriptionProps) {
 
   switch (transaction.type) {
     case TokenTransactionTypeV2.Deposit:
-      title = t('transactionFeed.depositTitle')
+      title = t('transactionFeed.depositTitle', {
+        context: moneyContext(transaction.outAmount.tokenId),
+      })
       subtitle = t('transactionFeed.depositSubtitle', {
         context: !txAppName ? 'noTxAppName' : undefined,
         txAppName,
       })
       break
     case TokenTransactionTypeV2.Withdraw:
-      title = t('transactionFeed.withdrawTitle')
+      title = t('transactionFeed.withdrawTitle', {
+        context: moneyContext(transaction.inAmount.tokenId),
+      })
       subtitle = t('transactionFeed.withdrawSubtitle', {
         context: !txAppName ? 'noTxAppName' : undefined,
         txAppName,

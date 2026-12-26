@@ -26,6 +26,7 @@ import { DepositOrWithdrawContent } from './detailContent/DepositOrWithdrawConte
 import RewardReceivedContent from './detailContent/RewardReceivedContent'
 import SwapContent from './detailContent/SwapContent'
 import TransferReceivedContent from './detailContent/TransferReceivedContent'
+import { moneyContext } from 'src/tokens/dollarGroup'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TransactionDetailsScreen>
 
@@ -68,9 +69,13 @@ function useHeaderTitle(transaction: TokenTransaction) {
     case TokenTransactionTypeV2.Approval:
       return t('transactionFeed.approvalTransactionTitle')
     case TokenTransactionTypeV2.Deposit:
-      return t('transactionFeed.depositTitle')
+      return t('transactionFeed.depositTitle', {
+        context: moneyContext(transaction.outAmount.tokenId),
+      })
     case TokenTransactionTypeV2.Withdraw:
-      return t('transactionFeed.withdrawTitle')
+      return t('transactionFeed.withdrawTitle', {
+        context: moneyContext(transaction.inAmount.tokenId),
+      })
     case TokenTransactionTypeV2.ClaimReward:
       return t('transactionFeed.claimRewardTitle')
     case TokenTransactionTypeV2.EarnWithdraw:

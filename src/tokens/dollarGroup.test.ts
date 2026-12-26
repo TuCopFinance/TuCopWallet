@@ -1,4 +1,9 @@
-import { DOLLAR_TOKEN_IDS, getDollarTokenIds, isDollarToken } from 'src/tokens/dollarGroup'
+import {
+  DOLLAR_TOKEN_IDS,
+  getDollarTokenIds,
+  isDollarToken,
+  moneyContext,
+} from 'src/tokens/dollarGroup'
 import networkConfig from 'src/web3/networkConfig'
 
 // Assertions read networkConfig so the tests stay correct against the
@@ -77,5 +82,22 @@ describe('getDollarTokenIds', () => {
     expect(ids).toContain(networkConfig.usdtTokenId)
     expect(ids).toContain(networkConfig.usdcTokenId)
     expect(ids).toContain(networkConfig.usdmTokenId)
+  })
+})
+
+describe('moneyContext', () => {
+  it('is pesos for COPm', () => {
+    expect(moneyContext(networkConfig.copmTokenId)).toBe('pesos')
+  })
+
+  it('is dollars for every dollar token', () => {
+    expect(moneyContext(networkConfig.usdtTokenId)).toBe('dollars')
+    expect(moneyContext(networkConfig.usdcTokenId)).toBe('dollars')
+    expect(moneyContext(networkConfig.usdmTokenId)).toBe('dollars')
+  })
+
+  it('is undefined for other tokens or no token', () => {
+    expect(moneyContext(networkConfig.celoTokenId)).toBeUndefined()
+    expect(moneyContext(undefined)).toBeUndefined()
   })
 })
