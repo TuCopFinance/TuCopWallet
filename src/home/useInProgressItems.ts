@@ -46,7 +46,7 @@ export interface InProgressItem {
   title: string
   status: string
   // Positive; `outgoing` says whether it is shown with a minus. Null when the amount is
-  // not known on the phone (a payment only stores its id).
+  // not known on the phone (a payment saved before it kept its dollars).
   amount: BigNumber | null
   currency: 'COP' | 'USD'
   outgoing: boolean
@@ -134,7 +134,7 @@ export function useInProgressItems(): InProgressItem[] {
         kind: 'payment',
         title: t('inProgress.payment'),
         status: t('inProgress.sending'),
-        amount: null,
+        amount: pendingPayment.usdc ? new BigNumber(pendingPayment.usdc) : null,
         currency: 'USD',
         outgoing: true,
         onPress: open('payment', () => navigate(Screens.BridgeRampPay)),

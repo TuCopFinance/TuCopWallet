@@ -4381,7 +4381,8 @@
       "pay": "To pay a Bre-B key",
       "openService": "To open {{service}}",
       "level": "To see your level and limits",
-      "order": "To see your order details"
+      "order": "To see your order details",
+      "orders": "To see your orders"
     },
     "pinCancelled": {
       "title": "We need your PIN to continue",
@@ -4699,7 +4700,8 @@
       "availableWithPesos": "You have {{dollars}} in Dollars and {{pesos}} in Pesos",
       "pesosLine": "About {{pesos}} of your Pesos will be used",
       "pesosMixedLine": "Your {{dollars}} in Dollars and about {{pesos}} of your Pesos will be used",
-      "overBalanceWithPesos": "Your Dollars and Pesos cover up to {{amount}}"
+      "overBalanceWithPesos": "Your Dollars and Pesos cover up to {{amount}}",
+      "range": "Between {{min}} and {{max}}"
     },
     "review": {
       "title": "Review your payment",
@@ -4726,7 +4728,11 @@
     "status": {
       "sending": {
         "title": "Sending {{amount}} to {{name}}",
-        "body": "Don't close the app."
+        "body": "Don't close the app.",
+        "resumeTitle": "Finishing your payment",
+        "pesosTitle": "Paying {{name}}",
+        "swapStep": "Changing your Pesos to Dollars",
+        "sendStep": "Sending {{amount}}"
       },
       "processing": {
         "title": "Your payment is still in progress",
@@ -4835,7 +4841,9 @@
       "body": "You pay with your Dollars. The person gets pesos in their bank.",
       "otherLabel": "Another Bre-B key",
       "placeholder": "Type the key",
-      "lastPaid": "You paid {{amount}} on {{date}}"
+      "lastPaid": "You paid {{amount}} on {{date}}",
+      "showAll": "See all",
+      "showLess": "See fewer"
     },
     "name": {
       "title": "What is the recipient's name?",
@@ -4886,12 +4894,40 @@
       "step2": "When it is done, you continue with the payment here.",
       "cta": "Change {{from}} to Dollars",
       "fromDollars": "{{name}} {{symbol}}",
-      "fromPesos": "Pesos"
+      "fromPesos": "Pesos",
+      "topUp": "Top up"
     },
     "notNow": "Not now",
     "funding": {
       "title": "What do you want to pay with?",
       "body": "With Pesos, we use any Dollars you already have first and change only what is missing."
+    },
+    "problem": {
+      "home": "Back to home",
+      "payWithDollars": "Pay with Dollars",
+      "payAgainWithDollars": "Pay again with those Dollars",
+      "help": "Get help",
+      "newPayment": "Make another payment",
+      "swap_failed": {
+        "title": "We could not change your Pesos",
+        "body": "Nothing left your wallet."
+      },
+      "in_dollars": {
+        "title": "Your Pesos are now Dollars",
+        "body": "They are in your wallet. The payment was not sent."
+      },
+      "swap_pending": {
+        "title": "Your change is still in progress",
+        "body": "Come back in a few minutes to finish the payment. You will not be charged twice."
+      },
+      "send_failed": {
+        "title": "We could not send your Dollars",
+        "body": "Nothing left your wallet."
+      },
+      "lost": {
+        "title": "We could not confirm your last payment",
+        "body": "If your Dollars left and the payment did not arrive, write to support with this code."
+      }
     }
   },
   "clientLimits": {
@@ -4978,7 +5014,7 @@
       "p2p": "P2P TuCOP"
     },
     "status": {
-      "paying": "Paying your key",
+      "paying": "Paying to your account",
       "inReview": "In review",
       "paid": "Paid",
       "returnedToWallet": "Returned to your wallet",
@@ -5017,6 +5053,20 @@
     "pinCancelled": {
       "title": "We could not open your order",
       "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
+    },
+    "rowTitle": "{{kind}} · {{service}}",
+    "groups": {
+      "inProgress": "In progress",
+      "finished": "Finished"
+    },
+    "seeMore": "See more",
+    "showDetail": "See detail",
+    "loadError": {
+      "title": "We could not load your orders"
+    },
+    "pinCancelledList": {
+      "title": "We could not open your orders",
+      "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
     }
   },
   "rampPin": {

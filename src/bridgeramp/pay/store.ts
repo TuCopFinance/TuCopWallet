@@ -31,6 +31,24 @@ export type PayStep =
   | 'tracking'
   // Terminal: completed / refunded / canceled / failed.
   | 'done'
+  // Money may have moved and the payment did not go through: one screen per
+  // outcome (see PayProblem), shown wherever the flow was, also after a resume.
+  | 'problem'
+
+export type PayProblem =
+  // The pesos swap failed; nothing left the wallet.
+  | 'swap_failed'
+  // The pesos were swapped but the dollars were not sent: they stay in the wallet.
+  | 'in_dollars'
+  // The pesos swap went out and its receipt did not come yet.
+  | 'swap_pending'
+  // The dollars were not sent.
+  | 'send_failed'
+  // A payment kept across an app kill could not be confirmed.
+  | 'lost'
+
+// While sending with pesos: the swap first, then the transfer.
+export type PaySendPhase = 'swap' | 'transfer'
 
 // What the user pays with. USDC is always what reaches the payment; with
 // pesos the missing USDC is bought with COPm into the user's own wallet first.
@@ -71,6 +89,10 @@ interface PayState {
   payment: Payment | null
   txHash: string | null
   error: PayError | null
+  problem: PayProblem | null
+  sendPhase: PaySendPhase | null
+  // Only one of Pesos and Dolares had a balance, so the pick was skipped.
+  fundingSkipped: boolean
 }
 
 export const initialPayState: PayState = {
@@ -87,6 +109,9 @@ export const initialPayState: PayState = {
   payment: null,
   txHash: null,
   error: null,
+  problem: null,
+  sendPhase: null,
+  fundingSkipped: false,
 }
 
 let state: PayState = initialPayState

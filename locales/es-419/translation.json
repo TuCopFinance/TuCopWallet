@@ -4418,7 +4418,8 @@
       "pay": "Para pagar a una llave Bre-B",
       "openService": "Para abrir {{service}}",
       "level": "Para ver tu nivel y tus límites",
-      "order": "Para ver el detalle de tu orden"
+      "order": "Para ver el detalle de tu orden",
+      "orders": "Para ver tus órdenes"
     },
     "pinCancelled": {
       "title": "Necesitamos tu PIN para seguir",
@@ -4834,7 +4835,8 @@
       "availableWithPesos": "Tienes {{dollars}} en Dólares y {{pesos}} en Pesos",
       "pesosLine": "Usarás unos {{pesos}} de tus Pesos",
       "pesosMixedLine": "Usarás tus {{dollars}} en Dólares y unos {{pesos}} de tus Pesos",
-      "overBalanceWithPesos": "Tus Dólares y Pesos alcanzan hasta {{amount}}"
+      "overBalanceWithPesos": "Tus Dólares y Pesos alcanzan hasta {{amount}}",
+      "range": "Entre {{min}} y {{max}}"
     },
     "review": {
       "title": "Revisa tu pago",
@@ -4861,7 +4863,11 @@
     "status": {
       "sending": {
         "title": "Enviando {{amount}} a {{name}}",
-        "body": "No cierres la app."
+        "body": "No cierres la app.",
+        "resumeTitle": "Terminando tu pago",
+        "pesosTitle": "Pagando a {{name}}",
+        "swapStep": "Cambiando tus Pesos a Dólares",
+        "sendStep": "Enviando {{amount}}"
       },
       "processing": {
         "title": "Tu pago sigue en curso",
@@ -4970,7 +4976,9 @@
       "body": "Pagas con tus Dólares. La persona recibe pesos en su banco.",
       "otherLabel": "Otra llave Bre-B",
       "placeholder": "Escribe la llave",
-      "lastPaid": "Le pagaste {{amount}} el {{date}}"
+      "lastPaid": "Le pagaste {{amount}} el {{date}}",
+      "showAll": "Ver todos",
+      "showLess": "Ver menos"
     },
     "name": {
       "title": "¿Cómo se llama quien recibe?",
@@ -5021,12 +5029,40 @@
       "step2": "Al terminar, sigues con el pago aquí.",
       "cta": "Cambiar {{from}} a Dólares",
       "fromDollars": "{{name}} {{symbol}}",
-      "fromPesos": "Pesos"
+      "fromPesos": "Pesos",
+      "topUp": "Recargar"
     },
     "notNow": "Ahora no",
     "funding": {
       "title": "¿Con qué quieres pagar?",
       "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta."
+    },
+    "problem": {
+      "home": "Volver al inicio",
+      "payWithDollars": "Pagar con Dólares",
+      "payAgainWithDollars": "Pagar de nuevo con esos Dólares",
+      "help": "Pedir ayuda",
+      "newPayment": "Hacer otro pago",
+      "swap_failed": {
+        "title": "No pudimos cambiar tus Pesos",
+        "body": "No salió nada de tu billetera."
+      },
+      "in_dollars": {
+        "title": "Tus Pesos quedaron en Dólares",
+        "body": "Están en tu billetera. El pago no se envió."
+      },
+      "swap_pending": {
+        "title": "Tu cambio sigue en proceso",
+        "body": "Vuelve en unos minutos para terminar el pago. No se cobra dos veces."
+      },
+      "send_failed": {
+        "title": "No pudimos enviar tus Dólares",
+        "body": "No salió nada de tu billetera."
+      },
+      "lost": {
+        "title": "No pudimos confirmar tu pago anterior",
+        "body": "Si salieron tus Dólares y el pago no llegó, escríbenos a soporte con este código."
+      }
     }
   },
   "clientLimits": {
@@ -5113,7 +5149,7 @@
       "p2p": "P2P TuCOP"
     },
     "status": {
-      "paying": "Pagando a tu llave",
+      "paying": "Pagando a tu cuenta",
       "inReview": "En revisión",
       "paid": "Pagado",
       "returnedToWallet": "Devuelto a tu billetera",
@@ -5152,6 +5188,20 @@
     "pinCancelled": {
       "title": "No pudimos abrir tu orden",
       "body": "El detalle de tu orden se consulta con tu billetera desbloqueada. Ingresa tu PIN para verlo."
+    },
+    "rowTitle": "{{kind}} · {{service}}",
+    "groups": {
+      "inProgress": "En curso",
+      "finished": "Terminadas"
+    },
+    "seeMore": "Ver más",
+    "showDetail": "Ver detalle",
+    "loadError": {
+      "title": "No pudimos cargar tus órdenes"
+    },
+    "pinCancelledList": {
+      "title": "No pudimos abrir tus órdenes",
+      "body": "Tus órdenes se consultan con tu billetera desbloqueada. Ingresa tu PIN para verlas."
     }
   },
   "rampPin": {

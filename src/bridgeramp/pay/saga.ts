@@ -366,6 +366,16 @@ export function* registerRecipientSaga(
   fail({ scope: 'recipient', code }, { step: 'recipient' })
 }
 
+// Pesos or Dolares when only that one has a balance; null when both (or none) do.
+export function* onlyFundingWithBalance() {
+  const tokensById = yield* select(tokensByIdSelector, [NetworkId['celo-mainnet']])
+  const usdc = !!tokensById[networkConfig.usdcTokenId]?.balance.gt(0)
+  const copmToken = tokensById[networkConfig.copmTokenId]
+  const copm = !!copmToken?.balance.gt(0) && !!copmToken.priceUsd?.gt(0)
+  if (usdc === copm) return null
+  return usdc ? ('usdc' as const) : ('copm' as const)
+}
+
 export function* confirmRecipientSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   const { destination } = getPayState()
   if (!destination || destination.status !== 'verified') {
@@ -374,10 +384,19 @@ export function* confirmRecipientSaga(action: PayloadAction<{ idempotencyKey: st
   }
   updatePayState({ busy: true, error: null })
   try {
-    const confirmed = yield* withPaySession((token) =>
-      confirmPayDestination(token, destination.id, action.payload.idempotencyKey)
-    )
-    updatePayState({ destination: confirmed, step: 'funding', busy: false })
+    // Back from a later step: the holder was already confirmed.
+    const confirmed = destination.confirmed_at
+      ? destination
+      : yield* withPaySession((token) =>
+          confirmPayDestination(token, destination.id, action.payload.idempotencyKey)
+        )
+    const only = yield* call(onlyFundingWithBalance)
+    updatePayState({
+      destination: confirmed,
+      step: only ? 'amount' : 'funding',
+      busy: false,
+      ...(only ? { funding: only, fundingSkipped: true } : { fundingSkipped: false }),
+    })
   } catch (err) {
     Logger.warn(TAG, 'confirmPayDestination failed', err)
     const error = toPayError(err, 'recipient', 'destination_confirm_failed')
@@ -955,7 +974,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     })
   )
 
-  yield* call(fundAndTransfer, payment, amount, createdAt, funding === 'copm', 'amount' as const)
+  yield* call(fundAndTransfer, payment, amount, createdAt, funding === 'copm')
 }
 
 const SWAP_ERROR_COPY: Partial<Record<string, string>> = {
@@ -965,25 +984,27 @@ const SWAP_ERROR_COPY: Partial<Record<string, string>> = {
 }
 
 // Funds (pesos: swap first) and sends the exact deposit, then tracks the
-// payment. Shared by a fresh send and by a resume after an app kill; errors
-// land on `errorStep` because a resumed flow has no amount step to go back to.
-function* fundAndTransfer(
-  payment: Payment,
-  amount: string,
-  createdAt: number,
-  withCopm: boolean,
-  errorStep: 'amount' | 'recipient'
-) {
-  const backTo = { step: errorStep, quote: null, payment: null, txHash: null }
+// payment. Shared by a fresh send and by a resume after an app kill, so every
+// failure gets its own screen: a resumed flow lands on the key step, where an
+// inline notice was never seen.
+function* fundAndTransfer(payment: Payment, amount: string, createdAt: number, withCopm: boolean) {
+  const backTo = {
+    step: 'problem' as const,
+    quote: null,
+    payment: null,
+    txHash: null,
+    sendPhase: null,
+  }
   let swapped = false
   if (withCopm) {
+    updatePayState({ sendPhase: 'swap' })
     const funded = yield* call(fundUsdcFromCopm, payment.id, amount)
     swapped = !funded.error && !!funded.swapped
     if (funded.error === 'swap_pending') {
       // The swap left but its receipt did not come: keep the payment and its
       // pending record so the next visit waits for that swap and pays.
       trackSendFailed('swap', 'swap_pending')
-      fail({ scope: 'tracking', code: 'swap_pending' }, { ...backTo, step: 'recipient' })
+      fail({ scope: 'tracking', code: 'swap_pending' }, { ...backTo, problem: 'swap_pending' })
       return
     }
     if (funded.error) {
@@ -991,11 +1012,15 @@ function* fundAndTransfer(
       yield* put(payPendingCleared({ paymentId: payment.id }))
       yield* put(payRecordDropped({ paymentId: payment.id }))
       trackSendFailed('swap', funded.error)
-      fail({ scope: 'send', code: SWAP_ERROR_COPY[funded.error] ?? 'swap_failed' }, backTo)
+      fail(
+        { scope: 'send', code: SWAP_ERROR_COPY[funded.error] ?? 'swap_failed' },
+        { ...backTo, problem: 'swap_failed' }
+      )
       return
     }
   }
 
+  updatePayState({ sendPhase: 'transfer' })
   try {
     const result = yield* call(transferUsdc, payment, amount)
     if (result.error) {
@@ -1006,7 +1031,10 @@ function* fundAndTransfer(
         report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
       }
       trackSendFailed(result.error === 'reverted' ? 'receipt' : 'transfer', result.error)
-      fail({ scope: 'send', code: swapped ? 'swap_done_send_failed' : result.error }, backTo)
+      fail(
+        { scope: 'send', code: swapped ? 'swap_done_send_failed' : result.error },
+        { ...backTo, problem: swapped ? 'in_dollars' : 'send_failed' }
+      )
       yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
       return
     }
@@ -1021,7 +1049,10 @@ function* fundAndTransfer(
       yield* put(payPendingCleared({ paymentId: payment.id }))
       yield* put(payRecordDropped({ paymentId: payment.id }))
       trackSendFailed('transfer', 'broadcast_failed')
-      fail({ scope: 'send', code: swapped ? 'swap_done_send_failed' : 'broadcast_failed' }, backTo)
+      fail(
+        { scope: 'send', code: swapped ? 'swap_done_send_failed' : 'broadcast_failed' },
+        { ...backTo, problem: swapped ? 'in_dollars' : 'send_failed' }
+      )
       yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
       return
     }
@@ -1031,7 +1062,7 @@ function* fundAndTransfer(
   }
 
   yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
-  updatePayState({ step: 'tracking', busy: false })
+  updatePayState({ step: 'tracking', busy: false, sendPhase: null })
   yield* call(pollPaymentSaga, payPoll({ paymentId: payment.id, createdAt }))
 }
 
@@ -1045,10 +1076,10 @@ function* dropPending(paymentId: string, code: string, createdAt?: number) {
   report(new Error(`pay pending ${code}`), 'pay_pending_dropped', code)
   trackPayout('dropped', createdAt, code)
   yield* put(payPendingCleared({ paymentId }))
-  // Back to the first step, where the notice with the support code shows and
-  // nothing is tracked or resumed again.
+  // Its own screen with the support code; nothing is tracked or resumed again.
   updatePayState({
-    step: 'recipient',
+    step: 'problem',
+    problem: 'lost',
     busy: false,
     payment: null,
     txHash: null,
@@ -1171,7 +1202,14 @@ export function* resumePaymentSaga() {
 // The app was killed after the pesos swap went out and before the USDC
 // transfer. The payment is read again and funded with that same swap.
 function* resumeCopmFunding(paymentId: string, createdAt: number, reviewedUsdc?: string) {
-  updatePayState({ step: 'sending', busy: true, error: null, txHash: null })
+  updatePayState({
+    step: 'sending',
+    busy: true,
+    error: null,
+    txHash: null,
+    funding: 'copm',
+    usdc: reviewedUsdc ?? null,
+  })
   let payment: Payment
   try {
     payment = yield* withPaySession((token) => getPayment(token, paymentId))
@@ -1200,12 +1238,12 @@ function* resumeCopmFunding(paymentId: string, createdAt: number, reviewedUsdc?:
     yield* put(payRecordDropped({ paymentId }))
     yield* put(clearFlow({ flowId: paySwapFlowId(paymentId) }))
     fail(
-      { scope: 'send', code: 'invalid_deposit' },
-      { step: 'recipient', quote: null, payment: null }
+      { scope: 'send', code: 'invalid_deposit', requestId: paymentId },
+      { step: 'problem', problem: 'lost', quote: null, payment: null }
     )
     return
   }
-  yield* call(fundAndTransfer, payment, amount, createdAt, true, 'recipient' as const)
+  yield* call(fundAndTransfer, payment, amount, createdAt, true)
 }
 
 export function* abandonSaga() {
