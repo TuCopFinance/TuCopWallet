@@ -92,10 +92,10 @@ export default function OnrampChooser() {
   )
 
   // The unlock lasts 600 s: a flow opened later may need the PIN again.
-  const openAfterPin = (open: () => void) => {
+  const openAfterPin = (open: () => void, service: string) => {
     if (opening.current) return
     opening.current = true
-    unlockWallet(walletAddress)
+    unlockWallet(walletAddress, t('rampProviders.pinReason.openService', { service }))
       .then((ok) => {
         if (ok) open()
       })
@@ -110,7 +110,10 @@ export default function OnrampChooser() {
       ramp: 'tucopramp_bridge',
       direction: 'onramp',
     })
-    openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'onramp' }))
+    openAfterPin(
+      () => navigate(Screens.BridgeRampFlow, { direction: 'onramp' }),
+      t('rampProviders.bridgeramp.name')
+    )
   }
 
   const openP2P = () => {
@@ -118,7 +121,7 @@ export default function OnrampChooser() {
       ramp: 'tucopramp_p2p',
       direction: 'onramp',
     })
-    openAfterPin(() => navigate(Screens.TuCOPRampOnrampFlow))
+    openAfterPin(() => navigate(Screens.TuCOPRampOnrampFlow), t('rampProviders.tucopramp.name'))
   }
 
   const openExchange = () => {
@@ -127,6 +130,11 @@ export default function OnrampChooser() {
       direction: 'onramp',
     })
     navigate(Screens.QRNavigator, { screen: Screens.QRCode })
+  }
+
+  const openLevel = () => {
+    sheetRef.current?.dismiss()
+    navigate(Screens.RampLevelScreen)
   }
 
   const openSheet = () => {
@@ -150,8 +158,11 @@ export default function OnrampChooser() {
   return (
     <BridgeAvailability key={availabilityAttempt} enabled={bridgeShown && unlocked}>
       {(availability) => {
-        const bridgeUnreachable =
-          availability.state === 'unavailable' || availability.state === 'error'
+        // 'unavailable' is the pesos price closed outside banking hours: retrying does not help.
+        const bridgeOffHours = availability.state === 'unavailable'
+        const bridgeError = availability.state === 'error'
+        const bridgeUnreachable = bridgeOffHours || bridgeError
+        const p2pUsable = p2pShown && !p2pUnreachable
         const loading =
           !unlocked ||
           (bridgeShown && availability.state === 'checking') ||
@@ -164,13 +175,26 @@ export default function OnrampChooser() {
           (!p2pShown || p2pUnreachable)
 
         if (unlocked && !loading && noneUsable) {
+          const noneBody =
+            bridgeShown && bridgeOffHours
+              ? p2pShown
+                ? t('rampProviders.v5.none.bodyOffHoursP2pDown')
+                : t('rampProviders.v5.none.bodyOffHours')
+              : bridgeShown && p2pShown
+                ? t('rampProviders.v5.none.bodyUnreachableBoth')
+                : t('rampProviders.v5.none.bodyUnreachable', {
+                    service: bridgeShown
+                      ? t('rampProviders.bridgeramp.name')
+                      : t('rampProviders.tucopramp.name'),
+                  })
+          const canRetry = !(bridgeShown && bridgeOffHours && !p2pShown)
           return (
             <Screen edges={['bottom']} padding={0}>
               <View style={styles.stateContent}>
                 <StateCard
                   variant="warning"
                   title={t('rampProviders.v5.none.title')}
-                  subtitle={t('rampProviders.v5.none.body')}
+                  subtitle={noneBody}
                   testID="ramp-provider-none"
                 />
               </View>
@@ -182,16 +206,18 @@ export default function OnrampChooser() {
                   size={BtnSizes.FULL}
                   testID="ramp-provider-none/Receive"
                 />
-                <Button
-                  text={t('common.retry')}
-                  onPress={() => {
-                    setAvailabilityAttempt((value) => value + 1)
-                    setP2pAttempt((value) => value + 1)
-                  }}
-                  type={BtnTypes.SECONDARY}
-                  size={BtnSizes.FULL}
-                  testID="ramp-provider-none/Retry"
-                />
+                {canRetry ? (
+                  <Button
+                    text={t('common.retry')}
+                    onPress={() => {
+                      setAvailabilityAttempt((value) => value + 1)
+                      setP2pAttempt((value) => value + 1)
+                    }}
+                    type={BtnTypes.SECONDARY}
+                    size={BtnSizes.FULL}
+                    testID="ramp-provider-none/Retry"
+                  />
+                ) : null}
               </StickyCtaBottom>
             </Screen>
           )
@@ -208,7 +234,12 @@ export default function OnrampChooser() {
                   title={t('rampProviders.resumeOfframp.title')}
                   description={t('rampProviders.resumeOfframp.description')}
                   ctaLabel={t('rampProviders.resumeOfframp.cta')}
-                  onPressCta={() => openAfterPin(() => navigate(Screens.TuCOPRampOfframpFlow))}
+                  onPressCta={() =>
+                    openAfterPin(
+                      () => navigate(Screens.TuCOPRampOfframpFlow),
+                      t('rampProviders.tucopramp.name')
+                    )
+                  }
                   testID="ramp-resume-offramp"
                 />
               ) : null}
@@ -250,11 +281,17 @@ export default function OnrampChooser() {
                       }
                       disabledPill={t('rampProviders.v5.unavailable')}
                       disabledReason={
-                        bridgeUnreachable ? t('rampProviders.unreachableShort') : null
+                        bridgeOffHours
+                          ? p2pUsable
+                            ? t('rampProviders.bridgeramp.outsideHours')
+                            : t('rampProviders.bridgeramp.outsideHoursNoAlternative')
+                          : bridgeError
+                            ? t('rampProviders.unreachableShort')
+                            : null
                       }
                       onPress={openBridge}
                       footer={
-                        bridgeUnreachable ? (
+                        bridgeError ? (
                           <TextButton
                             onPress={() => setAvailabilityAttempt((value) => value + 1)}
                             style={styles.link}
@@ -315,6 +352,17 @@ export default function OnrampChooser() {
                 </View>
               </Touchable>
 
+              {bridgeShown || p2pShown ? (
+                <TextButton
+                  onPress={openLevel}
+                  style={styles.link}
+                  containerStyle={styles.linkContainer}
+                  testID="ramp-view-level"
+                >
+                  {t('rampProviders.v5.viewLevel')}
+                </TextButton>
+              ) : null}
+
               <Touchable
                 onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
                 accessibilityRole="button"
@@ -329,6 +377,9 @@ export default function OnrampChooser() {
               direction="onramp"
               p2pLimits={p2pLimits}
               directLimits={directLimits}
+              p2pShown={p2pShown}
+              directShown={bridgeShown}
+              onViewLevel={openLevel}
             />
           </Screen>
         )

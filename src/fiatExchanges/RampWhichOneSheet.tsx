@@ -18,9 +18,22 @@ interface Props {
   direction: RampDirection
   p2pLimits: ClientLimitsState
   directLimits: ClientLimitsState
-  // Absent until the level screen exists: the link is not shown.
+  // Only the services whose gate is on are described.
+  p2pShown?: boolean
+  directShown?: boolean
   onViewLevel?: (service: RampLimitsService) => void
 }
+
+const BODY_BY_DIRECTION = {
+  onramp: {
+    direct: 'rampProviders.v5.sheet.directBody',
+    p2p: 'rampProviders.v5.sheet.p2pBody',
+  },
+  offramp: {
+    direct: 'rampProviders.v5.sheet.directBodyOfframp',
+    p2p: 'rampProviders.v5.sheet.p2pBodyOfframp',
+  },
+} as const
 
 const SERVICE_BY_DIRECTION = {
   onramp: { p2p: 'p2p_onramp', direct: 'deposit' },
@@ -96,13 +109,18 @@ export default function RampWhichOneSheet({
   direction,
   p2pLimits,
   directLimits,
+  p2pShown = true,
+  directShown = true,
   onViewLevel,
 }: Props) {
   const { t } = useTranslation()
   const serviceNames = SERVICE_BY_DIRECTION[direction]
-  const p2pService = p2pLimits.limits?.services[serviceNames.p2p]
-  const directService = directLimits.limits?.services[serviceNames.direct]
-  const loading = p2pLimits.status === 'loading' || directLimits.status === 'loading'
+  const bodies = BODY_BY_DIRECTION[direction]
+  const p2pService = p2pShown ? p2pLimits.limits?.services[serviceNames.p2p] : undefined
+  const directService = directShown ? directLimits.limits?.services[serviceNames.direct] : undefined
+  const loading =
+    (p2pShown && p2pLimits.status === 'loading') ||
+    (directShown && directLimits.status === 'loading')
 
   return (
     <BottomSheet
@@ -111,14 +129,18 @@ export default function RampWhichOneSheet({
       testId="RampWhichOneSheet"
     >
       <View style={styles.content}>
-        <View style={styles.block}>
-          <Text style={styles.heading}>{t('rampProviders.v5.sheet.directTitle')}</Text>
-          <Text style={styles.body}>{t('rampProviders.v5.sheet.directBody')}</Text>
-        </View>
-        <View style={styles.block}>
-          <Text style={styles.heading}>{t('rampProviders.v5.sheet.p2pTitle')}</Text>
-          <Text style={styles.body}>{t('rampProviders.v5.sheet.p2pBody')}</Text>
-        </View>
+        {directShown ? (
+          <View style={styles.block} testID="RampWhichOne/Direct">
+            <Text style={styles.heading}>{t('rampProviders.v5.sheet.directTitle')}</Text>
+            <Text style={styles.body}>{t(bodies.direct)}</Text>
+          </View>
+        ) : null}
+        {p2pShown ? (
+          <View style={styles.block} testID="RampWhichOne/P2P">
+            <Text style={styles.heading}>{t('rampProviders.v5.sheet.p2pTitle')}</Text>
+            <Text style={styles.body}>{t(bodies.p2p)}</Text>
+          </View>
+        ) : null}
         <Text style={styles.body}>{t('rampProviders.v5.sheet.feeNote')}</Text>
         {loading ? (
           <SkeletonPlaceholder>

@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
+import TextButton from 'src/components/TextButton'
 import {
   OrderView,
   amountOf,
@@ -13,6 +14,7 @@ import {
   payoutView,
 } from 'src/fiatExchanges/rampHistory'
 import { useDirectOrder } from 'src/fiatExchanges/useDirectOrder'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import Colors from 'src/styles/colors'
@@ -180,6 +182,17 @@ function DirectOrderDetailScreen({ route }: Props) {
             </View>
           ))}
       </View>
+      <TextButton
+        onPress={() => {
+          const id = rows.find((row) => row.testID === 'direct-order-id')?.value
+          navigate(Screens.SupportContact, id ? { order: { id } } : undefined)
+        }}
+        style={styles.link}
+        containerStyle={styles.helpContainer}
+        testID="direct-order-help"
+      >
+        {t('rampOrders.help')}
+      </TextButton>
     </Screen>
   )
 }
@@ -207,6 +220,13 @@ const styles = StyleSheet.create({
     color: Colors.black,
     flexShrink: 1,
     textAlign: 'right',
+  },
+  link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
+  helpContainer: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+    marginTop: Spacing.Thick24,
   },
 })
 

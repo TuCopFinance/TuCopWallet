@@ -141,7 +141,7 @@ Slices that drive the app from cold start through first paint and recovery.
 - **What:** Home tab state: notifications, CleverTap inbox, NFT celebration status, "has visited home" flag, get-started carousel. Drives `TabHome.tsx` and `TabActivity.tsx`.
 - **Slice:** `home` (`src/home/reducers.ts`).
 - **Orchestration:** `src/home/cleverTapInbox.ts`.
-- **Screens:** `TabHome.tsx`, `TabActivity.tsx`, `NotificationCenter.tsx`, `ActionsCarousel.tsx`, `GetStarted.tsx`, `SendBar.tsx`.
+- **Screens:** `TabHome.tsx`, `TabActivity.tsx`, `NotificationCenter.tsx`, `GetStarted.tsx`, `SendBar.tsx`.
 
 ### imports
 
