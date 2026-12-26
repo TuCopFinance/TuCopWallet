@@ -4543,8 +4543,8 @@
       "invalid_recipient": "La operación no coincide con el retiro. Nos detuvimos antes de mover nada.",
       "generic": "La conversión falló. Intenta de nuevo.",
       "receipt_unknown": "Todavía confirmando: enviamos la transacción y la red aún no la confirma. Consulta el estado; nunca la enviamos dos veces.",
-      "market_closed": "Convertiremos tus dólares cuando abra el mercado. Siguen seguros en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
-      "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tus dólares siguen en tu billetera.",
+      "market_closed": "Haremos la conversión cuando abra el mercado. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
+      "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tu saldo no se movió.",
       "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
     "progress": {

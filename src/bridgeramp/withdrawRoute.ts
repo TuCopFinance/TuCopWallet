@@ -210,3 +210,43 @@ export function useWithdrawRoute(
 
   return routeState
 }
+
+// Whether the primary route prices `copmIn` right now (true / false), or null while it is
+// asked or when it cannot be asked. Entry screens use it so a closed on-chain market does not
+// hide a withdraw the primary route can still do. Bumping `retryKey` asks again.
+export function usePrimaryWithdrawRoute(
+  walletAddress: string | null,
+  copmIn: bigint | null,
+  tokens: WithdrawRouteTokens | null,
+  enabled: boolean,
+  retryKey: number = 0
+): boolean | null {
+  const [available, setAvailable] = useState<boolean | null>(null)
+  const amountKey = copmIn === null ? null : copmIn.toString()
+  const tokensRef = useRef(tokens)
+  tokensRef.current = tokens
+  const tokensReady = !!tokens
+
+  useEffect(() => {
+    setAvailable(null)
+    if (!enabled || amountKey === null || !walletAddress || !tokensRef.current) return
+    let cancelled = false
+    quoteCopmToUsdcExactIn({
+      walletAddress: walletAddress as Address,
+      copmIn: BigInt(amountKey),
+      ...tokensRef.current,
+    })
+      .then(() => {
+        if (!cancelled) setAvailable(true)
+      })
+      .catch((error) => {
+        Logger.warn(TAG, 'primary route unavailable for the entry check', error)
+        if (!cancelled) setAvailable(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [enabled, amountKey, walletAddress, tokensReady, retryKey])
+
+  return available
+}

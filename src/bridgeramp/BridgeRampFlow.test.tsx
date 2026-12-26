@@ -227,6 +227,41 @@ async function typeAmount(getByTestId: (id: string) => any, amount: string) {
   })
 }
 
+const backendPlan = (): CopmToUsdcExactInPlan => {
+  const copmIn = BigInt('800000000000000000000000')
+  return {
+    provider: 'squid',
+    copmIn,
+    usdcOut: BigInt(248_100_000),
+    minUsdcOut: BigInt(246_860_000),
+    allowanceTarget: SQUID_ROUTER_CELO,
+    transactions: [
+      {
+        from: USER.toLowerCase(),
+        to: COPM_ADDRESS_CELO,
+        data: encodeFunctionData({
+          abi: erc20Abi,
+          functionName: 'approve',
+          args: [SQUID_ROUTER_CELO, copmIn],
+        }),
+        gas: BigInt(60_000),
+        maxFeePerGas: BigInt(10),
+        _baseFeePerGas: BigInt(5),
+      },
+      {
+        from: USER.toLowerCase(),
+        to: SQUID_ROUTER_CELO,
+        data: '0x846a1bc6',
+        value: BigInt(0),
+        gas: BigInt(1_200_000),
+        maxFeePerGas: BigInt(10),
+        _baseFeePerGas: BigInt(5),
+      },
+    ] as CopmToUsdcExactInPlan['transactions'],
+    feeCurrency: { ...mockTokenBalances[mockCeloTokenId], balance: new BigNumber(1) } as any,
+  }
+}
+
 describe('BridgeRampFlow', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -901,41 +936,6 @@ describe('BridgeRampFlow', () => {
       expect(exec.payload.serializablePreparedTransactions).toHaveLength(2)
     })
 
-    const backendPlan = (): CopmToUsdcExactInPlan => {
-      const copmIn = BigInt('800000000000000000000000')
-      return {
-        provider: 'squid',
-        copmIn,
-        usdcOut: BigInt(248_100_000),
-        minUsdcOut: BigInt(246_860_000),
-        allowanceTarget: SQUID_ROUTER_CELO,
-        transactions: [
-          {
-            from: USER.toLowerCase(),
-            to: COPM_ADDRESS_CELO,
-            data: encodeFunctionData({
-              abi: erc20Abi,
-              functionName: 'approve',
-              args: [SQUID_ROUTER_CELO, copmIn],
-            }),
-            gas: BigInt(60_000),
-            maxFeePerGas: BigInt(10),
-            _baseFeePerGas: BigInt(5),
-          },
-          {
-            from: USER.toLowerCase(),
-            to: SQUID_ROUTER_CELO,
-            data: '0x846a1bc6',
-            value: BigInt(0),
-            gas: BigInt(1_200_000),
-            maxFeePerGas: BigInt(10),
-            _baseFeePerGas: BigInt(5),
-          },
-        ] as CopmToUsdcExactInPlan['transactions'],
-        feeCurrency: { ...mockTokenBalances[mockCeloTokenId], balance: new BigNumber(1) } as any,
-      }
-    }
-
     it('signs the backend route first when it quotes, priced by the backend', async () => {
       mockBackend.mockImplementation(async () => backendPlan())
       const { getByTestId, store } = renderFlow('offramp', reviewState())
@@ -1432,12 +1432,24 @@ describe('BridgeRampFlow', () => {
   describe('availability', () => {
     it('says the check failed instead of "outside banking hours" when the oracle is unreachable', async () => {
       mockOracle.mockRejectedValue(new Error('offline'))
-      const { getByTestId } = renderFlow('offramp')
+      mockBackend.mockRejectedValue(new Error('backend unreachable'))
+      mockQuote.mockRejectedValue(new Error('rpc down'))
+      const { getByTestId } = renderFlow('offramp', readyState())
+      await typeAmount(getByTestId, '800000')
       await waitFor(() =>
         expect(getByTestId('bridgeramp-oracle-stale')).toHaveTextContent(
           'rampProviders.bridgeramp.unreachable'
         )
       )
+    })
+
+    it('says nothing about market hours when the primary route prices the pesos', async () => {
+      mockOracle.mockResolvedValue({ ...freshOracle, fresh: false })
+      mockBackend.mockImplementation(async () => backendPlan())
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState())
+      await typeAmount(getByTestId, '800000')
+      await waitFor(() => expect(getByTestId('bridgeramp-quote')).toBeTruthy())
+      expect(queryByTestId('bridgeramp-oracle-stale')).toBeNull()
     })
 
     it('shows the buy badge on the top-up entry', () => {

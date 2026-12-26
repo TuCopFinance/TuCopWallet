@@ -119,6 +119,21 @@ const FINISHED_STATUSES: ReadonlySet<BridgeRampWithdrawStatus> = new Set([
 
 interface Props {
   oracleStale: boolean
+  // Why the on-chain market is closed, shown only when that market is the route.
+  staleMessage?: string
+}
+
+// The closed on-chain market only matters when no other route priced the swap.
+function MarketClosedNotice({ message }: { message?: string }) {
+  if (!message) return null
+  return (
+    <InLineNotification
+      variant={NotificationVariant.Warning}
+      description={message}
+      style={styles.notice}
+      testID="bridgeramp-oracle-stale"
+    />
+  )
 }
 
 // Appends TuCOPRamp's request id, when there is one, so support can find the
@@ -139,7 +154,7 @@ export function withSupportCode(
 //      to that deposit address, fee-priced, and shown next to TuCOPRamp's
 //      numbers. Confirm signs approve + swap.
 //   3. progress: swap status on-chain, then the payout from TuCOPRamp.
-function BridgeRampWithdraw({ oracleStale }: Props) {
+function BridgeRampWithdraw({ oracleStale, staleMessage }: Props) {
   const dispatch = useDispatch()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const party = useSelector(bridgeRampPartySelector)
@@ -177,7 +192,13 @@ function BridgeRampWithdraw({ oracleStale }: Props) {
   )
 
   if (withdraw.status === 'review' && withdraw.withdrawal && withdraw.quote) {
-    return <ReviewStep withdrawal={withdraw.withdrawal} oracleStale={oracleStale} />
+    return (
+      <ReviewStep
+        withdrawal={withdraw.withdrawal}
+        oracleStale={oracleStale}
+        staleMessage={staleMessage}
+      />
+    )
   }
   if (
     withdraw.status === 'awaiting_payout' ||
@@ -186,14 +207,14 @@ function BridgeRampWithdraw({ oracleStale }: Props) {
   ) {
     return <DirectWithdrawStatus currency="pesos" testIDPrefix="bridgeramp" />
   }
-  return <AmountStep oracleStale={oracleStale} />
+  return <AmountStep oracleStale={oracleStale} staleMessage={staleMessage} />
 }
 
 // ---------------------------------------------------------------------------
 // Step 1: account + destination + amount
 // ---------------------------------------------------------------------------
 
-function AmountStep({ oracleStale }: Props) {
+function AmountStep({ oracleStale, staleMessage }: Props) {
   const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -274,8 +295,12 @@ function AmountStep({ oracleStale }: Props) {
     )
   }
 
+  const showMarketClosed =
+    marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading'
+
   return (
     <View>
+      {showMarketClosed && <MarketClosedNotice message={staleMessage} />}
       <PartySection />
       {partyReady && prefilledDestination ? (
         <PrefilledWithdraw
@@ -792,7 +817,15 @@ function destinationErrorMessage(t: TFunction, code: string | null): string {
 // Step 2: review and sign
 // ---------------------------------------------------------------------------
 
-function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracleStale: boolean }) {
+function ReviewStep({
+  withdrawal,
+  oracleStale,
+  staleMessage,
+}: {
+  withdrawal: Withdrawal
+  oracleStale: boolean
+  staleMessage?: string
+}) {
   const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -981,6 +1014,9 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
 
   return (
     <View testID="bridgeramp-review">
+      {marketBlocked && quoteState.state !== 'loading' && (
+        <MarketClosedNotice message={staleMessage} />
+      )}
       <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
       <Text style={styles.body}>{t('rampWithdraw.review.subtitle')}</Text>
       {expired && (

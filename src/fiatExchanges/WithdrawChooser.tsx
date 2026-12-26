@@ -138,7 +138,9 @@ export default function WithdrawChooser() {
       <StateScreen>
         <View style={styles.content}>
           <Text style={styles.title}>{t('rampWithdraw.active.title')}</Text>
-          <Text style={styles.body}>{t('rampWithdraw.active.body')}</Text>
+          <Text style={styles.body}>
+            {t('rampWithdraw.active.body', { p2p: t('rampProviders.tucopramp.name') })}
+          </Text>
           {activeOrder ? (
             <View style={styles.list} testID="withdraw-active-order">
               <View style={styles.row}>

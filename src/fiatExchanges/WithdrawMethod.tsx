@@ -9,6 +9,8 @@ import { partyCanTransact } from 'src/bridgeramp/api'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
+import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
+import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
@@ -156,10 +158,32 @@ export default function WithdrawMethod({ route }: Props) {
     )
   }
 
-  const availability = useBridgeRampAvailability(bridgeShown && unlocked, availabilityAttempt)
+  // Pesos are swapped first: the primary route prices them at any hour, the on-chain market
+  // (oracle) only in its hours. Dollars need no swap, so neither check applies to them.
+  const pesos = draft.currency === 'pesos'
+  const checkDirect = bridgeShown && unlocked && pesos
+  const availability = useBridgeRampAvailability(checkDirect, availabilityAttempt)
+  const routeTokens = useWithdrawRouteTokens()
+  const copmIn = pesos
+    ? BigInt(amount.shiftedBy(COPM_DECIMALS).integerValue(BigNumber.ROUND_DOWN).toFixed(0))
+    : null
+  const primaryRoute = usePrimaryWithdrawRoute(
+    walletAddress,
+    copmIn,
+    routeTokens,
+    checkDirect && destination.kind === 'direct_key',
+    availabilityAttempt
+  )
+  const oracleClosed = availability.state === 'unavailable' || availability.state === 'error'
+  const bridgeBlocked =
+    pesos && oracleClosed && destination.kind === 'direct_key' && primaryRoute !== true
   // 'unavailable' is the pesos price closed outside banking hours: retrying does not help.
-  const bridgeOffHours = availability.state === 'unavailable'
-  const bridgeError = availability.state === 'error'
+  const bridgeOffHours = bridgeBlocked && availability.state === 'unavailable'
+  const bridgeError = bridgeBlocked && availability.state === 'error'
+  const directChecking =
+    checkDirect &&
+    (availability.state === 'checking' ||
+      (oracleClosed && destination.kind === 'direct_key' && primaryRoute === null))
 
   if (unlockStatus === 'cancelled') {
     return (
@@ -199,7 +223,7 @@ export default function WithdrawMethod({ route }: Props) {
     (reason) => reason !== undefined
   )
   const noneUsable = shown.length > 0 && shown.every((reason) => !!reason)
-  const loading = !unlocked || (bridgeShown && availability.state === 'checking')
+  const loading = !unlocked || directChecking
 
   const p2pRow = p2pShown ? (
     <ChooserRow

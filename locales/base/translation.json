@@ -4506,8 +4506,8 @@
       "invalid_recipient": "The operation does not match the withdrawal. We stopped before moving anything.",
       "generic": "The conversion failed. Try again.",
       "receipt_unknown": "Still confirming: we sent the transaction and the network has not confirmed it yet. Check its status; we never send it twice.",
-      "market_closed": "We will convert your dollars when the market opens. They are safe in your account; keep this screen open or come back later.",
-      "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your dollars are still in your account.",
+      "market_closed": "We will make the conversion when the market opens. Your balance is safe in your wallet; keep this screen open or come back later.",
+      "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your balance did not move.",
       "insufficient_usdc": "Your wallet does not hold enough dollars to finish this withdrawal. Nothing more was sent."
     },
     "progress": {
