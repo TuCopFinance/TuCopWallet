@@ -2159,7 +2159,9 @@
       "subtitle": "Las monedas que forman tus dólares",
       "description": "Tus dólares son la suma de estas monedas. Para la app todas valen como Dólares.",
       "total": "Total"
-    }
+    },
+    "balanceLabel": "{{tokenName}} · disponible",
+    "swapTo": "Cambiar a {{tokenName}}"
   },
   "sendSelectRecipient": {
     "searchText": "Busca por billetera",
@@ -3719,7 +3721,7 @@
       "ouncePrice": "Precio de la onza: {{price}}"
     },
     "info": {
-      "title": "Oro Digital",
+      "title": "Oro",
       "description": "Invierte en Oro Digital directamente desde tu billetera. Cada unidad representa 1 onza troy de oro físico almacenado en bóvedas seguras.",
       "details": {
         "backed": {
@@ -4643,7 +4645,6 @@
         "provider_unavailable": "El servicio de verificación no está disponible en este momento. Intenta de nuevo en unos minutos.",
         "redirect_url_not_allowed": "No pudimos abrir la verificación. Actualiza la app e intenta de nuevo."
       },
-      "stepBadge": "Rampa Externa · Paso {{step}} de {{total}}",
       "nameTitle": "¿Cómo te llamas?",
       "nameBody": "Escríbelo como aparece en tu documento.",
       "nameInvalid": "Usa solo letras, como en tu documento.",

@@ -1,13 +1,18 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import AppAnalytics from 'src/analytics/AppAnalytics'
+import { GoldEvents } from 'src/analytics/Events'
 import MoneyTile from 'src/components/MoneyTile'
 import GoldIconSelector from 'src/gold/GoldIconSelector'
+import { hasSeenGoldInfoSelector } from 'src/gold/selectors'
+import { fetchGoldPrice } from 'src/gold/slice'
 import { useMoneyBuckets } from 'src/home/useMoneyBuckets'
 import { useMoneyFormat } from 'src/home/useMoneyFormat'
 import Grow from 'src/icons/tab-home/Grow'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
@@ -17,6 +22,18 @@ function TabInvest() {
   const { t } = useTranslation()
   const buckets = useMoneyBuckets()
   const money = useMoneyFormat()
+  const dispatch = useDispatch()
+  const hasSeenGoldInfo = useSelector(hasSeenGoldInfoSelector)
+
+  useEffect(() => {
+    dispatch(fetchGoldPrice())
+  }, [dispatch])
+
+  const openGold = () => {
+    AppAnalytics.track(GoldEvents.gold_entrypoint_press)
+    // Same rule as the old Inicio card: the intro only until the user has gold or has seen it.
+    navigate(buckets.goldLocal.gt(0) || hasSeenGoldInfo ? Screens.GoldHome : Screens.GoldInfoScreen)
+  }
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} testID="TabInvest">
@@ -32,7 +49,7 @@ function TabInvest() {
           value={money.local(buckets.goldLocal)}
           subtitle={t('tabInvest.gold.subtitle')}
           icon={<GoldIconSelector size={32} />}
-          onPress={() => navigate(Screens.GoldHome)}
+          onPress={openGold}
           testID="TabInvest/Gold"
         />
         <MoneyTile

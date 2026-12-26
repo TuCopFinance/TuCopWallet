@@ -2,14 +2,21 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TextInput as RNTextInput, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  TextInput as RNTextInput,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SwapEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes } from 'src/components/Button'
-import NumberKeypad from 'src/components/NumberKeypad'
+import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import Screen from 'src/components/Screen'
 import StepProgress from 'src/components/StepProgress'
 import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
@@ -50,6 +57,8 @@ type Props = NativeStackScreenProps<StackParamList, Screens.SwapEnterAmount>
 // Amount step of Cambiar (s4-01 family): how much of the "from" token, with
 // one info or error line, chips, keypad and Continuar to the review.
 export default function SwapEnterAmount({ route }: Props) {
+  // Small phones: the amount and the button stay on screen above the keypad.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const { origin, totalSteps = 3 } = route.params
@@ -329,10 +338,8 @@ export default function SwapEnterAmount({ route }: Props) {
         title={t('swapScreen.title')}
       />
       <ScrollView
-        contentContainerStyle={[
-          styles.contentContainer,
-          { paddingBottom: Math.max(insets.bottom, Spacing.Thick24) },
-        ]}
+        style={styles.scroll}
+        contentContainerStyle={styles.contentContainer}
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress step={step} totalSteps={totalSteps} testID="SwapEnterAmount/StepProgress" />
@@ -362,18 +369,22 @@ export default function SwapEnterAmount({ route }: Props) {
         )}
 
         <AmountLineView line={line} testID="SwapEnterAmount" />
-
-        <View style={styles.spacer} />
-
-        <EnterAmountOptions
-          inline
-          onPressAmount={onSelectPercentageAmount}
-          selectedAmount={selectedPercentage}
-          flow="swap"
-          testID="SwapEnterAmount/AmountOptions"
-        />
+      </ScrollView>
+      <View style={styles.spacer} />
+      {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}>
+        {!small && (
+          <EnterAmountOptions
+            inline
+            onPressAmount={onSelectPercentageAmount}
+            selectedAmount={selectedPercentage}
+            flow="swap"
+            testID="SwapEnterAmount/AmountOptions"
+          />
+        )}
 
         <NumberKeypad
+          compact
           testID="SwapEnterAmount/Keypad"
           onDigitPress={(digit) =>
             setAmountFromKeypad(amount === '0' ? `${digit}` : `${amount}${digit}`)
@@ -397,7 +408,7 @@ export default function SwapEnterAmount({ route }: Props) {
           disabled={!flow.canContinue}
           testID="SwapEnterAmount/Continue"
         />
-      </ScrollView>
+      </View>
 
       {dolaresToken && (
         <ExchangeTokenSheet
@@ -415,10 +426,18 @@ export default function SwapEnterAmount({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   contentContainer: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
-    flexGrow: 1,
+    paddingBottom: Spacing.Smallest8,
+    gap: Spacing.Regular16,
+  },
+  footer: {
+    paddingHorizontal: Spacing.Regular16,
     gap: Spacing.Regular16,
   },
   question: {

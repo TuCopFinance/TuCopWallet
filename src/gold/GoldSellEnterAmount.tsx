@@ -3,13 +3,20 @@ import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TextInput as RNTextInput, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  TextInput as RNTextInput,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes } from 'src/components/Button'
-import NumberKeypad from 'src/components/NumberKeypad'
+import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import Screen from 'src/components/Screen'
 import StepProgress from 'src/components/StepProgress'
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
@@ -38,6 +45,8 @@ const OUNCES_DISPLAY_DECIMALS = 6
 // Vender oro 1 de 3 (s5-10 family): how much gold, typed in pesos. Máx sells
 // the exact ounces held, not a rounded peso value.
 export default function GoldSellEnterAmount(_props: Props) {
+  // Small phones: the amount and the button stay on screen above the keypad.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
@@ -172,10 +181,8 @@ export default function GoldSellEnterAmount(_props: Props) {
         title={t('goldFlow.sell.title')}
       />
       <ScrollView
-        contentContainerStyle={[
-          styles.contentContainer,
-          { paddingBottom: Math.max(insets.bottom, Spacing.Thick24) },
-        ]}
+        style={styles.scroll}
+        contentContainerStyle={styles.contentContainer}
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress step={1} totalSteps={3} testID="GoldSellEnterAmount/StepProgress" />
@@ -201,18 +208,22 @@ export default function GoldSellEnterAmount(_props: Props) {
         />
 
         <AmountLineView line={line} testID="GoldSellEnterAmount" />
-
-        <View style={styles.spacer} />
-
-        <EnterAmountOptions
-          inline
-          onPressAmount={onSelectPercentageAmount}
-          selectedAmount={selectedPercentage}
-          flow="gold_sell"
-          testID="GoldSellEnterAmount/AmountOptions"
-        />
+      </ScrollView>
+      <View style={styles.spacer} />
+      {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}>
+        {!small && (
+          <EnterAmountOptions
+            inline
+            onPressAmount={onSelectPercentageAmount}
+            selectedAmount={selectedPercentage}
+            flow="gold_sell"
+            testID="GoldSellEnterAmount/AmountOptions"
+          />
+        )}
 
         <NumberKeypad
+          compact
           testID="GoldSellEnterAmount/Keypad"
           onDigitPress={(digit) =>
             setAmountFromKeypad(amount === '0' ? `${digit}` : `${amount}${digit}`)
@@ -232,7 +243,7 @@ export default function GoldSellEnterAmount(_props: Props) {
           disabled={!flow.canContinue}
           testID="GoldSellEnterAmount/Continue"
         />
-      </ScrollView>
+      </View>
     </Screen>
   )
 }
@@ -242,10 +253,18 @@ GoldSellEnterAmount.navigationOptions = {
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   contentContainer: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
-    flexGrow: 1,
+    paddingBottom: Spacing.Smallest8,
+    gap: Spacing.Regular16,
+  },
+  footer: {
+    paddingHorizontal: Spacing.Regular16,
     gap: Spacing.Regular16,
   },
   question: {

@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import i18n from 'src/i18n'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
 import { hideWalletBalancesSelector } from 'src/app/selectors'
@@ -304,6 +305,7 @@ export default function GoldHome(_props: Props) {
 
 GoldHome.navigationOptions = () => ({
   ...headerWithBackButton,
+  headerTitle: i18n.t('goldFlow.gold') ?? '',
 })
 
 const styles = StyleSheet.create({
