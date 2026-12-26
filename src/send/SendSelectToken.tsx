@@ -76,7 +76,11 @@ export default function SendSelectToken({ route, navigation }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      {withStep && <StepProgress step={2} totalSteps={4} />}
+      {withStep && (
+        <View style={styles.stepProgress}>
+          <StepProgress step={2} totalSteps={4} />
+        </View>
+      )}
     </>
   )
 
@@ -174,6 +178,9 @@ export default function SendSelectToken({ route, navigation }: Props) {
 SendSelectToken.navigationOptions = noHeader
 
 const styles = StyleSheet.create({
+  stepProgress: {
+    paddingHorizontal: Spacing.Regular16,
+  },
   body: {
     flex: 1,
   },

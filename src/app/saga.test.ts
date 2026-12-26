@@ -205,6 +205,29 @@ describe('handleDeepLink', () => {
     expect(navigateHome).toHaveBeenCalled()
   })
 
+  it('sends openScreen deep links to the old Billetera tab to Mi dinero', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=TabWallet`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.MyMoney,
+      expect.objectContaining({ screen: Screens.MyMoney })
+    )
+    expect(navigateHome).not.toHaveBeenCalled()
+  })
+
+  it('opens the tabs on Inicio when a deep link asks for the old Billetera tab', async () => {
+    const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=TabNavigator&initialScreen=TabWallet`
+    await expectSaga(handleDeepLink, openDeepLink(deepLink, true))
+      .provide([[select(walletAddressSelector), mockAccount]])
+      .run()
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.TabNavigator,
+      expect.objectContaining({ initialScreen: Screens.TabHome })
+    )
+  })
+
   it('Sends openScreen deep links to a removed screen home', async () => {
     const deepLink = `${DEEP_LINK_URL_SCHEME}://wallet/openScreen?screen=FiatExchangeCurrency&flow=CashIn`
     await expectSaga(handleDeepLink, openDeepLink(deepLink, true))

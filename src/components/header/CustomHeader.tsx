@@ -100,6 +100,7 @@ const styles = StyleSheet.create({
   },
   leftContent: {
     left: 0,
+    paddingLeft: 16,
   },
   rightContent: {
     right: 0,

@@ -347,7 +347,9 @@ export default function EnterAmount({
         left={<BackButton />}
         title={t('sendSelectRecipient.header')}
       />
-      <StepProgress step={step} totalSteps={totalSteps} />
+      <View style={styles.stepProgress}>
+        <StepProgress step={step} totalSteps={totalSteps} />
+      </View>
       <ScrollView
         contentContainerStyle={[
           styles.contentContainer,
@@ -512,6 +514,9 @@ export default function EnterAmount({
 }
 
 const styles = StyleSheet.create({
+  stepProgress: {
+    paddingHorizontal: Spacing.Regular16,
+  },
   contentContainer: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
