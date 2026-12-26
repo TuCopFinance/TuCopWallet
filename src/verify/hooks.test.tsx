@@ -44,7 +44,6 @@ describe('useRevokeCurrentPhoneNumber', () => {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': 'tu-cop-intechchain-1234567890',
         },
       }
     )
@@ -73,7 +72,6 @@ describe('useRevokeCurrentPhoneNumber', () => {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': 'tu-cop-intechchain-1234567890',
         },
       }
     )
