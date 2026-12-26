@@ -188,7 +188,13 @@ export interface UniswapV4Permit2Metadata {
  * pick the execution branch (uniswap-v4 -> Permit2 flow, everything
  * else -> current Squid flow).
  */
-export type SwapProvider = 'squid' | 'uniswap-v4' | (string & {})
+export type SwapProvider = 'squid' | 'uniswap-v4' | 'uniswap-v3' | 'mento' | (string & {})
+
+export interface SwapQuoteFee {
+  percentage: string
+  collection: 'in_swap' | 'separate_call' | 'none'
+  recipient?: string
+}
 
 /**
  * Prebuilt inner call for the Uniswap V4 batchCalls branch — used when the
@@ -233,6 +239,14 @@ export interface FetchQuoteResponse {
      * backend responses that only carry swapProvider.
      */
     source?: string
+    // Echo of the request (swap-chain contract v1). Optional until every
+    // backend serving the app sends them.
+    sellToken?: string
+    buyToken?: string
+    userAddress?: string
+    fee?: SwapQuoteFee
+    feeCall?: UniswapV4BatchCall | null
+    requestedBuyAmount?: string | null
     /**
      * Present only when swapProvider === "uniswap-v4" AND the user is NOT
      * EIP-7702 delegated. See UniswapV4Permit2Metadata for the full shape

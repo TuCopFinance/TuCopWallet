@@ -18,6 +18,8 @@ import {
   swapSuccess,
 } from 'src/swap/slice'
 import { Field, SwapInfo, UNISWAP_V4_PROVIDER } from 'src/swap/types'
+import { swapBusinessProvider } from 'src/swap/quoteGuards'
+import { isUniswapV4SwapInfo } from 'src/swap/uniswapV4Saga'
 import { nativeFeeCurrencySelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { computeReceiptNetworkFee } from 'src/swap/computeReceiptNetworkFee'
 import { TokenBalance, TokenBalances } from 'src/tokens/slice'
@@ -101,7 +103,10 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
   // Uniswap V4 payloads are handled by uniswapV4SwapSaga; the sentinel
   // `data: "0x"` in preparedTransactions would revert if this generic
   // Squid-shaped path tried to submit it.
-  if (action.payload.quote.provider === UNISWAP_V4_PROVIDER) {
+  if (
+    action.payload.quote.provider === UNISWAP_V4_PROVIDER ||
+    isUniswapV4SwapInfo(action.payload)
+  ) {
     return
   }
   const swapSubmittedAt = Date.now()
@@ -256,7 +261,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
       yield* put(inFlightFail({ flowId, errorClass: classifyError(emptyError) }))
       captureBusinessError(emptyError, {
         feature: 'swap',
-        provider: provider === UNISWAP_V4_PROVIDER ? 'uniswap-v4' : 'squid',
+        provider: swapBusinessProvider(provider),
         action: 'empty_prepared_txs',
         errorCode: 'empty_prepared_txs',
         extra: {
@@ -414,7 +419,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
 
     const sendOptions: SendPreparedTransactionsOptions = {
       feature: 'swap',
-      provider: 'squid',
+      provider: swapBusinessProvider(provider),
       spend: { tokenId: fromToken.tokenId, amount: new BigNumber(swapAmount[Field.FROM]) },
     }
     const txHashes: Hash[] = yield* call(
@@ -528,7 +533,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
       recordSwapFeeMetadata({
         txHash: swapTxReceipt.transactionHash,
         appFeeUsd: appFeeUsd > 0 ? appFeeUsd.toString() : '0',
-        provider: 'squid',
+        provider: provider || 'squid',
         networkFeeValue: computedNetworkFee?.value,
         networkFeeTokenId: computedNetworkFee?.tokenId,
       })
@@ -587,7 +592,7 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
     })
     captureBusinessError(error, {
       feature: 'swap',
-      provider: 'squid',
+      provider: swapBusinessProvider(provider),
       action: 'execute',
       errorCode: classifyError(error).kind,
       extra: { swapType, submitted },
@@ -598,7 +603,12 @@ export function* swapSubmitSaga(action: PayloadAction<SwapInfo>) {
 // Uniswap v4 payloads are left to uniswapV4SwapSaga before the PIN, so one
 // swap asks for it once.
 function* swapSubmitSagaIfNotUniswapV4(action: PayloadAction<SwapInfo>) {
-  if (action.payload.quote.provider === UNISWAP_V4_PROVIDER) return
+  if (
+    action.payload.quote.provider === UNISWAP_V4_PROVIDER ||
+    isUniswapV4SwapInfo(action.payload)
+  ) {
+    return
+  }
   yield* call(swapSubmitWithPin, action)
 }
 const swapSubmitWithPin = swapWithPin(swapSubmitSaga)

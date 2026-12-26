@@ -28,6 +28,7 @@ import {
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
+import { guardSwapQuote } from 'src/swap/quoteGuards'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
 
 // Apply a multiplier for the decreased swap amount to account for the
@@ -327,6 +328,17 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
   }
 
   tagSwapSource(quote)
+  guardSwapQuote(
+    quote,
+    {
+      walletAddress,
+      sellToken: fromAddress,
+      buyToken: toAddress,
+      sellAmount: amount,
+      executable: false,
+    },
+    'swap'
+  )
 
   const tx = quote.unvalidatedSwapTransaction
   return {
@@ -592,6 +604,20 @@ function useSwapQuote({
       }
 
       tagSwapSource(quote)
+      guardSwapQuote(
+        quote,
+        {
+          walletAddress,
+          sellToken: fromToken.address ?? '',
+          buyToken: toToken.address ?? '',
+          sellAmount:
+            updatedField === Field.FROM
+              ? swapAmountInWei.toFixed(0, BigNumber.ROUND_DOWN)
+              : undefined,
+          sellIsNative: !!fromToken.isNative,
+        },
+        'swap'
+      )
 
       const swapPrice = quote.unvalidatedSwapTransaction.price
       const price =
@@ -737,6 +763,11 @@ export async function fetchSwapQuoteForExecution(
   }
 
   tagSwapSource(quote)
+  guardSwapQuote(
+    quote,
+    { walletAddress, sellToken: fromAddress, buyToken: toAddress, sellAmount: amount },
+    'swap'
+  )
 
   const tx = quote.unvalidatedSwapTransaction
   // Defensive: a planning quote (quoteOnly=true) returns empty to/data/from

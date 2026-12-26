@@ -1,0 +1,515 @@
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import {
+  SwapQuoteGuardError,
+  assertSwapQuoteSafe,
+  assertUniswapV4BuildTxSafe,
+  guardSwapQuote,
+  normalizeSwapProvider,
+} from 'src/swap/quoteGuards'
+import {
+  MENTO_BIPOOL_MANAGER,
+  MENTO_BROKER,
+  PERMIT2,
+  SQUID_ROUTER,
+  UNISWAP_UNIVERSAL_ROUTER,
+  UNISWAP_V3_SWAP_ROUTER_02,
+} from 'src/swap/swapContracts'
+import { FetchQuoteResponse } from 'src/swap/types'
+import networkConfig from 'src/web3/networkConfig'
+import { Address, encodeFunctionData, erc20Abi, parseAbi } from 'viem'
+
+const mockCollector: { value: string | null } = { value: null }
+
+jest.mock('src/sentry/captureBusinessError', () => ({
+  captureBusinessError: jest.fn(),
+}))
+
+jest.mock('src/swap/swapContracts', () => {
+  const mod = { ...jest.requireActual('src/swap/swapContracts') }
+  Object.defineProperty(mod, 'SWAP_FEE_COLLECTOR', {
+    enumerable: true,
+    get: () => mockCollector.value,
+  })
+  return mod
+})
+const WALLET = '0x1111111111111111111111111111111111111111'
+const OTHER = '0x9999999999999999999999999999999999999999'
+const COLLECTOR = '0x2222222222222222222222222222222222222222'
+const COPM = '0x8a567e2ae79ca692bd748ab832081c45de4041ea'
+const USDT = '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e'
+const USDM = '0x765de816845861e75a25fca122bb6898b8b1282a'
+const SELL = '37000000000000000000000'
+
+const request = { walletAddress: WALLET, sellToken: COPM, buyToken: USDT, sellAmount: SELL }
+
+const v3Abi = parseAbi([
+  'function multicall(uint256 deadline, bytes[] data) payable returns (bytes[])',
+  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params) payable returns (uint256)',
+  'function exactInput((bytes path, address recipient, uint256 amountIn, uint256 amountOutMinimum) params) payable returns (uint256)',
+  'function sweepToken(address token, uint256 amountMinimum, address recipient) payable',
+  'function sweepTokenWithFee(address token, uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient) payable',
+])
+const brokerAbi = parseAbi([
+  'function swapIn(address exchangeProvider, bytes32 exchangeId, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256)',
+])
+const permit2Abi = parseAbi([
+  'function approve(address token, address spender, uint160 amount, uint48 expiration)',
+])
+
+function quote(
+  overrides: {
+    tx?: Partial<FetchQuoteResponse['unvalidatedSwapTransaction']>
+    details?: Partial<FetchQuoteResponse['details']>
+  } = {}
+): FetchQuoteResponse {
+  return {
+    unvalidatedSwapTransaction: {
+      swapType: 'same-chain',
+      chainId: 42220,
+      buyAmount: '9900000',
+      sellAmount: SELL,
+      price: '0.00027',
+      guaranteedPrice: '0.00026',
+      appFeePercentageIncludedInPrice: '0.5',
+      estimatedPriceImpact: '0.1',
+      allowanceTarget: SQUID_ROUTER,
+      to: SQUID_ROUTER,
+      data: '0xabcdef',
+      value: '0',
+      from: WALLET,
+      gas: '500000',
+      estimatedGasUse: '300000',
+      ...overrides.tx,
+    } as FetchQuoteResponse['unvalidatedSwapTransaction'],
+    details: {
+      swapProvider: 'squid',
+      worstCaseSellAmount: SELL,
+      ...overrides.details,
+    },
+  }
+}
+
+function reason(fn: () => unknown): string | undefined {
+  try {
+    fn()
+  } catch (e) {
+    return e instanceof SwapQuoteGuardError ? e.reason : `other: ${String(e)}`
+  }
+  return undefined
+}
+
+const approve = (token: string, spender: string, amount = BigInt(SELL)) => ({
+  to: token,
+  data: encodeFunctionData({
+    abi: erc20Abi,
+    functionName: 'approve',
+    args: [spender as Address, amount],
+  }),
+  value: '0',
+})
+const transfer = (token: string, to: string, amount: bigint) => ({
+  to: token,
+  data: encodeFunctionData({
+    abi: erc20Abi,
+    functionName: 'transfer',
+    args: [to as Address, amount],
+  }),
+  value: '0',
+})
+
+function v3Path(tokens: string[], fee = 100): `0x${string}` {
+  const feeHex = fee.toString(16).padStart(6, '0')
+  return `0x${tokens.map((t) => t.slice(2).toLowerCase()).join(feeHex)}`
+}
+
+describe('normalizeSwapProvider', () => {
+  it.each([
+    ['squid', 'squid'],
+    ['squid-router', 'squid'],
+    ['uniswap_v4', 'uniswap-v4'],
+    ['uniswap-v3', 'uniswap-v3'],
+    ['mento', 'mento'],
+    ['0x', null],
+    ['', null],
+  ])('%s -> %s', (raw, expected) => {
+    expect(normalizeSwapProvider(raw)).toBe(expected)
+  })
+})
+
+describe('assertSwapQuoteSafe', () => {
+  beforeEach(() => {
+    mockCollector.value = null
+  })
+
+  describe('squid', () => {
+    it('accepts a quote that matches the request', () => {
+      expect(assertSwapQuoteSafe(quote(), request)).toBe('squid')
+    })
+
+    it('accepts the echoed request fields when they match', () => {
+      const q = quote({
+        details: {
+          sellToken: COPM.toUpperCase().replace('0X', '0x'),
+          buyToken: USDT,
+          userAddress: WALLET,
+        },
+      })
+      expect(assertSwapQuoteSafe(q, request)).toBe('squid')
+    })
+
+    it.each([
+      ['an unknown provider', quote({ details: { swapProvider: 'evil-dex' } }), 'unknown_provider'],
+      ['a target outside the allowlist', quote({ tx: { to: OTHER } }), 'target_not_allowed'],
+      [
+        'a spender outside the allowlist',
+        quote({ tx: { allowanceTarget: OTHER } }),
+        'spender_not_allowed',
+      ],
+      ['another sell token', quote({ details: { sellToken: USDM } }), 'token_mismatch'],
+      ['another buy token', quote({ details: { buyToken: USDM } }), 'token_mismatch'],
+      ['another user', quote({ details: { userAddress: OTHER } }), 'recipient_mismatch'],
+      ['another sender', quote({ tx: { from: OTHER } }), 'recipient_mismatch'],
+      [
+        'a bigger sell',
+        quote({ tx: { sellAmount: '37000000000000000000001' } }),
+        'sell_amount_too_high',
+      ],
+      [
+        'a bigger approve',
+        quote({ details: { worstCaseSellAmount: '40000000000000000000000' } }),
+        'sell_amount_too_high',
+      ],
+      ['native value on an ERC20 sell', quote({ tx: { value: '1' } }), 'unexpected_value'],
+      ['no calldata', quote({ tx: { data: '0x' } }), 'missing_calldata'],
+      ['no target', quote({ tx: { to: '' } }), 'target_not_allowed'],
+      ['a fee above 1%', quote({ tx: { appFeePercentageIncludedInPrice: '2' } }), 'fee_too_high'],
+      [
+        'a separate fee call',
+        quote({ details: { feeCall: transfer(COPM, COLLECTOR, BigInt(1)) } }),
+        'call_not_allowed',
+      ],
+    ])('refuses %s', (_label, q, expected) => {
+      expect(reason(() => assertSwapQuoteSafe(q, request))).toBe(expected)
+    })
+
+    it('refuses a fee recipient that is not the collector once it is known', () => {
+      mockCollector.value = COLLECTOR
+      const q = quote({
+        details: { fee: { percentage: '0.5', collection: 'in_swap', recipient: OTHER } },
+      })
+      expect(reason(() => assertSwapQuoteSafe(q, request))).toBe('fee_recipient_mismatch')
+      const ok = quote({
+        details: { fee: { percentage: '0.5', collection: 'in_swap', recipient: COLLECTOR } },
+      })
+      expect(assertSwapQuoteSafe(ok, request)).toBe('squid')
+    })
+
+    it('accepts a planning quote with no tx when not executable', () => {
+      const q = quote({ tx: { to: '', data: '', allowanceTarget: '', from: '' } })
+      expect(assertSwapQuoteSafe(q, { ...request, executable: false })).toBe('squid')
+    })
+
+    it('skips the sell bound on exact-out requests', () => {
+      const q = quote({
+        tx: { sellAmount: '40000000000000000000000' },
+        details: { worstCaseSellAmount: '40000000000000000000000' },
+      })
+      expect(assertSwapQuoteSafe(q, { ...request, sellAmount: undefined })).toBe('squid')
+    })
+  })
+
+  describe('uniswap-v4', () => {
+    const v4 = (details: Partial<FetchQuoteResponse['details']>) =>
+      quote({
+        tx: { to: UNISWAP_UNIVERSAL_ROUTER, allowanceTarget: PERMIT2, data: '0x' },
+        details: { swapProvider: 'uniswap-v4', ...details },
+      })
+    const permit2Approve = (spender: string) => ({
+      to: PERMIT2,
+      data: encodeFunctionData({
+        abi: permit2Abi,
+        functionName: 'approve',
+        args: [COPM as Address, spender as Address, BigInt(SELL), 1767225600],
+      }),
+      value: '0',
+    })
+    const urExecute = { to: UNISWAP_UNIVERSAL_ROUTER, data: '0x3593564c', value: '0' }
+
+    it('accepts the delegated batch the backend builds today', () => {
+      const q = v4({
+        batchCalls: [approve(COPM, PERMIT2), permit2Approve(UNISWAP_UNIVERSAL_ROUTER), urExecute],
+      })
+      expect(assertSwapQuoteSafe(q, request)).toBe('uniswap-v4')
+    })
+
+    it.each([
+      ['an approve to another spender', [approve(COPM, OTHER)], 'spender_not_allowed'],
+      ['a Permit2 approve to another spender', [permit2Approve(OTHER)], 'spender_not_allowed'],
+      [
+        'a call to an unknown contract',
+        [{ to: OTHER, data: '0x1234', value: '0' }],
+        'target_not_allowed',
+      ],
+      ['a transfer of the sell token', [transfer(COPM, OTHER, BigInt(1))], 'collector_unknown'],
+      ['native value in a call', [{ ...urExecute, value: '1' }], 'unexpected_value'],
+      [
+        'an approve above the sell amount',
+        [approve(COPM, PERMIT2, BigInt(SELL) + BigInt(1))],
+        'sell_amount_too_high',
+      ],
+    ])('refuses %s', (_label, batchCalls, expected) => {
+      expect(reason(() => assertSwapQuoteSafe(v4({ batchCalls }), request))).toBe(expected)
+    })
+
+    it('accepts Permit2 metadata that builds on our backend', () => {
+      const permit2 = { buildTxUrl: '/api/swap/build-tx' } as NonNullable<
+        FetchQuoteResponse['details']['permit2']
+      >
+      expect(assertSwapQuoteSafe(v4({ permit2 }), request)).toBe('uniswap-v4')
+      const absolute = {
+        buildTxUrl: `${networkConfig.tucopBackendBaseUrl}/api/swap/build-tx`,
+      } as typeof permit2
+      expect(assertSwapQuoteSafe(v4({ permit2: absolute }), request)).toBe('uniswap-v4')
+    })
+
+    it('refuses Permit2 metadata that builds anywhere else', () => {
+      const permit2 = { buildTxUrl: 'https://evil.example/build-tx' } as NonNullable<
+        FetchQuoteResponse['details']['permit2']
+      >
+      expect(reason(() => assertSwapQuoteSafe(v4({ permit2 }), request))).toBe('target_not_allowed')
+    })
+
+    it('refuses the sentinel tx when no prebuilt route came with it', () => {
+      expect(reason(() => assertSwapQuoteSafe(v4({}), request))).toBe('missing_calldata')
+    })
+  })
+
+  describe('uniswap-v3', () => {
+    const v3 = (data: `0x${string}`) =>
+      quote({
+        tx: { to: UNISWAP_V3_SWAP_ROUTER_02, allowanceTarget: UNISWAP_V3_SWAP_ROUTER_02, data },
+        details: { swapProvider: 'uniswap-v3' },
+      })
+    const single = (recipient: string, amountIn = BigInt(SELL)) =>
+      encodeFunctionData({
+        abi: v3Abi,
+        functionName: 'exactInputSingle',
+        args: [
+          {
+            tokenIn: COPM as Address,
+            tokenOut: USDT as Address,
+            fee: 100,
+            recipient: recipient as Address,
+            amountIn,
+            amountOutMinimum: BigInt(1),
+            sqrtPriceLimitX96: BigInt(0),
+          },
+        ],
+      })
+    const multi = (calls: `0x${string}`[]) =>
+      encodeFunctionData({
+        abi: v3Abi,
+        functionName: 'multicall',
+        args: [BigInt(1767225600), calls],
+      })
+    const toRouter = encodeFunctionData({
+      abi: v3Abi,
+      functionName: 'exactInput',
+      args: [
+        {
+          path: v3Path([COPM, USDT, USDM]),
+          recipient: '0x0000000000000000000000000000000000000002',
+          amountIn: BigInt(SELL),
+          amountOutMinimum: BigInt(1),
+        },
+      ],
+    })
+    const sweepWithFee = (recipient: string, feeBips: bigint, feeRecipient: string) =>
+      encodeFunctionData({
+        abi: v3Abi,
+        functionName: 'sweepTokenWithFee',
+        args: [USDM as Address, BigInt(1), recipient as Address, feeBips, feeRecipient as Address],
+      })
+
+    it('accepts a swap paid to the wallet', () => {
+      expect(assertSwapQuoteSafe(v3(single(WALLET)), request)).toBe('uniswap-v3')
+    })
+
+    it('accepts the fee sweep to the collector once it is known', () => {
+      mockCollector.value = COLLECTOR
+      const data = multi([toRouter, sweepWithFee(WALLET, BigInt(50), COLLECTOR)])
+      expect(assertSwapQuoteSafe(v3(data), request)).toBe('uniswap-v3')
+    })
+
+    it.each([
+      ['a swap paid to someone else', () => single(OTHER), 'recipient_mismatch'],
+      [
+        'a swap selling more than asked',
+        () => single(WALLET, BigInt(SELL) + BigInt(1)),
+        'sell_amount_too_high',
+      ],
+      ['output left in the router', () => multi([toRouter]), 'recipient_mismatch'],
+      [
+        'a sweep while the collector is unknown',
+        () => multi([toRouter, sweepWithFee(WALLET, BigInt(50), COLLECTOR)]),
+        'collector_unknown',
+      ],
+      ['calldata the router ABI does not know', () => '0xdeadbeef' as const, 'call_not_allowed'],
+    ])('refuses %s', (_label, data, expected) => {
+      expect(reason(() => assertSwapQuoteSafe(v3(data()), request))).toBe(expected)
+    })
+
+    it.each([
+      [
+        'a sweep to someone else',
+        () => sweepWithFee(OTHER, BigInt(50), COLLECTOR),
+        'recipient_mismatch',
+      ],
+      [
+        'a fee above the quoted one',
+        () => sweepWithFee(WALLET, BigInt(51), COLLECTOR),
+        'fee_too_high',
+      ],
+      [
+        'a fee to someone else',
+        () => sweepWithFee(WALLET, BigInt(50), OTHER),
+        'fee_recipient_mismatch',
+      ],
+    ])('with a known collector, refuses %s', (_label, sweep, expected) => {
+      mockCollector.value = COLLECTOR
+      expect(reason(() => assertSwapQuoteSafe(v3(multi([toRouter, sweep()])), request))).toBe(
+        expected
+      )
+    })
+
+    it('accepts a plain sweep back to the wallet', () => {
+      const sweep = encodeFunctionData({
+        abi: v3Abi,
+        functionName: 'sweepToken',
+        args: [USDM as Address, BigInt(1), WALLET as Address],
+      })
+      expect(assertSwapQuoteSafe(v3(multi([toRouter, sweep])), request)).toBe('uniswap-v3')
+    })
+  })
+
+  describe('mento', () => {
+    const swapIn = (exchangeProvider: string, amountIn = BigInt(SELL)) =>
+      encodeFunctionData({
+        abi: brokerAbi,
+        functionName: 'swapIn',
+        args: [
+          exchangeProvider as Address,
+          '0x1c9378bd0973ff313a599d3effc654ba759f8ccca655ab6d6ce5bd39a212943b',
+          COPM as Address,
+          USDM as Address,
+          amountIn,
+          BigInt(1),
+        ],
+      })
+    const mento = (overrides: Parameters<typeof quote>[0] = {}) =>
+      quote({
+        ...overrides,
+        tx: {
+          to: MENTO_BROKER,
+          allowanceTarget: MENTO_BROKER,
+          data: swapIn(MENTO_BIPOOL_MANAGER),
+          appFeePercentageIncludedInPrice: '0',
+          ...overrides.tx,
+        },
+        details: { swapProvider: 'mento', ...overrides.details },
+      })
+
+    it('accepts a Broker swap of the requested amount', () => {
+      expect(assertSwapQuoteSafe(mento(), { ...request, buyToken: USDM })).toBe('mento')
+    })
+
+    it('refuses a Broker swap through another exchange provider', () => {
+      const q = mento({ tx: { data: swapIn(OTHER) } })
+      expect(reason(() => assertSwapQuoteSafe(q, { ...request, buyToken: USDM }))).toBe(
+        'target_not_allowed'
+      )
+    })
+
+    it('refuses a Broker swap of more than asked', () => {
+      const q = mento({ tx: { data: swapIn(MENTO_BIPOOL_MANAGER, BigInt(SELL) + BigInt(1)) } })
+      expect(reason(() => assertSwapQuoteSafe(q, { ...request, buyToken: USDM }))).toBe(
+        'sell_amount_too_high'
+      )
+    })
+
+    it('checks the fee transfer inside a two-step batch', () => {
+      mockCollector.value = COLLECTOR
+      const fee = (BigInt(SELL) * BigInt(5)) / BigInt(1000)
+      const batch = (feeTransfer: ReturnType<typeof transfer>) =>
+        mento({
+          tx: { data: '0x', appFeePercentageIncludedInPrice: '0.5' },
+          details: {
+            batchCalls: [
+              approve(COPM, MENTO_BROKER),
+              { to: MENTO_BROKER, data: swapIn(MENTO_BIPOOL_MANAGER), value: '0' },
+              approve(
+                USDM,
+                '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6',
+                BigInt('10000000000000000000000000')
+              ),
+              feeTransfer,
+            ],
+          },
+        })
+      expect(assertSwapQuoteSafe(batch(transfer(COPM, COLLECTOR, fee)), request)).toBe('mento')
+      expect(
+        reason(() =>
+          assertSwapQuoteSafe(batch(transfer(COPM, COLLECTOR, fee + BigInt(1))), request)
+        )
+      ).toBe('fee_too_high')
+      expect(reason(() => assertSwapQuoteSafe(batch(transfer(COPM, OTHER, fee)), request))).toBe(
+        'fee_recipient_mismatch'
+      )
+      expect(
+        reason(() => assertSwapQuoteSafe(batch(transfer(USDM, COLLECTOR, BigInt(1))), request))
+      ).toBe('token_mismatch')
+    })
+  })
+})
+
+describe('assertUniswapV4BuildTxSafe', () => {
+  it('accepts the Universal Router with no value', () => {
+    expect(() =>
+      assertUniswapV4BuildTxSafe({ to: UNISWAP_UNIVERSAL_ROUTER, data: '0x12', value: '0' })
+    ).not.toThrow()
+  })
+
+  it('refuses another target or a native value', () => {
+    expect(reason(() => assertUniswapV4BuildTxSafe({ to: OTHER, data: '0x12', value: '0' }))).toBe(
+      'target_not_allowed'
+    )
+    expect(
+      reason(() =>
+        assertUniswapV4BuildTxSafe({ to: UNISWAP_UNIVERSAL_ROUTER, data: '0x12', value: '5' })
+      )
+    ).toBe('unexpected_value')
+  })
+})
+
+describe('guardSwapQuote', () => {
+  beforeEach(() => jest.mocked(captureBusinessError).mockClear())
+
+  it('reports one refusal with the provider and reason, then rethrows', () => {
+    expect(() => guardSwapQuote(quote({ tx: { to: OTHER } }), request, 'gold')).toThrow(
+      SwapQuoteGuardError
+    )
+    expect(captureBusinessError).toHaveBeenCalledTimes(1)
+    expect(captureBusinessError).toHaveBeenCalledWith(expect.any(SwapQuoteGuardError), {
+      feature: 'gold',
+      provider: 'squid',
+      action: 'quote_guard_failed',
+      errorCode: 'target_not_allowed',
+      extra: { rawProvider: 'squid' },
+    })
+  })
+
+  it('reports nothing for a safe quote', () => {
+    expect(guardSwapQuote(quote(), request, 'swap')).toBe('squid')
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+})

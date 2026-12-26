@@ -274,6 +274,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
     toAmount: string
     transactionHash: string
     appFeeUsd: string
+    provider: string
   }> = []
 
   const flowId = `dollarsSpend-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
@@ -663,6 +664,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
           toAmount: freshQuote.swapAmount.TO.shiftedBy(-toTokenDecimals).toString(),
           transactionHash: successAction.payload.transactionHash,
           appFeeUsd: legAppFeeUsd.toString(),
+          provider: freshQuote.provider || 'squid',
         })
         yield* put(multiSwapStepSucceeded({ index }))
         yield* put(
@@ -791,7 +793,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
         recordSwapFeeMetadata({
           txHash: l.transactionHash,
           appFeeUsd: new BigNumber(l.appFeeUsd).gt(0) ? l.appFeeUsd : '0',
-          provider: 'squid',
+          provider: l.provider,
         })
       )
     }

@@ -1,0 +1,497 @@
+import BigNumber from 'bignumber.js'
+import {
+  BusinessFeature,
+  BusinessProvider,
+  captureBusinessError,
+} from 'src/sentry/captureBusinessError'
+import {
+  GuardedSwapProvider,
+  MAX_SWAP_FEE_PERCENTAGE,
+  MENTO_BIPOOL_MANAGER,
+  MENTO_BROKER,
+  PERMIT2,
+  SWAP_FEE_COLLECTOR,
+  SWAP_PROVIDER_CONTRACTS,
+  SWAP_TOKENS,
+  UNISWAP_UNIVERSAL_ROUTER,
+  UNISWAP_V3_SWAP_ROUTER_02,
+} from 'src/swap/swapContracts'
+import { FetchQuoteResponse } from 'src/swap/types'
+import networkConfig from 'src/web3/networkConfig'
+import { Hex, decodeFunctionData, erc20Abi, parseAbi, zeroAddress } from 'viem'
+
+export type { GuardedSwapProvider } from 'src/swap/swapContracts'
+
+export type SwapQuoteGuardReason =
+  | 'unknown_provider'
+  | 'target_not_allowed'
+  | 'spender_not_allowed'
+  | 'token_mismatch'
+  | 'recipient_mismatch'
+  | 'sell_amount_too_high'
+  | 'unexpected_value'
+  | 'missing_calldata'
+  | 'fee_recipient_mismatch'
+  | 'fee_too_high'
+  | 'collector_unknown'
+  | 'call_not_allowed'
+
+export class SwapQuoteGuardError extends Error {
+  constructor(
+    readonly reason: SwapQuoteGuardReason,
+    readonly provider: string,
+    detail?: string
+  ) {
+    super(detail ? `swap quote refused: ${reason} (${detail})` : `swap quote refused: ${reason}`)
+    this.name = 'SwapQuoteGuardError'
+  }
+}
+
+export function isSwapQuoteGuardError(error: unknown): error is SwapQuoteGuardError {
+  return error instanceof SwapQuoteGuardError
+}
+
+export interface SwapQuoteRequest {
+  walletAddress: string
+  sellToken: string
+  buyToken: string
+  // Smallest units. Set on exact-in requests; the quote may never sell more.
+  sellAmount?: string
+  sellIsNative?: boolean
+  // False for planning quotes that carry no tx to sign. Defaults to true.
+  executable?: boolean
+}
+
+export interface SwapCall {
+  to: string
+  data: string
+  value?: string | bigint | null
+}
+
+interface CallContext {
+  provider: GuardedSwapProvider
+  walletAddress: string
+  sellToken: string
+  sellIsNative: boolean
+  sellBound?: bigint
+  feePercentage: BigNumber
+}
+
+// SwapRouter02 recipient sentinels: address(1) = msg.sender, address(2) = the router.
+const V3_MSG_SENDER = '0x0000000000000000000000000000000000000001'
+const V3_ADDRESS_THIS = '0x0000000000000000000000000000000000000002'
+
+const swapRouter02Abi = parseAbi([
+  'function multicall(uint256 deadline, bytes[] data) payable returns (bytes[])',
+  'function multicall(bytes32 previousBlockhash, bytes[] data) payable returns (bytes[])',
+  'function multicall(bytes[] data) payable returns (bytes[])',
+  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params) payable returns (uint256)',
+  'function exactInput((bytes path, address recipient, uint256 amountIn, uint256 amountOutMinimum) params) payable returns (uint256)',
+  'function exactOutputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountOut, uint256 amountInMaximum, uint160 sqrtPriceLimitX96) params) payable returns (uint256)',
+  'function exactOutput((bytes path, address recipient, uint256 amountOut, uint256 amountInMaximum) params) payable returns (uint256)',
+  'function sweepToken(address token, uint256 amountMinimum, address recipient) payable',
+  'function sweepToken(address token, uint256 amountMinimum) payable',
+  'function sweepTokenWithFee(address token, uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient) payable',
+  'function sweepTokenWithFee(address token, uint256 amountMinimum, uint256 feeBips, address feeRecipient) payable',
+  'function refundETH() payable',
+])
+
+const mentoBrokerAbi = parseAbi([
+  'function swapIn(address exchangeProvider, bytes32 exchangeId, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256)',
+])
+
+const permit2Abi = parseAbi([
+  'function approve(address token, address spender, uint160 amount, uint48 expiration)',
+])
+
+function sameAddress(a?: string | null, b?: string | null): boolean {
+  return !!a && !!b && a.toLowerCase() === b.toLowerCase()
+}
+
+function inList(address: string | null | undefined, list: readonly string[]): boolean {
+  return list.some((entry) => sameAddress(address, entry))
+}
+
+function toBigInt(value: string | bigint | number | null | undefined): bigint {
+  if (value === null || value === undefined || value === '') return BigInt(0)
+  return BigInt(value)
+}
+
+export function normalizeSwapProvider(raw: string | null | undefined): GuardedSwapProvider | null {
+  if (!raw) return null
+  const key = raw.toLowerCase().replace(/_/g, '-')
+  if (key === 'squid' || key === 'squid-router') return 'squid'
+  if (key === 'uniswap-v4' || key === 'uniswap-v3' || key === 'mento') return key
+  return null
+}
+
+export function swapBusinessProvider(raw: string | null | undefined): BusinessProvider {
+  return normalizeSwapProvider(raw) ?? 'internal'
+}
+
+function fail(reason: SwapQuoteGuardReason, ctx: { provider: string }, detail?: string): never {
+  throw new SwapQuoteGuardError(reason, ctx.provider, detail)
+}
+
+function maxFeeAmount(ctx: CallContext): bigint | undefined {
+  if (ctx.sellBound === undefined) return undefined
+  const fee = new BigNumber(ctx.sellBound.toString())
+    .multipliedBy(ctx.feePercentage)
+    .dividedBy(100)
+    .integerValue(BigNumber.ROUND_CEIL)
+  return BigInt(fee.toFixed(0))
+}
+
+function requireCollector(ctx: CallContext, feeRecipient: string) {
+  if (!SWAP_FEE_COLLECTOR) fail('collector_unknown', ctx)
+  if (!sameAddress(feeRecipient, SWAP_FEE_COLLECTOR)) fail('fee_recipient_mismatch', ctx)
+}
+
+function v3PathTokens(path: Hex): string[] {
+  const hex = path.slice(2)
+  const tokens: string[] = []
+  for (let i = 0; i + 40 <= hex.length; i += 46) {
+    tokens.push(`0x${hex.slice(i, i + 40)}`)
+  }
+  return tokens
+}
+
+function checkV3Calldata(data: Hex, ctx: CallContext) {
+  let decoded
+  try {
+    decoded = decodeFunctionData({ abi: swapRouter02Abi, data })
+  } catch {
+    fail('call_not_allowed', ctx, 'v3 calldata')
+  }
+  const inner: Hex[] =
+    decoded.functionName === 'multicall'
+      ? [...(decoded.args[decoded.args.length - 1] as readonly Hex[])]
+      : [data]
+
+  let swappedToRouter = false
+  let sweptToWallet = false
+  const feeBipsLimit = ctx.feePercentage.multipliedBy(100)
+
+  const checkRecipient = (recipient: string) => {
+    if (sameAddress(recipient, ctx.walletAddress) || sameAddress(recipient, V3_MSG_SENDER)) return
+    if (
+      sameAddress(recipient, V3_ADDRESS_THIS) ||
+      sameAddress(recipient, UNISWAP_V3_SWAP_ROUTER_02)
+    ) {
+      swappedToRouter = true
+      return
+    }
+    fail('recipient_mismatch', ctx)
+  }
+  const checkTokens = (tokens: string[]) => {
+    if (tokens.length < 2 || !tokens.every((t) => inList(t, SWAP_TOKENS))) {
+      fail('token_mismatch', ctx)
+    }
+  }
+  const checkAmountIn = (tokenIn: string, amountIn: bigint) => {
+    if (
+      sameAddress(tokenIn, ctx.sellToken) &&
+      ctx.sellBound !== undefined &&
+      amountIn > ctx.sellBound
+    ) {
+      fail('sell_amount_too_high', ctx)
+    }
+  }
+
+  for (const callData of inner) {
+    let call
+    try {
+      call = decodeFunctionData({ abi: swapRouter02Abi, data: callData })
+    } catch {
+      fail('call_not_allowed', ctx, 'v3 inner call')
+    }
+    switch (call.functionName) {
+      case 'exactInputSingle': {
+        const p = call.args[0]
+        checkTokens([p.tokenIn, p.tokenOut])
+        checkAmountIn(p.tokenIn, p.amountIn)
+        checkRecipient(p.recipient)
+        break
+      }
+      case 'exactOutputSingle': {
+        const p = call.args[0]
+        checkTokens([p.tokenIn, p.tokenOut])
+        checkAmountIn(p.tokenIn, p.amountInMaximum)
+        checkRecipient(p.recipient)
+        break
+      }
+      case 'exactInput': {
+        const p = call.args[0]
+        const tokens = v3PathTokens(p.path)
+        checkTokens(tokens)
+        checkAmountIn(tokens[0], p.amountIn)
+        checkRecipient(p.recipient)
+        break
+      }
+      case 'exactOutput': {
+        const p = call.args[0]
+        const tokens = v3PathTokens(p.path)
+        checkTokens(tokens)
+        checkAmountIn(tokens[tokens.length - 1], p.amountInMaximum)
+        checkRecipient(p.recipient)
+        break
+      }
+      case 'sweepToken': {
+        if (call.args.length === 3 && !sameAddress(call.args[2], ctx.walletAddress)) {
+          fail('recipient_mismatch', ctx)
+        }
+        sweptToWallet = true
+        break
+      }
+      case 'sweepTokenWithFee': {
+        const [recipient, feeBips, feeRecipient] =
+          call.args.length === 5
+            ? [call.args[2], call.args[3], call.args[4]]
+            : [ctx.walletAddress, call.args[2], call.args[3]]
+        if (!sameAddress(recipient, ctx.walletAddress)) fail('recipient_mismatch', ctx)
+        if (new BigNumber(feeBips.toString()).gt(feeBipsLimit)) fail('fee_too_high', ctx)
+        requireCollector(ctx, feeRecipient)
+        sweptToWallet = true
+        break
+      }
+      case 'refundETH':
+        break
+      default:
+        fail('call_not_allowed', ctx, `v3 ${call.functionName}`)
+    }
+  }
+  if (swappedToRouter && !sweptToWallet) fail('recipient_mismatch', ctx, 'output left in router')
+}
+
+function checkProviderContractCall(call: SwapCall, ctx: CallContext) {
+  const data = call.data as Hex
+  if (sameAddress(call.to, UNISWAP_V3_SWAP_ROUTER_02)) {
+    checkV3Calldata(data, ctx)
+    return
+  }
+  if (sameAddress(call.to, PERMIT2)) {
+    let decoded
+    try {
+      decoded = decodeFunctionData({ abi: permit2Abi, data })
+    } catch {
+      fail('call_not_allowed', ctx, 'permit2 call')
+    }
+    const [token, spender] = decoded.args
+    if (!sameAddress(token, ctx.sellToken)) fail('token_mismatch', ctx)
+    if (!sameAddress(spender, UNISWAP_UNIVERSAL_ROUTER)) fail('spender_not_allowed', ctx)
+    return
+  }
+  if (sameAddress(call.to, MENTO_BROKER)) {
+    let decoded
+    try {
+      decoded = decodeFunctionData({ abi: mentoBrokerAbi, data })
+    } catch {
+      fail('call_not_allowed', ctx, 'broker call')
+    }
+    const [exchangeProvider, , tokenIn, tokenOut, amountIn] = decoded.args
+    if (!sameAddress(exchangeProvider, MENTO_BIPOOL_MANAGER)) fail('target_not_allowed', ctx)
+    if (!inList(tokenIn, SWAP_TOKENS) || !inList(tokenOut, SWAP_TOKENS)) fail('token_mismatch', ctx)
+    if (
+      sameAddress(tokenIn, ctx.sellToken) &&
+      ctx.sellBound !== undefined &&
+      amountIn > ctx.sellBound
+    ) {
+      fail('sell_amount_too_high', ctx)
+    }
+  }
+  // Squid router, Universal Router and the Mento Router are checked by
+  // address only: their calldata is a route program the wallet cannot verify.
+}
+
+function checkTokenCall(call: SwapCall, ctx: CallContext) {
+  let decoded
+  try {
+    decoded = decodeFunctionData({ abi: erc20Abi, data: call.data as Hex })
+  } catch {
+    fail('call_not_allowed', ctx, 'token call')
+  }
+  if (decoded.functionName === 'approve') {
+    const [spender, amount] = decoded.args
+    if (!inList(spender, SWAP_PROVIDER_CONTRACTS[ctx.provider].spenders)) {
+      fail('spender_not_allowed', ctx)
+    }
+    if (
+      sameAddress(call.to, ctx.sellToken) &&
+      ctx.sellBound !== undefined &&
+      amount > ctx.sellBound
+    ) {
+      fail('sell_amount_too_high', ctx, 'approve')
+    }
+    return
+  }
+  if (decoded.functionName === 'transfer') {
+    const [recipient, amount] = decoded.args
+    if (!sameAddress(call.to, ctx.sellToken)) fail('token_mismatch', ctx, 'fee transfer')
+    requireCollector(ctx, recipient)
+    const limit = maxFeeAmount(ctx)
+    if (limit === undefined || amount > limit) fail('fee_too_high', ctx)
+    return
+  }
+  fail('call_not_allowed', ctx, `token ${decoded.functionName}`)
+}
+
+function assertCallSafe(call: SwapCall, ctx: CallContext) {
+  if (toBigInt(call.value) !== BigInt(0) && !ctx.sellIsNative) fail('unexpected_value', ctx)
+  if (inList(call.to, SWAP_PROVIDER_CONTRACTS[ctx.provider].targets)) {
+    checkProviderContractCall(call, ctx)
+    return
+  }
+  if (inList(call.to, SWAP_TOKENS)) {
+    checkTokenCall(call, ctx)
+    return
+  }
+  fail('target_not_allowed', ctx)
+}
+
+function feePercentageOf(quote: FetchQuoteResponse): BigNumber {
+  const raw =
+    quote.details.fee?.percentage ??
+    quote.unvalidatedSwapTransaction.appFeePercentageIncludedInPrice ??
+    '0'
+  return new BigNumber(raw)
+}
+
+function isOurBuildTxUrl(url: string): boolean {
+  if (!url.startsWith('http://') && !url.startsWith('https://')) return true
+  const base = networkConfig.tucopBackendBaseUrl.replace(/\/+$/, '')
+  return url === base || url.startsWith(`${base}/`)
+}
+
+/**
+ * Checks a /api/swap/quote response against what the wallet asked for and
+ * the per-provider contract allowlist. Throws SwapQuoteGuardError; returns
+ * the normalized provider when the quote is safe to sign.
+ */
+export function assertSwapQuoteSafe(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest
+): GuardedSwapProvider {
+  const rawProvider = quote.details?.swapProvider
+  const provider = normalizeSwapProvider(rawProvider)
+  if (!provider) fail('unknown_provider', { provider: String(rawProvider) })
+
+  const tx = quote.unvalidatedSwapTransaction
+  const details = quote.details
+  const contracts = SWAP_PROVIDER_CONTRACTS[provider]
+  const base = { provider }
+
+  if (details.sellToken && !sameAddress(details.sellToken, request.sellToken)) {
+    fail('token_mismatch', base, 'sellToken')
+  }
+  if (details.buyToken && !sameAddress(details.buyToken, request.buyToken)) {
+    fail('token_mismatch', base, 'buyToken')
+  }
+  if (details.userAddress && !sameAddress(details.userAddress, request.walletAddress)) {
+    fail('recipient_mismatch', base, 'userAddress')
+  }
+  if (tx.from && !sameAddress(tx.from, request.walletAddress)) {
+    fail('recipient_mismatch', base, 'from')
+  }
+
+  const feePercentage = feePercentageOf(quote)
+  if (
+    !feePercentage.isFinite() ||
+    feePercentage.lt(0) ||
+    feePercentage.gt(MAX_SWAP_FEE_PERCENTAGE)
+  ) {
+    fail('fee_too_high', base)
+  }
+  if (
+    details.fee?.recipient &&
+    details.fee.collection !== 'none' &&
+    SWAP_FEE_COLLECTOR &&
+    !sameAddress(details.fee.recipient, SWAP_FEE_COLLECTOR)
+  ) {
+    fail('fee_recipient_mismatch', base)
+  }
+  if (details.feeCall) fail('call_not_allowed', base, 'separate fee call')
+
+  const requestedSell = request.sellAmount ? toBigInt(request.sellAmount) : undefined
+  if (requestedSell !== undefined) {
+    if (toBigInt(tx.sellAmount) > requestedSell) fail('sell_amount_too_high', base)
+    if (details.worstCaseSellAmount && toBigInt(details.worstCaseSellAmount) > requestedSell) {
+      fail('sell_amount_too_high', base, 'worstCaseSellAmount')
+    }
+  }
+  const sellBound =
+    requestedSell ??
+    (details.worstCaseSellAmount ? toBigInt(details.worstCaseSellAmount) : undefined)
+
+  const sellIsNative = !!request.sellIsNative
+  if (!sellIsNative && toBigInt(tx.value) !== BigInt(0)) fail('unexpected_value', base)
+
+  if (
+    tx.allowanceTarget &&
+    !sameAddress(tx.allowanceTarget, zeroAddress) &&
+    !inList(tx.allowanceTarget, contracts.spenders)
+  ) {
+    fail('spender_not_allowed', base)
+  }
+
+  const ctx: CallContext = {
+    provider,
+    walletAddress: request.walletAddress,
+    sellToken: request.sellToken,
+    sellIsNative,
+    sellBound,
+    feePercentage,
+  }
+  const executable = request.executable ?? true
+  const hasPrebuilt = !!details.batchCalls?.length || !!details.permit2
+
+  if (executable && !tx.to) fail('target_not_allowed', base, 'missing to')
+  if (tx.to) {
+    if (!inList(tx.to, contracts.targets)) fail('target_not_allowed', base)
+    if (!tx.data || tx.data === '0x') {
+      if (executable && !hasPrebuilt) fail('missing_calldata', base)
+    } else {
+      checkProviderContractCall({ to: tx.to, data: tx.data, value: tx.value }, ctx)
+    }
+  }
+
+  for (const call of details.batchCalls ?? []) {
+    assertCallSafe(call, ctx)
+  }
+  if (details.permit2 && !isOurBuildTxUrl(details.permit2.buildTxUrl)) {
+    fail('target_not_allowed', base, 'buildTxUrl')
+  }
+
+  return provider
+}
+
+/** The swap tx returned by POST /api/swap/build-tx must target the Universal Router. */
+export function assertUniswapV4BuildTxSafe(result: SwapCall): void {
+  const ctx = { provider: 'uniswap-v4' }
+  if (!sameAddress(result.to, UNISWAP_UNIVERSAL_ROUTER)) fail('target_not_allowed', ctx)
+  if (toBigInt(result.value) !== BigInt(0)) fail('unexpected_value', ctx)
+}
+
+/**
+ * assertSwapQuoteSafe plus one Sentry report per refusal. Call sites only
+ * need to let the error bubble into their existing error state.
+ */
+export function guardSwapQuote(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest,
+  feature: BusinessFeature
+): GuardedSwapProvider {
+  try {
+    return assertSwapQuoteSafe(quote, request)
+  } catch (error) {
+    if (isSwapQuoteGuardError(error)) {
+      captureBusinessError(error, {
+        feature,
+        provider: swapBusinessProvider(error.provider),
+        action: 'quote_guard_failed',
+        errorCode: error.reason,
+        extra: { rawProvider: quote.details?.swapProvider },
+      })
+    }
+    throw error
+  }
+}

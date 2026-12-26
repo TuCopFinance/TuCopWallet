@@ -30,10 +30,10 @@ import {
 import {
   Field,
   SwapInfo,
-  UNISWAP_V4_PROVIDER,
   UniswapV4BatchCall,
   UniswapV4BuildTxRequest,
   UniswapV4BuildTxResponse,
+  UniswapV4Permit2Metadata,
 } from 'src/swap/types'
 import {
   feeCurrenciesSelector,
@@ -45,6 +45,7 @@ import { TokenBalance, TokenBalances } from 'src/tokens/slice'
 import { getSupportedNetworkIdsForSwap } from 'src/tokens/utils'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import {
+  Network,
   NetworkId,
   TokenTransactionTypeV2,
   TrackedTx,
@@ -76,6 +77,7 @@ import { call, put, select, takeEvery } from 'typed-redux-saga'
 import { Address, encodeFunctionData, Hash, Hex, TypedDataDefinition } from 'viem'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { swapWithPin } from 'src/swap/pinGate'
+import { assertUniswapV4BuildTxSafe, swapBusinessProvider } from 'src/swap/quoteGuards'
 
 const TAG = 'swap/uniswapV4Saga'
 
@@ -120,7 +122,34 @@ export async function postBuildTx(
   if (!result.to || !result.data) {
     throw new Error(`build-tx returned malformed body: ${JSON.stringify(result)}`)
   }
+  assertUniswapV4BuildTxSafe(result)
   return result
+}
+
+/**
+ * Unlock, sign the Permit2 typed data and fetch the real swap tx from
+ * build-tx. For flows (gold) that only hold the quote's permit2 metadata.
+ */
+export function* signAndBuildUniswapV4SwapTx(permit2: UniswapV4Permit2Metadata, network: Network) {
+  yield* call(getConnectedUnlockedAccount)
+  const wallet = yield* call(getViemWallet, networkConfig.viemChain[network])
+  const account = wallet.account
+  if (!account) {
+    throw new Error('no account found in the wallet')
+  }
+  const permit2Signature: Hex = yield* call(() =>
+    account.signTypedData!(permit2.typedData as unknown as TypedDataDefinition)
+  )
+  const buildResult = yield* call(postBuildTx, permit2.buildTxUrl, {
+    ...permit2.buildTxRequest,
+    permit2Signature,
+  })
+  return {
+    from: account.address,
+    to: buildResult.to as Address,
+    data: buildResult.data as Hex,
+    value: BigInt(buildResult.value || '0'),
+  }
 }
 
 function calculateEstimatedUsdValue({
@@ -157,11 +186,10 @@ function getSwapTxsReceiptAnalyticsProperties(
   }
 }
 
+// Any quote whose swap comes as Permit2 metadata or prebuilt batch calls
+// (uniswap-v4, and the two-step mento route) runs through this saga.
 export function isUniswapV4SwapInfo(swapInfo: SwapInfo): boolean {
-  return (
-    swapInfo.quote.provider === UNISWAP_V4_PROVIDER &&
-    (!!swapInfo.quote.permit2 || !!swapInfo.quote.batchCalls)
-  )
+  return !!swapInfo.quote.permit2 || !!swapInfo.quote.batchCalls?.length
 }
 
 /**
@@ -299,7 +327,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
     const userAddress = wallet.account.address
     const swapSendOptions: SendPreparedTransactionsOptions = {
       feature: 'swap',
-      provider: 'uniswap-v4',
+      provider: swapBusinessProvider(provider),
       spend: { tokenId: fromToken.tokenId, amount: new BigNumber(swapAmount[Field.FROM]) },
     }
 
@@ -592,7 +620,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
       recordSwapFeeMetadata({
         txHash: swapTxReceipt.transactionHash,
         appFeeUsd: appFeeUsd > 0 ? appFeeUsd.toString() : '0',
-        provider: 'uniswap-v4',
+        provider: swapBusinessProvider(provider),
         networkFeeValue: computedNetworkFee?.value,
         networkFeeTokenId: computedNetworkFee?.tokenId,
       })
@@ -671,7 +699,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
     const errorCode = revertTx ? 'reverted_onchain' : classifyError(error).kind
     captureBusinessError(error, {
       feature: 'swap',
-      provider: 'uniswap-v4',
+      provider: swapBusinessProvider(provider),
       action: 'execute',
       errorCode,
       extra: {

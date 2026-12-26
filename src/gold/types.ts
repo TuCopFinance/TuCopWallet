@@ -1,3 +1,4 @@
+import { UniswapV4Permit2Metadata } from 'src/swap/types'
 import type { ExchangeOrigin } from 'src/swap/types'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
 
@@ -64,6 +65,9 @@ export interface GoldSwapQuote {
   allowanceTarget: string
   preparedTransactions: SerializableTransactionRequest[]
   swapProvider?: string // Provider used for the swap (e.g., 'squid', 'uniswap')
+  // Undelegated uniswap-v4 route: the swap tx is built at send time after the
+  // Permit2 signature, so preparedTransactions holds only the approve (if any).
+  permit2?: UniswapV4Permit2Metadata
   // Integrator fee already discounted from `price` in the swap quote, as
   // percentage 0..100. Matches src/swap/types.ts SwapTransaction shape. The
   // gold confirmation screens render this as a separate line so the user sees

@@ -18,6 +18,15 @@ export function formatSwapProvider(provider: string, opts: { isBatched?: boolean
     'uniswap-v4': 'Uniswap',
     uniswap_v4: 'Uniswap',
     uniswap: 'Uniswap',
+    'uniswap-v3': 'Uniswap',
+    uniswap_v3: 'Uniswap',
+    mento: 'Mento',
+  }
+  if (provider.includes('+')) {
+    return provider
+      .split('+')
+      .map((p) => formatSwapProvider(p))
+      .join(' + ')
   }
   const key = provider.toLowerCase()
   // Preview screens know they will submit as an atomic 7702 batch BEFORE the

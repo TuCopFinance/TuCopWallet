@@ -10,7 +10,14 @@ import {
   SquidDegradationErr,
   throwTransientError,
 } from 'src/swap/useSwapQuote'
-import { FetchQuoteResponse, SwapTransaction } from 'src/swap/types'
+import { guardSwapQuote, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
+import {
+  FetchQuoteResponse,
+  SwapTransaction,
+  UniswapV4BatchCall,
+  UniswapV4Permit2Metadata,
+} from 'src/swap/types'
+import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
@@ -107,6 +114,8 @@ interface BackendQuoteResult {
    * shipped in swap flow; mirrored here so gold buy/sell also benefits.
    */
   worstCaseSellAmount: string
+  permit2?: UniswapV4Permit2Metadata
+  batchCalls?: UniswapV4BatchCall[]
 }
 
 /**
@@ -187,6 +196,18 @@ async function fetchBackendQuote(
     throw new Error(`No quote: ${errors[0]?.message || 'Unknown'}`)
   }
 
+  guardSwapQuote(
+    quote,
+    {
+      walletAddress,
+      sellToken: sellTokenAddress,
+      buyToken: buyTokenAddress,
+      sellAmount: params.sellAmount,
+      sellIsNative: !!fromToken.isNative,
+    },
+    'gold'
+  )
+
   Logger.debug(
     TAG,
     `Got backend quote from ${quote.details.swapProvider}: ${quote.unvalidatedSwapTransaction.sellAmount} -> ${quote.unvalidatedSwapTransaction.buyAmount}`
@@ -198,6 +219,8 @@ async function fetchBackendQuote(
     appFeePercentageIncludedInPrice:
       quote.unvalidatedSwapTransaction.appFeePercentageIncludedInPrice,
     worstCaseSellAmount: quote.details.worstCaseSellAmount,
+    permit2: quote.details.permit2,
+    batchCalls: quote.details.batchCalls,
   }
 }
 
@@ -217,6 +240,8 @@ async function fetchSwapQuote(
     const backendQuote = await fetchBackendQuote(fromToken, toToken, amount, walletAddress)
     return backendQuote
   } catch (backendError: unknown) {
+    // Already reported by guardSwapQuote.
+    if (isSwapQuoteGuardError(backendError)) throw backendError
     // Report to Sentry with a stable business tag. Prefer the envelope's
     // error code when the backend sent one (squid_unavailable /
     // squid_rate_limited); fall back to classifyHttpError for network /
@@ -252,7 +277,8 @@ async function createSwapTransactionsFromQuote(
   fromToken: TokenBalance,
   swapTransaction: SwapTransaction,
   walletAddress: string,
-  worstCaseSellAmount: string
+  worstCaseSellAmount: string,
+  batchCalls?: UniswapV4BatchCall[]
 ): Promise<{ baseTransactions: TransactionRequest[]; amountToApprove: bigint }> {
   const baseTransactions: TransactionRequest[] = []
 
@@ -288,6 +314,30 @@ async function createSwapTransactionsFromQuote(
   }
 
   // Add the swap transaction from API
+  if (data === '0x') {
+    // Prebuilt route: delegated wallets run the batch through their own
+    // BatchExecutor; the Permit2 route builds the swap at send time.
+    if (batchCalls?.length) {
+      baseTransactions.push({
+        from: walletAddress as Address,
+        to: walletAddress as Address,
+        value: BigInt(0),
+        data: encodeFunctionData({
+          abi: BATCH_EXECUTOR_ABI,
+          functionName: 'execute',
+          args: [
+            batchCalls.map((c) => ({
+              target: c.to as Address,
+              value: BigInt(c.value || '0'),
+              data: c.data as Hex,
+            })),
+          ],
+        }),
+      })
+    }
+    return { baseTransactions, amountToApprove }
+  }
+
   const swapTx: TransactionRequest & { gas: bigint } = {
     from: from as Address,
     to: to as Address,
@@ -370,6 +420,8 @@ export function useGoldQuote() {
           swapProvider,
           appFeePercentageIncludedInPrice,
           worstCaseSellAmount,
+          permit2,
+          batchCalls,
         } = await fetchSwapQuote(fromToken, toToken, amount, walletAddress)
 
         // Create transactions from the quote
@@ -377,7 +429,8 @@ export function useGoldQuote() {
           fromToken,
           swapTransaction,
           walletAddress,
-          worstCaseSellAmount
+          worstCaseSellAmount,
+          batchCalls
         )
 
         // Determine transaction origin based on direction
@@ -413,7 +466,7 @@ export function useGoldQuote() {
         // user-facing message and lets them retry / pick another amount.
         if (
           preparedTransactions.type !== 'possible' ||
-          preparedTransactions.transactions.length === 0
+          (preparedTransactions.transactions.length === 0 && !permit2)
         ) {
           // `not-enough-balance-for-gas` from prepareTransactions can mean
           // TWO different things: the user truly lacks balance, OR the RPC
@@ -451,6 +504,7 @@ export function useGoldQuote() {
           ),
           swapProvider,
           appFeePercentageIncludedInPrice,
+          ...(permit2 && !batchCalls?.length && { permit2 }),
         }
 
         return {
