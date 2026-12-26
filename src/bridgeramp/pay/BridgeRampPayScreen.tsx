@@ -262,7 +262,9 @@ function BridgeRampPayScreen() {
       padding="Thick24"
       keyboardAware={pay.step !== 'amount'}
       scroll={pay.step !== 'amount'}
-      contentContainerStyle={pay.step === 'amount' ? styles.contentTight : styles.content}
+      contentContainerStyle={
+        pay.step === 'amount' || pay.step === 'problem' ? styles.contentTight : styles.content
+      }
     >
       {!!step && <StepLabel step={step.step} total={step.total} />}
       <ClientLimitsContext.Provider value={clientLimits}>{content}</ClientLimitsContext.Provider>
@@ -1583,7 +1585,7 @@ function ProblemStep() {
       onPress={onPress}
       type={primary ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
       size={BtnSizes.FULL}
-      style={primary ? styles.cta : styles.ctaSecondary}
+      style={primary ? styles.problemCta : styles.ctaSecondary}
       testID={`bridgeramppay-problem-${id}`}
     />
   )
@@ -1638,6 +1640,7 @@ function ProblemStep() {
   return (
     <View testID={`bridgeramppay-problem-${problem}`}>
       <StateCard
+        compact
         variant={PROBLEM_VARIANT[problem]}
         title={t(`bridgeRampPay.problem.${problem}.title`)}
         subtitle={detail ?? t(`bridgeRampPay.problem.${problem}.body`)}
@@ -1760,6 +1763,7 @@ const styles = StyleSheet.create({
   notice: { marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
   amountCta: { marginTop: Spacing.Small12 },
+  problemCta: { marginTop: Spacing.Regular16 },
   ctaSecondary: { marginTop: Spacing.Small12 },
 })
 
