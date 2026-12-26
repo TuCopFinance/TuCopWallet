@@ -4404,7 +4404,6 @@
     "insufficientBalance": "You do not have enough digital pesos. Your balance is {{balance}}.",
     "retry": "Retry",
     "party": {
-      "loadError": "We could not check your TuCOP account. Try again.",
       "openKyc": "Continue verification",
       "refresh": "Check again",
       "openTos": "Accept the terms",
@@ -4437,7 +4436,9 @@
           "title": "Your account is restricted",
           "body": "You cannot use Rampa Externa for now. Write to support@tucop.org so we can review your case."
         }
-      }
+      },
+      "loadErrorTitle": "We could not check your Rampa Externa account",
+      "notNow": "Not now"
     },
     "destination": {
       "label": "Bre-B key you receive to",
@@ -4531,11 +4532,8 @@
       "payout_refunded": "The payout was refunded: the dollars are back in your wallet."
     },
     "onboarding": {
-      "title": "Create your TuCOP account",
-      "body": "To use Rampa Externa you need a one-time identity verification. We ask for your names, your document and an email; then you finish the verification on a secure page.",
       "firstNames": "Given names",
       "lastNames": "Surnames",
-      "namesPlaceholder": "As on your ID",
       "email": "Email",
       "emailHelper": "We write to you there about the verification.",
       "consent": "I authorize TuCOP to verify my identity and accept the terms and conditions.",
@@ -4555,7 +4553,18 @@
         "rate_limited_party_session": "Too many attempts in a row. Wait a few minutes and try again.",
         "provider_unavailable": "The verification service is not available right now. Try again in a few minutes.",
         "redirect_url_not_allowed": "We could not open the verification. Update the app and try again."
-      }
+      },
+      "stepBadge": "Rampa Externa · Step {{step}} of {{total}}",
+      "nameTitle": "What is your name?",
+      "nameBody": "Write it as it appears on your ID.",
+      "nameInvalid": "Use letters only, as on your ID.",
+      "documentTitle": "What is your ID?",
+      "foreignerHint": "If you are not Colombian, use Cédula de extranjería or Passport.",
+      "emailTitle": "Which email should we write to?",
+      "fixDocument": "Fix document",
+      "next": "Continue",
+      "back": "Back",
+      "pinReason": "To create your Rampa Externa account"
     },
     "deposit": {
       "keyCopied": "Key copied",
@@ -4583,24 +4592,31 @@
         "pesosBody": "When your money arrives, move it to Pesos with one tap.",
         "dollarsBody": "It stays in your Dollars.",
         "pesosClosed": "Changing to Pesos opens during banking hours.",
-        "closedNow": "Closed now"
+        "closedNow": "Closed now",
+        "priceErrorTitle": "We could not check the price",
+        "priceErrorBody": "Check your connection and try again."
       },
       "key": {
         "title": "Transfer from your bank",
-        "subtitle": "Send pesos by Bre-B, any amount you want.",
         "label": "Your top-up key (Bre-B)",
         "a11yLabel": "Your top-up key",
-        "receiveIn": "You receive in",
         "onlyYours": "This key is only yours: use it for your next top-ups.",
         "errorTitle": "We couldn't get your top-up key",
-        "lockedByTucop": "This top-up key was turned off. Write to us at support@tucop.org and we'll help you turn it back on."
+        "lockedByTucop": "This top-up key was turned off. Write to us at support@tucop.org and we'll help you turn it back on.",
+        "subtitlePesos": "Send pesos by Bre-B, any amount you want. You receive Pesos.",
+        "subtitleDollars": "Send pesos by Bre-B, any amount you want. You receive Dollars.",
+        "window": "Transfer within the next 2 hours so we can detect it.",
+        "pinReason": "To see your top-up key",
+        "pinTitle": "We need your PIN",
+        "pinBody": "We need your PIN to show your top-up key.",
+        "pausedTitle": "Your top-ups are paused",
+        "wrongWalletTitle": "Do not use this key"
       },
       "supportCodeLabel": "Support code",
       "supportCodeCopied": "Code copied",
       "waiting": {
-        "header": "Your top-up",
         "title": "Waiting for your transfer",
-        "body": "You can leave. When it arrives, open Add digital pesos and tap \"To your top-up key\".",
+        "body": "You can leave. We will let you know on Home when it arrives.",
         "bodyDollars": "You can leave. When it arrives, you will see it in your Dollars.",
         "toKey": "To your key {{key}}",
         "tapReceive": "You tap \"Receive my Pesos\"",
@@ -4611,22 +4627,19 @@
       },
       "arrived": {
         "title": "Your transfer arrived",
-        "body": "One tap left to have it in your Pesos.",
         "receiveApprox": "You receive approx.",
         "atRateNow": "At the dollar price right now",
         "arrived": "Arrived",
         "inDollarsUntil": "It is in your Dollars until you confirm",
         "receivePesos": "Receive my Pesos",
-        "arrivedAt": "Arrived {{date}}"
+        "arrivedAt": "Arrived {{date}}",
+        "arrivedToday": "Arrived today at {{time}}",
+        "viewInActivity": "View in Activity"
       },
       "closed": {
         "title": "Your money already arrived",
         "body": "You have {{usd}} in your Dollars.",
-        "noticeTitle": "Changing to Pesos is closed right now",
-        "noticeBody": "Come back during banking hours to change them to Pesos, or keep them in Dollars.",
-        "arrivedStep": "Your transfer arrived",
-        "convertStep": "Change to Pesos",
-        "bankHours": "During banking hours"
+        "later": "Convert later"
       },
       "convertFailed": {
         "title": "We couldn't change it to Pesos",
@@ -4635,6 +4648,11 @@
       "arrivedDollars": {
         "title": "Your Dollars arrived",
         "body": "You received {{usd}}. They are in your wallet now."
+      },
+      "convertNoGas": {
+        "title": "Not enough for the network fee",
+        "body": "Your {{usd}} are still in your Dollars. You can keep them there or try later.",
+        "later": "Try later"
       }
     }
   },

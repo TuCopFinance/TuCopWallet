@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
@@ -12,6 +12,7 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
 import Touchable from 'src/components/Touchable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
+import { BRIDGE_BUY_STEPS } from 'src/fiatExchanges/rampSteps'
 import { navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -27,13 +28,16 @@ export type DepositReceive = 'pesos' | 'dollars'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.DepositReceiveChoice>
 
-// Recargar con TuCOP Ramp, step 1 of 2 (redesign v5 s3-12 / s3-12b): what the deposit turns
-// into. Pesos needs the conversion leg (Mento oracle fresh); Dolares keeps the ramp's USDC.
+// Recargar con Rampa Externa, step 1 of 3: what the deposit turns into. Pesos needs the
+// conversion leg (Mento oracle fresh); Dolares keeps the ramp's USDC. With Pesos as the
+// only option the step is skipped and the key screen counts from 1.
 export default function DepositReceiveChoice({ navigation }: Props) {
   const { t } = useTranslation()
   const dollarsShown = getFeatureGate(USDC_RAMP_GATES.onramp)
-  const availability = useBridgeRampAvailability(true)
+  const [attempt, setAttempt] = useState(0)
+  const availability = useBridgeRampAvailability(true, attempt)
   const pesosClosed = availability.state === 'unavailable' || availability.state === 'error'
+  const onlyPesos = !dollarsShown && availability.state === 'available'
   const [picked, setPicked] = useState<DepositReceive | null>(null)
   const selected: DepositReceive | null =
     picked === 'pesos' && pesosClosed
@@ -44,25 +48,66 @@ export default function DepositReceiveChoice({ navigation }: Props) {
   const copm = useTokenInfo(networkConfig.copmTokenId)
   const usdc = useTokenInfo(networkConfig.usdcTokenId)
 
+  useEffect(() => {
+    if (!onlyPesos) return
+    AppAnalytics.track(FiatExchangeEvents.ramp_deposit_receive_choice, { receive: 'pesos' })
+    navigation.replace(Screens.DepositKey, { receive: 'pesos', skippedChoice: true })
+  }, [onlyPesos])
+
+  if (!dollarsShown && (availability.state === 'checking' || onlyPesos)) {
+    return (
+      <Screen edges={['bottom']} padding={0}>
+        <View style={styles.stateContent}>
+          <ActivityIndicator
+            size="large"
+            color={Colors.primary}
+            testID="deposit-receive-checking"
+          />
+        </View>
+      </Screen>
+    )
+  }
+
   if (pesosClosed && !dollarsShown) {
+    // A price we could not read is a network problem worth retrying; a stale one
+    // means banking hours, where a retry gets the same answer.
+    const unreachable = availability.state === 'error'
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
           <StateCard
-            variant="warning"
-            title={t('rampProviders.v5.none.title')}
-            subtitle={t('bridgeramp.v5.receive.pesosClosed')}
+            variant={unreachable ? 'error' : 'warning'}
+            title={
+              unreachable
+                ? t('bridgeramp.v5.receive.priceErrorTitle')
+                : t('rampProviders.v5.none.title')
+            }
+            subtitle={
+              unreachable
+                ? t('bridgeramp.v5.receive.priceErrorBody')
+                : t('bridgeramp.v5.receive.pesosClosed')
+            }
             testID="deposit-receive-closed"
           />
         </View>
         <StickyCtaBottom>
-          <Button
-            text={t('done')}
-            onPress={() => navigateHome()}
-            type={BtnTypes.PRIMARY}
-            size={BtnSizes.FULL}
-            testID="deposit-receive-closed/Done"
-          />
+          {unreachable ? (
+            <Button
+              text={t('common.retry')}
+              onPress={() => setAttempt((n) => n + 1)}
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="deposit-receive-closed/Retry"
+            />
+          ) : (
+            <Button
+              text={t('done')}
+              onPress={() => navigateHome()}
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="deposit-receive-closed/Done"
+            />
+          )}
         </StickyCtaBottom>
       </Screen>
     )
@@ -77,8 +122,11 @@ export default function DepositReceiveChoice({ navigation }: Props) {
   return (
     <Screen edges={['bottom']} padding={0}>
       <View style={styles.content}>
-        <Text style={styles.header}>{t('rampProviders.onramp.title')}</Text>
-        <RampStepBadge action="buy" step={{ step: 1, total: 2 }} />
+        <RampStepBadge
+          action="buy"
+          label={t('rampProviders.bridgeramp.name')}
+          step={{ step: 1, total: BRIDGE_BUY_STEPS }}
+        />
         <Text style={styles.title}>{t('bridgeramp.v5.receive.title')}</Text>
         <Text style={styles.subtitle}>{t('bridgeramp.v5.receive.subtitle')}</Text>
         <View accessibilityRole="radiogroup" style={styles.options}>
@@ -179,7 +227,6 @@ const RADIO = 22
 const styles = StyleSheet.create({
   content: { flex: 1, padding: Spacing.Thick24, gap: Spacing.Small12 },
   stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Thick24 },
-  header: { ...typeScale.labelSemiBoldMedium, color: Colors.gray4 },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4 },
   options: { gap: Spacing.Small12, marginTop: Spacing.Small12 },

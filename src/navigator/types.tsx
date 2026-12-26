@@ -381,7 +381,7 @@ export type StackParamList = {
   [Screens.SelectRampProvider]: { direction: RampDirection }
   [Screens.BridgeRampFlow]: { direction: RampDirection; prefill?: DirectWithdrawPrefill }
   [Screens.DepositArrived]: undefined
-  [Screens.DepositKey]: { receive: 'pesos' | 'dollars' }
+  [Screens.DepositKey]: { receive: 'pesos' | 'dollars'; skippedChoice?: boolean }
   [Screens.DepositReceiveChoice]: undefined
   [Screens.BridgeRampPay]: undefined
   [Screens.TuCOPRampOfframpFlow]: { prefill?: P2POfframpPrefill } | undefined

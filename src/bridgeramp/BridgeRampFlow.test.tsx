@@ -35,6 +35,7 @@ import {
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
 import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
 import { navigate, navigateBack, navigateHome, popToScreen } from 'src/navigator/NavigationService'
+import { navigateToURI } from 'src/utils/linking'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -51,6 +52,7 @@ jest.mock('src/navigator/useMoneyFlowLeaving', () => {
   return { __esModule: true, default: jest.fn(actual.default) }
 })
 jest.mock('src/statsig')
+jest.mock('src/utils/linking', () => ({ navigateToURI: jest.fn() }))
 jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
   quoteMentoSwap: jest.fn(),
@@ -334,8 +336,26 @@ describe('BridgeRampFlow', () => {
     it('checks the party and keeps the onboarding on screen until it can transact', () => {
       const { store, replace, getByText } = renderEntry(bridgerampInitialState)
       expect(store.getActions()).toEqual(expect.arrayContaining([fetchBridgeRampParty()]))
-      expect(getByText('rampProviders.badge.buy')).toBeTruthy()
+      expect(getByText('rampProviders.bridgeramp.name')).toBeTruthy()
       expect(replace).not.toHaveBeenCalled()
+    })
+
+    it('shows the account steps with their own badge instead of the service badge', () => {
+      const { getByTestId, queryByTestId } = renderEntry(
+        readyState({
+          party: {
+            status: 'loaded',
+            value: null,
+            needsOnboarding: true,
+            errorCode: null,
+            onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
+          },
+        })
+      )
+      expect(queryByTestId('ramp-step-badge')).toBeNull()
+      expect(getByTestId('bridgeramp-onboarding-step')).toHaveTextContent(
+        'bridgeramp.onboarding.stepBadge, {"step":1,"total":3}'
+      )
     })
 
     it('moves on to the receive choice once the party can transact', () => {
@@ -598,44 +618,77 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(/75\.00/)
     })
 
-    it('shows the onboarding form when TuCOPRamp has no party for this wallet', () => {
-      const { getByTestId } = renderFlow(
-        'offramp',
-        readyState({
-          party: {
-            status: 'loaded',
-            value: null,
-            needsOnboarding: true,
-            errorCode: null,
-            onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
-          },
-        })
-      )
+    const onboardingParty = {
+      party: {
+        status: 'loaded' as const,
+        value: null,
+        needsOnboarding: true,
+        errorCode: null,
+        onboarding: { status: 'idle' as const, errorCode: null, errorRequestId: null },
+      },
+    }
+
+    it('asks for the names first, one question per screen', () => {
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(onboardingParty))
       expect(getByTestId('bridgeramp-party-onboarding')).toBeTruthy()
-      expect(getByTestId('bridgeramp-onboarding-consent')).toHaveAccessibilityState({
-        checked: false,
-      })
-      expect(getByTestId('bridgeramp-onboarding-submit')).toBeDisabled()
+      expect(getByTestId('bridgeramp-onboarding-step-name')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-onboarding-document')).toBeNull()
+      expect(queryByTestId('bridgeramp-onboarding-email')).toBeNull()
+      expect(getByTestId('bridgeramp-onboarding-next')).toBeDisabled()
       expect(getByTestId('bridgeramp-continue')).toBeDisabled()
     })
 
-    it('creates the party with the typed identity, email and consent', () => {
-      const { getByTestId, store } = renderFlow(
-        'offramp',
-        readyState({
-          party: {
-            status: 'loaded',
-            value: null,
-            needsOnboarding: true,
-            errorCode: null,
-            onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
-          },
-        })
+    it('refuses numbers and symbols in the names as they are typed', () => {
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana2')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Pérez')
+      expect(getByTestId('bridgeramp-onboarding-first-names-error')).toHaveTextContent(
+        'bridgeramp.onboarding.nameInvalid'
       )
+      expect(queryByTestId('bridgeramp-onboarding-last-names-error')).toBeNull()
+      expect(getByTestId('bridgeramp-onboarding-next')).toBeDisabled()
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), "Ana María O'Neil")
+      expect(queryByTestId('bridgeramp-onboarding-first-names-error')).toBeNull()
+      expect(getByTestId('bridgeramp-onboarding-next')).toBeEnabled()
+    })
+
+    it('shows the document rule before typing and the foreigner hint under the type', () => {
+      const { getByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Perez')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+      expect(getByTestId('bridgeramp-onboarding-step-document')).toHaveTextContent(
+        'bridgeramp.onboarding.foreignerHint'
+      )
+      expect(getByTestId('bridgeramp-onboarding-document-rule')).toHaveTextContent(
+        'tucopramp.documentInvalid.CC'
+      )
+      expect(getByTestId('bridgeramp-onboarding-next')).toBeDisabled()
+    })
+
+    it('goes back a step keeping what was typed', () => {
+      const { getByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Perez')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-back'))
+      expect(getByTestId('bridgeramp-onboarding-first-names')).toHaveProp('value', 'Ana')
+    })
+
+    it('creates the party with the typed identity, email and consent across the 3 steps', () => {
+      const { getByTestId, store } = renderFlow('offramp', readyState(onboardingParty))
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana  Maria ')
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Perez Gomez')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), '1.017.123.456')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+      expect(getByTestId('bridgeramp-onboarding-step')).toHaveTextContent(
+        'bridgeramp.onboarding.stepBadge, {"step":3,"total":3}'
+      )
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@example.com')
+      expect(getByTestId('bridgeramp-onboarding-consent')).toHaveAccessibilityState({
+        checked: false,
+      })
       expect(getByTestId('bridgeramp-onboarding-submit')).toBeDisabled()
       fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
       expect(getByTestId('bridgeramp-onboarding-consent')).toHaveAccessibilityState({
@@ -665,22 +718,16 @@ describe('BridgeRampFlow', () => {
     it('leaves the nationality out for a foreigner document and never offers TI', () => {
       const { getByTestId, queryByTestId, store } = renderFlow(
         'offramp',
-        readyState({
-          party: {
-            status: 'loaded',
-            value: null,
-            needsOnboarding: true,
-            errorCode: null,
-            onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
-          },
-        })
+        readyState(onboardingParty)
       )
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Maria')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Rodriguez')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
       fireEvent.press(getByTestId('bridgeramp-onboarding-doctype'))
       expect(queryByTestId('bridgeramp-onboarding-doctype-option-TI')).toBeNull()
       fireEvent.press(getByTestId('bridgeramp-onboarding-doctype-option-PAS'))
-      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Maria')
-      fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Rodriguez')
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), 'AB123456')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'maria@example.com')
       fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
       fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
@@ -696,8 +743,37 @@ describe('BridgeRampFlow', () => {
       expect(create.payload.request).not.toHaveProperty('nationality')
     })
 
+    it('sends the user back to the document step when the server refuses the document', () => {
+      const { getByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          party: {
+            ...onboardingParty.party,
+            onboarding: {
+              status: 'error',
+              errorCode: 'invalid_document',
+              errorRequestId: 'req_7',
+            },
+          },
+        })
+      )
+      // The form starts on step 1; walk to the last step to see the refusal.
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Perez')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), '1017123456')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+      expect(getByTestId('bridgeramp-onboarding-error')).toHaveTextContent(
+        /bridgeramp.onboarding.error.invalid_document/
+      )
+      expect(getByTestId('bridgeramp-onboarding-error')).toHaveTextContent(/req_7/)
+      fireEvent.press(getByTestId('bridgeramp-onboarding-error/bridgeramp.onboarding.fixDocument'))
+      expect(getByTestId('bridgeramp-onboarding-step-document')).toBeTruthy()
+      expect(getByTestId('bridgeramp-onboarding-document')).toHaveProp('value', '1017123456')
+    })
+
     it('shows the pending verification with the KYC link once the party exists', () => {
-      const { getByTestId, store } = renderFlow(
+      const { getByTestId, queryByTestId, store } = renderFlow(
         'offramp',
         readyState({
           party: {
@@ -718,6 +794,8 @@ describe('BridgeRampFlow', () => {
       )
       // No raw statuses in the copy.
       expect(getByTestId('bridgeramp-party-pending')).not.toHaveTextContent(/not_started/)
+      // With the link on hand there is no "check again" next to it.
+      expect(queryByTestId('bridgeramp-party-pending/bridgeramp.party.refresh')).toBeNull()
       fireEvent.press(getByTestId('bridgeramp-party-pending/bridgeramp.party.openKyc'))
       expect(store.getActions()).toEqual(
         expect.arrayContaining([openBridgeRampPartyLink({ link: 'kyc' })])
@@ -755,13 +833,16 @@ describe('BridgeRampFlow', () => {
       )
     })
 
-    it.each([
-      ['rejected', { kyc: 'rejected', tos: 'accepted' }, false],
-      ['suspended', { kyc: 'suspended', tos: 'accepted' }, false],
-      ['restricted', { kyc: 'approved', tos: 'accepted' }, true],
-      ['under_review', { kyc: 'under_review', tos: 'pending' }, false],
-    ])('shows its own message for a %s party', (blocker, status, restricted) => {
-      const { getByTestId, queryByTestId } = renderFlow(
+    const BLOCKERS = {
+      rejected: { status: { kyc: 'rejected', tos: 'accepted' }, restricted: false },
+      suspended: { status: { kyc: 'suspended', tos: 'accepted' }, restricted: false },
+      restricted: { status: { kyc: 'approved', tos: 'accepted' }, restricted: true },
+      under_review: { status: { kyc: 'under_review', tos: 'pending' }, restricted: false },
+    } as const
+
+    function renderBlocked(blocker: keyof typeof BLOCKERS) {
+      const { status, restricted } = BLOCKERS[blocker]
+      return renderFlow(
         'offramp',
         readyState({
           party: {
@@ -778,13 +859,67 @@ describe('BridgeRampFlow', () => {
           },
         })
       )
-      expect(getByTestId('bridgeramp-party-pending')).toHaveTextContent(
-        `bridgeramp.party.state.${blocker}.title`
+    }
+
+    it.each(Object.keys(BLOCKERS) as (keyof typeof BLOCKERS)[])(
+      'shows its own message for a %s party',
+      (blocker) => {
+        const { getByTestId, queryByTestId } = renderBlocked(blocker)
+        expect(getByTestId('bridgeramp-party-pending')).toHaveTextContent(
+          `bridgeramp.party.state.${blocker}.title`
+        )
+        expect(getByTestId('bridgeramp-party-pending')).toHaveTextContent(
+          `bridgeramp.party.state.${blocker}.body`
+        )
+        expect(queryByTestId('bridgeramp-party-pending/bridgeramp.party.openKyc')).toBeNull()
+      }
+    )
+
+    it('lets a party under review leave and check again later', () => {
+      const { getByTestId } = renderBlocked('under_review')
+      fireEvent.press(getByTestId('bridgeramp-party-pending/done'))
+      expect(navigateHome).toHaveBeenCalled()
+      expect(getByTestId('bridgeramp-party-pending/bridgeramp.party.refresh')).toBeTruthy()
+    })
+
+    it.each(['rejected', 'suspended', 'restricted'] as const)(
+      'sends a %s party to support or home, with no check again',
+      (blocker) => {
+        const { getByTestId, queryByTestId } = renderBlocked(blocker)
+        // Only support can lift it: no "check again" that would get the same answer.
+        expect(queryByTestId('bridgeramp-party-pending/bridgeramp.party.refresh')).toBeNull()
+        fireEvent.press(getByTestId('bridgeramp-party-pending/support'))
+        expect(navigateToURI).toHaveBeenCalledWith('mailto:support@tucop.org')
+        fireEvent.press(getByTestId('bridgeramp-party-pending/home'))
+        expect(navigateHome).toHaveBeenCalled()
+      }
+    )
+
+    it('offers to check again, never a dead end, when the terms have no link yet', () => {
+      const { getByTestId, queryByTestId, store } = renderFlow(
+        'offramp',
+        readyState({
+          party: {
+            status: 'loaded',
+            value: {
+              ...verifiedParty,
+              status: { kyc: 'approved', tos: 'pending', endorsements: [] },
+              links: {},
+            },
+            needsOnboarding: false,
+            errorCode: null,
+            onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
+          },
+        })
       )
-      expect(getByTestId('bridgeramp-party-pending')).toHaveTextContent(
-        `bridgeramp.party.state.${blocker}.body`
+      expect(queryByTestId('bridgeramp-party-pending/bridgeramp.party.openTos')).toBeNull()
+      const before = store.getActions().filter((a) => a.type === fetchBridgeRampParty.type).length
+      fireEvent.press(getByTestId('bridgeramp-party-pending/bridgeramp.party.refresh'))
+      expect(store.getActions().filter((a) => a.type === fetchBridgeRampParty.type)).toHaveLength(
+        before + 1
       )
-      expect(queryByTestId('bridgeramp-party-pending/bridgeramp.party.openKyc')).toBeNull()
+      fireEvent.press(getByTestId('bridgeramp-party-pending/notNow'))
+      expect(navigateHome).toHaveBeenCalled()
     })
 
     it('re-checks the party when the app comes back to the foreground with verification pending', async () => {
@@ -1504,9 +1639,9 @@ describe('BridgeRampFlow', () => {
       expect(queryByTestId('bridgeramp-oracle-stale')).toBeNull()
     })
 
-    it('shows the buy badge on the top-up entry', () => {
+    it('shows the service name on the top-up entry', () => {
       const { getByText } = renderFlow('onramp')
-      expect(getByText('rampProviders.badge.buy')).toBeTruthy()
+      expect(getByText('rampProviders.bridgeramp.name')).toBeTruthy()
     })
   })
 })

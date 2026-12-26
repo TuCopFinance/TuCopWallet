@@ -99,8 +99,10 @@ describe('DepositArrived', () => {
     const { getByTestId } = renderArrived(
       state({}, { status: 'failed', errorCode: 'market_closed', flowId: FLOW })
     )
-    expect(getByTestId('deposit-arrived-closed')).toBeTruthy()
-    expect(getByTestId('deposit-arrived-timeline/0/done')).toBeTruthy()
+    expect(getByTestId('deposit-arrived-closed')).toHaveTextContent('bridgeramp.v5.closed.title')
+    expect(getByTestId('deposit-arrived-closed/Done')).toHaveTextContent(
+      'bridgeramp.v5.closed.later'
+    )
     expect(getByTestId('deposit-arrived-keep')).toBeTruthy()
     fireEvent.press(getByTestId('deposit-arrived-closed/Done'))
     expect(navigateHome).toHaveBeenCalled()
@@ -123,6 +125,20 @@ describe('DepositArrived', () => {
     fireEvent.press(getByTestId('deposit-arrived-retry'))
     expect(store.getActions()).toContainEqual(retryBridgeRampDepositConversion())
     expect(getByTestId('deposit-arrived-keep')).toBeTruthy()
+  })
+
+  it('says the network fee is the cause and offers no retry when there is not enough for it', () => {
+    const { getByTestId, queryByTestId, store } = renderArrived(
+      state({}, { status: 'failed', errorCode: 'insufficient_gas', flowId: FLOW })
+    )
+    expect(getByTestId('deposit-arrived-no-gas')).toHaveTextContent(
+      'bridgeramp.v5.convertNoGas.title'
+    )
+    expect(queryByTestId('deposit-arrived-retry')).toBeNull()
+    fireEvent.press(getByTestId('deposit-arrived-keep'))
+    expect(store.getActions()).toContainEqual(keepBridgeRampDepositInUsdc())
+    fireEvent.press(getByTestId('deposit-arrived-no-gas/Later'))
+    expect(navigateHome).toHaveBeenCalled()
   })
 
   it('does not offer to keep the dollars while a broadcast conversion may still land', () => {
@@ -161,6 +177,9 @@ describe('DepositArrived', () => {
 
   it('opens the activity from the done state', () => {
     const { getByTestId, store } = renderArrived(state({ pending: null, done: donePesos }))
+    expect(getByTestId('deposit-arrived-done/Activity')).toHaveTextContent(
+      'bridgeramp.v5.arrived.viewInActivity'
+    )
     fireEvent.press(getByTestId('deposit-arrived-done/Activity'))
     expect(store.getActions()).toContainEqual(depositDoneDismissed())
     expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
@@ -185,5 +204,17 @@ describe('DepositArrived', () => {
       state({ pending: { ...pending, detectedAt: 1_700_000_000_000 } })
     )
     expect(getByTestId('deposit-arrived-at')).toHaveTextContent('bridgeramp.v5.arrived.arrivedAt')
+    expect(getByTestId('deposit-arrived-at')).toHaveTextContent(
+      'bridgeramp.v5.arrived.inDollarsUntil'
+    )
+  })
+
+  it('says "today at" for dollars that arrived today', () => {
+    const { getByTestId } = renderArrived(
+      state({ pending: { ...pending, detectedAt: Date.now() } })
+    )
+    expect(getByTestId('deposit-arrived-at')).toHaveTextContent(
+      'bridgeramp.v5.arrived.arrivedToday'
+    )
   })
 })

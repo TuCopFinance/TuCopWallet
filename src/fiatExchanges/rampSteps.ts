@@ -9,6 +9,10 @@ export interface RampStep {
   total: number
 }
 
+// Rampa Externa buy: what to receive, the key, the wait. Without the receive choice
+// (only Pesos offered) the key screen counts 1 of 2.
+export const BRIDGE_BUY_STEPS = 3
+
 const BRIDGE_SELL: Record<BridgeRampWithdrawStatus, number> = {
   idle: 1,
   creating: 1,

@@ -76,9 +76,18 @@ function DepositEntry({ navigation }: Props) {
     navigation.replace(hasPending ? Screens.DepositArrived : Screens.DepositReceiveChoice)
   }, [canTransact])
 
+  const { t } = useTranslation()
+  // The account steps carry their own badge with the step count.
+  const onboarding = party.status === 'loaded' && (party.needsOnboarding || !party.value)
+
   return (
-    <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.content}>
-      <RampStepBadge action="buy" />
+    <Screen
+      edges={['bottom']}
+      padding="Thick24"
+      keyboardAware
+      contentContainerStyle={styles.content}
+    >
+      {!onboarding && <RampStepBadge action="buy" label={t('rampProviders.bridgeramp.name')} />}
       <PartySection />
     </Screen>
   )
