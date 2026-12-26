@@ -4938,7 +4938,7 @@
       },
       "lost": {
         "title": "We could not confirm your last payment",
-        "body": "If your Dollars left and the payment did not arrive, write to support with this code."
+        "body": "If your Dollars left and the payment did not arrive, write to support."
       }
     }
   },
