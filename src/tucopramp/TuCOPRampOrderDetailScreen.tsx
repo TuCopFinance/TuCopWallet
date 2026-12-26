@@ -25,7 +25,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
-import { toneColors } from 'src/tucopramp/OrderStatusChip'
+import { OrderStatusChip, toneColors } from 'src/tucopramp/OrderStatusChip'
 import {
   P2POrderDetail,
   availableReceipt,
@@ -56,6 +56,7 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
   const unlocked = unlockStatus === 'unlocked'
   const state = useP2POrder(orderId, unlocked)
   const { order } = state
+  const [showDetail, setShowDetail] = useState(false)
   const followed = order
     ? describeOrderStatus(order.order_type, order.status, order.expires_at).followed
     : true
@@ -120,13 +121,10 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
       contentContainerStyle={styles.content}
       testID="p2p-order-detail"
     >
-      <Text style={styles.title}>{t(`p2pOrders.type.${order.order_type}`)}</Text>
-      <StatusCard order={order} />
-      <Amounts order={order} />
-      <Payout order={order} />
-      <Dates order={order} />
-      <Links order={order} />
-
+      <View style={styles.header}>
+        <Text style={styles.title}>{t(`p2pOrders.type.${order.order_type}`)}</Text>
+        <OrderStatusChip tone="neutral" label={t('rampOrders.ramp.p2p')} />
+      </View>
       {!!state.cancelErrorCode && (
         <Text style={styles.error} testID="p2p-order-cancel-error">
           {t(errorMessageKey(state.cancelErrorCode), {
@@ -134,17 +132,25 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           })}
         </Text>
       )}
-      {canCancelOrder(order) && (
-        <Button
-          text={state.cancelling ? t('tucopramp.cancelling') : t('tucopramp.cancelOrderButton')}
-          onPress={onCancel}
-          disabled={state.cancelling}
-          showLoading={state.cancelling}
-          type={BtnTypes.SECONDARY}
-          size={BtnSizes.FULL}
-          style={styles.cancel}
-          testID="p2p-order-cancel"
-        />
+      <StatusCard order={order} />
+      <NetAmount order={order} />
+      {showDetail ? (
+        <View testID="p2p-order-full-detail">
+          <Amounts order={order} />
+          <Payout order={order} />
+          <Dates order={order} />
+          <Links order={order} />
+          <Text style={styles.reference}>{t('p2pOrders.reference', { id: order.id })}</Text>
+        </View>
+      ) : (
+        <TextButton
+          onPress={() => setShowDetail(true)}
+          style={styles.link}
+          containerStyle={styles.helpContainer}
+          testID="p2p-order-show-detail"
+        >
+          {t('rampOrders.showDetail')}
+        </TextButton>
       )}
       {order.order_type === 'onramp' && order.status === 'AWAITING_PROOF' && (
         <Button
@@ -168,6 +174,17 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           testID="p2p-order-late-proof"
         />
       )}
+      {canCancelOrder(order) && (
+        <TextButton
+          onPress={onCancel}
+          disabled={state.cancelling}
+          style={styles.cancelLink}
+          containerStyle={styles.helpContainer}
+          testID="p2p-order-cancel"
+        >
+          {state.cancelling ? t('tucopramp.cancelling') : t('tucopramp.cancelOrderButton')}
+        </TextButton>
+      )}
       <TextButton
         onPress={() => navigate(Screens.SupportContact, { order: { id: order.id } })}
         style={styles.link}
@@ -176,7 +193,6 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
       >
         {t('rampOrders.help')}
       </TextButton>
-      <Text style={styles.reference}>{t('p2pOrders.reference', { id: order.id })}</Text>
     </Screen>
   )
 }
@@ -269,6 +285,25 @@ function Amounts({ order }: { order: P2POrderDetail }) {
   )
 }
 
+// What the user gets, the one number the short view keeps.
+function NetAmount({ order }: { order: P2POrderDetail }) {
+  const { t } = useTranslation()
+  const offramp = order.order_type === 'offramp'
+  return (
+    <View style={styles.section}>
+      <DetailRow
+        label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
+        value={
+          offramp
+            ? pesosLabel(t, order.net_amount_to_user_cop)
+            : digitalPesosLabel(t, order.net_amount_to_user_cop)
+        }
+        testID="p2p-order-net-short"
+      />
+    </View>
+  )
+}
+
 function Payout({ order }: { order: P2POrderDetail }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -295,27 +330,27 @@ function Payout({ order }: { order: P2POrderDetail }) {
   )
 }
 
+// Date and hour, no seconds.
+export function dateTimeLabel(iso: string): string {
+  const date = new Date(iso)
+  return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  })}`
+}
+
 function Dates({ order }: { order: P2POrderDetail }) {
   const { t } = useTranslation()
   const view = describeOrderStatus(order.order_type, order.status, order.expires_at)
   const expiring = order.status === 'AWAITING_DEPOSIT' || order.status === 'AWAITING_PROOF'
   return (
     <View style={styles.section}>
-      <DetailRow
-        label={t('p2pOrders.created')}
-        value={new Date(order.created_at).toLocaleString()}
-      />
+      <DetailRow label={t('p2pOrders.created')} value={dateTimeLabel(order.created_at)} />
       {expiring && (
-        <DetailRow
-          label={t('p2pOrders.expires')}
-          value={new Date(order.expires_at).toLocaleString()}
-        />
+        <DetailRow label={t('p2pOrders.expires')} value={dateTimeLabel(order.expires_at)} />
       )}
       {!view.followed && (
-        <DetailRow
-          label={t('p2pOrders.updated')}
-          value={new Date(order.updated_at).toLocaleString()}
-        />
+        <DetailRow label={t('p2pOrders.updated')} value={dateTimeLabel(order.updated_at)} />
       )}
     </View>
   )
@@ -366,7 +401,14 @@ const styles = StyleSheet.create({
     gap: Spacing.Regular16,
   },
   content: { paddingVertical: Spacing.Thick24 },
-  title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Regular16 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.Regular16,
+  },
+  title: { ...typeScale.titleMedium, color: Colors.black },
+  cancelLink: { ...typeScale.labelSemiBoldMedium, color: Colors.errorDark },
   statusCard: {
     borderRadius: Spacing.Small12,
     padding: Spacing.Regular16,
@@ -392,7 +434,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: Spacing.Regular16,
   },
-  error: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
+  error: { ...typeScale.bodySmall, color: Colors.errorDark, marginBottom: Spacing.Regular16 },
   cancel: { marginTop: Spacing.Thick24 },
   reference: {
     ...typeScale.bodyXSmall,

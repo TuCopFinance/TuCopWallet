@@ -70,6 +70,7 @@ const PAY: Record<PayStep, number | null> = {
   sending: null,
   tracking: null,
   done: null,
+  problem: null,
 }
 const PAY_TOTAL = 6
 
@@ -100,7 +101,10 @@ export const bridgeSellInProgress = (status: BridgeRampWithdrawStatus) =>
   status === 'awaiting_payout' || status === 'completed' || status === 'failed'
 export const p2pSellStep = (status: OfframpFlowStatus) => atOrNone(P2P_SELL, status)
 export const p2pBuyStep = (status: OnrampFlowStatus) => atOrNone(P2P_BUY, status)
-export const payStep = (step: PayStep): RampStep | null => {
+// Without the Pesos/Dolares pick (only one has a balance) the flow is one step shorter.
+export const payStep = (step: PayStep, fundingSkipped = false): RampStep | null => {
   const n = PAY[step]
-  return n === null ? null : { step: n, total: PAY_TOTAL }
+  if (n === null || (fundingSkipped && step === 'funding')) return null
+  if (!fundingSkipped) return { step: n, total: PAY_TOTAL }
+  return { step: n > PAY.funding! ? n - 1 : n, total: PAY_TOTAL - 1 }
 }

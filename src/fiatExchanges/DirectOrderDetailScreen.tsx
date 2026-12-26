@@ -188,8 +188,9 @@ function DirectOrderDetailScreen({ route }: Props) {
     <Screen edges={['bottom']} padding="Thick24">
       <View style={styles.header}>
         <Text style={styles.title}>{t(`rampOrders.kind.${ref.kind}`)}</Text>
-        <OrderStatusChip tone={view.tone} label={chipLabel} />
+        <OrderStatusChip tone="neutral" label={t('rampOrders.ramp.direct')} />
       </View>
+      <OrderStatusChip tone={view.tone} label={chipLabel} />
       <View style={styles.section}>
         {rows
           .filter((row) => !!row.value)
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.Regular16,
   },
   title: { ...typeScale.titleMedium, color: Colors.black },
-  section: { gap: Spacing.Small12 },
+  section: { gap: Spacing.Small12, marginTop: Spacing.Regular16 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.Regular16 },
   rowLabel: { ...typeScale.bodyMedium, color: Colors.gray4 },
   rowValue: {

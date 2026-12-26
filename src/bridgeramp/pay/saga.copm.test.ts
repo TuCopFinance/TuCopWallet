@@ -302,7 +302,8 @@ describe('paying with pesos', () => {
     expect(sentFlows()).toEqual([])
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState()).toMatchObject({
-      step: 'amount',
+      step: 'problem',
+      problem: 'swap_failed',
       error: { scope: 'send', code: 'swap_no_route' },
     })
   })
@@ -318,7 +319,8 @@ describe('paying with pesos', () => {
     expect(sentFlows()).toEqual([SWAP_FLOW])
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState()).toMatchObject({
-      step: 'amount',
+      step: 'problem',
+      problem: 'swap_failed',
       error: { scope: 'send', code: 'swap_failed' },
     })
   })
@@ -334,7 +336,8 @@ describe('paying with pesos', () => {
     expect(sentFlows()).toEqual([SWAP_FLOW])
     expect(api.cancelPayment).not.toHaveBeenCalled()
     expect(getPayState()).toMatchObject({
-      step: 'recipient',
+      step: 'problem',
+      problem: 'swap_pending',
       error: { scope: 'tracking', code: 'swap_pending' },
     })
   })
@@ -458,7 +461,12 @@ describe('paying with pesos', () => {
     expect(transfers).toEqual([])
     expect(sentFlows()).toEqual([])
     expect(api.cancelPayment).toHaveBeenCalled()
-    expect(getPayState().error?.code).toBe('swap_failed')
+    // Its own screen, not a notice on the key step that the user never sees.
+    expect(getPayState()).toMatchObject({
+      step: 'problem',
+      problem: 'swap_failed',
+      error: { code: 'swap_failed' },
+    })
   })
 
   it('after an app kill, guards the deposit against the amount the user reviewed', async () => {
@@ -475,7 +483,11 @@ describe('paying with pesos', () => {
     await expectSaga(resumePaymentSaga).provide(resumeWith(base, '40.00')).run()
     expect(transfers).toEqual([])
     expect(api.cancelPayment).toHaveBeenCalled()
-    expect(getPayState().error?.code).toBe('invalid_deposit')
+    expect(getPayState()).toMatchObject({
+      step: 'problem',
+      problem: 'lost',
+      error: { code: 'invalid_deposit', requestId: 'pay_1' },
+    })
   })
 
   it('says the pesos stayed as dollars when the send cannot go out after the swap', async () => {
@@ -488,6 +500,10 @@ describe('paying with pesos', () => {
       .run()
     expect(sentFlows()).toEqual([SWAP_FLOW])
     expect(api.cancelPayment).toHaveBeenCalled()
-    expect(getPayState().error?.code).toBe('swap_done_send_failed')
+    expect(getPayState()).toMatchObject({
+      step: 'problem',
+      problem: 'in_dollars',
+      error: { code: 'swap_done_send_failed' },
+    })
   })
 })
