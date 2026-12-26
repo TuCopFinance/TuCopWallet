@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleProp, StyleSheet, Text, TextStyle, useWindowDimensions, View } from 'react-native'
 import { Shadow } from 'react-native-shadow-2'
 import Touchable from 'src/components/Touchable'
 import Backspace from 'src/icons/auth/Backspace'
@@ -12,15 +12,21 @@ interface Props {
   onDecimalPress?: () => void
   onBackspaceLongPress?: () => void
   decimalSeparator?: string
+  // Tighter rows and no bottom space, so a button below fits on small phones.
+  compact?: boolean
   testID?: string
 }
+
+export const SMALL_SCREEN_HEIGHT = 740
 
 function DigitButton({
   digit,
   onDigitPress,
+  digitStyle,
 }: {
   digit: number
   onDigitPress: (digit: number) => void
+  digitStyle: StyleProp<TextStyle>
 }) {
   const onPress = () => onDigitPress(digit)
 
@@ -31,8 +37,8 @@ function DigitButton({
       offset={[0, 4]}
       startColor="rgba(190, 201, 255, 0.28)"
     >
-      <Touchable style={styles.digit} testID={`digit${digit}`} borderless={true} onPress={onPress}>
-        <Text allowFontScaling={false} style={styles.digit}>
+      <Touchable style={digitStyle} testID={`digit${digit}`} borderless={true} onPress={onPress}>
+        <Text allowFontScaling={false} style={digitStyle}>
           {digit}
         </Text>
       </Touchable>
@@ -41,22 +47,28 @@ function DigitButton({
 }
 
 export default function NumberKeypad(props: Props) {
+  const { height } = useWindowDimensions()
+  const small = !!props.compact && height < SMALL_SCREEN_HEIGHT
+  const compactStyle = props.compact
+    ? { gap: small ? 2 : 14, paddingBottom: 0, marginBottom: 0 }
+    : null
+  const digitStyle = small ? [styles.digit, styles.smallDigit] : styles.digit
   return (
-    <View style={styles.container}>
+    <View style={compactStyle ? [styles.container, compactStyle] : styles.container}>
       <View style={styles.row}>
-        <DigitButton digit={1} onDigitPress={props.onDigitPress} />
-        <DigitButton digit={2} onDigitPress={props.onDigitPress} />
-        <DigitButton digit={3} onDigitPress={props.onDigitPress} />
+        <DigitButton digit={1} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
+        <DigitButton digit={2} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
+        <DigitButton digit={3} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
       </View>
       <View style={styles.row}>
-        <DigitButton digit={4} onDigitPress={props.onDigitPress} />
-        <DigitButton digit={5} onDigitPress={props.onDigitPress} />
-        <DigitButton digit={6} onDigitPress={props.onDigitPress} />
+        <DigitButton digit={4} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
+        <DigitButton digit={5} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
+        <DigitButton digit={6} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
       </View>
       <View style={styles.row}>
-        <DigitButton digit={7} onDigitPress={props.onDigitPress} />
-        <DigitButton digit={8} onDigitPress={props.onDigitPress} />
-        <DigitButton digit={9} onDigitPress={props.onDigitPress} />
+        <DigitButton digit={7} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
+        <DigitButton digit={8} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
+        <DigitButton digit={9} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
       </View>
       <View style={styles.row}>
         {props.decimalSeparator && props.onDecimalPress ? (
@@ -65,19 +77,19 @@ export default function NumberKeypad(props: Props) {
             onPress={props.onDecimalPress}
             testID={`digit${props.decimalSeparator}`}
           >
-            <Text style={styles.digit}>{props.decimalSeparator}</Text>
+            <Text style={digitStyle}>{props.decimalSeparator}</Text>
           </Touchable>
         ) : (
-          <View style={styles.digit} />
+          <View style={digitStyle} />
         )}
-        <DigitButton digit={0} onDigitPress={props.onDigitPress} />
+        <DigitButton digit={0} onDigitPress={props.onDigitPress} digitStyle={digitStyle} />
         <Touchable
           testID="Backspace"
           borderless={true}
           onPress={props.onBackspacePress}
           onLongPress={props.onBackspaceLongPress}
         >
-          <View style={styles.digit}>
+          <View style={digitStyle}>
             <Backspace />
           </View>
         </Touchable>
@@ -119,6 +131,11 @@ const styles = StyleSheet.create({
     textAlignVertical: 'center',
     color: Colors.primary,
     borderColor: Colors.white,
+  },
+  smallDigit: {
+    width: 44,
+    height: 44,
+    lineHeight: 44,
   },
   shadow: {
     borderRadius: 80,

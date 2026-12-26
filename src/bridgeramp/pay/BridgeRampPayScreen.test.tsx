@@ -698,6 +698,16 @@ describe('BridgeRampPayScreen amount step', () => {
     expect(getByTestId('bridgeramppay-amount-continue')).not.toBeDisabled()
   })
 
+  it('hides the pesos estimate while a limit line is shown', () => {
+    updatePayState({ step: 'amount', destination: HOLDER, effectiveRate: '4000' })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    typeAmount(getByTestId, '1')
+    expect(getByTestId('bridgeramppay-estimate')).toBeTruthy()
+    fireEvent.press(getByTestId('bridgeramppay-amount-continue'))
+    expect(getByTestId('bridgeramppay-limit')).toBeTruthy()
+    expect(queryByTestId('bridgeramppay-estimate')).toBeNull()
+  })
+
   it('asks for a quote when the amount is in range', () => {
     updatePayState({ step: 'amount', destination: HOLDER })
     const { getByTestId, store } = renderPay('60')
