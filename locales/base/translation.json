@@ -4222,7 +4222,6 @@
       "usdc": "Dollars"
     },
     "offramp": {
-      "explainer": "Your dollars leave your wallet and you get pesos on your own Bre-B key. No conversion to digital pesos, so it works at any hour.",
       "amountLabel": "Dollars to sell",
       "sending": "Sending..."
     },
@@ -4403,7 +4402,6 @@
   },
   "bridgeramp": {
     "offramp": {
-      "explainer": "Your digital pesos are converted and you get pesos on your Bre-B key. It is a single transaction: if anything fails, your digital pesos do not move.",
       "quoteIn": "You send",
       "quoteOut": "Digital dollars to liquidate"
     },

@@ -4259,7 +4259,6 @@
       "usdc": "Dólares"
     },
     "offramp": {
-      "explainer": "Tus Dólares salen de tu cuenta y recibes pesos en tu llave Bre-B. Funciona a cualquier hora.",
       "amountLabel": "Dólares a vender",
       "sending": "Enviando..."
     },
@@ -4440,7 +4439,6 @@
   },
   "bridgeramp": {
     "offramp": {
-      "explainer": "Recibes pesos en tu llave Bre-B. Si algo falla, tus Pesos no se mueven.",
       "quoteIn": "Envías",
       "quoteOut": "Dólares a retirar"
     },

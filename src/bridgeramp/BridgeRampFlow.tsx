@@ -186,13 +186,14 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
         </View>
       )}
 
-      {!fromRetirar && (
-        <Text style={styles.body}>
-          {t(usdc ? 'usdcRamp.offramp.explainer' : 'bridgeramp.offramp.explainer')}
-        </Text>
+      {/* Short level card and no explainer, so the amount fits a small phone without scroll. */}
+      {showLevel && (
+        <ClientLevelCard
+          limits={clientLimits}
+          services={['withdraw']}
+          serviceName={t('rampProviders.bridgeramp.name')}
+        />
       )}
-
-      {showLevel && <ClientLevelCard limits={clientLimits} services={['withdraw']} />}
 
       <ClientLimitsContext.Provider value={clientLimits}>
         <DirectWithdrawPrefillContext.Provider value={prefill}>
@@ -209,7 +210,6 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
-  body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
   sourceRow: {
     flexDirection: 'row',
     backgroundColor: Colors.gray1,
