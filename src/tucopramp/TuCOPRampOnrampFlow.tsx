@@ -32,7 +32,7 @@ import { isPastDeadline, useQuoteDeadline, useSecondsLeft } from 'src/fiatExchan
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
-import { errorMessageKey } from 'src/tucopramp/errorCopy'
+import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
 import { LATE_PROOF_WINDOW_MS, rejectedReasonText } from 'src/tucopramp/orderStatus'
 import {
@@ -891,7 +891,13 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
         {status === 'error' && (
           <View style={styles.centered}>
-            <Text style={styles.errorHeading}>{t('tucopramp.errorHeading')}</Text>
+            <Text style={styles.errorHeading} testID="tucopramp-onramp-error-heading">
+              {t(
+                isPersonLimitCode(errorCode)
+                  ? 'tucopramp.personLimitHeading'
+                  : 'tucopramp.errorHeading'
+              )}
+            </Text>
             <Text style={styles.body} testID="tucopramp-onramp-error-body">
               {clientLimitCopyForCode(t, errorCode, 'p2p_onramp') ??
                 t(errorMessageKey(errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
@@ -908,9 +914,19 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               errorCode={errorCode}
               retryAfterSeconds={errorRetryAfterSeconds}
               requestId={errorRequestId}
-              onRetry={onRetryAfterError}
+              onRetry={isPersonLimitCode(errorCode) ? undefined : onRetryAfterError}
               retryButtonTestId="tucopramp-onramp-retry"
             />
+            {isPersonLimitCode(errorCode) && (
+              <Button
+                text={t('tucopramp.closeCta')}
+                onPress={onCloseAndExit}
+                size={BtnSizes.FULL}
+                type={BtnTypes.SECONDARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-onramp-person-limit-close"
+              />
+            )}
           </View>
         )}
       </ScrollView>

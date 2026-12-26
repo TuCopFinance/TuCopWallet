@@ -14,6 +14,7 @@ import {
   pollOnrampOrderSaga,
   sendOfframpDepositSaga,
   submitOfframpOrderSaga,
+  submitOnrampOrderSaga,
   uploadOnrampProofSaga,
 } from 'src/tucopramp/saga'
 import reducer, {
@@ -446,6 +447,60 @@ describe('submitOfframpOrderSaga idempotency', () => {
       .put.actionType(offrampActiveResumed.type)
       .not.put.actionType(offrampError.type)
       .run()
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('shows person_limit_exceeded as a refusal, keeps the key and reports nothing', async () => {
+    const { storeState } = await expectSaga(submitOfframpOrderSaga, {
+      type: 'x',
+      payload: { body },
+    })
+      .withReducer(
+        (state: any, action: any) => ({ ...state, tucopramp: reducer(state.tucopramp, action) }),
+        rootState((st) => {
+          st.offramp.pendingIdempotencyKey = 'key-1'
+          st.offramp.pendingRequestFingerprint = orderRequestFingerprint(body)
+        })
+      )
+      .provide([
+        [
+          matchers.call.fn(api.createOfframpOrder),
+          throwError(rampError('person_limit_exceeded', 409)),
+        ],
+      ])
+      .put.like({ action: { type: offrampError.type, payload: { code: 'person_limit_exceeded' } } })
+      .run()
+    expect(storeState.tucopramp.offramp.errorCode).toBe('person_limit_exceeded')
+    expect(storeState.tucopramp.offramp.pendingIdempotencyKey).toBe('key-1')
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('shows person_limit_exceeded on a purchase the same way', async () => {
+    const onrampBody = {
+      gross_amount_cop: 150_000,
+      cedula: '1017123456',
+      full_name: 'Ana Perez',
+      email: 'ana@example.com',
+      consent_accepted: true,
+    } as any
+    const { storeState } = await expectSaga(submitOnrampOrderSaga, {
+      type: 'x',
+      payload: { body: onrampBody },
+    })
+      .withReducer(
+        (state: any, action: any) => ({ ...state, tucopramp: reducer(state.tucopramp, action) }),
+        rootState()
+      )
+      .provide([
+        [
+          matchers.call.fn(api.createOnrampOrder),
+          throwError(rampError('person_limit_exceeded', 409)),
+        ],
+      ])
+      .put.like({ action: { type: onrampError.type, payload: { code: 'person_limit_exceeded' } } })
+      .run()
+    expect(storeState.tucopramp.onramp.errorCode).toBe('person_limit_exceeded')
+    expect(storeState.tucopramp.onramp.pendingIdempotencyKey).toBeTruthy()
     expect(captureBusinessError).not.toHaveBeenCalled()
   })
 

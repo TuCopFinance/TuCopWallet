@@ -16,3 +16,9 @@ export function errorMessageKey(code: string | null): string {
 export function isRateLimitedCode(code: string | null | undefined): boolean {
   return !!code && code.startsWith('rate_limited')
 }
+
+// 409 person_limit_exceeded: the order does not exist and the same order is
+// refused again until the next day, so its screen offers no retry.
+export function isPersonLimitCode(code: string | null | undefined): boolean {
+  return code === 'person_limit_exceeded'
+}

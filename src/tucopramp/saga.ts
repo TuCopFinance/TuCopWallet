@@ -1196,7 +1196,7 @@ function errorCode(err: unknown): string {
 
 // Wire every catch in the TuCOPRamp saga into the shared business-error
 // fingerprint. Expected 4xx-style codes (rate_limited_*, cedula_invalid_format,
-// idempotency_key_required, wallet_not_linked, wallet_linked_to_other_user)
+// idempotency_key_required, wallet_not_linked)
 // are surfaced to the user via offrampError/onrampError but NOT to Sentry:
 // they are legitimate server-driven UX branches, not bugs. Everything else
 // (transport failures, 5xx, unknown TucopRampError codes, non-Error throws)
@@ -1207,7 +1207,6 @@ function errorCode(err: unknown): string {
 // matched by prefix in isExpectedErrorCode.
 const TUCOPRAMP_EXPECTED_ERROR_CODES = new Set<string>([
   'wallet_not_linked',
-  'wallet_linked_to_other_user',
   'cedula_invalid_format',
   'cedula_locked_by_active_order',
   'idempotency_key_required',
@@ -1232,6 +1231,9 @@ const TUCOPRAMP_EXPECTED_ERROR_CODES = new Set<string>([
   'proof_not_acceptable_in_state',
   // The person's own level limit: shown to them, not a bug.
   'client_limit_exceeded',
+  // The ramp's own limit per person and its adults-only rule.
+  'person_limit_exceeded',
+  'minor_document_not_accepted',
   // Service-wide refusals: the client already reported them.
   'service_paused',
   'api_key_suspended',

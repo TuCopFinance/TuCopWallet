@@ -3,6 +3,7 @@ import {
   MAX_DOCUMENT_LENGTH,
   getDocumentAutoCapitalize,
   getDocumentKeyboardType,
+  isDocumentType,
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
@@ -138,8 +139,10 @@ describe('isValidBreBKey', () => {
 })
 
 describe('DOCUMENT_TYPES', () => {
-  it('exposes the 6 openapi enum values', () => {
-    expect(DOCUMENT_TYPES).toEqual(['CC', 'CE', 'TI', 'NUIP', 'NIT', 'PAS'])
+  it('offers only adult documents: TI is refused with minor_document_not_accepted', () => {
+    expect(DOCUMENT_TYPES).toEqual(['CC', 'CE', 'NUIP', 'NIT', 'PAS'])
+    expect(isDocumentType('TI')).toBe(false)
+    expect(isDocumentType('CC')).toBe(true)
   })
 
   it('MAX_DOCUMENT_LENGTH matches the openapi cedula.maxLength cap (20)', () => {
@@ -170,18 +173,6 @@ describe('isValidDocument', () => {
       ['', false],
     ])('%s -> %s', (input, expected) => {
       expect(isValidDocument('CE', input)).toBe(expected)
-    })
-  })
-
-  describe('TI (Tarjeta Identidad) - 10 or 11 digits', () => {
-    it.each([
-      ['1234567890', true],
-      ['12345678901', true],
-      ['123456789', false], // 9 digits, under min
-      ['123456789012', false], // 12 digits, over max
-      ['', false],
-    ])('%s -> %s', (input, expected) => {
-      expect(isValidDocument('TI', input)).toBe(expected)
     })
   })
 
@@ -232,10 +223,6 @@ describe('sanitizeDocument', () => {
     expect(sanitizeDocument('CC', 'CC 4321')).toBe('4321')
   })
 
-  it('TI: strips non-digits and truncates to 11', () => {
-    expect(sanitizeDocument('TI', '12345678901234')).toBe('12345678901')
-  })
-
   it('NUIP: strips non-digits and truncates to 10', () => {
     expect(sanitizeDocument('NUIP', 'NUIP-1023456789')).toBe('1023456789')
   })
@@ -264,7 +251,6 @@ describe('getDocumentKeyboardType', () => {
   it.each([
     ['CC', 'numeric'],
     ['CE', 'numeric'],
-    ['TI', 'numeric'],
     ['NUIP', 'numeric'],
     ['NIT', 'default'], // needs hyphen
     ['PAS', 'default'], // needs letters

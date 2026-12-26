@@ -21,6 +21,7 @@ import {
   DOCUMENT_TYPES,
   DocumentType,
   MAX_DOCUMENT_LENGTH,
+  isDocumentType,
   getDocumentAutoCapitalize,
   getDocumentKeyboardType,
   isValidDocument,
@@ -88,8 +89,8 @@ function TuCOPRampUpdateCedulaScreen(_props: Props) {
   // account or fresh install), profile.document_type is undefined; stay
   // on the 'CC' default.
   useEffect(() => {
-    if (profile?.document_type) {
-      setNewDocumentType(profile.document_type as DocumentType)
+    if (profile?.document_type && isDocumentType(profile.document_type)) {
+      setNewDocumentType(profile.document_type)
     }
   }, [profile?.document_type])
 

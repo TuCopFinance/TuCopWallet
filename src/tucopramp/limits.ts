@@ -33,16 +33,11 @@ export const TUCOPRAMP_HARDCODED_LIMITS: TucopRampLimits = {
 // cedulas issued before the 6-digit reform. `isValidDocument('CC', '4321')`
 // now returns true, matching the server.
 
-export type DocumentType = 'CC' | 'CE' | 'TI' | 'NUIP' | 'NIT' | 'PAS'
+// No TI: the ramp serves adults only and refuses a minor's document with
+// 400 minor_document_not_accepted since 2026-12-24.
+export type DocumentType = 'CC' | 'CE' | 'NUIP' | 'NIT' | 'PAS'
 
-export const DOCUMENT_TYPES: readonly DocumentType[] = [
-  'CC',
-  'CE',
-  'TI',
-  'NUIP',
-  'NIT',
-  'PAS',
-] as const
+export const DOCUMENT_TYPES: readonly DocumentType[] = ['CC', 'CE', 'NUIP', 'NIT', 'PAS'] as const
 
 // Longest tolerated by the server (`cedula` maxLength on the openapi is 20).
 // Sized to fit PAS which is the widest shape.
@@ -111,12 +106,6 @@ const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     keyboardType: 'numeric',
     autoCapitalize: 'none',
   },
-  TI: {
-    regex: /^\d{10,11}$/,
-    sanitize: (v) => digitsOnly(v, 11),
-    keyboardType: 'numeric',
-    autoCapitalize: 'none',
-  },
   NUIP: {
     regex: /^\d{10}$/,
     sanitize: (v) => digitsOnly(v, 10),
@@ -135,6 +124,10 @@ const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     keyboardType: 'default',
     autoCapitalize: 'characters',
   },
+}
+
+export function isDocumentType(value: string): value is DocumentType {
+  return (DOCUMENT_TYPES as readonly string[]).includes(value)
 }
 
 export function isValidDocument(type: DocumentType, value: string): boolean {

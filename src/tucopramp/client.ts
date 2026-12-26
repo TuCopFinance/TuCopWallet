@@ -175,7 +175,41 @@ export interface ResponseMeta {
 export async function tucopRampFetchWithMeta<T>(
   args: TucopRampFetchArgs
 ): Promise<{ data: T; meta: ResponseMeta }> {
-  return tucopRampFetchAttempt<T>(args, false, SIGNED_READ_RETRIES, readJson<T>)
+  return withPersonCheckRetry(args, () =>
+    tucopRampFetchAttempt<T>(args, false, SIGNED_READ_RETRIES, readJson<T>)
+  )
+}
+
+// 503 person_check_unavailable: the ramp created nothing and stores nothing
+// under the key, so the same request is sent again with the SAME
+// Idempotency-Key. Same caps as the Direct keyed retries: at most 3, never
+// before Retry-After, and none when it asks for more than 10 s.
+export const PERSON_CHECK_RETRY_DELAYS_MS = [1000, 2000, 4000]
+const MAX_PERSON_CHECK_WAIT_MS = 10_000
+
+async function withPersonCheckRetry<R>(args: TucopRampFetchArgs, run: () => Promise<R>) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await run()
+    } catch (err) {
+      const waitMs = personCheckRetryDelayMs(args, err, attempt)
+      if (waitMs === null) throw err
+      await new Promise((resolve) => setTimeout(resolve, waitMs))
+    }
+  }
+}
+
+function personCheckRetryDelayMs(
+  args: TucopRampFetchArgs,
+  err: unknown,
+  attempt: number
+): number | null {
+  if (!(err instanceof TucopRampError) || err.code !== 'person_check_unavailable') return null
+  if (args.method === 'GET' || !args.idempotencyKey) return null
+  if (attempt >= PERSON_CHECK_RETRY_DELAYS_MS.length) return null
+  const askedMs = (err.retryAfterSeconds ?? 0) * 1000
+  const waitMs = Math.max(PERSON_CHECK_RETRY_DELAYS_MS[attempt], askedMs)
+  return waitMs > MAX_PERSON_CHECK_WAIT_MS ? null : waitMs
 }
 
 export interface FetchedFile {
