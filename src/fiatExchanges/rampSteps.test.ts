@@ -11,6 +11,23 @@ describe('rampSteps', () => {
     expect(p2pSellStep('awaiting-deposit')).toEqual({ step: 3, total: 5 })
     expect(p2pBuyStep('awaiting-proof-upload')).toEqual({ step: 3, total: 5 })
     expect(p2pBuyStep('completed')).toEqual({ step: 5, total: 5 })
+    expect(p2pSellStep('completed')).toEqual({ step: 5, total: 5 })
+  })
+
+  it('shows no step on P2P failure and cancel endings', () => {
+    for (const status of ['cancelling', 'cancelled', 'expired', 'refunded', 'error'] as const) {
+      expect(p2pSellStep(status)).toBeNull()
+    }
+    for (const status of [
+      'rejected',
+      'refunded',
+      'cancelling',
+      'cancelled',
+      'expired',
+      'error',
+    ] as const) {
+      expect(p2pBuyStep(status)).toBeNull()
+    }
   })
 
   it('numbers the payment to a key', () => {

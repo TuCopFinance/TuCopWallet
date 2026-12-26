@@ -146,14 +146,26 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           testID="p2p-order-cancel"
         />
       )}
-      {(takesLateProof(order) || proofRejected(order)) && (
+      {order.order_type === 'onramp' && order.status === 'AWAITING_PROOF' && (
         <Button
-          text={t(proofRejected(order) ? 'p2pOrders.proofRejectedCta' : 'p2pOrders.lateProofCta')}
+          text={t(
+            order.rejected_reason ? 'p2pOrders.uploadNewProofCta' : 'p2pOrders.continuePayCta'
+          )}
+          onPress={() => navigate(Screens.TuCOPRampOnrampFlow, { orderId: order.id })}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cancel}
+          testID="p2p-order-upload-proof"
+        />
+      )}
+      {takesLateProof(order) && (
+        <Button
+          text={t('p2pOrders.lateProofCta')}
           onPress={() => navigate(Screens.TuCOPRampOnrampFlow, { lateProofOrderId: order.id })}
           type={BtnTypes.PRIMARY}
           size={BtnSizes.FULL}
           style={styles.cancel}
-          testID={proofRejected(order) ? 'p2p-order-new-proof' : 'p2p-order-late-proof'}
+          testID="p2p-order-late-proof"
         />
       )}
       <TextButton

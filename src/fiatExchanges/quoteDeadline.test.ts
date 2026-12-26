@@ -52,4 +52,10 @@ describe('formatSecondsLeft', () => {
     expect(formatSecondsLeft(65)).toBe('1:05')
     expect(formatSecondsLeft(0)).toBe('0:00')
   })
+
+  it('adds hours from one hour up', () => {
+    expect(formatSecondsLeft(3599)).toBe('59:59')
+    expect(formatSecondsLeft(7200)).toBe('2:00:00')
+    expect(formatSecondsLeft(3600 + 65)).toBe('1:01:05')
+  })
 })

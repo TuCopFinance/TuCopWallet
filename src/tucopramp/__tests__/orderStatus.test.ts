@@ -112,6 +112,14 @@ describe('canCancelOrder', () => {
     expect(canCancelOrder(order({ order_type: 'onramp', status: 'AWAITING_PROOF' }))).toBe(true)
     expect(canCancelOrder(order({ order_type: 'onramp', status: 'AWAITING_REVIEW' }))).toBe(false)
   })
+
+  it('never lets a buy with a rejected receipt be cancelled: it was paid already', () => {
+    expect(
+      canCancelOrder(
+        order({ order_type: 'onramp', status: 'AWAITING_PROOF', rejected_reason: 'Ilegible' })
+      )
+    ).toBe(false)
+  })
 })
 
 describe('availableReceipt', () => {
