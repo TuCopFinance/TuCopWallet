@@ -34,9 +34,18 @@ describe('rampEntry', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
   })
 
-  it('lets a link to the recipient question through when a withdraw service is on', () => {
-    enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+  it('lets a link to the recipient question through when Pagar and a withdraw service are on', () => {
+    enableGates([
+      StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+    ])
     expect(redirectGatedRampDeepLink(Screens.WithdrawRecipient, {})).toBe(false)
+  })
+
+  it('sends a link to the recipient question to the Retirar chooser when Pagar is off', () => {
+    enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+    expect(redirectGatedRampDeepLink(Screens.WithdrawRecipient, {})).toBe(true)
+    expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
   })
 
   it('sends a link to the recipient question home when no withdraw service is on', () => {

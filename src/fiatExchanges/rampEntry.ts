@@ -67,8 +67,11 @@ function rampScreenGate(screen: string, params: Record<string, unknown>): RampSc
       return { direction: 'offramp', gate: StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP }
     case Screens.SelectRampProvider:
       return { direction: directionFromParams(params), gate: null }
+    // The recipient question exists only with Pagar on; without it a link lands on the chooser.
     case Screens.WithdrawRecipient:
-      return { direction: 'offramp', gate: null }
+      return getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
+        ? { direction: 'offramp', gate: null }
+        : { direction: 'offramp', gate: StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP }
     default:
       return null
   }
