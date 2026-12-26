@@ -1,0 +1,160 @@
+import BigNumber from 'bignumber.js'
+import {
+  COPM_ADDRESS_CELO,
+  MENTO_ROUTER_ADDRESS_CELO,
+  MentoOracleUnavailableError,
+  MentoQuote,
+  quoteMentoSwap,
+} from 'src/bridgeramp/mentoRouter'
+import {
+  WithdrawRouteTokens,
+  buildWithdrawRouteCalls,
+  quoteWithdrawRoute,
+} from 'src/bridgeramp/withdrawRoute'
+import {
+  CopmSwapError,
+  CopmToUsdcExactInPlan,
+  quoteCopmToUsdcExactIn,
+} from 'src/swap/copmToExactUsdc'
+import { TokenBalance } from 'src/tokens/slice'
+import { encodeFunctionData, erc20Abi } from 'viem'
+
+jest.mock('src/utils/Logger')
+jest.mock('src/bridgeramp/mentoRouter', () => ({
+  ...jest.requireActual('src/bridgeramp/mentoRouter'),
+  quoteMentoSwap: jest.fn(),
+}))
+jest.mock('src/swap/copmToExactUsdc', () => ({
+  ...jest.requireActual('src/swap/copmToExactUsdc'),
+  quoteCopmToUsdcExactIn: jest.fn(),
+}))
+
+const mockBackend = jest.mocked(quoteCopmToUsdcExactIn)
+const mockMento = jest.mocked(quoteMentoSwap)
+
+const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
+const ROUTER = '0xce16F69375520ab01377ce7B88f5BA8C48F8D666'
+const COPM_IN = BigInt('200000000000000000000000')
+
+const copmToken = { tokenId: 'celo-mainnet:copm', address: COPM_ADDRESS_CELO } as TokenBalance
+const tokens: WithdrawRouteTokens = {
+  copmToken,
+  usdcToken: { tokenId: 'celo-mainnet:usdc' } as TokenBalance,
+  feeCurrencies: [copmToken],
+}
+
+const plan = (overrides: Partial<CopmToUsdcExactInPlan> = {}): CopmToUsdcExactInPlan => ({
+  provider: 'squid',
+  copmIn: COPM_IN,
+  usdcOut: BigInt(53_970_000),
+  minUsdcOut: BigInt(53_700_000),
+  allowanceTarget: ROUTER,
+  transactions: [
+    {
+      from: USER,
+      to: COPM_ADDRESS_CELO,
+      data: encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [ROUTER, COPM_IN] }),
+    },
+    { from: USER, to: ROUTER, data: '0x846a1bc6', value: BigInt(0) },
+  ] as CopmToUsdcExactInPlan['transactions'],
+  feeCurrency: copmToken,
+  ...overrides,
+})
+
+const mentoQuote = (quotedAt: number): MentoQuote => ({
+  direction: 'copmToUsdc',
+  amountIn: COPM_IN,
+  amountOut: BigInt(53_800_000),
+  amountInWhole: new BigNumber('200000'),
+  amountOutWhole: new BigNumber('53.8'),
+  copPerUsd: new BigNumber('3717.47'),
+  quotedAt,
+})
+
+const now = () => Math.floor(Date.now() / 1000)
+
+beforeEach(() => {
+  jest.clearAllMocks()
+})
+
+describe('quoteWithdrawRoute', () => {
+  it('takes our backend route when it quotes, without touching the fallback', async () => {
+    mockBackend.mockResolvedValue(plan())
+
+    const quote = await quoteWithdrawRoute(USER, COPM_IN, tokens)
+
+    expect(quote).toMatchObject({
+      route: 'backend',
+      amountIn: COPM_IN,
+      minOut: BigInt(53_700_000),
+      amountOut: BigInt(53_970_000),
+    })
+    expect(mockBackend).toHaveBeenCalledWith({ walletAddress: USER, copmIn: COPM_IN, ...tokens })
+    expect(mockMento).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the on-chain market when the backend fails and the market is open', async () => {
+    mockBackend.mockRejectedValue(new CopmSwapError('no_route', 'none'))
+    mockMento.mockResolvedValue(mentoQuote(now()))
+
+    const quote = await quoteWithdrawRoute(USER, COPM_IN, tokens)
+
+    expect(quote).toMatchObject({ route: 'mento', amountIn: COPM_IN })
+    // 53,800,000 less 50 bps
+    expect(quote.minOut).toBe(BigInt(53_531_000))
+    expect(mockMento).toHaveBeenCalledWith('copmToUsdc', COPM_IN)
+  })
+
+  it('uses the fallback while balances are still loading', async () => {
+    mockMento.mockResolvedValue(mentoQuote(now()))
+    await expect(quoteWithdrawRoute(USER, COPM_IN, null)).resolves.toMatchObject({
+      route: 'mento',
+    })
+    expect(mockBackend).not.toHaveBeenCalled()
+  })
+
+  it('gives no quote when the backend fails and the market is closed', async () => {
+    mockBackend.mockRejectedValue(new Error('backend unreachable'))
+    mockMento.mockRejectedValue(new MentoOracleUnavailableError())
+
+    await expect(quoteWithdrawRoute(USER, COPM_IN, tokens)).rejects.toBeInstanceOf(
+      MentoOracleUnavailableError
+    )
+  })
+})
+
+describe('buildWithdrawRouteCalls', () => {
+  it('builds the checked calls for either route, both paying the wallet', async () => {
+    mockBackend.mockResolvedValue(plan())
+    const backendQuote = await quoteWithdrawRoute(USER, COPM_IN, tokens)
+    const backendCalls = buildWithdrawRouteCalls(backendQuote, USER, backendQuote.quotedAt)
+    expect(backendCalls.map((c) => c.to)).toEqual([COPM_ADDRESS_CELO, ROUTER])
+
+    mockBackend.mockRejectedValue(new CopmSwapError('no_route', 'none'))
+    mockMento.mockResolvedValue(mentoQuote(now()))
+    const mentoCalls = buildWithdrawRouteCalls(
+      await quoteWithdrawRoute(USER, COPM_IN, tokens),
+      USER
+    )
+    expect(mentoCalls.map((c) => c.to)).toEqual([COPM_ADDRESS_CELO, MENTO_ROUTER_ADDRESS_CELO])
+    expect(mentoCalls[1].data.toLowerCase()).toContain(USER.slice(2).toLowerCase())
+  })
+
+  it('refuses a stale quote, a router off the list or calls for another wallet', async () => {
+    mockBackend.mockResolvedValue(plan())
+    const quote = await quoteWithdrawRoute(USER, COPM_IN, tokens)
+    expect(() => buildWithdrawRouteCalls(quote, USER, quote.quotedAt + 121)).toThrow()
+
+    mockBackend.mockResolvedValue(plan({ provider: 'uniswap-v3' }))
+    const offList = await quoteWithdrawRoute(USER, COPM_IN, tokens)
+    expect(() => buildWithdrawRouteCalls(offList, USER, offList.quotedAt)).toThrow(
+      'router not allowed for uniswap-v3'
+    )
+
+    mockBackend.mockResolvedValue(plan())
+    const other = await quoteWithdrawRoute(USER, COPM_IN, tokens)
+    expect(() =>
+      buildWithdrawRouteCalls(other, '0x1111111111111111111111111111111111111111', other.quotedAt)
+    ).toThrow('swap is not from the wallet')
+  })
+})

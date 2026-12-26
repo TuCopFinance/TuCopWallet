@@ -6,6 +6,7 @@ import { Provider } from 'react-redux'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
 import { getCopmOracleStatus } from 'src/bridgeramp/mentoOracle'
 import {
+  COPM_ADDRESS_CELO,
   MentoOracleUnavailableError,
   MentoQuote,
   USDC_ADDRESS_CELO,
@@ -13,9 +14,16 @@ import {
 } from 'src/bridgeramp/mentoRouter'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
 import {
+  CopmSwapError,
+  CopmToUsdcExactInPlan,
+  quoteCopmToUsdcExactIn,
+} from 'src/swap/copmToExactUsdc'
+import { encodeFunctionData, erc20Abi } from 'viem'
+import {
   createBridgeRampParty,
   checkBridgeRampWithdrawSwap,
   executeBridgeRampSwap,
+  finishBridgeRampWithdraw,
   refreshBridgeRampWithdrawQuote,
   fetchBridgeRampDestinations,
   fetchBridgeRampParty,
@@ -31,7 +39,7 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { RootState } from 'src/redux/reducers'
 import { NetworkId } from 'src/transactions/types'
-import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
+import networkConfig, { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { RecursivePartial, createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
@@ -46,6 +54,10 @@ jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
   quoteMentoSwap: jest.fn(),
 }))
+jest.mock('src/swap/copmToExactUsdc', () => ({
+  ...jest.requireActual('src/swap/copmToExactUsdc'),
+  quoteCopmToUsdcExactIn: jest.fn(),
+}))
 jest.mock('src/bridgeramp/prepare', () => ({
   ...jest.requireActual('src/bridgeramp/prepare'),
   prepareBridgeRampCalls: jest.fn(),
@@ -54,6 +66,8 @@ jest.mock('src/bridgeramp/prepare', () => ({
 const mockOracle = jest.mocked(getCopmOracleStatus)
 const mockQuote = jest.mocked(quoteMentoSwap)
 const mockPrepare = jest.mocked(prepareBridgeRampCalls)
+const mockBackend = jest.mocked(quoteCopmToUsdcExactIn)
+const SQUID_ROUTER_CELO = '0xce16F69375520ab01377ce7B88f5BA8C48F8D666'
 
 const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
 const LIQUIDATION = '0xe2d21f9bd38d4555c340395d31af39ee3b11a995'
@@ -181,6 +195,18 @@ function renderFlow(
           priceFetchedAt: Date.now(),
           isFeeCurrency: true,
         },
+        [networkConfig.usdcTokenId]: {
+          tokenId: networkConfig.usdcTokenId,
+          networkId: NetworkId['celo-mainnet'],
+          address: networkConfig.usdcTokenId.split(':')[1],
+          symbol: 'USDC',
+          name: 'USDC',
+          decimals: 6,
+          imageUrl: '',
+          balance: '0',
+          priceUsd: '1',
+          priceFetchedAt: Date.now(),
+        },
       },
     },
   })
@@ -207,6 +233,9 @@ describe('BridgeRampFlow', () => {
     jest.useFakeTimers()
     mockOracle.mockResolvedValue(freshOracle)
     jest.mocked(getFeatureGate).mockReturnValue(false)
+    // The route with our fee has no quote unless a test gives one: the
+    // on-chain market prices the withdraw.
+    mockBackend.mockRejectedValue(new CopmSwapError('no_route', 'none'))
   })
 
   afterEach(() => {
@@ -813,9 +842,120 @@ describe('BridgeRampFlow', () => {
         direction: 'copmToUsdc',
         amountIn: '800000000000000000000000',
         quotedAmountOut: '247338318',
-        recipient: LIQUIDATION,
+        route: 'mento',
+        // The swap pays the wallet; exactly the guaranteed USDC goes on.
+        recipient: USER.toLowerCase(),
+        transferUsdc: '246101626',
       })
       expect(exec.payload.serializablePreparedTransactions).toHaveLength(2)
+    })
+
+    const backendPlan = (): CopmToUsdcExactInPlan => {
+      const copmIn = BigInt('800000000000000000000000')
+      return {
+        provider: 'squid',
+        copmIn,
+        usdcOut: BigInt(248_100_000),
+        minUsdcOut: BigInt(246_860_000),
+        allowanceTarget: SQUID_ROUTER_CELO,
+        transactions: [
+          {
+            from: USER.toLowerCase(),
+            to: COPM_ADDRESS_CELO,
+            data: encodeFunctionData({
+              abi: erc20Abi,
+              functionName: 'approve',
+              args: [SQUID_ROUTER_CELO, copmIn],
+            }),
+            gas: BigInt(60_000),
+            maxFeePerGas: BigInt(10),
+            _baseFeePerGas: BigInt(5),
+          },
+          {
+            from: USER.toLowerCase(),
+            to: SQUID_ROUTER_CELO,
+            data: '0x846a1bc6',
+            value: BigInt(0),
+            gas: BigInt(1_200_000),
+            maxFeePerGas: BigInt(10),
+            _baseFeePerGas: BigInt(5),
+          },
+        ] as CopmToUsdcExactInPlan['transactions'],
+        feeCurrency: { ...mockTokenBalances[mockCeloTokenId], balance: new BigNumber(1) } as any,
+      }
+    }
+
+    it('signs the backend route first when it quotes, priced by the backend', async () => {
+      mockBackend.mockImplementation(async () => backendPlan())
+      const { getByTestId, store } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
+      expect(mockQuote).not.toHaveBeenCalled()
+      expect(mockPrepare).not.toHaveBeenCalled()
+      // No provider name on screen.
+      expect(getByTestId('bridgeramp-review')).not.toHaveTextContent(/squid|mento/i)
+
+      fireEvent.press(getByTestId('bridgeramp-confirm'))
+      const exec = store
+        .getActions()
+        .find((a) => a.type === executeBridgeRampSwap.type) as ReturnType<
+        typeof executeBridgeRampSwap
+      >
+      expect(exec.payload).toMatchObject({
+        route: 'backend',
+        provider: 'squid',
+        amountIn: '800000000000000000000000',
+        recipient: USER.toLowerCase(),
+        transferUsdc: '246860000',
+      })
+      expect(
+        exec.payload.serializablePreparedTransactions.map((tx) => tx.to?.toLowerCase())
+      ).toEqual([COPM_ADDRESS_CELO.toLowerCase(), SQUID_ROUTER_CELO.toLowerCase()])
+    })
+
+    it('signs nothing when the route fails and the on-chain market is closed', async () => {
+      mockBackend.mockRejectedValue(new Error('backend unreachable'))
+      mockQuote.mockRejectedValue(new MentoOracleUnavailableError())
+      const { getByTestId, store } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('bridgeramp-review-market-closed')).toBeTruthy())
+      expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
+      fireEvent.press(getByTestId('bridgeramp-confirm'))
+      expect(mockPrepare).not.toHaveBeenCalled()
+      expect(store.getActions().some((a) => a.type === executeBridgeRampSwap.type)).toBe(false)
+    })
+
+    it('offers to finish a withdrawal that stopped between the swap and the transfer', async () => {
+      mockPrepare.mockRejectedValue(new Error('insufficient balance'))
+      const { getByTestId, store } = renderFlow(
+        'offramp',
+        readyState({
+          ...reviewState(),
+          withdraw: {
+            ...reviewState().withdraw,
+            swapTxHash: '0xswap',
+            transferUsdc: '246101626',
+            transferTxHash: null,
+          },
+        })
+      )
+      // The automatic check on open only waits; it never signs.
+      expect(store.getActions()).toEqual(expect.arrayContaining([checkBridgeRampWithdrawSwap()]))
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      expect(getByTestId('bridgeramp-withdraw-finish')).toHaveTextContent(
+        'bridgeramp.review.finishBody'
+      )
+      expect(getByTestId('bridgeramp-confirm')).toHaveTextContent('bridgeramp.review.finishCta')
+      expect(getByTestId('bridgeramp-cancel')).toBeDisabled()
+      fireEvent.press(getByTestId('bridgeramp-confirm'))
+      expect(store.getActions()).toEqual(expect.arrayContaining([finishBridgeRampWithdraw()]))
+      expect(store.getActions().some((a) => a.type === executeBridgeRampSwap.type)).toBe(false)
     })
 
     it('blocks signing once the value expired and refreshes it with the fresh guaranteed USDC', async () => {

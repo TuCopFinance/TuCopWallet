@@ -6,6 +6,7 @@ import {
   isAllowedCopmSwapRouter,
   nextCopmIn,
   quoteCopmForExactUsdc,
+  quoteCopmToUsdcExactIn,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
@@ -282,5 +283,79 @@ describe('usdcReceivedInReceipt', () => {
       transfer(COPM, WALLET, BigInt(1000)),
     ]
     expect(usdcReceivedInReceipt({ logs }, USDC, WALLET)).toBe(BigInt(50))
+  })
+})
+
+describe('quoteCopmToUsdcExactIn', () => {
+  const copmIn = BigInt('200000000000000000000000')
+  const exactIn = {
+    walletAddress: WALLET,
+    copmIn,
+    copmToken,
+    usdcToken,
+    feeCurrencies: [copmToken],
+  }
+  // 200,000 COPm at 0.00025 expected and 0.000245 guaranteed.
+  const exactQuote = (overrides: object = {}) =>
+    quote(copmIn.toString(), '0.000245', {
+      swapAmount: { FROM: new BigNumber(copmIn.toString()), TO: new BigNumber(50_000_000) },
+      ...overrides,
+    })
+
+  it('prices exactly the COPm typed, with the guaranteed and expected USDC', async () => {
+    fetchQuote.mockResolvedValue(exactQuote())
+    const plan = await quoteCopmToUsdcExactIn(exactIn)
+    expect(fetchQuote).toHaveBeenCalledTimes(1)
+    // The shared fetch runs the quote guard, reported under the withdraw; no atomic batch.
+    expect(fetchQuote.mock.calls[0][0]).toMatchObject({
+      amount: copmIn.toString(),
+      feature: 'bridgeramp',
+    })
+    expect(fetchQuote.mock.calls[0][0]).not.toHaveProperty('atomicBatch')
+    expect(plan).toMatchObject({
+      provider: 'squid',
+      copmIn,
+      usdcOut: BigInt(50_000_000),
+      minUsdcOut: BigInt(49_000_000),
+    })
+    expect(plan.transactions).toHaveLength(2)
+  })
+
+  it('never guarantees more than the route expects', async () => {
+    fetchQuote.mockResolvedValue(
+      exactQuote({
+        swapAmount: { FROM: new BigNumber(copmIn.toString()), TO: new BigNumber(40_000_000) },
+      })
+    )
+    const plan = await quoteCopmToUsdcExactIn(exactIn)
+    expect(plan.minUsdcOut).toBe(BigInt(40_000_000))
+  })
+
+  it('refuses a quote that sells another amount or leaves the allowlist', async () => {
+    fetchQuote.mockResolvedValue(exactQuote({ sellAmount: '1' }))
+    await expect(quoteCopmToUsdcExactIn(exactIn)).rejects.toThrow('quote sells another amount')
+    fetchQuote.mockResolvedValue(exactQuote({ allowanceTarget: OTHER }))
+    await expect(quoteCopmToUsdcExactIn(exactIn)).rejects.toThrow('router not allowed for squid')
+    fetchQuote.mockResolvedValue(
+      exactQuote({
+        preparedTransactions: {
+          type: 'possible',
+          transactions: [approveTx(ROUTER, copmIn), swapTx(OTHER)],
+          feeCurrency: copmToken,
+        },
+      })
+    )
+    await expect(quoteCopmToUsdcExactIn(exactIn)).rejects.toMatchObject({ code: 'invalid_quote' })
+  })
+
+  it('maps a fee the wallet cannot pay', async () => {
+    fetchQuote.mockResolvedValue(
+      exactQuote({
+        preparedTransactions: { type: 'not-enough-balance-for-gas', feeCurrencies: [] },
+      })
+    )
+    await expect(quoteCopmToUsdcExactIn(exactIn)).rejects.toMatchObject({
+      code: 'insufficient_gas',
+    })
   })
 })

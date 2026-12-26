@@ -4541,7 +4541,9 @@
       "quoteFailed": "No pudimos actualizar la cotización.",
       "prepareFailed": "No pudimos preparar la transacción.",
       "checkStatusCta": "Consultar estado",
-      "rateMovedUsd": "La tasa cambió y este retiro ya no está entre {{min}} y {{max}}. Vuelve a empezar con otro monto."
+      "rateMovedUsd": "La tasa cambió y este retiro ya no está entre {{min}} y {{max}}. Vuelve a empezar con otro monto.",
+      "finishCta": "Terminar retiro",
+      "finishBody": "Tu retiro quedó a medias. Toca Terminar retiro para revisarlo y enviar tus dólares a tu llave."
     },
     "swapError": {
       "reverted": "La conversión no se completó y tu saldo no se movió (solo se cobró la comisión de red). Intenta de nuevo.",
@@ -4551,7 +4553,8 @@
       "generic": "La conversión falló. Intenta de nuevo.",
       "receipt_unknown": "Todavía confirmando: enviamos la transacción y la red aún no la confirma. Consulta el estado; nunca la enviamos dos veces.",
       "market_closed": "Convertiremos tus dólares cuando abra el mercado. Siguen seguros en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
-      "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tus dólares siguen en tu billetera."
+      "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tus dólares siguen en tu billetera.",
+      "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
     "progress": {
       "completedBody": "Se pagaron {{amount}} pesos a tu llave Bre-B.",

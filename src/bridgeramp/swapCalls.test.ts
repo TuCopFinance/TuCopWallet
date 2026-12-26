@@ -17,8 +17,6 @@ import {
 } from 'src/bridgeramp/swapCalls'
 
 const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
-// TuCOP's own liquidation address, used here only as a realistic shape.
-const LIQUIDATION = '0xe2d21f9bd38d4555c340395d31af39ee3b11a995'
 const NOW = 1_791_600_000
 
 const withdrawQuote: MentoQuote = {
@@ -42,11 +40,10 @@ const depositQuote: MentoQuote = {
 }
 
 describe('buildBridgeWithdrawCalls', () => {
-  it('approves the Router for the exact COPm amount and swaps straight to the liquidation address', () => {
+  it('approves the Router for the exact COPm amount and swaps back into the wallet', () => {
     const calls = buildBridgeWithdrawCalls({
       quote: withdrawQuote,
       user: USER,
-      liquidationAddress: LIQUIDATION,
       now: NOW,
     })
 
@@ -64,7 +61,7 @@ describe('buildBridgeWithdrawCalls', () => {
     expect(amountIn).toBe(withdrawQuote.amountIn)
     expect(amountOutMin).toBe(BigInt(246_101_626)) // 247,338,318 less 50 bps
     expect(routes).toEqual(buildRoutes('copmToUsdc'))
-    expect((recipient as string).toLowerCase()).toBe(LIQUIDATION.toLowerCase())
+    expect((recipient as string).toLowerCase()).toBe(USER.toLowerCase())
     expect(deadline).toBe(BigInt(NOW + BRIDGE_RAMP_DEADLINE_SECONDS))
     expect(calls.every((call) => call.value === BigInt(0))).toBe(true)
   })
@@ -74,34 +71,16 @@ describe('buildBridgeWithdrawCalls', () => {
       buildBridgeWithdrawCalls({
         quote: { ...withdrawQuote, quotedAt: NOW - 121 },
         user: USER,
-        liquidationAddress: LIQUIDATION,
         now: NOW,
       })
     ).toThrow(StaleQuoteError)
   })
 
-  it('refuses to send the USDC anywhere but a real liquidation address', () => {
+  it('refuses a wallet that is not an address', () => {
     expect(() =>
       buildBridgeWithdrawCalls({
         quote: withdrawQuote,
-        user: USER,
-        liquidationAddress: USER,
-        now: NOW,
-      })
-    ).toThrow(InvalidRecipientError)
-    expect(() =>
-      buildBridgeWithdrawCalls({
-        quote: withdrawQuote,
-        user: USER,
-        liquidationAddress: 'not-an-address' as any,
-        now: NOW,
-      })
-    ).toThrow(InvalidRecipientError)
-    expect(() =>
-      buildBridgeWithdrawCalls({
-        quote: withdrawQuote,
-        user: USER,
-        liquidationAddress: MENTO_ROUTER_ADDRESS_CELO,
+        user: 'not-an-address' as any,
         now: NOW,
       })
     ).toThrow(InvalidRecipientError)
@@ -112,7 +91,6 @@ describe('buildBridgeWithdrawCalls', () => {
       buildBridgeWithdrawCalls({
         quote: depositQuote,
         user: USER,
-        liquidationAddress: LIQUIDATION,
         now: NOW,
       })
     ).toThrow('withdraw needs a copmToUsdc quote')

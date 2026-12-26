@@ -25,6 +25,7 @@ import reducer, {
   withdrawFailed,
   withdrawReady,
   withdrawReset,
+  withdrawTransferPlanned,
 } from 'src/bridgeramp/slice'
 
 const submitting = swapSubmitting({
@@ -159,6 +160,51 @@ describe('bridgeramp withdraw', () => {
     state = reducer(state, swapBroadcast({ approveTxHash: '0x1', swapTxHash: '0x2' }))
     state = reducer(state, swapFailed({ code: 'reverted' }))
     expect(state.withdraw.swapTxHash).toBeNull()
+  })
+
+  it('keeps the swap and the transfer of a pesos withdraw apart', () => {
+    const toWallet = swapSubmitting({
+      flowId: 'wdr_1:a1',
+      direction: 'copmToUsdc',
+      amountIn: '1',
+      quotedAmountOut: '1',
+      recipient: '0xuser',
+    })
+    const toAddress = swapSubmitting({
+      flowId: 'usdcramp-wdr_1:a1',
+      direction: 'copmToUsdc',
+      amountIn: '5',
+      quotedAmountOut: '5',
+      recipient: '0xABC',
+    })
+    let state = inReview()
+    state = reducer(state, withdrawTransferPlanned({ usdc: '5' }))
+    state = reducer(state, toWallet)
+    state = reducer(state, swapBroadcast({ approveTxHash: '0x1', swapTxHash: '0x2' }))
+    state = reducer(state, swapConfirmed({ confirmedAt: 1 }))
+    state = reducer(state, toAddress)
+    state = reducer(state, swapBroadcast({ approveTxHash: null, swapTxHash: '0x3' }))
+    expect(state.withdraw).toMatchObject({
+      swapTxHash: '0x2',
+      transferUsdc: '5',
+      transferTxHash: '0x3',
+    })
+    // A reverted transfer: the USDC is still in the wallet, only the transfer goes again.
+    state = reducer(state, swapFailed({ code: 'reverted' }))
+    expect(state.withdraw).toMatchObject({
+      swapTxHash: '0x2',
+      transferUsdc: '5',
+      transferTxHash: null,
+    })
+  })
+
+  it('forgets the planned transfer when the swap itself reverted', () => {
+    let state = inReview()
+    state = reducer(state, withdrawTransferPlanned({ usdc: '5' }))
+    state = reducer(state, submitting)
+    state = reducer(state, swapBroadcast({ approveTxHash: '0x1', swapTxHash: '0x2' }))
+    state = reducer(state, swapFailed({ code: 'reverted' }))
+    expect(state.withdraw).toMatchObject({ swapTxHash: null, transferUsdc: null })
   })
 
   it('starts over on reset', () => {

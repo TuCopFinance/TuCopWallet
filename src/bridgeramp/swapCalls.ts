@@ -91,24 +91,18 @@ function buildMentoSwapCalls({
 export interface WithdrawArgs {
   quote: MentoQuote
   user: Address
-  // The user's own Bridge liquidation address (USDC on Celo in, COP to their
-  // Bre-B key out), returned by TuCOPRamp. Never a hardcoded address.
-  liquidationAddress: Address
   slippageBps?: number
   now?: number
 }
 
-// Off-ramp: COPm -> USDC, delivered by the Router directly to the user's
-// liquidation address. No separate transfer step, so no USDC is ever left in
-// the user's wallet and a failed swap leaves their COPm untouched.
+// Off-ramp fallback: COPm -> USDC back into the user's own wallet. The USDC is
+// then sent to the liquidation address in a separate transfer from that same
+// wallet, the way the ramp expects a deposit to arrive.
 export function buildBridgeWithdrawCalls(args: WithdrawArgs): RampCall[] {
   if (args.quote.direction !== 'copmToUsdc') {
     throw new Error('withdraw needs a copmToUsdc quote')
   }
-  if (args.liquidationAddress.toLowerCase() === args.user.toLowerCase()) {
-    throw new InvalidRecipientError(args.liquidationAddress)
-  }
-  return buildMentoSwapCalls({ ...args, recipient: args.liquidationAddress })
+  return buildMentoSwapCalls({ ...args, recipient: args.user })
 }
 
 export interface DepositConversionArgs {
