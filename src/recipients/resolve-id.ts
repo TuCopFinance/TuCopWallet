@@ -1,5 +1,6 @@
 import Logger from 'src/utils/Logger'
 import networkConfig from 'src/web3/networkConfig'
+import { walletTucopApiKeyHeader } from 'src/web3/walletTucopApiKey'
 
 const TAG = 'recipient/resolve-id'
 
@@ -15,7 +16,7 @@ export async function resolveId(id: string) {
     const response = await fetch(`${resolveIdUrl}/${encodeURIComponent(id)}`, {
       method: 'GET',
       headers: {
-        'x-api-key': 'tu-cop-intechchain-1234567890',
+        ...walletTucopApiKeyHeader(),
         'Content-Type': 'application/json',
       },
     })
