@@ -4116,6 +4116,7 @@ export const v262Schema = {
       ...v261Schema.bridgeramp.withdraw,
       transferTxHash: null,
       transferUsdc: null,
+      currency: null,
     },
   },
 }

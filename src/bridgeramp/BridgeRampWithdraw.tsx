@@ -60,6 +60,7 @@ import {
 } from 'src/bridgeramp/withdrawRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import TextButton from 'src/components/TextButton'
 import {
   formatSecondsLeft,
   useQuoteDeadline,
@@ -67,6 +68,7 @@ import {
 } from 'src/fiatExchanges/quoteDeadline'
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
+import { navigateBack } from 'src/navigator/NavigationService'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -117,6 +119,21 @@ const FINISHED_STATUSES: ReadonlySet<BridgeRampWithdrawStatus> = new Set([
 
 interface Props {
   oracleStale: boolean
+  // Why the on-chain market is closed, shown only when that market is the route.
+  staleMessage?: string
+}
+
+// The closed on-chain market only matters when no other route priced the swap.
+function MarketClosedNotice({ message }: { message?: string }) {
+  if (!message) return null
+  return (
+    <InLineNotification
+      variant={NotificationVariant.Warning}
+      description={message}
+      style={styles.notice}
+      testID="bridgeramp-oracle-stale"
+    />
+  )
 }
 
 // Appends TuCOPRamp's request id, when there is one, so support can find the
@@ -137,7 +154,7 @@ export function withSupportCode(
 //      to that deposit address, fee-priced, and shown next to TuCOPRamp's
 //      numbers. Confirm signs approve + swap.
 //   3. progress: swap status on-chain, then the payout from TuCOPRamp.
-function BridgeRampWithdraw({ oracleStale }: Props) {
+function BridgeRampWithdraw({ oracleStale, staleMessage }: Props) {
   const dispatch = useDispatch()
   const withdraw = useSelector(bridgeRampWithdrawSelector)
   const party = useSelector(bridgeRampPartySelector)
@@ -175,7 +192,13 @@ function BridgeRampWithdraw({ oracleStale }: Props) {
   )
 
   if (withdraw.status === 'review' && withdraw.withdrawal && withdraw.quote) {
-    return <ReviewStep withdrawal={withdraw.withdrawal} oracleStale={oracleStale} />
+    return (
+      <ReviewStep
+        withdrawal={withdraw.withdrawal}
+        oracleStale={oracleStale}
+        staleMessage={staleMessage}
+      />
+    )
   }
   if (
     withdraw.status === 'awaiting_payout' ||
@@ -184,14 +207,14 @@ function BridgeRampWithdraw({ oracleStale }: Props) {
   ) {
     return <DirectWithdrawStatus currency="pesos" testIDPrefix="bridgeramp" />
   }
-  return <AmountStep oracleStale={oracleStale} />
+  return <AmountStep oracleStale={oracleStale} staleMessage={staleMessage} />
 }
 
 // ---------------------------------------------------------------------------
 // Step 1: account + destination + amount
 // ---------------------------------------------------------------------------
 
-function AmountStep({ oracleStale }: Props) {
+function AmountStep({ oracleStale, staleMessage }: Props) {
   const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -240,6 +263,15 @@ function AmountStep({ oracleStale }: Props) {
     verifiedDestinations.find((d) => d.id === selectedDestinationId) ??
     (verifiedDestinations.length === 1 ? verifiedDestinations[0] : undefined)
 
+  // Opened from Retirar with the amount and a verified key already chosen: show them, do not
+  // ask again. A key that is no longer verified falls back to the full form.
+  const prefilledPesos = prefill?.currency === 'pesos'
+  const prefilledDestination = prefilledPesos
+    ? verifiedDestinations.find((d) => d.id === prefill.destinationId)
+    : undefined
+  const waitingPrefill =
+    prefilledPesos && (destinations.status === 'idle' || destinations.status === 'loading')
+
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const canContinue =
     partyReady &&
@@ -263,27 +295,42 @@ function AmountStep({ oracleStale }: Props) {
     )
   }
 
+  const showMarketClosed =
+    marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading'
+
   return (
     <View>
+      {showMarketClosed && <MarketClosedNotice message={staleMessage} />}
       <PartySection />
-      {partyReady && (
-        <DestinationSection
-          destinations={verifiedDestinations}
-          selectedId={selectedDestination?.id ?? null}
-          onSelect={setSelectedDestinationId}
+      {partyReady && prefilledDestination ? (
+        <PrefilledWithdraw
+          amount={copLabel(amountNum)}
+          destination={prefilledDestination.key_masked}
         />
-      )}
+      ) : partyReady && waitingPrefill ? (
+        <ActivityIndicator style={styles.spinner} testID="bridgeramp-prefill-loading" />
+      ) : (
+        <>
+          {partyReady && (
+            <DestinationSection
+              destinations={verifiedDestinations}
+              selectedId={selectedDestination?.id ?? null}
+              onSelect={setSelectedDestinationId}
+            />
+          )}
 
-      <Text style={styles.label}>{t('bridgeramp.amountLabel')}</Text>
-      <TextInput
-        style={styles.input}
-        value={amountCop}
-        onChangeText={setAmountCop}
-        keyboardType="number-pad"
-        placeholder={t('bridgeramp.amountPlaceholder') ?? ''}
-        placeholderTextColor={Colors.gray4}
-        testID="bridgeramp-amount"
-      />
+          <Text style={styles.label}>{t('bridgeramp.amountLabel')}</Text>
+          <TextInput
+            style={styles.input}
+            value={amountCop}
+            onChangeText={setAmountCop}
+            keyboardType="number-pad"
+            placeholder={t('bridgeramp.amountPlaceholder') ?? ''}
+            placeholderTextColor={Colors.gray4}
+            testID="bridgeramp-amount"
+          />
+        </>
+      )}
       {outOfRange && quoteState.state === 'ready' && (
         <Text style={styles.helperError} testID="bridgeramp-out-of-range">
           {t('bridgeramp.amountOutOfRangeUsd', {
@@ -770,7 +817,15 @@ function destinationErrorMessage(t: TFunction, code: string | null): string {
 // Step 2: review and sign
 // ---------------------------------------------------------------------------
 
-function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracleStale: boolean }) {
+function ReviewStep({
+  withdrawal,
+  oracleStale,
+  staleMessage,
+}: {
+  withdrawal: Withdrawal
+  oracleStale: boolean
+  staleMessage?: string
+}) {
   const range = useUsdcRange('withdraw')
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -959,6 +1014,9 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
 
   return (
     <View testID="bridgeramp-review">
+      {marketBlocked && quoteState.state !== 'loading' && (
+        <MarketClosedNotice message={staleMessage} />
+      )}
       <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
       <Text style={styles.body}>{t('rampWithdraw.review.subtitle')}</Text>
       {expired && (
@@ -1180,6 +1238,30 @@ function ReviewStep({ withdrawal, oracleStale }: { withdrawal: Withdrawal; oracl
 
 // ---------------------------------------------------------------------------
 
+// What Retirar already chose, with a way back to change it there.
+export function PrefilledWithdraw({
+  amount,
+  destination,
+}: {
+  amount: string
+  destination: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <View style={styles.quoteBox} testID="withdraw-prefilled">
+      <Row label={t('rampWithdraw.youWithdraw')} value={amount} />
+      <Row label={t('rampWithdraw.arrivesAt')} value={destination} />
+      <TextButton
+        onPress={navigateBack}
+        style={styles.prefilledLink}
+        testID="withdraw-prefilled-change"
+      >
+        {t('bridgeramp.prefilled.change')}
+      </TextButton>
+    </View>
+  )
+}
+
 export function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -1224,6 +1306,7 @@ const styles = StyleSheet.create({
   destinationSelected: { borderColor: Colors.black },
   destinationKey: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   destinationMeta: { ...typeScale.bodySmall, color: Colors.gray4 },
+  prefilledLink: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   quoteBox: {
     marginTop: Spacing.Regular16,
     padding: Spacing.Regular16,

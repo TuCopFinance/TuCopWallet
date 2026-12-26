@@ -15,10 +15,13 @@ import {
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
 import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
 import { DirectWithdrawPrefillContext } from 'src/fiatExchanges/withdrawPrefill'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
-import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
-import { bridgeSellStep } from 'src/fiatExchanges/rampSteps'
+import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
+import {
+  bridgeSellInProgress,
+  bridgeSellStep,
+  retirarServiceStep,
+} from 'src/fiatExchanges/rampSteps'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
@@ -75,7 +78,6 @@ function DepositEntry({ navigation }: Props) {
 
   return (
     <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.content}>
-      <RampTitle action="buy" style={styles.title} />
       <RampStepBadge action="buy" />
       <PartySection />
     </Screen>
@@ -83,15 +85,21 @@ function DepositEntry({ navigation }: Props) {
 }
 
 // With SHOW_USDCRAMP_OFFRAMP on, the user can sell dollars instead: UsdcRampPanel settles
-// their own USDC, no swap. The provider card only reaches this screen while the COPm oracle
-// is fresh, and the notice below covers it going stale in-flow.
+// their own USDC, no swap. A closed on-chain market only blocks the pesos withdraw when no
+// other route priced the swap; the steps below say so then.
 function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   const { t } = useTranslation()
   const usdcEnabled = getFeatureGate(USDC_RAMP_GATES.offramp)
-  const [source, setSource] = useState<FundingSource>(
-    usdcEnabled && prefill?.currency === 'dollars' ? 'usdc' : 'copm'
-  )
   const withdrawStatus = useSelector((state) => bridgeRampWithdrawSelector(state).status)
+  const withdrawCurrency = useSelector((state) => bridgeRampWithdrawSelector(state).currency)
+  // A withdrawal already open (the home card, a restart) shows in the panel that opened it.
+  const [source, setSource] = useState<FundingSource>(() => {
+    if (!usdcEnabled) return 'copm'
+    if (!SOURCE_SWITCHABLE.has(withdrawStatus)) {
+      return withdrawCurrency === 'dollars' ? 'usdc' : 'copm'
+    }
+    return prefill?.currency === 'dollars' ? 'usdc' : 'copm'
+  })
   const swap = useSelector(bridgeRampSwapSelector)
   const canSwitch = SOURCE_SWITCHABLE.has(withdrawStatus)
   // The swap that funds the payout is the money leaving the wallet; once it
@@ -125,8 +133,14 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
       keyboardAware
       contentContainerStyle={styles.content}
     >
-      <RampTitle action="sell" style={styles.title} />
-      <RampStepBadge action="sell" step={usdc ? null : bridgeSellStep(withdrawStatus)} />
+      <RampStepBadge
+        action="sell"
+        step={
+          prefill
+            ? retirarServiceStep(bridgeSellInProgress(withdrawStatus))
+            : bridgeSellStep(withdrawStatus)
+        }
+      />
 
       {usdcEnabled && (
         <View
@@ -166,17 +180,7 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
           {usdc ? (
             <UsdcRampPanel />
           ) : (
-            <>
-              {oracleStale && (
-                <InLineNotification
-                  variant={NotificationVariant.Warning}
-                  description={staleMessage}
-                  style={styles.notice}
-                  testID="bridgeramp-oracle-stale"
-                />
-              )}
-              <BridgeRampWithdraw oracleStale={oracleStale} />
-            </>
+            <BridgeRampWithdraw oracleStale={oracleStale} staleMessage={staleMessage} />
           )}
         </DirectWithdrawPrefillContext.Provider>
       </ClientLimitsContext.Provider>
@@ -186,9 +190,7 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
-  title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
-  notice: { marginBottom: Spacing.Regular16 },
   sourceRow: {
     flexDirection: 'row',
     backgroundColor: Colors.gray1,

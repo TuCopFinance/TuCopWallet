@@ -23,6 +23,8 @@ import {
   executeBridgeRampSwap,
   executeBridgeRampSwapSaga,
   finishWithdrawSaga,
+  swapPinReason,
+  usdcSendPinReason,
 } from 'src/bridgeramp/saga'
 import bridgerampReducer, {
   swapBroadcast,
@@ -836,5 +838,44 @@ describe('pesos withdraw through the wallet', () => {
       )
       .not.call.fn(executeBridgeRampSwapSaga)
       .run()
+  })
+})
+
+describe('PIN subtitles', () => {
+  it('says how many pesos a withdraw swap takes out', () => {
+    expect(
+      swapPinReason(
+        executeBridgeRampSwap({
+          flowId: 'f',
+          direction: 'copmToUsdc',
+          amountIn: '150000000000000000000000',
+          quotedAmountOut: '1',
+          quotedAt: 0,
+          recipient: '0x0000000000000000000000000000000000000001',
+          serializablePreparedTransactions: [],
+        } as any)
+      )
+    ).toBe('pinReason.withdraw, {"amount":"COP$150,000"}')
+  })
+
+  it('shows nothing for a check that signs nothing', () => {
+    expect(
+      swapPinReason(
+        executeBridgeRampSwap({
+          direction: 'copmToUsdc',
+          amountIn: '1',
+          waitOnly: { swapTxHash: null },
+        } as any)
+      )
+    ).toBeUndefined()
+    expect(
+      usdcSendPinReason(sendUsdcToBridgeWithdrawal({ amount: '1', waitOnly: { txHash: '0x1' } }))
+    ).toBeUndefined()
+  })
+
+  it('says how many dollars the dollars withdraw sends', () => {
+    expect(usdcSendPinReason(sendUsdcToBridgeWithdrawal({ amount: '60500000' }))).toBe(
+      'pinReason.withdraw, {"amount":"US$60.50"}'
+    )
   })
 })

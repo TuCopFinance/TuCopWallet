@@ -123,6 +123,9 @@ export interface BridgeRampWithdrawState {
   // COPm the user is sending, base units as a decimal string. Set when the
   // operation is opened; the review step re-quotes Mento for exactly this.
   copmAmountIn: string | null
+  // What the user withdraws: 'dollars' when copmAmountIn holds USDC base units (the
+  // dollars panel). Null before a withdrawal is opened, and on state saved before this field.
+  currency: 'pesos' | 'dollars' | null
   // Price from TuCOPRamp (Bridge rate, fee); only used to estimate the COP.
   quote: WithdrawQuote | null
   // The party's reusable withdrawal address for the chosen key.
@@ -291,6 +294,7 @@ const initialDestinationsState: BridgeRampDestinationsState = {
 const initialWithdrawState: BridgeRampWithdrawState = {
   status: 'idle',
   copmAmountIn: null,
+  currency: null,
   quote: null,
   withdrawal: null,
   estimatedCop: null,
@@ -480,11 +484,15 @@ const slice = createSlice({
       state.destinations.registering.status = 'error'
       state.destinations.errorCode = action.payload.code
     },
-    withdrawCreating: (state, action: PayloadAction<{ copmAmountIn: string }>) => {
+    withdrawCreating: (
+      state,
+      action: PayloadAction<{ copmAmountIn: string; currency?: 'pesos' | 'dollars' }>
+    ) => {
       state.withdraw = {
         ...initialWithdrawState,
         status: 'creating',
         copmAmountIn: action.payload.copmAmountIn,
+        currency: action.payload.currency ?? 'pesos',
       }
     },
     withdrawReady: (

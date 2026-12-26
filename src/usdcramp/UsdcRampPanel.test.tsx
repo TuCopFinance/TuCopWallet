@@ -13,12 +13,26 @@ import { RootState } from 'src/redux/reducers'
 import { NetworkId } from 'src/transactions/types'
 import { sendUsdcToBridgeWithdrawal } from 'src/usdcramp/saga'
 import UsdcRampPanel from 'src/usdcramp/UsdcRampPanel'
+import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
+import BigNumber from 'bignumber.js'
 import networkConfig from 'src/web3/networkConfig'
 
 const USDC_TOKEN_ID_MAINNET = networkConfig.usdcTokenId
 import { RecursivePartial, createMockStore } from 'test/utils'
 
 jest.mock('uuid', () => ({ v4: () => 'uuid-1' }))
+jest.mock('src/viem/prepareTransactions', () => ({
+  ...jest.requireActual('src/viem/prepareTransactions'),
+  getFeeCurrencyAndAmounts: jest.fn(() => ({})),
+}))
+const mockRefreshPrepared = jest.fn(() => Promise.resolve())
+jest.mock('src/send/usePrepareSendTransactions', () => ({
+  usePrepareSendTransactions: () => ({
+    prepareTransactionsResult: undefined,
+    refreshPreparedTransactions: mockRefreshPrepared,
+    clearPreparedTransactions: jest.fn(),
+  }),
+}))
 
 const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
 const DEPOSIT = '0xe2d21f9bd38d4555c340395d31af39ee3b11a995'
@@ -137,6 +151,7 @@ describe('UsdcRampPanel', () => {
         copmAmountIn: '60500000',
         usdcMinOut: '60.5',
         idempotencyKey: 'uuid-1',
+        currency: 'dollars',
       })
     )
   })
@@ -193,6 +208,32 @@ describe('UsdcRampPanel', () => {
 
     fireEvent.press(getByTestId('usdcramp-back'))
     expect(store.getActions()).toContainEqual(withdrawReset())
+  })
+
+  it('shows the network fee of the transfer in the review', () => {
+    jest.mocked(getFeeCurrencyAndAmounts).mockReturnValue({
+      feeCurrency: { symbol: 'USDC' } as any,
+      estimatedFeeAmount: new BigNumber('0.0123'),
+      maxFeeAmount: new BigNumber('0.02'),
+    })
+    const { getByTestId } = renderFlow(
+      'offramp',
+      readyState({
+        withdraw: {
+          ...bridgerampInitialState.withdraw,
+          status: 'review',
+          copmAmountIn: '10500000',
+          withdrawal,
+          estimatedCop: '33000',
+          attemptId: 'att-1',
+        },
+      })
+    )
+    expect(mockRefreshPrepared).toHaveBeenCalledWith(
+      expect.objectContaining({ recipientAddress: DEPOSIT, walletAddress: USER.toLowerCase() })
+    )
+    expect(getByTestId('usdcramp-review-network-fee')).toHaveTextContent(/0\.0123/)
+    jest.mocked(getFeeCurrencyAndAmounts).mockReturnValue({} as any)
   })
 
   describe('value validity (s3-31c / s3-31b)', () => {

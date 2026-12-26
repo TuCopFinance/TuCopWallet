@@ -268,6 +268,7 @@ describe('store state', () => {
           "withdraw": {
             "attemptId": null,
             "copmAmountIn": null,
+            "currency": null,
             "errorCode": null,
             "errorMinimumUsd": null,
             "errorRequestId": null,

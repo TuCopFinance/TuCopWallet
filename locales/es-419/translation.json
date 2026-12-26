@@ -4552,8 +4552,8 @@
       "invalid_recipient": "La operación no coincide con el retiro. Nos detuvimos antes de mover nada.",
       "generic": "La conversión falló. Intenta de nuevo.",
       "receipt_unknown": "Todavía confirmando: enviamos la transacción y la red aún no la confirma. Consulta el estado; nunca la enviamos dos veces.",
-      "market_closed": "Convertiremos tus dólares cuando abra el mercado. Siguen seguros en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
-      "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tus dólares siguen en tu billetera.",
+      "market_closed": "Haremos la conversión cuando abra el mercado. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
+      "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tu saldo no se movió.",
       "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
     "progress": {
@@ -4673,6 +4673,9 @@
         "title": "Llegaron tus Dólares",
         "body": "Recibiste {{usd}}. Ya están en tu billetera."
       }
+    },
+    "prefilled": {
+      "change": "Cambiar monto o llave"
     }
   },
   "transactionSuccess": {
@@ -5290,7 +5293,8 @@
     },
     "active": {
       "title": "Ya tienes un retiro en curso",
-      "body": "Con P2P TuCOP solo puede haber uno abierto a la vez."
+      "body": "Con P2P TuCOP solo puede haber uno abierto a la vez.",
+      "otherService": "Tienes un retiro en curso con {{p2p}}. Mientras tanto puedes retirar con {{service}}."
     },
     "youWithdraw": "Retiras",
     "arrivesAt": "Llega a",
@@ -5315,7 +5319,10 @@
       "p2pNeedsFullKey": "Agrega la llave completa otra vez para usar esta opción.",
       "directNeedsVerifiedKey": "Solo paga a llaves verificadas en Rampa Externa.",
       "outOfLimits": "Tu monto está fuera de sus límites.",
-      "changeAmount": "Cambiar monto"
+      "changeAmount": "Cambiar monto",
+      "directVerify": "Verificar mi identidad",
+      "directAddKey": "Agregar esta llave",
+      "p2pActive": "Ya tienes un retiro en curso con este servicio."
     },
     "amount": {
       "title": "¿Cuánto quieres retirar?",

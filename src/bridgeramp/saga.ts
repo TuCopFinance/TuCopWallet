@@ -97,7 +97,11 @@ import {
 } from 'src/swap/copmToExactUsdc'
 import { isServiceError } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
-import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
+import {
+  sendUsdcToBridgeWithdrawal,
+  SendUsdcToBridgeWithdrawalPayload,
+  sendUsdcToBridgeWithdrawalSaga,
+} from 'src/usdcramp/saga'
 import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import { TucopRampError } from 'src/tucopramp/types'
@@ -118,7 +122,7 @@ import { KeychainAccounts } from 'src/web3/KeychainAccounts'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withPin } from 'src/tucopramp/pinSaga'
-import { usdLabel } from 'src/bridgeramp/display'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import i18n from 'src/i18n'
 import { Task } from '@redux-saga/types'
 import {
@@ -513,6 +517,8 @@ export interface StartBridgeRampWithdrawPayload {
   // Mento quote's amountOutMin. The COP estimate is computed for this.
   usdcMinOut: string
   idempotencyKey: string
+  // 'dollars' when copmAmountIn is the user's own USDC (no swap). Defaults to pesos.
+  currency?: 'pesos' | 'dollars'
 }
 export const startBridgeRampWithdraw = createAction<StartBridgeRampWithdrawPayload>(
   'bridgeramp/startWithdraw'
@@ -766,8 +772,8 @@ export function estimateWithdrawCop(usdc: string, rate: string, feeBps: number):
 // payouts it already has, and price the swap's guaranteed USDC in COP. Nothing
 // here moves money: the review step builds the swap to that address.
 export function* startWithdrawSaga(action: PayloadAction<StartBridgeRampWithdrawPayload>) {
-  const { destinationId, copmAmountIn, usdcMinOut, idempotencyKey } = action.payload
-  yield* put(withdrawCreating({ copmAmountIn }))
+  const { destinationId, copmAmountIn, usdcMinOut, idempotencyKey, currency } = action.payload
+  yield* put(withdrawCreating(currency ? { copmAmountIn, currency } : { copmAmountIn }))
   const walletAddress = yield* select(walletAddressSelector)
   if (!walletAddress) {
     yield* put(withdrawFailed({ code: 'no_wallet' }))
@@ -1468,12 +1474,43 @@ export function* depositQueueSaga() {
   }
 }
 
+// The PIN screen says how much money leaves the wallet. A wait-only check signs nothing.
+export function swapPinReason(action: PayloadAction<ExecuteBridgeRampSwapPayload>) {
+  const { direction, amountIn, waitOnly } = action.payload
+  if (waitOnly) return undefined
+  const whole = new BigNumber(amountIn).shiftedBy(
+    direction === 'copmToUsdc' ? -COPM_DECIMALS : -USDC_DECIMALS
+  )
+  return direction === 'copmToUsdc'
+    ? i18n.t('pinReason.withdraw', { amount: copLabel(whole) })
+    : i18n.t('pinReason.convert', { amount: usdLabel(whole) })
+}
+
+function* finishWithdrawPinReason() {
+  const withdraw = yield* select(bridgeRampWithdrawSelector)
+  if (!withdraw.transferUsdc) return undefined
+  const usdc = new BigNumber(withdraw.transferUsdc).shiftedBy(-USDC_DECIMALS)
+  return i18n.t('pinReason.withdraw', { amount: usdLabel(usdc) })
+}
+
+export function usdcSendPinReason(action: PayloadAction<SendUsdcToBridgeWithdrawalPayload>) {
+  if (action.payload.waitOnly) return undefined
+  const usdc = new BigNumber(action.payload.amount).shiftedBy(-USDC_DECIMALS)
+  return i18n.t('pinReason.withdraw', { amount: usdLabel(usdc) })
+}
+
 export function* bridgeRampSaga() {
   yield* takeLeading(startBridgeRampDeposit.type, withPin(startDepositSaga))
   yield* fork(depositQueueSaga)
-  yield* takeLeading(executeBridgeRampSwap.type, withPin(executeBridgeRampSwapSaga))
+  yield* takeLeading(
+    executeBridgeRampSwap.type,
+    withPin(executeBridgeRampSwapSaga, { reason: swapPinReason })
+  )
   yield* takeLeading(checkBridgeRampWithdrawSwap.type, checkWithdrawSwapSaga)
-  yield* takeLeading(finishBridgeRampWithdraw.type, withPin(finishWithdrawSaga))
+  yield* takeLeading(
+    finishBridgeRampWithdraw.type,
+    withPin(finishWithdrawSaga, { reason: finishWithdrawPinReason })
+  )
   yield* takeLatest(fetchBridgeRampParty.type, fetchPartySaga)
   yield* takeLeading(openBridgeRampPartyLink.type, openPartyLinkSaga)
   yield* takeLatest(fetchBridgeRampDestinations.type, fetchDestinationsSaga)
@@ -1481,7 +1518,10 @@ export function* bridgeRampSaga() {
   yield* takeLeading(registerBridgeRampDestination.type, withPin(registerDestinationSaga))
   yield* takeLeading(startBridgeRampWithdraw.type, withPin(startWithdrawSaga))
   yield* takeLeading(refreshBridgeRampWithdrawQuote.type, withPin(refreshWithdrawQuoteSaga))
-  yield* takeLeading(sendUsdcToBridgeWithdrawal.type, withPin(sendUsdcToBridgeWithdrawalSaga))
+  yield* takeLeading(
+    sendUsdcToBridgeWithdrawal.type,
+    withPin(sendUsdcToBridgeWithdrawalSaga, { reason: usdcSendPinReason })
+  )
   yield* takeLatest(pollBridgeRampWithdrawal.type, pollWithdrawalSaga)
   yield* takeEvery(swapConfirmed.type, onSwapConfirmedSaga)
   yield* takeLeading(AccountActions.CLEAR_STORED_ACCOUNT, revokeBridgeRampSessionSaga)

@@ -38,6 +38,26 @@ describe('useInProgressItems', () => {
     expect(items()).toEqual([])
   })
 
+  it('lists a direct withdrawal waiting for its payout in pesos', () => {
+    const [row] = items({
+      bridgeramp: {
+        withdraw: { status: 'awaiting_payout', copmAmountIn: '150000000000000000000000' },
+      },
+    })
+    expect(row).toEqual(expect.objectContaining({ kind: 'directWithdraw', currency: 'COP' }))
+    expect(row.amount?.toString()).toBe('150000')
+  })
+
+  it('lists a dollars withdrawal in dollars', () => {
+    const [row] = items({
+      bridgeramp: {
+        withdraw: { status: 'awaiting_payout', copmAmountIn: '60500000', currency: 'dollars' },
+      },
+    })
+    expect(row).toEqual(expect.objectContaining({ kind: 'directWithdraw', currency: 'USD' }))
+    expect(row.amount?.toString()).toBe('60.5')
+  })
+
   it('lists a pending Pesos send with its amount and opens its detail', () => {
     const tx = {
       type: TokenTransactionTypeV2.Sent,

@@ -17,6 +17,11 @@ import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/statsig')
 jest.mock('src/bridgeramp/mentoOracle')
+const mockPrimaryRoute = jest.fn((..._args: unknown[]): boolean | null => null)
+jest.mock('src/bridgeramp/withdrawRoute', () => ({
+  useWithdrawRouteTokens: () => null,
+  usePrimaryWithdrawRoute: (...args: unknown[]) => mockPrimaryRoute(...args),
+}))
 jest.mock('src/tucopramp/unlock')
 jest.mock('src/fiatExchanges/useRampUnlock')
 jest.mock('src/fiatExchanges/RampWhichOneSheet', () => ({ __esModule: true, default: () => null }))
@@ -111,10 +116,14 @@ function enableGates(gates: StatsigFeatureGates[]) {
   jest.mocked(getFeatureGate).mockImplementation((gate) => gates.includes(gate))
 }
 
-function renderScreen(draft: WithdrawDraftWithDestination, profiles: any[] = []) {
+function renderScreen(
+  draft: WithdrawDraftWithDestination,
+  profiles: any[] = [],
+  { party = verifiedParty as any, offramp = {} as any } = {}
+) {
   const store = createMockStore({
-    bridgeramp: { party: { value: verifiedParty } },
-    tucopramp: { offramp: { savedPayoutProfiles: profiles } },
+    bridgeramp: { party: { value: party } },
+    tucopramp: { offramp: { savedPayoutProfiles: profiles, ...offramp } },
   } as any)
   const props = getMockStackScreenProps(Screens.WithdrawMethod, { draft })
   return render(
@@ -258,6 +267,37 @@ describe('WithdrawMethod', () => {
     )
   })
 
+  it('offers to add a new key on the verified service, with the amount kept', async () => {
+    const { getByTestId } = renderScreen(keyDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/DirectSetup')).toHaveTextContent(
+      'rampWithdraw.method.directAddKey'
+    )
+    fireEvent.press(getByTestId('WithdrawMethod/DirectSetup'))
+    await flush()
+    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, {
+      direction: 'offramp',
+      prefill: { currency: keyDraft.currency, amount: keyDraft.amount, destinationId: '' },
+    })
+  })
+
+  it('offers to verify the identity when the user is not verified yet', async () => {
+    const { getByTestId } = renderScreen(keyDraft, [], { party: null })
+    await flush()
+    expect(getByTestId('WithdrawMethod/DirectSetup')).toHaveTextContent(
+      'rampWithdraw.method.directVerify'
+    )
+  })
+
+  it('disables only P2P while a P2P withdrawal is open', async () => {
+    const { getByTestId } = renderScreen(directDraft, [], {
+      offramp: { activeCheckStatus: 'done', activeOrderId: 'ord_1' },
+    })
+    await flush()
+    expect(getByTestId('WithdrawMethod/P2P')).toHaveTextContent(/rampWithdraw\.method\.p2pActive/)
+    expect(getByTestId('WithdrawMethod/Direct')).not.toBeDisabled()
+  })
+
   it('disables a service when the amount is outside its limits and offers to change it', async () => {
     const { getByTestId } = renderScreen({ ...directDraft, amount: '5000' })
     await flush()
@@ -291,15 +331,46 @@ describe('WithdrawMethod', () => {
     )
   })
 
-  it('marks TuCOP Ramp unavailable when it cannot be checked and retries it', async () => {
+  const pesosDirectDraft: WithdrawDraftWithDestination = {
+    ...directDraft,
+    currency: 'pesos',
+    amount: '150000',
+  }
+
+  it('marks TuCOP Ramp unavailable when neither the market nor the primary route can price it, and retries', async () => {
     jest.mocked(getCopmOracleStatus).mockRejectedValueOnce(new Error('rpc down'))
-    const { getByTestId } = renderScreen(directDraft)
+    mockPrimaryRoute.mockReturnValue(false)
+    const { getByTestId } = renderScreen(pesosDirectDraft)
     await flush()
     expect(getByTestId('WithdrawMethod/Direct')).toBeDisabled()
 
     fireEvent.press(getByTestId('WithdrawMethod/DirectRetry'))
     await flush()
     expect(getByTestId('WithdrawMethod/Direct')).toBeEnabled()
+    mockPrimaryRoute.mockReturnValue(null)
+  })
+
+  it('keeps the pesos withdraw open off-hours when the primary route prices it', async () => {
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+    mockPrimaryRoute.mockReturnValue(true)
+    const { getByTestId } = renderScreen(pesosDirectDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/Direct')).toBeEnabled()
+    expect(mockPrimaryRoute.mock.calls[mockPrimaryRoute.mock.calls.length - 1].slice(1)).toEqual([
+      BigInt('150000000000000000000000'),
+      null,
+      true,
+      0,
+    ])
+    mockPrimaryRoute.mockReturnValue(null)
+  })
+
+  it('never blocks a dollars withdraw on the market hours', async () => {
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+    const { getByTestId } = renderScreen(directDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/Direct')).toBeEnabled()
+    expect(getCopmOracleStatus).not.toHaveBeenCalled()
   })
 
   it('never names the payment providers', async () => {

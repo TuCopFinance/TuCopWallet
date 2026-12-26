@@ -124,7 +124,10 @@ export default function WithdrawChooser() {
   const checkingActive =
     p2pShown && (activeCheckStatus === 'idle' || activeCheckStatus === 'checking')
 
-  if (unlocked && !checkingActive && hasActiveOrder) {
+  const viewActiveP2P = () => openAfterPin(() => navigate(Screens.TuCOPRampOfframpFlow))
+
+  // An open P2P withdrawal only blocks P2P: with the other service on, Retirar goes on.
+  if (unlocked && !checkingActive && hasActiveOrder && !bridgeShown) {
     const payout = activeOrder?.payout
     const destination = payout
       ? payout.method === 'bre_b_key'
@@ -135,7 +138,9 @@ export default function WithdrawChooser() {
       <StateScreen>
         <View style={styles.content}>
           <Text style={styles.title}>{t('rampWithdraw.active.title')}</Text>
-          <Text style={styles.body}>{t('rampWithdraw.active.body')}</Text>
+          <Text style={styles.body}>
+            {t('rampWithdraw.active.body', { p2p: t('rampProviders.tucopramp.name') })}
+          </Text>
           {activeOrder ? (
             <View style={styles.list} testID="withdraw-active-order">
               <View style={styles.row}>
@@ -165,7 +170,7 @@ export default function WithdrawChooser() {
         <StickyCtaBottom>
           <Button
             text={t('rampOrders.v5.viewWithdrawal')}
-            onPress={() => openAfterPin(() => navigate(Screens.TuCOPRampOfframpFlow))}
+            onPress={viewActiveP2P}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
             testID="withdraw-active-order/View"
@@ -246,7 +251,8 @@ export default function WithdrawChooser() {
   }
 
   // Retirar v5: amount, then destination, then the service (WithdrawMethod). A Rampa Externa
-  // withdrawal on its way does not block a new one: it is pointed to above the amount.
+  // withdrawal on its way does not block a new one, and an open P2P one only blocks P2P: both
+  // are pointed to above the amount.
   const directOnItsWay = bridgeShown && directWithdraw.status === 'awaiting_payout'
   return (
     <WithdrawEnterAmount
@@ -261,6 +267,17 @@ export default function WithdrawChooser() {
               openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp' }))
             }
             testID="withdraw-active-direct"
+          />
+        ) : hasActiveOrder ? (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            description={t('rampWithdraw.active.otherService', {
+              p2p: t('rampProviders.tucopramp.name'),
+              service: t('rampProviders.bridgeramp.name'),
+            })}
+            ctaLabel={t('rampOrders.v5.viewWithdrawal')}
+            onPressCta={viewActiveP2P}
+            testID="WithdrawEnterAmount/ActiveP2P"
           />
         ) : null
       }

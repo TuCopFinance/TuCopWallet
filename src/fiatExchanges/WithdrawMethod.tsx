@@ -9,6 +9,8 @@ import { partyCanTransact } from 'src/bridgeramp/api'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
+import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
+import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
@@ -40,6 +42,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
@@ -58,6 +61,8 @@ export default function WithdrawMethod({ route }: Props) {
   const p2pShown = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
   const bridgeShown = getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP)
   const verified = !!party.value && partyCanTransact(party.value)
+  // Retirar's entry already asked the server; this reads its answer.
+  const p2pActive = useHasActiveP2POfframp(false)
   const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
     'rampProviders.pinReason.withdraw'
   )
@@ -132,10 +137,53 @@ export default function WithdrawMethod({ route }: Props) {
     openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp', prefill: direct }))
   }
 
-  const availability = useBridgeRampAvailability(bridgeShown && unlocked, availabilityAttempt)
+  // A typed key the direct service does not know yet: open it to verify the identity or add the
+  // key there, with the amount kept. Not a dead end.
+  const directSetup =
+    bridgeShown && destination.kind === 'p2p_key' && !direct
+      ? verified
+        ? 'addKey'
+        : 'verify'
+      : null
+  const openDirectSetup = () => {
+    AppAnalytics.track(FiatExchangeEvents.ramp_chooser_select, {
+      ramp: 'tucopramp_bridge',
+      direction: 'offramp',
+    })
+    openAfterPin(() =>
+      navigate(Screens.BridgeRampFlow, {
+        direction: 'offramp',
+        prefill: { currency: draft.currency, amount: draft.amount, destinationId: '' },
+      })
+    )
+  }
+
+  // Pesos are swapped first: the primary route prices them at any hour, the on-chain market
+  // (oracle) only in its hours. Dollars need no swap, so neither check applies to them.
+  const pesos = draft.currency === 'pesos'
+  const checkDirect = bridgeShown && unlocked && pesos
+  const availability = useBridgeRampAvailability(checkDirect, availabilityAttempt)
+  const routeTokens = useWithdrawRouteTokens()
+  const copmIn = pesos
+    ? BigInt(amount.shiftedBy(COPM_DECIMALS).integerValue(BigNumber.ROUND_DOWN).toFixed(0))
+    : null
+  const primaryRoute = usePrimaryWithdrawRoute(
+    walletAddress,
+    copmIn,
+    routeTokens,
+    checkDirect && destination.kind === 'direct_key',
+    availabilityAttempt
+  )
+  const oracleClosed = availability.state === 'unavailable' || availability.state === 'error'
+  const bridgeBlocked =
+    pesos && oracleClosed && destination.kind === 'direct_key' && primaryRoute !== true
   // 'unavailable' is the pesos price closed outside banking hours: retrying does not help.
-  const bridgeOffHours = availability.state === 'unavailable'
-  const bridgeError = availability.state === 'error'
+  const bridgeOffHours = bridgeBlocked && availability.state === 'unavailable'
+  const bridgeError = bridgeBlocked && availability.state === 'error'
+  const directChecking =
+    checkDirect &&
+    (availability.state === 'checking' ||
+      (oracleClosed && destination.kind === 'direct_key' && primaryRoute === null))
 
   if (unlockStatus === 'cancelled') {
     return (
@@ -148,8 +196,9 @@ export default function WithdrawMethod({ route }: Props) {
     )
   }
 
-  const p2pReason =
-    draft.currency === 'dollars'
+  const p2pReason = p2pActive
+    ? t('rampWithdraw.method.p2pActive')
+    : draft.currency === 'dollars'
       ? t('rampWithdraw.method.p2pNoDollars')
       : destination.kind !== 'p2p_account' && !isBreBKeyPayoutEnabled()
         ? t('rampWithdraw.method.p2pBankOnly')
@@ -174,7 +223,7 @@ export default function WithdrawMethod({ route }: Props) {
     (reason) => reason !== undefined
   )
   const noneUsable = shown.length > 0 && shown.every((reason) => !!reason)
-  const loading = !unlocked || (bridgeShown && availability.state === 'checking')
+  const loading = !unlocked || directChecking
 
   const p2pRow = p2pShown ? (
     <ChooserRow
@@ -217,6 +266,19 @@ export default function WithdrawMethod({ route }: Props) {
             testID="WithdrawMethod/DirectRetry"
           >
             {t('rampProviders.retry')}
+          </TextButton>
+        ) : directSetup && !bridgeError ? (
+          <TextButton
+            onPress={openDirectSetup}
+            style={styles.link}
+            containerStyle={styles.linkContainer}
+            testID="WithdrawMethod/DirectSetup"
+          >
+            {t(
+              directSetup === 'verify'
+                ? 'rampWithdraw.method.directVerify'
+                : 'rampWithdraw.method.directAddKey'
+            )}
           </TextButton>
         ) : null
       }

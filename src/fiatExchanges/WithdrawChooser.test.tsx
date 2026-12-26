@@ -148,8 +148,34 @@ describe('WithdrawChooser', () => {
     expect(unlockWallet).toHaveBeenCalledTimes(2)
   })
 
-  it('shows the active withdrawal and opens it', async () => {
+  const activeP2P: RecursivePartial<RootState> = {
+    tucopramp: {
+      offramp: {
+        activeCheckStatus: 'done',
+        activeOrderId: 'ord_1',
+        activeOrderDetail: {
+          id: 'ord_1',
+          gross_amount_cop: 50000,
+          created_at: '2026-12-13T10:00:00Z',
+          payout: { method: 'bre_b_key', bre_b_key: '@juan' },
+        } as any,
+      },
+    },
+  }
+
+  it('keeps Retirar open with the other service when a P2P withdrawal is open', async () => {
     enableGates(OFFRAMP_GATES)
+    const { getByTestId, queryByText } = renderChooser(balances('100', '0'), activeP2P)
+    await flush()
+    expect(queryByText('rampWithdraw.active.title')).toBeNull()
+    expect(getByTestId('WithdrawEnterAmount')).toBeTruthy()
+    fireEvent.press(getByTestId('WithdrawEnterAmount/ActiveP2P/rampOrders.v5.viewWithdrawal'))
+    await flush()
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
+  })
+
+  it('shows the active withdrawal and opens it', async () => {
+    enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
     const { getByTestId, getByText, queryByTestId } = renderChooser(balances('100', '0'), {
       tucopramp: {
         offramp: {

@@ -4515,8 +4515,8 @@
       "invalid_recipient": "The operation does not match the withdrawal. We stopped before moving anything.",
       "generic": "The conversion failed. Try again.",
       "receipt_unknown": "Still confirming: we sent the transaction and the network has not confirmed it yet. Check its status; we never send it twice.",
-      "market_closed": "We will convert your dollars when the market opens. They are safe in your account; keep this screen open or come back later.",
-      "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your dollars are still in your account.",
+      "market_closed": "We will make the conversion when the market opens. Your balance is safe in your wallet; keep this screen open or come back later.",
+      "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your balance did not move.",
       "insufficient_usdc": "Your wallet does not hold enough dollars to finish this withdrawal. Nothing more was sent."
     },
     "progress": {
@@ -4636,6 +4636,9 @@
         "title": "Your Dollars arrived",
         "body": "You received {{usd}}. They are in your wallet now."
       }
+    },
+    "prefilled": {
+      "change": "Change amount or key"
     }
   },
   "bridgeRampPay": {
@@ -5163,7 +5166,8 @@
     },
     "active": {
       "title": "You already have a withdrawal in progress",
-      "body": "With P2P TuCOP only one can be open at a time."
+      "body": "With P2P TuCOP only one can be open at a time.",
+      "otherService": "You have a withdrawal in progress with {{p2p}}. Meanwhile you can withdraw with {{service}}."
     },
     "youWithdraw": "You withdraw",
     "arrivesAt": "Goes to",
@@ -5188,7 +5192,10 @@
       "p2pNeedsFullKey": "Add the whole key again to use this option.",
       "directNeedsVerifiedKey": "Only pays to keys verified in Rampa Externa.",
       "outOfLimits": "Your amount is outside its limits.",
-      "changeAmount": "Change amount"
+      "changeAmount": "Change amount",
+      "directVerify": "Verify my identity",
+      "directAddKey": "Add this key",
+      "p2pActive": "You already have a withdrawal in progress with this service."
     },
     "amount": {
       "title": "How much do you want to withdraw?",
