@@ -5,9 +5,13 @@ import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { HomeEvents } from 'src/analytics/Events'
 import TabActivity from 'src/home/TabActivity'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import MockedNavigator from 'test/MockedNavigator'
 import { RecursivePartial, createMockStore } from 'test/utils'
+
+jest.mock('src/navigator/NavigationService')
 
 jest.mock('src/web3/networkConfig', () => {
   const originalModule = jest.requireActual('src/web3/networkConfig')
@@ -65,10 +69,18 @@ describe('TabActivity', () => {
     )
   })
 
-  it('keeps the quick actions reachable from Movimientos', () => {
+  it('links to all orders above the filters', () => {
     const { getByTestId } = renderScreen()
-    expect(getByTestId('Header/SendMoney')).toBeTruthy()
-    expect(getByTestId('Header/ReceiveMoney')).toBeTruthy()
+    fireEvent.press(getByTestId('TabActivity/AllOrders'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrdersScreen)
+  })
+
+  it('shows the orders panel instead of an empty list on the Ordenes chip', () => {
+    const { getByText, getByTestId } = renderScreen()
+    fireEvent.press(getByText('activityTab.filter.ramps'))
+    expect(getByTestId('TransactionFeed/Orders')).toBeTruthy()
+    fireEvent.press(getByTestId('TransactionFeed/RampOrders'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrdersScreen)
   })
 
   it('filters with single-select chips; tapping the selected one goes back to Todos', () => {

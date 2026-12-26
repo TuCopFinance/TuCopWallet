@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
-import { digitalPesosLabel, pesosLabel } from 'src/bridgeramp/display'
+import { formatCop as formatCopGrouped } from 'src/tucopramp/format'
 import Screen from 'src/components/Screen'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import TextButton from 'src/components/TextButton'
@@ -80,7 +80,7 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
 
   if (!order) {
     return (
-      <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.centered}>
+      <Screen edges={['bottom']} padding="Regular16" contentContainerStyle={styles.centered}>
         {state.status === 'error' ? (
           <>
             <Text style={styles.body} testID="p2p-order-error">
@@ -116,7 +116,7 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
   return (
     <Screen
       edges={['bottom']}
-      padding="Thick24"
+      padding="Regular16"
       scroll
       contentContainerStyle={styles.content}
       testID="p2p-order-detail"
@@ -264,20 +264,30 @@ function Amounts({ order }: { order: P2POrderDetail }) {
         label={t(offramp ? 'p2pOrders.youSend' : 'p2pOrders.youPay')}
         value={
           offramp
-            ? digitalPesosLabel(t, order.gross_amount_copm)
-            : pesosLabel(t, order.gross_amount_cop)
+            ? t('bridgeramp.units.digitalPesos', {
+                amount: formatCopGrouped(Number(order.gross_amount_copm), 0),
+              })
+            : t('bridgeramp.units.pesos', {
+                amount: formatCopGrouped(Number(order.gross_amount_cop), 0),
+              })
         }
       />
       <DetailRow
         label={t('p2pOrders.feeLabel', { percent: feePercentLabel(order.fee_percent) })}
-        value={pesosLabel(t, order.fee_amount_cop)}
+        value={t('bridgeramp.units.pesos', {
+          amount: formatCopGrouped(Number(order.fee_amount_cop), 0),
+        })}
       />
       <DetailRow
         label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
         value={
           offramp
-            ? pesosLabel(t, order.net_amount_to_user_cop)
-            : digitalPesosLabel(t, order.net_amount_to_user_cop)
+            ? t('bridgeramp.units.pesos', {
+                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
+              })
+            : t('bridgeramp.units.digitalPesos', {
+                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
+              })
         }
         testID="p2p-order-net"
       />
@@ -295,8 +305,12 @@ function NetAmount({ order }: { order: P2POrderDetail }) {
         label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
         value={
           offramp
-            ? pesosLabel(t, order.net_amount_to_user_cop)
-            : digitalPesosLabel(t, order.net_amount_to_user_cop)
+            ? t('bridgeramp.units.pesos', {
+                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
+              })
+            : t('bridgeramp.units.digitalPesos', {
+                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
+              })
         }
         testID="p2p-order-net-short"
       />

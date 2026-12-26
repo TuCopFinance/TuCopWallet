@@ -14,7 +14,7 @@ import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import { formatValueToDisplay } from 'src/components/TokenDisplay'
 import CustomHeader from 'src/components/header/CustomHeader'
-import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
+import { navigateToDeposit, navigateToWithdraw } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
 import Paste from 'src/icons/actions/Paste'
 import QRCode from 'src/icons/features/QRCode'
@@ -227,6 +227,17 @@ export default function SendRecipientChooser({ route }: Props) {
             }}
           />
         )}
+        <Text style={styles.bankHint} testID="SendRecipientChooser/BankHint">
+          {t('sendFlow.recipient.bankHint')}{' '}
+          <Text
+            style={styles.bankHintLink}
+            onPress={() => navigateToWithdraw()}
+            accessibilityRole="link"
+            testID="SendRecipientChooser/BankHint/Withdraw"
+          >
+            {t('sendFlow.recipient.bankHintLink')}
+          </Text>
+        </Text>
         {sortedSaved.length > 0 && (
           <>
             <Text style={styles.section}>{t('sendFlow.recipient.saved')}</Text>
@@ -300,7 +311,17 @@ const styles = StyleSheet.create({
   emptyContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: Spacing.Thick24,
+    padding: Spacing.Regular16,
+  },
+  bankHint: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    paddingHorizontal: Spacing.Regular16,
+    paddingTop: Spacing.Smallest8,
+  },
+  bankHintLink: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
   },
   emptyButtons: {
     gap: Spacing.Smallest8,

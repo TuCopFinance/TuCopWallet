@@ -23,6 +23,7 @@ import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
 import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { SEND_FLOW_STEPS } from 'src/send/sendFlowNavigation'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.SendEnterAmount>
 
@@ -30,15 +31,8 @@ const TAG = 'SendEnterAmount'
 
 function SendEnterAmount({ route }: Props) {
   const { t } = useTranslation()
-  const {
-    defaultTokenIdOverride,
-    origin,
-    recipient,
-    isFromScan,
-    forceTokenId,
-    tokenStepShown,
-    initialAmount,
-  } = route.params
+  const { defaultTokenIdOverride, origin, recipient, isFromScan, forceTokenId, initialAmount } =
+    route.params
   const supportedNetworkIds = getSupportedNetworkIdsForTokenBalances()
   // explicitly allow zero state tokens to be shown for exploration purposes for
   // new users with no balance
@@ -67,7 +61,7 @@ function SendEnterAmount({ route }: Props) {
     navigate(Screens.SendConfirmation, {
       origin,
       isFromScan,
-      totalSteps: tokenStepShown ? 4 : 3,
+      totalSteps: SEND_FLOW_STEPS,
       transactionData: {
         tokenId: token.tokenId,
         recipient,
@@ -152,8 +146,10 @@ function SendEnterAmount({ route }: Props) {
       onPressProceed={handleReviewSend}
       ProceedComponent={SendProceed}
       recipientName={recipient.name}
-      step={tokenStepShown ? 3 : 2}
-      totalSteps={tokenStepShown ? 4 : 3}
+      // One total for the whole send: the currency step keeps its number even
+      // when it is skipped because only one coin has balance.
+      step={3}
+      totalSteps={SEND_FLOW_STEPS}
     />
   )
 }
