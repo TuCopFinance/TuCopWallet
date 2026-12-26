@@ -88,13 +88,13 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.gray1,
     borderRadius: 16,
-    padding: Spacing.Large32,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Large32,
     alignItems: 'center',
     alignSelf: 'stretch',
     ...getShadowStyle(Shadow.Soft),
     borderWidth: 1,
     borderColor: Colors.gray2,
-    marginHorizontal: Spacing.Smallest8,
     marginVertical: Spacing.Smallest8,
   },
   compact: {

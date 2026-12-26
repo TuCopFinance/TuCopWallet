@@ -7,7 +7,7 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { toggleHideBalances } from 'src/app/actions'
 import { AssetsTokenBalance, FiatExchangeTokenBalance } from 'src/components/TokenBalance'
 import { LocalCurrencyCode } from 'src/localCurrency/consts'
-import { navigateClearingStack } from 'src/navigator/NavigationService'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate, getMultichainFeatures } from 'src/statsig'
 import { NetworkId } from 'src/transactions/types'
@@ -376,9 +376,7 @@ describe('FiatExchangeTokenBalance', () => {
     expect(tree.getByTestId('ViewBalances')).toBeTruthy()
     expect(getElementText(tree.getByTestId('TotalTokenBalance'))).toEqual('US$1,666.03')
     fireEvent.press(tree.getByTestId('ViewBalances'))
-    expect(navigateClearingStack).toHaveBeenCalledWith(Screens.TabNavigator, {
-      initialScreen: Screens.TabWallet,
-    })
+    expect(navigate).toHaveBeenCalledWith(Screens.MyMoney)
   })
 
   it('renders correctly with stale token balance and some positions', async () => {

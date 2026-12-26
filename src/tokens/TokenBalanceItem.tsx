@@ -115,7 +115,7 @@ export const TokenBalanceItem = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
     marginVertical: Spacing.Regular16,
     flexDirection: 'row',
     alignItems: 'center',

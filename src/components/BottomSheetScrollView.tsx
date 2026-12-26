@@ -47,7 +47,8 @@ function BottomSheetScrollView({ forwardedRef, containerStyle, testId, children 
 
 const styles = StyleSheet.create({
   container: {
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
 })
 

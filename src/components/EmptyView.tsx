@@ -24,7 +24,8 @@ export default function EmptyView(props: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
     paddingTop: 75,
   },
   text: {

@@ -31,5 +31,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: Spacing.Smallest8,
+    marginRight: Spacing.Smallest8,
   },
 })

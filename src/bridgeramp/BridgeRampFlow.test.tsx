@@ -414,7 +414,7 @@ describe('BridgeRampFlow', () => {
       // Retirar's last step, inside the service.
       expect(getByText('rampProviders.bridgeramp.name')).toBeTruthy()
       expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
-        'rampProviders.badge.step, {"step":4,"total":4}'
+        'registrationSteps, {"step":4,"totalSteps":4}'
       )
       await waitFor(() =>
         expect(store.getActions().map((a: { type: string }) => a.type)).toContain(
@@ -480,7 +480,7 @@ describe('BridgeRampFlow', () => {
     it('counts from step 1 when opened on its own', () => {
       const { getByTestId } = renderFlow('offramp', readyState(twoKeys))
       expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
-        'rampProviders.badge.step, {"step":1,"total":4}'
+        'registrationSteps, {"step":1,"totalSteps":4}'
       )
     })
 

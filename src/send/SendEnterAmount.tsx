@@ -129,7 +129,7 @@ function SendEnterAmount({ route }: Props) {
     return (
       <SafeAreaView style={styles.loading} edges={['top', 'bottom']}>
         <CustomHeader
-          style={{ paddingHorizontal: Spacing.Thick24 }}
+          style={{ paddingHorizontal: Spacing.Regular16 }}
           left={<BackButton testID="SendEnterAmount/Loading/Back" />}
           title={t('sendSelectRecipient.header')}
         />

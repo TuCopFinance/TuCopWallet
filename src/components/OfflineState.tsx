@@ -50,6 +50,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
 })

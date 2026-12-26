@@ -101,7 +101,7 @@ export const PositionItem = ({
 const styles = StyleSheet.create({
   positionsContainer: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
     justifyContent: 'space-between',
   },

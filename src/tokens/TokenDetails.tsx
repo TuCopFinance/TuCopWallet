@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginVertical: Spacing.Smallest8,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   tokenName: {
     ...typeScale.labelLarge,
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   assetValue: {
     ...typeScale.titleLarge,
     color: Colors.black,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   chartContainer: {
     marginTop: 40,
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     marginTop: 40,
-    paddingHorizontal: Spacing.Thick24, // Mantenemos el padding
+    paddingHorizontal: Spacing.Regular16, // Mantenemos el padding
     marginBottom: Spacing.Regular16,
   },
   actionButton: {
@@ -441,13 +441,13 @@ const styles = StyleSheet.create({
     ...typeScale.labelMedium,
     color: Colors.black,
     marginTop: Spacing.Regular16,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   learnMoreContainer: {
     borderTopColor: Colors.gray2,
     borderTopWidth: 1,
     paddingTop: Spacing.Regular16,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   learnMoreTouchableContainer: {
     flexDirection: 'row',
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   },
   priceInfo: {
     marginTop: Spacing.Tiny4,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   priceInfoText: {
     ...typeScale.labelSmall,

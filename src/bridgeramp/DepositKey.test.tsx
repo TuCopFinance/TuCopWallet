@@ -104,7 +104,7 @@ describe('DepositKey', () => {
     expect(getByText('bridgeramp.v5.key.subtitlePesos')).toBeTruthy()
     expect(getByTestId('deposit-key-window')).toHaveTextContent('bridgeramp.v5.key.window')
     expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":2,"total":3}'
+      'registrationSteps, {"step":2,"totalSteps":3}'
     )
     // Copying lives in the key field; the one button is "Ya transferi".
     expect(queryByTestId('deposit-key-copy')).toBeNull()
@@ -113,11 +113,11 @@ describe('DepositKey', () => {
   it('counts the key as step 1 of 2 when the receive choice was skipped', () => {
     const { getByTestId } = renderKey('pesos', depositState(), true)
     expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":1,"total":2}'
+      'registrationSteps, {"step":1,"totalSteps":2}'
     )
     fireEvent.press(getByTestId('deposit-key-transferred'))
     expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":2,"total":2}'
+      'registrationSteps, {"step":2,"totalSteps":2}'
     )
   })
 

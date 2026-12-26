@@ -72,7 +72,7 @@ describe('DepositReceiveChoice', () => {
     const { getByTestId } = renderChoice()
     expect(getByTestId('ramp-step-badge')).toHaveTextContent('rampProviders.bridgeramp.name')
     expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":1,"total":3}'
+      'registrationSteps, {"step":1,"totalSteps":3}'
     )
   })
 

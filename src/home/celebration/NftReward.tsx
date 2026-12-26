@@ -145,7 +145,7 @@ export default function NftRewardBottomSheet() {
 const styles = StyleSheet.create({
   container: {
     marginTop: Spacing.Smallest8,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   title: {
     ...typeScale.titleSmall,

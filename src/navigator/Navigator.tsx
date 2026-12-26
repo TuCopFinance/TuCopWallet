@@ -78,6 +78,7 @@ import ReceiveTokens from 'src/qrcode/ReceiveTokens'
 import { Screens } from 'src/navigator/Screens'
 import SettingsMenu from 'src/navigator/SettingsMenu'
 import TabNavigator from 'src/navigator/TabNavigator'
+import TabWallet from 'src/tokens/TabWallet'
 import { getInitialRoute } from 'src/navigator/initialRoute'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { StackParamList } from 'src/navigator/types'
@@ -169,6 +170,10 @@ const bridgeRampFlowHeader = ({
     (route.params?.direction === 'onramp'
       ? i18n.t('rampProviders.onramp.title')
       : i18n.t('tokenDetails.actions.withdraw')) ?? '',
+})
+const myMoneyHeader = (): NativeStackNavigationOptions => ({
+  ...headerWithBackButton,
+  headerTitle: i18n.t('myMoney.title') ?? '',
 })
 const payHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
@@ -542,6 +547,7 @@ const generalScreens = (Navigator: typeof Stack) => (
 const earnScreens = (Navigator: typeof Stack) => (
   <>
     <Navigator.Screen name={Screens.EarnHome} component={EarnHome} options={headerWithBackButton} />
+    <Navigator.Screen name={Screens.MyMoney} component={TabWallet} options={myMoneyHeader} />
     <Navigator.Screen
       name={Screens.EarnConfirmationScreen}
       component={EarnConfirmationScreen}

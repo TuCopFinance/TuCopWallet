@@ -252,7 +252,7 @@ export default function GoldSellConfirmation({ route }: Props) {
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={t('goldFlow.sell.title')}
       />
@@ -416,7 +416,7 @@ GoldSellConfirmation.navigationOptions = {
 
 const styles = StyleSheet.create({
   contentContainer: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
     flexGrow: 1,
@@ -463,6 +463,6 @@ const styles = StyleSheet.create({
   stateContainer: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
   },
 })

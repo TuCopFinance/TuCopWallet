@@ -227,6 +227,11 @@ function convertQueryToScreenParams(query: string) {
   return params
 }
 
+// Routes that no longer exist but may still arrive in old notifications.
+const LEGACY_SCREEN_REDIRECTS: Record<string, Screens> = {
+  TabWallet: Screens.MyMoney,
+}
+
 // Routes whose params cannot come from a notification deep link.
 const SCREENS_REQUIRING_PARAMS: Screens[] = [
   Screens.SendConfirmAddress,
@@ -333,6 +338,9 @@ export function* handleDeepLink(action: OpenDeepLink) {
         // The isSecureOrigin is important. We don't want it to be possible to fire this deep link from outside
         // of our own notifications for security reasons.
         const params = convertQueryToScreenParams(rawParams.query)
+        if (params.screen && LEGACY_SCREEN_REDIRECTS[params.screen]) {
+          params.screen = LEGACY_SCREEN_REDIRECTS[params.screen]
+        }
         // Ramp screens honour their Statsig gates: a notification for a ramp
         // that is now off lands on the chooser (or home) instead.
         if (

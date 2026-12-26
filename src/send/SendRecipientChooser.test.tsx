@@ -60,7 +60,7 @@ describe('SendRecipientChooser (phone sends off)', () => {
     expect(getByTestId('SendRecipientChooser/Paste')).toBeTruthy()
     expect(getByTestId('SendRecipientChooser/Scan')).toBeTruthy()
     expect(getByTestId('SendRecipientChooser/Pay')).toBeTruthy()
-    expect(getByTestId('StepLabel')).toBeTruthy()
+    expect(getByTestId('StepProgress')).toBeTruthy()
     expect(getByText('sendFlow.recipient.title')).toBeTruthy()
     expect(queryByTestId('SendSelectRecipientSearchInput')).toBeNull()
   })

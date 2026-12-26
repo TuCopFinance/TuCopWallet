@@ -2556,6 +2556,12 @@
     "activity": {
       "tabName": "Activity",
       "title": "Activity"
+    },
+    "swap": {
+      "tabName": "Exchange"
+    },
+    "invest": {
+      "tabName": "Invest"
     }
   },
   "jumpstartStatus": {
@@ -6102,6 +6108,27 @@
     "pinCancelled": {
       "title": "We could not show your level",
       "body": "Your level is checked with your wallet unlocked. Enter your PIN to see it."
+    }
+  },
+  "alianzas": {
+    "row": {
+      "title": "Partners",
+      "subtitle": "Subsidies, donations and more"
+    }
+  },
+  "myMoney": {
+    "title": "My money"
+  },
+  "tabInvest": {
+    "title": "Invest",
+    "subtitle": "Your money that is not in Pesos or Dollars.",
+    "gold": {
+      "label": "Gold",
+      "subtitle": "Buy or sell whenever you want"
+    },
+    "investments": {
+      "label": "Investments",
+      "subtitle": "Grow your money in Pesos or Dollars"
     }
   }
 }

@@ -511,7 +511,7 @@ export default function EarnDepositReview({
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={t('review')}
       />
@@ -622,7 +622,7 @@ export default function EarnDepositReview({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
     gap: Spacing.Regular16,
   },

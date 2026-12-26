@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.Large32,
   },
   total: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     marginBottom: Spacing.Regular16,
     gap: Spacing.Tiny4,
   },
@@ -336,14 +336,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   sectionHead: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingVertical: 0,
     marginBottom: Spacing.Smallest8,
   },
   sectionHeadDivided: {
     marginTop: Spacing.Regular16,
     marginBottom: Spacing.Smallest8,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
     paddingHorizontal: 0,
     paddingVertical: 0,
     paddingTop: Spacing.Regular16,
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   },
   row: {
     minHeight: 56,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
     paddingVertical: Spacing.Smallest8,
     flexDirection: 'row',
     alignItems: 'center',
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     height: 32,
   },
   seeMore: {
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
     marginVertical: Spacing.Smallest8,
   },
   inlineLink: {

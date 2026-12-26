@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
-    paddingHorizontal: variables.contentPadding,
+    paddingLeft: variables.contentPadding,
   },
   title: {
     ...typeScale.labelMedium,

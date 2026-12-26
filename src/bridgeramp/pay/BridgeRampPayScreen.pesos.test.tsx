@@ -124,7 +124,7 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     updatePayState({ step: 'funding', destination: HOLDER })
     const { getByTestId, getByText } = renderPay('10', '500000')
     expect(getByTestId('bridgeramppay-funding')).toBeTruthy()
-    expect(getByText('rampProviders.badge.step, {"step":4,"total":6}')).toBeTruthy()
+    expect(getByText('registrationSteps, {"step":4,"totalSteps":6}')).toBeTruthy()
     expect(getByTestId('bridgeramppay-funding-pesos')).toBeEnabled()
     expect(getByTestId('bridgeramppay-funding-dollars')).toBeEnabled()
     fireEvent.press(getByTestId('bridgeramppay-funding-pesos'))

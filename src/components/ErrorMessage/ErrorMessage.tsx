@@ -47,7 +47,8 @@ const styles = StyleSheet.create({
   fullscreenRoot: {
     flex: 1,
     backgroundColor: Colors.white,
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
   dismissButton: {
     marginTop: Spacing.Large32,
     paddingVertical: Spacing.Regular16,
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     borderRadius: 25,
     backgroundColor: Colors.primary,
   },

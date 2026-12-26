@@ -10,7 +10,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import SelectRecipientButton from 'src/components/SelectRecipientButton'
 import StateCard from 'src/components/StateCard'
-import StepLabel from 'src/components/StepLabel'
+import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import { formatValueToDisplay } from 'src/components/TokenDisplay'
 import CustomHeader from 'src/components/header/CustomHeader'
@@ -150,7 +150,7 @@ export default function SendRecipientChooser({ route }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      {withStep && <StepLabel step={1} total={SEND_STEPS} />}
+      {withStep && <StepProgress step={1} totalSteps={SEND_STEPS} />}
     </>
   )
 

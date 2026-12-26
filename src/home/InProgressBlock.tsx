@@ -5,7 +5,7 @@ import { getNumberFormatSettings } from 'react-native-localize'
 import { hideWalletBalancesSelector } from 'src/app/selectors'
 import Touchable from 'src/components/Touchable'
 import { InProgressItem, InProgressKind } from 'src/home/useInProgressItems'
-import QuickActionsWithdraw from 'src/icons/quick-actions/Withdraw'
+import Bank from 'src/icons/Bank'
 import Recharge from 'src/icons/tab-home/Recharge'
 import Send from 'src/icons/tab-home/Send'
 import { LocalCurrencySymbol } from 'src/localCurrency/consts'
@@ -26,7 +26,7 @@ function KindIcon({ kind }: { kind: InProgressKind }) {
       return <Recharge size={22} />
     case 'directWithdraw':
     case 'p2pWithdraw':
-      return <QuickActionsWithdraw color={Colors.primary} />
+      return <Bank />
     default:
       return <Send size={22} />
   }

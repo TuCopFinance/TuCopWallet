@@ -2,19 +2,20 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { NativeStackHeaderProps, NativeStackScreenProps } from '@react-navigation/native-stack'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import TabActivity from 'src/home/TabActivity'
 import TabHome from 'src/home/TabHome'
 import Activity from 'src/icons/features/Activity'
-import Wallet from 'src/icons/navigator/Wallet'
+import Grow from 'src/icons/tab-home/Grow'
+import SwapIcon from 'src/icons/tab-home/Swap'
+import TabInvest from 'src/invest/TabInvest'
 import { tabHeader } from 'src/navigator/Headers'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { Spacing } from 'src/styles/styles'
-import TabWallet from 'src/tokens/TabWallet'
+import SwapScreen from 'src/swap/SwapScreen'
 import HomeIcon from './HomeIcon.svg'
 
 const Tab = createBottomTabNavigator()
@@ -24,17 +25,26 @@ const Tab = createBottomTabNavigator()
 // on devices with an edge-to-edge display + gesture bar or 3-button nav
 // (Xiaomi 14T Pro, most modern Android, iPhones with the home indicator)
 // the labels stay above the system navigation area instead of overlapping.
-const TAB_BAR_BASE_HEIGHT = 56
+const TAB_BAR_BASE_HEIGHT = 60
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TabNavigator>
+
+function TabLabel({ text, icon, color }: { text: string; icon: React.ReactNode; color: string }) {
+  return (
+    <View style={styles.tabLabel}>
+      <View style={styles.tabIcon}>{icon}</View>
+      <Text style={[styles.tabText, { color }]} numberOfLines={1}>
+        {text}
+      </Text>
+    </View>
+  )
+}
 
 export default function TabNavigator({ route }: Props) {
   const initialScreen = route.params?.initialScreen ?? Screens.TabHome
   const { t } = useTranslation()
   // Safe-area-aware bottom padding so the tab bar never sits under the
-  // system nav (Android edge-to-edge or iOS home indicator). Prior versions
-  // hardcoded 12/20 which overlapped the system nav on Xiaomi 14T Pro and
-  // felt tight on iPhones with the home indicator on smaller screens.
+  // system nav (Android edge-to-edge or iOS home indicator).
   const insets = useSafeAreaInsets()
 
   return (
@@ -46,9 +56,10 @@ export default function TabNavigator({ route }: Props) {
         headerTitleAllowFontScaling: false,
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.primary80,
-        tabBarLabelStyle: styles.label,
         tabBarItemStyle: styles.tabBarItem,
         tabBarAllowFontScaling: false,
+        tabBarIcon: () => null,
+        tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
           height: TAB_BAR_BASE_HEIGHT + insets.bottom,
           borderTopWidth: 0,
@@ -61,15 +72,9 @@ export default function TabNavigator({ route }: Props) {
           <Pressable
             {...props}
             android_ripple={null}
-            style={[
-              props.style,
-              {
-                backgroundColor: 'transparent',
-              },
-            ]}
+            style={[props.style, { backgroundColor: 'transparent' }]}
           />
         ),
-        tabBarLabelPosition: 'beside-icon',
         ...(tabHeader as NativeStackHeaderProps),
         headerStyle: {
           backgroundColor: Colors.white,
@@ -77,49 +82,61 @@ export default function TabNavigator({ route }: Props) {
       }}
     >
       <Tab.Screen
-        name={Screens.TabWallet}
-        component={TabWallet}
-        options={{
-          tabBarLabel: ({ focused, color }) => (
-            <View style={styles.tabItemContainer}>
-              <Text style={[styles.tabText, { color }]}>
-                {t('bottomTabsNavigator.wallet.tabName')}
-              </Text>
-              <Wallet />
-            </View>
-          ),
-          tabBarIcon: () => null,
-          tabBarButtonTestID: 'Tab/Wallet',
-        }}
-      />
-      <Tab.Screen
         name={Screens.TabHome}
         component={TabHome}
         options={{
           freezeOnBlur: false,
           lazy: false,
-          tabBarIcon: () => (
-            <View style={styles.centerTabIcon}>
-              <HomeIcon />
-            </View>
+          tabBarLabel: ({ color }) => (
+            <TabLabel
+              text={t('bottomTabsNavigator.home.tabName')}
+              icon={<HomeIcon width={28} height={28} />}
+              color={color}
+            />
           ),
-          tabBarLabel: '',
           tabBarButtonTestID: 'Tab/Home',
+        }}
+      />
+      <Tab.Screen
+        name={Screens.TabSwap}
+        component={SwapScreen}
+        options={{
+          headerShown: false,
+          tabBarLabel: ({ color }) => (
+            <TabLabel
+              text={t('bottomTabsNavigator.swap.tabName')}
+              icon={<SwapIcon size={24} />}
+              color={color}
+            />
+          ),
+          tabBarButtonTestID: 'Tab/Swap',
+        }}
+      />
+      <Tab.Screen
+        name={Screens.TabInvest}
+        component={TabInvest}
+        options={{
+          tabBarLabel: ({ color }) => (
+            <TabLabel
+              text={t('bottomTabsNavigator.invest.tabName')}
+              icon={<Grow size={24} />}
+              color={color}
+            />
+          ),
+          tabBarButtonTestID: 'Tab/Invest',
         }}
       />
       <Tab.Screen
         name={Screens.TabActivity}
         component={TabActivity}
         options={{
-          tabBarLabel: ({ focused, color }) => (
-            <View style={[styles.tabItemContainer, styles.activityContainer]}>
-              <Activity />
-              <Text style={[styles.tabText, { color }]}>
-                {t('bottomTabsNavigator.activity.tabName')}
-              </Text>
-            </View>
+          tabBarLabel: ({ color }) => (
+            <TabLabel
+              text={t('bottomTabsNavigator.activity.tabName')}
+              icon={<Activity />}
+              color={color}
+            />
           ),
-          tabBarIcon: () => null,
           tabBarButtonTestID: 'Tab/Activity',
         }}
       />
@@ -128,36 +145,28 @@ export default function TabNavigator({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  label: {
-    ...typeScale.labelSemiBoldSmall,
-    textAlign: 'center',
-    flexShrink: 1,
-  },
   tabBarItem: {
-    height: Platform.select({ ios: 49, android: 53 }),
-    paddingVertical: Spacing.Smallest8,
     flex: 1,
+    paddingHorizontal: 0,
+    marginHorizontal: 0,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
   },
-  activityContainer: {
-    marginLeft: Platform.select({ ios: 0, android: -44 }),
-    marginRight: Platform.select({ ios: 48, android: 12 }),
-    paddingRight: Platform.select({ ios: 16, android: 12 }),
+  tabLabel: {
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: 4,
+    paddingTop: 8,
+    minWidth: 64,
   },
-  tabItemContainer: {
-    flexDirection: 'row',
+  tabIcon: {
+    height: 28,
+    width: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    width: '100%',
-    paddingHorizontal: Platform.select({ ios: 8, android: 12 }),
-    gap: Platform.select({ ios: 8, android: 10 }),
   },
   tabText: {
-    ...typeScale.labelSemiBoldMedium,
-    marginHorizontal: Platform.select({ android: 8, ios: 8 }),
-  },
-  centerTabIcon: {
-    justifyContent: 'center',
-    height: '100%',
-    width: '100%',
+    ...typeScale.labelSemiBoldXSmall,
+    lineHeight: 14,
   },
 })

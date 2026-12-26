@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   },
   content: {
     marginTop: Spacing.Thick24,
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   handleWithImage: {
     justifyContent: 'center',
