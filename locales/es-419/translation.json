@@ -2833,7 +2833,7 @@
       "ctaWithdrawAndClaim": "Retirar y reclamar",
       "ctaReward": "Reclamar recompensa",
       "ctaExit": "Retirar todo",
-      "errorTitle": "Algo salió mal",
+      "errorTitle": "No cargaron los datos del depósito",
       "errorDescription": "No fue posible obtener los datos del depósito. Vuelve a intentarlo.",
       "noGasTitle": "Necesitas más {{symbol}} para continuar",
       "noGasDescription": "Agrega {{symbol}} en {{network}} para cubrir tus tarifas",
@@ -3979,7 +3979,7 @@
       "uploadCta": "Subir comprobante"
     },
     "refundOwedBody": "Te vamos a devolver tus Pesos. Puede tardar unas horas.",
-    "errorHeading": "Algo salió mal",
+    "errorHeading": "No pudimos seguir",
     "personLimitHeading": "Por ahora no puedes hacer esta orden",
     "errors": {
       "idempotency_in_progress": "Tu solicitud anterior todavía se está procesando. Espera un momento e intenta de nuevo.",
@@ -4967,7 +4967,7 @@
       "integrator_month": "Se alcanzó el cupo mensual de pagos. Intenta el próximo mes."
     },
     "errors": {
-      "generic": "Algo salió mal. Inténtalo de nuevo.\nCódigo para soporte: {{code}}",
+      "generic": "No se pudo completar el pago. Intenta de nuevo.\nCódigo para soporte: {{code}}",
       "invalid_input": "Revisa la llave y el nombre de quien recibe.",
       "invalid_bre_b_key": "Esa llave no tiene un formato válido. Revísala.",
       "invalid_body": "Revisa la llave y el nombre de quien recibe.",
@@ -5286,7 +5286,7 @@
     "doNotCloseAppV5": "No cierres la app.",
     "gotItV5": "Entendido"
   },
-  "genericError": "Algo salió mal. Intenta de nuevo.",
+  "genericError": "No se pudo completar. Intenta de nuevo en unos minutos.",
   "transactionTimeout": "La transacción tardó demasiado. Revisa tu actividad antes de intentar de nuevo.",
   "keychainFetchAccounts": "No pudimos leer las cuentas guardadas en este dispositivo.",
   "keychainAccountAlreadyExists": "Esta cuenta ya existe en este dispositivo.",
@@ -5801,6 +5801,7 @@
     "preferencesDetails": "Idioma, moneda y vibración",
     "securityDetails": "PIN, huella y frase",
     "connectedApps": "Apps conectadas",
+    "levelDetails": "Límites para recargar y retirar",
     "backupNotice": {
       "title": "Guarda tu frase de recuperación",
       "body": "Sin ella no recuperas tu plata si pierdes el celular.",

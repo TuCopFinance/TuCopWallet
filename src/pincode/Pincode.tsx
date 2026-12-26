@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   header: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingBottom: Spacing.Regular16,
   },
   closeButton: {
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
 })
 

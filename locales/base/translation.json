@@ -2814,7 +2814,7 @@
       "ctaWithdrawAndClaim": "Withdraw and claim",
       "ctaReward": "Claim Reward",
       "ctaExit": "Exit Pool",
-      "errorTitle": "Something went wrong",
+      "errorTitle": "The deposit details did not load",
       "errorDescription": "Unable to fetch deposit details. Please try again.",
       "noGasTitle": "You need more {{symbol}} to continue",
       "noGasDescription": "Add {{symbol}} on {{network}} to cover your gas fees",
@@ -3942,7 +3942,7 @@
       "uploadCta": "Upload receipt"
     },
     "refundOwedBody": "You will get the digital pesos back in your wallet. It may take a few hours.",
-    "errorHeading": "Something went wrong",
+    "errorHeading": "We could not continue",
     "personLimitHeading": "You cannot place this order for now",
     "errors": {
       "idempotency_in_progress": "Your previous request is still being processed. Wait a moment and try again.",
@@ -4832,7 +4832,7 @@
       "integrator_month": "The monthly payment limit was reached. Try next month."
     },
     "errors": {
-      "generic": "Something went wrong. Please try again.\nSupport code: {{code}}",
+      "generic": "The payment could not be completed. Try again.\nSupport code: {{code}}",
       "invalid_input": "Check the key and the recipient's name.",
       "invalid_bre_b_key": "That key is not in a valid format. Check it.",
       "invalid_body": "Check the key and the recipient's name.",
@@ -5151,7 +5151,7 @@
     "doNotCloseAppV5": "Do not close the app.",
     "gotItV5": "Got it"
   },
-  "genericError": "Something went wrong. Try again.",
+  "genericError": "It could not be completed. Try again in a few minutes.",
   "transactionTimeout": "The transaction took too long. Check your activity before trying again.",
   "keychainFetchAccounts": "We could not read the accounts saved on this device.",
   "keychainAccountAlreadyExists": "This account already exists on this device.",
@@ -5709,6 +5709,7 @@
     "preferencesDetails": "Language, currency and vibration",
     "securityDetails": "PIN, fingerprint and phrase",
     "connectedApps": "Connected apps",
+    "levelDetails": "Limits to add and withdraw money",
     "backupNotice": {
       "title": "Save your recovery phrase",
       "body": "Without it you cannot recover your money if you lose your phone.",

@@ -1545,76 +1545,83 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               />
             )}
 
-            <TouchableOpacity
-              style={styles.consentRow}
-              onPress={() => setConsentAccepted((v) => !v)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: consentAccepted }}
-              testID="tucopramp-offramp-consent"
-            >
-              <View
-                style={[styles.consentCheckbox, consentAccepted && styles.consentCheckboxChecked]}
-              >
-                {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
-              </View>
-              <View style={styles.consentTextBlock}>
-                <Text style={styles.consentLabel}>{t('tucopramp.consent.label')}</Text>
-                <Text
-                  style={styles.consentLink}
-                  onPress={() =>
-                    Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
-                      Logger.warn('tucopramp/terms-link', 'Failed to open the terms URL')
-                    })
-                  }
+            {!quoteBalanceIssue && (
+              <>
+                <TouchableOpacity
+                  style={styles.consentRow}
+                  onPress={() => setConsentAccepted((v) => !v)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: consentAccepted }}
+                  testID="tucopramp-offramp-consent"
                 >
-                  {t('tucopramp.consent.linkText')}
-                </Text>
-              </View>
-            </TouchableOpacity>
-            {quoteExpired ? (
-              <InLineNotification
-                variant={NotificationVariant.Warning}
-                title={t('rampWithdraw.review.expiredTitle')}
-                description={t('rampWithdraw.review.expiredBody')}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-quote-expired"
-              />
-            ) : (
-              quoteSecondsLeft !== null && (
-                <Text style={styles.helper} testID="tucopramp-offramp-quote-countdown">
-                  {t('bridgeRampPay.review.expiresIn', {
-                    time: formatSecondsLeft(quoteSecondsLeft),
-                  })}
-                </Text>
-              )
-            )}
-            {quoteExpired ? (
-              <Button
-                text={t('bridgeRampPay.review.requote')}
-                onPress={onRequestQuote}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                testID="tucopramp-offramp-requote"
-                style={styles.confirmCta}
-              />
-            ) : (
-              <Button
-                text={t('rampWithdraw.review.cta', {
-                  amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
-                })}
-                onPress={onSubmitOrder}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                disabled={!consentAccepted || !!quoteBalanceIssue}
-                testID="tucopramp-offramp-confirm"
-                style={styles.confirmCta}
-              />
+                  <View
+                    style={[
+                      styles.consentCheckbox,
+                      consentAccepted && styles.consentCheckboxChecked,
+                    ]}
+                  >
+                    {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
+                  </View>
+                  <View style={styles.consentTextBlock}>
+                    <Text style={styles.consentLabel}>{t('tucopramp.consent.label')}</Text>
+                    <Text
+                      style={styles.consentLink}
+                      onPress={() =>
+                        Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
+                          Logger.warn('tucopramp/terms-link', 'Failed to open the terms URL')
+                        })
+                      }
+                    >
+                      {t('tucopramp.consent.linkText')}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+                {quoteExpired ? (
+                  <InLineNotification
+                    variant={NotificationVariant.Warning}
+                    title={t('rampWithdraw.review.expiredTitle')}
+                    description={t('rampWithdraw.review.expiredBody')}
+                    style={styles.amountAlert}
+                    testID="tucopramp-offramp-quote-expired"
+                  />
+                ) : (
+                  quoteSecondsLeft !== null && (
+                    <Text style={styles.helper} testID="tucopramp-offramp-quote-countdown">
+                      {t('bridgeRampPay.review.expiresIn', {
+                        time: formatSecondsLeft(quoteSecondsLeft),
+                      })}
+                    </Text>
+                  )
+                )}
+                {quoteExpired ? (
+                  <Button
+                    text={t('bridgeRampPay.review.requote')}
+                    onPress={onRequestQuote}
+                    size={BtnSizes.FULL}
+                    type={BtnTypes.PRIMARY}
+                    testID="tucopramp-offramp-requote"
+                    style={styles.confirmCta}
+                  />
+                ) : (
+                  <Button
+                    text={t('rampWithdraw.review.cta', {
+                      amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
+                    })}
+                    onPress={onSubmitOrder}
+                    size={BtnSizes.FULL}
+                    type={BtnTypes.PRIMARY}
+                    disabled={!consentAccepted || !!quoteBalanceIssue}
+                    testID="tucopramp-offramp-confirm"
+                    style={styles.confirmCta}
+                  />
+                )}
+              </>
             )}
             <Button
               text={t('tucopramp.editCta')}
               onPress={onEditRequest}
               size={BtnSizes.FULL}
-              type={BtnTypes.SECONDARY}
+              type={quoteBalanceIssue ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
               testID="tucopramp-offramp-edit"
               style={styles.confirmCta}
             />
@@ -2007,7 +2014,7 @@ const MONO_FONT = Platform.select({ ios: 'Menlo', android: 'monospace', default:
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
-  content: { padding: Spacing.Thick24 },
+  content: { paddingHorizontal: Spacing.Regular16, paddingVertical: Spacing.Regular16 },
   label: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.gray4,
