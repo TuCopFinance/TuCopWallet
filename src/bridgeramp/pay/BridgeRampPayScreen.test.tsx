@@ -10,6 +10,7 @@ import { getPayState, resetPayState, updatePayState } from 'src/bridgeramp/pay/s
 import Clipboard from '@react-native-clipboard/clipboard'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { BridgeRampSavedPayee } from 'src/bridgeramp/slice'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
@@ -25,6 +26,7 @@ jest.mock('src/navigator/useMoneyFlowLeaving', () => {
   return { __esModule: true, default: jest.fn(actual.default) }
 })
 jest.mock('src/statsig')
+jest.mock('src/fiatExchanges/rampEntry', () => ({ navigateToDeposit: jest.fn() }))
 jest.mock('@react-native-clipboard/clipboard', () => ({ setString: jest.fn() }))
 jest.mock('src/components/showToast')
 jest.mock('src/fiatExchanges/useRampUnlock', () => ({
@@ -481,6 +483,77 @@ describe('BridgeRampPayScreen key and name steps', () => {
     })
   })
 
+  it('checks the key format before going on', () => {
+    updatePayState({ step: 'recipient', breBKey: 'abc' })
+    const { getByTestId } = renderPay()
+    fireEvent.press(getByTestId('bridgeramppay-recipient-continue'))
+    expect(getPayState().step).toBe('recipient')
+    expect(getByTestId('bridgeramppay-key-error-invalid_bre_b_key')).toBeTruthy()
+    fireEvent.changeText(getByTestId('bridgeramppay-key-input'), '3001234567')
+    fireEvent.press(getByTestId('bridgeramppay-recipient-continue'))
+    expect(getPayState().step).toBe('name')
+  })
+
+  it('shows three saved payees until the user asks for all', () => {
+    const payees = [1, 2, 3, 4].map((n) => ({
+      key: `@payee${n}`,
+      name: `Persona ${n}`,
+      walletAddress: USER.toLowerCase(),
+      lastPaidAt: n,
+    }))
+    const { getByTestId, queryByTestId } = renderPay(undefined, payees)
+    expect(getByTestId('bridgeramppay-payee-***yee3')).toBeTruthy()
+    expect(queryByTestId('bridgeramppay-payee-***yee4')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-saved-all'))
+    expect(getByTestId('bridgeramppay-payee-***yee4')).toBeTruthy()
+  })
+
+  it('shows the pesos left as dollars on their own screen and pays again with them', () => {
+    updatePayState({
+      step: 'problem',
+      problem: 'in_dollars',
+      destination: HOLDER,
+      funding: 'copm',
+      usdc: '50',
+      error: { scope: 'send', code: 'swap_done_send_failed' },
+    })
+    const { getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-problem-in_dollars')).toHaveTextContent(
+      /bridgeRampPay\.problem\.in_dollars\.title/
+    )
+    fireEvent.press(getByTestId('bridgeramppay-problem-again'))
+    expect(getPayState()).toMatchObject({
+      step: 'amount',
+      funding: 'usdc',
+      usdc: '50',
+      error: null,
+    })
+  })
+
+  it('starts over from a problem of a payment resumed after a restart', () => {
+    updatePayState({
+      step: 'problem',
+      problem: 'swap_failed',
+      destination: null,
+      error: { scope: 'send', code: 'swap_failed' },
+    })
+    const { getByTestId } = renderPay()
+    fireEvent.press(getByTestId('bridgeramppay-problem-retry'))
+    expect(getPayState()).toMatchObject({ step: 'recipient', problem: null, error: null })
+  })
+
+  it('offers help with the code when the last payment could not be confirmed', () => {
+    updatePayState({
+      step: 'problem',
+      problem: 'lost',
+      error: { scope: 'tracking', code: 'pending_expired', requestId: 'pay_7' },
+    })
+    const { getByTestId } = renderPay()
+    expect(getByTestId('bridgeramppay-problem-lost')).toHaveTextContent(/bridgeramp\.supportCode/)
+    fireEvent.press(getByTestId('bridgeramppay-problem-help'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, { order: { id: 'pay_7' } })
+  })
+
   it('shows the key error under the field with the key kept', () => {
     updatePayState({
       step: 'recipient',
@@ -773,17 +846,15 @@ describe('BridgeRampPayScreen pre-checks', () => {
     expect(navigateBack).toHaveBeenCalled()
   })
 
-  it('sends a verified user without USDC to change Pesos and come back', () => {
+  it('sends a user with no Pesos nor Dolares to top up', () => {
     const { getByTestId, queryByTestId } = renderPay('0')
     expect(getByTestId('bridgeramppay-no-usdc')).toHaveTextContent(/bridgeRampPay\.noUsdc\.title/)
     expect(queryByTestId('StepLabel')).toBeNull()
     expect(queryByTestId('bridgeramppay-recipient')).toBeNull()
-    fireEvent.press(getByTestId('bridgeramppay-no-usdc-swap'))
-    expect(navigate).toHaveBeenCalledWith(Screens.SwapScreenWithBack, {
-      fromTokenId: networkConfig.copmTokenId,
-      toTokenId: networkConfig.usdcTokenId,
-      returnTo: Screens.BridgeRampPay,
-    })
+    // Nothing to change: no swap offered.
+    expect(queryByTestId('bridgeramppay-no-usdc-swap')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-no-usdc-topup'))
+    expect(navigateToDeposit).toHaveBeenCalled()
   })
 
   it('goes straight to the key with USDC', () => {

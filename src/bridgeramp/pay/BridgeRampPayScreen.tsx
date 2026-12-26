@@ -25,7 +25,8 @@ import {
   getPayState,
   PayError,
   PayFunding,
-  PayStep,
+  PayProblem,
+  resetPayState,
   updatePayState,
   usePayState,
 } from 'src/bridgeramp/pay/store'
@@ -83,6 +84,8 @@ import {
   useSecondsLeft,
 } from 'src/fiatExchanges/quoteDeadline'
 import { payStep } from 'src/fiatExchanges/rampSteps'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
+import { isValidBreBKey } from 'src/tucopramp/validation'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 // Pay someone else's Bre-B key with the user's dollars (USDC on Celo):
@@ -153,31 +156,26 @@ function BridgeRampPayScreen() {
     []
   )
 
-  // Back on the name step returns to the key step with the key kept; back on the
-  // amount step returns to the Pesos/Dolares pick.
+  // Back goes one step back on every step, keeping what was typed.
   const navigation = useNavigation()
-  const backTo = STEP_BACK[pay.step] ?? null
-  useBackHandler(() => {
-    const target = STEP_BACK[getPayState().step]
+  const hasBack = !!stepBack(pay)
+  const goBack = () => {
+    const target = stepBack(getPayState())
     if (!target) return false
-    updatePayState({ step: target, error: null })
+    updatePayState({ ...target, error: null })
     return true
-  }, [])
+  }
+  useBackHandler(goBack, [])
   useLayoutEffect(() => {
-    if (!backTo) return
+    if (!hasBack) return
     navigation.setOptions({
       gestureEnabled: false,
-      headerLeft: () => (
-        <BackButton
-          onPress={() => updatePayState({ step: backTo, error: null })}
-          testID={`bridgeramppay-${pay.step}-back`}
-        />
-      ),
+      headerLeft: () => <BackButton onPress={goBack} testID={`bridgeramppay-${pay.step}-back`} />,
     })
     return () => {
       navigation.setOptions({ gestureEnabled: true, headerLeft: headerWithBackButton.headerLeft })
     }
-  }, [navigation, backTo])
+  }, [navigation, hasBack, pay.step])
 
   const recipientError =
     pay.step === 'recipient' && pay.error?.scope === 'recipient' ? pay.error.code : null
@@ -225,6 +223,9 @@ function BridgeRampPayScreen() {
       case 'review':
         content = <ReviewStep />
         break
+      case 'problem':
+        content = <ProblemStep />
+        break
       default:
         content = <StatusStep />
     }
@@ -232,7 +233,7 @@ function BridgeRampPayScreen() {
 
   const step =
     enabled && !pay.unavailable && unlocked && partyReady && !stateCard && !needsUsdc
-      ? payStep(pay.step)
+      ? payStep(pay.step, pay.fundingSkipped)
       : null
 
   if (enabled && !pay.unavailable && unlockStatus === 'cancelled') {
@@ -386,20 +387,31 @@ function NoUsdcState() {
         steps={[t('bridgeRampPay.noUsdc.step1', { from }), t('bridgeRampPay.noUsdc.step2')]}
         testID="bridgeramppay-no-usdc-steps"
       />
-      <Button
-        text={t('bridgeRampPay.noUsdc.cta', { from })}
-        onPress={() =>
-          navigate(Screens.SwapScreenWithBack, {
-            fromTokenId,
-            toTokenId: networkConfig.usdcTokenId,
-            returnTo: Screens.BridgeRampPay,
-          })
-        }
-        type={BtnTypes.PRIMARY}
-        size={BtnSizes.FULL}
-        style={styles.cta}
-        testID="bridgeramppay-no-usdc-swap"
-      />
+      {fromToken ? (
+        <Button
+          text={t('bridgeRampPay.noUsdc.cta', { from })}
+          onPress={() =>
+            navigate(Screens.SwapScreenWithBack, {
+              fromTokenId,
+              toTokenId: networkConfig.usdcTokenId,
+              returnTo: Screens.BridgeRampPay,
+            })
+          }
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="bridgeramppay-no-usdc-swap"
+        />
+      ) : (
+        <Button
+          text={t('bridgeRampPay.noUsdc.topUp')}
+          onPress={navigateToDeposit}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="bridgeramppay-no-usdc-topup"
+        />
+      )}
       <Button
         text={t('bridgeRampPay.notNow')}
         onPress={navigateBack}
@@ -430,13 +442,46 @@ function KeyStep() {
     [savedPayees, walletAddress]
   )
   const range = useUsdcRange('pay')
+  const [showAll, setShowAll] = useState(false)
+  const shown = showAll ? payees : payees.slice(0, SAVED_PAYEES_SHOWN)
   const keyError = pay.error?.scope === 'recipient' ? pay.error : null
   const canContinue = pay.breBKey.trim().length > 0
+  const onContinue = () => {
+    if (!isValidBreBKey(pay.breBKey)) {
+      updatePayState({ error: { scope: 'recipient', code: 'invalid_bre_b_key' } })
+      return
+    }
+    updatePayState({ step: 'name', error: null })
+  }
 
   return (
     <View testID="bridgeramppay-recipient">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.key.title')}</Text>
-      <Text style={styles.body}>{t('bridgeRampPay.key.body')}</Text>
+      {payees.length > 0 && (
+        <View style={styles.saved} testID="bridgeramppay-saved">
+          <Text style={styles.sectionLabel}>{t('sendFlow.recipient.saved')}</Text>
+          {shown.map((payee) => (
+            <PayeeRow
+              key={`${payee.walletAddress}:${payee.key}`}
+              payee={payee}
+              onPress={() => {
+                // A saved payee skips the name step, never the verification.
+                updatePayState({ breBKey: payee.key, ownerName: payee.name, error: null })
+                verifyKey(dispatch)
+              }}
+            />
+          ))}
+          {payees.length > SAVED_PAYEES_SHOWN && (
+            <Text
+              style={styles.link}
+              onPress={() => setShowAll((all) => !all)}
+              testID="bridgeramppay-saved-all"
+            >
+              {t(showAll ? 'bridgeRampPay.key.showLess' : 'bridgeRampPay.key.showAll')}
+            </Text>
+          )}
+        </View>
+      )}
       <Text style={styles.label}>
         {payees.length > 0
           ? t('bridgeRampPay.key.otherLabel')
@@ -465,32 +510,18 @@ function KeyStep() {
       <ErrorNotice scopes={['tracking']} />
       <Button
         text={t('bridgeRampPay.continue')}
-        onPress={() => updatePayState({ step: 'name', error: null })}
+        onPress={onContinue}
         disabled={!canContinue}
         type={BtnTypes.PRIMARY}
         size={BtnSizes.FULL}
         style={styles.cta}
         testID="bridgeramppay-recipient-continue"
       />
-      {payees.length > 0 && (
-        <View style={styles.saved} testID="bridgeramppay-saved">
-          <Text style={styles.sectionLabel}>{t('sendFlow.recipient.saved')}</Text>
-          {payees.map((payee) => (
-            <PayeeRow
-              key={`${payee.walletAddress}:${payee.key}`}
-              payee={payee}
-              onPress={() => {
-                // A saved payee skips the name step, never the verification.
-                updatePayState({ breBKey: payee.key, ownerName: payee.name, error: null })
-                verifyKey(dispatch)
-              }}
-            />
-          ))}
-        </View>
-      )}
     </View>
   )
 }
+
+const SAVED_PAYEES_SHOWN = 3
 
 // Lists never show the full key.
 function maskedKey(payee: BridgeRampSavedPayee): string {
@@ -757,7 +788,25 @@ function limitLine(
 
 const PERCENT_DECIMALS = 6
 
-const STEP_BACK: Partial<Record<PayStep, PayStep>> = { name: 'recipient', amount: 'funding' }
+export function stepBack(
+  pay: ReturnType<typeof getPayState>
+): Parameters<typeof updatePayState>[0] | null {
+  if (pay.busy) return null
+  switch (pay.step) {
+    case 'name':
+      return { step: 'recipient' }
+    case 'confirm_recipient':
+      return { step: 'name', destination: null }
+    case 'funding':
+      return { step: 'confirm_recipient' }
+    case 'amount':
+      return { step: pay.fundingSkipped ? 'confirm_recipient' : 'funding' }
+    case 'review':
+      return { step: 'amount', quote: null }
+    default:
+      return null
+  }
+}
 
 function FundingStep() {
   const { t } = useTranslation()
@@ -890,10 +939,8 @@ function AmountStep() {
   return (
     <View testID="bridgeramppay-amount">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
-      <Text style={styles.label}>
-        {withPesos
-          ? t('bridgeRampPay.amount.dollarsToPay')
-          : t('sendFlow.token.dollarsOf', { symbol: 'USDC' })}
+      <Text style={styles.helper} testID="bridgeramppay-range">
+        {t('bridgeRampPay.amount.range', { min: usdLabel(range.min), max: usdLabel(range.max) })}
       </Text>
       <Text style={styles.helper} testID="bridgeramppay-available">
         {withPesos
@@ -1186,7 +1233,8 @@ function StatusStep() {
   const state = pay.step === 'sending' ? 'sending' : (outcome ?? 'processing')
   const cop = payment?.destination_amount?.amount ?? pay.quote?.destination_amount.amount
   const reason = state === 'canceled' && payment?.error_code ? payment.error_code : null
-  const amount = pay.quote ? usdLabel(quoteUsdcToSend(pay.quote)) : ''
+  const usdcSent = pay.quote ? quoteUsdcToSend(pay.quote) : (pay.usdc ?? pendingPayment?.usdc)
+  const amount = usdcSent ? usdLabel(usdcSent) : ''
   const name = firstName(pay)
   const fullName = pay.destination?.holder?.name ?? pay.destination?.owner_name ?? ''
   const createdAt = pendingPayment?.createdAt
@@ -1208,13 +1256,43 @@ function StatusStep() {
   )
 
   if (state === 'sending') {
+    const title = name
+      ? t('bridgeRampPay.status.sending.title', { amount, name })
+      : t('bridgeRampPay.status.sending.resumeTitle')
+    if (pay.funding !== 'copm' || !pay.sendPhase) {
+      return (
+        <StateCard
+          variant="loading"
+          title={title}
+          subtitle={t('bridgeRampPay.status.sending.body')}
+          testID="bridgeramppay-status-sending"
+        />
+      )
+    }
+    const swapping = pay.sendPhase === 'swap'
     return (
-      <StateCard
-        variant="loading"
-        title={t('bridgeRampPay.status.sending.title', { amount, name })}
-        subtitle={t('bridgeRampPay.status.sending.body')}
-        testID="bridgeramppay-status-sending"
-      />
+      <View testID="bridgeramppay-status-sending">
+        <StateCard
+          variant="loading"
+          title={name ? t('bridgeRampPay.status.sending.pesosTitle', { name }) : title}
+          subtitle={t('bridgeRampPay.status.sending.body')}
+        />
+        <StatusTimeline
+          steps={[
+            {
+              title: t('bridgeRampPay.status.sending.swapStep'),
+              subtitle: null,
+              state: swapping ? 'current' : 'done',
+            },
+            {
+              title: t('bridgeRampPay.status.sending.sendStep', { amount }),
+              subtitle: null,
+              state: swapping ? 'pending' : 'current',
+            },
+          ]}
+          testID="bridgeramppay-sending-timeline"
+        />
+      </View>
     )
   }
 
@@ -1411,6 +1489,111 @@ function StatusStep() {
         testID="bridgeramppay-help"
       />
       {doneButton(false)}
+    </View>
+  )
+}
+
+const PROBLEM_VARIANT: Record<PayProblem, 'error' | 'warning' | 'info'> = {
+  swap_failed: 'error',
+  in_dollars: 'warning',
+  swap_pending: 'info',
+  send_failed: 'error',
+  lost: 'warning',
+}
+
+// One screen per way a payment can stop once money may move. It shows where
+// the user is, also after a resume, with the server's code as the detail.
+function ProblemStep() {
+  const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const pay = usePayState()
+  const range = useUsdcRange('pay')
+  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
+  const problem: PayProblem = pay.problem ?? 'send_failed'
+  // A payment picked up after a restart has no recipient on this screen: it starts over.
+  const resumed = !pay.destination
+  const detail = pay.error ? payErrorMessage(t, pay.error, range) : null
+  const leave = () => {
+    dispatch(payAbandon())
+    navigateBack()
+  }
+  const startOver = () => resetPayState()
+  const toAmount = (funding?: PayFunding) =>
+    resumed
+      ? startOver()
+      : updatePayState({
+          step: 'amount',
+          problem: null,
+          error: null,
+          ...(funding ? { funding } : {}),
+        })
+  const button = (text: string, onPress: () => void, primary: boolean, id: string) => (
+    <Button
+      key={id}
+      text={text}
+      onPress={onPress}
+      type={primary ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
+      size={BtnSizes.FULL}
+      style={primary ? styles.cta : styles.ctaSecondary}
+      testID={`bridgeramppay-problem-${id}`}
+    />
+  )
+  const home = button(t('bridgeRampPay.problem.home'), leave, false, 'home')
+  let buttons: React.ReactNode[]
+  switch (problem) {
+    case 'swap_failed':
+      buttons = [
+        button(t('sendFlow.retry'), () => toAmount(), true, 'retry'),
+        !resumed && usdcToken?.balance.gt(0)
+          ? button(
+              t('bridgeRampPay.problem.payWithDollars'),
+              () => toAmount('usdc'),
+              false,
+              'dollars'
+            )
+          : home,
+      ]
+      break
+    case 'in_dollars':
+      buttons = [
+        button(
+          t('bridgeRampPay.problem.payAgainWithDollars'),
+          () => toAmount('usdc'),
+          true,
+          'again'
+        ),
+        button(t('bridgeRampPay.done'), leave, false, 'done'),
+      ]
+      break
+    case 'swap_pending':
+      buttons = [button(t('bridgeRampPay.problem.home'), leave, true, 'home')]
+      break
+    case 'lost':
+      buttons = [
+        button(
+          t('bridgeRampPay.problem.help'),
+          () =>
+            navigate(
+              Screens.SupportContact,
+              pay.error?.requestId ? { order: { id: pay.error.requestId } } : undefined
+            ),
+          true,
+          'help'
+        ),
+        button(t('bridgeRampPay.problem.newPayment'), startOver, false, 'new'),
+      ]
+      break
+    default:
+      buttons = [button(t('sendFlow.retry'), () => toAmount(), true, 'retry'), home]
+  }
+  return (
+    <View testID={`bridgeramppay-problem-${problem}`}>
+      <StateCard
+        variant={PROBLEM_VARIANT[problem]}
+        title={t(`bridgeRampPay.problem.${problem}.title`)}
+        subtitle={detail ?? t(`bridgeRampPay.problem.${problem}.body`)}
+      />
+      {buttons}
     </View>
   )
 }

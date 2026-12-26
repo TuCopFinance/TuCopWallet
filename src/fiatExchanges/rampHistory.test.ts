@@ -3,6 +3,7 @@ import { Payment } from 'src/bridgeramp/pay/api'
 import {
   depositItems,
   clientPaymentItem,
+  groupOrders,
   mergeHistory,
   p2pItem,
   paymentItem,
@@ -214,5 +215,38 @@ describe('rampHistory', () => {
     )
     expect(item({ order_type: 'onramp', status: 'AWAITING_REVIEW' }).payBy).toBeUndefined()
     expect(item({ order_type: 'offramp', status: 'AWAITING_DEPOSIT' }).payBy).toBeUndefined()
+  })
+
+  it('shows the dollars of a payment still on its way', () => {
+    expect(pendingPaymentItem({ paymentId: 'pay_9', createdAt: 1, usdc: '25.5' })).toMatchObject({
+      amountUsd: '25.5',
+      amountCop: null,
+    })
+  })
+
+  it('groups in progress first and cuts each group to five rows until opened', () => {
+    const row = (n: number, tone: 'pending' | 'success') => ({
+      ...pendingPaymentItem({ paymentId: `${tone}_${n}`, createdAt: n }),
+      tone,
+    })
+    const items = [
+      row(1, 'success'),
+      row(2, 'pending'),
+      ...[3, 4, 5, 6, 7, 8].map((n) => row(n, 'success')),
+    ]
+    const entries = groupOrders(items)
+    expect(entries.map((e) => (e.type === 'item' ? e.item.id : `${e.type}:${e.group}`))).toEqual([
+      'header:inProgress',
+      'direct-pay-pending_2',
+      'header:finished',
+      'direct-pay-success_1',
+      'direct-pay-success_3',
+      'direct-pay-success_4',
+      'direct-pay-success_5',
+      'direct-pay-success_6',
+      'more:finished',
+    ])
+    expect(groupOrders(items, { finished: true }).filter((e) => e.type === 'item')).toHaveLength(8)
+    expect(groupOrders([])).toEqual([])
   })
 })

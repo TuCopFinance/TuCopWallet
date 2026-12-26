@@ -169,17 +169,18 @@ describe('TuCOPRampOrdersScreen', () => {
       )
     )
 
-    expect(await findByTestId('ramp-orders-pin-required')).toHaveTextContent(
-      'rampOrders.pinRequired.description'
+    expect(await findByTestId('ramp-orders-pin-cancelled')).toHaveTextContent(
+      'rampOrders.pinCancelledList.title'
     )
+    expect(unlockWallet).toHaveBeenCalledWith(USER, 'rampProviders.pinReason.orders')
     expect(queryByTestId('p2p-orders-error')).toBeNull()
     expect(queryByTestId('p2p-orders-empty')).toBeNull()
     expect(listOrders).not.toHaveBeenCalled()
 
-    fireEvent.press(getByTestId('ramp-orders-pin-required/rampOrders.pinRequired.cta'))
+    fireEvent.press(getByTestId('ramp-orders-pin-cancelled/EnterPin'))
     expect(await findByTestId('p2p-order-ord-1')).toBeTruthy()
     expect(unlockWallet).toHaveBeenCalledTimes(2)
-    expect(queryByTestId('ramp-orders-pin-required')).toBeNull()
+    expect(queryByTestId('ramp-orders-pin-cancelled')).toBeNull()
   })
 
   it('shows the error and retries', async () => {
@@ -304,6 +305,9 @@ describe('TuCOPRampOrderDetailScreen', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
     const { findByTestId, queryByTestId } = renderDetail()
 
+    // The short view keeps the status and the amount; the rest is behind "Ver detalle".
+    expect(queryByTestId('p2p-order-receipt')).toBeNull()
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
     fireEvent.press(await findByTestId('p2p-order-receipt'))
     const image = await findByTestId('ProofViewer/Image')
     expect(image.props.source).toEqual({ uri: 'data:image/jpeg;base64,AAAA' })
@@ -427,7 +431,7 @@ describe('TuCOPRampOrderDetailScreen', () => {
         payout: { method: 'bank_account', bank_code: '1007', bank_account_number_last_4: '4321' },
       } as Partial<P2POrderDetail>)
     )
-    const { findByText } = render(
+    const { findByText, findByTestId } = render(
       <Provider
         store={createMockStore({
           web3: { account: USER },
@@ -448,6 +452,7 @@ describe('TuCOPRampOrderDetailScreen', () => {
         />
       </Provider>
     )
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
     expect(
       await findByText('p2pOrders.bankAccountEnding, {"bank":"Bancolombia","last4":"4321"}')
     ).toBeTruthy()
