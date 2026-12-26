@@ -129,6 +129,7 @@ function EarnEnterAmount({ route }: Props) {
   // Small phones: the amount and the button stay on screen above the keypad.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const scrollRef = useRef<ScrollView>(null)
+  const amountY = useRef(0)
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
 
@@ -542,9 +543,12 @@ function EarnEnterAmount({ route }: Props) {
         ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.contentContainer}
-        // Small phones: the footer leaves little room, so keep the typed amount in view.
+        // Small phones: the footer leaves little room, so start the view at the currency
+        // row with the amount right below it.
         onContentSizeChange={
-          small ? () => scrollRef.current?.scrollToEnd({ animated: false }) : undefined
+          small
+            ? () => scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
+            : undefined
         }
         keyboardShouldPersistTaps="handled"
       >
@@ -559,27 +563,39 @@ function EarnEnterAmount({ route }: Props) {
             : t('earnFlow.amountStep.question')}
         </Text>
 
-        <TokenEnterAmount
-          testID="EarnEnterAmount"
-          token={amountToken}
-          inputValue={amount}
-          inputRef={inputRef}
-          tokenAmount={processedAmounts.token.displayAmount}
-          localAmount={processedAmounts.local.displayAmount}
-          onInputChange={onInputChange}
-          amountType={amountType}
-          onOpenTokenPicker={availableInputTokens.length > 1 ? onOpenTokenPicker : undefined}
-          hasError={isOverBalance}
-          availableLabel={availableLabel}
-          showSoftInputOnFocus={false}
-          showExchangeAmount={!isPesos}
-        />
+        <View
+          onLayout={(event) => {
+            amountY.current = event.nativeEvent.layout.y
+          }}
+        >
+          <TokenEnterAmount
+            testID="EarnEnterAmount"
+            token={amountToken}
+            inputValue={amount}
+            inputRef={inputRef}
+            tokenAmount={processedAmounts.token.displayAmount}
+            localAmount={processedAmounts.local.displayAmount}
+            onInputChange={onInputChange}
+            amountType={amountType}
+            onOpenTokenPicker={availableInputTokens.length > 1 ? onOpenTokenPicker : undefined}
+            hasError={isOverBalance}
+            availableLabel={availableLabel}
+            showSoftInputOnFocus={false}
+            showExchangeAmount={!isPesos}
+          />
+        </View>
 
         <AmountLineView line={line} />
       </ScrollView>
       <View style={styles.spacer} />
       {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}>
+      <View
+        style={[
+          styles.footer,
+          small && styles.footerSmall,
+          { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) },
+        ]}
+      >
         {!small && (
           <EnterAmountOptions
             inline
@@ -704,6 +720,9 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: Spacing.Regular16,
     gap: Spacing.Regular16,
+  },
+  footerSmall: {
+    gap: Spacing.Smallest8,
   },
   question: {
     ...typeScale.labelSemiBoldMedium,

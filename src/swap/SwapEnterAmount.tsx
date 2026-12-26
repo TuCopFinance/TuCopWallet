@@ -60,6 +60,7 @@ export default function SwapEnterAmount({ route }: Props) {
   // Small phones: the amount and the button stay on screen above the keypad.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const scrollRef = useRef<ScrollView>(null)
+  const amountY = useRef(0)
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const { origin, totalSteps = 3 } = route.params
@@ -342,9 +343,12 @@ export default function SwapEnterAmount({ route }: Props) {
         ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.contentContainer}
-        // Small phones: the footer leaves little room, so keep the typed amount in view.
+        // Small phones: the footer leaves little room, so start the view at the currency
+        // row with the amount right below it.
         onContentSizeChange={
-          small ? () => scrollRef.current?.scrollToEnd({ animated: false }) : undefined
+          small
+            ? () => scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
+            : undefined
         }
         keyboardShouldPersistTaps="handled"
       >
@@ -352,33 +356,45 @@ export default function SwapEnterAmount({ route }: Props) {
         <Text style={styles.question}>{title}</Text>
 
         {amountToken && (
-          <TokenEnterAmount
-            testID="SwapEnterAmount"
-            token={amountToken}
-            inputValue={amount}
-            inputRef={inputRef}
-            tokenAmount={processedAmounts.token.displayAmount}
-            localAmount={processedAmounts.local.displayAmount}
-            onInputChange={(value) => {
-              setSelectedPercentage(null)
-              handleAmountInputChange(value)
+          <View
+            onLayout={(event) => {
+              amountY.current = event.nativeEvent.layout.y
             }}
-            amountType={amountType}
-            onOpenTokenPicker={() => pickerRef.current?.snapToIndex(0)}
-            hasError={flow.issue?.kind === 'overBalance'}
-            availableLabel={t('swapFlow.amount.available', {
-              amount: exchangeAmountLabel(amountToken, amountToken.balance),
-            })}
-            showSoftInputOnFocus={false}
-            showExchangeAmount={!isPesosToken(amountToken.tokenId)}
-          />
+          >
+            <TokenEnterAmount
+              testID="SwapEnterAmount"
+              token={amountToken}
+              inputValue={amount}
+              inputRef={inputRef}
+              tokenAmount={processedAmounts.token.displayAmount}
+              localAmount={processedAmounts.local.displayAmount}
+              onInputChange={(value) => {
+                setSelectedPercentage(null)
+                handleAmountInputChange(value)
+              }}
+              amountType={amountType}
+              onOpenTokenPicker={() => pickerRef.current?.snapToIndex(0)}
+              hasError={flow.issue?.kind === 'overBalance'}
+              availableLabel={t('swapFlow.amount.available', {
+                amount: exchangeAmountLabel(amountToken, amountToken.balance),
+              })}
+              showSoftInputOnFocus={false}
+              showExchangeAmount={!isPesosToken(amountToken.tokenId)}
+            />
+          </View>
         )}
 
         <AmountLineView line={line} testID="SwapEnterAmount" />
       </ScrollView>
       <View style={styles.spacer} />
       {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}>
+      <View
+        style={[
+          styles.footer,
+          small && styles.footerSmall,
+          { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) },
+        ]}
+      >
         {!small && (
           <EnterAmountOptions
             inline
@@ -445,6 +461,9 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: Spacing.Regular16,
     gap: Spacing.Regular16,
+  },
+  footerSmall: {
+    gap: Spacing.Smallest8,
   },
   question: {
     ...typeScale.titleSmall,
