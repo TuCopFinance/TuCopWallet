@@ -1019,6 +1019,9 @@
                 "createdAt": {
                     "type": "number"
                 },
+                "keyMasked": {
+                    "type": "string"
+                },
                 "paymentId": {
                     "type": "string"
                 },

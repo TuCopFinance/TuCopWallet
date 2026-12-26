@@ -68,7 +68,8 @@ function listServerPayments(token: string): Promise<ClientPayment[]> {
 async function paymentRows(
   token: string,
   recordedIds: string[],
-  resumableId: string | null
+  resumableId: string | null,
+  keys: Record<string, string | undefined>
 ): Promise<RampHistoryItem[]> {
   const server = await listServerPayments(token)
   const listed = new Set(server.map((payment) => payment.id))
@@ -76,10 +77,12 @@ async function paymentRows(
     recordedIds.filter((id) => !listed.has(id)).map((id) => readPayment(token, id))
   )
   return [
-    ...server.map((payment) => clientPaymentItem(payment, payment.id === resumableId)),
+    ...server.map((payment) =>
+      clientPaymentItem(payment, payment.id === resumableId, keys[payment.id])
+    ),
     ...local
       .filter((payment): payment is Payment => !!payment)
-      .map((payment) => paymentItem(payment, payment.id === resumableId)),
+      .map((payment) => paymentItem(payment, payment.id === resumableId, keys[payment.id])),
   ]
 }
 
@@ -102,10 +105,11 @@ export function useDirectHistory(
   const now = Math.floor(Date.now() / 1000)
   const token = session && session.expiresAt - now > SESSION_MARGIN_SECONDS ? session.token : null
   const wallet = walletAddress?.toLowerCase() ?? null
-  const paymentIds = (recorded ?? [])
-    .filter((payment) => payment.walletAddress === wallet)
-    .slice(0, MAX_PAYMENTS)
-    .map((payment) => payment.paymentId)
+  const ownRecorded = (recorded ?? []).filter((payment) => payment.walletAddress === wallet)
+  const paymentIds = ownRecorded.slice(0, MAX_PAYMENTS).map((payment) => payment.paymentId)
+  const keys: Record<string, string | undefined> = Object.fromEntries(
+    ownRecorded.map((payment) => [payment.paymentId, payment.keyMasked])
+  )
   const paymentKey = paymentIds.join(',')
   const resumableId = pendingPayment?.paymentId ?? null
 
@@ -125,7 +129,7 @@ export function useDirectHistory(
       listDeposits(token).then((list) =>
         Promise.all(list.slice(0, MAX_ACCOUNTS).map((d) => getDeposit(token, d.id)))
       ),
-      paymentRows(token, paymentIds, resumableId),
+      paymentRows(token, paymentIds, resumableId, keys),
     ])
       .then(([withdrawals, deposits, payments]) => {
         if (cancelled) return
@@ -166,7 +170,7 @@ export function useDirectHistory(
       ? paymentIds
           .map(getCachedPayment)
           .filter((payment): payment is Payment => !!payment)
-          .map((payment) => paymentItem(payment, payment.id === resumableId))
+          .map((payment) => paymentItem(payment, payment.id === resumableId, keys[payment.id]))
       : []
 
   // The pending payment shows right away; once its GET is back, that row wins.
@@ -175,7 +179,7 @@ export function useDirectHistory(
     pendingPayment &&
     !items.some((item) => item.id === `direct-pay-${pendingPayment.paymentId}`) &&
     !cached.some((item) => item.id === `direct-pay-${pendingPayment.paymentId}`)
-      ? [pendingPaymentItem(pendingPayment)]
+      ? [pendingPaymentItem(pendingPayment, keys[pendingPayment.paymentId])]
       : []
 
   return {

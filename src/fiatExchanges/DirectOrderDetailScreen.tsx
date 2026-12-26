@@ -47,7 +47,7 @@ function DirectOrderDetailScreen({ route }: Props) {
   const { t } = useTranslation()
   const ref = route.params
   const state = useDirectOrder(ref)
-  const { payout, withdrawal, event, deposit, payment } = state
+  const { payout, withdrawal, event, deposit, payment, destination } = state
   const following =
     (!!payout && payoutView(payout.status).tone === 'pending') ||
     (!!payment && paymentView(payment.status).tone === 'pending')
@@ -97,6 +97,16 @@ function DirectOrderDetailScreen({ route }: Props) {
     const usd = amountOf(payment.total_amount ?? payment.source_amount, 'USDC')
     const cop = amountOf(payment.destination_amount, 'COP')
     rows = [
+      {
+        label: t('rampOrders.detail.paidTo'),
+        value: destination?.holder?.name ?? destination?.owner_name ?? null,
+        testID: 'direct-order-payee',
+      },
+      {
+        label: t('rampOrders.detail.payeeKey'),
+        value: destination?.key_masked ?? null,
+        testID: 'direct-order-payee-key',
+      },
       {
         label: t('rampOrders.detail.youSent'),
         value: usd ? dollarsLabel(t, usd) : null,
@@ -166,11 +176,19 @@ function DirectOrderDetailScreen({ route }: Props) {
     ]
   }
 
+  // A payment goes to someone else's key: never "your key".
+  const chipLabel =
+    payment && view.label === 'paying'
+      ? destination?.key_masked
+        ? t('rampOrders.status.payingTo', { key: destination.key_masked })
+        : t('rampOrders.status.payingPayment')
+      : t(`rampOrders.status.${view.label}`)
+
   return (
     <Screen edges={['bottom']} padding="Thick24">
       <View style={styles.header}>
         <Text style={styles.title}>{t(`rampOrders.kind.${ref.kind}`)}</Text>
-        <OrderStatusChip tone={view.tone} label={t(`rampOrders.status.${view.label}`)} />
+        <OrderStatusChip tone={view.tone} label={chipLabel} />
       </View>
       <View style={styles.section}>
         {rows

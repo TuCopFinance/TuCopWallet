@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   DepositAccount,
   DepositEvent,
+  Destination,
   Withdrawal,
   WithdrawalPayout,
   getDeposit,
   getWithdrawal,
 } from 'src/bridgeramp/api'
-import { Payment } from 'src/bridgeramp/pay/api'
+import { Payment, getPayDestination } from 'src/bridgeramp/pay/api'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import { bridgeRampPartySelector, bridgeRampSessionSelector } from 'src/bridgeramp/selectors'
 import { getPaymentOnce } from 'src/fiatExchanges/paymentCache'
@@ -26,6 +27,8 @@ export interface DirectOrderState {
   deposit: DepositAccount | null
   event: DepositEvent | null
   payment: Payment | null
+  // Who a payment went to; null when it could not be read.
+  destination: Destination | null
   // Failed reads in a row (the poll backs off on them) and finished reads.
   failures: number
   loads: number
@@ -41,13 +44,33 @@ interface Loaded {
   deposit: DepositAccount | null
   event: DepositEvent | null
   payment: Payment | null
+  destination: Destination | null
 }
 
-const EMPTY: Loaded = { withdrawal: null, payout: null, deposit: null, event: null, payment: null }
+const EMPTY: Loaded = {
+  withdrawal: null,
+  payout: null,
+  deposit: null,
+  event: null,
+  payment: null,
+  destination: null,
+}
+
+// The recipient only adds a line to the detail: a failed read leaves it out.
+function readDestination(token: string, destinationId: string): Promise<Destination | null> {
+  return getPayDestination(token, destinationId).catch((err) => {
+    Logger.warn(TAG, 'payment destination not read', err)
+    return null
+  })
+}
 
 async function loadOrder(token: string, ref: DirectOrderRef): Promise<Loaded | null> {
   if (ref.kind === 'pay') {
-    return { ...EMPTY, payment: await getPaymentOnce(token, ref.paymentId) }
+    const payment = await getPaymentOnce(token, ref.paymentId)
+    const destination = payment?.destination_id
+      ? await readDestination(token, payment.destination_id)
+      : null
+    return { ...EMPTY, payment, destination }
   }
   if (ref.kind === 'sell') {
     const withdrawal = await getWithdrawal(token, ref.withdrawalId)
