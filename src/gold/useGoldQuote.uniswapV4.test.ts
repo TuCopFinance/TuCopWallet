@@ -1,0 +1,152 @@
+import BigNumber from 'bignumber.js'
+import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { __TESTING__ } from 'src/gold/useGoldQuote'
+import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { SwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { SwapTransaction } from 'src/swap/types'
+import { TokenBalance } from 'src/tokens/slice'
+import { NetworkId } from 'src/transactions/types'
+import { publicClient } from 'src/viem'
+import { Address, decodeFunctionData, encodeFunctionData, erc20Abi, getAddress } from 'viem'
+
+jest.mock('src/sentry/captureBusinessError', () => ({
+  captureBusinessError: jest.fn(),
+}))
+
+const { createSwapTransactionsFromQuote, fetchBackendQuote } = __TESTING__
+
+const WALLET = '0x1111111111111111111111111111111111111111'
+const OTHER = '0x9999999999999999999999999999999999999999'
+const COPM = '0x8a567e2ae79ca692bd748ab832081c45de4041ea'
+const XAUT0 = '0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff'
+const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'
+const UNIVERSAL_ROUTER = '0x8b844f885672f333bc0042cb669255f93a4c1e6b'
+const SELL = '3500000000000000000000'
+
+const copm = {
+  tokenId: `celo-mainnet:${COPM}`,
+  address: COPM,
+  networkId: NetworkId['celo-mainnet'],
+  decimals: 18,
+  symbol: 'COPm',
+  balance: new BigNumber(10000),
+} as unknown as TokenBalance
+const xaut0 = {
+  tokenId: `celo-mainnet:${XAUT0}`,
+  address: XAUT0,
+  networkId: NetworkId['celo-mainnet'],
+  decimals: 6,
+  symbol: 'XAUt0',
+} as unknown as TokenBalance
+
+const approveCall = {
+  to: COPM,
+  data: encodeFunctionData({
+    abi: erc20Abi,
+    functionName: 'approve',
+    args: [PERMIT2 as Address, BigInt(SELL)],
+  }),
+  value: '0',
+}
+const executeCall = { to: UNIVERSAL_ROUTER, data: '0x3593564c', value: '0' }
+
+const v4Tx = {
+  swapType: 'same-chain',
+  allowanceTarget: PERMIT2,
+  to: UNIVERSAL_ROUTER,
+  from: WALLET,
+  data: '0x',
+  value: '0',
+  gas: '0',
+  sellAmount: SELL,
+  buyAmount: '250',
+  price: '0.07',
+  guaranteedPrice: '0.069',
+  appFeePercentageIncludedInPrice: '0.5',
+  estimatedPriceImpact: '0.1',
+} as unknown as SwapTransaction
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  jest
+    .spyOn(publicClient.celo, 'readContract')
+    .mockResolvedValue(BigInt('100000000000000000000000') as never)
+})
+
+describe('createSwapTransactionsFromQuote on uniswap-v4', () => {
+  it('turns batch calls into one BatchExecutor call to the wallet itself', async () => {
+    const { baseTransactions } = await createSwapTransactionsFromQuote(copm, v4Tx, WALLET, SELL, [
+      approveCall,
+      executeCall,
+    ])
+    expect(baseTransactions).toHaveLength(1)
+    const [tx] = baseTransactions
+    expect(tx.to).toBe(WALLET)
+    expect(tx.value).toBe(BigInt(0))
+    const decoded = decodeFunctionData({ abi: BATCH_EXECUTOR_ABI, data: tx.data! })
+    expect(decoded.functionName).toBe('execute')
+    expect(decoded.args[0]).toEqual([
+      { target: getAddress(COPM), value: BigInt(0), data: approveCall.data },
+      { target: getAddress(UNIVERSAL_ROUTER), value: BigInt(0), data: executeCall.data },
+    ])
+  })
+
+  it('leaves the swap out on the Permit2 route, so it is built at send time', async () => {
+    const { baseTransactions } = await createSwapTransactionsFromQuote(copm, v4Tx, WALLET, SELL)
+    expect(baseTransactions).toEqual([])
+  })
+
+  it('adds the Permit2 approve first when the allowance is short', async () => {
+    jest.spyOn(publicClient.celo, 'readContract').mockResolvedValue(BigInt(0) as never)
+    const { baseTransactions } = await createSwapTransactionsFromQuote(copm, v4Tx, WALLET, SELL, [
+      executeCall,
+    ])
+    expect(baseTransactions.map((t) => t.to)).toEqual([COPM, WALLET])
+  })
+})
+
+describe('fetchBackendQuote guard', () => {
+  function mockQuote(tx: Partial<SwapTransaction>, details: Record<string, unknown> = {}) {
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          unvalidatedSwapTransaction: { ...v4Tx, ...tx },
+          details: { swapProvider: 'uniswap-v4', worstCaseSellAmount: SELL, ...details },
+        }),
+    } as Response)
+  }
+
+  it('passes a v4 batch quote through', async () => {
+    mockQuote({}, { batchCalls: [approveCall, executeCall] })
+    const result = await fetchBackendQuote(copm, xaut0, new BigNumber(3500), WALLET)
+    expect(result.swapProvider).toBe('uniswap-v4')
+    expect(result.batchCalls).toHaveLength(2)
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('refuses a target outside the allowlist and reports it once', async () => {
+    mockQuote({ to: OTHER }, { batchCalls: [approveCall, executeCall] })
+    await expect(
+      fetchBackendQuote(copm, xaut0, new BigNumber(3500), WALLET)
+    ).rejects.toBeInstanceOf(SwapQuoteGuardError)
+    expect(captureBusinessError).toHaveBeenCalledTimes(1)
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.any(SwapQuoteGuardError),
+      expect.objectContaining({
+        feature: 'gold',
+        provider: 'uniswap-v4',
+        action: 'quote_guard_failed',
+        errorCode: 'target_not_allowed',
+      })
+    )
+  })
+
+  it('refuses a batch call to an unknown contract', async () => {
+    mockQuote({}, { batchCalls: [approveCall, { ...executeCall, to: OTHER }] })
+    await expect(fetchBackendQuote(copm, xaut0, new BigNumber(3500), WALLET)).rejects.toMatchObject(
+      { reason: 'target_not_allowed' }
+    )
+  })
+})

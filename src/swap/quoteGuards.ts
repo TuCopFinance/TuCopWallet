@@ -6,9 +6,12 @@ import {
 } from 'src/sentry/captureBusinessError'
 import {
   GuardedSwapProvider,
+  MAX_PERMIT2_APPROVE_SECONDS,
   MAX_SWAP_FEE_PERCENTAGE,
   MENTO_BIPOOL_MANAGER,
   MENTO_BROKER,
+  MENTO_POOL_FACTORIES,
+  MENTO_ROUTER,
   PERMIT2,
   SWAP_FEE_COLLECTOR,
   SWAP_PROVIDER_CONTRACTS,
@@ -35,6 +38,8 @@ export type SwapQuoteGuardReason =
   | 'fee_too_high'
   | 'collector_unknown'
   | 'call_not_allowed'
+  | 'sell_amount_unbounded'
+  | 'approve_expiration_too_long'
 
 export class SwapQuoteGuardError extends Error {
   constructor(
@@ -72,6 +77,7 @@ interface CallContext {
   provider: GuardedSwapProvider
   walletAddress: string
   sellToken: string
+  buyToken: string
   sellIsNative: boolean
   sellBound?: bigint
   feePercentage: BigNumber
@@ -94,6 +100,10 @@ const swapRouter02Abi = parseAbi([
   'function sweepTokenWithFee(address token, uint256 amountMinimum, address recipient, uint256 feeBips, address feeRecipient) payable',
   'function sweepTokenWithFee(address token, uint256 amountMinimum, uint256 feeBips, address feeRecipient) payable',
   'function refundETH() payable',
+])
+
+const mentoRouterAbi = parseAbi([
+  'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, (address from, address to, address factory)[] routes, address to, uint256 deadline) returns (uint256[])',
 ])
 
 const mentoBrokerAbi = parseAbi([
@@ -263,6 +273,27 @@ function checkV3Calldata(data: Hex, ctx: CallContext) {
   if (swappedToRouter && !sweptToWallet) fail('recipient_mismatch', ctx, 'output left in router')
 }
 
+function checkMentoRouterCalldata(data: Hex, ctx: CallContext) {
+  let decoded
+  try {
+    decoded = decodeFunctionData({ abi: mentoRouterAbi, data })
+  } catch {
+    fail('call_not_allowed', ctx, 'mento router call')
+  }
+  const [amountIn, amountOutMin, routes, recipient] = decoded.args
+  if (!routes.length) fail('call_not_allowed', ctx, 'empty route')
+  let from: string = ctx.sellToken
+  for (const hop of routes) {
+    if (!sameAddress(hop.from, from) || !inList(hop.to, SWAP_TOKENS)) fail('token_mismatch', ctx)
+    if (!inList(hop.factory, MENTO_POOL_FACTORIES)) fail('target_not_allowed', ctx, 'pool factory')
+    from = hop.to
+  }
+  if (!sameAddress(from, ctx.buyToken)) fail('token_mismatch', ctx)
+  if (!sameAddress(recipient, ctx.walletAddress)) fail('recipient_mismatch', ctx)
+  if (amountOutMin === BigInt(0)) fail('call_not_allowed', ctx, 'no minimum out')
+  checkApproveAmount(amountIn, ctx, 'mento amountIn')
+}
+
 function checkProviderContractCall(call: SwapCall, ctx: CallContext) {
   const data = call.data as Hex
   if (sameAddress(call.to, UNISWAP_V3_SWAP_ROUTER_02)) {
@@ -276,9 +307,13 @@ function checkProviderContractCall(call: SwapCall, ctx: CallContext) {
     } catch {
       fail('call_not_allowed', ctx, 'permit2 call')
     }
-    const [token, spender] = decoded.args
+    const [token, spender, amount, expiration] = decoded.args
     if (!sameAddress(token, ctx.sellToken)) fail('token_mismatch', ctx)
     if (!sameAddress(spender, UNISWAP_UNIVERSAL_ROUTER)) fail('spender_not_allowed', ctx)
+    checkApproveAmount(amount, ctx, 'permit2 approve')
+    if (expiration > Math.floor(Date.now() / 1000) + MAX_PERMIT2_APPROVE_SECONDS) {
+      fail('approve_expiration_too_long', ctx)
+    }
     return
   }
   if (sameAddress(call.to, MENTO_BROKER)) {
@@ -299,8 +334,33 @@ function checkProviderContractCall(call: SwapCall, ctx: CallContext) {
       fail('sell_amount_too_high', ctx)
     }
   }
-  // Squid router, Universal Router and the Mento Router are checked by
+  if (sameAddress(call.to, MENTO_ROUTER)) {
+    checkMentoRouterCalldata(data, ctx)
+    return
+  }
+  // Squid router and the Universal Router are checked by
   // address only: their calldata is a route program the wallet cannot verify.
+}
+
+function sameCall(a: SwapCall, b: SwapCall): boolean {
+  return (
+    sameAddress(a.to, b.to) &&
+    (a.data ?? '').toLowerCase() === (b.data ?? '').toLowerCase() &&
+    toBigInt(a.value) === toBigInt(b.value)
+  )
+}
+
+function isTransferCall(call: SwapCall): boolean {
+  try {
+    return decodeFunctionData({ abi: erc20Abi, data: call.data as Hex }).functionName === 'transfer'
+  } catch {
+    return false
+  }
+}
+
+function checkApproveAmount(amount: bigint, ctx: CallContext, detail: string) {
+  if (ctx.sellBound === undefined) fail('sell_amount_unbounded', ctx, detail)
+  if (amount > ctx.sellBound) fail('sell_amount_too_high', ctx, detail)
 }
 
 function checkTokenCall(call: SwapCall, ctx: CallContext) {
@@ -312,16 +372,11 @@ function checkTokenCall(call: SwapCall, ctx: CallContext) {
   }
   if (decoded.functionName === 'approve') {
     const [spender, amount] = decoded.args
+    if (!sameAddress(call.to, ctx.sellToken)) fail('token_mismatch', ctx, 'approve')
     if (!inList(spender, SWAP_PROVIDER_CONTRACTS[ctx.provider].spenders)) {
       fail('spender_not_allowed', ctx)
     }
-    if (
-      sameAddress(call.to, ctx.sellToken) &&
-      ctx.sellBound !== undefined &&
-      amount > ctx.sellBound
-    ) {
-      fail('sell_amount_too_high', ctx, 'approve')
-    }
+    checkApproveAmount(amount, ctx, 'approve')
     return
   }
   if (decoded.functionName === 'transfer') {
@@ -409,7 +464,20 @@ export function assertSwapQuoteSafe(
   ) {
     fail('fee_recipient_mismatch', base)
   }
-  if (details.feeCall) fail('call_not_allowed', base, 'separate fee call')
+  // Mento has no fee hook: the backend charges the fee as a sell-token
+  // transfer that must be the first call of the same atomic batch.
+  if (details.feeCall) {
+    const first = details.batchCalls?.[0]
+    if (
+      provider !== 'mento' ||
+      details.fee?.collection !== 'separate_call' ||
+      !first ||
+      !sameCall(first, details.feeCall) ||
+      !isTransferCall(details.feeCall)
+    ) {
+      fail('call_not_allowed', base, 'separate fee call')
+    }
+  }
 
   const requestedSell = request.sellAmount ? toBigInt(request.sellAmount) : undefined
   if (requestedSell !== undefined) {
@@ -418,9 +486,16 @@ export function assertSwapQuoteSafe(
       fail('sell_amount_too_high', base, 'worstCaseSellAmount')
     }
   }
+  // On exact-out with no worst case, the quoted sell amount is what the user
+  // confirms on screen, so it bounds every approve.
+  const quotedSell = toBigInt(tx.sellAmount)
   const sellBound =
     requestedSell ??
-    (details.worstCaseSellAmount ? toBigInt(details.worstCaseSellAmount) : undefined)
+    (details.worstCaseSellAmount
+      ? toBigInt(details.worstCaseSellAmount)
+      : quotedSell > BigInt(0)
+        ? quotedSell
+        : undefined)
 
   const sellIsNative = !!request.sellIsNative
   if (!sellIsNative && toBigInt(tx.value) !== BigInt(0)) fail('unexpected_value', base)
@@ -437,11 +512,13 @@ export function assertSwapQuoteSafe(
     provider,
     walletAddress: request.walletAddress,
     sellToken: request.sellToken,
+    buyToken: request.buyToken,
     sellIsNative,
     sellBound,
     feePercentage,
   }
   const executable = request.executable ?? true
+  if (executable && sellBound === undefined) fail('sell_amount_unbounded', base)
   const hasPrebuilt = !!details.batchCalls?.length || !!details.permit2
 
   if (executable && !tx.to) fail('target_not_allowed', base, 'missing to')

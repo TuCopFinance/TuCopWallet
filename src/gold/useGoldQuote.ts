@@ -11,6 +11,7 @@ import {
   throwTransientError,
 } from 'src/swap/useSwapQuote'
 import { guardSwapQuote, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
 import {
   FetchQuoteResponse,
   SwapTransaction,
@@ -31,7 +32,7 @@ import {
 } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
-import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
+import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
 import { TransactionOrigin } from 'src/analytics/types'
@@ -156,13 +157,9 @@ async function fetchBackendQuote(
     slippagePercentage: DEFAULT_SLIPPAGE_PERCENTAGE,
   }
 
-  const queryParams = new URLSearchParams({ ...params }).toString()
-  const requestUrl = `${networkConfig.getSwapQuoteUrl}?${queryParams}`
-
-  // eslint-disable-next-line no-console
-  console.log('🟡 GOLD QUOTE URL:', requestUrl)
-
-  const response = await fetchWithTimeout(requestUrl, { method: 'GET' })
+  const response = await fetchSwapQuoteAtomic(params, (url) =>
+    fetchWithTimeout(url, { method: 'GET' })
+  )
 
   if (!response.ok) {
     const errorText = await response.text()
@@ -558,3 +555,5 @@ export function calculateFromGoldAmount(
   const goldValueUsd = goldAmount.multipliedBy(goldPriceUsd)
   return goldValueUsd.dividedBy(outputPriceUsd)
 }
+
+export const __TESTING__ = { createSwapTransactionsFromQuote, fetchBackendQuote }

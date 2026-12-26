@@ -25,10 +25,11 @@ import {
   TransactionRequest,
   prepareTransactions,
 } from 'src/viem/prepareTransactions'
-import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
+import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { guardSwapQuote } from 'src/swap/quoteGuards'
+import { fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
 
 // Apply a multiplier for the decreased swap amount to account for the
@@ -303,9 +304,9 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     // get the real prepared transactions.
     ...(quoteOnly && { quoteOnly: 'true' }),
   }
-  const queryParams = new URLSearchParams(params).toString()
-  const requestUrl = `${networkConfig.getSwapQuoteUrl}?${queryParams}`
-  const response = await fetchSwapQuoteWithBackoff(requestUrl, signal)
+  const response = await fetchSwapQuoteAtomic(params, (url) =>
+    fetchSwapQuoteWithBackoff(url, signal)
+  )
 
   if (!response.ok) {
     const bodyText = await response.text()
@@ -578,9 +579,7 @@ function useSwapQuote({
         slippagePercentage,
         ...(enableAppFee === true && { enableAppFee: enableAppFee.toString() }),
       }
-      const queryParams = new URLSearchParams({ ...params }).toString()
-      const requestUrl = `${networkConfig.getSwapQuoteUrl}?${queryParams}`
-      const response = await fetchSwapQuoteWithBackoff(requestUrl)
+      const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url))
 
       if (!response.ok) {
         const bodyText = await response.text()
@@ -748,9 +747,7 @@ export async function fetchSwapQuoteForExecution(
     userAddress: walletAddress,
     slippagePercentage,
   }
-  const queryParams = new URLSearchParams(params).toString()
-  const requestUrl = `${networkConfig.getSwapQuoteUrl}?${queryParams}`
-  const response = await fetchSwapQuoteWithBackoff(requestUrl)
+  const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url))
 
   if (!response.ok) {
     throw new Error(await response.text())

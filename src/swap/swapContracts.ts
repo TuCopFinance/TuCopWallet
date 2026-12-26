@@ -16,6 +16,12 @@ export const UNISWAP_V3_SWAP_ROUTER_02: Address = '0x5615CDAb10dc425a742d643d949
 export const MENTO_BROKER: Address = '0x777A8255cA72412f0d706dc03C9D1987306B4CaD'
 export const MENTO_BIPOOL_MANAGER: Address = '0x22d9db95E6Ae61c104A7B6F6C78D7993B94ec901'
 export const MENTO_ROUTER: Address = '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6'
+export const MENTO_FPMM_FACTORY: Address = '0xa849b475FE5a4B5C9C3280152c7a1945b907613b'
+export const MENTO_VIRTUAL_POOL_FACTORY: Address = '0x22abd4ADF6aab38aC1022352d496A07Acee5aCB3'
+export const MENTO_POOL_FACTORIES: readonly Address[] = [
+  MENTO_FPMM_FACTORY,
+  MENTO_VIRTUAL_POOL_FACTORY,
+]
 
 // Fee recipient (TuCOP Safe) for fee transfers and sweeps the wallet signs.
 // Typed nullable so a build can ship without it: while null, any quote that
@@ -47,3 +53,7 @@ export const SWAP_PROVIDER_CONTRACTS: Record<GuardedSwapProvider, SwapProviderCo
 
 // Highest fee percentage (0..100) the wallet accepts on any provider.
 export const MAX_SWAP_FEE_PERCENTAGE = 1
+
+// The backend signs Permit2 allowances for one year so a later swap can skip
+// the approve. The amount is exact, so the window only matters for leftovers.
+export const MAX_PERMIT2_APPROVE_SECONDS = 366 * 24 * 3600

@@ -9,6 +9,9 @@ import {
 import {
   MENTO_BIPOOL_MANAGER,
   MENTO_BROKER,
+  MENTO_FPMM_FACTORY,
+  MENTO_ROUTER,
+  MENTO_VIRTUAL_POOL_FACTORY,
   PERMIT2,
   SQUID_ROUTER,
   UNISWAP_UNIVERSAL_ROUTER,
@@ -51,6 +54,9 @@ const v3Abi = parseAbi([
 ])
 const brokerAbi = parseAbi([
   'function swapIn(address exchangeProvider, bytes32 exchangeId, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256)',
+])
+const mentoRouterAbi = parseAbi([
+  'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, (address from, address to, address factory)[] routes, address to, uint256 deadline) returns (uint256[])',
 ])
 const permit2Abi = parseAbi([
   'function approve(address token, address spender, uint160 amount, uint48 expiration)',
@@ -209,6 +215,30 @@ describe('assertSwapQuoteSafe', () => {
       expect(assertSwapQuoteSafe(q, { ...request, executable: false })).toBe('squid')
     })
 
+    it('refuses an executable quote with no sell amount anywhere', () => {
+      const q = quote({ tx: { sellAmount: '0' }, details: { worstCaseSellAmount: undefined } })
+      expect(reason(() => assertSwapQuoteSafe(q, { ...request, sellAmount: undefined }))).toBe(
+        'sell_amount_unbounded'
+      )
+    })
+
+    it('bounds approves by the quoted sell amount on exact-out with no worst case', () => {
+      const quoted = '40000000000000000000000'
+      const q = (amount: bigint) =>
+        quote({
+          tx: { sellAmount: quoted, data: '0x' },
+          details: {
+            worstCaseSellAmount: undefined,
+            batchCalls: [approve(COPM, SQUID_ROUTER, amount)],
+          },
+        })
+      const exactOut = { ...request, sellAmount: undefined }
+      expect(assertSwapQuoteSafe(q(BigInt(quoted)), exactOut)).toBe('squid')
+      expect(reason(() => assertSwapQuoteSafe(q(BigInt(quoted) + BigInt(1)), exactOut))).toBe(
+        'sell_amount_too_high'
+      )
+    })
+
     it('skips the sell bound on exact-out requests', () => {
       const q = quote({
         tx: { sellAmount: '40000000000000000000000' },
@@ -224,12 +254,13 @@ describe('assertSwapQuoteSafe', () => {
         tx: { to: UNISWAP_UNIVERSAL_ROUTER, allowanceTarget: PERMIT2, data: '0x' },
         details: { swapProvider: 'uniswap-v4', ...details },
       })
-    const permit2Approve = (spender: string) => ({
+    const inOneYear = () => Math.floor(Date.now() / 1000) + 365 * 24 * 3600
+    const permit2Approve = (spender: string, amount = BigInt(SELL), expiration = inOneYear()) => ({
       to: PERMIT2,
       data: encodeFunctionData({
         abi: permit2Abi,
         functionName: 'approve',
-        args: [COPM as Address, spender as Address, BigInt(SELL), 1767225600],
+        args: [COPM as Address, spender as Address, amount, expiration],
       }),
       value: '0',
     })
@@ -256,6 +287,21 @@ describe('assertSwapQuoteSafe', () => {
         'an approve above the sell amount',
         [approve(COPM, PERMIT2, BigInt(SELL) + BigInt(1))],
         'sell_amount_too_high',
+      ],
+      [
+        'an approve on a token that is not the sell token',
+        [approve(USDT, PERMIT2)],
+        'token_mismatch',
+      ],
+      [
+        'a Permit2 approve above the sell amount',
+        [permit2Approve(UNISWAP_UNIVERSAL_ROUTER, BigInt(SELL) + BigInt(1))],
+        'sell_amount_too_high',
+      ],
+      [
+        'a Permit2 approve that outlives the cap',
+        [permit2Approve(UNISWAP_UNIVERSAL_ROUTER, BigInt(SELL), inOneYear() + 2 * 24 * 3600)],
+        'approve_expiration_too_long',
       ],
     ])('refuses %s', (_label, batchCalls, expected) => {
       expect(reason(() => assertSwapQuoteSafe(v4({ batchCalls }), request))).toBe(expected)
@@ -437,6 +483,103 @@ describe('assertSwapQuoteSafe', () => {
       )
     })
 
+    describe('Router', () => {
+      type Hop = { from: Address; to: Address; factory: Address }
+      const hops: Hop[] = [
+        { from: COPM as Address, to: USDM as Address, factory: MENTO_VIRTUAL_POOL_FACTORY },
+        { from: USDM as Address, to: USDT as Address, factory: MENTO_FPMM_FACTORY },
+      ]
+      const routerSwap = ({
+        amountIn = BigInt(SELL),
+        minOut = BigInt(9_800_000),
+        routes = hops,
+        to = WALLET,
+      }: { amountIn?: bigint; minOut?: bigint; routes?: Hop[]; to?: string } = {}) =>
+        encodeFunctionData({
+          abi: mentoRouterAbi,
+          functionName: 'swapExactTokensForTokens',
+          args: [amountIn, minOut, routes, to as Address, BigInt(1_800_000_000)],
+        })
+      const router = (data: `0x${string}`, details: Partial<FetchQuoteResponse['details']> = {}) =>
+        mento({ tx: { to: MENTO_ROUTER, allowanceTarget: MENTO_ROUTER, data }, details })
+
+      it('accepts a two-hop swap paid to the wallet', () => {
+        expect(assertSwapQuoteSafe(router(routerSwap()), request)).toBe('mento')
+      })
+
+      it.each([
+        ['paid to another address', { to: OTHER }, 'recipient_mismatch'],
+        ['ending in another token', { routes: [hops[0]] }, 'token_mismatch'],
+        [
+          'starting from another token',
+          { routes: [{ ...hops[0], from: USDT as Address }, hops[1]] },
+          'token_mismatch',
+        ],
+        [
+          'through an unknown pool factory',
+          { routes: [hops[0], { ...hops[1], factory: OTHER as Address }] },
+          'target_not_allowed',
+        ],
+        ['selling more than asked', { amountIn: BigInt(SELL) + BigInt(1) }, 'sell_amount_too_high'],
+        ['with no minimum out', { minOut: BigInt(0) }, 'call_not_allowed'],
+      ])('refuses a swap %s', (_label, args, expected) => {
+        expect(reason(() => assertSwapQuoteSafe(router(routerSwap(args)), request))).toBe(expected)
+      })
+
+      describe('fee call', () => {
+        const fee = (BigInt(SELL) * BigInt(5)) / BigInt(1000)
+        const swapIn = BigInt(SELL) - fee
+        const feeTransfer = transfer(COPM, COLLECTOR, fee)
+        const charged = (feeCall: ReturnType<typeof transfer>, provider = 'mento') =>
+          quote({
+            tx: {
+              to: MENTO_ROUTER,
+              allowanceTarget: MENTO_ROUTER,
+              data: routerSwap({ amountIn: swapIn }),
+              appFeePercentageIncludedInPrice: '0.5',
+            },
+            details: {
+              swapProvider: provider as FetchQuoteResponse['details']['swapProvider'],
+              fee: { percentage: '0.5', collection: 'separate_call', recipient: COLLECTOR },
+              feeCall,
+              batchCalls: [
+                feeTransfer,
+                approve(COPM, MENTO_ROUTER, swapIn),
+                { to: MENTO_ROUTER, data: routerSwap({ amountIn: swapIn }), value: '0' },
+              ],
+            },
+          })
+
+        beforeEach(() => {
+          mockCollector.value = COLLECTOR
+        })
+
+        it('accepts the fee transfer when it is the first call of the batch', () => {
+          expect(assertSwapQuoteSafe(charged(feeTransfer), request)).toBe('mento')
+        })
+
+        it('refuses a fee call that differs from the first batch call', () => {
+          expect(
+            reason(() =>
+              assertSwapQuoteSafe(charged(transfer(COPM, COLLECTOR, fee - BigInt(1))), request)
+            )
+          ).toBe('call_not_allowed')
+        })
+
+        it('refuses a fee call from another provider', () => {
+          expect(reason(() => assertSwapQuoteSafe(charged(feeTransfer, 'squid'), request))).toBe(
+            'call_not_allowed'
+          )
+        })
+
+        it('refuses a fee call collected any other way', () => {
+          const q = charged(feeTransfer)
+          q.details.fee = { percentage: '0.5', collection: 'in_swap', recipient: COLLECTOR }
+          expect(reason(() => assertSwapQuoteSafe(q, request))).toBe('call_not_allowed')
+        })
+      })
+    })
+
     it('checks the fee transfer inside a two-step batch', () => {
       mockCollector.value = COLLECTOR
       const fee = (BigInt(SELL) * BigInt(5)) / BigInt(1000)
@@ -447,11 +590,6 @@ describe('assertSwapQuoteSafe', () => {
             batchCalls: [
               approve(COPM, MENTO_BROKER),
               { to: MENTO_BROKER, data: swapIn(MENTO_BIPOOL_MANAGER), value: '0' },
-              approve(
-                USDM,
-                '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6',
-                BigInt('10000000000000000000000000')
-              ),
               feeTransfer,
             ],
           },
