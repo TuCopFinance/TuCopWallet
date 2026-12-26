@@ -171,6 +171,12 @@ function mockWallet({
   } as any
 }
 
+function quoteArgs(result: { effects: { call?: any[] } }): { atomicBatch?: boolean }[] {
+  return (result.effects.call ?? [])
+    .filter((effect) => effect.payload?.fn === fetchSwapQuoteForExecution)
+    .map((effect) => effect.payload.args[0])
+}
+
 describe('dollarsSpend saga dispatcher (flag-gated)', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -186,7 +192,7 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
     // emitted (legacy path entered) AND that the 7702 wallet helpers were not
     // touched. The legacy path's race/take logic is exercised by saga.test.ts;
     // here we only verify the branch.
-    await expectSaga(
+    const legacy = await expectSaga(
       executeMultiSwapSaga,
       executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
     )
@@ -208,6 +214,9 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
 
     expect(wallet.signAuthorization).not.toHaveBeenCalled()
     expect(wallet.sendTransaction).not.toHaveBeenCalled()
+    const legacyQuotes = quoteArgs(legacy)
+    expect(legacyQuotes.length).toBeGreaterThan(0)
+    for (const args of legacyQuotes) expect(args.atomicBatch).toBeFalsy()
   })
 
   it('when flag is on, submits a single CIP-64 (or eip1559) tx invoking execute() on the EOA', async () => {
@@ -216,7 +225,7 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
     const wallet = mockWallet()
     jest.mocked(getViemWallet as any).mockReturnValue(wallet)
 
-    await expectSaga(
+    const atomic = await expectSaga(
       executeDollarsSpend7702Saga,
       executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
     )
@@ -244,6 +253,9 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
     expect(sendArg.authorizationList).toBeUndefined()
     // CELO native balance > 0 in the mock -> no feeCurrency (eip1559 type 0x02).
     expect(sendArg.feeCurrency).toBeUndefined()
+    const atomicQuotes = quoteArgs(atomic)
+    expect(atomicQuotes.length).toBeGreaterThan(0)
+    for (const args of atomicQuotes) expect(args.atomicBatch).toBe(true)
   })
 
   it('dispatches multiSwapStepFailed when the 7702 batch submission throws', async () => {

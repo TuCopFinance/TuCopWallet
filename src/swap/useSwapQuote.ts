@@ -690,6 +690,8 @@ function useSwapQuote({
 export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   fromToken: TokenBalance
   feeCurrencies: TokenBalance[]
+  /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
+  atomicBatch?: boolean
 }
 
 export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
@@ -732,6 +734,7 @@ export async function fetchSwapQuoteForExecution(
     slippagePercentage = '0.5',
     fromToken,
     feeCurrencies,
+    atomicBatch = false,
   } = args
 
   const fromAddress = fromTokenId.split(':')[1]
@@ -750,7 +753,9 @@ export async function fetchSwapQuoteForExecution(
     userAddress: walletAddress,
     slippagePercentage,
   }
-  const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url))
+  const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url), {
+    atomicBatch,
+  })
 
   if (!response.ok) {
     throw new Error(await response.text())

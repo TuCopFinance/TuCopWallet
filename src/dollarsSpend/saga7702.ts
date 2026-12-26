@@ -202,6 +202,9 @@ function* buildBatchInnerCalls(
         // the atomic path 3x tighter than the legacy per-leg saga (1.5%).
         // The preflight retry loop now passes an escalating value here.
         slippagePercentage,
+        // Every leg runs inside the one execute() below, so a Mento fee
+        // transfer cannot land without its swap.
+        atomicBatch: true,
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
