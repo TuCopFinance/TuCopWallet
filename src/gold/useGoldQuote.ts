@@ -288,6 +288,28 @@ async function createSwapTransactionsFromQuote(
   // Same authoritative field the swap flow uses (see useSwapQuote).
   const amountToApprove = BigInt(worstCaseSellAmount)
 
+  // Delegated wallets: the batch is the whole execution (it carries its own
+  // approve), so nothing else is added around it.
+  if (batchCalls?.length) {
+    baseTransactions.push({
+      from: walletAddress as Address,
+      to: walletAddress as Address,
+      value: BigInt(0),
+      data: encodeFunctionData({
+        abi: BATCH_EXECUTOR_ABI,
+        functionName: 'execute',
+        args: [
+          batchCalls.map((c) => ({
+            target: c.to as Address,
+            value: BigInt(c.value || '0'),
+            data: c.data as Hex,
+          })),
+        ],
+      }),
+    })
+    return { baseTransactions, amountToApprove }
+  }
+
   // Check if approval is needed for ERC-20 tokens
   if (allowanceTarget !== zeroAddress && fromToken.address) {
     const network = networkIdToNetwork[fromToken.networkId]
@@ -314,27 +336,8 @@ async function createSwapTransactionsFromQuote(
   }
 
   // Add the swap transaction from API
+  // Permit2 route: the swap is built at send time.
   if (data === '0x') {
-    // Prebuilt route: delegated wallets run the batch through their own
-    // BatchExecutor; the Permit2 route builds the swap at send time.
-    if (batchCalls?.length) {
-      baseTransactions.push({
-        from: walletAddress as Address,
-        to: walletAddress as Address,
-        value: BigInt(0),
-        data: encodeFunctionData({
-          abi: BATCH_EXECUTOR_ABI,
-          functionName: 'execute',
-          args: [
-            batchCalls.map((c) => ({
-              target: c.to as Address,
-              value: BigInt(c.value || '0'),
-              data: c.data as Hex,
-            })),
-          ],
-        }),
-      })
-    }
     return { baseTransactions, amountToApprove }
   }
 

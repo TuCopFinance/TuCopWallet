@@ -1,7 +1,8 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
-import { throwError } from 'redux-saga-test-plan/providers'
+import { dynamic, throwError } from 'redux-saga-test-plan/providers'
+import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { navigate } from 'src/navigator/NavigationService'
 import { swapError, swapPending, swapStart, swapSuccess } from 'src/swap/slice'
 import { Field, SwapInfo, UNISWAP_V4_PROVIDER } from 'src/swap/types'
@@ -10,6 +11,7 @@ import { Network } from 'src/transactions/types'
 import { publicClient } from 'src/viem'
 import { readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareTransactions } from 'src/viem/prepareTransactions'
+import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
@@ -21,7 +23,7 @@ import {
   mockCeurTokenId,
   mockTokenBalances,
 } from 'test/values'
-import { Address } from 'viem'
+import { Address, decodeFunctionData } from 'viem'
 
 jest.mock('src/statsig')
 jest.mock('src/viem/prepareTransactions', () => ({
@@ -96,6 +98,73 @@ beforeEach(() => {
     ],
     feeCurrency: mockTokenBalances[mockCeloTokenId] as any,
   } as any)
+})
+
+describe('uniswapV4SwapSubmitSaga with batch calls', () => {
+  it('sends only the batch when the quote also has prepared approve and swap', async () => {
+    const prepared = getSerializablePreparedTransactions([
+      {
+        from: mockAccount,
+        to: mockCeurAddress as Address,
+        data: '0x095ea7b3',
+        value: BigInt(0),
+        gas: BigInt(60_000),
+        maxFeePerGas: BigInt(12_000_000_000),
+        _baseFeePerGas: BigInt(6_000_000_000),
+      },
+      {
+        from: mockAccount,
+        to: '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6',
+        data: '0x6cc6bc16',
+        value: BigInt(0),
+        gas: BigInt(300_000),
+        maxFeePerGas: BigInt(12_000_000_000),
+        _baseFeePerGas: BigInt(6_000_000_000),
+      },
+    ])
+    const batchCalls = [
+      { to: mockCeurAddress, data: '0xa9059cbbfee0', value: '0' },
+      { to: mockCeurAddress, data: '0x095ea7b3cafe', value: '0' },
+      { to: '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6', data: '0x6cc6bc16beef', value: '0' },
+    ]
+    const mentoAction = {
+      ...action,
+      payload: {
+        ...action.payload,
+        quote: {
+          ...action.payload.quote,
+          provider: 'mento',
+          preparedTransactions: prepared,
+          batchCalls,
+        },
+      },
+    } as PayloadAction<SwapInfo>
+    let sends = 0
+    await expectSaga(uniswapV4SwapSubmitSaga, mentoAction)
+      .withState(store.getState())
+      .provide([
+        [
+          matchers.call.fn(sendPreparedTransactions),
+          dynamic(() => {
+            sends += 1
+            return [swapHash]
+          }),
+        ],
+        ...providers({ status: 'success', transactionHash: swapHash, blockNumber: BigInt(1) }),
+      ] as any)
+      .put.actionType(swapSuccess.type)
+      .run()
+
+    expect(sends).toBe(1)
+    const { baseTransactions } = jest.mocked(prepareTransactions).mock.calls[0][0]
+    expect(baseTransactions).toHaveLength(1)
+    expect(baseTransactions[0].to).toBe(mockAccount)
+    const { args } = decodeFunctionData({
+      abi: BATCH_EXECUTOR_ABI,
+      data: baseTransactions[0].data as `0x${string}`,
+    })
+    expect(args[0]).toHaveLength(batchCalls.length)
+  })
 })
 
 describe('uniswapV4SwapSubmitSaga receipt wait', () => {

@@ -2,6 +2,8 @@ import BigNumber from 'bignumber.js'
 import { expectSaga } from 'redux-saga-test-plan'
 import * as matchers from 'redux-saga-test-plan/matchers'
 import { dynamic, throwError } from 'redux-saga-test-plan/providers'
+import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { decodeFunctionData } from 'viem'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
@@ -171,6 +173,16 @@ function mockWallet({
   } as any
 }
 
+const mentoQuoteResult = {
+  ...mockQuoteResult,
+  provider: 'mento',
+  batchCalls: [
+    { to: '0xd2ab3c9a02dbbab236bfec45d1d755df4267f771', data: '0xa9059cbbfee0', value: '0' },
+    { to: '0xd2ab3c9a02dbbab236bfec45d1d755df4267f771', data: '0x095ea7b3cafe', value: '0' },
+    { to: '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6', data: '0x6cc6bc16beef', value: '0' },
+  ],
+}
+
 function quoteArgs(result: { effects: { call?: any[] } }): { atomicBatch?: boolean }[] {
   return (result.effects.call ?? [])
     .filter((effect) => effect.payload?.fn === fetchSwapQuoteForExecution)
@@ -256,6 +268,36 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
     const atomicQuotes = quoteArgs(atomic)
     expect(atomicQuotes.length).toBeGreaterThan(0)
     for (const args of atomicQuotes) expect(args.atomicBatch).toBe(true)
+  })
+
+  it('runs only the batch calls when a quote has real calldata and batch calls', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.select.selector(tokensByIdSelector), mockTokensById],
+        [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative]],
+        [matchers.call.fn(fetchSwapQuoteForExecution), mentoQuoteResult],
+        [matchers.call.fn(getViemWallet), dynamic(() => wallet)],
+        [matchers.call.fn(getConnectedUnlockedAccount), MOCK_WALLET],
+      ])
+      .put(multiSwapCompleted())
+      .silentRun()
+
+    expect(wallet.sendTransaction).toHaveBeenCalledTimes(1)
+    const { args } = decodeFunctionData({
+      abi: BATCH_EXECUTOR_ABI,
+      data: wallet.sendTransaction.mock.calls[0][0].data,
+    })
+    expect(args[0].map((c: { data: string }) => c.data)).toEqual(
+      mentoQuoteResult.batchCalls.map((c) => c.data)
+    )
   })
 
   it('dispatches multiSwapStepFailed when the 7702 batch submission throws', async () => {

@@ -216,7 +216,10 @@ function* buildBatchInnerCalls(
       return { kind: 'hard-error' as const }
     }
 
-    if (freshQuote.preparedTransactions.type !== 'possible') {
+    // With batchCalls the batch is the whole leg: the prepared approve + swap
+    // would run the swap a second time.
+    const usesBatchCalls = !!freshQuote.batchCalls?.length
+    if (!usesBatchCalls && freshQuote.preparedTransactions.type !== 'possible') {
       yield* put(
         multiSwapStepFailed({
           index: 0,
@@ -228,7 +231,11 @@ function* buildBatchInnerCalls(
       return { kind: 'hard-error' as const }
     }
 
-    for (const tx of freshQuote.preparedTransactions.transactions) {
+    const legTransactions =
+      usesBatchCalls || freshQuote.preparedTransactions.type !== 'possible'
+        ? []
+        : freshQuote.preparedTransactions.transactions
+    for (const tx of legTransactions) {
       if (!tx.to || tx.data === undefined) {
         yield* put(
           multiSwapStepFailed({
