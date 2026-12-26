@@ -699,6 +699,9 @@ export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
   allowanceTarget: string
   sellAmount: string
   swapType: SwapType
+  // Worst-case rate after slippage, in buy token per sell token.
+  guaranteedPrice?: string
+  buyTokenAddress?: string
   /**
    * Present ONLY when `provider === "uniswap-v4"` AND user is NOT
    * EIP-7702 delegated. The wallet-side flow follows the Permit2 ->
@@ -814,6 +817,8 @@ export async function fetchSwapQuoteForExecution(
     allowanceTarget: tx.allowanceTarget,
     sellAmount: tx.sellAmount,
     swapType: tx.swapType,
+    guaranteedPrice: tx.guaranteedPrice,
+    buyTokenAddress: tx.buyTokenAddress,
     permit2: quote.details.permit2,
     batchCalls: quote.details.batchCalls,
   }

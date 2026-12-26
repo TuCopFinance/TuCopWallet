@@ -14,11 +14,12 @@ describe('rampSteps', () => {
   })
 
   it('numbers the payment to a key', () => {
-    expect(payStep('recipient')).toEqual({ step: 1, total: 5 })
-    expect(payStep('name')).toEqual({ step: 2, total: 5 })
-    expect(payStep('confirm_recipient')).toEqual({ step: 3, total: 5 })
-    expect(payStep('amount')).toEqual({ step: 4, total: 5 })
-    expect(payStep('review')).toEqual({ step: 5, total: 5 })
+    expect(payStep('recipient')).toEqual({ step: 1, total: 6 })
+    expect(payStep('name')).toEqual({ step: 2, total: 6 })
+    expect(payStep('confirm_recipient')).toEqual({ step: 3, total: 6 })
+    expect(payStep('funding')).toEqual({ step: 4, total: 6 })
+    expect(payStep('amount')).toEqual({ step: 5, total: 6 })
+    expect(payStep('review')).toEqual({ step: 6, total: 6 })
     expect(payStep('verifying')).toBeNull()
     expect(payStep('sending')).toBeNull()
     expect(payStep('tracking')).toBeNull()

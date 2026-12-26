@@ -63,13 +63,14 @@ const PAY: Record<PayStep, number | null> = {
   name: 2,
   verifying: null,
   confirm_recipient: 3,
-  amount: 4,
-  review: 5,
+  funding: 4,
+  amount: 5,
+  review: 6,
   sending: null,
   tracking: null,
   done: null,
 }
-const PAY_TOTAL = 5
+const PAY_TOTAL = 6
 
 const totalOf = (steps: Record<string, number>) => Math.max(...Object.values(steps))
 

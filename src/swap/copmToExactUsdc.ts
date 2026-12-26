@@ -1,0 +1,252 @@
+import BigNumber from 'bignumber.js'
+import {
+  Address,
+  decodeFunctionData,
+  erc20Abi,
+  getAddress,
+  isAddress,
+  parseEventLogs,
+  TransactionReceipt,
+} from 'viem'
+import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
+import { TokenBalance } from 'src/tokens/slice'
+import { TransactionRequest } from 'src/viem/prepareTransactions'
+
+// COPm -> an exact amount of USDC delivered to the user's own wallet, priced
+// and built by our backend (/api/swap/quote, our integrator id). Shared by
+// every flow that has to hand over USDC the user does not hold yet (Pagar,
+// Retirar). Only same-chain routes with prebuilt calldata are accepted.
+
+export const COPM_TO_USDC_SLIPPAGE_PERCENTAGE = '1'
+const MAX_QUOTE_ATTEMPTS = 4
+// First guess over the spot price, so most quotes cover on the first try.
+const FIRST_GUESS_MARGIN = new BigNumber('1.03')
+
+// Single-call routers the app signs for, per provider (backend swap chain
+// contract, section 6). Anything else is refused even if the backend sends it.
+export const COPM_SWAP_ROUTERS: Record<string, string[]> = {
+  squid: ['0xce16F69375520ab01377ce7B88f5BA8C48F8D666'],
+  'uniswap-v3': ['0x5615CDAb10dc425a742d643d949a7F474C01abc4'],
+  mento: [
+    '0x777A8255cA72412f0d706dc03C9D1987306B4CaD',
+    '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6',
+  ],
+}
+
+export function isAllowedCopmSwapRouter(provider: string, router: string): boolean {
+  return (COPM_SWAP_ROUTERS[provider] ?? []).some((a) => a.toLowerCase() === router.toLowerCase())
+}
+
+export type CopmSwapErrorCode =
+  | 'no_route'
+  | 'insufficient_copm'
+  | 'insufficient_gas'
+  | 'invalid_quote'
+  | 'output_short'
+
+export class CopmSwapError extends Error {
+  constructor(
+    readonly code: CopmSwapErrorCode,
+    message: string
+  ) {
+    super(message)
+    this.name = 'CopmSwapError'
+  }
+}
+
+export interface CopmToUsdcPlan {
+  copmIn: bigint
+  // USDC the route guarantees after slippage; always >= the amount asked.
+  minUsdcOut: bigint
+  allowanceTarget: Address
+  // [approve?, swap], fees prepared, ready for sendPreparedTransactions.
+  transactions: TransactionRequest[]
+  feeCurrency: TokenBalance
+}
+
+export interface QuoteCopmForExactUsdcArgs {
+  walletAddress: string
+  usdcOut: bigint
+  // Live balances: the COPm cap is its balance.
+  copmToken: TokenBalance
+  usdcToken: TokenBalance
+  feeCurrencies: TokenBalance[]
+  slippagePercentage?: string
+}
+
+function toBaseUnits(amount: BigNumber.Value, decimals: number): bigint {
+  return BigInt(
+    new BigNumber(amount).shiftedBy(decimals).integerValue(BigNumber.ROUND_FLOOR).toFixed(0)
+  )
+}
+
+function firstGuess(args: QuoteCopmForExactUsdcArgs, cap: bigint): bigint {
+  const priceUsd = args.copmToken.priceUsd
+  if (!priceUsd || !priceUsd.gt(0)) return cap
+  const usdc = new BigNumber(args.usdcOut.toString()).shiftedBy(-args.usdcToken.decimals)
+  const guess = toBaseUnits(usdc.div(priceUsd).times(FIRST_GUESS_MARGIN), args.copmToken.decimals)
+  return guess > cap ? cap : guess
+}
+
+// Grows (or shrinks after a probe at the cap) the COPm input towards the one
+// whose guaranteed output covers `needed`, never above `cap`.
+export function nextCopmIn(current: bigint, minOut: bigint, needed: bigint, cap: bigint) {
+  let next =
+    minOut > BigInt(0)
+      ? (current * needed * BigInt(102)) / (minOut * BigInt(100))
+      : (current * BigInt(105)) / BigInt(100)
+  if (minOut < needed && next <= current) next = (current * BigInt(105)) / BigInt(100)
+  if (next > cap) next = cap
+  return next
+}
+
+// The calls must be what the quote says and nothing else: an optional
+// approve of exactly copmIn to the quote's router, then one call to that
+// router from the user's wallet carrying no CELO.
+export function assertCopmSwapTransactions(
+  transactions: TransactionRequest[],
+  expected: { walletAddress: string; copmAddress: string; allowanceTarget: string; copmIn: bigint }
+) {
+  const wallet = expected.walletAddress.toLowerCase()
+  const router = expected.allowanceTarget.toLowerCase()
+  if (transactions.length < 1 || transactions.length > 2) {
+    throw new CopmSwapError('invalid_quote', `unexpected call count ${transactions.length}`)
+  }
+  const swap = transactions[transactions.length - 1]
+  if (swap.to?.toLowerCase() !== router) {
+    throw new CopmSwapError('invalid_quote', 'swap target is not the quote router')
+  }
+  if (swap.from?.toLowerCase() !== wallet) {
+    throw new CopmSwapError('invalid_quote', 'swap is not from the wallet')
+  }
+  if (!swap.data || swap.data === '0x') {
+    throw new CopmSwapError('invalid_quote', 'swap has no calldata')
+  }
+  if (swap.value && BigInt(swap.value) !== BigInt(0)) {
+    throw new CopmSwapError('invalid_quote', 'swap carries value')
+  }
+  if (transactions.length === 2) {
+    const approve = transactions[0]
+    if (approve.to?.toLowerCase() !== expected.copmAddress.toLowerCase()) {
+      throw new CopmSwapError('invalid_quote', 'approve is not on COPm')
+    }
+    if (approve.value && BigInt(approve.value) !== BigInt(0)) {
+      throw new CopmSwapError('invalid_quote', 'approve carries value')
+    }
+    let decoded
+    try {
+      decoded = decodeFunctionData({ abi: erc20Abi, data: approve.data! })
+    } catch {
+      throw new CopmSwapError('invalid_quote', 'approve calldata does not decode')
+    }
+    if (decoded.functionName !== 'approve') {
+      throw new CopmSwapError('invalid_quote', 'first call is not an approve')
+    }
+    const [spender, amount] = decoded.args as [Address, bigint]
+    if (spender.toLowerCase() !== router) {
+      throw new CopmSwapError('invalid_quote', 'approve spender is not the quote router')
+    }
+    if (amount > expected.copmIn) {
+      throw new CopmSwapError('invalid_quote', 'approve above the COPm sold')
+    }
+  }
+}
+
+export async function quoteCopmForExactUsdc(
+  args: QuoteCopmForExactUsdcArgs
+): Promise<CopmToUsdcPlan> {
+  const { walletAddress, usdcOut, copmToken, usdcToken, feeCurrencies } = args
+  const slippagePercentage = args.slippagePercentage ?? COPM_TO_USDC_SLIPPAGE_PERCENTAGE
+  if (usdcOut <= BigInt(0)) throw new CopmSwapError('invalid_quote', 'nothing to swap')
+  if (!copmToken.address || !usdcToken.address) {
+    throw new CopmSwapError('invalid_quote', 'token without address')
+  }
+  const cap = toBaseUnits(copmToken.balance, copmToken.decimals)
+  if (cap <= BigInt(0)) throw new CopmSwapError('insufficient_copm', 'no COPm')
+
+  let copmIn = firstGuess(args, cap)
+  for (let attempt = 0; attempt < MAX_QUOTE_ATTEMPTS && copmIn > BigInt(0); attempt++) {
+    const quote = await fetchSwapQuoteForExecution({
+      fromTokenId: copmToken.tokenId,
+      toTokenId: usdcToken.tokenId,
+      amount: copmIn.toString(),
+      walletAddress,
+      slippagePercentage,
+      fromToken: copmToken,
+      feeCurrencies,
+    })
+    if (quote.swapType !== 'same-chain' || quote.permit2 || quote.batchCalls) {
+      throw new CopmSwapError('invalid_quote', `unsupported route ${quote.provider}`)
+    }
+    if (
+      !quote.buyTokenAddress ||
+      quote.buyTokenAddress.toLowerCase() !== usdcToken.address.toLowerCase()
+    ) {
+      throw new CopmSwapError('invalid_quote', 'quote output is not USDC')
+    }
+    if (!isAddress(quote.allowanceTarget) || BigInt(quote.sellAmount) > copmIn) {
+      throw new CopmSwapError('invalid_quote', 'quote router or amount mismatch')
+    }
+    if (!isAllowedCopmSwapRouter(quote.provider, quote.allowanceTarget)) {
+      throw new CopmSwapError('invalid_quote', `router not allowed for ${quote.provider}`)
+    }
+    const minOut = toBaseUnits(
+      new BigNumber(copmIn.toString())
+        .shiftedBy(-copmToken.decimals)
+        .times(quote.guaranteedPrice ?? 0),
+      usdcToken.decimals
+    )
+    if (minOut >= usdcOut) {
+      const prepared = quote.preparedTransactions
+      if (prepared.type !== 'possible') {
+        throw new CopmSwapError(
+          prepared.type === 'need-decrease-spend-amount-for-gas'
+            ? 'insufficient_copm'
+            : 'insufficient_gas',
+          prepared.type
+        )
+      }
+      const allowanceTarget = getAddress(quote.allowanceTarget)
+      assertCopmSwapTransactions(prepared.transactions, {
+        walletAddress,
+        copmAddress: copmToken.address,
+        allowanceTarget,
+        copmIn,
+      })
+      return {
+        copmIn,
+        minUsdcOut: minOut,
+        allowanceTarget,
+        transactions: prepared.transactions,
+        feeCurrency: prepared.feeCurrency,
+      }
+    }
+    if (copmIn >= cap) {
+      throw new CopmSwapError('insufficient_copm', 'COPm balance does not cover the USDC')
+    }
+    const next = nextCopmIn(copmIn, minOut, usdcOut, cap)
+    if (next <= copmIn) break
+    copmIn = next
+  }
+  throw new CopmSwapError('no_route', 'no quote covers the USDC')
+}
+
+// USDC that reached the wallet in this receipt: the on-chain proof that the
+// output token and the recipient were the ones asked for.
+export function usdcReceivedInReceipt(
+  receipt: Pick<TransactionReceipt, 'logs'>,
+  usdcAddress: string,
+  walletAddress: string
+): bigint {
+  const transfers = parseEventLogs({
+    abi: erc20Abi,
+    eventName: 'Transfer',
+    logs: receipt.logs,
+    strict: false,
+  })
+  return transfers.reduce((sum, log) => {
+    if (log.address.toLowerCase() !== usdcAddress.toLowerCase()) return sum
+    if (log.args.to?.toLowerCase() !== walletAddress.toLowerCase()) return sum
+    return sum + (log.args.value ?? BigInt(0))
+  }, BigInt(0))
+}

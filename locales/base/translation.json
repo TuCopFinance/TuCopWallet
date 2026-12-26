@@ -4665,7 +4665,12 @@
       "estimate": "They receive about",
       "estimateNote": "This is an estimate. You will see the exact amount before confirming.",
       "cta": "Review",
-      "estimateLine": "{{name}} gets about {{amount}}"
+      "estimateLine": "{{name}} gets about {{amount}}",
+      "dollarsToPay": "Dollars to pay",
+      "availableWithPesos": "You have {{dollars}} in Dollars and {{pesos}} in Pesos",
+      "pesosLine": "About {{pesos}} of your Pesos will be used",
+      "pesosMixedLine": "Your {{dollars}} in Dollars and about {{pesos}} of your Pesos will be used",
+      "overBalanceWithPesos": "Your Dollars and Pesos cover up to {{amount}}"
     },
     "review": {
       "title": "Review your payment",
@@ -4684,7 +4689,10 @@
       "cta": "Pay {{amount}}",
       "feeIncluded": "Includes {{amount}} fee",
       "windowShort": "Between {{min}} and {{max}} minutes",
-      "expiredTitle": "This price expired"
+      "expiredTitle": "This price expired",
+      "payWith": "You pay with",
+      "payWithPesos": "About {{pesos}} in Pesos",
+      "payWithPesosDetail": "They change to dollars in your wallet right before paying"
     },
     "status": {
       "sending": {
@@ -4693,7 +4701,7 @@
       },
       "processing": {
         "title": "Your payment is still in progress",
-        "body": "{{name}} will get {{amount}}. You can leave: follow it in Activity, under \"In progress\".",
+        "body": "{{name}} will get {{amount}}. You can leave: follow it on Home, under \"In progress\".",
         "pill": "In progress"
       },
       "completed": {
@@ -4780,7 +4788,11 @@
       "client_limit_exceeded": "This payment goes over the limit of your level. Check Your level or write to us at support@tucop.org.",
       "client_limits_unavailable": "We could not check the limits of your level right now. Try again in a few minutes.",
       "pending_expired": "We couldn't confirm how your last payment ended. If you sent dollars and the payment did not arrive, contact support with this code.",
-      "payment_not_found": "We couldn't find this payment. If you sent dollars and the payment did not arrive, contact support with this code."
+      "payment_not_found": "We couldn't find this payment. If you sent dollars and the payment did not arrive, contact support with this code.",
+      "insufficient_copm": "You do not have enough Pesos for this payment. Nothing was moved.",
+      "swap_no_route": "We cannot change your Pesos to dollars right now. Try again in a few minutes or pay with Dollars. Nothing was moved.",
+      "swap_failed": "We could not change your Pesos to dollars, so the payment was not sent. Check your balance and try again.",
+      "swap_pending": "Your Pesos to dollars change is still in progress. Leave Pay and come back in a few minutes to finish the payment. You will not be charged twice."
     },
     "shareReceipt": "Share receipt",
     "receipt": "TuCOP payment: {{amount}} to {{name}} ({{key}}). Operation {{id}}.",
@@ -4840,11 +4852,17 @@
     "noUsdc": {
       "title": "You need Dollars to pay",
       "body": "This payment comes from your USDC Dollars. The person you pay sees pesos in their bank.",
-      "step1": "Change Pesos to USDC Dollars.",
+      "step1": "Change {{from}} to USDC Dollars.",
       "step2": "When it is done, you continue with the payment here.",
-      "cta": "Change Pesos to Dollars"
+      "cta": "Change {{from}} to Dollars",
+      "fromDollars": "{{name}} {{symbol}}",
+      "fromPesos": "Pesos"
     },
-    "notNow": "Not now"
+    "notNow": "Not now",
+    "funding": {
+      "title": "What do you want to pay with?",
+      "body": "With Pesos, we use any Dollars you already have first and change only what is missing."
+    }
   },
   "clientLimits": {
     "title": "Your level: {{level}}",

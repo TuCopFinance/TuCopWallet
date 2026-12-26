@@ -21,7 +21,14 @@ import {
   payRequestQuote,
   paySend,
 } from 'src/bridgeramp/pay/saga'
-import { getPayState, PayError, updatePayState, usePayState } from 'src/bridgeramp/pay/store'
+import {
+  getPayState,
+  PayError,
+  PayFunding,
+  PayStep,
+  updatePayState,
+  usePayState,
+} from 'src/bridgeramp/pay/store'
 import { fetchBridgeRampParty } from 'src/bridgeramp/saga'
 import {
   bridgeRampPartySelector,
@@ -33,6 +40,7 @@ import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import NumberedSteps from 'src/components/NumberedSteps'
+import { COPM_TO_USDC_SLIPPAGE_PERCENTAGE } from 'src/swap/copmToExactUsdc'
 import AmountKeypad from 'src/components/AmountKeypad'
 import Screen from 'src/components/Screen'
 import { showToast } from 'src/components/showToast'
@@ -47,6 +55,8 @@ import { walletAddressSelector } from 'src/web3/selectors'
 import StepLabel from 'src/components/StepLabel'
 import { unformatNumberForProcessing } from 'src/components/TokenEnterAmount'
 import EnterAmountOptions from 'src/send/EnterAmountOptions'
+import { ExchangeTokenRow } from 'src/swap/ExchangeTokenSheet'
+import { getTokenDisplayName } from 'src/tokens/utils'
 import { headerWithBackButton } from 'src/navigator/Headers'
 import { navigateBack } from 'src/navigator/NavigationService'
 import useBackHandler from 'src/utils/useBackHandler'
@@ -100,9 +110,15 @@ function BridgeRampPayScreen() {
   })
   const pending = useSelector(bridgeRampPendingPaymentSelector)
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
+  const copmToken = useTokenInfo(networkConfig.copmTokenId)
   // Only on a fresh start: a payment being resumed or tracked never stops here.
+  // Pesos can pay too, so only a wallet with neither stops.
   const needsUsdc =
-    pay.step === 'recipient' && !pending && !!usdcToken && usdcToken.balance.isZero()
+    pay.step === 'recipient' &&
+    !pending &&
+    !!usdcToken &&
+    usdcToken.balance.isZero() &&
+    !copmToken?.balance.gt(0)
   // Every entry (Enviar, Mis ordenes, deep links) lands here: the wallet is unlocked before
   // any signed read (party, limits, resume, poll).
   const { status: unlockStatus, retry: retryUnlock } = useRampUnlock('rampProviders.pinReason.pay')
@@ -134,29 +150,31 @@ function BridgeRampPayScreen() {
     []
   )
 
-  // Back on the name step returns to the key step with the key kept.
+  // Back on the name step returns to the key step with the key kept; back on the
+  // amount step returns to the Pesos/Dolares pick.
   const navigation = useNavigation()
-  const onNameStep = pay.step === 'name'
+  const backTo = STEP_BACK[pay.step] ?? null
   useBackHandler(() => {
-    if (getPayState().step !== 'name') return false
-    updatePayState({ step: 'recipient', error: null })
+    const target = STEP_BACK[getPayState().step]
+    if (!target) return false
+    updatePayState({ step: target, error: null })
     return true
   }, [])
   useLayoutEffect(() => {
-    if (!onNameStep) return
+    if (!backTo) return
     navigation.setOptions({
       gestureEnabled: false,
       headerLeft: () => (
         <BackButton
-          onPress={() => updatePayState({ step: 'recipient', error: null })}
-          testID="bridgeramppay-name-back"
+          onPress={() => updatePayState({ step: backTo, error: null })}
+          testID={`bridgeramppay-${pay.step}-back`}
         />
       ),
     })
     return () => {
       navigation.setOptions({ gestureEnabled: true, headerLeft: headerWithBackButton.headerLeft })
     }
-  }, [navigation, onNameStep])
+  }, [navigation, backTo])
 
   const recipientError =
     pay.step === 'recipient' && pay.error?.scope === 'recipient' ? pay.error.code : null
@@ -194,6 +212,9 @@ function BridgeRampPayScreen() {
         break
       case 'confirm_recipient':
         content = <ConfirmRecipientStep />
+        break
+      case 'funding':
+        content = <FundingStep />
         break
       case 'amount':
         content = <AmountStep />
@@ -348,16 +369,22 @@ function NoUsdcState() {
     .filter((token) => !!token && token.balance.gt(0))
     .sort((a, b) => b!.balance.comparedTo(a!.balance))[0]
   const fromTokenId = fromToken?.tokenId ?? networkConfig.copmTokenId
+  const from = fromToken
+    ? t('bridgeRampPay.noUsdc.fromDollars', {
+        name: getTokenDisplayName(fromToken.symbol),
+        symbol: fromToken.symbol,
+      })
+    : t('bridgeRampPay.noUsdc.fromPesos')
   return (
     <View testID="bridgeramppay-no-usdc">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.noUsdc.title')}</Text>
       <Text style={styles.body}>{t('bridgeRampPay.noUsdc.body')}</Text>
       <NumberedSteps
-        steps={[t('bridgeRampPay.noUsdc.step1'), t('bridgeRampPay.noUsdc.step2')]}
+        steps={[t('bridgeRampPay.noUsdc.step1', { from }), t('bridgeRampPay.noUsdc.step2')]}
         testID="bridgeramppay-no-usdc-steps"
       />
       <Button
-        text={t('bridgeRampPay.noUsdc.cta')}
+        text={t('bridgeRampPay.noUsdc.cta', { from })}
         onPress={() =>
           navigate(Screens.SwapScreenWithBack, {
             fromTokenId,
@@ -655,7 +682,7 @@ function ConfirmRecipientStep() {
       />
       <Button
         text={t('bridgeRampPay.confirm.no')}
-        onPress={() => dispatch(payAbandon())}
+        onPress={() => updatePayState({ step: 'recipient', destination: null, error: null })}
         disabled={pay.busy}
         type={BtnTypes.SECONDARY}
         size={BtnSizes.FULL}
@@ -727,6 +754,78 @@ function limitLine(
 
 const PERCENT_DECIMALS = 6
 
+const STEP_BACK: Partial<Record<PayStep, PayStep>> = { name: 'recipient', amount: 'funding' }
+
+function FundingStep() {
+  const { t } = useTranslation()
+  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
+  const copmToken = useTokenInfo(networkConfig.copmTokenId)
+  const pick = (funding: PayFunding) => updatePayState({ funding, step: 'amount', error: null })
+  return (
+    <View testID="bridgeramppay-funding">
+      <Text style={styles.stepTitle}>{t('bridgeRampPay.funding.title')}</Text>
+      <Text style={styles.body}>{t('bridgeRampPay.funding.body')}</Text>
+      {!!copmToken && (
+        <ExchangeTokenRow
+          token={copmToken}
+          sub={t('available')}
+          onPress={() => pick('copm')}
+          disabled={!copmToken.balance.gt(0) || !copmToken.priceUsd?.gt(0)}
+          boxed
+          testID="bridgeramppay-funding-pesos"
+        />
+      )}
+      {!!usdcToken && (
+        <ExchangeTokenRow
+          token={usdcToken}
+          sub={t('available')}
+          onPress={() => pick('usdc')}
+          disabled={!usdcToken.balance.gt(0)}
+          boxed
+          testID="bridgeramppay-funding-dollars"
+        />
+      )}
+    </View>
+  )
+}
+
+// Pesos the swap will take for the USDC the wallet lacks, with the swap's
+// slippage on top. An estimate: the exact COPm is sized when paying.
+export function pesosForMissingUsdc(
+  usdc: BigNumber.Value,
+  usdcBalance: BigNumber,
+  copmPriceUsd: BigNumber | null | undefined
+): { missing: BigNumber; pesos: BigNumber | null } {
+  const missing = BigNumber.max(new BigNumber(usdc).minus(usdcBalance), 0)
+  if (missing.isZero()) return { missing, pesos: new BigNumber(0) }
+  if (!copmPriceUsd || !copmPriceUsd.gt(0)) return { missing, pesos: null }
+  const slippage = new BigNumber(COPM_TO_USDC_SLIPPAGE_PERCENTAGE).div(100).plus(1)
+  return {
+    missing,
+    pesos: missing.div(copmPriceUsd).times(slippage).integerValue(BigNumber.ROUND_CEIL),
+  }
+}
+
+function PesosLine({ usdc, testID }: { usdc: BigNumber.Value; testID: string }) {
+  const { t } = useTranslation()
+  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
+  const copmToken = useTokenInfo(networkConfig.copmTokenId)
+  const usdcBalance = usdcToken?.balance ?? new BigNumber(0)
+  const { missing, pesos } = pesosForMissingUsdc(usdc, usdcBalance, copmToken?.priceUsd)
+  if (!pesos || missing.isZero()) return null
+  const fromDollars = BigNumber.min(usdcBalance, usdc)
+  return (
+    <Text style={styles.helper} testID={testID}>
+      {fromDollars.gt(0)
+        ? t('bridgeRampPay.amount.pesosMixedLine', {
+            dollars: usdLabel(fromDollars),
+            pesos: copLabel(pesos),
+          })
+        : t('bridgeRampPay.amount.pesosLine', { pesos: copLabel(pesos) })}
+    </Text>
+  )
+}
+
 function AmountStep() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -736,8 +835,20 @@ function AmountStep() {
   const [amount, setAmount] = useState(pay.usdc ?? '')
   const [selected, setSelected] = useState<number | null>(null)
   const [rangeError, setRangeError] = useState<'min' | 'max' | null>(null)
+  const copmToken = useTokenInfo(networkConfig.copmTokenId)
+  const hasPesos = !!copmToken?.balance.gt(0)
+  const funding: PayFunding = hasPesos ? pay.funding : 'usdc'
+  const withPesos = funding === 'copm'
   const usdc = parseDollars(amount)
-  const balance = usdcToken?.balance ?? new BigNumber(0)
+  const usdcBalance = usdcToken?.balance ?? new BigNumber(0)
+  // With pesos the reach is the dollars held plus what the pesos buy after slippage.
+  const pesosInDollars =
+    withPesos && copmToken?.priceUsd?.gt(0)
+      ? copmToken.balance
+          .times(copmToken.priceUsd)
+          .div(new BigNumber(COPM_TO_USDC_SLIPPAGE_PERCENTAGE).div(100).plus(1))
+      : new BigNumber(0)
+  const balance = usdcBalance.plus(pesosInDollars)
   const range = useUsdcRange('pay')
   const exceedsBalance = !!usdc && new BigNumber(usdc).gt(balance)
   const estimate =
@@ -770,9 +881,18 @@ function AmountStep() {
   return (
     <View testID="bridgeramppay-amount">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
-      <Text style={styles.label}>{t('sendFlow.token.dollarsOf', { symbol: 'USDC' })}</Text>
+      <Text style={styles.label}>
+        {withPesos
+          ? t('bridgeRampPay.amount.dollarsToPay')
+          : t('sendFlow.token.dollarsOf', { symbol: 'USDC' })}
+      </Text>
       <Text style={styles.helper} testID="bridgeramppay-available">
-        {t('sendFlow.amount.available', { amount: usdLabel(balance) })}
+        {withPesos
+          ? t('bridgeRampPay.amount.availableWithPesos', {
+              dollars: usdLabel(usdcBalance),
+              pesos: copLabel(copmToken?.balance ?? 0),
+            })
+          : t('sendFlow.amount.available', { amount: usdLabel(balance) })}
       </Text>
       <Text
         style={[styles.amount, (!!limit || exceedsBalance) && styles.amountError]}
@@ -785,13 +905,18 @@ function AmountStep() {
           {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
         </Text>
       )}
+      {withPesos && !!usdc && !exceedsBalance && (
+        <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
+      )}
       {exceedsBalance && (
         <View style={styles.limitRow} testID="bridgeramppay-exceeds-balance">
           <Text style={styles.fieldError}>
-            {t('sendFlow.amount.overBalance', {
-              amount: usdLabel(balance),
-              coin: t('sendFlow.token.dollarsOf', { symbol: 'USDC' }),
-            })}
+            {withPesos
+              ? t('bridgeRampPay.amount.overBalanceWithPesos', { amount: usdLabel(balance) })
+              : t('sendFlow.amount.overBalance', {
+                  amount: usdLabel(balance),
+                  coin: t('sendFlow.token.dollarsOf', { symbol: 'USDC' }),
+                })}
           </Text>
           <Text
             style={styles.link}
@@ -901,6 +1026,27 @@ function ReviewRow({
   )
 }
 
+function PayWithRow({ usdc }: { usdc: string }) {
+  const { t } = useTranslation()
+  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
+  const copmToken = useTokenInfo(networkConfig.copmTokenId)
+  const usdcBalance = usdcToken?.balance ?? new BigNumber(0)
+  const { missing, pesos } = pesosForMissingUsdc(usdc, usdcBalance, copmToken?.priceUsd)
+  if (missing.isZero()) return null
+  return (
+    <ReviewRow
+      label={t('bridgeRampPay.review.payWith')}
+      value={
+        pesos
+          ? t('bridgeRampPay.review.payWithPesos', { pesos: copLabel(pesos) })
+          : t('bridgeRampPay.noUsdc.fromPesos')
+      }
+      detail={t('bridgeRampPay.review.payWithPesosDetail')}
+      testID="bridgeramppay-review-paywith"
+    />
+  )
+}
+
 function ReviewStep() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -945,6 +1091,7 @@ function ReviewStep() {
           }
           testID="bridgeramppay-review-send"
         />
+        {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
         <ReviewRow
           label={t('bridgeRampPay.review.recipient')}
           value={destination.holder?.name ?? destination.owner_name ?? '-'}
