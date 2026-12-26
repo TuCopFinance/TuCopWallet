@@ -72,6 +72,8 @@ const CAT_ROWS: Record<
   1: { secs: '2592000', monthlyRatePercentage: 1.0, annualEffectivePercentage: 12.682503 },
   2: { secs: '5184000', monthlyRatePercentage: 1.05, annualEffectivePercentage: 13.35373 },
   3: { secs: '7776000', monthlyRatePercentage: 1.1, annualEffectivePercentage: 14.02862 },
+  4: { secs: '15552000', monthlyRatePercentage: 1.15, annualEffectivePercentage: 14.7 },
+  5: { secs: '31536000', monthlyRatePercentage: 1.2, annualEffectivePercentage: 15.4 },
 }
 const catalogueRowProvide = (category: number) => [
   matchers.select.like({
@@ -385,7 +387,7 @@ describe('handleNeeruDepositOptimistic', () => {
     )
   })
 
-  it('skips when parsed category is out of range', async () => {
+  it('falls back to fetchPositionsStart for a category the wallet does not know', async () => {
     ;(parseDepositEvent as jest.Mock).mockReturnValue({
       contractPositionId: '1',
       amount: '0',
@@ -398,8 +400,39 @@ describe('handleNeeruDepositOptimistic', () => {
         [matchers.select(neeruMetaSelector), RESOLVED_META],
       ])
       .not.put.actionType('neeru/addOptimisticPosition')
-      .not.put(fetchPositionsStart())
+      .put(fetchPositionsStart())
       .run()
+  })
+
+  it.each([4, 5])('adds the optimistic row for the long term %i', async (category) => {
+    ;(parseDepositEvent as jest.Mock).mockReturnValue({
+      contractPositionId: '43',
+      amount: '2000000000000000000000',
+      category,
+      rateValue: '1000003290000000000000000000',
+    })
+    const recorded: NeeruIndividualPosition[] = []
+    await expectSaga(handleNeeruDepositOptimistic, receipt)
+      .provide([
+        [matchers.select(walletAddressSelector), WALLET],
+        [matchers.select(neeruMetaSelector), RESOLVED_META],
+        catalogueRowProvide(category) as any,
+        {
+          put: (effect: any, next: any) => {
+            if (effect.action?.type === addOptimisticPosition.type) {
+              recorded.push(effect.action.payload)
+            }
+            return next()
+          },
+        },
+        [matchers.call.fn(awaitOptimisticResolution), 'matched' as const],
+      ])
+      .put(removeOptimisticPosition({ depositTxHash: TX.toLowerCase() }))
+      .run()
+    expect(recorded).toHaveLength(1)
+    expect(recorded[0].category).toBe(category)
+    expect(recorded[0].amount).toBe('2000')
+    expect(recorded[0].endTs - recorded[0].startTs).toBe(Number(CAT_ROWS[category].secs))
   })
 
   it('happy path: adds optimistic, awaits matched, then removes', async () => {
