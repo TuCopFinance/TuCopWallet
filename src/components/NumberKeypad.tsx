@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { Shadow } from 'react-native-shadow-2'
 import Touchable from 'src/components/Touchable'
 import Backspace from 'src/icons/auth/Backspace'
@@ -12,8 +12,12 @@ interface Props {
   onDecimalPress?: () => void
   onBackspaceLongPress?: () => void
   decimalSeparator?: string
+  // Tighter rows and no bottom space, so a button below fits on small phones.
+  compact?: boolean
   testID?: string
 }
+
+const SMALL_SCREEN_HEIGHT = 740
 
 function DigitButton({
   digit,
@@ -41,8 +45,12 @@ function DigitButton({
 }
 
 export default function NumberKeypad(props: Props) {
+  const { height } = useWindowDimensions()
+  const compactStyle = props.compact
+    ? { gap: height < SMALL_SCREEN_HEIGHT ? 6 : 14, paddingBottom: 0, marginBottom: 0 }
+    : null
   return (
-    <View style={styles.container}>
+    <View style={compactStyle ? [styles.container, compactStyle] : styles.container}>
       <View style={styles.row}>
         <DigitButton digit={1} onDigitPress={props.onDigitPress} />
         <DigitButton digit={2} onDigitPress={props.onDigitPress} />

@@ -253,7 +253,7 @@ function BridgeRampPayScreen() {
       padding="Thick24"
       keyboardAware
       scroll
-      contentContainerStyle={styles.content}
+      contentContainerStyle={pay.step === 'amount' ? styles.contentTight : styles.content}
     >
       {!!step && <StepLabel step={step.step} total={step.total} />}
       <ClientLimitsContext.Provider value={clientLimits}>{content}</ClientLimitsContext.Provider>
@@ -937,7 +937,7 @@ function AmountStep() {
   }
 
   return (
-    <View testID="bridgeramppay-amount">
+    <View style={styles.amountStep} testID="bridgeramppay-amount">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
       <Text style={styles.helper} testID="bridgeramppay-range">
         {t('bridgeRampPay.amount.range', { min: usdLabel(range.min), max: usdLabel(range.max) })}
@@ -956,12 +956,12 @@ function AmountStep() {
       >
         {usdLabel(usdc ?? 0)}
       </Text>
-      {!!estimate && (
+      {!!estimate && !limit && (
         <Text style={styles.helper} testID="bridgeramppay-estimate">
           {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
         </Text>
       )}
-      {withPesos && !!usdc && !exceedsBalance && (
+      {withPesos && !!usdc && !exceedsBalance && !limit && (
         <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
       )}
       {exceedsBalance && (
@@ -988,31 +988,37 @@ function AmountStep() {
       {!!limit && (
         <View style={styles.limitRow} testID="bridgeramppay-limit">
           <Text style={styles.fieldError}>{limit.text}</Text>
-          {!!limit.fix && (
-            <Text
-              style={styles.link}
-              onPress={() => limit.fix && changeAmount(limit.fix.amount)}
-              testID="bridgeramppay-limit-fix"
-            >
-              {limit.fix.label}
-            </Text>
-          )}
         </View>
       )}
       {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
-      {canViewLimits && (
-        <Touchable
-          style={styles.viewLimits}
-          onPress={() => setShowLevel((shown) => !shown)}
-          accessibilityRole="button"
-          testID="bridgeramppay-view-limits"
-        >
-          <Text style={styles.viewLimitsText}>{t('bridgeRampPay.limit.viewLimits')}</Text>
-        </Touchable>
+      {(!!limit?.fix || canViewLimits) && (
+        <View style={styles.limitActions}>
+          {!!limit?.fix && (
+            <Touchable
+              style={styles.viewLimits}
+              onPress={() => limit.fix && changeAmount(limit.fix.amount)}
+              accessibilityRole="button"
+              testID="bridgeramppay-limit-fix"
+            >
+              <Text style={styles.viewLimitsText}>{limit.fix.label}</Text>
+            </Touchable>
+          )}
+          {canViewLimits && (
+            <Touchable
+              style={styles.viewLimits}
+              onPress={() => setShowLevel((shown) => !shown)}
+              accessibilityRole="button"
+              testID="bridgeramppay-view-limits"
+            >
+              <Text style={styles.viewLimitsText}>{t('bridgeRampPay.limit.viewLimits')}</Text>
+            </Touchable>
+          )}
+        </View>
       )}
       {canViewLimits && showLevel && (
         <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
       )}
+      <View style={styles.amountSpacer} />
       <EnterAmountOptions
         inline
         onPressAmount={(percentage) => {
@@ -1035,6 +1041,7 @@ function AmountStep() {
           changeAmount(unformatNumberForProcessing(formatted))
         }}
         allowDecimal
+        compact
         testID="bridgeramppay-keypad"
       />
       <Button
@@ -1044,7 +1051,7 @@ function AmountStep() {
         showLoading={pay.busy}
         type={BtnTypes.PRIMARY}
         size={BtnSizes.FULL}
-        style={styles.cta}
+        style={styles.amountCta}
         testID="bridgeramppay-amount-continue"
       />
     </View>
@@ -1600,6 +1607,7 @@ function ProblemStep() {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
+  contentTight: { paddingTop: Spacing.Regular16, paddingBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
@@ -1611,9 +1619,12 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.Smallest8,
     padding: Spacing.Small12,
   },
-  amount: { ...typeScale.titleLarge, color: Colors.black, marginTop: Spacing.Regular16 },
+  amountStep: { flexGrow: 1 },
+  amountSpacer: { flexGrow: 1, minHeight: Spacing.Smallest8 },
+  amount: { ...typeScale.titleLarge, color: Colors.black, marginTop: Spacing.Smallest8 },
   amountError: { color: Colors.errorDark },
   limitRow: { marginTop: Spacing.Smallest8, gap: Spacing.Tiny4 },
+  limitActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.Regular16 },
   link: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.primary,
@@ -1704,6 +1715,7 @@ const styles = StyleSheet.create({
   },
   notice: { marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
+  amountCta: { marginTop: Spacing.Small12 },
   ctaSecondary: { marginTop: Spacing.Small12 },
 })
 
