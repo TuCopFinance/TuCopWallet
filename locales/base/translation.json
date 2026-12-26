@@ -4574,7 +4574,8 @@
         "a11yLabel": "Your top-up key",
         "receiveIn": "You receive in",
         "onlyYours": "This key is only yours: use it for your next top-ups.",
-        "errorTitle": "We couldn't get your top-up key"
+        "errorTitle": "We couldn't get your top-up key",
+        "lockedByTucop": "This top-up key was turned off. Write to us at support@tucop.org and we'll help you turn it back on."
       },
       "supportCodeLabel": "Support code",
       "supportCodeCopied": "Code copied",

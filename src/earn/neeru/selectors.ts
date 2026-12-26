@@ -10,6 +10,8 @@ export const neeruCloseStatusSelector = (state: RootState) => neeruSlice(state).
 export const neeruClosingPositionIdSelector = (state: RootState) =>
   neeruSlice(state).closingPositionId
 export const neeruLastErrorSelector = (state: RootState) => neeruSlice(state).lastError
+export const neeruClosedPositionIdsSelector = (state: RootState) =>
+  neeruSlice(state).closedPositionIds
 
 export const neeruEmergencyFallbackByIdSelector = (state: RootState, positionId: string) =>
   neeruSlice(state).pendingEmergencyFallback[positionId]
