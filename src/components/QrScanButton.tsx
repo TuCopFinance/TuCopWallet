@@ -17,7 +17,7 @@ interface Props {
 export default function QrScanButton({ testID, size, style }: Props) {
   const onPress = () => {
     AppAnalytics.track(QrScreenEvents.qr_scanner_open)
-    navigate(Screens.QRNavigator, { screen: Screens.QRCode })
+    navigate(Screens.QRNavigator, { screen: Screens.QRScanner })
   }
 
   return (
