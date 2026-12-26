@@ -4516,7 +4516,7 @@
     },
     "onboarding": {
       "title": "Create your TuCOP account",
-      "body": "To use Rampa Externa you need a one-time identity verification. We ask for your names, your document and an email; then you finish the verification on a secure TuCOP page.",
+      "body": "To use Rampa Externa you need a one-time identity verification. We ask for your names, your document and an email; then you finish the verification on a secure page.",
       "firstNames": "Given names",
       "lastNames": "Surnames",
       "namesPlaceholder": "As on your ID",

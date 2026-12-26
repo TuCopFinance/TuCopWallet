@@ -4553,7 +4553,7 @@
     },
     "onboarding": {
       "title": "Crea tu cuenta en TuCOP",
-      "body": "Para usar Rampa Externa necesitas verificar tu identidad una sola vez. Te pedimos tus nombres y apellidos, tu documento y un correo; después completas la verificación en una página segura de TuCOP.",
+      "body": "Para usar Rampa Externa necesitas verificar tu identidad una sola vez. Te pedimos tus nombres y apellidos, tu documento y un correo; después completas la verificación en una página segura.",
       "firstNames": "Nombres",
       "lastNames": "Apellidos",
       "namesPlaceholder": "Como aparecen en tu documento",
