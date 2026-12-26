@@ -41,7 +41,8 @@ import {
 } from 'src/fiatExchanges/quoteDeadline'
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import { useDirectWithdrawPrefill } from 'src/fiatExchanges/withdrawPrefill'
-import { navigateBack } from 'src/navigator/NavigationService'
+import { navigateBack, replace } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { usePrepareSendTransactions } from 'src/send/usePrepareSendTransactions'
 import Colors from 'src/styles/colors'
@@ -493,8 +494,10 @@ function UsdcReviewStep() {
           text={t('usdcRamp.back')}
           onPress={() => {
             dispatch(withdrawReset())
-            // Nothing moved: back to step 3, where the draft is still chosen.
+            // Nothing moved: back to step 3, where the draft is still chosen. From the home card
+            // there is no draft, so a new withdrawal starts at Retirar.
             if (prefill) navigateBack()
+            else replace(Screens.SelectRampProvider, { direction: 'offramp' })
           }}
           type={BtnTypes.SECONDARY}
           size={BtnSizes.FULL}
