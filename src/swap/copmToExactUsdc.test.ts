@@ -1,0 +1,286 @@
+import BigNumber from 'bignumber.js'
+import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, erc20Abi } from 'viem'
+import {
+  assertCopmSwapTransactions,
+  CopmSwapError,
+  isAllowedCopmSwapRouter,
+  nextCopmIn,
+  quoteCopmForExactUsdc,
+  usdcReceivedInReceipt,
+} from 'src/swap/copmToExactUsdc'
+import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
+import { TokenBalance } from 'src/tokens/slice'
+
+jest.mock('src/swap/useSwapQuote', () => ({ fetchSwapQuoteForExecution: jest.fn() }))
+
+const fetchQuote = jest.mocked(fetchSwapQuoteForExecution)
+
+const WALLET = '0x8f51dc0791cddddce08052fff939eb7cf0c17856'
+const ROUTER = '0xce16f69375520ab01377ce7b88f5ba8c48f8d666'
+const OTHER = '0x1111111111111111111111111111111111111111'
+const COPM = '0x8a567e2ae79ca692bd748ab832081c45de4041ea'
+const USDC = '0xceba9300f2b948710d2653dd7b07f33a8b32118c'
+
+const copmToken = {
+  tokenId: `celo-mainnet:${COPM}`,
+  address: COPM,
+  decimals: 18,
+  balance: new BigNumber(1_000_000),
+  priceUsd: new BigNumber('0.00025'),
+} as unknown as TokenBalance
+const usdcToken = {
+  tokenId: `celo-mainnet:${USDC}`,
+  address: USDC,
+  decimals: 6,
+  balance: new BigNumber(0),
+} as unknown as TokenBalance
+
+function approveTx(spender = ROUTER, amount = BigInt(1)) {
+  return {
+    from: WALLET,
+    to: COPM,
+    data: encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'approve',
+      args: [spender as `0x${string}`, amount],
+    }),
+  } as any
+}
+function swapTx(to = ROUTER) {
+  return { from: WALLET, to, data: '0xdeadbeef', value: BigInt(0) } as any
+}
+
+// A quote that sells `sellAmount` COPm and guarantees `guaranteedPrice` USDC per COPm.
+function quote(sellAmount: string, guaranteedPrice: string, overrides: object = {}) {
+  return {
+    swapType: 'same-chain',
+    provider: 'squid',
+    allowanceTarget: ROUTER,
+    sellAmount,
+    guaranteedPrice,
+    buyTokenAddress: USDC,
+    preparedTransactions: {
+      type: 'possible',
+      transactions: [approveTx(ROUTER, BigInt(sellAmount)), swapTx()],
+      feeCurrency: copmToken,
+    },
+    ...overrides,
+  } as any
+}
+
+const args = {
+  walletAddress: WALLET,
+  usdcOut: BigInt(50_000_000),
+  copmToken,
+  usdcToken,
+  feeCurrencies: [copmToken],
+}
+
+beforeEach(() => jest.clearAllMocks())
+
+describe('quoteCopmForExactUsdc', () => {
+  it('returns the route whose guaranteed USDC covers the amount', async () => {
+    fetchQuote.mockImplementation(async (a: any) => quote(a.amount, '0.00025'))
+    const plan = await quoteCopmForExactUsdc(args)
+    // 50 USDC at 0.00025 plus the 3% first-guess margin.
+    expect(plan.copmIn).toBe(BigInt('206000000000000000000000'))
+    expect(plan.minUsdcOut >= args.usdcOut).toBe(true)
+    expect(plan.allowanceTarget.toLowerCase()).toBe(ROUTER)
+    expect(fetchQuote).toHaveBeenCalledTimes(1)
+    expect(fetchQuote.mock.calls[0][0]).toMatchObject({
+      fromTokenId: copmToken.tokenId,
+      toTokenId: usdcToken.tokenId,
+      walletAddress: WALLET,
+      slippagePercentage: '1',
+    })
+  })
+
+  it('sells more COPm when the first quote falls short', async () => {
+    fetchQuote
+      .mockImplementationOnce(async (a: any) => quote(a.amount, '0.0002'))
+      .mockImplementation(async (a: any) => quote(a.amount, '0.0002'))
+    const plan = await quoteCopmForExactUsdc(args)
+    expect(fetchQuote).toHaveBeenCalledTimes(2)
+    expect(plan.copmIn > BigInt('206000000000000000000000')).toBe(true)
+    expect(plan.minUsdcOut >= args.usdcOut).toBe(true)
+  })
+
+  it('never asks for more COPm than the wallet holds', async () => {
+    fetchQuote.mockImplementation(async (a: any) => quote(a.amount, '0.00001'))
+    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'insufficient_copm' })
+    for (const call of fetchQuote.mock.calls) {
+      expect(BigInt((call[0] as any).amount) <= BigInt('1000000000000000000000000')).toBe(true)
+    }
+  })
+
+  it.each([
+    ['permit2', { permit2: { domain: {} } }],
+    ['batchCalls', { batchCalls: [{ to: ROUTER, data: '0xdeadbeef', value: '0' }] }],
+  ])('treats a Uniswap V4 %s quote as no route and returns no calls', async (_, extra) => {
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', {
+        provider: 'uniswap-v4',
+        allowanceTarget: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+        preparedTransactions: {
+          type: 'possible',
+          transactions: [
+            approveTx('0x000000000022D473030F116dDEE9F6B43aC78BA3', BigInt(a.amount)),
+            { from: WALLET, to: '0x8b844f885672f333bc0042cb669255f93a4c1e6b', data: '0x' },
+          ],
+          feeCurrency: copmToken,
+        },
+        ...extra,
+      })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'no_route' })
+    expect(fetchQuote).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a swap call with empty calldata', () => {
+    expect(() =>
+      assertCopmSwapTransactions([{ from: WALLET, to: ROUTER, data: '0x' } as any], {
+        walletAddress: WALLET,
+        copmAddress: COPM,
+        allowanceTarget: ROUTER,
+        copmIn: BigInt(1),
+      })
+    ).toThrow('swap has no calldata')
+  })
+
+  it('refuses a route that is not a prebuilt swap into USDC', async () => {
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', { swapType: 'cross-chain' })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'invalid_quote' })
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', { buyTokenAddress: OTHER })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'invalid_quote' })
+  })
+
+  it('refuses a router outside the list for its provider', async () => {
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', { allowanceTarget: OTHER })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toThrow('router not allowed for squid')
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', { provider: 'uniswap-v3' })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toThrow('router not allowed for uniswap-v3')
+  })
+
+  it('maps a fee the wallet cannot pay', async () => {
+    fetchQuote.mockImplementation(async (a: any) =>
+      quote(a.amount, '0.00025', {
+        preparedTransactions: { type: 'not-enough-balance-for-gas', feeCurrencies: [] },
+      })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'insufficient_gas' })
+  })
+
+  it('fails fast without COPm', async () => {
+    await expect(
+      quoteCopmForExactUsdc({
+        ...args,
+        copmToken: { ...copmToken, balance: new BigNumber(0) } as TokenBalance,
+      })
+    ).rejects.toBeInstanceOf(CopmSwapError)
+    expect(fetchQuote).not.toHaveBeenCalled()
+  })
+})
+
+describe('assertCopmSwapTransactions', () => {
+  const expected = {
+    walletAddress: WALLET,
+    copmAddress: COPM,
+    allowanceTarget: ROUTER,
+    copmIn: BigInt(10),
+  }
+
+  it('accepts approve + swap to the quote router', () => {
+    expect(() =>
+      assertCopmSwapTransactions([approveTx(ROUTER, BigInt(10)), swapTx()], expected)
+    ).not.toThrow()
+    expect(() => assertCopmSwapTransactions([swapTx()], expected)).not.toThrow()
+  })
+
+  it('rejects a swap to another contract', () => {
+    expect(() => assertCopmSwapTransactions([swapTx(OTHER)], expected)).toThrow(
+      'swap target is not the quote router'
+    )
+  })
+
+  it('rejects an approve to another spender or above the COPm sold', () => {
+    expect(() =>
+      assertCopmSwapTransactions([approveTx(OTHER, BigInt(10)), swapTx()], expected)
+    ).toThrow('approve spender is not the quote router')
+    expect(() =>
+      assertCopmSwapTransactions([approveTx(ROUTER, BigInt(11)), swapTx()], expected)
+    ).toThrow('approve above the COPm sold')
+  })
+
+  it('rejects a swap from another account or carrying CELO', () => {
+    expect(() => assertCopmSwapTransactions([{ ...swapTx(), from: OTHER }], expected)).toThrow(
+      'swap is not from the wallet'
+    )
+    expect(() => assertCopmSwapTransactions([{ ...swapTx(), value: BigInt(1) }], expected)).toThrow(
+      'swap carries value'
+    )
+  })
+})
+
+describe('isAllowedCopmSwapRouter', () => {
+  it('accepts single-call routers from the shared allowlist', () => {
+    expect(isAllowedCopmSwapRouter('squid', ROUTER)).toBe(true)
+    expect(
+      isAllowedCopmSwapRouter('uniswap-v3', '0x5615CDAb10dc425a742d643d949a7F474C01abc4')
+    ).toBe(true)
+    expect(isAllowedCopmSwapRouter('mento', '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6')).toBe(
+      true
+    )
+  })
+
+  it('refuses Permit2, the V4 router, other providers and unknown routers', () => {
+    expect(
+      isAllowedCopmSwapRouter('uniswap-v4', '0x000000000022D473030F116dDEE9F6B43aC78BA3')
+    ).toBe(false)
+    expect(
+      isAllowedCopmSwapRouter('uniswap-v4', '0x8b844f885672f333bc0042cb669255f93a4c1e6b')
+    ).toBe(false)
+    expect(isAllowedCopmSwapRouter('mento', ROUTER)).toBe(false)
+    expect(isAllowedCopmSwapRouter('squid', OTHER)).toBe(false)
+    expect(isAllowedCopmSwapRouter('0x', ROUTER)).toBe(false)
+  })
+})
+
+describe('nextCopmIn', () => {
+  it('scales towards the needed output and stops at the cap', () => {
+    expect(nextCopmIn(BigInt(100), BigInt(50), BigInt(100), BigInt(1000))).toBe(BigInt(204))
+    expect(nextCopmIn(BigInt(100), BigInt(50), BigInt(100), BigInt(150))).toBe(BigInt(150))
+    expect(nextCopmIn(BigInt(100), BigInt(0), BigInt(100), BigInt(1000))).toBe(BigInt(105))
+  })
+})
+
+describe('usdcReceivedInReceipt', () => {
+  function transfer(token: string, to: string, value: bigint) {
+    return {
+      address: token,
+      topics: encodeEventTopics({
+        abi: erc20Abi,
+        eventName: 'Transfer',
+        args: { from: ROUTER as `0x${string}`, to: to as `0x${string}` },
+      }),
+      data: encodeAbiParameters([{ type: 'uint256' }], [value]),
+    } as any
+  }
+
+  it('counts only USDC that reached the wallet', () => {
+    const logs = [
+      transfer(USDC, WALLET, BigInt(30)),
+      transfer(USDC, WALLET, BigInt(20)),
+      transfer(USDC, OTHER, BigInt(1000)),
+      transfer(COPM, WALLET, BigInt(1000)),
+    ]
+    expect(usdcReceivedInReceipt({ logs }, USDC, WALLET)).toBe(BigInt(50))
+  })
+})

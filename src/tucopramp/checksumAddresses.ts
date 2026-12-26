@@ -1,6 +1,6 @@
 import { getAddress, isAddress } from 'viem'
 
-// The ramp asks for EIP-55 addresses in request bodies. Redux and the keychain
+// We send EIP-55 addresses in request bodies for consistency. Redux and the keychain
 // keep the wallet in lower case, so every body is normalised here, right
 // before it is serialised and signed. Only 0x addresses change: a Stellar
 // account id in the same field is kept as written.

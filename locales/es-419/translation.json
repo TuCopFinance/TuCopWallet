@@ -4160,7 +4160,13 @@
       "doNotPay": "Ya pagaste: no vuelvas a pagar. Solo sube un comprobante nuevo.",
       "uploadByLabel": "Sube el comprobante antes de",
       "supportCta": "¿Problemas? Escríbenos a support@tucop.org"
-    }
+    },
+    "payTimeLeft": "Te quedan {{time}}",
+    "completedBody": "Llegaron {{amount}} a tu billetera.",
+    "completedBodyNoAmount": "Tus Pesos ya llegaron a tu billetera.",
+    "viewOrderCta": "Ver mi orden",
+    "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
+    "updateDocumentLink": "¿Cambió tu documento? Actualízalo"
   },
   "p2pOrders": {
     "entry": "Ver mis órdenes de P2P TuCOP",
@@ -4211,7 +4217,7 @@
       },
       "onramp": {
         "AWAITING_PROOF": "Paga el monto por Bre-B y sube el comprobante antes de que la orden venza.",
-        "PROOF_REJECTED": "Tu comprobante no fue aceptado. Ya pagaste: no vuelvas a pagar. Sube un comprobante nuevo desde la pantalla de compra.",
+        "PROOF_REJECTED": "Tu comprobante no fue aceptado. Ya pagaste: no vuelvas a pagar. Sube un comprobante nuevo con el botón de abajo.",
         "AWAITING_REVIEW": "Recibimos tu comprobante. Un operador lo revisará.",
         "VERIFYING": "Un operador está verificando tu pago.",
         "COMPLETED": "Tus Pesos ya están en tu cuenta.",
@@ -4242,7 +4248,8 @@
     },
     "lateProofCta": "Subir comprobante",
     "reference": "Orden {{id}}",
-    "proofRejectedCta": "Subir comprobante nuevo",
+    "uploadNewProofCta": "Subir comprobante nuevo",
+    "continuePayCta": "Pagar y subir comprobante",
     "feeLabel": "Comisión ({{percent}} %)"
   },
   "usdcRamp": {
@@ -4344,13 +4351,15 @@
     "actions": {
       "buy": "Comprar",
       "sell": "Vender",
-      "pay": "Pagar"
+      "pay": "Pagar",
+      "withdraw": "Retirar"
     },
     "badge": {
       "buy": "Compra",
       "sell": "Venta",
       "pay": "Pago",
-      "step": "Paso {{step}} de {{total}}"
+      "step": "Paso {{step}} de {{total}}",
+      "withdraw": "Retiro"
     },
     "rows": {
       "buy": "Compra",
@@ -4373,7 +4382,7 @@
       },
       "p2p": {
         "headline": "Sube un comprobante",
-        "body": "Sin fotos. Una persona revisa cada pago."
+        "body": "Sin selfie ni foto de tu documento. Solo la foto de tu comprobante; una persona revisa cada pago."
       },
       "exchange": {
         "headline": "Desde un exchange o billetera",
@@ -4800,7 +4809,12 @@
       "estimate": "Recibe aproximadamente",
       "estimateNote": "Es un estimado. Verás el valor exacto antes de confirmar.",
       "cta": "Ver resumen",
-      "estimateLine": "{{name}} recibe aprox. {{amount}}"
+      "estimateLine": "{{name}} recibe aprox. {{amount}}",
+      "dollarsToPay": "Dólares a pagar",
+      "availableWithPesos": "Tienes {{dollars}} en Dólares y {{pesos}} en Pesos",
+      "pesosLine": "Usarás unos {{pesos}} de tus Pesos",
+      "pesosMixedLine": "Usarás tus {{dollars}} en Dólares y unos {{pesos}} de tus Pesos",
+      "overBalanceWithPesos": "Tus Dólares y Pesos alcanzan hasta {{amount}}"
     },
     "review": {
       "title": "Revisa tu pago",
@@ -4819,7 +4833,10 @@
       "cta": "Pagar {{amount}}",
       "feeIncluded": "Incluye {{amount}} de comisión",
       "windowShort": "Entre {{min}} y {{max}} minutos",
-      "expiredTitle": "Este valor venció"
+      "expiredTitle": "Este valor venció",
+      "payWith": "Pagas con",
+      "payWithPesos": "Unos {{pesos}} en Pesos",
+      "payWithPesosDetail": "Se cambian a dólares en tu billetera justo antes de pagar"
     },
     "status": {
       "sending": {
@@ -4828,7 +4845,7 @@
       },
       "processing": {
         "title": "Tu pago sigue en curso",
-        "body": "{{name}} recibirá {{amount}}. Puedes salir: lo sigues en Movimientos, en “En curso”.",
+        "body": "{{name}} recibirá {{amount}}. Puedes salir: lo sigues en Inicio, en “En curso”.",
         "pill": "En curso"
       },
       "completed": {
@@ -4915,7 +4932,12 @@
       "client_limit_exceeded": "Este pago supera el límite de tu nivel. Revisa Tu nivel o escríbenos a support@tucop.org.",
       "client_limits_unavailable": "No pudimos revisar los límites de tu nivel en este momento. Intenta de nuevo en unos minutos.",
       "pending_expired": "No pudimos confirmar cómo terminó tu pago anterior. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
-      "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código."
+      "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
+      "insufficient_copm": "No tienes suficientes Pesos para este pago. No se movió nada.",
+      "swap_no_route": "Ahora no podemos cambiar tus Pesos a dólares. Inténtalo en unos minutos o paga con Dólares. No se movió nada.",
+      "swap_failed": "No pudimos cambiar tus Pesos a dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
+      "swap_pending": "Tu cambio de Pesos a dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
+      "swap_done_send_failed": "Tus Pesos se cambiaron a dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos dólares."
     },
     "shareReceipt": "Compartir comprobante",
     "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}.",
@@ -4975,11 +4997,17 @@
     "noUsdc": {
       "title": "Te faltan Dólares para pagar",
       "body": "Este pago sale de tus Dólares USDC. Quien recibe ve pesos en su banco.",
-      "step1": "Cambia Pesos a Dólares USDC.",
+      "step1": "Cambia {{from}} a Dólares USDC.",
       "step2": "Al terminar, sigues con el pago aquí.",
-      "cta": "Cambiar Pesos a Dólares"
+      "cta": "Cambiar {{from}} a Dólares",
+      "fromDollars": "{{name}} {{symbol}}",
+      "fromPesos": "Pesos"
     },
-    "notNow": "Ahora no"
+    "notNow": "Ahora no",
+    "funding": {
+      "title": "¿Con qué quieres pagar?",
+      "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta."
+    }
   },
   "clientLimits": {
     "title": "Tu nivel: {{level}}",

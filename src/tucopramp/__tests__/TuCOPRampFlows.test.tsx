@@ -109,6 +109,29 @@ const processingDetail: OrderDetail = {
   expires_at: '2026-10-14T10:00:00Z',
 }
 
+const profile = {
+  user_id: 'u-1',
+  full_name: 'Ana Maria Perez Gomez',
+  document_type: 'CC' as const,
+  cedula_last_4: '5678',
+  primary_email: 'ana@example.com',
+  primary_phone: null,
+  wallets_count: 1,
+  persons_count: 1,
+}
+
+const savedSale = {
+  method: 'bank_account' as const,
+  bre_b_key: null,
+  bank_code: '007',
+  bank_account_type: 'savings',
+  bank_account_number: '1234567890',
+  full_name: 'Ana Maria Perez Gomez',
+  cedula: '1012345678',
+  email: 'ana@example.com',
+  lastUsedAt: 1,
+}
+
 const quote = {
   quote_id: 'q-1',
   gross_amount_cop: 200_000,
@@ -172,11 +195,14 @@ function renderOfframp(
   return { ...utils, store }
 }
 
-function renderOnramp(state: RootState['tucopramp']) {
+function renderOnramp(
+  state: RootState['tucopramp'],
+  params?: StackParamList[Screens.TuCOPRampOnrampFlow]
+) {
   const store = makeStore(state)
   const utils = render(
     <Provider store={store}>
-      <TuCOPRampOnrampFlow {...getMockStackScreenProps(Screens.TuCOPRampOnrampFlow)} />
+      <TuCOPRampOnrampFlow {...getMockStackScreenProps(Screens.TuCOPRampOnrampFlow, params)} />
     </Provider>
   )
   return { ...utils, store }
@@ -379,7 +405,7 @@ describe('TuCOPRampOfframpFlow', () => {
   })
 
   it('shows a resumed order whose deposit was already broadcast as on its way, without cancel', () => {
-    const { getByTestId, queryByTestId } = renderOfframp(
+    const { getByTestId, queryByTestId, queryAllByText } = renderOfframp(
       tucopramp((s) => {
         s.offramp.status = 'awaiting-deposit'
         s.offramp.activeCheckStatus = 'done'
@@ -393,7 +419,7 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(getByTestId('tucopramp-active-order-heading')).toHaveTextContent(
       'tucopramp.depositSubmittedHeading'
     )
-    expect(getByTestId('tucopramp-offramp-active-deposit-on-the-way')).toBeTruthy()
+    expect(queryAllByText('tucopramp.depositSubmittedBody')).toHaveLength(1)
     expect(queryByTestId('tucopramp-offramp-active-cancel')).toBeNull()
     expect(queryByTestId('tucopramp-active-order-cancel-hint')).toBeNull()
   })
@@ -654,6 +680,26 @@ describe('TuCOPRampOfframpFlow', () => {
       }
     })
 
+    it('counts down the value and swaps confirm for a refresh once it expires', async () => {
+      jest.useFakeTimers({ now: new Date('2030-01-01T00:00:00Z') })
+      try {
+        const { getByTestId, queryByTestId } = renderOfframp(
+          reviewState({ ...quote, expires_at: '2030-01-01T00:01:00Z' }),
+          undefined,
+          keyPrefill
+        )
+        expect(getByTestId('tucopramp-offramp-quote-countdown')).toHaveTextContent(/1:00/)
+        await act(async () => {
+          jest.advanceTimersByTime(61_000)
+        })
+        expect(getByTestId('tucopramp-offramp-quote-expired')).toBeTruthy()
+        expect(getByTestId('tucopramp-offramp-requote')).toBeTruthy()
+        expect(queryByTestId('tucopramp-offramp-confirm')).toBeNull()
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
     it('leaves a value that looked expired on arrival to the server (phone clock ahead)', () => {
       const { getByTestId, store } = renderOfframp(
         reviewState({ ...quote, expires_at: '2020-01-01T00:00:00Z' }),
@@ -743,6 +789,29 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(store.getActions()).toContainEqual(
       expect.objectContaining({ type: 'tucopramp/pollOfframpOrder', payload: { orderId: 'off-1' } })
     )
+  })
+
+  it('labels the sale as a withdrawal and shows no step once it is cancelled', () => {
+    const { getByText, queryByTestId } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.status = 'cancelled'
+        s.offramp.activeCheckStatus = 'done'
+      })
+    )
+    expect(getByText('rampProviders.badge.withdraw')).toBeTruthy()
+    expect(queryByTestId('ramp-title')).toBeNull()
+    expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+  })
+
+  it('links to the document update when the profile has one', () => {
+    const { getByTestId } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.activeCheckStatus = 'done'
+        s.userProfile = profile
+      })
+    )
+    fireEvent.press(getByTestId('tucopramp-offramp-update-document'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampUpdateCedulaScreen)
   })
 
   it('stops polling and resets on unmount', () => {
@@ -946,11 +1015,13 @@ describe('TuCOPRampOnrampFlow', () => {
       )
       expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
       expect(queryByTestId('tucopramp-onramp-payment-window-closed')).toBeNull()
+      expect(getByTestId('tucopramp-onramp-time-left')).toHaveTextContent(/2:00:00/)
 
       await act(async () => {
         jest.advanceTimersByTime(60 * 60 * 1000)
       })
       expect(getByTestId('tucopramp-onramp-upload-proof')).not.toBeDisabled()
+      expect(getByTestId('tucopramp-onramp-time-left')).toHaveTextContent(/1:00:00/)
     })
 
     it('warns and asks for the order state once expires_at passes, keeping the upload', async () => {
@@ -1110,6 +1181,128 @@ describe('TuCOPRampOnrampFlow', () => {
     expect(store.getActions()).toContainEqual(
       expect.objectContaining({ type: 'tucopramp/pollOnrampOrder', payload: { orderId: 'on-1' } })
     )
+  })
+
+  it('fills the form from the saved profile, document included', () => {
+    const { getByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.activeCheckStatus = 'done'
+        s.userProfile = profile
+        s.offramp.savedPayoutProfiles = [savedSale]
+      })
+    )
+    expect(getByTestId('tucopramp-onramp-firstname').props.value).toBe('Ana Maria')
+    expect(getByTestId('tucopramp-onramp-lastname').props.value).toBe('Perez Gomez')
+    expect(getByTestId('tucopramp-onramp-email').props.value).toBe('ana@example.com')
+    expect(getByTestId('tucopramp-onramp-cedula').props.value).toBe('1012345678')
+    fireEvent.press(getByTestId('tucopramp-onramp-update-document'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampUpdateCedulaScreen)
+  })
+
+  it('leaves the document empty when no saved number ends in the last 4', () => {
+    const { getByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.activeCheckStatus = 'done'
+        s.userProfile = profile
+        s.offramp.savedPayoutProfiles = [{ ...savedSale, cedula: '1012349999' }]
+      })
+    )
+    expect(getByTestId('tucopramp-onramp-firstname').props.value).toBe('Ana Maria')
+    expect(getByTestId('tucopramp-onramp-cedula').props.value).toBe('')
+  })
+
+  it('fills nothing on a shared wallet', () => {
+    const { getByTestId, queryByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.activeCheckStatus = 'done'
+        s.userProfile = { ...profile, persons_count: 2 }
+        s.offramp.savedPayoutProfiles = [savedSale]
+      })
+    )
+    expect(getByTestId('tucopramp-onramp-firstname').props.value).toBe('')
+    expect(getByTestId('tucopramp-onramp-email').props.value).toBe('')
+    expect(getByTestId('tucopramp-onramp-cedula').props.value).toBe('')
+    expect(queryByTestId('tucopramp-onramp-update-document')).toBeNull()
+  })
+
+  it('counts down the quote and swaps confirm for a refresh once it expires', async () => {
+    jest.useFakeTimers({ now: new Date('2030-01-01T00:00:00Z') })
+    try {
+      const { getByTestId, queryByTestId } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.status = 'quote-ready'
+          s.onramp.activeCheckStatus = 'done'
+          s.onramp.lastQuote = { ...quote, expires_at: '2030-01-01T00:01:00Z' }
+        })
+      )
+      expect(getByTestId('tucopramp-onramp-quote-countdown')).toHaveTextContent(/1:00/)
+      await act(async () => {
+        jest.advanceTimersByTime(61_000)
+      })
+      expect(getByTestId('tucopramp-onramp-quote-expired')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-requote')).toBeTruthy()
+      expect(queryByTestId('tucopramp-onramp-create-order')).toBeNull()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('lets the user leave or open the order while the transfer is reviewed', () => {
+    const { getByTestId, store } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'awaiting-review'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.currentOrder = { ...onrampOrder, status: 'AWAITING_REVIEW' }
+      })
+    )
+    fireEvent.press(getByTestId('tucopramp-onramp-review-view-order'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'on-1' })
+    fireEvent.press(getByTestId('tucopramp-onramp-review-close'))
+    expect(store.getActions().map((a) => a.type)).toContain(stopOnrampPolling.type)
+  })
+
+  it('says how much arrived in the wallet when the purchase is done', () => {
+    const { getByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'completed'
+        s.onramp.currentOrder = { ...onrampOrder, status: 'COMPLETED' }
+      })
+    )
+    expect(getByTestId('tucopramp-onramp-completed-body')).toHaveTextContent(
+      /tucopramp.completedBody.*200.000/
+    )
+    expect(getByTestId('ramp-step-badge-step')).toBeTruthy()
+  })
+
+  it('shows no step on a rejected purchase', () => {
+    const { queryByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'rejected'
+        s.onramp.currentOrder = onrampOrder
+      })
+    )
+    expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+  })
+
+  it('loads the order opened from Mis ordenes, not another open one, also on retry', () => {
+    const { getByTestId, store } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'awaiting-proof-upload'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.currentOrder = { ...onrampOrder, receiving_account: undefined }
+      }),
+      { orderId: 'on-2' }
+    )
+    const checks = () =>
+      store.getActions().filter((a) => a.type === 'tucopramp/checkActiveOnrampOrder')
+    expect(checks()).toEqual([
+      { type: 'tucopramp/checkActiveOnrampOrder', payload: { orderId: 'on-2' } },
+    ])
+    fireEvent.press(getByTestId('tucopramp-onramp-payment-details-retry'))
+    expect(checks()[1]).toEqual({
+      type: 'tucopramp/checkActiveOnrampOrder',
+      payload: { orderId: 'on-2' },
+    })
   })
 
   it('renders the REJECTED final state', () => {

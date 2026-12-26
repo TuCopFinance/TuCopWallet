@@ -450,7 +450,7 @@ describe('BridgeRampPayScreen key and name steps', () => {
     const { getByTestId } = renderPay()
     expect(getByTestId('bridgeramppay-recipient')).toBeTruthy()
     expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":1,"total":5}'
+      'rampProviders.badge.step, {"step":1,"total":6}'
     )
     expect(getByTestId('bridgeramppay-recipient-continue')).toBeDisabled()
   })
@@ -461,7 +461,7 @@ describe('BridgeRampPayScreen key and name steps', () => {
     fireEvent.press(getByTestId('bridgeramppay-recipient-continue'))
     expect(getByTestId('bridgeramppay-name')).toBeTruthy()
     expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":2,"total":5}'
+      'rampProviders.badge.step, {"step":2,"total":6}'
     )
     expect(getByTestId('bridgeramppay-name')).toHaveTextContent(/@tienda\.rosa/)
     expect(actions(store).map((a) => a.type)).not.toContain('bridgeRampPay/registerRecipient')
@@ -607,7 +607,7 @@ describe('BridgeRampPayScreen amount step', () => {
       /bridgeRampPay\.amount\.title, \{"name":"Rosa"\}/
     )
     expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":4,"total":5}'
+      'rampProviders.badge.step, {"step":5,"total":6}'
     )
     expect(queryByTestId('bridgeramppay-limit')).toBeNull()
   })
@@ -680,7 +680,7 @@ describe('BridgeRampPayScreen review step', () => {
     updatePayState({ step: 'review', destination: HOLDER, quote: quote(), usdc: '20' })
     const { getByTestId } = renderPay('60')
     expect(getByTestId('StepLabel')).toHaveTextContent(
-      'rampProviders.badge.step, {"step":5,"total":5}'
+      'rampProviders.badge.step, {"step":6,"total":6}'
     )
     expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20\.00/)
     expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(

@@ -209,6 +209,8 @@ export interface BridgeRampPendingPayment {
   paymentId: string
   txHash: string | null
   createdAt: number // ms
+  // The USDC the user reviewed, so a resumed send guards the deposit against it.
+  usdc?: string
 }
 
 // Every payment to a key this app funded, newest first. TuCOPRamp has no
@@ -341,10 +343,15 @@ const slice = createSlice({
   reducers: {
     payPendingSaved: (
       state,
-      action: PayloadAction<{ paymentId: string; createdAt: number; walletAddress?: string | null }>
+      action: PayloadAction<{
+        paymentId: string
+        createdAt: number
+        walletAddress?: string | null
+        usdc?: string
+      }>
     ) => {
-      const { paymentId, createdAt, walletAddress } = action.payload
-      state.pendingPayment = { paymentId, createdAt, txHash: null }
+      const { paymentId, createdAt, walletAddress, usdc } = action.payload
+      state.pendingPayment = { paymentId, createdAt, txHash: null, ...(usdc ? { usdc } : {}) }
       if (walletAddress) {
         state.payments = [
           { paymentId, createdAt, walletAddress: walletAddress.toLowerCase() },

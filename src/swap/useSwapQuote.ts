@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/react-native'
 import BigNumber from 'bignumber.js'
 import { useAsyncCallback } from 'react-async-hook'
 import { SENTRY_ENABLED } from 'src/config'
+import { BusinessFeature } from 'src/sentry/captureBusinessError'
 import { useSelector } from 'src/redux/hooks'
 import {
   FetchQuoteResponse,
@@ -692,6 +693,7 @@ export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   feeCurrencies: TokenBalance[]
   /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
   atomicBatch?: boolean
+  feature?: BusinessFeature
 }
 
 export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
@@ -701,6 +703,9 @@ export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
   allowanceTarget: string
   sellAmount: string
   swapType: SwapType
+  // Worst-case rate after slippage, in buy token per sell token.
+  guaranteedPrice?: string
+  buyTokenAddress?: string
   /**
    * Present ONLY when `provider === "uniswap-v4"` AND user is NOT
    * EIP-7702 delegated. The wallet-side flow follows the Permit2 ->
@@ -735,6 +740,7 @@ export async function fetchSwapQuoteForExecution(
     fromToken,
     feeCurrencies,
     atomicBatch = false,
+    feature = 'swap',
   } = args
 
   const fromAddress = fromTokenId.split(':')[1]
@@ -771,7 +777,7 @@ export async function fetchSwapQuoteForExecution(
   guardSwapQuote(
     quote,
     { walletAddress, sellToken: fromAddress, buyToken: toAddress, sellAmount: amount },
-    'swap'
+    feature
   )
 
   const tx = quote.unvalidatedSwapTransaction
@@ -819,6 +825,8 @@ export async function fetchSwapQuoteForExecution(
     allowanceTarget: tx.allowanceTarget,
     sellAmount: tx.sellAmount,
     swapType: tx.swapType,
+    guaranteedPrice: tx.guaranteedPrice,
+    buyTokenAddress: tx.buyTokenAddress,
     permit2: quote.details.permit2,
     batchCalls: quote.details.batchCalls,
   }

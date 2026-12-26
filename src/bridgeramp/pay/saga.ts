@@ -1,6 +1,6 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
-import { Address, Hex } from 'viem'
+import { Address, Hex, TransactionReceipt } from 'viem'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { PayPayoutOutcome, PaySendFailedStep } from 'src/analytics/Properties'
@@ -26,6 +26,7 @@ import {
 import {
   PayError,
   PayErrorScope,
+  PayFunding,
   getPayState,
   resetPayState,
   updatePayState,
@@ -42,6 +43,14 @@ import {
   sessionCleared,
 } from 'src/bridgeramp/slice'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import {
+  COPM_SWAP_FEE_BUFFER_USDC,
+  CopmSwapError,
+  CopmSwapErrorCode,
+  quoteCopmForExactUsdc,
+  usdcReceivedInReceipt,
+} from 'src/swap/copmToExactUsdc'
+import { isSwapQuoteGuardError } from 'src/swap/quoteGuards'
 import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
@@ -56,7 +65,11 @@ import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
-import { clearFlow, findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
+import {
+  clearFlow,
+  findRecordByIndexSelector,
+  sentLogByFlowSelector,
+} from 'src/viem/sentTransactionLog'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withPin } from 'src/tucopramp/pinSaga'
@@ -152,6 +165,15 @@ function isQuoteExpired(quote: Pick<PayQuote, 'expires_at'>, nowMs = Date.now())
 function payFlowId(paymentId: string): string {
   return `bridgeramppay-${paymentId}`
 }
+
+// The COPm -> USDC swap that funds a payment paid in pesos. Its sent-tx record
+// (persisted) is what tells a restart that the swap already went out.
+function paySwapFlowId(paymentId: string): string {
+  return `bridgeramppay-copm-${paymentId}`
+}
+
+const SWAP_RECEIPT_TIMEOUT_MS = 60_000
+const SWAP_RECEIPT_ATTEMPTS = 3
 
 export function paymentPollMaxAttempts(settlementMaxMinutes: number | undefined): number {
   if (
@@ -355,7 +377,7 @@ export function* confirmRecipientSaga(action: PayloadAction<{ idempotencyKey: st
     const confirmed = yield* withPaySession((token) =>
       confirmPayDestination(token, destination.id, action.payload.idempotencyKey)
     )
-    updatePayState({ destination: confirmed, step: 'amount', busy: false })
+    updatePayState({ destination: confirmed, step: 'funding', busy: false })
   } catch (err) {
     Logger.warn(TAG, 'confirmPayDestination failed', err)
     const error = toPayError(err, 'recipient', 'destination_confirm_failed')
@@ -520,15 +542,22 @@ function* transferUsdc(payment: Payment, amount: string) {
     if (!walletAddress || !usdcToken?.address) {
       return { error: 'broadcast_failed' } as TransferResult
     }
-    if (usdcToken.balance.shiftedBy(USDC_DECIMALS).lt(amount)) {
+    // Live: USDC bought with pesos a moment ago is not in the store yet.
+    const live = yield* call(withLiveSpendBalances, {
+      network: networkIdToNetwork[networkId],
+      spendToken: usdcToken,
+      feeCurrencies,
+      address: walletAddress as Address,
+    })
+    if (live.spendToken.balance.shiftedBy(USDC_DECIMALS).lt(amount)) {
       return { error: 'insufficient_balance' } as TransferResult
     }
     const prepared = yield* call(prepareERC20TransferTransaction, {
       fromWalletAddress: walletAddress,
       toWalletAddress: recipient,
-      sendToken: usdcToken as TokenBalanceWithAddress,
+      sendToken: live.spendToken as TokenBalanceWithAddress,
       amount: BigInt(amount),
-      feeCurrencies,
+      feeCurrencies: live.feeCurrencies,
     })
     if (prepared.type !== 'possible') {
       return { error: 'insufficient_gas' } as TransferResult
@@ -585,10 +614,209 @@ function* transferUsdc(payment: Payment, amount: string) {
   return { txHash } as TransferResult
 }
 
+type FundResult =
+  | { error?: undefined; swapped?: boolean }
+  | { error: CopmSwapErrorCode | FundFailure }
+type FundFailure = 'swap_broadcast_failed' | 'swap_reverted' | 'swap_pending'
+
+// Makes sure the wallet holds `amount` USDC (base units) for this payment by
+// swapping only the missing part from COPm into the user's own wallet. A swap
+// already sent for this payment (before an app kill) is only waited for, so a
+// payment is never funded by two swaps.
+export function* fundUsdcFromCopm(paymentId: string, amount: string) {
+  const flowId = paySwapFlowId(paymentId)
+  const networkId = NetworkId['celo-mainnet']
+  const network = networkIdToNetwork[networkId]
+  const walletAddress = yield* select(walletAddressSelector)
+  const tokensById = yield* select(tokensByIdSelector, [networkId])
+  const usdcToken = tokensById[networkConfig.usdcTokenId]
+  const copmToken = tokensById[networkConfig.copmTokenId]
+  const feeCurrencies = yield* select(feeCurrenciesSelector, networkId)
+  if (!walletAddress || !usdcToken?.address || !copmToken?.address) {
+    return { error: 'invalid_quote' } as FundResult
+  }
+
+  const records = yield* select(sentLogByFlowSelector, flowId)
+  const lastSent = records?.length ? records[records.length - 1] : undefined
+  let swapHash: Hex | null =
+    lastSent && lastSent.status !== 'failed' ? (lastSent.hash as Hex) : null
+  let swapped: bigint | null = null
+  let receipt: TransactionReceipt | null = null
+
+  if (swapHash) {
+    // The log has no call types: a kill between the approve and the swap leaves
+    // only the approve, which is sent to the COPm contract.
+    const waited = yield* call(waitForSwapReceipt, network, swapHash)
+    if (waited.error) return { error: waited.error } as FundResult
+    if (waited.receipt.to?.toLowerCase() === copmToken.address.toLowerCase()) {
+      yield* put(clearFlow({ flowId }))
+      swapHash = null
+    } else {
+      receipt = waited.receipt
+    }
+  }
+
+  if (!swapHash) {
+    const liveUsdc = yield* call(withLiveSpendBalances, {
+      network,
+      spendToken: usdcToken,
+      feeCurrencies,
+      address: walletAddress as Address,
+    })
+    const held = BigInt(
+      liveUsdc.spendToken.balance
+        .shiftedBy(USDC_DECIMALS)
+        .integerValue(BigNumber.ROUND_FLOOR)
+        .toFixed(0)
+    )
+    const missing = BigInt(amount) - held
+    if (missing <= BigInt(0)) return {} as FundResult
+
+    const liveCopm = yield* call(withLiveSpendBalances, {
+      network,
+      spendToken: copmToken,
+      feeCurrencies,
+      address: walletAddress as Address,
+    })
+    let plan
+    try {
+      plan = yield* call(quoteCopmForExactUsdc, {
+        walletAddress,
+        usdcOut:
+          missing +
+          BigInt(new BigNumber(COPM_SWAP_FEE_BUFFER_USDC).shiftedBy(USDC_DECIMALS).toFixed(0)),
+        copmToken: liveCopm.spendToken,
+        usdcToken: liveUsdc.spendToken,
+        feeCurrencies: liveCopm.feeCurrencies,
+        feature: 'bridgeramp' as const,
+      })
+    } catch (err) {
+      const guarded = isSwapQuoteGuardError(err)
+      const code = err instanceof CopmSwapError ? err.code : guarded ? 'invalid_quote' : 'no_route'
+      Logger.warn(TAG, `pay swap quote failed: ${code}`)
+      // guardSwapQuote already reported its refusal.
+      if (!guarded && code !== 'insufficient_copm' && code !== 'insufficient_gas') {
+        report(err, 'pay_swap_quote_failed', code)
+      }
+      return { error: code } as FundResult
+    }
+
+    const context = newTransactionContext(TAG, `Pay swap ${flowId}`)
+    const copmIn = new BigNumber(plan.copmIn.toString()).shiftedBy(-copmToken.decimals).toFixed()
+    const usdcOut = new BigNumber(plan.minUsdcOut.toString()).shiftedBy(-USDC_DECIMALS).toFixed()
+    const createApprove = (transactionHash: string, feeCurrencyId?: string) => ({
+      context,
+      networkId,
+      type: TokenTransactionTypeV2.Approval as const,
+      transactionHash,
+      tokenId: networkConfig.copmTokenId,
+      approvedAmount: copmIn,
+      feeCurrencyId,
+    })
+    const createSwap = (transactionHash: string, feeCurrencyId?: string) => ({
+      context,
+      networkId,
+      type: TokenTransactionTypeV2.SwapTransaction as const,
+      inAmount: { value: usdcOut, tokenId: networkConfig.usdcTokenId },
+      outAmount: { value: copmIn, tokenId: networkConfig.copmTokenId },
+      transactionHash,
+      feeCurrencyId,
+    })
+    const creators: ((hash: string, feeCurrencyId?: string) => BaseStandbyTransaction)[] =
+      plan.transactions.length === 2 ? [createApprove, createSwap] : [createSwap]
+    try {
+      const hashes = yield* call(
+        sendPreparedTransactions,
+        getSerializablePreparedTransactions(plan.transactions),
+        networkId,
+        creators,
+        false,
+        flowId
+      )
+      swapHash = hashes[hashes.length - 1] as Hex
+      swapped = missing
+    } catch (err) {
+      const after = yield* select(sentLogByFlowSelector, flowId)
+      const swapRecord =
+        after && after.length === plan.transactions.length ? after[after.length - 1] : undefined
+      if (swapRecord && swapRecord.status !== 'failed') {
+        // The swap left: it may still land, and this payment must wait for it.
+        report(err, 'pay_swap_receipt_failed', 'swap_pending')
+        return { error: 'swap_pending' } as FundResult
+      }
+      report(err, 'pay_swap_broadcast_failed', 'swap_broadcast_failed')
+      yield* put(clearFlow({ flowId }))
+      return { error: 'swap_broadcast_failed' } as FundResult
+    }
+  }
+
+  if (!receipt) {
+    const waited = yield* call(waitForSwapReceipt, network, swapHash!)
+    if (waited.error) return { error: waited.error } as FundResult
+    receipt = waited.receipt
+  }
+  if (receipt.status !== 'success') {
+    yield* put(clearFlow({ flowId }))
+    report(new Error('pay swap reverted'), 'pay_swap_reverted', 'swap_reverted')
+    return { error: 'swap_reverted' } as FundResult
+  }
+  if (
+    swapped !== null &&
+    usdcReceivedInReceipt(receipt, usdcToken.address, walletAddress) < swapped
+  ) {
+    report(new Error('pay swap output short'), 'pay_swap_output_short', 'output_short')
+    return { error: 'output_short' } as FundResult
+  }
+  if (swapped === null) {
+    // Resumed: the swap's own output is unknown here, so the wallet must hold the deposit.
+    const live = yield* call(withLiveSpendBalances, {
+      network,
+      spendToken: usdcToken,
+      feeCurrencies,
+      address: walletAddress as Address,
+    })
+    const held = BigInt(
+      live.spendToken.balance
+        .shiftedBy(USDC_DECIMALS)
+        .integerValue(BigNumber.ROUND_FLOOR)
+        .toFixed(0)
+    )
+    if (held < BigInt(amount)) {
+      report(new Error('pay resumed swap output short'), 'pay_swap_output_short', 'output_short')
+      return { error: 'output_short' } as FundResult
+    }
+  }
+  return { swapped: true } as FundResult
+}
+
+type SwapWait =
+  | { receipt: TransactionReceipt; error?: undefined }
+  | { error: 'swap_pending'; receipt?: undefined }
+
+function* waitForSwapReceipt(
+  network: keyof typeof publicClient,
+  hash: Hex
+): Generator<any, SwapWait, any> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const receipt: TransactionReceipt = yield* call(
+        [publicClient[network], 'waitForTransactionReceipt'],
+        { hash, timeout: SWAP_RECEIPT_TIMEOUT_MS }
+      )
+      return { receipt }
+    } catch (err) {
+      if (attempt >= SWAP_RECEIPT_ATTEMPTS) {
+        report(err, 'pay_swap_receipt_failed', 'swap_pending')
+        return { error: 'swap_pending' }
+      }
+    }
+  }
+}
+
 // Before a payment exists: can the wallet send this USDC and pay the network
 // fee? Live balances, so a fee spent moments ago counts. A failed estimate does
 // not block: transferUsdc checks again.
-export function* transferPrecheck(usdcBaseUnits: string) {
+export function* transferPrecheck(usdcBaseUnits: string, funding: PayFunding = 'usdc') {
   const networkId = NetworkId['celo-mainnet']
   const walletAddress = yield* select(walletAddressSelector)
   const tokensById = yield* select(tokensByIdSelector, [networkId])
@@ -602,8 +830,17 @@ export function* transferPrecheck(usdcBaseUnits: string) {
       feeCurrencies,
       address: walletAddress as Address,
     })
-    if (live.spendToken.balance.shiftedBy(USDC_DECIMALS).lt(usdcBaseUnits)) {
-      return 'insufficient_balance' as const
+    const usdcHeld = live.spendToken.balance.shiftedBy(USDC_DECIMALS)
+    if (usdcHeld.lt(usdcBaseUnits)) {
+      if (funding !== 'copm') return 'insufficient_balance' as const
+      // The swap sizes itself at send time; here only an obvious shortfall
+      // stops before a payment is opened.
+      const copm = tokensById[networkConfig.copmTokenId]
+      const copmUsd = copm?.priceUsd ? copm.balance.times(copm.priceUsd) : null
+      if (copmUsd && usdcHeld.plus(copmUsd.shiftedBy(USDC_DECIMALS)).lt(usdcBaseUnits)) {
+        return 'insufficient_balance' as const
+      }
+      return null
     }
     const prepared = yield* call(prepareERC20TransferTransaction, {
       fromWalletAddress: walletAddress,
@@ -631,6 +868,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     return
   }
   const reviewedUsdc = quoteUsdcToSend(quote)
+  const { funding } = getPayState()
   updatePayState({ step: 'sending', busy: true, error: null, txHash: null })
   AppAnalytics.track(FiatExchangeEvents.pay_send_start)
 
@@ -639,7 +877,8 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     new BigNumber(reviewedUsdc)
       .shiftedBy(USDC_DECIMALS)
       .integerValue(BigNumber.ROUND_CEIL)
-      .toFixed(0)
+      .toFixed(0),
+    funding
   )
   if (precheck) {
     trackSendFailed('precheck', precheck)
@@ -706,7 +945,55 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   // From here USDC may leave the wallet: keep the payment across an app kill.
   const createdAt = Date.now()
   const fundingWallet = yield* select(walletAddressSelector)
-  yield* put(payPendingSaved({ paymentId: payment.id, createdAt, walletAddress: fundingWallet }))
+  yield* put(
+    payPendingSaved({
+      paymentId: payment.id,
+      createdAt,
+      walletAddress: fundingWallet,
+      usdc: reviewedUsdc,
+    })
+  )
+
+  yield* call(fundAndTransfer, payment, amount, createdAt, funding === 'copm', 'amount' as const)
+}
+
+const SWAP_ERROR_COPY: Partial<Record<string, string>> = {
+  insufficient_copm: 'insufficient_copm',
+  insufficient_gas: 'insufficient_gas',
+  no_route: 'swap_no_route',
+}
+
+// Funds (pesos: swap first) and sends the exact deposit, then tracks the
+// payment. Shared by a fresh send and by a resume after an app kill; errors
+// land on `errorStep` because a resumed flow has no amount step to go back to.
+function* fundAndTransfer(
+  payment: Payment,
+  amount: string,
+  createdAt: number,
+  withCopm: boolean,
+  errorStep: 'amount' | 'recipient'
+) {
+  const backTo = { step: errorStep, quote: null, payment: null, txHash: null }
+  let swapped = false
+  if (withCopm) {
+    const funded = yield* call(fundUsdcFromCopm, payment.id, amount)
+    swapped = !funded.error && !!funded.swapped
+    if (funded.error === 'swap_pending') {
+      // The swap left but its receipt did not come: keep the payment and its
+      // pending record so the next visit waits for that swap and pays.
+      trackSendFailed('swap', 'swap_pending')
+      fail({ scope: 'tracking', code: 'swap_pending' }, { ...backTo, step: 'recipient' })
+      return
+    }
+    if (funded.error) {
+      yield* call(tryCancel, payment.id)
+      yield* put(payPendingCleared({ paymentId: payment.id }))
+      yield* put(payRecordDropped({ paymentId: payment.id }))
+      trackSendFailed('swap', funded.error)
+      fail({ scope: 'send', code: SWAP_ERROR_COPY[funded.error] ?? 'swap_failed' }, backTo)
+      return
+    }
+  }
 
   try {
     const result = yield* call(transferUsdc, payment, amount)
@@ -718,10 +1005,8 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
         report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
       }
       trackSendFailed(result.error === 'reverted' ? 'receipt' : 'transfer', result.error)
-      fail(
-        { scope: 'send', code: result.error },
-        { step: 'amount', quote: null, payment: null, txHash: null }
-      )
+      fail({ scope: 'send', code: swapped ? 'swap_done_send_failed' : result.error }, backTo)
+      yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
       return
     }
     AppAnalytics.track(FiatExchangeEvents.pay_send_success)
@@ -735,10 +1020,8 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       yield* put(payPendingCleared({ paymentId: payment.id }))
       yield* put(payRecordDropped({ paymentId: payment.id }))
       trackSendFailed('transfer', 'broadcast_failed')
-      fail(
-        { scope: 'send', code: 'broadcast_failed' },
-        { step: 'amount', quote: null, payment: null }
-      )
+      fail({ scope: 'send', code: swapped ? 'swap_done_send_failed' : 'broadcast_failed' }, backTo)
+      yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
       return
     }
     // Sent but the receipt is unknown: the payment status tells the rest.
@@ -746,6 +1029,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     updatePayState({ error: { scope: 'send', code: 'receipt_unknown' } })
   }
 
+  yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
   updatePayState({ step: 'tracking', busy: false })
   yield* call(pollPaymentSaga, payPoll({ paymentId: payment.id, createdAt }))
 }
@@ -870,11 +1154,57 @@ export function* resumePaymentSaga() {
     yield* call(dropPending, pending.paymentId, 'pending_expired', pending.createdAt)
     return
   }
+  const transfer = yield* select(findRecordByIndexSelector, payFlowId(pending.paymentId), 0)
+  const swap = yield* select(sentLogByFlowSelector, paySwapFlowId(pending.paymentId))
+  if (swap?.length && !(transfer && transfer.status !== 'failed')) {
+    yield* call(resumeCopmFunding, pending.paymentId, pending.createdAt, pending.usdc)
+    return
+  }
   updatePayState({ step: 'tracking', busy: false, error: null, txHash: pending.txHash })
   yield* call(
     pollPaymentSaga,
     payPoll({ paymentId: pending.paymentId, createdAt: pending.createdAt })
   )
+}
+
+// The app was killed after the pesos swap went out and before the USDC
+// transfer. The payment is read again and funded with that same swap.
+function* resumeCopmFunding(paymentId: string, createdAt: number, reviewedUsdc?: string) {
+  updatePayState({ step: 'sending', busy: true, error: null, txHash: null })
+  let payment: Payment
+  try {
+    payment = yield* withPaySession((token) => getPayment(token, paymentId))
+  } catch (err) {
+    Logger.warn(TAG, 'resume getPayment failed, tracking instead', err)
+    updatePayState({ step: 'tracking', busy: false })
+    yield* call(pollPaymentSaga, payPoll({ paymentId, createdAt }))
+    return
+  }
+  updatePayState({ payment })
+  if (payment.status !== 'awaiting_funds') {
+    yield* put(clearFlow({ flowId: paySwapFlowId(paymentId) }))
+    updatePayState({ step: 'tracking', busy: false })
+    yield* call(pollPaymentSaga, payPoll({ paymentId, createdAt }))
+    return
+  }
+  let amount: string
+  try {
+    const reviewed = reviewedUsdc ?? (payment.total_amount ?? payment.source_amount)?.amount
+    if (!reviewed) throw new PayDepositGuardError('payment has no amount')
+    amount = assertPayDeposit(payment, reviewed, payment.quote_id)
+  } catch (err) {
+    report(err, 'pay_deposit_guard', 'invalid_deposit')
+    yield* call(tryCancel, paymentId)
+    yield* put(payPendingCleared({ paymentId }))
+    yield* put(payRecordDropped({ paymentId }))
+    yield* put(clearFlow({ flowId: paySwapFlowId(paymentId) }))
+    fail(
+      { scope: 'send', code: 'invalid_deposit' },
+      { step: 'recipient', quote: null, payment: null }
+    )
+    return
+  }
+  yield* call(fundAndTransfer, payment, amount, createdAt, true, 'recipient' as const)
 }
 
 export function* abandonSaga() {
