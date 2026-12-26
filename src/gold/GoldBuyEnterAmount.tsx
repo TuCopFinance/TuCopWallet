@@ -10,7 +10,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
@@ -62,7 +61,6 @@ export default function GoldBuyEnterAmount({ route }: Props) {
   const scrollRef = useRef<ScrollView>(null)
   const amountY = useRef(0)
   const { t, i18n } = useTranslation()
-  const insets = useSafeAreaInsets()
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
   const goldPriceUsd = useSelector(goldPriceUsdSelector)
 
@@ -294,12 +292,10 @@ export default function GoldBuyEnterAmount({ route }: Props) {
         ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.contentContainer}
-        // Small phones: the footer leaves little room, so start the view at the currency
-        // row with the amount right below it.
-        onContentSizeChange={
-          small
-            ? () => scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
-            : undefined
+        // When the fixed footer leaves too little room for the whole top part, start the
+        // view at the currency row so the amount right below it stays visible.
+        onContentSizeChange={() =>
+          scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
         }
         keyboardShouldPersistTaps="handled"
       >
@@ -343,7 +339,8 @@ export default function GoldBuyEnterAmount({ route }: Props) {
         style={[
           styles.footer,
           small && styles.footerSmall,
-          { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) },
+          // Screen already pads the bottom safe area.
+          { paddingBottom: Spacing.Regular16 },
         ]}
       >
         {!small && (
