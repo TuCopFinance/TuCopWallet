@@ -346,16 +346,14 @@ describe('TuCOPRampOrderDetailScreen', () => {
 
   it('drops the upload promise from an expired buy once the 7 days are over', async () => {
     const longAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
-    jest
-      .mocked(getOrder)
-      .mockResolvedValue(
-        detail({
-          order_type: 'onramp',
-          status: 'EXPIRED',
-          expires_at: longAgo,
-          proofs_available: [],
-        })
-      )
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'onramp',
+        status: 'EXPIRED',
+        expires_at: longAgo,
+        proofs_available: [],
+      })
+    )
     const { findByTestId } = renderDetail()
     expect(await findByTestId('p2p-order-status-EXPIRED')).toHaveTextContent(
       /p2pOrders\.body\.onramp\.EXPIRED_CLOSED/
