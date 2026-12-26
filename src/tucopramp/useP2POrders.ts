@@ -119,7 +119,8 @@ export interface P2POrderState {
   cancelErrorCode: string | null
 }
 
-export function useP2POrder(orderId: string): P2POrderState {
+// `enabled` false holds the signed read until the wallet is unlocked.
+export function useP2POrder(orderId: string, enabled = true): P2POrderState {
   const resolveAuth = useTucopRampAuth()
   const [order, setOrder] = useState<P2POrderDetail | null>(null)
   const [status, setStatus] = useState<P2POrderState['status']>('loading')
@@ -142,7 +143,9 @@ export function useP2POrder(orderId: string): P2POrderState {
       })
   }, [orderId, resolveAuth])
 
-  useEffect(refresh, [refresh])
+  useEffect(() => {
+    if (enabled) refresh()
+  }, [refresh, enabled])
 
   const cancel = useCallback(async () => {
     setCancelling(true)

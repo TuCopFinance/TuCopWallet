@@ -63,7 +63,7 @@ function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator:
 
 // Retirar v5, step 1 of 4 (s3-26 / s3-26b / s3-26c / s3-26f / s3-26g). The wallet was
 // unlocked on entry; the client limits read here are signed.
-export default function WithdrawEnterAmount() {
+export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNode } = {}) {
   const { t } = useTranslation()
   const { decimalSeparator } = getNumberFormatSettings()
   const walletAddress = useSelector(walletAddressSelector)
@@ -244,6 +244,7 @@ export default function WithdrawEnterAmount() {
       <View style={styles.content}>
         <RampStepBadge action="sell" step={{ step: 1, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.amount.title')}</Text>
+        {notice}
 
         <Touchable
           onPress={dollarsShown ? () => currencySheetRef.current?.snapToIndex(0) : undefined}
@@ -297,6 +298,15 @@ export default function WithdrawEnterAmount() {
         </View>
 
         {errorLine}
+
+        <TextButton
+          onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
+          style={styles.ordersLink}
+          containerStyle={styles.ordersLinkContainer}
+          testID="WithdrawEnterAmount/Orders"
+        >
+          {t('rampOrders.entry')}
+        </TextButton>
       </View>
 
       <EnterAmountOptions
@@ -360,6 +370,12 @@ export default function WithdrawEnterAmount() {
         direction="offramp"
         p2pLimits={p2pLimits}
         directLimits={directLimits}
+        p2pShown={p2pShown}
+        directShown={bridgeShown}
+        onViewLevel={() => {
+          limitsSheetRef.current?.dismiss()
+          navigate(Screens.RampLevelScreen)
+        }}
       />
     </Screen>
   )
@@ -488,4 +504,6 @@ const styles = StyleSheet.create({
   },
   currencyValue: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   disabledText: { color: Colors.gray4 },
+  ordersLink: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
+  ordersLinkContainer: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
 })

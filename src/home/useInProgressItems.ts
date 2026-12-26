@@ -8,7 +8,6 @@ import {
   bridgeRampPendingPaymentSelector,
   bridgeRampWithdrawSelector,
 } from 'src/bridgeramp/selectors'
-import { navigateToWithdraw } from 'src/fiatExchanges/rampEntry'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
@@ -23,8 +22,15 @@ import {
   onrampCurrentOrderSelector,
   onrampStatusSelector,
 } from 'src/tucopramp/selectors'
-import { OFFRAMP_FINAL_STATUSES, ONRAMP_FINAL_STATUSES } from 'src/tucopramp/slice'
+import {
+  OFFRAMP_FINAL_STATUSES,
+  ONRAMP_FINAL_STATUSES,
+  OfframpFlowStatus,
+  OnrampFlowStatus,
+} from 'src/tucopramp/slice'
+import { unlockWallet } from 'src/tucopramp/unlock'
 import networkConfig from 'src/web3/networkConfig'
+import { walletAddressSelector } from 'src/web3/selectors'
 
 export type InProgressKind =
   | 'send'
@@ -50,6 +56,27 @@ export interface InProgressItem {
 const USDC_DECIMALS = 6
 const COPM_DECIMALS = 18
 
+function onrampStatusKey(status: OnrampFlowStatus): string {
+  return status === 'awaiting-proof-upload'
+    ? 'inProgress.awaitingYourPayment'
+    : 'inProgress.inReview'
+}
+
+// Null status: only the id of an order from an earlier run is known.
+function offrampStatusKey(status: OfframpFlowStatus | null): string {
+  switch (status) {
+    case 'awaiting-deposit':
+      return 'inProgress.awaitingYourPesos'
+    case 'deposit-confirmed':
+    case 'processing':
+      return 'inProgress.payingYou'
+    case null:
+      return 'inProgress.pill'
+    default:
+      return 'inProgress.inReview'
+  }
+}
+
 /**
  * Everything the user started that has not finished, for the "En curso" block on Inicio
  * and Movimientos. Reads stored state only (no fetch, no PIN): P2P orders made in an
@@ -67,6 +94,7 @@ export function useInProgressItems(): InProgressItem[] {
   const offrampOrder = useSelector(offrampCurrentOrderSelector)
   const offrampStatus = useSelector(offrampStatusSelector)
   const offrampActiveOrderId = useSelector(offrampActiveOrderIdSelector)
+  const walletAddress = useSelector(walletAddressSelector)
 
   return useMemo(() => {
     const items: InProgressItem[] = []
@@ -124,7 +152,14 @@ export function useInProgressItems(): InProgressItem[] {
           : null,
         currency: 'COP',
         outgoing: true,
-        onPress: open('directWithdraw', navigateToWithdraw),
+        // The withdrawal status reads the party session, which is signed: PIN first.
+        onPress: open('directWithdraw', () => {
+          unlockWallet(walletAddress, t('inProgress.pinReason'))
+            .then((ok) => {
+              if (ok) navigate(Screens.BridgeRampFlow, { direction: 'offramp' })
+            })
+            .catch(() => undefined)
+        }),
       })
     }
 
@@ -146,7 +181,7 @@ export function useInProgressItems(): InProgressItem[] {
         key: `p2p-recharge-${onrampOrder.order_id}`,
         kind: 'p2pRecharge',
         title: t('inProgress.recharge'),
-        status: t('inProgress.inReview'),
+        status: t(onrampStatusKey(onrampStatus)),
         amount: new BigNumber(onrampOrder.gross_amount_cop),
         currency: 'COP',
         outgoing: false,
@@ -161,15 +196,13 @@ export function useInProgressItems(): InProgressItem[] {
         ? offrampOrder.order_id
         : offrampActiveOrderId
     if (offrampOrderId) {
+      const known = !!offrampOrder && offrampOrder.order_id === offrampOrderId
       items.push({
         key: `p2p-withdraw-${offrampOrderId}`,
         kind: 'p2pWithdraw',
         title: t('inProgress.withdraw'),
-        status: t('inProgress.inReview'),
-        amount:
-          offrampOrder && offrampOrder.order_id === offrampOrderId
-            ? new BigNumber(offrampOrder.gross_amount_copm)
-            : null,
+        status: t(offrampStatusKey(known ? offrampStatus : null)),
+        amount: known && offrampOrder ? new BigNumber(offrampOrder.gross_amount_copm) : null,
         currency: 'COP',
         outgoing: true,
         onPress: open('p2pWithdraw', () =>
@@ -192,5 +225,6 @@ export function useInProgressItems(): InProgressItem[] {
     offrampOrder,
     offrampStatus,
     offrampActiveOrderId,
+    walletAddress,
   ])
 }

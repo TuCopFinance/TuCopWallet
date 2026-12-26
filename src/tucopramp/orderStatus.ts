@@ -96,6 +96,8 @@ export function canCancelOrder(order: P2POrderDetail): boolean {
   if (order.order_type === 'offramp') {
     return order.status === 'AWAITING_DEPOSIT' && !order.incoming_tx_hash
   }
+  // A rejected receipt sends the order back to AWAITING_PROOF after the user paid: cancelling
+  // then would read as "nothing is owed".
   return order.status === 'AWAITING_PROOF' && !order.rejected_reason
 }
 

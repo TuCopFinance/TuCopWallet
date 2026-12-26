@@ -2927,7 +2927,7 @@
     "onrampRefunded": "Refund completed",
     "onrampRefundedBody": "We sent the pesos back to your bank account.",
     "onrampEntryTitle": "Receive digital pesos",
-    "onrampEntrySubtitle": "Convert pesos in your bank account to digital pesos with TuCOP Ramp P2P",
+    "onrampEntrySubtitle": "Convert pesos in your bank account to digital pesos with P2P TuCOP",
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
     "amountRange": "Amount between {{min}} and {{max}} pesos.",
@@ -3087,7 +3087,7 @@
     "settings": {
       "updateCedula": {
         "title": "Change your ID",
-        "subtitle": "Update the document number linked to your TuCOP Ramp P2P account.",
+        "subtitle": "Update the document number linked to your P2P TuCOP account.",
         "currentLabel": "Current ID",
         "activeOrderWarning": "If you have an active order, close it before changing the ID. The server will reject the change while an order is active.",
         "newCedulaLabel": "New ID",
@@ -3110,7 +3110,7 @@
       }
     },
     "consent": {
-      "label": "I have read and accept the TuCOP Ramp P2P terms and conditions",
+      "label": "I have read and accept the P2P TuCOP terms and conditions",
       "linkText": "View terms"
     },
     "proofRejectedForRetryTitle": "Receipt rejected",
@@ -3654,5 +3654,71 @@
     "missing": "There is no receipt for this order yet. Try again later.",
     "error": "We couldn't open the receipt right now. Try again in a few minutes.",
     "retry": "Try again"
+  },
+  "rampProviders": {
+    "v5": {
+      "sheet": {
+        "directBodyOfframp": "You verify your identity with photos of your document once. Then you withdraw to your verified Bre-B key and it arrives in minutes.",
+        "p2pBodyOfframp": "You enter your name, document and email once. You send your Pesos and a TuCOP person pays you in your account: it is not instant."
+      },
+      "none": {
+        "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes or receive money from another wallet.",
+        "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes or receive money from another wallet.",
+        "bodyOffHours": "Rampa Externa works during banking hours. Come back later or receive money from another wallet.",
+        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes or receive money from another wallet."
+      },
+      "viewLevel": "See your level and limits"
+    },
+    "pinReason": {
+      "openService": "To open {{service}}",
+      "level": "To see your level and limits",
+      "order": "To see your order details"
+    }
+  },
+  "rampLevel": {
+    "title": "Your level",
+    "body": "This is what you can move with each service and what you have left today and this month.",
+    "loading": "Loading your level",
+    "error": "We could not load your level with {{service}}. Try again in a few minutes.",
+    "empty": "There are no limits to show with {{service}} yet. You see them after you sign up for the service.",
+    "directNoSession": "You see your level with Rampa Externa when you open Rampa Externa from Top up or Withdraw.",
+    "pinCancelled": {
+      "title": "We could not show your level",
+      "body": "Your level is checked with your wallet unlocked. Enter your PIN to see it."
+    }
+  },
+  "rampWithdraw": {
+    "noOptions": {
+      "title": "You cannot withdraw to your bank right now",
+      "body": "Withdrawals are not available for now. Come back later.",
+      "cta": "Back to home"
+    },
+    "activeDirect": {
+      "title": "Your withdrawal is on its way",
+      "body": "You have a Rampa Externa withdrawal that has not reached your key yet.",
+      "cta": "See my withdrawal"
+    }
+  },
+  "inProgress": {
+    "awaitingYourPayment": "Waiting for your payment",
+    "awaitingYourPesos": "Waiting for your Pesos",
+    "payingYou": "Paying your bank",
+    "pinReason": "To see the status of your withdrawal"
+  },
+  "p2pOrders": {
+    "body": {
+      "onramp": {
+        "EXPIRED_CLOSED": "The order expired and the 7 days to upload the receipt have passed. If you paid, write to us from Help with this order."
+      }
+    },
+    "proofRejectedCta": "Upload a new receipt",
+    "feeLabel": "Fee ({{percent}} %)"
+  },
+  "rampOrders": {
+    "help": "Help with this order",
+    "pinCancelled": {
+      "title": "We could not open your order",
+      "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
+    }
   }
 }

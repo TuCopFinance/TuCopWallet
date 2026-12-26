@@ -177,4 +177,16 @@ describe('rejectedReasonText', () => {
     expect(capped).toHaveLength(280)
     expect(capped?.endsWith('...')).toBe(true)
   })
+
+  describe('canCancelOrder after a rejected receipt', () => {
+    it('does not offer cancel once the user paid and the receipt was rejected', () => {
+      const base = {
+        order_type: 'onramp',
+        status: 'AWAITING_PROOF',
+        proofs_available: [],
+      } as unknown as P2POrderDetail
+      expect(canCancelOrder(base)).toBe(true)
+      expect(canCancelOrder({ ...base, rejected_reason: 'blurry' })).toBe(false)
+    })
+  })
 })

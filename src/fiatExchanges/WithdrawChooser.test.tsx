@@ -24,7 +24,8 @@ jest.mock('src/fiatExchanges/WithdrawEnterAmount', () => {
   const { createElement } = jest.requireActual('react')
   return {
     __esModule: true,
-    default: () => createElement(View, { testID: 'WithdrawEnterAmount' }),
+    default: ({ notice }: { notice?: unknown }) =>
+      createElement(View, { testID: 'WithdrawEnterAmount' }, notice),
   }
 })
 
@@ -234,5 +235,27 @@ describe('WithdrawChooser', () => {
     const { queryByText } = renderChooser(balances('100', '0'), checked)
     await flush()
     expect(queryByText(/\b(Bridge|Mento|TuCOP Solutions)\b/)).toBeNull()
+  })
+
+  it('says there is nothing to withdraw to when both services are off', async () => {
+    enableGates([])
+    const { getByTestId, queryByTestId } = renderChooser(balances('100', '0'), checked)
+    await flush()
+    expect(getByTestId('withdraw-no-options')).toBeTruthy()
+    expect(queryByTestId('WithdrawEnterAmount')).toBeNull()
+    fireEvent.press(getByTestId('withdraw-no-options/Home'))
+    expect(navigateHome).toHaveBeenCalled()
+  })
+
+  it('points to a Rampa Externa withdrawal on its way without blocking a new one', async () => {
+    enableGates(OFFRAMP_GATES)
+    const { getByTestId } = renderChooser(balances('100', '0'), checked, {
+      bridgeramp: { withdraw: { status: 'awaiting_payout' } },
+    } as any)
+    await flush()
+    expect(getByTestId('WithdrawEnterAmount')).toBeTruthy()
+    fireEvent.press(getByTestId('withdraw-active-direct/rampWithdraw.activeDirect.cta'))
+    await flush()
+    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'offramp' })
   })
 })

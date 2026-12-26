@@ -8,6 +8,7 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { TokenTransactionTypeV2 } from 'src/transactions/types'
+import { unlockWallet } from 'src/tucopramp/unlock'
 import networkConfig from 'src/web3/networkConfig'
 import { RecursivePartial, createMockStore } from 'test/utils'
 
@@ -15,7 +16,7 @@ const mockPending: unknown[] = []
 jest.mock('src/transactions/feed/useActivityFeed', () => ({
   useStoredActivityFeed: () => ({ confirmed: [], pending: mockPending }),
 }))
-jest.mock('src/fiatExchanges/rampEntry', () => ({ navigateToWithdraw: jest.fn() }))
+jest.mock('src/tucopramp/unlock', () => ({ unlockWallet: jest.fn(async () => true) }))
 
 const recipient = '0x00000000000000000000000000000000000000a1'
 
@@ -80,5 +81,54 @@ describe('useInProgressItems', () => {
       amount: { tokenId: networkConfig.copmTokenId, value: '5000' },
     })
     expect(items()).toEqual([])
+  })
+
+  describe('useInProgressItems ramp rows', () => {
+    beforeEach(() => {
+      jest.clearAllMocks()
+      mockPending.length = 0
+    })
+
+    it('says a P2P purchase waits for the payment until the receipt is up', () => {
+      const order = { order_id: 'on-1', gross_amount_cop: 50000 }
+      const waiting = items({
+        tucopramp: { onramp: { currentOrder: order, status: 'awaiting-proof-upload' } },
+      } as any)
+      expect(waiting[0].status).toBe('inProgress.awaitingYourPayment')
+      const reviewing = items({
+        tucopramp: { onramp: { currentOrder: order, status: 'awaiting-review' } },
+      } as any)
+      expect(reviewing[0].status).toBe('inProgress.inReview')
+    })
+
+    it('says a P2P sale waits for the Pesos, then pays the bank', () => {
+      const order = { order_id: 'off-1', gross_amount_copm: 70000 }
+      const waiting = items({
+        tucopramp: { offramp: { currentOrder: order, status: 'awaiting-deposit' } },
+      } as any)
+      expect(waiting[0].status).toBe('inProgress.awaitingYourPesos')
+      const paying = items({
+        tucopramp: { offramp: { currentOrder: order, status: 'processing' } },
+      } as any)
+      expect(paying[0].status).toBe('inProgress.payingYou')
+      const unknown = items({
+        tucopramp: { offramp: { currentOrder: null, activeOrderId: 'off-2' } },
+      } as any)
+      expect(unknown[0].status).toBe('inProgress.pill')
+    })
+
+    it('opens the Rampa Externa withdrawal status after the PIN', async () => {
+      const [row] = items({
+        bridgeramp: {
+          withdraw: { status: 'awaiting_payout', copmAmountIn: '1000000000000000000' },
+        },
+      } as any)
+      expect(row.kind).toBe('directWithdraw')
+      row.onPress()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(jest.mocked(unlockWallet).mock.calls[0][1]).toBe('inProgress.pinReason')
+      expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'offramp' })
+    })
   })
 })
