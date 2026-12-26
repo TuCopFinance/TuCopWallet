@@ -259,7 +259,7 @@ function BridgeRampPayScreen() {
   return (
     <Screen
       edges={['bottom']}
-      padding="Thick24"
+      padding="Regular16"
       keyboardAware={pay.step !== 'amount'}
       scroll={pay.step !== 'amount'}
       contentContainerStyle={

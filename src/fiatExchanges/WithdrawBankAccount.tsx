@@ -267,12 +267,12 @@ function AccountNumberStep({ draft, bankCode, bankName, accountType }: StepProps
 
 const styles = StyleSheet.create({
   header: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     gap: Spacing.Small12,
   },
   content: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
   },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.Smallest8,
     marginBottom: Spacing.Regular16,
   },
-  list: { paddingHorizontal: Spacing.Thick24, paddingBottom: Spacing.Thick24 },
+  list: { paddingHorizontal: Spacing.Regular16, paddingBottom: Spacing.Thick24 },
   bankRow: {
     minHeight: 48,
     justifyContent: 'center',

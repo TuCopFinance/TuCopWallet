@@ -124,7 +124,7 @@ export default function RampLevelScreen({ navigation }: Props) {
   }
 
   return (
-    <Screen edges={['bottom']} padding="Thick24" scroll testID="RampLevelScreen">
+    <Screen edges={['bottom']} padding="Regular16" scroll testID="RampLevelScreen">
       {!unlocked ? (
         <View
           accessible

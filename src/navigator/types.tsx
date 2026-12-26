@@ -401,6 +401,7 @@ export type StackParamList = {
     accountType?: 'savings' | 'checking'
   }
   [Screens.WithdrawMethod]: { draft: WithdrawDraftWithDestination }
+  [Screens.WithdrawRecipient]: undefined
   [Screens.TuCOPRampOnrampFlow]: { lateProofOrderId?: string; orderId?: string } | undefined
   [Screens.TuCOPRampUpdateCedulaScreen]: undefined
   [Screens.TuCOPRampOrdersScreen]: undefined
