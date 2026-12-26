@@ -112,8 +112,8 @@ afterEach(() => resetPayState())
 describe('pesosForMissingUsdc', () => {
   it('prices only the dollars the wallet lacks, with the swap slippage', () => {
     const price = new BigNumber('0.00025')
-    expect(pesosForMissingUsdc('50', new BigNumber(0), price).pesos?.toFixed()).toBe('202000')
-    expect(pesosForMissingUsdc('50', new BigNumber(20), price).pesos?.toFixed()).toBe('121200')
+    expect(pesosForMissingUsdc('50', new BigNumber(0), price).pesos?.toFixed()).toBe('202202')
+    expect(pesosForMissingUsdc('50', new BigNumber(20), price).pesos?.toFixed()).toBe('121402')
     expect(pesosForMissingUsdc('50', new BigNumber(80), price).missing.toFixed()).toBe('0')
     expect(pesosForMissingUsdc('50', new BigNumber(0), null).pesos).toBeNull()
   })

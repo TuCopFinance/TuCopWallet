@@ -4792,7 +4792,8 @@
       "insufficient_copm": "You do not have enough Pesos for this payment. Nothing was moved.",
       "swap_no_route": "We cannot change your Pesos to dollars right now. Try again in a few minutes or pay with Dollars. Nothing was moved.",
       "swap_failed": "We could not change your Pesos to dollars, so the payment was not sent. Check your balance and try again.",
-      "swap_pending": "Your Pesos to dollars change is still in progress. Leave Pay and come back in a few minutes to finish the payment. You will not be charged twice."
+      "swap_pending": "Your Pesos to dollars change is still in progress. Leave Pay and come back in a few minutes to finish the payment. You will not be charged twice.",
+      "swap_done_send_failed": "Your Pesos were changed to dollars and are in your wallet, but we could not send the payment. Try again: it will use those dollars."
     },
     "shareReceipt": "Share receipt",
     "receipt": "TuCOP payment: {{amount}} to {{name}} ({{key}}). Operation {{id}}.",

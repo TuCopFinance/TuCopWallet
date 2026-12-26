@@ -4927,7 +4927,8 @@
       "insufficient_copm": "No tienes suficientes Pesos para este pago. No se movió nada.",
       "swap_no_route": "Ahora no podemos cambiar tus Pesos a dólares. Inténtalo en unos minutos o paga con Dólares. No se movió nada.",
       "swap_failed": "No pudimos cambiar tus Pesos a dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
-      "swap_pending": "Tu cambio de Pesos a dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces."
+      "swap_pending": "Tu cambio de Pesos a dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
+      "swap_done_send_failed": "Tus Pesos se cambiaron a dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos dólares."
     },
     "shareReceipt": "Compartir comprobante",
     "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}.",

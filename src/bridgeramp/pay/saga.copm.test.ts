@@ -133,6 +133,7 @@ interface Options {
   usdcBefore: number
   usdcAfter?: number
   swapReceipt?: 'success' | 'reverted' | 'timeout'
+  transferPossible?: boolean
   // approveOnly: the app died after the approve left and before the swap did.
   swapLog?: { flowId: string; records: any[]; approveOnly?: boolean } | null
 }
@@ -146,6 +147,7 @@ function providers({
   usdcAfter = usdcBefore,
   swapReceipt = 'success',
   swapLog,
+  transferPossible = true,
 }: Options) {
   let swapped = false
   return {
@@ -162,6 +164,7 @@ function providers({
       }
       if (effect.fn === prepareERC20TransferTransaction) {
         transfers.push(effect.args[0])
+        if (!transferPossible) return { type: 'not-enough-balance-for-gas', feeCurrencies: [] }
         return { type: 'possible', transactions: [{ from: USER, to: USDC_ADDRESS_CELO }] }
       }
       if (effect.fn === sendPreparedTransactions) {
@@ -247,7 +250,7 @@ describe('paying with pesos', () => {
       .put(clearFlow({ flowId: SWAP_FLOW }))
       .run()
     expect(quoteCopm).toHaveBeenCalledWith(
-      expect.objectContaining({ walletAddress: USER, usdcOut: BigInt(50_000_000) })
+      expect.objectContaining({ walletAddress: USER, usdcOut: BigInt(50_050_000) })
     )
     // Swap first, then the exact deposit from the wallet.
     expect(sentFlows()).toEqual([SWAP_FLOW, PAY_FLOW])
@@ -268,7 +271,7 @@ describe('paying with pesos', () => {
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
       .provide(providers({ usdcBefore: 20, usdcAfter: 50.5 }))
       .run()
-    expect(quoteCopm).toHaveBeenCalledWith(expect.objectContaining({ usdcOut: BigInt(30_000_000) }))
+    expect(quoteCopm).toHaveBeenCalledWith(expect.objectContaining({ usdcOut: BigInt(30_050_000) }))
     expect(sentFlows()).toEqual([SWAP_FLOW, PAY_FLOW])
     expect(getPayState().step).toBe('done')
   })
@@ -430,7 +433,7 @@ describe('paying with pesos', () => {
       .put(clearFlow({ flowId: SWAP_FLOW }))
       .run()
     expect(quoteCopm).toHaveBeenCalledTimes(1)
-    expect(quoteCopm.mock.calls[0][0]).toMatchObject({ usdcOut: BigInt(50_000_000) })
+    expect(quoteCopm.mock.calls[0][0]).toMatchObject({ usdcOut: BigInt(50_050_000) })
     expect(sentFlows()).toEqual([SWAP_FLOW, PAY_FLOW])
     expect(transfers[0]).toMatchObject({ amount: BigInt(50_000_000) })
     expect(getPayState().step).toBe('done')
@@ -473,5 +476,18 @@ describe('paying with pesos', () => {
     expect(transfers).toEqual([])
     expect(api.cancelPayment).toHaveBeenCalled()
     expect(getPayState().error?.code).toBe('invalid_deposit')
+  })
+
+  it('says the pesos stayed as dollars when the send cannot go out after the swap', async () => {
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment.mockResolvedValue(payment())
+    api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }) as any)
+    review('copm')
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 0, usdcAfter: 51, transferPossible: false }))
+      .run()
+    expect(sentFlows()).toEqual([SWAP_FLOW])
+    expect(api.cancelPayment).toHaveBeenCalled()
+    expect(getPayState().error?.code).toBe('swap_done_send_failed')
   })
 })

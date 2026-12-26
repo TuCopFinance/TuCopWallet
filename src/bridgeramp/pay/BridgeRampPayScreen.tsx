@@ -40,7 +40,10 @@ import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import NumberedSteps from 'src/components/NumberedSteps'
-import { COPM_TO_USDC_SLIPPAGE_PERCENTAGE } from 'src/swap/copmToExactUsdc'
+import {
+  COPM_SWAP_FEE_BUFFER_USDC,
+  COPM_TO_USDC_SLIPPAGE_PERCENTAGE,
+} from 'src/swap/copmToExactUsdc'
 import AmountKeypad from 'src/components/AmountKeypad'
 import Screen from 'src/components/Screen'
 import { showToast } from 'src/components/showToast'
@@ -802,7 +805,11 @@ export function pesosForMissingUsdc(
   const slippage = new BigNumber(COPM_TO_USDC_SLIPPAGE_PERCENTAGE).div(100).plus(1)
   return {
     missing,
-    pesos: missing.div(copmPriceUsd).times(slippage).integerValue(BigNumber.ROUND_CEIL),
+    pesos: missing
+      .plus(COPM_SWAP_FEE_BUFFER_USDC)
+      .div(copmPriceUsd)
+      .times(slippage)
+      .integerValue(BigNumber.ROUND_CEIL),
   }
 }
 
@@ -848,7 +855,9 @@ function AmountStep() {
           .times(copmToken.priceUsd)
           .div(new BigNumber(COPM_TO_USDC_SLIPPAGE_PERCENTAGE).div(100).plus(1))
       : new BigNumber(0)
-  const balance = usdcBalance.plus(pesosInDollars)
+  const balance = usdcBalance.plus(
+    BigNumber.max(pesosInDollars.minus(withPesos ? COPM_SWAP_FEE_BUFFER_USDC : 0), 0)
+  )
   const range = useUsdcRange('pay')
   const exceedsBalance = !!usdc && new BigNumber(usdc).gt(balance)
   const estimate =

@@ -44,6 +44,7 @@ import {
 } from 'src/bridgeramp/slice'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
+  COPM_SWAP_FEE_BUFFER_USDC,
   CopmSwapError,
   CopmSwapErrorCode,
   quoteCopmForExactUsdc,
@@ -612,7 +613,9 @@ function* transferUsdc(payment: Payment, amount: string) {
   return { txHash } as TransferResult
 }
 
-type FundResult = { error?: undefined } | { error: CopmSwapErrorCode | FundFailure }
+type FundResult =
+  | { error?: undefined; swapped?: boolean }
+  | { error: CopmSwapErrorCode | FundFailure }
 type FundFailure = 'swap_broadcast_failed' | 'swap_reverted' | 'swap_pending'
 
 // Makes sure the wallet holds `amount` USDC (base units) for this payment by
@@ -643,7 +646,7 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
     // The log has no call types: a kill between the approve and the swap leaves
     // only the approve, which is sent to the COPm contract.
     const waited = yield* call(waitForSwapReceipt, network, swapHash)
-    if ('error' in waited) return waited
+    if (waited.error) return { error: waited.error } as FundResult
     if (waited.receipt.to?.toLowerCase() === copmToken.address.toLowerCase()) {
       yield* put(clearFlow({ flowId }))
       swapHash = null
@@ -678,7 +681,9 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
     try {
       plan = yield* call(quoteCopmForExactUsdc, {
         walletAddress,
-        usdcOut: missing,
+        usdcOut:
+          missing +
+          BigInt(new BigNumber(COPM_SWAP_FEE_BUFFER_USDC).shiftedBy(USDC_DECIMALS).toFixed(0)),
         copmToken: liveCopm.spendToken,
         usdcToken: liveUsdc.spendToken,
         feeCurrencies: liveCopm.feeCurrencies,
@@ -743,7 +748,7 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
 
   if (!receipt) {
     const waited = yield* call(waitForSwapReceipt, network, swapHash!)
-    if ('error' in waited) return waited
+    if (waited.error) return { error: waited.error } as FundResult
     receipt = waited.receipt
   }
   if (receipt.status !== 'success') {
@@ -777,10 +782,17 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
       return { error: 'output_short' } as FundResult
     }
   }
-  return {} as FundResult
+  return { swapped: true } as FundResult
 }
 
-function* waitForSwapReceipt(network: keyof typeof publicClient, hash: Hex) {
+type SwapWait =
+  | { receipt: TransactionReceipt; error?: undefined }
+  | { error: 'swap_pending'; receipt?: undefined }
+
+function* waitForSwapReceipt(
+  network: keyof typeof publicClient,
+  hash: Hex
+): Generator<any, SwapWait, any> {
   for (let attempt = 1; ; attempt++) {
     try {
       const receipt: TransactionReceipt = yield* call(
@@ -791,7 +803,7 @@ function* waitForSwapReceipt(network: keyof typeof publicClient, hash: Hex) {
     } catch (err) {
       if (attempt >= SWAP_RECEIPT_ATTEMPTS) {
         report(err, 'pay_swap_receipt_failed', 'swap_pending')
-        return { error: 'swap_pending' } as const
+        return { error: 'swap_pending' }
       }
     }
   }
@@ -958,8 +970,10 @@ function* fundAndTransfer(
   errorStep: 'amount' | 'recipient'
 ) {
   const backTo = { step: errorStep, quote: null, payment: null, txHash: null }
+  let swapped = false
   if (withCopm) {
     const funded = yield* call(fundUsdcFromCopm, payment.id, amount)
+    swapped = !funded.error && !!funded.swapped
     if (funded.error === 'swap_pending') {
       // The swap left but its receipt did not come: keep the payment and its
       // pending record so the next visit waits for that swap and pays.
@@ -987,7 +1001,7 @@ function* fundAndTransfer(
         report(new Error(`pay transfer ${result.error}`), 'pay_send_failed', result.error)
       }
       trackSendFailed(result.error === 'reverted' ? 'receipt' : 'transfer', result.error)
-      fail({ scope: 'send', code: result.error }, backTo)
+      fail({ scope: 'send', code: swapped ? 'swap_done_send_failed' : result.error }, backTo)
       yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
       return
     }
@@ -1002,7 +1016,7 @@ function* fundAndTransfer(
       yield* put(payPendingCleared({ paymentId: payment.id }))
       yield* put(payRecordDropped({ paymentId: payment.id }))
       trackSendFailed('transfer', 'broadcast_failed')
-      fail({ scope: 'send', code: 'broadcast_failed' }, backTo)
+      fail({ scope: 'send', code: swapped ? 'swap_done_send_failed' : 'broadcast_failed' }, backTo)
       yield* put(clearFlow({ flowId: paySwapFlowId(payment.id) }))
       return
     }

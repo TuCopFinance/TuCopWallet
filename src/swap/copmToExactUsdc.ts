@@ -18,6 +18,9 @@ import { TransactionRequest } from 'src/viem/prepareTransactions'
 // Retirar). Only same-chain routes with prebuilt calldata are accepted.
 
 export const COPM_TO_USDC_SLIPPAGE_PERCENTAGE = '1'
+// Swapped on top of what a payment lacks, so a wallet holding only pesos can
+// still pay the USDC transfer's network fee in USDC.
+export const COPM_SWAP_FEE_BUFFER_USDC = '0.05'
 const MAX_QUOTE_ATTEMPTS = 4
 // First guess over the spot price, so most quotes cover on the first try.
 const FIRST_GUESS_MARGIN = new BigNumber('1.03')
