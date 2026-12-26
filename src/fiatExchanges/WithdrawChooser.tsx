@@ -4,7 +4,9 @@ import { StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { copLabel } from 'src/bridgeramp/display'
+import { bridgeRampWithdrawSelector } from 'src/bridgeramp/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
 import StateCard from 'src/components/StateCard'
@@ -15,7 +17,7 @@ import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import WithdrawEnterAmount from 'src/fiatExchanges/WithdrawEnterAmount'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
@@ -59,7 +61,9 @@ export default function WithdrawChooser() {
   const opening = useRef(false)
 
   const p2pShown = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
+  const bridgeShown = getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP)
   const dollarsShown = getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
+  const directWithdraw = useSelector(bridgeRampWithdrawSelector)
 
   const hasActiveOrder = useHasActiveP2POfframp(unlocked && p2pShown)
 
@@ -71,7 +75,7 @@ export default function WithdrawChooser() {
   const openAfterPin = (open: () => void) => {
     if (opening.current) return
     opening.current = true
-    unlockWallet(walletAddress)
+    unlockWallet(walletAddress, t('rampProviders.pinReason.withdraw'))
       .then((ok) => {
         if (ok) open()
       })
@@ -89,6 +93,31 @@ export default function WithdrawChooser() {
         onRetry={retryUnlock}
         testID="withdraw-pin-cancelled"
       />
+    )
+  }
+
+  // With both services off there is nothing to withdraw to: say so before the amount step.
+  if (unlocked && !p2pShown && !bridgeShown) {
+    return (
+      <StateScreen>
+        <View style={styles.stateContent}>
+          <StateCard
+            variant="info"
+            title={t('rampWithdraw.noOptions.title')}
+            subtitle={t('rampWithdraw.noOptions.body')}
+            testID="withdraw-no-options"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('rampWithdraw.noOptions.cta')}
+            onPress={() => navigateHome()}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="withdraw-no-options/Home"
+          />
+        </StickyCtaBottom>
+      </StateScreen>
     )
   }
 
@@ -216,8 +245,27 @@ export default function WithdrawChooser() {
     )
   }
 
-  // Retirar v5: amount, then destination, then the service (WithdrawMethod).
-  return <WithdrawEnterAmount />
+  // Retirar v5: amount, then destination, then the service (WithdrawMethod). A Rampa Externa
+  // withdrawal on its way does not block a new one: it is pointed to above the amount.
+  const directOnItsWay = bridgeShown && directWithdraw.status === 'awaiting_payout'
+  return (
+    <WithdrawEnterAmount
+      notice={
+        directOnItsWay ? (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            title={t('rampWithdraw.activeDirect.title')}
+            description={t('rampWithdraw.activeDirect.body')}
+            ctaLabel={t('rampWithdraw.activeDirect.cta')}
+            onPressCta={() =>
+              openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp' }))
+            }
+            testID="withdraw-active-direct"
+          />
+        ) : null
+      }
+    />
+  )
 }
 
 const styles = StyleSheet.create({

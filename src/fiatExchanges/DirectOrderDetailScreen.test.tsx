@@ -1,5 +1,6 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
+import { navigate } from 'src/navigator/NavigationService'
 import { Provider } from 'react-redux'
 import { DepositAccount, Withdrawal, getDeposit, getWithdrawal } from 'src/bridgeramp/api'
 import { Payment, getPayment } from 'src/bridgeramp/pay/api'
@@ -188,5 +189,13 @@ describe('DirectOrderDetailScreen', () => {
     )
     fireEvent.press(failed.getByTestId('direct-order-retry'))
     await waitFor(() => expect(failed.getByTestId('direct-order-sent')).toBeTruthy())
+  })
+
+  it('opens support with the operation id', async () => {
+    jest.mocked(getWithdrawal).mockResolvedValue(withdrawal)
+    const { getByTestId } = renderScreen({ kind: 'sell', withdrawalId: 'wd_1', payoutId: 'po_1' })
+    await waitFor(() => expect(getByTestId('direct-order-help')).toBeTruthy())
+    fireEvent.press(getByTestId('direct-order-help'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, { order: { id: 'po_1' } })
   })
 })

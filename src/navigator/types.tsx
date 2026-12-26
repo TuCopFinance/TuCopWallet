@@ -401,6 +401,7 @@ export type StackParamList = {
   [Screens.TuCOPRampOrdersScreen]: undefined
   [Screens.TuCOPRampOrderDetailScreen]: { orderId: string }
   [Screens.DirectOrderDetailScreen]: DirectOrderRef
+  [Screens.RampLevelScreen]: undefined
   // Digital Gold (XAUt0)
   [Screens.GoldHome]: undefined
   [Screens.GoldInfoScreen]: { origin?: 'goldHome' } | undefined

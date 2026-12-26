@@ -50,6 +50,7 @@ import NeeruVaultDetailScreen from 'src/earn/neeru/NeeruVaultDetailScreen'
 import NeeruWithdrawChooseScreen from 'src/earn/neeru/NeeruWithdrawChooseScreen'
 import NeeruWithdrawReviewScreen from 'src/earn/neeru/NeeruWithdrawReviewScreen'
 import DirectOrderDetailScreen from 'src/fiatExchanges/DirectOrderDetailScreen'
+import RampLevelScreen from 'src/fiatExchanges/RampLevelScreen'
 import { currentLanguageSelector } from 'src/i18n/selectors'
 import ImportWallet from 'src/import/ImportWallet'
 import ImportWalletProgress from 'src/import/ImportWalletProgress'
@@ -698,6 +699,11 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.DirectOrderDetailScreen}
       component={DirectOrderDetailScreen}
+      options={headerWithBackButton}
+    />
+    <Navigator.Screen
+      name={Screens.RampLevelScreen}
+      component={RampLevelScreen}
       options={headerWithBackButton}
     />
   </>

@@ -10,12 +10,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { getNumberFormatSettings } from 'react-native-localize'
 import { digitalPesosLabel, pesosLabel } from 'src/bridgeramp/display'
 import Screen from 'src/components/Screen'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import TextButton from 'src/components/TextButton'
+import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
+import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -31,6 +36,8 @@ import {
   orderTxHash,
 } from 'src/tucopramp/orderStatus'
 import ProofViewer from 'src/tucopramp/proof/ProofViewer'
+import { fetchBanks } from 'src/tucopramp/saga'
+import { banksSelector } from 'src/tucopramp/selectors'
 import { useP2POrder } from 'src/tucopramp/useP2POrders'
 import Logger from 'src/utils/Logger'
 
@@ -43,17 +50,32 @@ const REFRESH_INTERVAL_MS = 15_000
 function TuCOPRampOrderDetailScreen({ route }: Props) {
   const { t } = useTranslation()
   const { orderId } = route.params
-  const state = useP2POrder(orderId)
+  const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
+    'rampProviders.pinReason.order'
+  )
+  const unlocked = unlockStatus === 'unlocked'
+  const state = useP2POrder(orderId, unlocked)
   const { order } = state
   const followed = order
     ? describeOrderStatus(order.order_type, order.status, order.expires_at).followed
     : true
 
   useEffect(() => {
-    if (!followed) return
+    if (!followed || !unlocked) return
     const timer = setInterval(state.refresh, REFRESH_INTERVAL_MS)
     return () => clearInterval(timer)
-  }, [followed, state.refresh])
+  }, [followed, unlocked, state.refresh])
+
+  if (unlockStatus === 'cancelled') {
+    return (
+      <RampPinCancelled
+        title={t('rampOrders.pinCancelled.title')}
+        body={t('rampOrders.pinCancelled.body')}
+        onRetry={retryUnlock}
+        testID="p2p-order-pin-cancelled"
+      />
+    )
+  }
 
   if (!order) {
     return (
@@ -124,16 +146,24 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           testID="p2p-order-cancel"
         />
       )}
-      {takesLateProof(order) && (
+      {(takesLateProof(order) || proofRejected(order)) && (
         <Button
-          text={t('p2pOrders.lateProofCta')}
+          text={t(proofRejected(order) ? 'p2pOrders.proofRejectedCta' : 'p2pOrders.lateProofCta')}
           onPress={() => navigate(Screens.TuCOPRampOnrampFlow, { lateProofOrderId: order.id })}
           type={BtnTypes.PRIMARY}
           size={BtnSizes.FULL}
           style={styles.cancel}
-          testID="p2p-order-late-proof"
+          testID={proofRejected(order) ? 'p2p-order-new-proof' : 'p2p-order-late-proof'}
         />
       )}
+      <TextButton
+        onPress={() => navigate(Screens.SupportContact, { order: { id: order.id } })}
+        style={styles.link}
+        containerStyle={styles.helpContainer}
+        testID="p2p-order-help"
+      >
+        {t('rampOrders.help')}
+      </TextButton>
       <Text style={styles.reference}>{t('p2pOrders.reference', { id: order.id })}</Text>
     </Screen>
   )
@@ -144,17 +174,29 @@ function takesLateProof(order: P2POrderDetail): boolean {
   return withinLateProofWindow(order.expires_at)
 }
 
+// A rejected receipt sends an on-ramp order back to AWAITING_PROOF with the operator's reason.
+function proofRejected(order: P2POrderDetail): boolean {
+  return (
+    order.order_type === 'onramp' && order.status === 'AWAITING_PROOF' && !!order.rejected_reason
+  )
+}
+
+// The ramp sends the fee percent as a plain number ("1.5"): shown with the local separator.
+export function feePercentLabel(percent: string | number): string {
+  return String(percent).replace('.', getNumberFormatSettings().decimalSeparator)
+}
+
 function StatusCard({ order }: { order: P2POrderDetail }) {
   const { t } = useTranslation()
   const view = describeOrderStatus(order.order_type, order.status)
   const colors = toneColors(view.tone)
-  // A rejected receipt sends an on-ramp order back to AWAITING_PROOF with the
-  // operator's reason: it reads differently from a fresh order.
-  const proofRejected =
-    order.order_type === 'onramp' && order.status === 'AWAITING_PROOF' && !!order.rejected_reason
-  const bodyKey = proofRejected
+  const bodyKey = proofRejected(order)
     ? 'p2pOrders.body.onramp.PROOF_REJECTED'
-    : view.key.replace('.status.', '.body.')
+    : order.order_type === 'onramp' &&
+        order.status === 'EXPIRED' &&
+        !withinLateProofWindow(order.expires_at)
+      ? 'p2pOrders.body.onramp.EXPIRED_CLOSED'
+      : view.key.replace('.status.', '.body.')
   return (
     <View
       style={[styles.statusCard, { backgroundColor: colors.background }]}
@@ -199,7 +241,7 @@ function Amounts({ order }: { order: P2POrderDetail }) {
         }
       />
       <DetailRow
-        label={t('p2pOrders.fee', { percent: order.fee_percent })}
+        label={t('p2pOrders.feeLabel', { percent: feePercentLabel(order.fee_percent) })}
         value={pesosLabel(t, order.fee_amount_cop)}
       />
       <DetailRow
@@ -217,13 +259,21 @@ function Amounts({ order }: { order: P2POrderDetail }) {
 
 function Payout({ order }: { order: P2POrderDetail }) {
   const { t } = useTranslation()
+  const dispatch = useDispatch()
+  const banks = useSelector(banksSelector)
   const payout = order.payout
+  const needsBanks = payout?.method === 'bank_account' && !banks
+  useEffect(() => {
+    if (needsBanks) dispatch(fetchBanks())
+  }, [needsBanks, dispatch])
   if (!payout) return null
+  const bankName =
+    banks?.find((bank) => bank.code === payout.bank_code)?.display_name ?? payout.bank_code ?? ''
   const value =
     payout.method === 'bre_b_key'
       ? (payout.bre_b_key ?? '')
       : t('p2pOrders.bankAccountEnding', {
-          bank: payout.bank_code ?? '',
+          bank: bankName,
           last4: payout.bank_account_number_last_4 ?? '',
         })
   return (
@@ -324,6 +374,12 @@ const styles = StyleSheet.create({
   detailLabel: { ...typeScale.bodyMedium, color: Colors.gray4, flexShrink: 1 },
   detailValue: { ...typeScale.labelSemiBoldMedium, color: Colors.black, textAlign: 'right' },
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
+  helpContainer: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+    marginTop: Spacing.Regular16,
+  },
   error: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   cancel: { marginTop: Spacing.Thick24 },
   reference: {

@@ -318,4 +318,86 @@ describe('TuCOPRampOrderDetailScreen', () => {
     expect(jest.mocked(cancelOrder).mock.calls[0][2]).toBe('uuid-1')
     await waitFor(() => expect(getOrder).toHaveBeenCalledTimes(2))
   })
+
+  it('asks for the PIN before reading the order', async () => {
+    jest.mocked(unlockWallet).mockResolvedValueOnce(false)
+    const { findByTestId } = renderDetail()
+    expect(await findByTestId('p2p-order-pin-cancelled')).toBeTruthy()
+    expect(jest.mocked(unlockWallet).mock.calls[0][1]).toBe('rampProviders.pinReason.order')
+    expect(getOrder).not.toHaveBeenCalled()
+  })
+
+  it('offers a new receipt and no cancel after a rejected receipt', async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'onramp',
+        status: 'AWAITING_PROOF',
+        rejected_reason: 'Borroso',
+        proofs_available: [],
+      })
+    )
+    const { findByTestId, queryByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-new-proof'))
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow, {
+      lateProofOrderId: 'ord-1',
+    })
+    expect(queryByTestId('p2p-order-cancel')).toBeNull()
+  })
+
+  it('drops the upload promise from an expired buy once the 7 days are over', async () => {
+    const longAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+    jest
+      .mocked(getOrder)
+      .mockResolvedValue(
+        detail({
+          order_type: 'onramp',
+          status: 'EXPIRED',
+          expires_at: longAgo,
+          proofs_available: [],
+        })
+      )
+    const { findByTestId } = renderDetail()
+    expect(await findByTestId('p2p-order-status-EXPIRED')).toHaveTextContent(
+      /p2pOrders\.body\.onramp\.EXPIRED_CLOSED/
+    )
+  })
+
+  it('shows the bank name instead of its code', async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        payout: { method: 'bank_account', bank_code: '1007', bank_account_number_last_4: '4321' },
+      } as Partial<P2POrderDetail>)
+    )
+    const { findByText } = render(
+      <Provider
+        store={createMockStore({
+          web3: { account: USER },
+          tucopramp: {
+            banks: [
+              {
+                code: '1007',
+                display_name: 'Bancolombia',
+                supported_account_types: [],
+                ach_code: null,
+              },
+            ],
+          },
+        })}
+      >
+        <TuCOPRampOrderDetailScreen
+          {...getMockStackScreenProps(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })}
+        />
+      </Provider>
+    )
+    expect(
+      await findByText('p2pOrders.bankAccountEnding, {"bank":"Bancolombia","last4":"4321"}')
+    ).toBeTruthy()
+  })
+
+  it('opens support with the order id', async () => {
+    jest.mocked(getOrder).mockResolvedValue(detail())
+    const { findByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-help'))
+    expect(navigate).toHaveBeenCalledWith(Screens.SupportContact, { order: { id: 'ord-1' } })
+  })
 })

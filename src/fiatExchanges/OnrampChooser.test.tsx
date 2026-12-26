@@ -330,4 +330,91 @@ describe('OnrampChooser', () => {
     fireEvent.press(getByTestId('ramp-orders'))
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrdersScreen)
   })
+
+  it('asks for the PIN with the service name when a service is opened', async () => {
+    enableGates(ONRAMP_GATES)
+
+    const { getByTestId, queryByTestId } = renderChooser()
+    await rowsShown(queryByTestId)
+
+    fireEvent.press(getByTestId('ramp-provider-tucopramp'))
+    await flush()
+    expect(jest.mocked(unlockWallet).mock.calls[1][1]).toBe(
+      'rampProviders.pinReason.openService, {"service":"rampProviders.tucopramp.name"}'
+    )
+  })
+
+  it('says Rampa Externa works in banking hours when the pesos price is closed, with no retry', async () => {
+    enableGates(ONRAMP_GATES)
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+
+    const { getByTestId, queryByTestId } = renderChooser()
+
+    await waitFor(() =>
+      expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
+        'rampProviders.bridgeramp.outsideHours'
+      )
+    )
+    expect(queryByTestId('ramp-provider-bridgeramp-retry')).toBeNull()
+    expect(getByTestId('ramp-provider-tucopramp')).not.toBeDisabled()
+  })
+
+  it('names the off-hours service in the no-options state and offers no retry for it alone', async () => {
+    enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP])
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+
+    const { getByTestId, queryByTestId } = renderChooser()
+
+    await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
+    expect(getByTestId('ramp-provider-none')).toHaveTextContent(
+      /rampProviders\.v5\.none\.bodyOffHours$/
+    )
+    expect(queryByTestId('ramp-provider-none/Retry')).toBeNull()
+  })
+
+  it('says the services are not responding when both fail', async () => {
+    enableGates(ONRAMP_GATES)
+    jest.mocked(getCopmOracleStatus).mockRejectedValue(new Error('rpc down'))
+    jest.mocked(useClientLimitsState).mockReturnValue({ limits: null, status: 'unreachable' })
+
+    const { getByTestId } = renderChooser()
+
+    await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
+    expect(getByTestId('ramp-provider-none')).toHaveTextContent(
+      /rampProviders\.v5\.none\.bodyUnreachableBoth/
+    )
+    expect(getByTestId('ramp-provider-none/Retry')).toBeTruthy()
+  })
+
+  it('names the one service that is on when it does not respond', async () => {
+    enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP])
+    jest.mocked(useClientLimitsState).mockReturnValue({ limits: null, status: 'unreachable' })
+
+    const { getByTestId } = renderChooser()
+
+    await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
+    expect(getByTestId('ramp-provider-none')).toHaveTextContent(
+      /rampProviders\.v5\.none\.bodyUnreachable, \{"service":"rampProviders\.tucopramp\.name"\}/
+    )
+  })
+
+  it('describes only the services that are on in the which-one sheet', async () => {
+    enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP])
+
+    const { getByTestId, queryByTestId } = renderChooser()
+    await rowsShown(queryByTestId)
+
+    expect(getByTestId('RampWhichOne/P2P')).toHaveTextContent(/rampProviders\.v5\.sheet\.p2pBody/)
+    expect(queryByTestId('RampWhichOne/Direct')).toBeNull()
+  })
+
+  it('opens Tu nivel from the chooser', async () => {
+    enableGates(ONRAMP_GATES)
+
+    const { getByTestId, queryByTestId } = renderChooser()
+    await rowsShown(queryByTestId)
+
+    fireEvent.press(getByTestId('ramp-view-level'))
+    expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
+  })
 })

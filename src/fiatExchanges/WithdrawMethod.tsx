@@ -133,7 +133,9 @@ export default function WithdrawMethod({ route }: Props) {
   }
 
   const availability = useBridgeRampAvailability(bridgeShown && unlocked, availabilityAttempt)
-  const bridgeUnreachable = availability.state === 'unavailable' || availability.state === 'error'
+  // 'unavailable' is the pesos price closed outside banking hours: retrying does not help.
+  const bridgeOffHours = availability.state === 'unavailable'
+  const bridgeError = availability.state === 'error'
 
   if (unlockStatus === 'cancelled') {
     return (
@@ -161,11 +163,13 @@ export default function WithdrawMethod({ route }: Props) {
       ? t('rampWithdraw.method.directKeysOnly')
       : !direct
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
-        : bridgeUnreachable
-          ? t('rampProviders.unreachableShort')
-          : outsideServiceLimits(amount, draft.currency, directLimits.limits?.services.withdraw)
-            ? t('rampWithdraw.method.outOfLimits')
-            : null
+        : bridgeOffHours
+          ? t('rampProviders.bridgeramp.outsideHoursNoAlternative')
+          : bridgeError
+            ? t('rampProviders.unreachableShort')
+            : outsideServiceLimits(amount, draft.currency, directLimits.limits?.services.withdraw)
+              ? t('rampWithdraw.method.outOfLimits')
+              : null
   const shown = [p2pShown ? p2pReason : undefined, bridgeShown ? directReason : undefined].filter(
     (reason) => reason !== undefined
   )
@@ -205,7 +209,7 @@ export default function WithdrawMethod({ route }: Props) {
       disabledReason={directReason}
       onPress={openDirect}
       footer={
-        bridgeUnreachable && destination.kind === 'direct_key' ? (
+        bridgeError && destination.kind === 'direct_key' ? (
           <TextButton
             onPress={() => setAvailabilityAttempt((value) => value + 1)}
             style={styles.link}
@@ -276,6 +280,12 @@ export default function WithdrawMethod({ route }: Props) {
         direction="offramp"
         p2pLimits={p2pLimits}
         directLimits={directLimits}
+        p2pShown={p2pShown}
+        directShown={bridgeShown}
+        onViewLevel={() => {
+          sheetRef.current?.dismiss()
+          navigate(Screens.RampLevelScreen)
+        }}
       />
     </Screen>
   )
