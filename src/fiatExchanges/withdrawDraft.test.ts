@@ -2,11 +2,14 @@ import BigNumber from 'bignumber.js'
 import { Destination } from 'src/bridgeramp/api'
 import {
   destinationChoiceKey,
+  directPesosRange,
   directPrefill,
   maskBreBKey,
+  outsideDirectRange,
   outsideServiceLimits,
   p2pPrefill,
   savedWithdrawDestinations,
+  withdrawAmountRange,
   withdrawLimitIssue,
 } from 'src/fiatExchanges/withdrawDraft'
 import { ClientLimitsHalf, ClientServiceLimits } from 'src/tucopramp/clientLimits'
@@ -213,5 +216,40 @@ describe('service hand-off', () => {
     expect(outsideServiceLimits(new BigNumber(60), 'dollars', usdc)).toBe(false)
     expect(outsideServiceLimits(new BigNumber(10), 'pesos', usdc)).toBe(false)
     expect(outsideServiceLimits(new BigNumber(10), 'dollars', undefined)).toBe(false)
+  })
+})
+
+describe('Rampa Externa range in Pesos', () => {
+  const usd = { min: 50, max: 2000 }
+  const copPerUsd = new BigNumber(4000)
+
+  it('converts the dollar range with a margin, rounded to COP$1.000', () => {
+    const range = directPesosRange(usd, copPerUsd)
+    // 50 * 4000 * 1.02 = 204000 (ceil); 2000 * 4000 * 0.98 = 7840000 (floor)
+    expect(range.min!.toFixed()).toBe('204000')
+    expect(range.max!.toFixed()).toBe('7840000')
+  })
+
+  it('spans the lowest minimum and the highest maximum of the services', () => {
+    const p2p = half({ p2p_offramp: service('COP', '100000', '2000000') })
+    const range = withdrawAmountRange('pesos', p2p, null, { usd, copPerUsd })
+    expect(range!.min!.toFixed()).toBe('100000')
+    expect(range!.max!.toFixed()).toBe('7840000')
+  })
+
+  it('leaves Rampa Externa out when it is closed', () => {
+    const p2p = half({ p2p_offramp: service('COP', '100000', '2000000') })
+    const range = withdrawAmountRange('pesos', p2p, null, null)
+    expect(range!.max!.toFixed()).toBe('2000000')
+  })
+
+  it('checks a draft against Rampa Externa in its own currency', () => {
+    const input = { usd, copPerUsd }
+    expect(outsideDirectRange(new BigNumber(150000), 'pesos', input)).toBe(true)
+    expect(outsideDirectRange(new BigNumber(300000), 'pesos', input)).toBe(false)
+    expect(outsideDirectRange(new BigNumber(40), 'dollars', input)).toBe(true)
+    expect(outsideDirectRange(new BigNumber(60), 'dollars', input)).toBe(false)
+    // Without a price the service checks pesos itself.
+    expect(outsideDirectRange(new BigNumber(1), 'pesos', { usd, copPerUsd: null })).toBe(false)
   })
 })

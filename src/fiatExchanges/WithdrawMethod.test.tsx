@@ -258,35 +258,59 @@ describe('WithdrawMethod', () => {
     })
   })
 
-  it('needs a verified key for TuCOP Ramp when the key is new', async () => {
-    const { getByTestId } = renderScreen(keyDraft)
+  it('turns a new key into a one-tap key check on Rampa Externa, with the key and amount kept', async () => {
+    const { getByTestId, queryByTestId } = renderScreen(keyDraft)
     await flush()
-    expect(getByTestId('WithdrawMethod/Direct')).toBeDisabled()
-    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent(
-      /rampWithdraw\.method\.directNeedsVerifiedKey/
+    expect(getByTestId('WithdrawMethod/Direct')).not.toBeDisabled()
+    expect(getByTestId('WithdrawMethod/Direct-summary')).toHaveTextContent(
+      'rampWithdraw.method.directVerifyKey'
     )
-  })
-
-  it('offers to add a new key on the verified service, with the amount kept', async () => {
-    const { getByTestId } = renderScreen(keyDraft)
+    expect(queryByTestId('WithdrawMethod/DirectSetup')).toBeNull()
+    fireEvent.press(getByTestId('WithdrawMethod/Direct'))
     await flush()
-    expect(getByTestId('WithdrawMethod/DirectSetup')).toHaveTextContent(
-      'rampWithdraw.method.directAddKey'
+    expect(unlockWallet).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.stringContaining('rampProviders.pinReason.openService')
     )
-    fireEvent.press(getByTestId('WithdrawMethod/DirectSetup'))
-    await flush()
     expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, {
       direction: 'offramp',
-      prefill: { currency: keyDraft.currency, amount: keyDraft.amount, destinationId: '' },
+      prefill: {
+        currency: keyDraft.currency,
+        amount: keyDraft.amount,
+        destinationId: '',
+        breBKey: '@juanaperez',
+      },
     })
   })
 
-  it('offers to verify the identity when the user is not verified yet', async () => {
+  it('says the identity check comes first when the user is not verified yet', async () => {
     const { getByTestId } = renderScreen(keyDraft, [], { party: null })
     await flush()
-    expect(getByTestId('WithdrawMethod/DirectSetup')).toHaveTextContent(
-      'rampWithdraw.method.directVerify'
+    expect(getByTestId('WithdrawMethod/Direct-summary')).toHaveTextContent(
+      'rampWithdraw.method.directVerifyFirst'
     )
+  })
+
+  it('shows each service as its name and one line', async () => {
+    const { getByTestId } = renderScreen(directDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/Direct-summary')).toHaveTextContent(
+      'rampWithdraw.method.directSummary'
+    )
+    expect(getByTestId('WithdrawMethod/Direct')).not.toHaveTextContent(
+      /rampWithdraw\.method\.directBody/
+    )
+  })
+
+  it('sends the user back to the destination when no service takes it', async () => {
+    const { getByTestId, queryByTestId } = renderScreen({
+      ...accountDraft,
+      currency: 'dollars',
+    })
+    await flush()
+    expect(queryByTestId('WithdrawMethod/ChangeAmount')).toBeNull()
+    fireEvent.press(getByTestId('WithdrawMethod/ChangeDestination'))
+    expect(popToScreen).toHaveBeenCalledWith(Screens.WithdrawDestination, expect.anything())
   })
 
   it('disables only P2P while a P2P withdrawal is open', async () => {

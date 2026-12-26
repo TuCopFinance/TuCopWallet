@@ -58,7 +58,7 @@ function enableGates(gates: StatsigFeatureGates[]) {
 }
 
 function renderScreen(
-  params: { draft: WithdrawDraft; added?: WithdrawDestinationChoice },
+  params: { draft: WithdrawDraft; added?: WithdrawDestinationChoice; addNew?: boolean },
   profiles: any[] = [],
   party: any = null
 ) {
@@ -126,7 +126,24 @@ describe('WithdrawDestination', () => {
     ])
     expect(getByTestId('WithdrawDestination/Saved/key:@juanaperez')).toBeTruthy()
     expect(queryByTestId('WithdrawDestination/Saved/account:007:1234567890')).toBeNull()
-    expect(queryByTestId('WithdrawDestination/AddAccount')).toBeNull()
+    // From Dollars the single add link goes straight to a new key.
+    fireEvent.press(getByTestId('WithdrawDestination/AddNew'))
+    expect(navigate).toHaveBeenCalledWith(Screens.WithdrawAddBreBKey, { draft: dollars })
+  })
+
+  it('adds a key or an account from one link, and says an account is only for P2P TuCOP', () => {
+    const { getByTestId, getByText } = renderScreen({ draft: pesos }, [keyProfile, accountProfile])
+    expect(getByText('rampWithdraw.dest.accountSubOnlyP2P')).toBeTruthy()
+    fireEvent.press(getByTestId('WithdrawDestination/AddNew'))
+    expect(navigate).toHaveBeenCalledWith(Screens.WithdrawDestination, {
+      draft: pesos,
+      addNew: true,
+    })
+    const choice = renderScreen({ draft: pesos, addNew: true }, [keyProfile])
+    expect(choice.getByTestId('WithdrawDestination/MyKey')).toBeTruthy()
+    expect(choice.getByTestId('WithdrawDestination/MyAccount')).toHaveTextContent(
+      /rampWithdraw\.dest\.myAccountOnlyP2P/
+    )
   })
 
   it('shows saved keys masked and continues with the selected one', () => {

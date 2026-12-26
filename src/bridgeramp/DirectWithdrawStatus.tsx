@@ -56,10 +56,7 @@ export function directWithdrawTimeline({
   return [
     { title: t('rampWithdraw.tl.sent', { amount: sent }), state: 'done' },
     {
-      title:
-        currency === 'dollars'
-          ? t('rampWithdraw.tl.receivedDollars')
-          : t('rampWithdraw.tl.received'),
+      title: t('rampWithdraw.tl.receivedDirect'),
       state: received ? 'done' : 'current',
     },
     {
@@ -226,9 +223,8 @@ export default function DirectWithdrawStatus({
   const pollTimedOut = withdraw.errorCode === 'poll_timeout'
   return (
     <View testID={`${testIDPrefix}-progress-paying`}>
-      <Text style={styles.header}>{t('rampWithdraw.header')}</Text>
       <Text style={styles.title} testID={`${testIDPrefix}-status-heading`}>
-        {t('rampWithdraw.progress.title')}
+        {t('rampWithdraw.progress.titleDirect')}
       </Text>
       <Text style={styles.body} testID={`${testIDPrefix}-status-body`}>
         {/* A payout that cannot be made is refunded in USDC, also when the user started from
@@ -276,7 +272,6 @@ export default function DirectWithdrawStatus({
 }
 
 const styles = StyleSheet.create({
-  header: { ...typeScale.labelSemiBoldSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Tiny4 },

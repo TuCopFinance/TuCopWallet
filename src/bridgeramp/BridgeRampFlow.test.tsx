@@ -29,11 +29,12 @@ import {
   fetchBridgeRampParty,
   openBridgeRampPartyLink,
   pollBridgeRampWithdrawal,
+  registerBridgeRampDestination,
   startBridgeRampWithdraw,
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, withdrawReset } from 'src/bridgeramp/slice'
 import { DirectWithdrawPrefill } from 'src/fiatExchanges/withdrawDraft'
-import { navigate, navigateBack, navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateBack, navigateHome, popToScreen } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -369,42 +370,86 @@ describe('BridgeRampFlow', () => {
       },
     }
 
-    it('shows the amount and key chosen in Retirar instead of asking again', () => {
+    it('prepares the withdrawal chosen in Retirar at once, without asking again', async () => {
+      mockQuote.mockResolvedValue(withdrawQuote)
       const prefill: DirectWithdrawPrefill = {
         currency: 'pesos',
-        amount: '150000',
+        amount: '800000',
         destinationId: 'dst_1',
       }
-      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(twoKeys), prefill)
-      expect(getByTestId('withdraw-prefilled')).toHaveTextContent(/150[.,]000/)
-      expect(getByTestId('withdraw-prefilled')).toHaveTextContent(/\*\*\*\*4567/)
+      const { getByTestId, queryByTestId, getByText, store } = renderFlow(
+        'offramp',
+        readyState(twoKeys),
+        prefill
+      )
+      expect(getByTestId('withdraw-preparing')).toBeTruthy()
       expect(queryByTestId('bridgeramp-amount')).toBeNull()
       expect(queryByTestId('bridgeramp-destination-dst_2')).toBeNull()
-      // Retirar's last step, not a new count from 1.
+      expect(queryByTestId('bridgeramp-source-usdc')).toBeNull()
+      // Retirar's last step, inside the service.
+      expect(getByText('rampProviders.bridgeramp.name')).toBeTruthy()
       expect(getByTestId('ramp-step-badge-step')).toHaveTextContent(
         'rampProviders.badge.step, {"step":4,"total":4}'
       )
+      await waitFor(() =>
+        expect(store.getActions().map((a: { type: string }) => a.type)).toContain(
+          startBridgeRampWithdraw.type
+        )
+      )
+      const start = store
+        .getActions()
+        .find((a) => a.type === startBridgeRampWithdraw.type) as ReturnType<
+        typeof startBridgeRampWithdraw
+      >
+      expect(start.payload).toMatchObject({ destinationId: 'dst_1', usdcMinOut: '246.101626' })
     })
 
-    it('goes back to Retirar to change the amount or the key', () => {
-      const { getByTestId } = renderFlow('offramp', readyState(twoKeys), {
-        currency: 'pesos',
-        amount: '150000',
-        destinationId: 'dst_1',
-      })
-      fireEvent.press(getByTestId('withdraw-prefilled-change'))
+    it('shows why the service did not open the withdrawal, with a way out to P2P or the amount', () => {
+      jest
+        .mocked(getFeatureGate)
+        .mockImplementation((g) => g === StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
+      const { getByTestId, store } = renderFlow(
+        'offramp',
+        readyState({
+          ...twoKeys,
+          withdraw: {
+            ...bridgerampInitialState.withdraw,
+            status: 'start_failed',
+            errorCode: 'service_unavailable',
+            errorRequestId: 'req_7d1e',
+          },
+        }),
+        { currency: 'pesos', amount: '800000', destinationId: 'dst_1' }
+      )
+      expect(getByTestId('withdraw-start-failed')).toHaveTextContent(
+        'rampWithdraw.start.failedTitle'
+      )
+      expect(getByTestId('withdraw-start-failed-code')).toHaveTextContent(/req_7d1e/)
+      fireEvent.press(getByTestId('withdraw-start-failed-p2p'))
       expect(navigateBack).toHaveBeenCalled()
+      expect(store.getActions()).toContainEqual(withdrawReset())
+      fireEvent.press(getByTestId('withdraw-start-failed-amount'))
+      expect(popToScreen).toHaveBeenCalledWith(Screens.SelectRampProvider, {
+        direction: 'offramp',
+      })
     })
 
-    it('falls back to the full form with the amount kept when the key is not verified here', () => {
-      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(twoKeys), {
+    it('checks the key typed in Retirar with one tap instead of a new form', () => {
+      const { getByTestId, queryByTestId, store } = renderFlow('offramp', readyState(twoKeys), {
         currency: 'pesos',
-        amount: '150000',
+        amount: '800000',
         destinationId: '',
+        breBKey: '@juanaperez',
       })
-      expect(queryByTestId('withdraw-prefilled')).toBeNull()
-      expect(getByTestId('bridgeramp-amount').props.value).toBe('150000')
-      expect(getByTestId('bridgeramp-destination-dst_2')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-amount')).toBeNull()
+      expect(queryByTestId('bridgeramp-destination-input')).toBeNull()
+      fireEvent.press(getByTestId('withdraw-key-check-verify'))
+      const register = store
+        .getActions()
+        .find((a) => a.type === registerBridgeRampDestination.type) as ReturnType<
+        typeof registerBridgeRampDestination
+      >
+      expect(register.payload.breBKey).toBe('@juanaperez')
     })
 
     it('counts from step 1 when opened on its own', () => {
@@ -414,17 +459,24 @@ describe('BridgeRampFlow', () => {
       )
     })
 
-    it('opens the dollars withdraw with its amount when Retirar chose Dolares', () => {
+    it('opens the dollars withdraw chosen in Retirar and says why it cannot start', () => {
       jest
         .mocked(getFeatureGate)
         .mockImplementation((g) => g === StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
-      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(), {
+      // The test wallet holds no dollars.
+      const { getByTestId, queryByTestId, store } = renderFlow('offramp', readyState(), {
         currency: 'dollars',
         amount: '60',
         destinationId: 'dst_1',
       })
-      expect(getByTestId('withdraw-prefilled')).toHaveTextContent(/60/)
       expect(queryByTestId('usdcramp-amount-input')).toBeNull()
+      expect(queryByTestId('bridgeramp-source-usdc')).toBeNull()
+      expect(getByTestId('withdraw-start-failed-reason')).toHaveTextContent(
+        'usdcRamp.exceedsBalance'
+      )
+      expect(store.getActions().map((a: { type: string }) => a.type)).not.toContain(
+        startBridgeRampWithdraw.type
+      )
     })
 
     it('opens a dollars withdrawal already under way in the dollars panel', () => {

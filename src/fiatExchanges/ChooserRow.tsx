@@ -12,6 +12,9 @@ interface Props {
   serviceName?: string | null
   headline: string
   body: string
+  // Short form (Retirar step 3): the service name and this one line only; a reason for a row
+  // that cannot be used takes the line's place.
+  summary?: string | null
   // Short tag next to the service name ("La ultima vez").
   pill?: string | null
   // Set when the row cannot be used: the pill reads "No disponible" and this
@@ -29,6 +32,7 @@ export default function ChooserRow({
   serviceName,
   headline,
   body,
+  summary,
   pill,
   disabledReason,
   disabledPill,
@@ -36,12 +40,11 @@ export default function ChooserRow({
   footer,
 }: Props) {
   const disabled = !!disabledReason
+  const short = !!summary
   const accessibilityLabel = [
     serviceName,
     disabled ? disabledPill : pill,
-    headline,
-    body,
-    disabledReason,
+    ...(short ? [disabled ? disabledReason : summary] : [headline, body, disabledReason]),
   ]
     .filter(Boolean)
     .join('. ')
@@ -73,9 +76,17 @@ export default function ChooserRow({
                 ) : null}
               </View>
             ) : null}
-            <Text style={[styles.headline, disabled && styles.muted]}>{headline}</Text>
-            <Text style={styles.body}>{body}</Text>
-            {disabledReason ? (
+            {short ? (
+              <Text style={styles.body} testID={disabled ? `${testID}-note` : `${testID}-summary`}>
+                {disabled ? disabledReason : summary}
+              </Text>
+            ) : (
+              <>
+                <Text style={[styles.headline, disabled && styles.muted]}>{headline}</Text>
+                <Text style={styles.body}>{body}</Text>
+              </>
+            )}
+            {!short && disabledReason ? (
               <Text style={styles.body} testID={`${testID}-note`}>
                 {disabledReason}
               </Text>

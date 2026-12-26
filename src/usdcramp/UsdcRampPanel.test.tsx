@@ -210,9 +210,9 @@ describe('UsdcRampPanel', () => {
     expect(store.getActions()).toContainEqual(withdrawReset())
   })
 
-  it('shows the network fee of the transfer in the review', () => {
+  it('shows the network fee of the transfer in the review costs', () => {
     jest.mocked(getFeeCurrencyAndAmounts).mockReturnValue({
-      feeCurrency: { symbol: 'USDC' } as any,
+      feeCurrency: { symbol: 'USDC', priceUsd: new BigNumber(1) } as any,
       estimatedFeeAmount: new BigNumber('0.0123'),
       maxFeeAmount: new BigNumber('0.02'),
     })
@@ -232,7 +232,10 @@ describe('UsdcRampPanel', () => {
     expect(mockRefreshPrepared).toHaveBeenCalledWith(
       expect.objectContaining({ recipientAddress: DEPOSIT, walletAddress: USER.toLowerCase() })
     )
-    expect(getByTestId('usdcramp-review-network-fee')).toHaveTextContent(/0\.0123/)
+    // Fee in dollars, rounded up to the cent, next to the service fee.
+    expect(getByTestId('usdcramp-review-costs')).toHaveTextContent(
+      /rampWithdraw\.review\.costs(Both|Network)/
+    )
     jest.mocked(getFeeCurrencyAndAmounts).mockReturnValue({} as any)
   })
 
