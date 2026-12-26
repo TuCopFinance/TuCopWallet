@@ -4,7 +4,15 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
@@ -46,6 +54,7 @@ import {
   COPM_TO_USDC_SLIPPAGE_PERCENTAGE,
 } from 'src/swap/copmToExactUsdc'
 import AmountKeypad from 'src/components/AmountKeypad'
+import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import Screen from 'src/components/Screen'
 import { showToast } from 'src/components/showToast'
 import StateCard from 'src/components/StateCard'
@@ -920,6 +929,18 @@ function AmountStep() {
   const [showLevel, setShowLevel] = useState(false)
   const canViewLimits = !!clientLimits && (!!limit || pay.error?.code === CLIENT_LIMIT_EXCEEDED)
   const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy
+  // Small phones: the amount and its error stay visible above the keypad and Revisar.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const rangeText = t('bridgeRampPay.amount.range', {
+    min: usdLabel(range.min),
+    max: usdLabel(range.max),
+  })
+  const availableText = withPesos
+    ? t('bridgeRampPay.amount.availableWithPesos', {
+        dollars: usdLabel(usdcBalance),
+        pesos: copLabel(copmToken?.balance ?? 0),
+      })
+    : t('sendFlow.amount.available', { amount: usdLabel(balance) })
 
   const changeAmount = (next: string) => {
     setAmount(next)
@@ -944,19 +965,33 @@ function AmountStep() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
-        <Text style={styles.helper} testID="bridgeramppay-range">
-          {t('bridgeRampPay.amount.range', { min: usdLabel(range.min), max: usdLabel(range.max) })}
-        </Text>
-        <Text style={styles.helper} testID="bridgeramppay-available">
-          {withPesos
-            ? t('bridgeRampPay.amount.availableWithPesos', {
-                dollars: usdLabel(usdcBalance),
-                pesos: copLabel(copmToken?.balance ?? 0),
-              })
-            : t('sendFlow.amount.available', { amount: usdLabel(balance) })}
-        </Text>
+        {small ? (
+          <Text style={styles.helper}>
+            <Text testID="bridgeramppay-range">{rangeText}</Text>
+            {' · '}
+            <Text testID="bridgeramppay-available">{availableText}</Text>
+          </Text>
+        ) : (
+          <>
+            <Text style={styles.helper} testID="bridgeramppay-range">
+              {rangeText}
+            </Text>
+            <Text style={styles.helper} testID="bridgeramppay-available">
+              {availableText}
+            </Text>
+          </>
+        )}
+        {canViewLimits && showLevel && (
+          <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
+        )}
+      </ScrollView>
+      <View>
         <Text
-          style={[styles.amount, (!!limit || exceedsBalance) && styles.amountError]}
+          style={[
+            styles.amount,
+            small && styles.amountSmall,
+            (!!limit || exceedsBalance) && styles.amountError,
+          ]}
           testID="bridgeramppay-amount-value"
         >
           {usdLabel(usdc ?? 0)}
@@ -1022,26 +1057,25 @@ function AmountStep() {
             )}
           </View>
         )}
-        {canViewLimits && showLevel && (
-          <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
-        )}
-      </ScrollView>
+      </View>
       <View style={styles.amountSpacer} />
-      <EnterAmountOptions
-        inline
-        onPressAmount={(percentage) => {
-          setSelected(percentage)
-          changeAmount(
-            balance
-              .times(percentage)
-              .decimalPlaces(PERCENT_DECIMALS, BigNumber.ROUND_DOWN)
-              .toFixed()
-          )
-        }}
-        selectedAmount={selected}
-        flow="pay"
-        testID="bridgeramppay-amount-options"
-      />
+      {!small && (
+        <EnterAmountOptions
+          inline
+          onPressAmount={(percentage) => {
+            setSelected(percentage)
+            changeAmount(
+              balance
+                .times(percentage)
+                .decimalPlaces(PERCENT_DECIMALS, BigNumber.ROUND_DOWN)
+                .toFixed()
+            )
+          }}
+          selectedAmount={selected}
+          flow="pay"
+          testID="bridgeramppay-amount-options"
+        />
+      )}
       <AmountKeypad
         amount={amount}
         onChange={(formatted) => {
@@ -1631,6 +1665,7 @@ const styles = StyleSheet.create({
   amountTop: { flexGrow: 0, flexShrink: 1 },
   amountSpacer: { flexGrow: 1, minHeight: Spacing.Smallest8 },
   amount: { ...typeScale.titleLarge, color: Colors.black, marginTop: Spacing.Smallest8 },
+  amountSmall: { ...typeScale.titleMedium, marginTop: Spacing.Tiny4 },
   amountError: { color: Colors.errorDark },
   limitRow: { marginTop: Spacing.Smallest8, gap: Spacing.Tiny4 },
   limitActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.Regular16 },

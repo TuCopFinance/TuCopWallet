@@ -17,7 +17,7 @@ interface Props {
   testID?: string
 }
 
-const SMALL_SCREEN_HEIGHT = 740
+export const SMALL_SCREEN_HEIGHT = 740
 
 function DigitButton({
   digit,
@@ -50,7 +50,7 @@ export default function NumberKeypad(props: Props) {
   const { height } = useWindowDimensions()
   const small = !!props.compact && height < SMALL_SCREEN_HEIGHT
   const compactStyle = props.compact
-    ? { gap: small ? 4 : 14, paddingBottom: 0, marginBottom: 0 }
+    ? { gap: small ? 2 : 14, paddingBottom: 0, marginBottom: 0 }
     : null
   const digitStyle = small ? [styles.digit, styles.smallDigit] : styles.digit
   return (
@@ -133,9 +133,9 @@ const styles = StyleSheet.create({
     borderColor: Colors.white,
   },
   smallDigit: {
-    width: 46,
-    height: 46,
-    lineHeight: 46,
+    width: 44,
+    height: 44,
+    lineHeight: 44,
   },
   shadow: {
     borderRadius: 80,
