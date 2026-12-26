@@ -3043,7 +3043,7 @@
       "proof_not_acceptable_in_state": "The receipt cannot be uploaded right now.",
       "late_proof_not_accepted": "We could not take the receipt for this expired order. If you already paid, write to support with the order id and we will review it. Do not pay again.",
       "late_proof_window_closed": "We can no longer take the receipt for this order: more than 7 days have passed since it expired. Write to support with the order id.",
-      "person_limit_exceeded": "We did not create the order: you reached the security limit allowed per person. Do not transfer anything. You can try again tomorrow, or from the 1st of next month if the monthly limit is used up. If you have questions, write to us at support@tucop.org.",
+      "person_limit_exceeded": "We did not create the order: you reached the security limit allowed per person. This limit is per person and counts all your orders, wherever you place them. Do not transfer anything. You can try again tomorrow, or from the 1st of next month if the monthly limit is used up. If you have questions, write to us at support@tucop.org.",
       "person_check_unavailable": "We could not check your order right now and did not create it. Do not transfer anything. Try again in a few minutes.",
       "minor_document_not_accepted": "We only serve adults. Use your cédula or another adult document.",
       "proof_url_expired": "The link expired. Reload to get a new one.",

@@ -3998,7 +3998,7 @@
       "proof_not_acceptable_in_state": "El comprobante no se puede subir en este momento.",
       "late_proof_not_accepted": "No pudimos recibir el comprobante de esta orden vencida. Si ya pagaste, escribe a soporte con el id de la orden y lo revisamos. No pagues otra vez.",
       "late_proof_window_closed": "Ya no podemos recibir el comprobante de esta orden: pasaron más de 7 días desde que venció. Escribe a soporte con el id de la orden.",
-      "person_limit_exceeded": "No creamos la orden: alcanzaste el límite de seguridad permitido por persona. No transfieras nada. Puedes intentar otra vez mañana, o desde el 1 del próximo mes si se llenó el límite del mes. Si tienes dudas, escríbenos a support@tucop.org.",
+      "person_limit_exceeded": "No creamos la orden: alcanzaste el límite de seguridad permitido por persona. Este límite es por persona y cuenta todas tus órdenes, sin importar desde dónde las hagas. No transfieras nada. Puedes intentar otra vez mañana, o desde el 1 del próximo mes si se llenó el límite del mes. Si tienes dudas, escríbenos a support@tucop.org.",
       "person_check_unavailable": "No pudimos revisar tu orden en este momento y no la creamos. No transfieras nada. Intenta de nuevo en unos minutos.",
       "minor_document_not_accepted": "Solo atendemos a personas mayores de edad. Usa tu cédula u otro documento de adulto.",
       "proof_url_expired": "El enlace expiró. Recarga para obtener uno nuevo.",
