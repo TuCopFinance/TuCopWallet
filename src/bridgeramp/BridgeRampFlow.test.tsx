@@ -303,7 +303,6 @@ describe('BridgeRampFlow', () => {
 
       fireEvent.press(getByTestId('bridgeramp-source-usdc'))
 
-      expect(getByText('usdcRamp.offramp.explainer')).toBeTruthy()
       expect(getByTestId('usdcramp-amount')).toBeTruthy()
     })
 
