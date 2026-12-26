@@ -4110,6 +4110,14 @@ export const v262Schema = {
       proofRejectedReason: null,
     },
   },
+  bridgeramp: {
+    ...v261Schema.bridgeramp,
+    withdraw: {
+      ...v261Schema.bridgeramp.withdraw,
+      transferTxHash: null,
+      transferUsdc: null,
+    },
+  },
 }
 
 export const v263Schema = {
