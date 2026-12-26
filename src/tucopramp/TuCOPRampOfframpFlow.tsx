@@ -20,7 +20,7 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Dialog from 'src/components/Dialog'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
-import { navigateBack, navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateBack, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
@@ -41,7 +41,12 @@ import {
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
-import { isPastDeadline, useQuoteDeadline } from 'src/fiatExchanges/quoteDeadline'
+import {
+  formatSecondsLeft,
+  isPastDeadline,
+  useQuoteDeadline,
+  useSecondsLeft,
+} from 'src/fiatExchanges/quoteDeadline'
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import StateCard from 'src/components/StateCard'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
@@ -116,9 +121,9 @@ import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
 import { getSerializablePreparedTransaction } from 'src/viem/preparedTransactionSerialization'
 import Logger from 'src/utils/Logger'
 import { COPM_TOKEN_ID_MAINNET, networkIdToChainId } from 'src/web3/networkConfig'
-import { prefillProfile } from 'src/tucopramp/profile'
+import { prefillProfile, splitFullName } from 'src/tucopramp/profile'
 import { walletAddressSelector } from 'src/web3/selectors'
-import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { p2pSellStep } from 'src/fiatExchanges/rampSteps'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOfframpFlow>
@@ -186,6 +191,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const quoteDeadlineMs = useQuoteDeadline(
     quote ? { id: quote.quote_id, expiresAt: quote.expires_at } : null
   )
+  const quoteSecondsLeft = useSecondsLeft(status === 'quote-ready' ? quoteDeadlineMs : null)
+  const quoteExpired = quoteSecondsLeft === 0
   const order = useSelector(offrampCurrentOrderSelector)
   const errorCode = useSelector(offrampErrorCodeSelector)
   const clientLimits = useClientLimits('p2p')
@@ -332,11 +339,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // Prefill personal info from the /me endpoint. Server persists the user's
   // full_name and primary_email so the second order onwards autofills them.
   // cedula is intentionally omitted: server only returns cedula_last_4 for
-  // privacy, so the user must always retype the full number. full_name is
-  // split into given / family halves for the two-input form: an even word
-  // count splits down the middle, an odd count places the extra word on
-  // the given-name side (Colombian convention where 2+2 is most common but
-  // 1+2 or 2+1 also occur).
+  // privacy, so the user must always retype the full number.
   // A shared wallet (persons_count above 1) prefills nothing: the seller
   // types their own data. A profile restored from an earlier session can
   // prefill before /me says the wallet is shared, so those values are
@@ -358,10 +361,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       prefilledRef.current.email = profile.primary_email
     }
     if (profile.full_name && !firstName && !lastName) {
-      const words = profile.full_name.trim().split(/\s+/)
-      const givenCount = Math.ceil(words.length / 2)
-      const given = words.slice(0, givenCount).join(' ')
-      const family = words.slice(givenCount).join(' ')
+      const { firstName: given, lastName: family } = splitFullName(profile.full_name)
       setFirstName(given)
       setLastName(family)
       prefilledRef.current.firstName = given
@@ -884,12 +884,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           !!activeOrderId &&
           activeOrderMissingMultisig &&
           status === 'awaiting-deposit'
-        ) && (
-          <>
-            <RampTitle action="sell" style={styles.title} />
-            <RampStepBadge action="sell" step={p2pSellStep(status)} />
-          </>
-        )}
+        ) && <RampStepBadge action="withdraw" step={p2pSellStep(status)} />}
 
         {/* Hold the whole screen behind a spinner while we ask the server if
             there is already an active order. Prevents the user from typing
@@ -1039,11 +1034,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     the deposit tx cannot be broadcast). Backing out only
                     without cancelling leaves the daily cap locked for 24h.
                     Never when a deposit tx exists: the pesos are on the way. */}
-                {depositTxHash ? (
-                  <Text style={styles.body} testID="tucopramp-offramp-active-deposit-on-the-way">
-                    {t('tucopramp.depositSubmittedBody')}
-                  </Text>
-                ) : (
+                {!depositTxHash && (
                   <Button
                     text={t('tucopramp.cancelOrderButton')}
                     onPress={() => setCancelConfirmVisible(true)}
@@ -1286,6 +1277,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 {t(`tucopramp.documentInvalid.${documentType}`)}
               </Text>
             )}
+            {!sharedWallet && !!userProfile?.cedula_last_4 && status === 'idle' && (
+              <Text
+                style={styles.consentLink}
+                onPress={() => navigate(Screens.TuCOPRampUpdateCedulaScreen)}
+                accessibilityRole="link"
+                testID="tucopramp-offramp-update-document"
+              >
+                {t('tucopramp.updateDocumentLink')}
+              </Text>
+            )}
 
             <Text style={styles.label}>{t('tucopramp.emailLabel')}</Text>
             <TextInput
@@ -1427,17 +1428,45 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 </Text>
               </View>
             </TouchableOpacity>
-            <Button
-              text={t('rampWithdraw.review.cta', {
-                amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
-              })}
-              onPress={onSubmitOrder}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!consentAccepted || !!quoteBalanceIssue}
-              testID="tucopramp-offramp-confirm"
-              style={styles.confirmCta}
-            />
+            {quoteExpired ? (
+              <InLineNotification
+                variant={NotificationVariant.Warning}
+                title={t('rampWithdraw.review.expiredTitle')}
+                description={t('rampWithdraw.review.expiredBody')}
+                style={styles.amountAlert}
+                testID="tucopramp-offramp-quote-expired"
+              />
+            ) : (
+              quoteSecondsLeft !== null && (
+                <Text style={styles.helper} testID="tucopramp-offramp-quote-countdown">
+                  {t('bridgeRampPay.review.expiresIn', {
+                    time: formatSecondsLeft(quoteSecondsLeft),
+                  })}
+                </Text>
+              )
+            )}
+            {quoteExpired ? (
+              <Button
+                text={t('bridgeRampPay.review.requote')}
+                onPress={onRequestQuote}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="tucopramp-offramp-requote"
+                style={styles.confirmCta}
+              />
+            ) : (
+              <Button
+                text={t('rampWithdraw.review.cta', {
+                  amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
+                })}
+                onPress={onSubmitOrder}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                disabled={!consentAccepted || !!quoteBalanceIssue}
+                testID="tucopramp-offramp-confirm"
+                style={styles.confirmCta}
+              />
+            )}
             <Button
               text={t('tucopramp.editCta')}
               onPress={onEditRequest}
@@ -1480,7 +1509,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             ) : (
               // s3-34: the Pesos were sent; the timeline follows the order.
               <View>
-                <Text style={styles.statusHeader}>{t('rampWithdraw.header')}</Text>
                 <Text style={styles.statusHeading} testID="tucopramp-offramp-status-heading">
                   {t('rampWithdraw.progress.title')}
                 </Text>
@@ -1837,7 +1865,6 @@ const MONO_FONT = Platform.select({ ios: 'Menlo', android: 'monospace', default:
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
   content: { padding: Spacing.Thick24 },
-  title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Regular16 },
   label: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.gray4,
@@ -2025,11 +2052,6 @@ const styles = StyleSheet.create({
   orderIdBlock: { alignSelf: 'stretch', marginTop: Spacing.Regular16 },
   orderIdValue: { ...typeScale.bodySmall, color: Colors.black, fontFamily: MONO_FONT },
   terminalCta: { marginTop: Spacing.Small12, alignSelf: 'stretch' },
-  statusHeader: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.gray4,
-    marginBottom: Spacing.Smallest8,
-  },
   confirmView: {
     marginTop: Spacing.Thick24,
   },

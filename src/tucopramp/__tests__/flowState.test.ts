@@ -1011,6 +1011,40 @@ describe('checkActiveOnrampOrderSaga', () => {
     expect(resumed?.payload.action.payload.currentOrder).not.toHaveProperty('receiving_account')
   })
 
+  it('loads the requested order, never the other open order kept on the device', async () => {
+    const other = makeDetail({ id: 'on-2', order_type: 'onramp', status: 'AWAITING_PROOF' })
+    const account = { kind: 'bre_b_key' as const, bre_b_key: '@tucop', display_name: 'TuCOP' }
+    const { effects } = await expectSaga(checkActiveOnrampOrderSaga, {
+      type: 'tucopramp/checkActiveOnrampOrder',
+      payload: { orderId: 'on-2' },
+    })
+      .withState(
+        rootState((s) => {
+          s.receivingAccount = account
+          s.onramp.currentOrder = { ...onrampOrder, order_id: 'on-1' }
+          s.onramp.status = 'awaiting-proof-upload'
+        })
+      )
+      .provide([
+        [
+          matchers.call.fn(api.getOrder),
+          dynamic(({ args }) => {
+            if (args[1] !== 'on-2') throw new Error('wrong order')
+            return other
+          }),
+        ],
+        [matchers.call.fn(api.listOrders), throwError(new Error('must not list'))],
+      ])
+      .run()
+    const resumed = (effects.put ?? []).find(
+      (e: any) => e.payload.action.type === onrampActiveResumed.type
+    )
+    expect(resumed?.payload.action.payload.currentOrder).toMatchObject({
+      order_id: 'on-2',
+      gross_amount_cop: other.gross_amount_cop,
+    })
+  })
+
   it('reports no open order', async () => {
     await expectSaga(checkActiveOnrampOrderSaga)
       .withState(rootState())

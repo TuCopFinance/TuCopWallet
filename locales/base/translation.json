@@ -4123,7 +4123,13 @@
       "doNotPay": "You already paid: do not pay again. Just upload a new receipt.",
       "uploadByLabel": "Upload the receipt before",
       "supportCta": "Problems? Write to support@tucop.org"
-    }
+    },
+    "payTimeLeft": "{{time}} left",
+    "completedBody": "{{amount}} arrived in your wallet.",
+    "completedBodyNoAmount": "Your Pesos are already in your wallet.",
+    "viewOrderCta": "View my order",
+    "awaitingReviewLeaveHint": "You can leave: your order stays in My orders.",
+    "updateDocumentLink": "Did your document change? Update it"
   },
   "p2pOrders": {
     "entry": "View my P2P TuCOP orders",
@@ -4174,7 +4180,7 @@
       },
       "onramp": {
         "AWAITING_PROOF": "Pay the amount by Bre-B and upload the receipt before the order expires.",
-        "PROOF_REJECTED": "Your receipt was not accepted. You already paid: do not pay again. Upload a new receipt from the buy screen.",
+        "PROOF_REJECTED": "Your receipt was not accepted. You already paid: do not pay again. Upload a new receipt with the button below.",
         "AWAITING_REVIEW": "We got your receipt. An operator will review it.",
         "VERIFYING": "An operator is checking your payment.",
         "COMPLETED": "Your digital pesos were sent to your wallet.",
@@ -4205,7 +4211,8 @@
     },
     "lateProofCta": "Upload receipt",
     "reference": "Order {{id}}",
-    "proofRejectedCta": "Upload a new receipt",
+    "uploadNewProofCta": "Upload a new receipt",
+    "continuePayCta": "Pay and upload receipt",
     "feeLabel": "Fee ({{percent}} %)"
   },
   "usdcRamp": {
@@ -4307,13 +4314,15 @@
     "actions": {
       "buy": "Buy",
       "sell": "Sell",
-      "pay": "Pay"
+      "pay": "Pay",
+      "withdraw": "Withdraw"
     },
     "badge": {
       "buy": "Purchase",
       "sell": "Sale",
       "pay": "Payment",
-      "step": "Step {{step}} of {{total}}"
+      "step": "Step {{step}} of {{total}}",
+      "withdraw": "Withdrawal"
     },
     "rows": {
       "buy": "Buy",
@@ -4336,7 +4345,7 @@
       },
       "p2p": {
         "headline": "Upload a receipt",
-        "body": "No photos. A person reviews each payment."
+        "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment."
       },
       "exchange": {
         "headline": "From an exchange or wallet",
