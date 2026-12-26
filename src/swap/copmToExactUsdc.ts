@@ -260,6 +260,8 @@ export interface QuoteCopmToUsdcExactInArgs {
   usdcToken: TokenBalance
   feeCurrencies: TokenBalance[]
   slippagePercentage?: string
+  // Sentry feature for quote guard refusals. Defaults to the withdraw.
+  feature?: BusinessFeature
 }
 
 export interface CopmToUsdcExactInPlan extends CopmToUsdcPlan {
@@ -285,6 +287,7 @@ export async function quoteCopmToUsdcExactIn(
     slippagePercentage: args.slippagePercentage ?? COPM_TO_USDC_SLIPPAGE_PERCENTAGE,
     fromToken: copmToken,
     feeCurrencies,
+    feature: args.feature ?? 'bridgeramp',
   })
   assertExecutableCopmQuote(quote, copmIn, usdcToken.address)
   if (BigInt(quote.sellAmount) !== copmIn) {

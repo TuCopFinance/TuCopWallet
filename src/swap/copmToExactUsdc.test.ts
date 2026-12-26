@@ -306,7 +306,12 @@ describe('quoteCopmToUsdcExactIn', () => {
     fetchQuote.mockResolvedValue(exactQuote())
     const plan = await quoteCopmToUsdcExactIn(exactIn)
     expect(fetchQuote).toHaveBeenCalledTimes(1)
-    expect(fetchQuote.mock.calls[0][0]).toMatchObject({ amount: copmIn.toString() })
+    // The shared fetch runs the quote guard, reported under the withdraw; no atomic batch.
+    expect(fetchQuote.mock.calls[0][0]).toMatchObject({
+      amount: copmIn.toString(),
+      feature: 'bridgeramp',
+    })
+    expect(fetchQuote.mock.calls[0][0]).not.toHaveProperty('atomicBatch')
     expect(plan).toMatchObject({
       provider: 'squid',
       copmIn,
