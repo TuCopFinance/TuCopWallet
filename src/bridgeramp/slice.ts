@@ -221,6 +221,8 @@ export interface BridgeRampRecordedPayment {
   paymentId: string
   walletAddress: string // lower case
   createdAt: number // ms
+  // The paid key as the ramp masks it, for the row's "Pagando a" line.
+  keyMasked?: string
 }
 
 export const MAX_RECORDED_PAYMENTS = 50
@@ -348,13 +350,19 @@ const slice = createSlice({
         createdAt: number
         walletAddress?: string | null
         usdc?: string
+        keyMasked?: string
       }>
     ) => {
-      const { paymentId, createdAt, walletAddress, usdc } = action.payload
+      const { paymentId, createdAt, walletAddress, usdc, keyMasked } = action.payload
       state.pendingPayment = { paymentId, createdAt, txHash: null, ...(usdc ? { usdc } : {}) }
       if (walletAddress) {
         state.payments = [
-          { paymentId, createdAt, walletAddress: walletAddress.toLowerCase() },
+          {
+            paymentId,
+            createdAt,
+            walletAddress: walletAddress.toLowerCase(),
+            ...(keyMasked ? { keyMasked } : {}),
+          },
           ...state.payments.filter((payment) => payment.paymentId !== paymentId),
         ].slice(0, MAX_RECORDED_PAYMENTS)
       }

@@ -39,12 +39,12 @@ import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrdersScreen>
 
-type Filter = 'all' | 'buy' | 'sell'
+type Filter = 'all' | RampHistoryKind
 
-const FILTERS: Filter[] = ['all', 'buy', 'sell']
+const FILTERS: Filter[] = ['all', 'buy', 'sell', 'pay']
 
-const matches = (filter: Filter, kind: RampHistoryKind) =>
-  filter === 'all' || (filter === 'buy' ? kind === 'buy' : kind !== 'buy')
+export const matchesOrderFilter = (filter: Filter, kind: RampHistoryKind) =>
+  filter === 'all' || filter === kind
 
 function directEnabled() {
   return (
@@ -75,7 +75,7 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   const locked = p2p.status === 'locked' || direct.status === 'locked'
 
   const items = mergeHistory(p2p.orders.map(p2pItem), direct.items).filter((item) =>
-    matches(filter, item.kind)
+    matchesOrderFilter(filter, item.kind)
   )
   const loading = p2p.status === 'loading' || direct.status === 'loading'
   const refresh = () => {

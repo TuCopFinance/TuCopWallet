@@ -83,7 +83,7 @@ describe('useDirectHistory payments', () => {
     const rows = getByTestId('rows').props.children.join('')
     expect(rows).toContain('direct-pay-pay_1:rampOrders.status.paid:d')
     // The payment the pay screen still tracks resumes that screen.
-    expect(rows).toContain('direct-pay-pay_3:rampOrders.status.paying:r')
+    expect(rows).toContain('direct-pay-pay_3:rampOrders.status.payingPayment:r')
     expect(rows).not.toContain('pay_2')
     expect(rows.match(/direct-pay-pay_3/g)).toHaveLength(1)
     expect(listWithdrawals).toHaveBeenCalled()

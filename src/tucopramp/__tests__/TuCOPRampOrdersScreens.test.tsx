@@ -6,7 +6,7 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { cancelOrder, getOrder, getProofFile, listOrders } from 'src/tucopramp/api'
 import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen'
-import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
+import TuCOPRampOrdersScreen, { matchesOrderFilter } from 'src/tucopramp/TuCOPRampOrdersScreen'
 import { P2POrderDetail } from 'src/tucopramp/orderStatus'
 import { TucopRampError } from 'src/tucopramp/types'
 import { unlockWallet } from 'src/tucopramp/unlock'
@@ -77,6 +77,14 @@ function withStore(node: React.ReactElement) {
 
 describe('TuCOPRampOrdersScreen', () => {
   beforeEach(() => jest.clearAllMocks())
+
+  it('keeps payments to keys under Pagos, apart from Ventas', () => {
+    expect(matchesOrderFilter('pay', 'pay')).toBe(true)
+    expect(matchesOrderFilter('sell', 'pay')).toBe(false)
+    expect(matchesOrderFilter('sell', 'sell')).toBe(true)
+    expect(matchesOrderFilter('buy', 'pay')).toBe(false)
+    expect(matchesOrderFilter('all', 'pay')).toBe(true)
+  })
 
   it('lists the orders and opens one', async () => {
     jest.mocked(listOrders).mockResolvedValue({ orders: [summary], next_cursor: null })

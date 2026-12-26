@@ -951,6 +951,7 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
       createdAt,
       walletAddress: fundingWallet,
       usdc: reviewedUsdc,
+      keyMasked: getPayState().destination?.key_masked,
     })
   )
 
