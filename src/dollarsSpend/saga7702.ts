@@ -202,6 +202,9 @@ function* buildBatchInnerCalls(
         // the atomic path 3x tighter than the legacy per-leg saga (1.5%).
         // The preflight retry loop now passes an escalating value here.
         slippagePercentage,
+        // Every leg runs inside the one execute() below, so a Mento fee
+        // transfer cannot land without its swap.
+        atomicBatch: true,
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
@@ -213,7 +216,10 @@ function* buildBatchInnerCalls(
       return { kind: 'hard-error' as const }
     }
 
-    if (freshQuote.preparedTransactions.type !== 'possible') {
+    // With batchCalls the batch is the whole leg: the prepared approve + swap
+    // would run the swap a second time.
+    const usesBatchCalls = !!freshQuote.batchCalls?.length
+    if (!usesBatchCalls && freshQuote.preparedTransactions.type !== 'possible') {
       yield* put(
         multiSwapStepFailed({
           index: 0,
@@ -225,7 +231,11 @@ function* buildBatchInnerCalls(
       return { kind: 'hard-error' as const }
     }
 
-    for (const tx of freshQuote.preparedTransactions.transactions) {
+    const legTransactions =
+      usesBatchCalls || freshQuote.preparedTransactions.type !== 'possible'
+        ? []
+        : freshQuote.preparedTransactions.transactions
+    for (const tx of legTransactions) {
       if (!tx.to || tx.data === undefined) {
         yield* put(
           multiSwapStepFailed({

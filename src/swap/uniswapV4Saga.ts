@@ -246,7 +246,9 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
   }
 
   const preparedTransactions = getPreparedTransactions(serializablePreparedTransactions)
-  const approveTxs = preparedTransactions
+  // With batchCalls the batch is the whole execution; sending the prepared
+  // approve (or swap) first would run part of it twice.
+  const approveTxs = batchCalls?.length ? [] : preparedTransactions
 
   const flowId = `swap-${swapId}`
   yield* put(

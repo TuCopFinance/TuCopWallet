@@ -21,6 +21,7 @@ const COPM = '0x8a567e2ae79ca692bd748ab832081c45de4041ea'
 const XAUT0 = '0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff'
 const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'
 const UNIVERSAL_ROUTER = '0x8b844f885672f333bc0042cb669255f93a4c1e6b'
+const MENTO_ROUTER = '0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6'
 const SELL = '3500000000000000000000'
 
 const copm = {
@@ -96,12 +97,28 @@ describe('createSwapTransactionsFromQuote on uniswap-v4', () => {
     expect(baseTransactions).toEqual([])
   })
 
-  it('adds the Permit2 approve first when the allowance is short', async () => {
+  it('adds the approve first on the Permit2 route when the allowance is short', async () => {
     jest.spyOn(publicClient.celo, 'readContract').mockResolvedValue(BigInt(0) as never)
-    const { baseTransactions } = await createSwapTransactionsFromQuote(copm, v4Tx, WALLET, SELL, [
-      executeCall,
-    ])
-    expect(baseTransactions.map((t) => t.to)).toEqual([COPM, WALLET])
+    const { baseTransactions } = await createSwapTransactionsFromQuote(copm, v4Tx, WALLET, SELL)
+    expect(baseTransactions.map((t) => t.to)).toEqual([COPM])
+  })
+
+  it('sends only the batch when a quote has real calldata and batch calls', async () => {
+    jest.spyOn(publicClient.celo, 'readContract').mockResolvedValue(BigInt(0) as never)
+    const mentoTx = { ...v4Tx, to: MENTO_ROUTER, allowanceTarget: MENTO_ROUTER, data: '0x6cc6bc16' }
+    const feeTransfer = { to: COPM, data: '0xa9059cbb', value: '0' }
+    const routerCall = { to: MENTO_ROUTER, data: '0x6cc6bc16', value: '0' }
+    const { baseTransactions } = await createSwapTransactionsFromQuote(
+      copm,
+      mentoTx as SwapTransaction,
+      WALLET,
+      SELL,
+      [feeTransfer, approveCall, routerCall]
+    )
+    expect(baseTransactions).toHaveLength(1)
+    expect(baseTransactions[0].to).toBe(WALLET)
+    const decoded = decodeFunctionData({ abi: BATCH_EXECUTOR_ABI, data: baseTransactions[0].data! })
+    expect(decoded.args[0]).toHaveLength(3)
   })
 })
 
