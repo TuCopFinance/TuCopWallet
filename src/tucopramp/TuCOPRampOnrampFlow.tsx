@@ -149,7 +149,9 @@ const SUPPORT_MAIL = 'mailto:support@tucop.org'
 const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_accepted']
 
 function TuCOPRampOnrampFlow({ route }: Props) {
-  const lateProofOrderId = route.params?.lateProofOrderId
+  // An order opened from Mis ordenes: the flow loads that order, never another open one.
+  const requestedOrderId = route.params?.orderId ?? route.params?.lateProofOrderId
+  const requestedOrder = requestedOrderId ? { orderId: requestedOrderId } : undefined
   const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
 
@@ -217,7 +219,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     dispatch(fetchUserProfile())
     // Resume an open on-ramp order (the user may have paid already) instead
     // of offering a fresh form.
-    dispatch(checkActiveOnrampOrder(lateProofOrderId ? { orderId: lateProofOrderId } : undefined))
+    dispatch(checkActiveOnrampOrder(requestedOrder))
     return () => {
       dispatch(stopOnrampPolling())
       dispatch(onrampReset())
@@ -399,7 +401,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   // an earlier (timed-out) attempt may have created.
   const onRetryAfterError = () => {
     dispatch(onrampRetryAfterError())
-    dispatch(checkActiveOnrampOrder())
+    dispatch(checkActiveOnrampOrder(requestedOrder))
   }
 
   const onEditRequest = () => {
@@ -742,7 +744,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 />
                 <Button
                   text={t('tucopramp.retryLoadDetailsCta')}
-                  onPress={() => dispatch(checkActiveOnrampOrder())}
+                  onPress={() => dispatch(checkActiveOnrampOrder(requestedOrder))}
                   type={BtnTypes.SECONDARY}
                   size={BtnSizes.FULL}
                   testID="tucopramp-onramp-payment-details-retry"

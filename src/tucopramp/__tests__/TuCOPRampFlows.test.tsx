@@ -195,11 +195,14 @@ function renderOfframp(
   return { ...utils, store }
 }
 
-function renderOnramp(state: RootState['tucopramp']) {
+function renderOnramp(
+  state: RootState['tucopramp'],
+  params?: StackParamList[Screens.TuCOPRampOnrampFlow]
+) {
   const store = makeStore(state)
   const utils = render(
     <Provider store={store}>
-      <TuCOPRampOnrampFlow {...getMockStackScreenProps(Screens.TuCOPRampOnrampFlow)} />
+      <TuCOPRampOnrampFlow {...getMockStackScreenProps(Screens.TuCOPRampOnrampFlow, params)} />
     </Provider>
   )
   return { ...utils, store }
@@ -1279,6 +1282,27 @@ describe('TuCOPRampOnrampFlow', () => {
       })
     )
     expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+  })
+
+  it('loads the order opened from Mis ordenes, not another open one, also on retry', () => {
+    const { getByTestId, store } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'awaiting-proof-upload'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.currentOrder = { ...onrampOrder, receiving_account: undefined }
+      }),
+      { orderId: 'on-2' }
+    )
+    const checks = () =>
+      store.getActions().filter((a) => a.type === 'tucopramp/checkActiveOnrampOrder')
+    expect(checks()).toEqual([
+      { type: 'tucopramp/checkActiveOnrampOrder', payload: { orderId: 'on-2' } },
+    ])
+    fireEvent.press(getByTestId('tucopramp-onramp-payment-details-retry'))
+    expect(checks()[1]).toEqual({
+      type: 'tucopramp/checkActiveOnrampOrder',
+      payload: { orderId: 'on-2' },
+    })
   })
 
   it('renders the REJECTED final state', () => {

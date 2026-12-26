@@ -313,7 +313,7 @@ describe('TuCOPRampOrderDetailScreen', () => {
     expect(getByText(/p2pOrders\.body\.onramp\.PROOF_REJECTED/)).toBeTruthy()
     expect(queryByTestId('p2p-order-cancel')).toBeNull()
     fireEvent.press(upload)
-    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow, { orderId: 'ord-1' })
   })
 
   it('offers to pay and upload on a buy still waiting for its receipt', async () => {
@@ -330,16 +330,14 @@ describe('TuCOPRampOrderDetailScreen', () => {
 
   it('stops promising the 7 days once they are over', async () => {
     const longAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
-    jest
-      .mocked(getOrder)
-      .mockResolvedValue(
-        detail({
-          order_type: 'onramp',
-          status: 'EXPIRED',
-          expires_at: longAgo,
-          proofs_available: [],
-        })
-      )
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'onramp',
+        status: 'EXPIRED',
+        expires_at: longAgo,
+        proofs_available: [],
+      })
+    )
     const { findByText, queryByText } = renderDetail()
     expect(await findByText(/p2pOrders\.body\.onramp\.EXPIRED_CLOSED/)).toBeTruthy()
     expect(queryByText(/p2pOrders\.body\.onramp\.EXPIRED,/)).toBeNull()

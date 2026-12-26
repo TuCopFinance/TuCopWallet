@@ -129,7 +129,7 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           text={t(
             order.rejected_reason ? 'p2pOrders.uploadNewProofCta' : 'p2pOrders.continuePayCta'
           )}
-          onPress={() => navigate(Screens.TuCOPRampOnrampFlow)}
+          onPress={() => navigate(Screens.TuCOPRampOnrampFlow, { orderId: order.id })}
           type={BtnTypes.PRIMARY}
           size={BtnSizes.FULL}
           style={styles.cancel}
