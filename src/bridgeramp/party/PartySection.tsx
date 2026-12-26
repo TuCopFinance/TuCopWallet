@@ -108,6 +108,7 @@ export default function PartySection({ stepLabel }: Props) {
   return (
     <View style={styles.state} testID={testID}>
       <StateCard
+        compact
         variant={final ? 'error' : wait ? 'info' : 'warning'}
         title={t(`bridgeramp.party.state.${blocker}.title`)}
         subtitle={t(`bridgeramp.party.state.${blocker}.body`)}
