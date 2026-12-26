@@ -90,12 +90,13 @@ export function describeOrderStatus(
 }
 
 // The user may cancel only before money moved: an off-ramp before the COPm
-// left the wallet, an on-ramp before the receipt was uploaded.
+// left the wallet, an on-ramp before the receipt was uploaded. A rejected
+// receipt puts a paid on-ramp back in AWAITING_PROOF: no cancel there.
 export function canCancelOrder(order: P2POrderDetail): boolean {
   if (order.order_type === 'offramp') {
     return order.status === 'AWAITING_DEPOSIT' && !order.incoming_tx_hash
   }
-  return order.status === 'AWAITING_PROOF'
+  return order.status === 'AWAITING_PROOF' && !order.rejected_reason
 }
 
 // The receipt to offer on the detail screen, only when TuCOPRamp lists it in

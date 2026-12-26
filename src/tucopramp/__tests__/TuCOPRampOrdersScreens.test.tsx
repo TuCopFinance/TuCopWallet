@@ -298,6 +298,53 @@ describe('TuCOPRampOrderDetailScreen', () => {
     )
   })
 
+  it('opens the buy screen to upload a new receipt after a rejection, without cancel', async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'onramp',
+        status: 'AWAITING_PROOF',
+        rejected_reason: 'Ilegible',
+        proofs_available: [],
+      })
+    )
+    const { findByTestId, queryByTestId, getByText } = renderDetail()
+    const upload = await findByTestId('p2p-order-upload-proof')
+    expect(upload).toHaveTextContent('p2pOrders.uploadNewProofCta')
+    expect(getByText(/p2pOrders\.body\.onramp\.PROOF_REJECTED/)).toBeTruthy()
+    expect(queryByTestId('p2p-order-cancel')).toBeNull()
+    fireEvent.press(upload)
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
+  })
+
+  it('offers to pay and upload on a buy still waiting for its receipt', async () => {
+    jest
+      .mocked(getOrder)
+      .mockResolvedValue(
+        detail({ order_type: 'onramp', status: 'AWAITING_PROOF', proofs_available: [] })
+      )
+    const { findByTestId } = renderDetail()
+    expect(await findByTestId('p2p-order-upload-proof')).toHaveTextContent(
+      'p2pOrders.continuePayCta'
+    )
+  })
+
+  it('stops promising the 7 days once they are over', async () => {
+    const longAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+    jest
+      .mocked(getOrder)
+      .mockResolvedValue(
+        detail({
+          order_type: 'onramp',
+          status: 'EXPIRED',
+          expires_at: longAgo,
+          proofs_available: [],
+        })
+      )
+    const { findByText, queryByText } = renderDetail()
+    expect(await findByText(/p2pOrders\.body\.onramp\.EXPIRED_CLOSED/)).toBeTruthy()
+    expect(queryByText(/p2pOrders\.body\.onramp\.EXPIRED,/)).toBeNull()
+  })
+
   it('cancels an on-ramp still waiting for its receipt', async () => {
     jest
       .mocked(getOrder)

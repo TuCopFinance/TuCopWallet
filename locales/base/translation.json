@@ -4119,7 +4119,13 @@
       "doNotPay": "You already paid: do not pay again. Just upload a new receipt.",
       "uploadByLabel": "Upload the receipt before",
       "supportCta": "Problems? Write to support@tucop.org"
-    }
+    },
+    "payTimeLeft": "{{time}} left",
+    "completedBody": "{{amount}} arrived in your wallet.",
+    "completedBodyNoAmount": "Your Pesos are already in your wallet.",
+    "viewOrderCta": "View my order",
+    "awaitingReviewLeaveHint": "You can leave: your order stays in My orders.",
+    "updateDocumentLink": "Did your document change? Update it"
   },
   "p2pOrders": {
     "entry": "View my P2P orders",
@@ -4170,7 +4176,7 @@
       },
       "onramp": {
         "AWAITING_PROOF": "Pay the amount by Bre-B and upload the receipt before the order expires.",
-        "PROOF_REJECTED": "Your receipt was not accepted. You already paid: do not pay again. Upload a new receipt from the buy screen.",
+        "PROOF_REJECTED": "Your receipt was not accepted. You already paid: do not pay again. Upload a new receipt with the button below.",
         "AWAITING_REVIEW": "We got your receipt. An operator will review it.",
         "VERIFYING": "An operator is checking your payment.",
         "COMPLETED": "Your digital pesos were sent to your wallet.",
@@ -4178,7 +4184,8 @@
         "REFUND_OWED": "Your pesos arrived but the order cannot be completed. We will return them to your account.",
         "REFUNDED": "Your pesos were returned to your account.",
         "CANCELLED": "Nothing is owed.",
-        "EXPIRED": "The order expired. If you already paid, upload the receipt within the next 7 days and we will review it. If you did not pay, start a new purchase."
+        "EXPIRED": "The order expired. If you already paid, upload the receipt within the next 7 days and we will review it. If you did not pay, start a new purchase.",
+        "EXPIRED_CLOSED": "The order expired and the 7 days to upload the receipt have passed. If you paid, write to support@tucop.org with the order number."
       },
       "unknown": "Your order is still in progress."
     },
@@ -4199,7 +4206,9 @@
       "user_incoming": "View the receipt you uploaded"
     },
     "lateProofCta": "Upload receipt",
-    "reference": "Order {{id}}"
+    "reference": "Order {{id}}",
+    "uploadNewProofCta": "Upload a new receipt",
+    "continuePayCta": "Pay and upload receipt"
   },
   "usdcRamp": {
     "source": {
@@ -4300,13 +4309,15 @@
     "actions": {
       "buy": "Buy",
       "sell": "Sell",
-      "pay": "Pay"
+      "pay": "Pay",
+      "withdraw": "Withdraw"
     },
     "badge": {
       "buy": "Purchase",
       "sell": "Sale",
       "pay": "Payment",
-      "step": "Step {{step}} of {{total}}"
+      "step": "Step {{step}} of {{total}}",
+      "withdraw": "Withdrawal"
     },
     "rows": {
       "buy": "Buy",
@@ -4329,7 +4340,7 @@
       },
       "p2p": {
         "headline": "Upload a receipt",
-        "body": "No photos. A person reviews each payment."
+        "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment."
       },
       "exchange": {
         "headline": "From an exchange or wallet",

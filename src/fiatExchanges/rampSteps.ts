@@ -2,7 +2,7 @@ import { BridgeRampWithdrawStatus } from 'src/bridgeramp/slice'
 import { PayStep } from 'src/bridgeramp/pay/store'
 import { OfframpFlowStatus, OnrampFlowStatus } from 'src/tucopramp/slice'
 
-export type RampAction = 'buy' | 'sell' | 'pay'
+export type RampAction = 'buy' | 'sell' | 'withdraw' | 'pay'
 
 export interface RampStep {
   step: number
@@ -19,7 +19,8 @@ const BRIDGE_SELL: Record<BridgeRampWithdrawStatus, number> = {
   failed: 4,
 }
 
-const P2P_SELL: Record<OfframpFlowStatus, number> = {
+// Failure and cancel endings show no step: "Paso 5 de 5" reads as the happy end.
+const P2P_SELL: Record<OfframpFlowStatus, number | null> = {
   idle: 1,
   quoting: 1,
   'quote-ready': 2,
@@ -30,14 +31,14 @@ const P2P_SELL: Record<OfframpFlowStatus, number> = {
   'poll-timeout': 4,
   'refund-owed': 4,
   completed: 5,
-  cancelling: 5,
-  cancelled: 5,
-  expired: 5,
-  refunded: 5,
-  error: 5,
+  cancelling: null,
+  cancelled: null,
+  expired: null,
+  refunded: null,
+  error: null,
 }
 
-const P2P_BUY: Record<OnrampFlowStatus, number> = {
+const P2P_BUY: Record<OnrampFlowStatus, number | null> = {
   idle: 1,
   quoting: 1,
   'quote-ready': 2,
@@ -49,12 +50,12 @@ const P2P_BUY: Record<OnrampFlowStatus, number> = {
   'poll-timeout': 4,
   'refund-owed': 4,
   completed: 5,
-  rejected: 5,
-  refunded: 5,
-  cancelling: 5,
-  cancelled: 5,
-  expired: 5,
-  error: 5,
+  rejected: null,
+  refunded: null,
+  cancelling: null,
+  cancelled: null,
+  expired: null,
+  error: null,
 }
 
 // Waiting and result states show no step.
@@ -71,16 +72,25 @@ const PAY: Record<PayStep, number | null> = {
 }
 const PAY_TOTAL = 5
 
-const totalOf = (steps: Record<string, number>) => Math.max(...Object.values(steps))
+const totalOf = (steps: Record<string, number | null>) =>
+  Math.max(...Object.values(steps).filter((n): n is number => n !== null))
 
 const at = <S extends string>(steps: Record<S, number>, status: S): RampStep => ({
   step: steps[status],
   total: totalOf(steps),
 })
 
+const atOrNone = <S extends string>(
+  steps: Record<S, number | null>,
+  status: S
+): RampStep | null => {
+  const step = steps[status]
+  return step === null ? null : { step, total: totalOf(steps) }
+}
+
 export const bridgeSellStep = (status: BridgeRampWithdrawStatus) => at(BRIDGE_SELL, status)
-export const p2pSellStep = (status: OfframpFlowStatus) => at(P2P_SELL, status)
-export const p2pBuyStep = (status: OnrampFlowStatus) => at(P2P_BUY, status)
+export const p2pSellStep = (status: OfframpFlowStatus) => atOrNone(P2P_SELL, status)
+export const p2pBuyStep = (status: OnrampFlowStatus) => atOrNone(P2P_BUY, status)
 export const payStep = (step: PayStep): RampStep | null => {
   const n = PAY[step]
   return n === null ? null : { step: n, total: PAY_TOTAL }

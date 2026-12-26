@@ -4156,7 +4156,13 @@
       "doNotPay": "Ya pagaste: no vuelvas a pagar. Solo sube un comprobante nuevo.",
       "uploadByLabel": "Sube el comprobante antes de",
       "supportCta": "¿Problemas? Escríbenos a support@tucop.org"
-    }
+    },
+    "payTimeLeft": "Te quedan {{time}}",
+    "completedBody": "Llegaron {{amount}} a tu billetera.",
+    "completedBodyNoAmount": "Tus Pesos ya llegaron a tu billetera.",
+    "viewOrderCta": "Ver mi orden",
+    "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
+    "updateDocumentLink": "¿Cambió tu documento? Actualízalo"
   },
   "p2pOrders": {
     "entry": "Ver mis órdenes P2P",
@@ -4207,7 +4213,7 @@
       },
       "onramp": {
         "AWAITING_PROOF": "Paga el monto por Bre-B y sube el comprobante antes de que la orden venza.",
-        "PROOF_REJECTED": "Tu comprobante no fue aceptado. Ya pagaste: no vuelvas a pagar. Sube un comprobante nuevo desde la pantalla de compra.",
+        "PROOF_REJECTED": "Tu comprobante no fue aceptado. Ya pagaste: no vuelvas a pagar. Sube un comprobante nuevo con el botón de abajo.",
         "AWAITING_REVIEW": "Recibimos tu comprobante. Un operador lo revisará.",
         "VERIFYING": "Un operador está verificando tu pago.",
         "COMPLETED": "Tus Pesos ya están en tu cuenta.",
@@ -4215,7 +4221,8 @@
         "REFUND_OWED": "Tus pesos llegaron pero la orden no se puede completar. Te los devolveremos a tu cuenta.",
         "REFUNDED": "Tus pesos volvieron a tu cuenta.",
         "CANCELLED": "No se debe nada.",
-        "EXPIRED": "La orden venció. Si ya pagaste, sube el comprobante en los 7 días siguientes y lo revisamos. Si no pagaste, haz una compra nueva."
+        "EXPIRED": "La orden venció. Si ya pagaste, sube el comprobante en los 7 días siguientes y lo revisamos. Si no pagaste, haz una compra nueva.",
+        "EXPIRED_CLOSED": "La orden venció y ya pasaron los 7 días para subir el comprobante. Si pagaste, escríbenos a support@tucop.org con el número de la orden."
       },
       "unknown": "Tu orden sigue en proceso."
     },
@@ -4236,7 +4243,9 @@
       "user_incoming": "Ver el comprobante que subiste"
     },
     "lateProofCta": "Subir comprobante",
-    "reference": "Orden {{id}}"
+    "reference": "Orden {{id}}",
+    "uploadNewProofCta": "Subir comprobante nuevo",
+    "continuePayCta": "Pagar y subir comprobante"
   },
   "usdcRamp": {
     "source": {
@@ -4337,13 +4346,15 @@
     "actions": {
       "buy": "Comprar",
       "sell": "Vender",
-      "pay": "Pagar"
+      "pay": "Pagar",
+      "withdraw": "Retirar"
     },
     "badge": {
       "buy": "Compra",
       "sell": "Venta",
       "pay": "Pago",
-      "step": "Paso {{step}} de {{total}}"
+      "step": "Paso {{step}} de {{total}}",
+      "withdraw": "Retiro"
     },
     "rows": {
       "buy": "Compra",
@@ -4366,7 +4377,7 @@
       },
       "p2p": {
         "headline": "Sube un comprobante",
-        "body": "Sin fotos. Una persona revisa cada pago."
+        "body": "Sin selfie ni foto de tu documento. Solo la foto de tu comprobante; una persona revisa cada pago."
       },
       "exchange": {
         "headline": "Desde un exchange o billetera",

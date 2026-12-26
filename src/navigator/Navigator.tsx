@@ -648,7 +648,7 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.TuCOPRampOfframpFlow}
       component={TuCOPRampOfframpFlow}
-      options={headerWithBackButton}
+      options={withdrawHeader}
     />
     <Navigator.Screen
       name={Screens.WithdrawEnterAmount}

@@ -56,7 +56,11 @@ export function useSecondsLeft(deadline: number | null): number | null {
 }
 
 export function formatSecondsLeft(seconds: number): string {
-  const mm = Math.floor(seconds / 60)
   const ss = String(seconds % 60).padStart(2, '0')
-  return `${mm}:${ss}`
+  if (seconds >= 3600) {
+    const hh = Math.floor(seconds / 3600)
+    const mm = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')
+    return `${hh}:${mm}:${ss}`
+  }
+  return `${Math.floor(seconds / 60)}:${ss}`
 }

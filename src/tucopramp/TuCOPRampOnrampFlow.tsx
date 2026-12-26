@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { i18n as i18nType } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import {
@@ -21,14 +21,19 @@ import InLineNotification, { NotificationVariant } from 'src/components/InLineNo
 import { launchImageLibrary } from 'react-native-image-picker'
 import type { ImagePickerResponse } from 'react-native-image-picker'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
-import { navigateBack } from 'src/navigator/NavigationService'
+import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
-import { isPastDeadline, useQuoteDeadline, useSecondsLeft } from 'src/fiatExchanges/quoteDeadline'
+import {
+  formatSecondsLeft,
+  isPastDeadline,
+  useQuoteDeadline,
+  useSecondsLeft,
+} from 'src/fiatExchanges/quoteDeadline'
 import ClientLevelCard from 'src/tucopramp/ClientLevelCard'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
@@ -46,6 +51,7 @@ import {
 } from 'src/tucopramp/limits'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
+import { prefillProfile, savedDocumentFor, splitFullName } from 'src/tucopramp/profile'
 import {
   MAX_NAME_LENGTH,
   formatAmountDigits,
@@ -67,6 +73,7 @@ import {
 } from 'src/tucopramp/saga'
 import {
   effectiveLimitsSelector,
+  offrampSavedPayoutProfilesSelector,
   onrampActiveCheckStatusSelector,
   onrampCurrentOrderSelector,
   onrampErrorCodeSelector,
@@ -79,6 +86,7 @@ import {
   onrampStatusSelector,
   receivingAccountSelector,
   sharedWalletProfileSelector,
+  userProfileSelector,
 } from 'src/tucopramp/selectors'
 import {
   onrampEditRequest,
@@ -148,6 +156,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const status = useSelector(onrampStatusSelector)
   const account = useSelector(receivingAccountSelector)
   const sharedWallet = useSelector(sharedWalletProfileSelector)
+  const userProfile = useSelector(userProfileSelector)
+  const savedPayoutProfiles = useSelector(offrampSavedPayoutProfilesSelector)
   const quote = useSelector(onrampLastQuoteSelector)
   const quoteDeadlineMs = useQuoteDeadline(
     quote ? { id: quote.quote_id, expiresAt: quote.expires_at } : null
@@ -187,6 +197,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     status === 'awaiting-proof-upload' ? paymentDeadlineMs : null
   )
   const paymentWindowClosed = paymentSecondsLeft === 0
+  const quoteSecondsLeft = useSecondsLeft(status === 'quote-ready' ? quoteDeadlineMs : null)
+  const quoteExpired = quoteSecondsLeft === 0
   const expiresMs = Date.parse(order?.expires_at ?? '')
   const lateProofUntil = Number.isFinite(expiresMs)
     ? formatPayBy(new Date(expiresMs + LATE_PROOF_WINDOW_MS).toISOString(), i18n)
@@ -238,6 +250,49 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     })
     return () => subscription.remove()
   }, [pollActive, status, orderId, dispatch])
+
+  // The saved profile fills the form so a second purchase needs no retyping. A shared
+  // wallet fills nothing, and takes back what it filled before /me said so.
+  const prefilledRef = useRef<{
+    email?: string
+    firstName?: string
+    lastName?: string
+    cedula?: string
+  }>({})
+  useEffect(() => {
+    if (sharedWallet) {
+      const prefilled = prefilledRef.current
+      if (prefilled.email !== undefined && email === prefilled.email) setEmail('')
+      if (prefilled.firstName !== undefined && firstName === prefilled.firstName) setFirstName('')
+      if (prefilled.lastName !== undefined && lastName === prefilled.lastName) setLastName('')
+      if (prefilled.cedula !== undefined && cedula === prefilled.cedula) setCedula('')
+      prefilledRef.current = {}
+      return
+    }
+    const profile = prefillProfile(userProfile)
+    if (!profile) return
+    if (profile.primary_email && !email) {
+      setEmail(profile.primary_email)
+      prefilledRef.current.email = profile.primary_email
+    }
+    if (profile.full_name && !firstName && !lastName) {
+      const names = splitFullName(profile.full_name)
+      setFirstName(names.firstName)
+      setLastName(names.lastName)
+      prefilledRef.current.firstName = names.firstName
+      prefilledRef.current.lastName = names.lastName
+    }
+    const profileDocType = DOCUMENT_TYPES.find((v) => v === profile.document_type)
+    if (profileDocType && !cedula) {
+      const savedDocument = savedDocumentFor(profile, savedPayoutProfiles)
+      setDocumentType(profileDocType)
+      if (savedDocument && isValidDocument(profileDocType, savedDocument)) {
+        setCedula(savedDocument)
+        prefilledRef.current.cedula = savedDocument
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userProfile?.primary_email, userProfile?.full_name, userProfile?.document_type, sharedWallet])
 
   const amountNum = useMemo(() => parseAmountDigits(amount), [amount])
   const amountValid = amountNum >= limits.min_order_cop && amountNum <= limits.max_order_cop
@@ -496,6 +551,16 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 {t(`tucopramp.documentInvalid.${documentType}`)}
               </Text>
             )}
+            {!sharedWallet && !!userProfile?.cedula_last_4 && status === 'idle' && (
+              <Text
+                style={styles.consentLink}
+                onPress={() => navigate(Screens.TuCOPRampUpdateCedulaScreen)}
+                accessibilityRole="link"
+                testID="tucopramp-onramp-update-document"
+              >
+                {t('tucopramp.updateDocumentLink')}
+              </Text>
+            )}
 
             <Text style={styles.label}>{t('tucopramp.emailLabel')}</Text>
             <TextInput
@@ -573,14 +638,41 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                     </Text>
                   </View>
                 </TouchableOpacity>
-                <Button
-                  text={t('tucopramp.confirmCreateOrderCta')}
-                  onPress={onSubmitOrder}
-                  size={BtnSizes.FULL}
-                  type={BtnTypes.PRIMARY}
-                  disabled={!consentAccepted}
-                  testID="tucopramp-onramp-create-order"
-                />
+                {quoteExpired ? (
+                  <InLineNotification
+                    variant={NotificationVariant.Warning}
+                    title={t('rampWithdraw.review.expiredTitle')}
+                    description={t('rampWithdraw.review.expiredBody')}
+                    style={styles.amountAlert}
+                    testID="tucopramp-onramp-quote-expired"
+                  />
+                ) : (
+                  quoteSecondsLeft !== null && (
+                    <Text style={styles.helper} testID="tucopramp-onramp-quote-countdown">
+                      {t('bridgeRampPay.review.expiresIn', {
+                        time: formatSecondsLeft(quoteSecondsLeft),
+                      })}
+                    </Text>
+                  )
+                )}
+                {quoteExpired ? (
+                  <Button
+                    text={t('bridgeRampPay.review.requote')}
+                    onPress={onRequestQuote}
+                    size={BtnSizes.FULL}
+                    type={BtnTypes.PRIMARY}
+                    testID="tucopramp-onramp-requote"
+                  />
+                ) : (
+                  <Button
+                    text={t('tucopramp.confirmCreateOrderCta')}
+                    onPress={onSubmitOrder}
+                    size={BtnSizes.FULL}
+                    type={BtnTypes.PRIMARY}
+                    disabled={!consentAccepted}
+                    testID="tucopramp-onramp-create-order"
+                  />
+                )}
                 <Button
                   text={t('tucopramp.editCta')}
                   onPress={onEditRequest}
@@ -682,6 +774,11 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 >
                   {formatPayBy(order.expires_at, i18n)}
                 </Text>
+                {!!paymentSecondsLeft && (
+                  <Text style={styles.helper} testID="tucopramp-onramp-time-left">
+                    {t('tucopramp.payTimeLeft', { time: formatSecondsLeft(paymentSecondsLeft) })}
+                  </Text>
+                )}
               </View>
             )}
             {paymentWindowClosed && (
@@ -769,6 +866,25 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 : t('tucopramp.awaitingReviewBody')}
             </Text>
             <ActivityIndicator style={styles.spinner} />
+            <Text style={styles.helper}>{t('tucopramp.awaitingReviewLeaveHint')}</Text>
+            {!!orderId && (
+              <Button
+                text={t('tucopramp.viewOrderCta')}
+                onPress={() => navigate(Screens.TuCOPRampOrderDetailScreen, { orderId })}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                style={styles.cancelOrderButton}
+                testID="tucopramp-onramp-review-view-order"
+              />
+            )}
+            <Button
+              text={t('tucopramp.closeCta')}
+              onPress={onCloseAndExit}
+              size={BtnSizes.FULL}
+              type={BtnTypes.SECONDARY}
+              style={styles.cancelOrderButton}
+              testID="tucopramp-onramp-review-close"
+            />
           </View>
         )}
 
@@ -816,6 +932,17 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                         ? t('tucopramp.expired')
                         : t('tucopramp.cancelled')}
             </Text>
+            {status === 'completed' && (
+              <Text style={styles.terminalBody} testID="tucopramp-onramp-completed-body">
+                {order?.gross_amount_copm
+                  ? t('tucopramp.completedBody', {
+                      amount: t('tucopramp.amountDigitalPesos', {
+                        amount: formatCop(order.gross_amount_copm),
+                      }),
+                    })
+                  : t('tucopramp.completedBodyNoAmount')}
+              </Text>
+            )}
             {status !== 'completed' && (
               <Text style={styles.terminalBody}>
                 {status === 'rejected'

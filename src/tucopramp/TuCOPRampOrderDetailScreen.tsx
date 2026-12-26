@@ -124,6 +124,18 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           testID="p2p-order-cancel"
         />
       )}
+      {order.order_type === 'onramp' && order.status === 'AWAITING_PROOF' && (
+        <Button
+          text={t(
+            order.rejected_reason ? 'p2pOrders.uploadNewProofCta' : 'p2pOrders.continuePayCta'
+          )}
+          onPress={() => navigate(Screens.TuCOPRampOnrampFlow)}
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cancel}
+          testID="p2p-order-upload-proof"
+        />
+      )}
       {takesLateProof(order) && (
         <Button
           text={t('p2pOrders.lateProofCta')}
@@ -152,9 +164,15 @@ function StatusCard({ order }: { order: P2POrderDetail }) {
   // operator's reason: it reads differently from a fresh order.
   const proofRejected =
     order.order_type === 'onramp' && order.status === 'AWAITING_PROOF' && !!order.rejected_reason
+  const lateProofClosed =
+    order.order_type === 'onramp' &&
+    order.status === 'EXPIRED' &&
+    !withinLateProofWindow(order.expires_at)
   const bodyKey = proofRejected
     ? 'p2pOrders.body.onramp.PROOF_REJECTED'
-    : view.key.replace('.status.', '.body.')
+    : lateProofClosed
+      ? 'p2pOrders.body.onramp.EXPIRED_CLOSED'
+      : view.key.replace('.status.', '.body.')
   return (
     <View
       style={[styles.statusCard, { backgroundColor: colors.background }]}
