@@ -1,6 +1,6 @@
 import { createAction, PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
-import { Address, Hex } from 'viem'
+import { Address, Hex, TransactionReceipt } from 'viem'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { PayPayoutOutcome, PaySendFailedStep } from 'src/analytics/Properties'
@@ -633,10 +633,24 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
   }
 
   const records = yield* select(sentLogByFlowSelector, flowId)
-  const sentSwap = records?.length ? records[records.length - 1] : undefined
+  const lastSent = records?.length ? records[records.length - 1] : undefined
   let swapHash: Hex | null =
-    sentSwap && sentSwap.status !== 'failed' ? (sentSwap.hash as Hex) : null
+    lastSent && lastSent.status !== 'failed' ? (lastSent.hash as Hex) : null
   let swapped: bigint | null = null
+  let receipt: TransactionReceipt | null = null
+
+  if (swapHash) {
+    // The log has no call types: a kill between the approve and the swap leaves
+    // only the approve, which is sent to the COPm contract.
+    const waited = yield* call(waitForSwapReceipt, network, swapHash)
+    if ('error' in waited) return waited
+    if (waited.receipt.to?.toLowerCase() === copmToken.address.toLowerCase()) {
+      yield* put(clearFlow({ flowId }))
+      swapHash = null
+    } else {
+      receipt = waited.receipt
+    }
+  }
 
   if (!swapHash) {
     const liveUsdc = yield* call(withLiveSpendBalances, {
@@ -727,19 +741,10 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
     }
   }
 
-  let receipt
-  for (let attempt = 1; !receipt; attempt++) {
-    try {
-      receipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], {
-        hash: swapHash,
-        timeout: SWAP_RECEIPT_TIMEOUT_MS,
-      })
-    } catch (err) {
-      if (attempt >= SWAP_RECEIPT_ATTEMPTS) {
-        report(err, 'pay_swap_receipt_failed', 'swap_pending')
-        return { error: 'swap_pending' } as FundResult
-      }
-    }
+  if (!receipt) {
+    const waited = yield* call(waitForSwapReceipt, network, swapHash!)
+    if ('error' in waited) return waited
+    receipt = waited.receipt
   }
   if (receipt.status !== 'success') {
     yield* put(clearFlow({ flowId }))
@@ -753,7 +758,43 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
     report(new Error('pay swap output short'), 'pay_swap_output_short', 'output_short')
     return { error: 'output_short' } as FundResult
   }
+  if (swapped === null) {
+    // Resumed: the swap's own output is unknown here, so the wallet must hold the deposit.
+    const live = yield* call(withLiveSpendBalances, {
+      network,
+      spendToken: usdcToken,
+      feeCurrencies,
+      address: walletAddress as Address,
+    })
+    const held = BigInt(
+      live.spendToken.balance
+        .shiftedBy(USDC_DECIMALS)
+        .integerValue(BigNumber.ROUND_FLOOR)
+        .toFixed(0)
+    )
+    if (held < BigInt(amount)) {
+      report(new Error('pay resumed swap output short'), 'pay_swap_output_short', 'output_short')
+      return { error: 'output_short' } as FundResult
+    }
+  }
   return {} as FundResult
+}
+
+function* waitForSwapReceipt(network: keyof typeof publicClient, hash: Hex) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const receipt: TransactionReceipt = yield* call(
+        [publicClient[network], 'waitForTransactionReceipt'],
+        { hash, timeout: SWAP_RECEIPT_TIMEOUT_MS }
+      )
+      return { receipt }
+    } catch (err) {
+      if (attempt >= SWAP_RECEIPT_ATTEMPTS) {
+        report(err, 'pay_swap_receipt_failed', 'swap_pending')
+        return { error: 'swap_pending' } as const
+      }
+    }
+  }
 }
 
 // Before a payment exists: can the wallet send this USDC and pay the network
@@ -888,7 +929,14 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
   // From here USDC may leave the wallet: keep the payment across an app kill.
   const createdAt = Date.now()
   const fundingWallet = yield* select(walletAddressSelector)
-  yield* put(payPendingSaved({ paymentId: payment.id, createdAt, walletAddress: fundingWallet }))
+  yield* put(
+    payPendingSaved({
+      paymentId: payment.id,
+      createdAt,
+      walletAddress: fundingWallet,
+      usdc: reviewedUsdc,
+    })
+  )
 
   yield* call(fundAndTransfer, payment, amount, createdAt, funding === 'copm', 'amount' as const)
 }
@@ -1091,7 +1139,7 @@ export function* resumePaymentSaga() {
   const transfer = yield* select(findRecordByIndexSelector, payFlowId(pending.paymentId), 0)
   const swap = yield* select(sentLogByFlowSelector, paySwapFlowId(pending.paymentId))
   if (swap?.length && !(transfer && transfer.status !== 'failed')) {
-    yield* call(resumeCopmFunding, pending.paymentId, pending.createdAt)
+    yield* call(resumeCopmFunding, pending.paymentId, pending.createdAt, pending.usdc)
     return
   }
   updatePayState({ step: 'tracking', busy: false, error: null, txHash: pending.txHash })
@@ -1103,7 +1151,7 @@ export function* resumePaymentSaga() {
 
 // The app was killed after the pesos swap went out and before the USDC
 // transfer. The payment is read again and funded with that same swap.
-function* resumeCopmFunding(paymentId: string, createdAt: number) {
+function* resumeCopmFunding(paymentId: string, createdAt: number, reviewedUsdc?: string) {
   updatePayState({ step: 'sending', busy: true, error: null, txHash: null })
   let payment: Payment
   try {
@@ -1123,7 +1171,7 @@ function* resumeCopmFunding(paymentId: string, createdAt: number) {
   }
   let amount: string
   try {
-    const reviewed = (payment.total_amount ?? payment.source_amount)?.amount
+    const reviewed = reviewedUsdc ?? (payment.total_amount ?? payment.source_amount)?.amount
     if (!reviewed) throw new PayDepositGuardError('payment has no amount')
     amount = assertPayDeposit(payment, reviewed, payment.quote_id)
   } catch (err) {

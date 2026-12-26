@@ -133,7 +133,8 @@ interface Options {
   usdcBefore: number
   usdcAfter?: number
   swapReceipt?: 'success' | 'reverted' | 'timeout'
-  swapLog?: { flowId: string; records: any[] } | null
+  // approveOnly: the app died after the approve left and before the swap did.
+  swapLog?: { flowId: string; records: any[]; approveOnly?: boolean } | null
 }
 
 // What the sagas signed and prepared, in order.
@@ -155,7 +156,7 @@ function providers({
         const spend = effect.args[0].spendToken
         const balance =
           spend.tokenId === networkConfig.usdcTokenId
-            ? new BigNumber(swapped || swapLog ? usdcAfter : usdcBefore)
+            ? new BigNumber(swapped || (swapLog && !swapLog.approveOnly) ? usdcAfter : usdcBefore)
             : spend.balance
         return { spendToken: { ...spend, balance }, feeCurrencies: effect.args[0].feeCurrencies }
       }
@@ -175,8 +176,12 @@ function providers({
         if (swapReceipt === 'timeout') throw new Error('timed out')
         return {
           status: swapReceipt,
+          to: ROUTER,
           logs: [usdcTransferLog(BigInt((usdcAfter - usdcBefore) * 1_000_000))],
         }
+      }
+      if (effect.args?.[0]?.hash === '0xapprove') {
+        return { status: 'success', to: copmToken.address, logs: [] }
       }
       if (effect.args?.[0]?.hash === '0xabc') return { status: 'success' }
       return next()
@@ -393,5 +398,80 @@ describe('paying with pesos', () => {
       .run()
     expect(sentFlows()).toEqual([])
     expect(getPayState().step).toBe('done')
+  })
+
+  function resumeWith(base: ReturnType<typeof providers>, usdc?: string) {
+    return {
+      ...base,
+      select(effect: any, next: () => any) {
+        if (effect.selector === bridgeRampPendingPaymentSelector) {
+          return { paymentId: 'pay_1', txHash: null, createdAt: Date.now(), usdc }
+        }
+        return base.select(effect, next)
+      },
+    }
+  }
+
+  it('after an app kill between the approve and the swap, quotes and swaps once, then sends', async () => {
+    api.getPayment
+      .mockResolvedValueOnce(payment())
+      .mockResolvedValueOnce(payment({ status: 'completed' }))
+    const base = providers({
+      usdcBefore: 0,
+      usdcAfter: 51,
+      swapLog: {
+        flowId: SWAP_FLOW,
+        approveOnly: true,
+        records: [{ flowId: SWAP_FLOW, index: 0, hash: '0xapprove', status: 'pending' }],
+      },
+    })
+    await expectSaga(resumePaymentSaga)
+      .provide(resumeWith(base, '50.00'))
+      .put(clearFlow({ flowId: SWAP_FLOW }))
+      .run()
+    expect(quoteCopm).toHaveBeenCalledTimes(1)
+    expect(quoteCopm.mock.calls[0][0]).toMatchObject({ usdcOut: BigInt(50_000_000) })
+    expect(sentFlows()).toEqual([SWAP_FLOW, PAY_FLOW])
+    expect(transfers[0]).toMatchObject({ amount: BigInt(50_000_000) })
+    expect(getPayState().step).toBe('done')
+  })
+
+  it('after an app kill, sends nothing when the swap left the wallet short of the deposit', async () => {
+    api.getPayment.mockResolvedValue(payment())
+    api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }) as any)
+    const base = providers({
+      usdcBefore: 0,
+      usdcAfter: 30,
+      swapLog: {
+        flowId: SWAP_FLOW,
+        records: [
+          { flowId: SWAP_FLOW, index: 0, hash: '0xapprove', status: 'pending' },
+          { flowId: SWAP_FLOW, index: 1, hash: '0xswap', status: 'pending' },
+        ],
+      },
+    })
+    await expectSaga(resumePaymentSaga).provide(resumeWith(base, '50.00')).run()
+    expect(quoteCopm).not.toHaveBeenCalled()
+    expect(transfers).toEqual([])
+    expect(sentFlows()).toEqual([])
+    expect(api.cancelPayment).toHaveBeenCalled()
+    expect(getPayState().error?.code).toBe('swap_failed')
+  })
+
+  it('after an app kill, guards the deposit against the amount the user reviewed', async () => {
+    api.getPayment.mockResolvedValue(payment())
+    api.cancelPayment.mockResolvedValue(payment({ status: 'canceled' }) as any)
+    const base = providers({
+      usdcBefore: 0,
+      usdcAfter: 51,
+      swapLog: {
+        flowId: SWAP_FLOW,
+        records: [{ flowId: SWAP_FLOW, index: 0, hash: '0xswap', status: 'pending' }],
+      },
+    })
+    await expectSaga(resumePaymentSaga).provide(resumeWith(base, '40.00')).run()
+    expect(transfers).toEqual([])
+    expect(api.cancelPayment).toHaveBeenCalled()
+    expect(getPayState().error?.code).toBe('invalid_deposit')
   })
 })
