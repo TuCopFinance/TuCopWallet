@@ -139,6 +139,7 @@ describe('gold/api', () => {
     const result = await fetchGoldPriceWithFallback()
 
     expect(result.priceUsd).toBeGreaterThan(0)
+    expect(result.providerSource).toBe('hardcoded')
   })
 
   it('uses the URL configured on networkConfig', () => {

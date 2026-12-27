@@ -28,6 +28,7 @@ jest.mock('src/gold/selectors', () => {
     ...jest.requireActual('src/gold/selectors'),
     goldPriceUsdSelector: () => mockFeedPrice,
     goldPriceIsFallbackSelector: () => mockFeedIsFallback,
+    goldPriceFetchedAtSelector: () => Date.now(),
     xaut0TokenSelector: () => ({
       tokenId: config.xaut0TokenId,
       networkId: 'celo-mainnet',

@@ -21,12 +21,8 @@ import StepProgress from 'src/components/StepProgress'
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
 import { ouncesLabel } from 'src/gold/ounces'
 import CustomHeader from 'src/components/header/CustomHeader'
-import {
-  goldPriceIsFallbackSelector,
-  goldPriceUsdSelector,
-  lastSellReceiveSelector,
-  xaut0TokenSelector,
-} from 'src/gold/selectors'
+import { lastSellReceiveSelector } from 'src/gold/selectors'
+import { useGoldSellToken } from 'src/gold/goldSellPrice'
 import { XAUT0_DECIMALS } from 'src/gold/types'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
@@ -57,23 +53,13 @@ export default function GoldSellEnterAmount(_props: Props) {
   const { t } = useTranslation()
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
-  const xaut0Token = useSelector(xaut0TokenSelector)
   const lastSellReceive = useSelector(lastSellReceiveSelector)
   const { balance } = useXaut0Balance()
   const inputRef = useRef<RNTextInput>(null)
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
 
-  const goldPriceUsd = useSelector(goldPriceUsdSelector)
-  const goldPriceIsFallback = useSelector(goldPriceIsFallbackSelector)
-
-  // Same gold price as Inicio, Invertir and the Oro screen (the gold price feed),
-  // so the peso value shown here matches them; the token list price is only a fallback.
-  const goldToken = useMemo(() => {
-    const feedPrice = goldPriceUsd && !goldPriceIsFallback ? new BigNumber(goldPriceUsd) : null
-    return feedPrice
-      ? { ...xaut0Token, balance, priceUsd: feedPrice, lastKnownPriceUsd: feedPrice }
-      : { ...xaut0Token, balance }
-  }, [xaut0Token, balance, goldPriceUsd, goldPriceIsFallback])
+  const sellToken = useGoldSellToken()
+  const goldToken = useMemo(() => ({ ...sellToken, balance }), [sellToken, balance])
 
   const {
     amount,
@@ -86,9 +72,15 @@ export default function GoldSellEnterAmount(_props: Props) {
 
   // Typed in pesos by default.
   useEffect(() => {
-    if (amountType === 'token') handleToggleAmountType()
+    if (amountType === 'token' && goldToken.priceUsd) handleToggleAmountType()
     AppAnalytics.track(GoldEvents.gold_sell_start)
   }, [])
+
+  // Without a real gold price pesos cannot become ounces: the entry switches to ounces.
+  const hasPrice = !!goldToken.priceUsd
+  useEffect(() => {
+    if (!hasPrice && amountType === 'local') handleToggleAmountType()
+  }, [hasPrice])
 
   const ounces = useMemo(() => {
     if (selectedPercentage === 1) return balance
@@ -186,7 +178,10 @@ export default function GoldSellEnterAmount(_props: Props) {
   const onPressContinue = () => {
     if (!flow.canContinue) return
     AppAnalytics.track(GoldEvents.gold_sell_enter_amount, { amount: ounces.toString() })
-    navigate(Screens.GoldSellReceive, { xautAmount: ounces.toString() })
+    navigate(Screens.GoldSellReceive, {
+      xautAmount: ounces.toString(),
+      priceUsd: goldToken.priceUsd?.toString(),
+    })
   }
 
   // Small phones: the line sits in the footer, so the end of the scroll is the amount

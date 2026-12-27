@@ -228,7 +228,13 @@ function TabHome({ route, navigation }: Props) {
               <HideBalanceButton hideBalance={money.hideBalances} color={Colors.white} />
             }
             amount={buckets.loaded ? money.local(buckets.totalLocal) : '-'}
-            secondary={showEmpty ? undefined : totalUsd}
+            secondary={
+              showEmpty
+                ? undefined
+                : buckets.goldPriceMissing
+                  ? t('tabHome.totalWithoutGold')
+                  : totalUsd
+            }
             actions={actions}
             empty={
               showEmpty
@@ -299,7 +305,7 @@ function TabHome({ route, navigation }: Props) {
                 <MoneyTile
                   kind="gold"
                   label={t('tabInvest.gold.label')}
-                  value={money.local(buckets.goldLocal)}
+                  value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
                   onPress={() => navigate(Screens.GoldHome)}
                 />
                 <MoneyTile

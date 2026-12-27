@@ -8,7 +8,8 @@ import BackButton from 'src/components/BackButton'
 import Screen from 'src/components/Screen'
 import StepProgress from 'src/components/StepProgress'
 import CustomHeader from 'src/components/header/CustomHeader'
-import { lastSellReceiveSelector, xaut0TokenSelector } from 'src/gold/selectors'
+import { useGoldSellToken } from 'src/gold/goldSellPrice'
+import { lastSellReceiveSelector } from 'src/gold/selectors'
 import { GoldSellReceive as ReceiveOption, setLastSellReceive } from 'src/gold/slice'
 import { useDolaresPayToken } from 'src/gold/useGoldBuyFlow'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
@@ -74,9 +75,9 @@ function ReceiveRow({
 export default function GoldSellReceive({ route }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const { xautAmount } = route.params
+  const { xautAmount, priceUsd } = route.params
   const lastSellReceive = useSelector(lastSellReceiveSelector)
-  const xaut0Token = useSelector(xaut0TokenSelector)
+  const xaut0Token = useGoldSellToken(priceUsd)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const pesosToken = useTokenInfo(networkConfig.copmTokenId)
@@ -93,7 +94,11 @@ export default function GoldSellReceive({ route }: Props) {
 
   const onPick = (option: ReceiveOption) => {
     dispatch(setLastSellReceive(option))
-    navigate(Screens.GoldSellConfirmation, { toTokenId: RECEIVE_TOKEN_ID[option], xautAmount })
+    navigate(Screens.GoldSellConfirmation, {
+      toTokenId: RECEIVE_TOKEN_ID[option],
+      xautAmount,
+      priceUsd,
+    })
   }
 
   return (

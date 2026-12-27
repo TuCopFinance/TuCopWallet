@@ -18,11 +18,13 @@ function renderInvest({
   investedLocal = new BigNumber(250000),
   hasSeenGoldInfo = false,
   hideBalances = false,
+  goldPriceMissing = false,
 }: {
   goldLocal?: BigNumber
   investedLocal?: BigNumber
   hasSeenGoldInfo?: boolean
   hideBalances?: boolean
+  goldPriceMissing?: boolean
 } = {}) {
   jest.mocked(useMoneyBuckets).mockReturnValue({
     loaded: true,
@@ -30,6 +32,7 @@ function renderInvest({
     dollarsUsd: zero,
     dollarsLocal: zero,
     goldLocal,
+    goldPriceMissing,
     investedLocal,
     totalLocal: goldLocal.plus(investedLocal),
     usdToLocalRate: new BigNumber(4000),
@@ -55,6 +58,12 @@ describe('TabInvest', () => {
     expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/\$80,000\.00/)
     expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/\$250,000\.00/)
     expect(store.getActions()).toContainEqual(fetchGoldPrice())
+  })
+
+  it('shows -- for Oro, not a zero value, when there is no gold price', () => {
+    const { getByTestId } = renderInvest({ goldLocal: new BigNumber(0), goldPriceMissing: true })
+    expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/--/)
+    expect(getByTestId('TabInvest/Gold')).not.toHaveTextContent(/\$0\.00/)
   })
 
   it('masks the values when balances are hidden', () => {
