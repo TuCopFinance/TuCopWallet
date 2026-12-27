@@ -293,7 +293,9 @@ These do not change: Layout.screenMargin 16 (one margin across the app), cardGap
 ### 13.6 The phone's large-text setting
 
 - Leave it on. Compact values multiply with the user's font scale.
-- Caps (maxFontSizeMultiplier, from src/styles/screenSize.ts): every Text defaults to 1.5 (`capBodyFontScale()` at app start). Short labels in fixed-width places use `TITLE_MAX_FONT_SCALE` (1.3): Inicio action labels and big balance (BalanceBlock), tab labels, segmented control. Button text already stays at 1. A big title or amount in a fixed-width place takes `TITLE_MAX_FONT_SCALE` explicitly. This stops "Recar..." on Inicio at 1.3x.
+- Caps (maxFontSizeMultiplier, from src/styles/screenSize.ts): every Text defaults to 1.5 (`capBodyFontScale()` at app start). Short labels in fixed-width places use `TITLE_MAX_FONT_SCALE` (1.3): Inicio action labels and big balance (BalanceBlock), tab labels, segmented control, the screen title in the header (CustomHeader). Button text already stays at 1. A big title or amount in a fixed-width place takes `TITLE_MAX_FONT_SCALE` explicitly. This stops "Recar..." on Inicio at 1.3x.
+- Text inside a fixed-height box that clips (the header row) uses the font's own line height, not the type scale's: a fixed line height can cut the tail of g, j, p, q, y.
+- A full-width overlay (Toast) puts its side margin as padding on the positioned container, never as margin on a 100%-wide child, which runs past the right edge.
 - Rows wrap, they don't cut. A label/value row puts the value under the label when both don't fit on one line. Never use numberOfLines on money, dates or penalty text.
 - Screens scroll. The fixed footer holds only the button, the acceptance line and, on compact, the figure plus fee (rule 5).
 

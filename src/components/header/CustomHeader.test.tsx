@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import CustomHeader from 'src/components/header/CustomHeader'
 
 const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 40, x: 0, y: 0 } } })
@@ -13,6 +13,13 @@ describe('CustomHeader', () => {
     expect(getByTestId('CustomHeaderTitle')).toHaveTextContent('Enviar')
     expect(getByTestId('CustomHeaderTitle').props.numberOfLines).toBe(1)
     expect(getByTestId('CustomHeaderTitleInRow')).toHaveStyle({ flex: 1, minWidth: 0 })
+  })
+
+  it('caps large text and uses the font line height so descenders are not cut', () => {
+    const { getByTestId } = render(<CustomHeader title="Ajustes" />)
+    const title = getByTestId('CustomHeaderTitle')
+    expect(title.props.maxFontSizeMultiplier).toBe(1.3)
+    expect(StyleSheet.flatten(title.props.style).lineHeight).toBeUndefined()
   })
 
   it('gives both sides the width of the wider button group so the title stays centered', () => {

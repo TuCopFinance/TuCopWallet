@@ -132,12 +132,9 @@ const Toast = ({
     <Animated.View
       style={[styles.notificationContainer, animatedTransform, positionStyle]}
       onLayout={handleLayout}
+      testID="Toast/Container"
     >
-      <InLineNotification
-        withBorder={!withBackdrop}
-        style={styles.notification}
-        {...inLineNotificationProps}
-      />
+      <InLineNotification withBorder={!withBackdrop} {...inLineNotificationProps} />
     </Animated.View>
   )
 
@@ -170,10 +167,9 @@ const styles = StyleSheet.create({
   },
   notificationContainer: {
     position: 'absolute',
-    width: '100%',
-  },
-  notification: {
-    marginHorizontal: Spacing.Regular16,
+    left: 0,
+    right: 0,
+    paddingHorizontal: Spacing.Regular16,
   },
 })
 

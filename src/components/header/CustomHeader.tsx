@@ -9,6 +9,7 @@ import {
   ViewStyle,
 } from 'react-native'
 import { styles as headerStyles } from 'src/navigator/Headers'
+import { TITLE_MAX_FONT_SCALE } from 'src/styles/screenSize'
 
 interface Props {
   left?: React.ReactNode
@@ -40,6 +41,7 @@ function CustomHeader({ left, right, title, style }: Props) {
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={TITLE_MIN_FONT_SCALE}
+        maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
         accessibilityRole="header"
       >
         {title}
@@ -113,6 +115,10 @@ const styles = StyleSheet.create({
   },
   titleText: {
     maxWidth: '100%',
+    // The row has a fixed height and clips. With large text a fixed line height
+    // let the tail of g, j, p, q and y fall outside it on iPhone SE ("Aiustes");
+    // the font's own line height always holds its descenders.
+    lineHeight: undefined,
   },
 })
 
