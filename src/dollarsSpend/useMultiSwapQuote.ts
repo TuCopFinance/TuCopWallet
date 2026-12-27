@@ -88,8 +88,9 @@ export function useMultiSwapQuote(
         if (!stale) setRunsBatch(value)
       })
       .catch(() => {
-        // The saga reads the code again and stops if it still can't.
-        if (!stale) setRunsBatch(false)
+        // Only reached with the 7702 gate on. The backend adds the Mento fee
+        // only for a delegated wallet, so the batch quote is never too high.
+        if (!stale) setRunsBatch(true)
       })
     return () => {
       stale = true

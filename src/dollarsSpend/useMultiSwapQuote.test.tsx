@@ -102,7 +102,7 @@ describe('useMultiSwapQuote', () => {
       const { result } = renderWithStore(() =>
         useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
       )
-      act(() => {
+      await act(async () => {
         jest.advanceTimersByTime(2_000)
       })
       expect(fetchSwapQuote).not.toHaveBeenCalled()
@@ -112,14 +112,14 @@ describe('useMultiSwapQuote', () => {
     }
   })
 
-  it('takes the leg-loop quote when the wallet check fails', async () => {
+  it('asks the batch quote when the wallet check fails', async () => {
     dollarsSpendRunsBatch.mockRejectedValue(new Error('rpc down'))
     fetchSwapQuote.mockImplementation(quoteOk)
     const { result } = renderWithStore(() =>
       useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
     )
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(fetchSwapQuote.mock.calls[0][0].atomicBatch).toBe(false)
+    expect(fetchSwapQuote.mock.calls[0][0].atomicBatch).toBe(true)
   })
 
   it('asks for every quote on a Saturday too', async () => {
