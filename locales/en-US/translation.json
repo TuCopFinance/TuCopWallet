@@ -3146,8 +3146,8 @@
       "order_check_failed": "We could not confirm the order is still waiting for your deposit. Nothing was sent. Try again or cancel the order.",
       "order_not_open": "This order no longer accepts deposits, so nothing was sent."
     },
-    "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} digital pesos",
+    "amountPesos": "COP${{amount}}",
+    "amountDigitalPesos": "COP${{amount}}",
     "noFee": "No fee",
     "remainingLimits": "Available limit: {{daily}} pesos today and {{monthly}} pesos this month.",
     "limitsSummary": "You can move up to {{daily}} pesos per day and {{monthly}} pesos per month.",

@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import RowDivider from 'src/components/RowDivider'
-import TokenDisplay from 'src/components/TokenDisplay'
+import TokenDisplay, { getTokenSymbol } from 'src/components/TokenDisplay'
 import { useEarnPositionProviderName } from 'src/earn/hooks'
 import ArrowRightThick from 'src/icons/navigation/ArrowRightThick'
 import { NETWORK_NAMES } from 'src/shared/conts'
@@ -28,7 +28,7 @@ export function EarnClaimContent({ transaction }: EarnClaimRewardProps) {
   const { t } = useTranslation()
   const providerName = useEarnPositionProviderName(transaction.providerId)
   const tokenInfo = useTokenInfo(transaction.amount.tokenId)
-  const tokenSymbol = tokenInfo?.symbol ?? ''
+  const tokenSymbol = getTokenSymbol(t, tokenInfo?.symbol, tokenInfo?.tokenId) ?? ''
 
   return (
     <>
@@ -84,7 +84,8 @@ export function EarnDepositContent({ transaction }: EarnDepositProps) {
       ? transaction.outAmount
       : transaction.deposit.outAmount
   const depositTokenInfo = useTokenInfo(depositAmount.tokenId)
-  const depositTokenSymbol = depositTokenInfo?.symbol ?? ''
+  const depositTokenSymbol =
+    getTokenSymbol(t, depositTokenInfo?.symbol, depositTokenInfo?.tokenId) ?? ''
 
   return (
     <>
@@ -175,7 +176,7 @@ export function EarnWithdrawContent({ transaction }: EarnWithdrawProps) {
   const { t } = useTranslation()
   const providerName = useEarnPositionProviderName(transaction.providerId)
   const tokenInfo = useTokenInfo(transaction.inAmount.tokenId)
-  const tokenSymbol = tokenInfo?.symbol ?? ''
+  const tokenSymbol = getTokenSymbol(t, tokenInfo?.symbol, tokenInfo?.tokenId) ?? ''
 
   return (
     <>

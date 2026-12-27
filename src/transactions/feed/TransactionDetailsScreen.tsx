@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import React from 'react'
+import React, { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addressToDisplayNameSelector } from 'src/identity/selectors'
 import { navigate } from 'src/navigator/NavigationService'
@@ -90,13 +90,16 @@ function useHeaderTitle(transaction: TokenTransaction) {
   }
 }
 
-function TransactionDetailsScreen({ route }: Props) {
+function TransactionDetailsScreen({ route, navigation }: Props) {
   const { transaction } = route.params
   const { t } = useTranslation()
 
   const addressToDisplayName = useSelector(addressToDisplayNameSelector)
   const rewardsSenders = useSelector(rewardsSendersSelector)
   const title = useHeaderTitle(transaction)
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerTitle: title })
+  }, [navigation, title])
   const subtitle =
     transaction.type === TokenTransactionTypeV2.CrossChainSwapTransaction
       ? t('transactionFeed.crossChainSwapTransactionLabel')
@@ -154,12 +157,7 @@ function TransactionDetailsScreen({ route }: Props) {
   }
 
   return (
-    <TransactionDetails
-      transaction={transaction}
-      retryHandler={retryHandler}
-      title={title}
-      subtitle={subtitle}
-    >
+    <TransactionDetails transaction={transaction} retryHandler={retryHandler} subtitle={subtitle}>
       {content}
     </TransactionDetails>
   )

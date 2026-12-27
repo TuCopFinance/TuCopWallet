@@ -197,3 +197,38 @@ describe('TokenTotalLineItem', () => {
     })
   })
 })
+
+describe('TokenTotalLineItem in Pesos', () => {
+  it('has no rate line, since a Peso is always COP$1', () => {
+    const copmTokenId = 'celo-mainnet:0xcopm'
+    const { queryByTestId, getByTestId } = render(
+      <Provider
+        store={createMockStore({
+          localCurrency: {
+            preferredCurrencyCode: LocalCurrencyCode.COP,
+            fetchedCurrencyCode: LocalCurrencyCode.COP,
+            usdToLocalRate: '4000',
+          },
+          tokens: {
+            tokenBalances: {
+              [copmTokenId]: {
+                networkId: NetworkId['celo-mainnet'],
+                address: '0xcopm',
+                tokenId: copmTokenId,
+                symbol: 'COPm',
+                priceUsd: '0.00025',
+                balance: '10000',
+                priceFetchedAt: Date.now(),
+              },
+            },
+          },
+        })}
+      >
+        <TokenTotalLineItem tokenAmount={new BigNumber(10000)} tokenId={copmTokenId} />
+      </Provider>
+    )
+
+    expect(getByTestId('TotalLineItem/Total')).toBeTruthy()
+    expect(queryByTestId('TotalLineItem/ExchangeRate')).toBeNull()
+  })
+})
