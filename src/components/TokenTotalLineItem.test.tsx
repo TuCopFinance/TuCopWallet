@@ -87,7 +87,7 @@ describe('TokenTotalLineItem', () => {
       const { getByTestId } = renderComponent({})
       expect(getElementText(getByTestId('TotalLineItem/Total'))).toEqual('COP$15')
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
-        'tokenExchanteRate, {"symbol":"cUSD"}COP$1'
+        'tokenExchanteRate, {"symbol":"cUSD"}COP$2'
       )
       expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('10,00 cUSD')
     })
@@ -128,7 +128,7 @@ describe('TokenTotalLineItem', () => {
       })
       expect(getElementText(getByTestId('TotalLineItem/Total'))).toEqual('COP$15')
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
-        'tokenExchanteRate, {"symbol":"cUSD"}COP$1'
+        'tokenExchanteRate, {"symbol":"cUSD"}COP$2'
       )
       expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('10,12 cUSD')
     })
@@ -142,7 +142,7 @@ describe('TokenTotalLineItem', () => {
       })
       expect(getElementText(getByTestId('TotalLineItem/Total'))).toEqual('COP$15')
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
-        'tokenExchanteRate, {"symbol":"cUSD"}COP$1'
+        'tokenExchanteRate, {"symbol":"cUSD"}COP$2'
       )
       expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('10,00 cUSD')
     })
@@ -178,7 +178,7 @@ describe('TokenTotalLineItem', () => {
         `${APPROX_SYMBOL} 10,50 cUSD`
       )
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
-        'tokenExchangeRateApprox, {"symbol":"cUSD"}COP$1'
+        'tokenExchangeRateApprox, {"symbol":"cUSD"}COP$2'
       )
       expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('COP$15')
     })
@@ -191,7 +191,7 @@ describe('TokenTotalLineItem', () => {
         `${APPROX_SYMBOL} 10,00 cUSD`
       )
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
-        'tokenExchangeRateApprox, {"symbol":"cUSD"}COP$1'
+        'tokenExchangeRateApprox, {"symbol":"cUSD"}COP$2'
       )
       expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('COP$15')
     })

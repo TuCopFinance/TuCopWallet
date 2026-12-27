@@ -858,7 +858,7 @@ describe('TransactionDetailsScreen', () => {
       getByText('transactionFeed.infiniteApprovalDescription, {"tokenSymbol":"USDC"}')
     ).toBeTruthy()
     expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0,001 ETH')
-    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$2')
+    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$3')
   })
 
   it(`renders retry action for failed ${TokenTransactionTypeV2.Sent} transacton`, () => {

@@ -13,7 +13,7 @@ import {
 import { useSelector } from 'src/redux/hooks'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { LocalAmount } from 'src/transactions/types'
-import { formatPesos } from 'src/utils/numberFormat'
+import { formatFiatBalance, formatPesos } from 'src/utils/numberFormat'
 import networkConfig from 'src/web3/networkConfig'
 
 const DEFAULT_DISPLAY_DECIMALS = 2
@@ -208,7 +208,9 @@ function TokenDisplay({
           {amountToShow.isNaN()
             ? amountFallback
             : isPesosAmount
-              ? formatPesos(amountToShow.absoluteValue(), roundingMode)
+              ? balance
+                ? formatFiatBalance(amountToShow.absoluteValue(), LocalCurrencySymbol.COP)
+                : formatPesos(amountToShow.absoluteValue())
               : formatValueToDisplay(
                   amountToShow.absoluteValue(),
                   isGoldToken && !showLocalAmount,

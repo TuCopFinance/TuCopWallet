@@ -159,8 +159,8 @@ export function SendTokenGroups({
       {dollars.length > 0 && (
         <ChoiceRow
           title={t('sendFlow.token.dollars')}
-          value={usdLabel(dollarsUsd)}
-          sub={dollarsLocal ? `≈ ${copLabel(dollarsLocal)}` : null}
+          value={usdBalanceLabel(dollarsUsd)}
+          sub={dollarsLocal ? `≈ ${copBalanceLabel(dollarsLocal)}` : null}
           icon={<TokenIcon token={dollars[0]} size={IconSize.MEDIUM} />}
           selected={dollarSelected}
           onPress={onPressDollars}
@@ -170,7 +170,7 @@ export function SendTokenGroups({
       {gold && (
         <ChoiceRow
           title={t('sendFlow.token.gold')}
-          value={goldLocal ? copLabel(goldLocal) : undefined}
+          value={goldLocal ? copBalanceLabel(goldLocal) : undefined}
           sub={t('sendFlow.token.goldOz', { amount: ouncesLabel(gold.balance) })}
           icon={<TokenIcon token={gold} size={IconSize.MEDIUM} />}
           selected={selectedTokenId === gold.tokenId}
@@ -219,7 +219,7 @@ export function SendOtherTokens({
           : `${token.balance.toFormat(4, BigNumber.ROUND_DOWN)} ${token.symbol}`
         const sub = enabled
           ? local
-            ? `≈ ${copLabel(local)}`
+            ? `≈ ${copBalanceLabel(local)}`
             : null
           : t('sendFlow.token.noBalance')
         return (

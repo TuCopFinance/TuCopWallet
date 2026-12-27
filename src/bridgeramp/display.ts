@@ -24,6 +24,12 @@ export function dollarsLabel(t: TFunction, amount: BigNumber.Value): string {
   return t('bridgeramp.units.dollars', { amount: new BigNumber(amount).toFormat(2) })
 }
 
+export function dollarsBalanceLabel(t: TFunction, amount: BigNumber.Value): string {
+  return t('bridgeramp.units.dollars', {
+    amount: new BigNumber(amount).toFormat(2, BigNumber.ROUND_DOWN),
+  })
+}
+
 // Redesign v5 amounts: COP$300.000 for pesos (bank or digital) and US$71,90
 // for dollars.
 export function copLabel(amount: BigNumber.Value): string {

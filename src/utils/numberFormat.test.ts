@@ -136,4 +136,20 @@ describe.each([
     expect(typed('1.5', '', false)).toBe('15')
     expect(typed('50.000', '', false)).toBe('50000')
   })
+
+  it('reads pasted amounts with symbols, spaces or English format', () => {
+    expect(typed('US$1.500', '')).toBe('1500')
+    expect(typed('$1.500', '')).toBe('1500')
+    expect(typed('1.500 ', '')).toBe('1500')
+    expect(typed('US$1.500', 'US$')).toBe('1500')
+    expect(typed('1,500.25', '')).toBe('1500.25')
+    expect(typed('1,500,000.25', '')).toBe('1500000.25')
+    expect(typed('1,5', '')).toBe('1.5')
+    // Pesos: a comma before three digits groups thousands; real decimals stay decimals for the field to drop
+    expect(typed('50,000', '', false)).toBe('50000')
+    expect(typed('1,500,000', '', false)).toBe('1500000')
+    expect(typed('COP$50.000', '', false)).toBe('50000')
+    expect(typed('1.500,25', '', false)).toBe('1500.25')
+    expect(typed('1,500.25', '', false)).toBe('1500.25')
+  })
 })

@@ -86,7 +86,7 @@ export function getDisplayTokenAmount(bignum: BigNumber | null, token: TokenBala
   }
 
   if (token.symbol === 'COPm') {
-    return `${LocalCurrencySymbol.COP}${formatFiatAmount(bignum, LocalCurrencySymbol.COP)}`
+    return `${LocalCurrencySymbol.COP}${formatFiatAmount(bignum, LocalCurrencySymbol.COP, BigNumber.ROUND_DOWN)}`
   }
 
   const formattedAmount = formatNumber(bignum.decimalPlaces(6).toString())
@@ -241,6 +241,8 @@ export function useEnterAmount(props: {
       normalizeTypedDecimal(value, formatNumber(amount), allowDecimals)
     )
     value = value.startsWith('.') ? `0${value}` : value
+    // Pesos take whole units only: typed or pasted decimals are dropped, never rounded up.
+    if (!allowDecimals) value = value.split('.')[0]
 
     if (!value) {
       setAmount('')

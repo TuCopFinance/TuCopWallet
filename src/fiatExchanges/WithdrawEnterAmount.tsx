@@ -57,7 +57,8 @@ const PREPARE_DEBOUNCE_MS = 250
 const HOURS_PROBE_COPM = BigInt(new BigNumber(100_000).shiftedBy(COPM_DECIMALS).toFixed(0))
 
 function cleanInput(text: string, currency: WithdrawCurrency, decimalSeparator: string) {
-  if (currency === 'pesos') return text.replace(/[^0-9]/g, '')
+  // Pesos are whole: anything after the decimal comma is dropped.
+  if (currency === 'pesos') return text.split(',')[0].replace(/[^0-9]/g, '')
   const allowed = text.replace(new RegExp(`[^0-9${decimalSeparator === ',' ? ',' : '.'}]`, 'g'), '')
   const [whole, ...rest] = allowed.split(decimalSeparator)
   return rest.length ? `${whole}${decimalSeparator}${rest.join('').slice(0, 2)}` : whole
@@ -351,14 +352,11 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           value={displayInput(input, currency, decimalSeparator, groupingSeparator)}
           onChangeText={(text) => {
             setChip(null)
-            // An English system keyboard types a dot for Dolares; read it as the decimal comma.
-            const typed =
+            const typed = normalizeTypedDecimal(
+              text,
+              displayInput(input, currency, decimalSeparator, groupingSeparator),
               currency === 'dollars'
-                ? normalizeTypedDecimal(
-                    text,
-                    displayInput(input, currency, decimalSeparator, groupingSeparator)
-                  )
-                : text
+            )
             setInput(cleanInput(typed, currency, decimalSeparator))
           }}
           placeholder={currency === 'pesos' ? 'COP$0' : 'US$0'}

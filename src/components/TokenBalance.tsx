@@ -111,7 +111,7 @@ function TokenBalance({
           <TotalTokenBalance balanceDisplay={balanceDisplay ?? '-'} />
           {!hideBalance && (
             <Text style={styles.tokenBalance}>
-              {formatValueToDisplay(tokenBalance)}{' '}
+              {formatValueToDisplay(tokenBalance, false, BigNumber.ROUND_DOWN)}{' '}
               {getTokenDisplayName(tokensWithUsdValue[0].symbol)}
             </Text>
           )}

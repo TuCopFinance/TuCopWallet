@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
-import { copLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel } from 'src/bridgeramp/display'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
@@ -96,7 +96,7 @@ export function PositionRows({
     <View>
       {positions.map((position) => {
         const date = formatDayMonthYear(position.startTs * 1000, i18n)
-        const total = copLabel(positionValue(position))
+        const total = copBalanceLabel(positionValue(position))
         const interest = new BigNumber(position.accruedInterest || 0)
         return (
           <InvestmentRow
@@ -106,7 +106,7 @@ export function PositionRows({
             title={date}
             amount={total}
             detail={t('earnFlow.holding.investedAmount', {
-              amount: copLabel(position.amount || 0),
+              amount: copBalanceLabel(position.amount || 0),
             })}
             earned={
               interest.gt(0)
@@ -228,7 +228,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     const rows: ReviewBoxRow[] = [
       {
         label: t('earnFlow.holding.haveHere'),
-        value: copLabel(total),
+        value: copBalanceLabel(total),
         strong: true,
         testID: 'NeeruVaultDetail/Total',
       },

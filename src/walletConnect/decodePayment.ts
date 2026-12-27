@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { TFunction } from 'i18next'
-import { formatTokenAmountToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
+import { formatValueToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
 import { TokenBalance, TokenBalances } from 'src/tokens/slice'
 import { getTokenId } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
@@ -68,8 +68,9 @@ export function tokenName(t: TFunction, token: TokenBalance) {
   return getTokenSymbol(t, token.symbol, token.tokenId) ?? token.symbol
 }
 
+// A signature request from another app shows the exact amount it will sign, Pesos decimals included.
 export function formatPaymentAmount(t: TFunction, token: TokenBalance, amount: BigNumber) {
-  return `${formatTokenAmountToDisplay(amount, token.symbol)} ${tokenName(t, token)}`
+  return `${formatValueToDisplay(amount, token.symbol === 'XAUt0')} ${tokenName(t, token)}`
 }
 
 export interface AllowanceItem {

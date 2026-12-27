@@ -380,7 +380,7 @@ function AvailableTab({
                 ? t('earnFlow.poolCard.percentageEa', { percentage: formatRate(term.rate) })
                 : undefined
             const holding =
-              !walletEmpty && term.positions.length > 0 ? copLabel(term.total) : undefined
+              !walletEmpty && term.positions.length > 0 ? copBalanceLabel(term.total) : undefined
             return (
               <InvestmentRow
                 key={term.categoryId}
@@ -457,7 +457,7 @@ function DollarHoldingRow({ fund }: { fund: DollarFund }) {
       icon={<DollarIcon pool={fund.pool} />}
       title={fund.label}
       amount={usdBalanceLabel(fund.balanceUsd)}
-      detail={local ? `≈ ${copLabel(local)}` : undefined}
+      detail={local ? `≈ ${copBalanceLabel(local)}` : undefined}
       earned={fund.earnedUsd?.gt(0) ? `+${usdLabel(fund.earnedUsd)}` : undefined}
       onPress={() => openDollarFund(fund)}
       accessibilityLabel={`${fund.label}, ${usdBalanceLabel(fund.balanceUsd)}`}
@@ -536,7 +536,7 @@ function HoldingsTab({
           </View>
         ) : (
           <Text style={styles.totalAmount} numberOfLines={1} adjustsFontSizeToFit>
-            {total ? copLabel(total) : '--'}
+            {total ? copBalanceLabel(total) : '--'}
           </Text>
         )}
         <Text
@@ -577,7 +577,7 @@ function HoldingsTab({
                   variant="holding"
                   icon={icon}
                   title={term?.label ?? ''}
-                  amount={copLabel(positionValue(position))}
+                  amount={copBalanceLabel(positionValue(position))}
                   detail={t('earnFlow.hub.todaysDeposit')}
                   pill={t('earnFlow.hub.pending')}
                   testID={`EarnHome/Pending/${position.depositTxHash}`}
@@ -619,7 +619,7 @@ function HoldingsTab({
                 variant="holding"
                 icon={icon}
                 title={t('earnFlow.hub.withdrawRowTitle', { term: closingTerm?.label ?? '' })}
-                amount={copLabel(
+                amount={copBalanceLabel(
                   closingPosition.currentPayoutIfClosed?.total ?? positionValue(closingPosition)
                 )}
                 detail={t('earnFlow.hub.goesToPesos')}
@@ -658,7 +658,7 @@ function HoldingsTab({
                 variant="holding"
                 icon={icon}
                 title={term.label}
-                amount={copLabel(term.total)}
+                amount={copBalanceLabel(term.total)}
                 detail={detail}
                 earned={
                   term.earned.gt(0)
@@ -667,7 +667,7 @@ function HoldingsTab({
                 }
                 footer={footer}
                 onPress={() => openPesosTerm(term)}
-                accessibilityLabel={[term.label, copLabel(term.total), detail]
+                accessibilityLabel={[term.label, copBalanceLabel(term.total), detail]
                   .filter(Boolean)
                   .join(', ')}
                 testID={`EarnHome/Holding/Term/${term.categoryId}`}
@@ -703,7 +703,7 @@ function HoldingsTab({
                 variant="holding"
                 icon={icon}
                 title={t('earnFlow.marranito.rowTitle')}
-                amount={copLabel(formatEther(stake.amount))}
+                amount={copBalanceLabel(formatEther(stake.amount))}
                 detail={
                   ended
                     ? t('earnFlow.marranito.canWithdraw')

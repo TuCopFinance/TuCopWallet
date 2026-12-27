@@ -193,6 +193,10 @@ describe('UsdcRampPanel', () => {
     ['1.500', '1.500', '1500'],
     ['1.500,25', '1.500,25', '1500.25'],
     ['60,5', '60,5', '60.5'],
+    ['60.', '60,', '60'],
+    ['US$1.500', '1.500', '1500'],
+    ['1.500 ', '1.500', '1500'],
+    ['1,500.25', '1.500,25', '1500.25'],
   ])('reads %s in Colombian format', (typed, shown, usdcMinOut) => {
     const { store, getByTestId } = renderFlow('offramp', readyState())
     fireEvent.changeText(getByTestId('usdcramp-amount-input'), typed)

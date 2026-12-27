@@ -214,6 +214,24 @@ describe('TokenEnterAmount', () => {
       expect(result.current.amount).toBe('1234.5678')
     })
 
+    it('keeps whole Pesos only, dropping typed or pasted decimals', async () => {
+      const { result } = renderHookWithProvider({
+        inputRef: { current: null },
+        token: {
+          symbol: 'COPm',
+          decimals: 18,
+          tokenId: 'copm',
+          priceUsd: new BigNumber(0.00025),
+          balance: new BigNumber(1500.75),
+        } as TokenBalance,
+      })
+
+      await act(() => result.current.handleAmountInputChange('1.500,75'))
+      expect(result.current.amount).toBe('1500')
+      await act(() => result.current.handleAmountInputChange('999,9'))
+      expect(result.current.amount).toBe('999')
+    })
+
     it('toggles amount type correctly', async () => {
       const { result } = renderHookWithProvider({
         inputRef: { current: null },

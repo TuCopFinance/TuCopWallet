@@ -136,7 +136,7 @@ describe.each([
     expectedTitle: 'earnFlow.transactionFeed.earnClaimTitle',
     expectedSubTitle: 'earnFlow.transactionFeed.earnClaimSubtitle, {"providerName":"Aave"}',
     expectedTotal: '+1,50 ARB',
-    expectedTotalLocal: 'COP$1',
+    expectedTotalLocal: 'COP$2',
   },
 ])(
   `$type`,

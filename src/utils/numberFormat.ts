@@ -82,7 +82,33 @@ function interpretPastedDots(segment: string) {
  * Returns `next` with that dot turned into the Colombian decimal comma, ready
  * for the usual unformat step.
  */
-export function normalizeTypedDecimal(next: string, previous: string, allowDecimals = true) {
+// Symbols, spaces and letters a paste can carry ("US$1.500 ") are not part of the number.
+function keepNumberChars(text: string) {
+  return text.replace(/[^0-9.,]/g, '')
+}
+
+// A pasted amount in English format, rewritten in Colombian format, or null.
+// "1,500.25": commas group and the dot is the decimal point. Pesos: "50,000"
+// is fifty thousand, since a comma never starts Pesos decimals before 3 digits.
+function englishToColombian(text: string, allowDecimals: boolean) {
+  const lastComma = text.lastIndexOf(',')
+  const lastDot = text.lastIndexOf(GROUPING_SEPARATOR)
+  if (lastComma !== -1 && lastDot > lastComma && text.split(GROUPING_SEPARATOR).length === 2) {
+    return text.replaceAll(',', '').replace(GROUPING_SEPARATOR, DECIMAL_SEPARATOR)
+  }
+  if (!allowDecimals && lastDot === -1 && /^\d{1,3}(,\d{3})+$/.test(text)) {
+    return text.replaceAll(',', '')
+  }
+  return null
+}
+
+export function normalizeTypedDecimal(rawNext: string, rawPrevious: string, allowDecimals = true) {
+  const next = keepNumberChars(rawNext)
+  const previous = keepNumberChars(rawPrevious)
+  if (!previous || next.length - previous.length > 1) {
+    const english = englishToColombian(next, allowDecimals)
+    if (english !== null) return english
+  }
   if (!next.includes(GROUPING_SEPARATOR) || next.includes(DECIMAL_SEPARATOR)) return next
   if (!allowDecimals || isAppGrouped(next)) return next
   let start = 0

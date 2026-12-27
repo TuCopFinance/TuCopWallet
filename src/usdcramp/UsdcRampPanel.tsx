@@ -15,7 +15,7 @@ import {
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
 import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
-import { copLabel, dollarsLabel, usdLabel } from 'src/bridgeramp/display'
+import { copLabel, dollarsBalanceLabel, dollarsLabel, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
@@ -251,7 +251,7 @@ function UsdcAmountStep() {
   )
   const selected =
     verified.find((d) => d.id === selectedId) ?? (verified.length === 1 ? verified[0] : undefined)
-  const baseUnits = usdcToBaseUnits(amount)
+  const baseUnits = usdcToBaseUnits(amount.replace(/\.$/, ''))
   const balance = usdc?.balance ?? new BigNumber(0)
   const exceedsBalance =
     !!baseUnits && new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS).isGreaterThan(balance)
@@ -305,7 +305,7 @@ function UsdcAmountStep() {
           <Text style={styles.link}>{t('usdcRamp.max')}</Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.hint}>{t('usdcRamp.balance', { amount: dollarsLabel(t, balance) })}</Text>
+      <Text style={styles.hint}>{t('usdcRamp.balance', { amount: dollarsBalanceLabel(t, balance) })}</Text>
       {outOfRange && (
         <Text style={styles.error} testID="usdcramp-out-of-range">
           {t('usdcRamp.outOfRange', {
