@@ -8,12 +8,12 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import SelectRecipientButton from 'src/components/SelectRecipientButton'
 import StateCard from 'src/components/StateCard'
 import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import { formatValueToDisplay } from 'src/components/TokenDisplay'
 import CustomHeader from 'src/components/header/CustomHeader'
+import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import { navigateToDeposit, navigateToWithdraw } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
 import Paste from 'src/icons/actions/Paste'
@@ -192,29 +192,31 @@ export default function SendRecipientChooser({ route }: Props) {
       {header(true)}
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('sendFlow.recipient.title')}</Text>
-        <SelectRecipientButton
-          testID="SendRecipientChooser/Paste"
-          title={t('sendFlow.recipient.paste.title')}
-          subtitle={t('sendFlow.recipient.paste.subtitle')}
-          icon={<Paste color={Colors.primary} />}
-          onPress={() => {
-            AppAnalytics.track(SendEvents.send_select_recipient_paste_press)
-            navigate(Screens.SendEnterAddress, { forceTokenId, defaultTokenIdOverride })
-          }}
-        />
-        <SelectRecipientButton
-          testID="SendRecipientChooser/Scan"
-          title={t('scanQRCode')}
-          subtitle={t('sendFlow.recipient.scan.subtitle')}
-          icon={<QRCode color={Colors.primary} />}
-          onPress={() => {
-            AppAnalytics.track(SendEvents.send_select_recipient_scan_qr)
-            navigate(Screens.QRNavigator, {
-              screen: Screens.QRScanner,
-              params: { defaultTokenIdOverride },
-            })
-          }}
-        />
+        <View style={styles.options}>
+          <ChooserRow
+            testID="SendRecipientChooser/Paste"
+            headline={t('sendFlow.recipient.paste.title')}
+            body={t('sendFlow.recipient.paste.subtitle')}
+            icon={<Paste color={Colors.primary} />}
+            onPress={() => {
+              AppAnalytics.track(SendEvents.send_select_recipient_paste_press)
+              navigate(Screens.SendEnterAddress, { forceTokenId, defaultTokenIdOverride })
+            }}
+          />
+          <ChooserRow
+            testID="SendRecipientChooser/Scan"
+            headline={t('scanQRCode')}
+            body={t('sendFlow.recipient.scan.subtitle')}
+            icon={<QRCode color={Colors.primary} />}
+            onPress={() => {
+              AppAnalytics.track(SendEvents.send_select_recipient_scan_qr)
+              navigate(Screens.QRNavigator, {
+                screen: Screens.QRScanner,
+                params: { defaultTokenIdOverride },
+              })
+            }}
+          />
+        </View>
         <Text style={styles.bankHint} testID="SendRecipientChooser/BankHint">
           {t('sendFlow.recipient.bankHint')}{' '}
           <Text
@@ -290,6 +292,10 @@ export default function SendRecipientChooser({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  options: {
+    gap: Spacing.Small12,
+    paddingHorizontal: Spacing.Regular16,
+  },
   stepProgress: {
     paddingHorizontal: Spacing.Regular16,
   },
