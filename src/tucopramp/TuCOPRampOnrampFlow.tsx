@@ -571,7 +571,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
         {formStepsOpen && buyStep === 'amount' && (
           <View testID="tucopramp-onramp-step-amount">
-            <Text style={styles.stepTitle}>{t('tucopramp.steps.buyAmountTitle')}</Text>
+            {!bounds.blocked && (
+              <Text style={styles.stepTitle}>{t('tucopramp.steps.buyAmountTitle')}</Text>
+            )}
             {bounds.blocked ? (
               <InLineNotification
                 variant={NotificationVariant.Warning}
@@ -1323,14 +1325,25 @@ function TuCOPRampOnrampFlow({ route }: Props) {
             />
           )}
           <StickyCtaBottom>
-            <Button
-              text={t('continue')}
-              onPress={onAmountContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!amountValid}
-              testID="tucopramp-onramp-amount-continue"
-            />
+            {bounds.blocked ? (
+              // Nothing to type at a blocked level: the way out is support.
+              <Button
+                text={t('contactSupport')}
+                onPress={() => navigate(Screens.SupportContact)}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                testID="tucopramp-onramp-blocked-support"
+              />
+            ) : (
+              <Button
+                text={t('continue')}
+                onPress={onAmountContinue}
+                size={BtnSizes.FULL}
+                type={BtnTypes.PRIMARY}
+                disabled={!amountValid}
+                testID="tucopramp-onramp-amount-continue"
+              />
+            )}
           </StickyCtaBottom>
         </View>
       )}
