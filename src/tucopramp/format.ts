@@ -2,7 +2,7 @@
 // decimals ("1.500.000", "0,5"). Done by hand rather than through Intl so the
 // output does not depend on the JS engine's ICU data.
 
-export function formatCop(value: number, maxDecimals = 2): string {
+export function formatCop(value: number, maxDecimals = 0): string {
   const factor = 10 ** maxDecimals
   const rounded = Math.round(value * factor) / factor
   const [integerPart, decimalPart] = Math.abs(rounded).toFixed(maxDecimals).split('.')

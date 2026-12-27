@@ -85,7 +85,7 @@ describe('NeeruManagePositionScreen', () => {
   it('shows a running fixed term with invest more first and early withdraw', () => {
     const p = position()
     const { getByTestId, getByText, queryByTestId } = renderScreen(p)
-    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('COP$10,083')
+    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('COP$10.082')
     expect(getByTestId('NeeruManagePosition/Phase/running')).toBeTruthy()
     expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
       /earnFlow\.plazo\.daysLeft, \{"count":10\}/
@@ -130,7 +130,7 @@ describe('NeeruManagePositionScreen', () => {
     )
     expect(queryByTestId('NeeruManagePosition/CardRate')).toBeNull()
     expect(getByTestId('NeeruManagePosition/Withdraw')).toHaveTextContent(
-      /earnFlow\.review\.ctaWithdraw, \{"amount":"COP\$10,066"\}/
+      /earnFlow\.review\.ctaWithdraw, \{"amount":"COP\$10\.066"\}/
     )
     expect(getByTestId('NeeruManagePosition/InvestMore')).toBeTruthy()
   })
@@ -183,7 +183,7 @@ describe('NeeruManagePositionScreen', () => {
       /earnFlow\.plazo\.renewedOn/
     )
     expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.noteRenewed, \{"previous":"COP\$9,000","earned":"COP\$450"/
+      /earnFlow\.plazo\.noteRenewed, \{"previous":"COP\$9\.000","earned":"COP\$450"/
     )
   })
 
@@ -196,7 +196,7 @@ describe('NeeruManagePositionScreen', () => {
     const { getByTestId, queryByTestId } = renderScreen(position({ category: 0 }))
     expect(getByTestId('NeeruManagePosition/Available')).toBeTruthy()
     expect(getByTestId('NeeruManagePosition/Rate/value')).toHaveTextContent(
-      'earnFlow.review.rateEa, {"rate":"9.52"}'
+      'earnFlow.review.rateEa, {"rate":"9,52"}'
     )
     expect(queryByTestId('NeeruManagePosition/Bar')).toBeNull()
   })

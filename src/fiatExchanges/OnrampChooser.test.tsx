@@ -382,16 +382,21 @@ describe('OnrampChooser', () => {
     )
   })
 
-  it('says Rampa Externa works in banking hours when the pesos price is closed, with no retry', async () => {
+  it('says Pesos are not possible now when the pesos price is closed, with no retry', async () => {
     enableGates(ONRAMP_GATES)
     jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
 
     const { getByTestId, queryByTestId } = renderChooser()
 
-    await waitFor(() =>
-      expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
-        'rampProviders.v5.opensInBankingHours'
-      )
+    await waitFor(() => expect(getByTestId('ramp-provider-bridgeramp')).toBeDisabled())
+    expect(getByTestId('ramp-provider-bridgeramp-pill')).toHaveTextContent(
+      'rampProviders.v5.unavailable'
+    )
+    expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
+      'rampProviders.v5.pesosNotNow'
+    )
+    expect(getByTestId('ramp-provider-bridgeramp').props.accessibilityLabel).toContain(
+      'rampProviders.v5.unavailable'
     )
     expect(queryByTestId('ramp-provider-bridgeramp-retry')).toBeNull()
     expect(getByTestId('ramp-provider-tucopramp')).not.toBeDisabled()

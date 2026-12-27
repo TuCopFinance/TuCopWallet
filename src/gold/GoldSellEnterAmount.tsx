@@ -26,6 +26,7 @@ import { useGoldSellPriceIsOld, useGoldSellToken } from 'src/gold/goldSellPrice'
 import { XAUT0_DECIMALS } from 'src/gold/types'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
+import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -36,7 +37,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
-import { localAmountLabel } from 'src/swap/exchangeFormat'
+import { localAmountLabel, localBalanceLabel } from 'src/swap/exchangeFormat'
 import networkConfig from 'src/web3/networkConfig'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldSellEnterAmount>
@@ -110,7 +111,7 @@ export default function GoldSellEnterAmount(_props: Props) {
   })
 
   const balanceLabel = balanceLocal
-    ? localAmountLabel(localCurrencySymbol, balanceLocal)
+    ? localBalanceLabel(localCurrencySymbol, balanceLocal)
     : t('goldFlow.home.ounces', { amount: ouncesLabel(balance) })
 
   const onSelectPercentageAmount = (percentage: number) => {
@@ -285,7 +286,12 @@ export default function GoldSellEnterAmount(_props: Props) {
           }
           onBackspacePress={() => setAmountFromKeypad(amount.slice(0, -1))}
           onBackspaceLongPress={() => setAmountFromKeypad('')}
-          decimalSeparator={formatNumber('.')}
+          // Pesos take whole units: no decimal key while the field is in Pesos.
+          decimalSeparator={
+            amountType === 'local' && localCurrencySymbol === LocalCurrencySymbol.COP
+              ? undefined
+              : formatNumber('.')
+          }
           onDecimalPress={() => {
             if (!amount.includes('.')) setAmountFromKeypad(amount ? `${amount}.` : '0.')
           }}

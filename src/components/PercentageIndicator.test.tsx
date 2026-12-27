@@ -10,7 +10,7 @@ describe('PercentageIndicator', () => {
       <PercentageIndicator comparedValue={0.5} currentValue={2} testID={`testIndicator`} />
     )
 
-    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('300.00%')
+    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('300,00%')
     expect(tree.queryByTestId('testIndicator:UpIndicator')).toBeTruthy()
     expect(tree.queryByTestId('testIndicator:DownIndicator')).toBeFalsy()
     expect(tree.getByTestId('testIndicator:UpIndicator').type).toEqual('svg')
@@ -21,7 +21,7 @@ describe('PercentageIndicator', () => {
       <PercentageIndicator comparedValue={4} currentValue={2} testID={`testIndicator`} />
     )
 
-    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('50.00%')
+    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('50,00%')
     expect(tree.queryByTestId('testIndicator:DownIndicator')).toBeTruthy()
     expect(tree.queryByTestId('testIndicator:UpIndicator')).toBeFalsy()
     expect(tree.getByTestId('testIndicator:DownIndicator').type).toEqual('svg')
@@ -32,7 +32,7 @@ describe('PercentageIndicator', () => {
       <PercentageIndicator comparedValue={2} currentValue={2} testID={`testIndicator`} />
     )
 
-    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('0.00%')
+    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('0,00%')
     expect(tree.queryByTestId('testIndicator:DownIndicator')).toBeFalsy()
     expect(tree.queryByTestId('testIndicator:UpIndicator')).toBeFalsy()
   })
@@ -52,7 +52,7 @@ describe('PercentageIndicator', () => {
       />
     )
 
-    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('Up Icon300.00%')
+    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('Up Icon300,00%')
     expect(tree.queryByTestId('testIndicator:UpIndicator')).toBeTruthy()
     expect(tree.queryByTestId('testIndicator:DownIndicator')).toBeFalsy()
     expect(tree.queryByTestId('testIndicator:NoChangeIndicator')).toBeFalsy()
@@ -74,7 +74,7 @@ describe('PercentageIndicator', () => {
       />
     )
 
-    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('Down Icon50.00%')
+    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('Down Icon50,00%')
     expect(tree.queryByTestId('testIndicator:DownIndicator')).toBeTruthy()
     expect(tree.queryByTestId('testIndicator:UpIndicator')).toBeFalsy()
     expect(tree.queryByTestId('testIndicator:NoChangeIndicator')).toBeFalsy()
@@ -96,7 +96,7 @@ describe('PercentageIndicator', () => {
       />
     )
 
-    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('NoChange Icon0.00%')
+    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('NoChange Icon0,00%')
     expect(tree.queryByTestId('testIndicator:DownIndicator')).toBeFalsy()
     expect(tree.queryByTestId('testIndicator:UpIndicator')).toBeFalsy()
     expect(tree.queryByTestId('testIndicator:NoChangeIndicator')).toBeTruthy()
@@ -113,6 +113,6 @@ describe('PercentageIndicator', () => {
       />
     )
 
-    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('300.00%Today')
+    expect(getElementText(tree.getByTestId('testIndicator'))).toBe('300,00%Today')
   })
 })

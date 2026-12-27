@@ -62,8 +62,8 @@ describe('TabInvest', () => {
 
   it('shows the gold and investments values and asks for the gold price', () => {
     const { getByTestId, store } = renderInvest({ goldLocal: new BigNumber(80000) })
-    expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/\$80,000\.00/)
-    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/\$250,000\.00/)
+    expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/COP\$80\.000/)
+    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/COP\$250\.000/)
     expect(store.getActions()).toContainEqual(fetchGoldPrice())
   })
 
@@ -75,7 +75,7 @@ describe('TabInvest', () => {
 
   it('masks the values when balances are hidden', () => {
     const { getByTestId } = renderInvest({ hideBalances: true })
-    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/XX\.XX/)
+    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/XX,XX/)
   })
 
   it('opens the gold intro the first time', () => {

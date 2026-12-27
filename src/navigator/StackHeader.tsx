@@ -1,6 +1,6 @@
 import { NativeStackHeaderProps } from '@react-navigation/native-stack'
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import CustomHeader, { CUSTOM_HEADER_HEIGHT } from 'src/components/header/CustomHeader'
 import Colors from 'src/styles/colors'
@@ -34,12 +34,20 @@ export default function StackHeader({ options, back, route }: NativeStackHeaderP
   // Modals and sheets already start below the status bar.
   const isModal = !!options.presentation && options.presentation !== 'card'
   const transparent = !!options.headerTransparent
+  // A screen turns this on once its content scrolls under the header.
+  const hairline = options.headerShadowVisible === true
+  // Only the bottom gap is taken from headerStyle (Inicio gives its logo room).
+  const paddingBottom = StyleSheet.flatten(
+    options.headerStyle as ViewStyle | undefined
+  )?.paddingBottom
 
   return (
     <View
       style={[
         transparent ? styles.transparent : styles.container,
         { paddingTop: isModal ? 0 : insets.top },
+        paddingBottom !== undefined && { paddingBottom },
+        hairline && styles.hairline,
       ]}
       testID={`StackHeader/${route.name}`}
     >
@@ -59,5 +67,9 @@ const styles = StyleSheet.create({
   },
   row: {
     paddingHorizontal: Layout.screenMargin,
+  },
+  hairline: {
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray2,
   },
 })

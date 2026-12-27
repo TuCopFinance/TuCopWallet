@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Toast from 'react-native-simple-toast'
 import { Row } from 'src/bridgeramp/BridgeRampWithdraw'
 import { DepositPause, useDepositPause } from 'src/bridgeramp/DepositPausedNotice'
@@ -285,50 +285,52 @@ function DepositKeyBody({
 
   if (waiting) {
     return (
-      <Screen edges={['bottom']} padding={0} scroll>
-        <View style={styles.content} testID="deposit-key-waiting">
-          <RampStepBadge action="buy" label={serviceName} step={waitStep} />
-          <Text style={styles.title}>{t('bridgeramp.v5.waiting.title')}</Text>
-          <Text style={styles.subtitle}>
-            {pesos ? t('bridgeramp.v5.waiting.body') : t('bridgeramp.v5.waiting.bodyDollars')}
-          </Text>
-          <StatusTimeline
-            testID="deposit-key-timeline"
-            steps={
-              pesos
-                ? [
-                    {
-                      title: t('bridgeramp.v5.waiting.title'),
-                      subtitle: t('bridgeramp.v5.waiting.toKey', { key }),
-                      state: 'current',
-                    },
-                    {
-                      title: t('bridgeramp.v5.waiting.tapReceive'),
-                      subtitle: t('bridgeramp.v5.waiting.atRate'),
-                      state: 'pending',
-                    },
-                    { title: t('bridgeramp.v5.waiting.inWallet'), state: 'pending' },
-                  ]
-                : [
-                    {
-                      title: t('bridgeramp.v5.waiting.title'),
-                      subtitle: t('bridgeramp.v5.waiting.toKey', { key }),
-                      state: 'current',
-                    },
-                    { title: t('bridgeramp.v5.waiting.inDollars'), state: 'pending' },
-                  ]
-            }
-          />
-          <Text style={styles.info}>{t('bridgeramp.v5.key.onlyYours')}</Text>
-          <TextButton
-            onPress={() => setWaiting(false)}
-            style={styles.link}
-            containerStyle={styles.linkContainer}
-            testID="deposit-key-view-key"
-          >
-            {t('bridgeramp.v5.waiting.viewKey')}
-          </TextButton>
-        </View>
+      <Screen edges={['bottom']} padding={0}>
+        <ScrollView style={styles.scroll}>
+          <View style={styles.content} testID="deposit-key-waiting">
+            <RampStepBadge action="buy" label={serviceName} step={waitStep} />
+            <Text style={styles.title}>{t('bridgeramp.v5.waiting.title')}</Text>
+            <Text style={styles.leaveHint}>
+              {pesos ? t('bridgeramp.v5.waiting.body') : t('bridgeramp.v5.waiting.bodyDollars')}
+            </Text>
+            <StatusTimeline
+              testID="deposit-key-timeline"
+              steps={
+                pesos
+                  ? [
+                      {
+                        title: t('bridgeramp.v5.waiting.title'),
+                        subtitle: t('bridgeramp.v5.waiting.toKey', { key }),
+                        state: 'current',
+                      },
+                      {
+                        title: t('bridgeramp.v5.waiting.tapReceive'),
+                        subtitle: t('bridgeramp.v5.waiting.atRate'),
+                        state: 'pending',
+                      },
+                      { title: t('bridgeramp.v5.waiting.inWallet'), state: 'pending' },
+                    ]
+                  : [
+                      {
+                        title: t('bridgeramp.v5.waiting.title'),
+                        subtitle: t('bridgeramp.v5.waiting.toKey', { key }),
+                        state: 'current',
+                      },
+                      { title: t('bridgeramp.v5.waiting.inDollars'), state: 'pending' },
+                    ]
+              }
+            />
+            <Text style={styles.info}>{t('bridgeramp.v5.key.onlyYours')}</Text>
+            <TextButton
+              onPress={() => setWaiting(false)}
+              style={styles.link}
+              containerStyle={styles.linkContainer}
+              testID="deposit-key-view-key"
+            >
+              {t('bridgeramp.v5.waiting.viewKey')}
+            </TextButton>
+          </View>
+        </ScrollView>
         <StickyCtaBottom>
           <Button
             text={t('done')}
@@ -343,42 +345,46 @@ function DepositKeyBody({
   }
 
   return (
-    <Screen edges={['bottom']} padding={0} scroll>
-      <View style={styles.content} testID="deposit-key-instructions">
-        <RampStepBadge action="buy" label={serviceName} step={keyStep} />
-        <Text style={styles.title}>{t('bridgeramp.v5.key.title')}</Text>
-        <Text style={styles.subtitle}>
-          {pesos ? t('bridgeramp.v5.key.subtitlePesos') : t('bridgeramp.v5.key.subtitleDollars')}
-        </Text>
-        <View
-          accessible
-          accessibilityLabel={`${t('bridgeramp.v5.key.a11yLabel')} ${key}`}
-          accessibilityHint={t('usdcRamp.copy')}
-          accessibilityActions={[{ name: 'activate' }]}
-          onAccessibilityAction={copyKey}
-        >
-          <DataFieldWithCopy
-            label={t('bridgeramp.v5.key.label')}
-            value={key}
-            copySuccessMessage={t('bridgeramp.deposit.keyCopied')}
-            testID="deposit-key-key"
+    <Screen edges={['bottom']} padding={0}>
+      <ScrollView style={styles.scroll}>
+        <View style={styles.content} testID="deposit-key-instructions">
+          <RampStepBadge action="buy" label={serviceName} step={keyStep} />
+          <Text style={styles.title}>{t('bridgeramp.v5.key.title')}</Text>
+          <Text style={styles.subtitle}>
+            {pesos ? t('bridgeramp.v5.key.subtitlePesos') : t('bridgeramp.v5.key.subtitleDollars')}
+          </Text>
+          <View
+            accessible
+            accessibilityLabel={`${t('bridgeramp.v5.key.a11yLabel')} ${key}`}
+            accessibilityHint={t('usdcRamp.copy')}
+            accessibilityActions={[{ name: 'activate' }]}
+            onAccessibilityAction={copyKey}
+          >
+            <DataFieldWithCopy
+              label={t('bridgeramp.v5.key.label')}
+              value={key}
+              copySuccessMessage={t('bridgeramp.deposit.keyCopied')}
+              testID="deposit-key-key"
+            />
+          </View>
+          {!!instructions.account_holder_name && (
+            <Row label={t('bridgeramp.deposit.holder')} value={instructions.account_holder_name} />
+          )}
+          {!!instructions.bank_name && (
+            <Row label={t('bridgeramp.deposit.bank')} value={instructions.bank_name} />
+          )}
+          <Row
+            label={t('rampCommon.fee')}
+            value={t('usdcRamp.percent', { value: percentLabel(feeBps, i18n.language) })}
           />
         </View>
-        {!!instructions.account_holder_name && (
-          <Row label={t('bridgeramp.deposit.holder')} value={instructions.account_holder_name} />
-        )}
-        {!!instructions.bank_name && (
-          <Row label={t('bridgeramp.deposit.bank')} value={instructions.bank_name} />
-        )}
-        <Row
-          label={t('rampCommon.fee')}
-          value={t('usdcRamp.percent', { value: percentLabel(feeBps, i18n.language) })}
-        />
-        <Text style={styles.info} testID="deposit-key-window">
+      </ScrollView>
+      <StickyCtaBottom>
+        {/* A deadline: always in sight, right above the button. The service sends no expiry
+            for the key, so the window is the fixed one it documents. */}
+        <Text style={styles.deadline} testID="deposit-key-window">
           {t('bridgeramp.v5.key.window')}
         </Text>
-      </View>
-      <StickyCtaBottom>
         <Button
           text={t('rampCommon.iTransferred')}
           onPress={() => setWaiting(true)}
@@ -452,11 +458,19 @@ function StatusScreen({
 }
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1 },
   content: { flexGrow: 1, padding: Spacing.Regular16, gap: Spacing.Small12 },
   stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
-  info: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
+  leaveHint: { ...typeScale.bodyXSmall, color: Colors.gray4, marginBottom: Spacing.Small12 },
+  deadline: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Smallest8,
+  },
+  info: { ...typeScale.bodyXSmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   secondary: { marginTop: Spacing.Small12 },
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
   linkContainer: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },

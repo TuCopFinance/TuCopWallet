@@ -39,6 +39,7 @@ import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import ExchangeTokenSheet from 'src/swap/ExchangeTokenSheet'
 import {
   exchangeAmountLabel,
+  exchangeBalanceLabel,
   exchangeInputDecimals,
   localAmountLabel,
 } from 'src/swap/exchangeFormat'
@@ -160,7 +161,7 @@ export default function GoldBuyEnterAmount({ route }: Props) {
         return {
           kind: 'error',
           text: t('swapFlow.amount.notEnough', {
-            amount: exchangeAmountLabel(amountToken, issue.balance),
+            amount: exchangeBalanceLabel(amountToken, issue.balance),
             token: fromName,
           }),
           action: useMaxAction,
@@ -330,7 +331,7 @@ export default function GoldBuyEnterAmount({ route }: Props) {
               onOpenTokenPicker={() => pickerRef.current?.snapToIndex(0)}
               hasError={flow.issue?.kind === 'overBalance'}
               availableLabel={t('swapFlow.amount.available', {
-                amount: exchangeAmountLabel(amountToken, amountToken.balance),
+                amount: exchangeBalanceLabel(amountToken, amountToken.balance),
               })}
               showSoftInputOnFocus={false}
               compact={small}

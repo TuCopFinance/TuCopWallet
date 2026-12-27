@@ -16,7 +16,7 @@ import {
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import { ClientLimitsContext, UsdcRange, usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { PayQuote, paymentOutcome, quoteUsdcToSend } from 'src/bridgeramp/pay/api'
 import {
@@ -48,6 +48,7 @@ import {
 import { BridgeRampSavedPayee } from 'src/bridgeramp/slice'
 import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import InfoBottomSheet from 'src/components/InfoBottomSheet'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import NumberedSteps from 'src/components/NumberedSteps'
 import {
@@ -62,6 +63,7 @@ import StateCard from 'src/components/StateCard'
 import StatusTimeline from 'src/components/StatusTimeline'
 import Touchable from 'src/components/Touchable'
 import CopyIcon from 'src/icons/actions/CopyIcon'
+import InfoIcon from 'src/icons/status/InfoIcon'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
@@ -278,10 +280,12 @@ function BridgeRampPayScreen() {
     <Screen
       edges={['bottom']}
       padding="Regular16"
-      keyboardAware={pay.step !== 'amount'}
-      scroll={pay.step !== 'amount'}
+      keyboardAware={pay.step !== 'amount' && pay.step !== 'review'}
+      scroll={pay.step !== 'amount' && pay.step !== 'review'}
       contentContainerStyle={
-        pay.step === 'amount' || pay.step === 'problem' ? styles.contentTight : styles.content
+        pay.step === 'amount' || pay.step === 'problem' || pay.step === 'review'
+          ? styles.contentTight
+          : styles.content
       }
     >
       {!!step && <StepProgress step={step.step} totalSteps={step.total} />}
@@ -314,15 +318,38 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
   return withSupportCode(t, `${message}${limitDetail}`.trim(), error.requestId)
 }
 
+// With Pesos unavailable, what the Dolares held can pay alone, in pesos at the last rate
+// (after fees), within the range and rounded down to thousands. Null below the minimum.
+export function dollarsOnlyMaxCop(
+  usdcBalance: BigNumber,
+  effectiveRate: string | null | undefined,
+  range: UsdcRange
+): BigNumber | null {
+  if (!effectiveRate || !new BigNumber(effectiveRate).gt(0)) return null
+  const usdc = BigNumber.min(usdcBalance, range.max)
+  if (usdc.lt(range.min)) return null
+  return usdc.times(effectiveRate).div(1000).integerValue(BigNumber.ROUND_FLOOR).times(1000)
+}
+
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
   const { t } = useTranslation()
-  const { error } = usePayState()
+  const { error, effectiveRate } = usePayState()
   const range = useUsdcRange('pay')
+  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   if (!error || !scopes.includes(error.scope)) return null
+  const dollarsMax =
+    error.code === 'copm_unavailable'
+      ? dollarsOnlyMaxCop(usdcToken?.balance ?? new BigNumber(0), effectiveRate, range)
+      : null
+  const message = payErrorMessage(t, error, range)
   return (
     <InLineNotification
       variant={NotificationVariant.Error}
-      description={payErrorMessage(t, error, range)}
+      description={
+        dollarsMax
+          ? `${message}\n${t('bridgeRampPay.errors.copm_unavailable_dollars', { amount: copLabel(dollarsMax) })}`
+          : message
+      }
       style={styles.notice}
       testID={`bridgeramppay-error-${error.code}`}
     />
@@ -947,6 +974,7 @@ function AmountStep() {
       : null
   const name = firstName(pay)
   const limit = limitLine(t, pay.error, rangeError, range)
+  const pesosUnavailable = pay.error?.code === 'copm_unavailable'
   // "Ver limites" only with client levels active and a limit line or level refusal shown.
   const clientLimits = useContext(ClientLimitsContext)
   const [showLevel, setShowLevel] = useState(false)
@@ -962,9 +990,9 @@ function AmountStep() {
   // the user's whole Dolares.
   const availableText = withPesos
     ? small
-      ? t('bridgeRampPay.amount.availableWithPesosShort', { amount: usdLabel(balance) })
-      : t('bridgeRampPay.amount.availableWithPesos', { amount: usdLabel(balance) })
-    : t('bridgeRampPay.amount.available', { amount: usdLabel(balance) })
+      ? t('bridgeRampPay.amount.availableWithPesosShort', { amount: usdBalanceLabel(balance) })
+      : t('bridgeRampPay.amount.availableWithPesos', { amount: usdBalanceLabel(balance) })
+    : t('bridgeRampPay.amount.available', { amount: usdBalanceLabel(balance) })
 
   const changeAmount = (next: string) => {
     setAmount(next)
@@ -1048,15 +1076,17 @@ function AmountStep() {
             {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
           </Text>
         )}
-        {withPesos && !!usdc && !exceedsBalance && !limit && (
+        {withPesos && !!usdc && !exceedsBalance && !limit && !pesosUnavailable && (
           <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
         )}
         {exceedsBalance && (
           <View style={styles.errorLine} testID="bridgeramppay-exceeds-balance">
             <Text style={[styles.fieldError, styles.errorLineText]}>
               {withPesos
-                ? t('bridgeRampPay.amount.overBalanceWithPesos', { amount: usdLabel(balance) })
-                : t('bridgeRampPay.amount.overBalance', { amount: usdLabel(balance) })}
+                ? t('bridgeRampPay.amount.overBalanceWithPesos', {
+                    amount: usdBalanceLabel(balance),
+                  })
+                : t('bridgeRampPay.amount.overBalance', { amount: usdBalanceLabel(balance) })}
             </Text>
             <Text
               style={[styles.link, styles.noShrink]}
@@ -1149,17 +1179,36 @@ function ReviewRow({
   value,
   detail,
   muted,
+  onInfo,
+  infoLabel,
   testID,
 }: {
   label: string
   value: string
   detail?: string | null
   muted?: boolean
+  onInfo?: () => void
+  infoLabel?: string
   testID: string
 }) {
   return (
     <View style={styles.reviewRow} testID={testID}>
-      <Text style={styles.reviewLabel}>{label}</Text>
+      {onInfo ? (
+        <Touchable
+          onPress={onInfo}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={infoLabel}
+          testID={`${testID}-info`}
+        >
+          <View style={styles.reviewLabelRow}>
+            <Text style={styles.reviewLabel}>{label}</Text>
+            <InfoIcon size={16} color={Colors.gray4} />
+          </View>
+        </Touchable>
+      ) : (
+        <Text style={styles.reviewLabel}>{label}</Text>
+      )}
       <View style={styles.reviewValue}>
         <Text style={[styles.reviewValueText, muted && styles.muted]}>{value}</Text>
         {!!detail && <Text style={styles.reviewDetail}>{detail}</Text>}
@@ -1205,6 +1254,7 @@ function ReviewStep() {
   const secondsLeft = useSecondsLeft(deadline)
   const expired = secondsLeft === 0
   const fees = sumFees(quote)
+  const [showRate, setShowRate] = useState(false)
   const window = quote.settlement_time
   const toSend = quoteUsdcToSend(quote)
   const keyAndBank = [destination.key_masked, destination.holder?.bank]
@@ -1212,99 +1262,108 @@ function ReviewStep() {
     .join(' \u00b7 ')
 
   return (
-    <View testID="bridgeramppay-review">
-      <Text style={styles.stepTitle}>{t('bridgeRampPay.review.title')}</Text>
-      <Text style={styles.body}>{t('sendFlow.review.irreversible')}</Text>
-      {expired && (
-        <InLineNotification
-          variant={NotificationVariant.Warning}
-          title={t('bridgeRampPay.review.expiredTitle')}
-          description={t('bridgeRampPay.review.expired')}
-          style={styles.notice}
-          testID="bridgeramppay-expired"
-        />
-      )}
-      <View style={styles.box}>
-        <ReviewRow
-          label={t('bridgeRampPay.review.youSend')}
-          value={usdLabel(toSend)}
-          detail={
-            fees.gt(0) ? t('bridgeRampPay.review.feeIncluded', { amount: usdLabel(fees) }) : null
-          }
-          testID="bridgeramppay-review-send"
-        />
-        {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
-        <ReviewRow
-          label={t('bridgeRampPay.review.recipient')}
-          value={destination.holder?.name ?? destination.owner_name ?? '-'}
-          detail={keyAndBank}
-          testID="bridgeramppay-review-recipient"
-        />
-        <ReviewRow
-          label={t('bridgeRampPay.review.rate')}
-          value={t('bridgeRampPay.review.rateValue', {
+    <View style={styles.reviewStep} testID="bridgeramppay-review">
+      {/* Pagar stays in a fixed footer; the details scroll above it on small phones. */}
+      <ScrollView style={styles.reviewScroll} showsVerticalScrollIndicator={false}>
+        <Text style={styles.stepTitle}>{t('bridgeRampPay.review.title')}</Text>
+        <Text style={styles.body}>{t('sendFlow.review.irreversible')}</Text>
+        {expired && (
+          <InLineNotification
+            variant={NotificationVariant.Warning}
+            title={t('bridgeRampPay.review.expiredTitle')}
+            description={t('bridgeRampPay.review.expired')}
+            style={styles.notice}
+            testID="bridgeramppay-expired"
+          />
+        )}
+        <View style={styles.box}>
+          <ReviewRow
+            label={t('bridgeRampPay.review.youSend')}
+            value={usdLabel(toSend)}
+            detail={
+              fees.gt(0) ? t('bridgeRampPay.review.feeIncluded', { amount: usdLabel(fees) }) : null
+            }
+            testID="bridgeramppay-review-send"
+          />
+          {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
+          <ReviewRow
+            label={t('bridgeRampPay.review.recipient')}
+            value={destination.holder?.name ?? destination.owner_name ?? '-'}
+            detail={keyAndBank}
+            testID="bridgeramppay-review-recipient"
+          />
+          <ReviewRow
+            label={t('bridgeRampPay.review.theyReceive')}
+            onInfo={() => setShowRate(true)}
+            infoLabel={t('bridgeRampPay.review.rate')}
+            value={copLabel(quote.destination_amount.amount)}
+            detail={
+              window
+                ? t('bridgeRampPay.review.windowShort', {
+                    min: window.min_minutes,
+                    max: window.max_minutes,
+                  })
+                : t('bridgeRampPay.review.windowShort', { min: 15, max: 30 })
+            }
+            muted={expired}
+            testID="bridgeramppay-review-receive"
+          />
+        </View>
+        <InfoBottomSheet
+          isVisible={showRate}
+          onDismiss={() => setShowRate(false)}
+          title={t('bridgeRampPay.review.rate')}
+          body={t('bridgeRampPay.review.rateValue', {
             rate: new BigNumber(quote.rate.value).toFormat(0),
           })}
           testID="bridgeramppay-review-rate"
         />
-        <ReviewRow
-          label={t('bridgeRampPay.review.theyReceive')}
-          value={copLabel(quote.destination_amount.amount)}
-          detail={
-            window
-              ? t('bridgeRampPay.review.windowShort', {
-                  min: window.min_minutes,
-                  max: window.max_minutes,
-                })
-              : t('bridgeRampPay.review.windowShort', { min: 15, max: 30 })
-          }
-          muted={expired}
-          testID="bridgeramppay-review-receive"
+      </ScrollView>
+      <View style={styles.reviewFooter}>
+        {!expired && secondsLeft !== null && (
+          <Text style={styles.countdown} testID="bridgeramppay-countdown">
+            {t('bridgeRampPay.review.expiresIn', { time: formatSecondsLeft(secondsLeft) })}
+          </Text>
+        )}
+        <ErrorNotice scopes={['quote', 'payment']} />
+        {expired ? (
+          <Button
+            text={t('bridgeRampPay.review.requote')}
+            onPress={() =>
+              pay.usdc && dispatch(payRequestQuote({ usdc: pay.usdc, idempotencyKey: uuidv4() }))
+            }
+            disabled={pay.busy}
+            showLoading={pay.busy}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            style={styles.cta}
+            testID="bridgeramppay-requote"
+          />
+        ) : (
+          <Button
+            text={t('bridgeRampPay.review.cta', { amount: usdLabel(toSend) })}
+            onPress={() => dispatch(paySend({ idempotencyKey: uuidv4() }))}
+            disabled={pay.busy}
+            showLoading={pay.busy}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            style={styles.cta}
+            testID="bridgeramppay-send"
+          />
+        )}
+        <Button
+          text={t('cancel')}
+          onPress={() => {
+            dispatch(payAbandon())
+            navigateBack()
+          }}
+          disabled={pay.busy}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.ctaSecondary}
+          testID="bridgeramppay-review-cancel"
         />
       </View>
-      {!expired && secondsLeft !== null && (
-        <Text style={styles.countdown} testID="bridgeramppay-countdown">
-          {t('bridgeRampPay.review.expiresIn', { time: formatSecondsLeft(secondsLeft) })}
-        </Text>
-      )}
-      <ErrorNotice scopes={['quote', 'payment']} />
-      {expired ? (
-        <Button
-          text={t('bridgeRampPay.review.requote')}
-          onPress={() =>
-            pay.usdc && dispatch(payRequestQuote({ usdc: pay.usdc, idempotencyKey: uuidv4() }))
-          }
-          disabled={pay.busy}
-          showLoading={pay.busy}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID="bridgeramppay-requote"
-        />
-      ) : (
-        <Button
-          text={t('bridgeRampPay.review.cta', { amount: usdLabel(toSend) })}
-          onPress={() => dispatch(paySend({ idempotencyKey: uuidv4() }))}
-          disabled={pay.busy}
-          showLoading={pay.busy}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID="bridgeramppay-send"
-        />
-      )}
-      <Button
-        text={t('cancel')}
-        onPress={() => {
-          dispatch(payAbandon())
-          navigateBack()
-        }}
-        disabled={pay.busy}
-        type={BtnTypes.SECONDARY}
-        size={BtnSizes.FULL}
-        style={styles.ctaSecondary}
-        testID="bridgeramppay-review-cancel"
-      />
     </View>
   )
 }
@@ -1700,6 +1759,9 @@ const styles = StyleSheet.create({
     padding: Spacing.Small12,
   },
   amountStep: { flex: 1 },
+  reviewStep: { flex: 1 },
+  reviewScroll: { flex: 1 },
+  reviewFooter: { paddingTop: Spacing.Smallest8 },
   amountTop: { flexGrow: 0, flexShrink: 1 },
   amountSpacer: { flexGrow: 1, minHeight: Spacing.Smallest8 },
   amount: { ...typeScale.titleLarge, color: Colors.black, marginTop: Spacing.Smallest8 },
@@ -1739,6 +1801,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.Smallest8,
   },
   reviewLabel: { ...typeScale.bodyMedium, color: Colors.gray4 },
+  reviewLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Tiny4 },
   reviewValue: { flex: 1, alignItems: 'flex-end' },
   reviewValueText: { ...typeScale.labelSemiBoldMedium, color: Colors.black, textAlign: 'right' },
   reviewDetail: { ...typeScale.bodySmall, color: Colors.gray4, textAlign: 'right' },

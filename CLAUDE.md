@@ -2,6 +2,8 @@
 
 React Native 0.77.3 crypto wallet on Celo network.
 
+**Before any wallet task, read [docs/BUILD.md](docs/BUILD.md):** rules that win, app map, shared pieces to reuse, and which document wins when two disagree.
+
 ---
 
 ## Commands

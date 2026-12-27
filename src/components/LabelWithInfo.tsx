@@ -7,6 +7,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 
+// Pattern [i] of the design system: a label whose extra detail opens in a sheet when the info
+// icon is tapped. Use it for rows without a value; keep the detail out of the screen.
 export function LabelWithInfo({
   label,
   onPress,
@@ -38,7 +40,7 @@ export function LabelWithInfo({
         <Text style={[styles.labelText, labelStyle]} numberOfLines={numberOfLines}>
           {label}
         </Text>
-        {onPress && <InfoIcon size={iconSize} color={Colors.gray3} />}
+        {onPress && <InfoIcon size={iconSize} color={Colors.gray4} />}
       </>
     </Touchable>
   )

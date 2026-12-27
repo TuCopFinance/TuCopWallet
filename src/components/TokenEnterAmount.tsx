@@ -10,7 +10,12 @@ import {
   TextStyle,
   View,
 } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import {
+  fiatDisplayDecimals,
+  formatFiatAmount,
+  getNumberFormatSettings,
+  normalizeTypedDecimal,
+} from 'src/utils/numberFormat'
 import TextInput from 'src/components/TextInput'
 import MaxAmountButton from 'src/components/MaxAmountButton'
 import TokenDisplay from 'src/components/TokenDisplay'
@@ -59,8 +64,10 @@ export function unformatNumberForProcessing(value: string) {
   return value.replaceAll(groupingSeparator, '').replaceAll(decimalSeparator, '.')
 }
 
-export function roundFiatValue(value: BigNumber | null) {
+export function roundFiatValue(value: BigNumber | null, symbol?: LocalCurrencySymbol) {
   if (!value) return ''
+  // The Pesos field takes no decimals; round down so a share of the balance never exceeds it.
+  if (symbol === LocalCurrencySymbol.COP) return value.integerValue(BigNumber.ROUND_DOWN).toFixed(0)
   return value.isLessThan(0.01) ? value.toPrecision(1) : value.toFixed(2)
 }
 
@@ -76,6 +83,10 @@ export function getDisplayTokenAmount(bignum: BigNumber | null, token: TokenBala
 
   if (bignum.isLessThan(0.000001)) {
     return `<0${decimalSeparator}000001 ${token.symbol}`
+  }
+
+  if (token.symbol === 'COPm') {
+    return `${LocalCurrencySymbol.COP}${formatFiatAmount(bignum, LocalCurrencySymbol.COP, BigNumber.ROUND_DOWN)}`
   }
 
   const formattedAmount = formatNumber(bignum.decimalPlaces(6).toString())
@@ -97,6 +108,10 @@ export function getDisplayLocalAmount(
 
   if (bignum.isLessThan(0.000001)) {
     return `<${localCurrencySymbol}0${decimalSeparator}000001`
+  }
+
+  if (localCurrencySymbol === LocalCurrencySymbol.COP) {
+    return `${localCurrencySymbol}${formatFiatAmount(bignum, localCurrencySymbol)}`
   }
 
   const roundedAmount = roundFiatValue(bignum)
@@ -211,15 +226,23 @@ export function useEnterAmount(props: {
     setAmountType(newAmountType)
     setAmount(
       newAmountType === 'local'
-        ? processedAmounts.local.bignum?.toFixed(2) || ''
+        ? roundFiatValue(processedAmounts.local.bignum, localCurrencySymbol)
         : processedAmounts.token.bignum?.decimalPlaces(props.token.decimals).toString() || ''
     )
   }
 
   function handleAmountInputChange(val: string) {
-    let value = val.startsWith(localCurrencySymbol) ? val.slice(1) : val
-    value = unformatNumberForProcessing(value)
+    let value = val.startsWith(localCurrencySymbol) ? val.slice(localCurrencySymbol.length) : val
+    const allowDecimals =
+      amountType === 'local'
+        ? localCurrencySymbol !== LocalCurrencySymbol.COP
+        : props.token.symbol !== 'COPm'
+    value = unformatNumberForProcessing(
+      normalizeTypedDecimal(value, formatNumber(amount), allowDecimals)
+    )
     value = value.startsWith('.') ? `0${value}` : value
+    // Pesos take whole units only: typed or pasted decimals are dropped, never rounded up.
+    if (!allowDecimals) value = value.split('.')[0]
 
     if (!value) {
       setAmount('')
@@ -256,7 +279,8 @@ export function useEnterAmount(props: {
               tokenAmount: percentageAmount,
               tokenInfo: props.token,
               usdToLocalRate,
-            })
+            }),
+            localCurrencySymbol
           )
 
     if (!newAmount) return
@@ -343,10 +367,12 @@ export default function TokenEnterAmount({
   const placeholder = useMemo(() => {
     const { decimalSeparator } = getNumberFormatSettings()
     return {
-      token: new BigNumber(0).toFormat(2),
-      local: `${localCurrencySymbol}${new BigNumber(0).toFormat(2).replaceAll('.', decimalSeparator)}`,
+      token: new BigNumber(0).toFormat(token?.symbol === 'COPm' ? 0 : 2),
+      local: `${localCurrencySymbol}${new BigNumber(0)
+        .toFormat(fiatDisplayDecimals(localCurrencySymbol))
+        .replaceAll('.', decimalSeparator)}`,
     }
-  }, [localCurrencySymbol])
+  }, [localCurrencySymbol, token?.symbol])
 
   const formattedInputValue = useMemo(() => {
     const formattedNumber = formatNumber(inputValue)
@@ -410,6 +436,7 @@ export default function TokenEnterAmount({
                         <Trans i18nKey="tokenEnterAmount.availableBalance">
                           <TokenDisplay
                             tokenId={token.tokenId}
+                            balance
                             amount={token.balance}
                             showLocalAmount={false}
                           />

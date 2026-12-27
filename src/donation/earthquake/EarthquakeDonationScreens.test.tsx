@@ -161,9 +161,9 @@ describe('EarthquakeDonationReviewScreen', () => {
     expect(getByTestId('EarthquakeDonationReview/Address')).toHaveTextContent(
       mockConfig.destinationAddress
     )
-    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$20,000/)
-    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$10,000/)
-    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$30,000/)
+    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$20\.000/)
+    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$10\.000/)
+    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$30\.000/)
   })
 
   it('donate is off until prepare is possible', () => {
@@ -197,9 +197,9 @@ describe('EarthquakeDonationReviewScreen', () => {
       failed: false,
     }
     const { getByTestId, store } = renderWithStore(<EarthquakeDonationReviewScreen {...props()} />)
-    expect(getByTestId('EarthquakeDonationReview/Amount')).toHaveTextContent(/COP\$19,990/)
+    expect(getByTestId('EarthquakeDonationReview/Amount')).toHaveTextContent(/COP\$19\.990/)
     expect(getByTestId('EarthquakeDonationReview/Lowered')).toBeTruthy()
-    expect(getByTestId('EarthquakeDonationReview/Donate')).toHaveTextContent(/COP\$19,990/)
+    expect(getByTestId('EarthquakeDonationReview/Donate')).toHaveTextContent(/COP\$19\.990/)
     fireEvent.press(getByTestId('EarthquakeDonationReview/Donate'))
     expect(store.getActions()[0].payload.amountWhole).toBe('19990')
   })
@@ -271,8 +271,8 @@ describe('EarthquakeDonationSuccessScreen', () => {
     const { getByText, getByTestId } = renderWithStore(
       <EarthquakeDonationSuccessScreen {...props} />
     )
-    expect(getByText('earthquakeDonationSuccess.title, {"amount":"COP$20,000"}')).toBeTruthy()
-    expect(getByText('earthquakeDonationSuccess.subtitle, {"total":"COP$30,000"}')).toBeTruthy()
+    expect(getByText('earthquakeDonationSuccess.title, {"amount":"COP$20.000"}')).toBeTruthy()
+    expect(getByText('earthquakeDonationSuccess.subtitle, {"total":"COP$30.000"}')).toBeTruthy()
     fireEvent.press(getByTestId('EarthquakeDonationSuccess/Done'))
     expect(navigateHome).toHaveBeenCalled()
     fireEvent.press(getByTestId('EarthquakeDonationSuccess/ViewActivity'))

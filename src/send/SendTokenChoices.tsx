@@ -1,10 +1,11 @@
+import { ouncesLabel } from 'src/gold/ounces'
 import BigNumber from 'bignumber.js'
 import React from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TokenBottomSheetEvents } from 'src/analytics/Events'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
 import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
@@ -148,7 +149,7 @@ export function SendTokenGroups({
       {pesos && (
         <ChoiceRow
           title={t('sendFlow.token.pesos')}
-          value={copLabel(pesos.balance)}
+          value={copBalanceLabel(pesos.balance)}
           icon={<TokenIcon token={pesos} size={IconSize.MEDIUM} />}
           selected={selectedTokenId === pesos.tokenId}
           onPress={() => onSelect(pesos, 0)}
@@ -158,8 +159,8 @@ export function SendTokenGroups({
       {dollars.length > 0 && (
         <ChoiceRow
           title={t('sendFlow.token.dollars')}
-          value={usdLabel(dollarsUsd)}
-          sub={dollarsLocal ? `≈ ${copLabel(dollarsLocal)}` : null}
+          value={usdBalanceLabel(dollarsUsd)}
+          sub={dollarsLocal ? `≈ ${copBalanceLabel(dollarsLocal)}` : null}
           icon={<TokenIcon token={dollars[0]} size={IconSize.MEDIUM} />}
           selected={dollarSelected}
           onPress={onPressDollars}
@@ -169,8 +170,8 @@ export function SendTokenGroups({
       {gold && (
         <ChoiceRow
           title={t('sendFlow.token.gold')}
-          value={goldLocal ? copLabel(goldLocal) : undefined}
-          sub={t('sendFlow.token.goldOz', { amount: gold.balance.toFormat(4) })}
+          value={goldLocal ? copBalanceLabel(goldLocal) : undefined}
+          sub={t('sendFlow.token.goldOz', { amount: ouncesLabel(gold.balance) })}
           icon={<TokenIcon token={gold} size={IconSize.MEDIUM} />}
           selected={selectedTokenId === gold.tokenId}
           onPress={() => onSelect(gold, 2)}
@@ -214,11 +215,11 @@ export function SendOtherTokens({
         const isDollar = DOLLAR_IDS().has(token.tokenId)
         const local = localValue(token)
         const value = isDollar
-          ? usdLabel(token.balance)
-          : `${token.balance.toFormat(4)} ${token.symbol}`
+          ? usdBalanceLabel(token.balance)
+          : `${token.balance.toFormat(4, BigNumber.ROUND_DOWN)} ${token.symbol}`
         const sub = enabled
           ? local
-            ? `≈ ${copLabel(local)}`
+            ? `≈ ${copBalanceLabel(local)}`
             : null
           : t('sendFlow.token.noBalance')
         return (

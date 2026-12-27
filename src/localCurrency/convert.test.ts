@@ -15,7 +15,7 @@ describe(convertToMaxSupportedPrecision, () => {
     const dollarsResult = convertToMaxSupportedPrecision(dollarsAmount!)
     const localAmountResult = convertDollarsToLocalAmount(dollarsResult, EXCHANGE_RATE)
 
-    expect(getMoneyDisplayValue(localAmountResult!)).toEqual('2.99')
+    expect(getMoneyDisplayValue(localAmountResult!)).toEqual('2,99')
   })
 
   it('should not affect amounts which have less than 18 decimals (the max precision)', () => {

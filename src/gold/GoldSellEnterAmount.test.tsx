@@ -1,3 +1,4 @@
+import { getNumberFormatSettings } from 'react-native-localize'
 import { fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import React from 'react'
@@ -6,7 +7,7 @@ import GoldSellEnterAmount from 'src/gold/GoldSellEnterAmount'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
-import { localAmountLabel } from 'src/swap/exchangeFormat'
+import { localBalanceLabel } from 'src/swap/exchangeFormat'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
 
@@ -154,7 +155,7 @@ describe('GoldSellEnterAmount', () => {
     const { getByText, rate, symbol } = renderScreen()
     const sameAsInicio = BALANCE.multipliedBy(FEED_PRICE_USD).multipliedBy(rate)
     expect(getByText(/swapFlow\.amount\.available/)).toHaveTextContent(
-      new RegExp(localAmountLabel(symbol, sameAsInicio).replace(/[.$]/g, '\\$&'))
+      new RegExp(localBalanceLabel(symbol, sameAsInicio).replace(/[.$]/g, '\\$&'))
     )
   })
 
@@ -180,5 +181,29 @@ describe('GoldSellEnterAmount', () => {
     typeDigits(getByTestId, '0.005')
     expect(lastQuotedOunces()).toBe('0.005')
     expect(getByText(/swapFlow\.amount\.available/)).toHaveTextContent(/goldFlow\.home\.ounces/)
+  })
+})
+
+describe.each([
+  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+])('GoldSellEnterAmount keypad with the phone in %s', (_locale, phone) => {
+  beforeEach(() => {
+    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+  })
+
+  it.each([
+    ['1000', 'COP$1.000'],
+    ['50000', 'COP$50.000'],
+  ])('%s Pesos quote the ounces for that many Pesos', (keys, shown) => {
+    const { getByTestId, rate } = renderScreen()
+    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+    expect(getByTestId('GoldSellEnterAmount/TokenAmountInput').props.value).toBe(shown)
+    // The amount field converts Pesos to ounces rounded half up; the screen then keeps 6 decimals.
+    expect(lastQuotedOunces()).toBe(
+      expectedOunces(keys, rate, FEED_PRICE_USD)
+        .decimalPlaces(6, BigNumber.ROUND_HALF_UP)
+        .toString()
+    )
   })
 })
