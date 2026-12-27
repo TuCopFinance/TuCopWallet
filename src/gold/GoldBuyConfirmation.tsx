@@ -180,7 +180,9 @@ export default function GoldBuyConfirmation({ route }: Props) {
   // Reintentar beside it: below the summary it fell under the buttons on a
   // 320 pt phone.
   const reviewNotice: { text: string; retry: boolean; testID: string } | null =
-    flow.issue && !flow.loading && ['offline', 'rateLimited', 'noGoodPrice', 'noPrice'].includes(flow.issue.kind)
+    flow.issue &&
+    !flow.loading &&
+    ['offline', 'rateLimited', 'noGoodPrice', 'noPrice'].includes(flow.issue.kind)
       ? {
           text:
             flow.issue.kind === 'offline'
@@ -194,7 +196,11 @@ export default function GoldBuyConfirmation({ route }: Props) {
           testID: 'GoldBuyConfirmation/Issue',
         }
       : requoteFailed && !flow.issue && !flow.loading
-        ? { text: t('swapFlow.review.requoteFailed'), retry: true, testID: 'GoldBuyConfirmation/RequoteFailed' }
+        ? {
+            text: t('swapFlow.review.requoteFailed'),
+            retry: true,
+            testID: 'GoldBuyConfirmation/RequoteFailed',
+          }
         : null
 
   const onCancel = () => {
@@ -349,7 +355,11 @@ export default function GoldBuyConfirmation({ route }: Props) {
               kind: 'error',
               text: reviewNotice.text,
               action: reviewNotice.retry
-                ? { label: t('swapFlow.retry'), onPress: onRetryQuote, testID: 'GoldBuyConfirmation/Retry' }
+                ? {
+                    label: t('swapFlow.retry'),
+                    onPress: onRetryQuote,
+                    testID: 'GoldBuyConfirmation/Retry',
+                  }
                 : undefined,
             }}
             testID={reviewNotice.testID}

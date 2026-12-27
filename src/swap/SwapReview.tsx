@@ -276,7 +276,11 @@ export default function SwapReview({ route }: Props) {
           testID: 'SwapReview/Issue',
         }
       : requoteFailed && !flow.issue && !flow.loading
-        ? { text: t('swapFlow.review.requoteFailed'), retry: true, testID: 'SwapReview/RequoteFailed' }
+        ? {
+            text: t('swapFlow.review.requoteFailed'),
+            retry: true,
+            testID: 'SwapReview/RequoteFailed',
+          }
         : null
 
   const onCancel = () => {
