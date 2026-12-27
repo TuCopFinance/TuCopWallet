@@ -86,6 +86,11 @@ export interface NeeruCatalogueCategory {
   // Smallest deposit, in base units of the catalogue token. Missing when the
   // backend could not read it: the deposit is still checked on trigger.
   minAmount?: string
+  // Early-exit charge on earnings, in basis points, and the free window after
+  // a term ends. Both missing when the backend could not read them (and on
+  // the older backend).
+  penaltyBps?: number
+  freeWindowSecs?: number
 }
 
 export interface NeeruCatalogueToken {

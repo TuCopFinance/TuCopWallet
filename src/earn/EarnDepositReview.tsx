@@ -32,6 +32,7 @@ import {
   usdToCop,
 } from 'src/earn/investments'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
+import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import { extractNeeruErrorCode, mapNeeruErrorToI18nKey } from 'src/earn/neeru/errorMapping'
 import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
@@ -60,9 +61,6 @@ import { walletAddressSelector } from 'src/web3/selectors'
 import { isAddress } from 'viem'
 
 const TAG = 'earn/EarnDepositReview'
-
-// Fixed terms open a free-withdrawal window of this many days once the term ends.
-const FREE_WINDOW_DAYS = 7
 
 export interface EarnDepositReviewParams {
   pool: EarnPosition
@@ -102,6 +100,7 @@ export default function EarnDepositReview({
   const catalogueCategory = useSelector((state) =>
     categoryId !== null ? neeruCatalogueCategoryByIdSelector(state, categoryId) : null
   )
+  const terms = useNeeruTerms(categoryId)
   const isFlexible = categoryId === FLEXIBLE_CATEGORY
   const isPesosPool = categoryId !== null
 
@@ -326,10 +325,15 @@ export default function EarnDepositReview({
     if (days !== null) {
       rows.push({
         label: t('earnFlow.review.freeWithdraw'),
-        value: t('earnFlow.review.freeWithdrawValue', {
-          days: FREE_WINDOW_DAYS,
-          date: formatDayMonthYear(Date.now() + days * 86400 * 1000, i18n),
-        }),
+        value:
+          terms.freeDays !== null
+            ? t('earnFlow.review.freeWithdrawValue', {
+                days: terms.freeDays,
+                date: formatDayMonthYear(Date.now() + days * 86400 * 1000, i18n),
+              })
+            : t('earnFlow.review.freeWithdrawValueNoDays', {
+                date: formatDayMonthYear(Date.now() + days * 86400 * 1000, i18n),
+              }),
         testID: 'EarnDepositReview/FreeWithdraw',
       })
     }
@@ -337,7 +341,14 @@ export default function EarnDepositReview({
       label: t('earnFlow.review.ifNotWithdrawn'),
       value: t('earnFlow.review.renews', { term: termName }),
     })
-    rows.push({ label: t('earnFlow.review.ifEarly'), value: t('earnFlow.review.earlyCost') })
+    rows.push({
+      label: t('earnFlow.review.ifEarly'),
+      value:
+        terms.percentage !== null
+          ? t('earnFlow.review.earlyCost', { percentage: terms.percentage })
+          : t('earnFlow.review.earlyCostNoFigure'),
+      testID: 'EarnDepositReview/EarlyCost',
+    })
     rows.push({
       label: t('earnFlow.intro.rateLabel'),
       value: rateValue,
@@ -433,13 +444,18 @@ export default function EarnDepositReview({
                   ? t('earnFlow.result.investedDollarsBody')
                   : isFlexible
                     ? t('earnFlow.result.investedFlexBody')
-                    : days !== null
+                    : days !== null && terms.freeDays !== null
                       ? t('earnFlow.result.investedTermBody', {
                           term: termName,
-                          days: FREE_WINDOW_DAYS,
+                          days: terms.freeDays,
                           date: formatDayMonthYear(Date.now() + days * 86400 * 1000, i18n),
                         })
-                      : t('earnFlow.result.investedTermBodyNoDate', { term: termName })
+                      : days !== null
+                        ? t('earnFlow.result.investedTermBodyNoDays', {
+                            term: termName,
+                            date: formatDayMonthYear(Date.now() + days * 86400 * 1000, i18n),
+                          })
+                        : t('earnFlow.result.investedTermBodyNoDate', { term: termName })
               }
               testID="EarnDepositReview/Success"
             />

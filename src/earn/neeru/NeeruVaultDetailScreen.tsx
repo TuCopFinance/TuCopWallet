@@ -31,6 +31,7 @@ import {
 import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
+import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import {
   neeruFetchStatusSelector,
@@ -141,6 +142,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
   const catalogueCategory = useSelector((state) =>
     categoryId !== null ? neeruCatalogueCategoryByIdSelector(state, categoryId) : null
   )
+  const terms = useNeeruTerms(categoryId)
   const startDeposit = useStartDeposit(pool)
   const rulesRef = useRef<BottomSheetModalRefType>(null)
 
@@ -319,8 +321,16 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
           t('earnFlow.intro.ruleEstimated'),
         ]
       : [
-          t('earnFlow.intro.ruleTermWindow', { date: exitDate, term: label }),
-          t('earnFlow.intro.ruleTermEarly', { date: exitDate }),
+          terms.freeDays !== null
+            ? t('earnFlow.intro.ruleTermWindow', {
+                date: exitDate,
+                term: label,
+                days: terms.freeDays,
+              })
+            : t('earnFlow.intro.ruleTermWindowNoDays', { date: exitDate, term: label }),
+          terms.percentage !== null
+            ? t('earnFlow.intro.ruleTermEarly', { date: exitDate, percentage: terms.percentage })
+            : t('earnFlow.intro.ruleTermEarlyNoFigure', { date: exitDate }),
           t('earnFlow.intro.ruleEstimated'),
         ]
     body = (
@@ -388,9 +398,15 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     ? [t('earnFlow.rules.flex1'), t('earnFlow.rules.flex2'), t('earnFlow.rules.flex3')]
     : [
         t('earnFlow.rules.term1', { term: label }),
-        t('earnFlow.rules.term2', { term: label }),
-        t('earnFlow.rules.term3', { term: label }),
-        t('earnFlow.rules.term4', { days: termDaysCount ?? '--' }),
+        terms.freeDays !== null
+          ? t('earnFlow.rules.term2', { term: label, days: terms.freeDays })
+          : t('earnFlow.rules.term2NoDays', { term: label }),
+        terms.freeDays !== null
+          ? t('earnFlow.rules.term3', { term: label, days: terms.freeDays })
+          : t('earnFlow.rules.term3NoDays', { term: label }),
+        terms.percentage !== null
+          ? t('earnFlow.rules.term4', { days: termDaysCount ?? '--', percentage: terms.percentage })
+          : t('earnFlow.rules.term4NoFigure', { days: termDaysCount ?? '--' }),
         t('earnFlow.rules.term5'),
       ]
 

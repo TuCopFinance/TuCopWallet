@@ -82,6 +82,14 @@ beforeEach(() => {
 })
 
 describe('NeeruManagePositionScreen', () => {
+  it('uses the own free window of the position in the running note', () => {
+    const p = position({ freeUntilTs: NOW_SECONDS + 13 * 86400 })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
+      /earnFlow\.plazo\.noteRunning, .*"days":3/
+    )
+  })
+
   it('shows a running fixed term with invest more first and early withdraw', () => {
     const p = position()
     const { getByTestId, getByText, queryByTestId } = renderScreen(p)
@@ -91,7 +99,7 @@ describe('NeeruManagePositionScreen', () => {
       /earnFlow\.plazo\.daysLeft, \{"count":10\}/
     )
     expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.noteRunning/
+      /earnFlow\.plazo\.noteRunningNoDays/
     )
     expect(getByTestId('NeeruManagePosition/CardRate')).toBeTruthy()
     expect(queryByTestId('NeeruManagePosition/Renewed')).toBeNull()

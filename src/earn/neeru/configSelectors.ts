@@ -118,3 +118,45 @@ export function neeruCategoryMinAmountSelector(state: RootState, id: number): st
   const amount = new BigNumber(raw).shiftedBy(-catalogue.token.decimals)
   return amount.isFinite() && amount.gt(0) ? amount.toFixed() : null
 }
+
+type CatalogueCategory = NeeruCatalogue['categories'][number]
+
+function penaltyPercent(category: CatalogueCategory): number | null {
+  const bps = category.penaltyBps
+  return typeof bps === 'number' && Number.isFinite(bps) && bps >= 0 && bps <= 10000
+    ? bps / 100
+    : null
+}
+
+function freeWindowDays(category: CatalogueCategory): number | null {
+  const secs = category.freeWindowSecs
+  return typeof secs === 'number' && Number.isInteger(secs) && secs > 0 && secs % 86400 === 0
+    ? secs / 86400
+    : null
+}
+
+// With an id: that category's value. With null: the value every term
+// category shares (flexible has no term), or null when they differ, so a
+// general text never shows one term's figure for all of them.
+function termValue(
+  state: RootState,
+  id: number | null,
+  read: (category: CatalogueCategory) => number | null
+): number | null {
+  const categories = state.neeruConfig.catalogue?.categories ?? []
+  if (id !== null) {
+    const found = categories.find((c) => c.id === id)
+    return found ? read(found) : null
+  }
+  const values = categories.filter((c) => c.secs !== '0').map(read)
+  if (values.length === 0 || values.some((v) => v === null)) return null
+  return values.every((v) => v === values[0]) ? values[0] : null
+}
+
+export function neeruPenaltyPercentSelector(state: RootState, id: number | null): number | null {
+  return termValue(state, id, penaltyPercent)
+}
+
+export function neeruFreeWindowDaysSelector(state: RootState, id: number | null): number | null {
+  return termValue(state, id, freeWindowDays)
+}

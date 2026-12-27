@@ -15,7 +15,8 @@ import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import { formatRate, positionValue, termLabel, termRateEa } from 'src/earn/investments'
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
-import { FREE_WINDOW_DAYS, plazoState } from 'src/earn/neeru/plazoState'
+import { plazoState } from 'src/earn/neeru/plazoState'
+import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { neeruClosedPositionIdsSelector, neeruPositionsSelector } from 'src/earn/neeru/selectors'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
 import { isPoolOffered } from 'src/earn/useInvestments'
@@ -47,6 +48,12 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const catalogueCategory = useSelector((state) =>
     neeruCatalogueCategoryByIdSelector(state, position.category)
   )
+  const terms = useNeeruTerms(position.category)
+  // The position's own window wins over the catalogue's current one.
+  const ownWindowSecs =
+    position.freeUntilTs !== undefined ? position.freeUntilTs - position.endTs : 0
+  const freeDays =
+    ownWindowSecs > 0 && ownWindowSecs % 86400 === 0 ? ownWindowSecs / 86400 : terms.freeDays
   const alreadyClosed = useSelector(neeruClosedPositionIdsSelector).includes(position.positionId)
 
   const nowSeconds = useNowSeconds(navigation)
@@ -180,7 +187,9 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
                       date: date(position.startTs),
                     })
                 : phase === 'running'
-                  ? t('earnFlow.plazo.noteRunning', { days: FREE_WINDOW_DAYS, term: termName })
+                  ? freeDays !== null
+                    ? t('earnFlow.plazo.noteRunning', { days: freeDays, term: termName })
+                    : t('earnFlow.plazo.noteRunningNoDays', { term: termName })
                   : phase === 'free'
                     ? t('earnFlow.plazo.noteFree', { term: termName })
                     : t('earnFlow.plazo.renewingSub')}
