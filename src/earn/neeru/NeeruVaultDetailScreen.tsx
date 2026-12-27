@@ -232,7 +232,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
         strong: true,
         testID: 'NeeruVaultDetail/Total',
       },
-      { label: t('earnFlow.holding.invested'), value: copLabel(invested) },
+      { label: t('earnFlow.holding.invested'), value: copBalanceLabel(invested) },
       {
         label: t('earnFlow.holding.earned'),
         value: `+${copLabel(earned)}`,

@@ -102,15 +102,27 @@ function englishToColombian(text: string, allowDecimals: boolean) {
   return null
 }
 
+// A pasted text read by its shape, or null to read it like typing.
+function readPastedShape(next: string, previous: string, allowDecimals: boolean) {
+  const english = englishToColombian(next, allowDecimals)
+  if (english !== null) return english
+  if (!allowDecimals) {
+    // Pesos cents ("50000.00", "50.000,00") are dropped, never read as more digits.
+    const englishCents = /^(\d+)\.\d{1,2}$/.exec(next)
+    if (englishCents) return englishCents[1]
+    const colombianCents = /^(\d{1,3}(?:\.\d{3})+|\d+),\d{1,2}$/.exec(next)
+    if (colombianCents) return colombianCents[1]
+  }
+  // "1.500.25": no reading is safe, so the paste is refused.
+  if (next.split(GROUPING_SEPARATOR).length > 2 && !/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(next)) {
+    return previous
+  }
+  return null
+}
+
 export function normalizeTypedDecimal(rawNext: string, rawPrevious: string, allowDecimals = true) {
   const next = keepNumberChars(rawNext)
   const previous = keepNumberChars(rawPrevious)
-  if (!previous || next.length - previous.length > 1) {
-    const english = englishToColombian(next, allowDecimals)
-    if (english !== null) return english
-  }
-  if (!next.includes(GROUPING_SEPARATOR) || next.includes(DECIMAL_SEPARATOR)) return next
-  if (!allowDecimals || isAppGrouped(next)) return next
   let start = 0
   while (start < previous.length && start < next.length && previous[start] === next[start]) {
     start++
@@ -125,6 +137,14 @@ export function normalizeTypedDecimal(rawNext: string, rawPrevious: string, allo
     endNext--
     endPrevious--
   }
+  // Typing inserts one character or deletes; anything else (a replace, a paste) is read by shape.
+  const typing = endPrevious === start ? endNext - start <= 1 : endNext === start
+  if (!typing) {
+    const pasted = readPastedShape(next, previous, allowDecimals)
+    if (pasted !== null) return pasted
+  }
+  if (!next.includes(GROUPING_SEPARATOR) || next.includes(DECIMAL_SEPARATOR)) return next
+  if (!allowDecimals || isAppGrouped(next)) return next
   const inserted = next.slice(start, endNext)
   if (!inserted.includes(GROUPING_SEPARATOR)) return next
   const interpreted =

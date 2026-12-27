@@ -149,7 +149,25 @@ describe.each([
     expect(typed('50,000', '', false)).toBe('50000')
     expect(typed('1,500,000', '', false)).toBe('1500000')
     expect(typed('COP$50.000', '', false)).toBe('50000')
-    expect(typed('1.500,25', '', false)).toBe('1500.25')
+    expect(typed('1.500,25', '', false)).toBe('1500')
     expect(typed('1,500.25', '', false)).toBe('1500.25')
+  })
+
+  it('reads a paste that replaces the amount by its shape', () => {
+    expect(typed('50,000', '20.000', false)).toBe('50000')
+    expect(typed('50,000', '100.000', false)).toBe('50000')
+    expect(typed('1,500.25', '1.000,50')).toBe('1500.25')
+  })
+
+  it('drops pasted Pesos cents instead of reading them as digits', () => {
+    expect(typed('50000.00', '', false)).toBe('50000')
+    expect(typed('50.000,00', '', false)).toBe('50000')
+    // Deleting a digit from "1.500" is typing, not cents.
+    expect(typed('1.50', '1.500', false)).toBe('150')
+  })
+
+  it('refuses a pasted amount with dots that are neither thousands nor a decimal', () => {
+    expect(normalizeTypedDecimal('1.500.25', '')).toBe('')
+    expect(normalizeTypedDecimal('1.500.25', '7', false)).toBe('7')
   })
 })

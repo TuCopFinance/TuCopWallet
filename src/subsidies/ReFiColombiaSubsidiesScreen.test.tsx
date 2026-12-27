@@ -9,6 +9,7 @@ import { goToActivity } from 'src/earn/resultNavigation'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { Screens } from 'src/navigator/Screens'
+import Colors from 'src/styles/colors'
 import ReFiColombiaSubsidiesScreen from 'src/subsidies/ReFiColombiaSubsidiesScreen'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import useBackHandler from 'src/utils/useBackHandler'
@@ -149,6 +150,11 @@ describe('ReFiColombiaSubsidiesScreen', () => {
     expect(utils.getByText('reFiColombiaSubsidies.claim.amountOnClaim')).toBeTruthy()
     expect(utils.getByText('reFiColombiaSubsidies.claim.yourPesos')).toBeTruthy()
     expect(utils.getByText('reFiColombiaSubsidies.claim.rule')).toBeTruthy()
+    // The 7-day rule is secondary: small and grey.
+    expect(utils.getByTestId('ReFiColombiaSubsidies/Rule')).toHaveStyle({
+      fontSize: 12,
+      color: Colors.gray4,
+    })
     expect(utils.queryByTestId('ReFiColombiaSubsidies/NoFeeBalance')).toBeNull()
     expect(unlockWallet).not.toHaveBeenCalled()
   })
