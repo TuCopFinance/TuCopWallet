@@ -11,6 +11,7 @@ import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import AmountLineView from 'src/swap/AmountLine'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -175,6 +176,27 @@ export default function GoldBuyConfirmation({ route }: Props) {
     flow.refresh()
   }
 
+  // The price problem sits under the title, above the summary, with
+  // Reintentar beside it: below the summary it fell under the buttons on a
+  // 320 pt phone.
+  const reviewNotice: { text: string; retry: boolean; testID: string } | null =
+    flow.issue && !flow.loading && ['offline', 'rateLimited', 'noGoodPrice', 'noPrice'].includes(flow.issue.kind)
+      ? {
+          text:
+            flow.issue.kind === 'offline'
+              ? t('swapFlow.amount.offline')
+              : flow.issue.kind === 'rateLimited'
+                ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
+                : flow.issue.kind === 'noGoodPrice'
+                  ? t('swapFlow.amount.noGoodPrice')
+                  : noPriceText(t, flow.issue),
+          retry: flow.issue.kind !== 'rateLimited',
+          testID: 'GoldBuyConfirmation/Issue',
+        }
+      : requoteFailed && !flow.issue && !flow.loading
+        ? { text: t('swapFlow.review.requoteFailed'), retry: true, testID: 'GoldBuyConfirmation/RequoteFailed' }
+        : null
+
   const onCancel = () => {
     dispatch(resetGoldFlow())
     finishExchange('gold')
@@ -321,6 +343,18 @@ export default function GoldBuyConfirmation({ route }: Props) {
           <Text style={styles.title}>{t('goldFlow.review.buyTitle')}</Text>
           {!isExpired && <Text style={styles.subtitle}>{t('swapFlow.review.irreversible')}</Text>}
         </View>
+        {reviewNotice && (
+          <AmountLineView
+            line={{
+              kind: 'error',
+              text: reviewNotice.text,
+              action: reviewNotice.retry
+                ? { label: t('swapFlow.retry'), onPress: onRetryQuote, testID: 'GoldBuyConfirmation/Retry' }
+                : undefined,
+            }}
+            testID={reviewNotice.testID}
+          />
+        )}
         {isExpired && (
           <InLineNotification
             variant={NotificationVariant.Warning}
@@ -411,34 +445,6 @@ export default function GoldBuyConfirmation({ route }: Props) {
             </>
           )}
         </View>
-        {requoteFailed && !flow.issue && !flow.loading && (
-          <InLineNotification
-            variant={NotificationVariant.Error}
-            description={t('swapFlow.review.requoteFailed')}
-            ctaLabel={t('swapFlow.retry')}
-            onPressCta={onRetryQuote}
-            testID="GoldBuyConfirmation/RequoteFailed"
-          />
-        )}
-        {flow.issue &&
-          !flow.loading &&
-          ['offline', 'rateLimited', 'noGoodPrice', 'noPrice'].includes(flow.issue.kind) && (
-            <InLineNotification
-              variant={NotificationVariant.Error}
-              description={
-                flow.issue.kind === 'offline'
-                  ? t('swapFlow.amount.offline')
-                  : flow.issue.kind === 'rateLimited'
-                    ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
-                    : flow.issue.kind === 'noGoodPrice'
-                      ? t('swapFlow.amount.noGoodPrice')
-                      : noPriceText(t, flow.issue)
-              }
-              ctaLabel={flow.issue.kind === 'rateLimited' ? null : t('swapFlow.retry')}
-              onPressCta={onRetryQuote}
-              testID="GoldBuyConfirmation/Issue"
-            />
-          )}
         <View style={styles.spacer} />
       </ScrollView>
       <StickyCtaBottom>

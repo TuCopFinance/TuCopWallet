@@ -152,12 +152,16 @@ export function useMultiSwapQuote(
         // other part's Pesos for the full amount would mislead, and the saga
         // would change only part of the Dolares. A price refusal wins so the
         // screen says there is no good price rather than a generic failure.
-        const failed = missingUsd.gt(0) && !!lastError
+        // A part that ended in an abort we did not ask for (a shared request
+        // another caller dropped) is still a part without a quote.
+        const failed = missingUsd.gt(0)
         setPerStepQuotes(failed ? [] : fulfilled)
         setTotalOutToken(failed ? new BigNumber(0) : sumOutWhole)
         setUnquotedUsd(missingUsd)
         setAggregateAppFeeUsd(failed ? new BigNumber(0) : sumAppFeeUsd)
-        setError(failed ? (priceRefusal ?? lastError) : undefined)
+        setError(
+          failed ? (priceRefusal ?? lastError ?? new Error('Swap quote interrupted')) : undefined
+        )
         setLoading(false)
       })
     }, MULTI_QUOTE_DEBOUNCE_MS)

@@ -11,6 +11,7 @@ import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import AmountLineView from 'src/swap/AmountLine'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -257,6 +258,27 @@ export default function SwapReview({ route }: Props) {
     flow.refresh()
   }
 
+  // The price problem sits under the title, above the summary, with
+  // Reintentar beside it: below the summary it fell under the buttons on a
+  // 320 pt phone.
+  const reviewNotice: { text: string; retry: boolean; testID: string } | null =
+    flow.issue && !flow.loading && true
+      ? {
+          text:
+            flow.issue.kind === 'offline'
+              ? t('swapFlow.amount.offline')
+              : flow.issue.kind === 'rateLimited'
+                ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
+                : flow.issue.kind === 'noGoodPrice'
+                  ? t('swapFlow.amount.noGoodPrice')
+                  : noPriceText(t, flow.issue),
+          retry: flow.issue.kind !== 'rateLimited',
+          testID: 'SwapReview/Issue',
+        }
+      : requoteFailed && !flow.issue && !flow.loading
+        ? { text: t('swapFlow.review.requoteFailed'), retry: true, testID: 'SwapReview/RequoteFailed' }
+        : null
+
   const onCancel = () => {
     if (swapId) dispatch(swapCancel(swapId))
     finishExchange(origin)
@@ -417,6 +439,18 @@ export default function SwapReview({ route }: Props) {
           <Text style={styles.title}>{t('swapFlow.review.title')}</Text>
           {!isExpired && <Text style={styles.subtitle}>{t('swapFlow.review.irreversible')}</Text>}
         </View>
+        {reviewNotice && (
+          <AmountLineView
+            line={{
+              kind: 'error',
+              text: reviewNotice.text,
+              action: reviewNotice.retry
+                ? { label: t('swapFlow.retry'), onPress: onRetryQuote, testID: 'SwapReview/Retry' }
+                : undefined,
+            }}
+            testID={reviewNotice.testID}
+          />
+        )}
         {isExpired && (
           <InLineNotification
             variant={NotificationVariant.Warning}
@@ -504,32 +538,6 @@ export default function SwapReview({ route }: Props) {
             </>
           )}
         </View>
-        {requoteFailed && !flow.issue && !flow.loading && (
-          <InLineNotification
-            variant={NotificationVariant.Error}
-            description={t('swapFlow.review.requoteFailed')}
-            ctaLabel={t('swapFlow.retry')}
-            onPressCta={onRetryQuote}
-            testID="SwapReview/RequoteFailed"
-          />
-        )}
-        {flow.issue && !flow.loading && (
-          <InLineNotification
-            variant={NotificationVariant.Error}
-            description={
-              flow.issue.kind === 'offline'
-                ? t('swapFlow.amount.offline')
-                : flow.issue.kind === 'rateLimited'
-                  ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
-                  : flow.issue.kind === 'noGoodPrice'
-                    ? t('swapFlow.amount.noGoodPrice')
-                    : noPriceText(t, flow.issue)
-            }
-            ctaLabel={flow.issue.kind === 'rateLimited' ? null : t('swapFlow.retry')}
-            onPressCta={onRetryQuote}
-            testID="SwapReview/Issue"
-          />
-        )}
         <View style={styles.spacer} />
         {!isExpired && showPriceImpact && (
           <InLineNotification

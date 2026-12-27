@@ -116,6 +116,31 @@ describe('useMultiSwapQuote', () => {
   })
 
   it.each([
+    ['times out', new Error('Swap quote timed out after 15000ms')],
+    [
+      'is aborted without the screen asking',
+      Object.assign(new Error('Aborted'), { name: 'AbortError' }),
+    ],
+  ])('fails the whole plan when one part %s and the other is fine', async (_, partError) => {
+    fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
+      if (args.fromTokenId.includes('usat')) throw partError
+      return {
+        fromTokenId: args.fromTokenId,
+        swapAmount: { FROM: new BigNumber(50), TO: new BigNumber(73_201) },
+      }
+    })
+
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.perStepQuotes).toHaveLength(0)
+    expect(result.current.totalOutToken.toString()).toBe('0')
+    expect(result.current.unquotedUsd.toString()).toBe(stepUsat.amountUsd.toString())
+    expect(result.current.error).toBeInstanceOf(Error)
+  })
+
+  it.each([
     ['Cambiar to Pesos', 'celo-mainnet:copm'],
     ['Comprar oro', 'celo-mainnet:xaut0'],
   ])('%s: one part refused for price, the other fine, says no good price', async (_, toId) => {
