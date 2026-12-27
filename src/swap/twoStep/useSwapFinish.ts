@@ -1,5 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { useEffect, useMemo, useState } from 'react'
+import { inFlightByIdSelector } from 'src/lib/useTransactionInFlight/selectors'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getDynamicConfigParams } from 'src/statsig'
 import { DynamicConfigs } from 'src/statsig/constants'
@@ -84,10 +85,13 @@ export function useSwapFinish(id: string) {
   // may be skipped), so the Dolares on chain decide, read once step 1 settled.
   const walletAddress = useSelector(walletAddressSelector)
   const [chainUnits, setChainUnits] = useState<BigNumber | null>(null)
+  const [balanceReadFailed, setBalanceReadFailed] = useState(false)
+  const [balanceReadTry, setBalanceReadTry] = useState(0)
   const tokenAddress = dollars?.address
   useEffect(() => {
     if (record?.status !== 'awaiting_step2' || !walletAddress || !tokenAddress || !dollars) return
     let active = true
+    setBalanceReadFailed(false)
     publicClient[networkIdToNetwork[dollars.networkId]]
       .readContract({
         address: tokenAddress as Address,
@@ -100,12 +104,13 @@ export function useSwapFinish(id: string) {
       })
       .catch((error) => {
         Logger.warn(TAG, 'Step 2 balance read failed', error?.name)
+        if (active) setBalanceReadFailed(true)
       })
     return () => {
       active = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [record?.status, walletAddress, tokenAddress])
+  }, [record?.status, walletAddress, tokenAddress, balanceReadTry])
   const storedUnits = dollars?.balance ? dollars.balance.shiftedBy(dollars.decimals) : null
   const balanceUnits = chainUnits ?? storedUnits
   // What the row and the sell amount count: never more than arrived, than
@@ -205,6 +210,7 @@ export function useSwapFinish(id: string) {
 
   const issue: SwapFinishIssue | null = (() => {
     if (!record || record.status === 'failed') return { kind: 'failed' }
+    if (balanceReadFailed && chainUnits === null) return { kind: 'unavailable' }
     if (fetchingSwapQuote) return null
     if (offer) return { kind: 'acceptLoss' }
     // Any other refusal or failure leaves the Dolares where they are.
@@ -223,6 +229,14 @@ export function useSwapFinish(id: string) {
   const lossToAccept = offer ?? (acceptance.accepted && quoteMatches ? acceptance.accepted : null)
   // Sent once: never offered again until its receipt or proof it never went out.
   const step2Sent = !!record?.step2SwapId
+  // The hash is saved on the record only when the receipt wait fails; while
+  // it waits, it lives in the in-flight entry.
+  const step2FlowHash = useSelector((state) => {
+    if (!record?.step2SwapId) return null
+    const hash = inFlightByIdSelector(state, `swap-${record.step2SwapId}`)?.pollContext?.hash
+    return typeof hash === 'string' && hash.startsWith('0x') ? hash : null
+  })
+  const step2Hash = record?.step2TxHash ?? step2FlowHash
   // Wait for the balance on chain: a stale stored one would sell too little.
   const canConfirm =
     !step2Sent &&
@@ -286,6 +300,10 @@ export function useSwapFinish(id: string) {
   }
 
   const remove = () => dispatch(twoStepRemoved({ id }))
+  const refresh = () => {
+    if (chainUnits === null) setBalanceReadTry((n) => n + 1)
+    fetchQuote()
+  }
 
   return {
     record,
@@ -302,6 +320,7 @@ export function useSwapFinish(id: string) {
           : new BigNumber(0),
     bothSteps: withToken,
     step2Sent,
+    step2Hash,
     loading: fetchingSwapQuote || (!quoteMatches && !fetchSwapQuoteError && sellAmount.gt(0)),
     quote: quoteMatches ? quote : null,
     receiveAmount,
@@ -316,6 +335,6 @@ export function useSwapFinish(id: string) {
     canConfirm,
     confirm,
     remove,
-    refresh: fetchQuote,
+    refresh,
   }
 }

@@ -5784,7 +5784,7 @@
       "step1DoneBody": "Your Dollars arrived. Continue with step 2 to get your Pesos.",
       "step2DoneTitle": "You got your Pesos",
       "step2DoneBody": "Both steps are done. They're in your balance.",
-      "step2UnknownBody": "We didn't see step 2 go out. Your Dollars are still in your balance: you can remove it from In progress."
+      "step2UnknownBody": "We didn't see step 2 go out. Check your Dollars balance before removing it from In progress."
     }
   },
   "inProgress": {

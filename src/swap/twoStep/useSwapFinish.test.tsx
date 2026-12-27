@@ -58,9 +58,10 @@ const token = (tokenId: string, symbol: string, decimals: number, balance: strin
 })
 
 // The stored balance predates step 1's receipt: 0 USDT.
-function render(rec: TwoStepRecord = record()) {
+function render(rec: TwoStepRecord = record(), inFlight: Record<string, unknown> = {}) {
   const store = createMockStore({
     web3: { account: WALLET },
+    transactionInFlight: { byFlow: inFlight },
     twoStepSwap: { byId: { [rec.id]: rec } },
     tokens: {
       tokenBalances: {
@@ -92,6 +93,32 @@ describe('useSwapFinish', () => {
     const { result } = render()
     await act(async () => undefined)
     expect(result.current.issue).toEqual({ kind: 'refused' })
+  })
+
+  it('says it is unavailable when the balance read fails, and Reintentar reads it again', async () => {
+    jest
+      .mocked(publicClient.celo.readContract)
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockResolvedValueOnce(BigInt(RECEIVED) as any)
+    const { result } = render()
+    await act(async () => undefined)
+    expect(result.current.issue).toEqual({ kind: 'unavailable' })
+    await act(async () => {
+      result.current.refresh()
+    })
+    await act(async () => undefined)
+    expect(publicClient.celo.readContract).toHaveBeenCalledTimes(2)
+    expect(result.current.issue).toBeNull()
+  })
+
+  it('takes the in-flight hash of a sent step 2 that has none saved', async () => {
+    jest.mocked(publicClient.celo.readContract).mockResolvedValue(BigInt(RECEIVED) as any)
+    const hash = '0x3333333333333333333333333333333333333333333333333333333333333333'
+    const { result } = render(record({ step2SwapId: 'swap-2' }), {
+      'swap-swap-2': { flowId: 'swap-swap-2', pollContext: { hash } },
+    })
+    await act(async () => undefined)
+    expect(result.current.step2Hash).toBe(hash)
   })
 
   it('offers a retry when the quote fails for another reason', async () => {

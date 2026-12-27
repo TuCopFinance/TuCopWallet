@@ -184,6 +184,20 @@ describe('two-step saga', () => {
       expect((reverted.storeState as any).twoStepSwap.byId['swap-1'].step2SwapId).toBeUndefined()
     })
 
+    it('after a restart, keeps the in-flight hash on the record before settling', async () => {
+      const result = await expectSaga(resumeTwoStep)
+        .withReducer(withReducer)
+        .withState({
+          ...stateWith([sent()]),
+          transactionInFlight: {
+            byFlow: { 'swap-swap-2': { flowId: 'swap-swap-2', pollContext: { hash: HASH } } },
+          },
+        } as any)
+        .provide([[receiptCall, new Promise(() => undefined)]])
+        .silentRun(50)
+      expect((result.storeState as any).twoStepSwap.byId['swap-1'].step2TxHash).toBe(HASH)
+    })
+
     it('after a restart, with no hash anywhere, is never offered again', async () => {
       const result = await expectSaga(resumeTwoStep)
         .withReducer(withReducer)

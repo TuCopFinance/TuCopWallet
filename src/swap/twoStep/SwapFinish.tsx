@@ -38,7 +38,13 @@ export default function SwapFinish({ route }: Props) {
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const currentSwap = useSelector(currentSwapSelector)
   const [swapId, setSwapId] = useState<string | null>(null)
-  const swapStatus = swapId && currentSwap?.id === swapId ? currentSwap.status : null
+  // Reopened while step 2 runs (left with back): follow that swap here too.
+  const sentSwapId = finish.record?.step2SwapId
+  useEffect(() => {
+    if (!swapId && sentSwapId) setSwapId(sentSwapId)
+  }, [swapId, sentSwapId])
+  const activeSwapId = swapId ?? sentSwapId ?? null
+  const swapStatus = activeSwapId && currentSwap?.id === activeSwapId ? currentSwap.status : null
 
   const { dollars, pesos } = finish
   const leaveInDollars = () => navigateHome()
@@ -48,14 +54,14 @@ export default function SwapFinish({ route }: Props) {
   const [step2Failed, setStep2Failed] = useState(false)
   const failedSeen = useRef<string | null>(null)
   useEffect(() => {
-    if (swapStatus === 'error' && swapId && failedSeen.current !== swapId) {
-      failedSeen.current = swapId
+    if (swapStatus === 'error' && activeSwapId && failedSeen.current !== activeSwapId) {
+      failedSeen.current = activeSwapId
       setStep2Failed(true)
       setSwapId(null)
       finish.refresh()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [swapStatus, swapId])
+  }, [swapStatus, activeSwapId])
 
   // Step 2 confirmed: the record goes, this screen says it is done.
   if (swapStatus === 'success') {
@@ -105,7 +111,7 @@ export default function SwapFinish({ route }: Props) {
             variant="info"
             title={t('swapFlow.twoStep.step2SentTitle')}
             subtitle={
-              swapStatus === 'pending' || finish.record?.step2TxHash
+              swapStatus === 'pending' || finish.step2Hash
                 ? t('swapFlow.twoStep.step2SentBody')
                 : t('swapFlow.twoStep.step2UnknownBody')
             }
@@ -119,9 +125,9 @@ export default function SwapFinish({ route }: Props) {
             size={BtnSizes.FULL}
             testID="SwapFinish/Sent/Done"
           />
-          {swapStatus !== 'pending' && !finish.record?.step2TxHash && (
-            // Left blocked by a restart with nothing on chain to settle it:
-            // the person can take it off En curso; the Dolares stay.
+          {swapStatus !== 'pending' && !finish.step2Hash && (
+            // No hash anywhere (e.g. a restart before it was kept): the app
+            // can't tell if it went out, so the person checks and decides.
             <Button
               text={t('swapFlow.twoStep.remove')}
               onPress={() => {

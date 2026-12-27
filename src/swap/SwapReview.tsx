@@ -339,7 +339,7 @@ export default function SwapReview({ route, navigation }: Props) {
       <Screen>
         <View style={styles.stateContainer}>
           <StateCard
-            variant={ready ? 'success' : 'loading'}
+            variant={ready || !twoStepRecord ? 'success' : 'loading'}
             title={t('swapFlow.twoStep.step1DoneTitle')}
             subtitle={t('swapFlow.twoStep.step1DoneBody')}
             testID="SwapReview/Step1Done"

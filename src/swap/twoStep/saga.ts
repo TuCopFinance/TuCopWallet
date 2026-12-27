@@ -171,6 +171,7 @@ export function* resumeTwoStep() {
     if (record.status === 'awaiting_step2') {
       // A step 2 with no hash anywhere stays blocked: it may be on chain.
       const hash = yield* call(step2Hash, record)
+      if (hash && !record.step2TxHash) yield* put(twoStepStep2Hash({ id: record.id, hash }))
       if (hash) yield* spawn(safely(settleStep2), record.id, hash)
       continue
     }
