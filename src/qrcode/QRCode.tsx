@@ -177,7 +177,6 @@ const styles = StyleSheet.create({
   link: {
     ...typeScale.labelSemiBoldMedium,
     color: colors.primary,
-    textDecorationLine: 'underline',
   },
   row: {
     flexDirection: 'row',

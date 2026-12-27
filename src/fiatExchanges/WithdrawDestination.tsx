@@ -275,7 +275,7 @@ function OptionRow({
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
   },

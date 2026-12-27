@@ -2253,10 +2253,10 @@
       "retry": "Reintentar"
     },
     "recipient": {
-      "title": "¿A quién le envías?",
+      "title": "¿A dónde envías?",
       "paste": {
         "title": "Pegar o escribir una dirección",
-        "subtitle": "De otra billetera. Empieza por 0x."
+        "subtitle": "A otra billetera o a un exchange. Empieza por 0x."
       },
       "scan": {
         "subtitle": "Lee la dirección con la cámara."
@@ -2269,7 +2269,9 @@
       "unnamed": "Dirección sin nombre",
       "lastSent": "Le enviaste {{amount}} el {{date}}",
       "rowA11y": "{{name}}, dirección {{address}}",
-      "options": "Opciones"
+      "options": "Opciones",
+      "bankHint": "¿Le llega a un banco?",
+      "bankHintLink": "Usa Retirar"
     },
     "empty": {
       "title": "Todavía no tienes plata para enviar",
@@ -4429,23 +4431,18 @@
         "body": "Sin selfie ni foto de tu documento. Solo la foto de tu comprobante; una persona revisa cada pago.",
         "line": "Hasta 24 horas · subes el comprobante, sin fotos"
       },
-      "exchange": {
-        "headline": "Desde un exchange o billetera",
-        "body": "Recibes en tu dirección de billetera.",
-        "title": "Desde otra billetera",
-        "line": "Recibes en tu dirección"
-      },
       "whichOne": "¿Cuál me conviene?",
       "loading": "Consultando las opciones…",
       "unavailable": "No disponible",
       "lastUsed": "La última vez",
       "none": {
         "title": "Ahora no puedes recargar desde tu banco",
-        "body": "Los dos servicios están apagados. Puedes recibir plata de otra billetera.",
-        "bodyUnreachable": "{{service}} no responde ahora. Reintenta en unos minutos o recibe plata de otra billetera.",
-        "bodyUnreachableBoth": "P2P TuCOP y Rampa Externa no responden ahora. Reintenta en unos minutos o recibe plata de otra billetera.",
-        "bodyOffHours": "Rampa Externa funciona en horario bancario. Vuelve más tarde o recibe plata de otra billetera.",
-        "bodyOffHoursP2pDown": "Rampa Externa funciona en horario bancario y P2P TuCOP no responde ahora. Reintenta en unos minutos o recibe plata de otra billetera."
+        "body": "Los dos servicios están apagados por ahora. Vuelve más tarde.",
+        "bodyUnreachable": "{{service}} no responde ahora. Reintenta en unos minutos.",
+        "bodyUnreachableBoth": "P2P TuCOP y Rampa Externa no responden ahora. Reintenta en unos minutos.",
+        "bodyOffHours": "Rampa Externa funciona en horario bancario. Vuelve más tarde.",
+        "bodyOffHoursP2pDown": "Rampa Externa funciona en horario bancario y P2P TuCOP no responde ahora. Reintenta en unos minutos.",
+        "home": "Volver al inicio"
       },
       "sheet": {
         "directTitle": "Rampa Externa: con fotos, una vez",
@@ -5266,7 +5263,8 @@
       "title": "No pudimos abrir tus órdenes",
       "body": "Tus órdenes se consultan con tu billetera desbloqueada. Ingresa tu PIN para verlas."
     },
-    "headerLink": "Mis órdenes"
+    "headerLink": "Mis órdenes",
+    "seeAll": "Ver todas mis órdenes"
   },
   "rampPin": {
     "needed": "Necesitamos tu PIN para continuar."
@@ -5591,6 +5589,17 @@
     "notice": {
       "view": "Toca para verlo.",
       "activeP2p": "Tienes un retiro en curso"
+    },
+    "recipient": {
+      "title": "¿A quién le llega?",
+      "me": {
+        "title": "A mí",
+        "line": "A mi llave Bre-B o mi cuenta de banco"
+      },
+      "other": {
+        "title": "A otra persona",
+        "line": "Con su llave Bre-B. Le llegan pesos a su banco"
+      }
     }
   },
   "pinReason": {
@@ -5779,7 +5788,7 @@
       "sent": "Enviados",
       "received": "Recibidos",
       "swaps": "Cambios",
-      "ramps": "Recargas y retiros",
+      "ramps": "Órdenes",
       "investments": "Inversiones"
     },
     "filterLower": {
@@ -5787,12 +5796,16 @@
       "sent": "enviados",
       "received": "recibidos",
       "swaps": "cambios",
-      "ramps": "recargas y retiros",
+      "ramps": "órdenes",
       "investments": "inversiones"
     },
     "filterEmpty": {
       "title": "No tienes movimientos de {{filterName}}",
       "body": "Aquí verás tus {{filterName}}."
+    },
+    "orders": {
+      "title": "Tus compras, ventas y pagos",
+      "body": "Están en Mis órdenes, que se abre con tu PIN. Por eso no salen en esta lista."
     }
   },
   "settingsMenu": {

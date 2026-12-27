@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.gray1,
     borderRadius: Spacing.Small12,
-    padding: Spacing.Small12,
+    padding: Spacing.Regular16,
     gap: Spacing.Tiny4,
   },
   heading: {

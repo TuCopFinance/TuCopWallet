@@ -201,13 +201,6 @@ export default function WithdrawChooser() {
             size={BtnSizes.FULL}
             testID="withdraw-empty/Deposit"
           />
-          <Button
-            text={t('homeActions.receive')}
-            onPress={() => navigate(Screens.QRNavigator, { screen: Screens.QRCode })}
-            type={BtnTypes.SECONDARY}
-            size={BtnSizes.FULL}
-            testID="withdraw-empty/Receive"
-          />
         </StickyCtaBottom>
       </StateScreen>
     )
@@ -270,13 +263,13 @@ export default function WithdrawChooser() {
 const styles = StyleSheet.create({
   content: {
     flex: 1,
-    padding: Spacing.Thick24,
+    padding: Spacing.Regular16,
     gap: Spacing.Regular16,
   },
   stateContent: {
     flex: 1,
     justifyContent: 'center',
-    padding: Spacing.Thick24,
+    padding: Spacing.Regular16,
   },
   title: {
     ...typeScale.titleMedium,

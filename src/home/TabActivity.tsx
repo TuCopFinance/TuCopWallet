@@ -18,7 +18,10 @@ import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
-import HeaderQuickActions from 'src/home/HeaderQuickActions'
+import InProgressBlock from 'src/home/InProgressBlock'
+import { useInProgressItems } from 'src/home/useInProgressItems'
+import TextButton from 'src/components/TextButton'
+import { navigate } from 'src/navigator/NavigationService'
 import TransactionFeed from 'src/transactions/feed/TransactionFeed'
 
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList)
@@ -41,6 +44,7 @@ function TabActivity(_props: Props) {
     setFilter(next)
   }
   const appState = useSelector(appStateSelector)
+  const inProgressItems = useInProgressItems()
   const isLoading = useSelector((state) => state.home.loading)
 
   const insets = useSafeAreaInsets()
@@ -97,10 +101,21 @@ function TabActivity(_props: Props) {
         // smaller than the screen.
         contentContainerStyle={{ marginBottom: insets.bottom }}
         sections={sections}
-        // The four quick actions lived in the shared tab header; they stay reachable here.
+        // Pending orders and payments on top, then the whole history.
         ListHeaderComponent={
-          <View style={styles.quickActions}>
-            <HeaderQuickActions />
+          <View style={styles.header}>
+            <InProgressBlock
+              items={inProgressItems}
+              showSeeAll={false}
+              testID="TabActivity/InProgress"
+            />
+            <TextButton
+              onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
+              style={styles.allOrders}
+              testID="TabActivity/AllOrders"
+            >
+              {t('rampOrders.seeAll')}
+            </TextButton>
             <FilterChipsCarousel
               chips={chips}
               onSelectChip={onSelectChip}
@@ -119,10 +134,14 @@ function TabActivity(_props: Props) {
 export default TabActivity
 
 const styles = StyleSheet.create({
-  quickActions: {
+  header: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Smallest8,
+  },
+  allOrders: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing.Smallest8,
   },
   chips: {
     marginTop: Spacing.Regular16,

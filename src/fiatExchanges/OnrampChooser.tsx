@@ -25,11 +25,10 @@ import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
-import QRCode from 'src/icons/features/QRCode'
 import Help from 'src/icons/settings/Help'
 import Clipboard from 'src/icons/ui/Clipboard'
 import User from 'src/icons/user/User'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
@@ -123,14 +122,6 @@ export default function OnrampChooser() {
     openAfterPin(() => navigate(Screens.TuCOPRampOnrampFlow), t('rampProviders.tucopramp.name'))
   }
 
-  const openExchange = () => {
-    AppAnalytics.track(FiatExchangeEvents.ramp_chooser_select, {
-      ramp: 'exchange',
-      direction: 'onramp',
-    })
-    navigate(Screens.QRNavigator, { screen: Screens.QRCode })
-  }
-
   const openLevel = () => {
     sheetRef.current?.dismiss()
     navigate(Screens.RampLevelScreen)
@@ -165,16 +156,16 @@ export default function OnrampChooser() {
           !unlocked ||
           (bridgeShown && availability.state === 'checking') ||
           (p2pShown && p2pLimits.status === 'loading')
-        // With both ramps off the exchange row is still shown on its own; the no-options
-        // state is only for ramps that are on but cannot be reached.
+        // Recargar is from a bank only: with both services off, or none reachable, there is
+        // nothing to choose.
+        const bothOff = !bridgeShown && !p2pShown
         const noneUsable =
-          (bridgeShown || p2pShown) &&
-          (!bridgeShown || bridgeUnreachable) &&
-          (!p2pShown || p2pUnreachable)
+          bothOff || ((!bridgeShown || bridgeUnreachable) && (!p2pShown || p2pUnreachable))
 
         if (unlocked && !loading && noneUsable) {
-          const noneBody =
-            bridgeShown && bridgeOffHours
+          const noneBody = bothOff
+            ? t('rampProviders.v5.none.body')
+            : bridgeShown && bridgeOffHours
               ? p2pShown
                 ? t('rampProviders.v5.none.bodyOffHoursP2pDown')
                 : t('rampProviders.v5.none.bodyOffHours')
@@ -185,7 +176,7 @@ export default function OnrampChooser() {
                       ? t('rampProviders.bridgeramp.name')
                       : t('rampProviders.tucopramp.name'),
                   })
-          const canRetry = !(bridgeShown && bridgeOffHours && !p2pShown)
+          const canRetry = !bothOff && !(bridgeShown && bridgeOffHours && !p2pShown)
           return (
             <Screen edges={['bottom']} padding={0}>
               <View style={styles.stateContent}>
@@ -197,13 +188,6 @@ export default function OnrampChooser() {
                 />
               </View>
               <StickyCtaBottom>
-                <Button
-                  text={t('homeActions.receive')}
-                  onPress={openExchange}
-                  type={BtnTypes.PRIMARY}
-                  size={BtnSizes.FULL}
-                  testID="ramp-provider-none/Receive"
-                />
                 {canRetry ? (
                   <Button
                     text={t('common.retry')}
@@ -211,11 +195,19 @@ export default function OnrampChooser() {
                       setAvailabilityAttempt((value) => value + 1)
                       setP2pAttempt((value) => value + 1)
                     }}
-                    type={BtnTypes.SECONDARY}
+                    type={BtnTypes.PRIMARY}
                     size={BtnSizes.FULL}
                     testID="ramp-provider-none/Retry"
                   />
-                ) : null}
+                ) : (
+                  <Button
+                    text={t('rampProviders.v5.none.home')}
+                    onPress={() => navigateHome()}
+                    type={BtnTypes.PRIMARY}
+                    size={BtnSizes.FULL}
+                    testID="ramp-provider-none/Home"
+                  />
+                )}
               </StickyCtaBottom>
             </Screen>
           )
@@ -319,14 +311,6 @@ export default function OnrampChooser() {
                       }
                     />
                   ) : null}
-                  <ChooserRow
-                    testID="ramp-provider-exchange"
-                    icon={<QRCode color={Colors.primary} />}
-                    serviceName={t('rampProviders.v5.exchange.title')}
-                    body=""
-                    summary={t('rampProviders.v5.exchange.line')}
-                    onPress={openExchange}
-                  />
                 </View>
               )}
 
@@ -360,13 +344,13 @@ export default function OnrampChooser() {
 const styles = StyleSheet.create({
   content: {
     flex: 1,
-    padding: Spacing.Thick24,
+    padding: Spacing.Regular16,
     gap: Spacing.Regular16,
   },
   stateContent: {
     flex: 1,
     justifyContent: 'center',
-    padding: Spacing.Thick24,
+    padding: Spacing.Regular16,
   },
   title: {
     ...typeScale.titleMedium,

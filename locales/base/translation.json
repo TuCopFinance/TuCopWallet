@@ -2231,10 +2231,10 @@
       "retry": "Try again"
     },
     "recipient": {
-      "title": "Who are you sending to?",
+      "title": "Where are you sending?",
       "paste": {
         "title": "Paste or type an address",
-        "subtitle": "From another wallet. Starts with 0x."
+        "subtitle": "To another wallet or an exchange. Starts with 0x."
       },
       "scan": {
         "subtitle": "Read the address with the camera."
@@ -2247,7 +2247,9 @@
       "unnamed": "Unnamed address",
       "lastSent": "You sent {{amount}} on {{date}}",
       "rowA11y": "{{name}}, address {{address}}",
-      "options": "Options"
+      "options": "Options",
+      "bankHint": "Going to a bank?",
+      "bankHintLink": "Use Withdraw"
     },
     "empty": {
       "title": "You don't have money to send yet",
@@ -4392,23 +4394,18 @@
         "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
         "line": "Up to 24 hours · upload the receipt, no photos"
       },
-      "exchange": {
-        "headline": "From an exchange or wallet",
-        "body": "You receive at your wallet address.",
-        "title": "From another wallet",
-        "line": "You receive at your address"
-      },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
       "unavailable": "Not available",
       "lastUsed": "Last time",
       "none": {
         "title": "You cannot top up from your bank right now",
-        "body": "Both services are off. You can receive money from another wallet.",
-        "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes or receive money from another wallet.",
-        "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes or receive money from another wallet.",
-        "bodyOffHours": "Rampa Externa works during banking hours. Come back later or receive money from another wallet.",
-        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes or receive money from another wallet."
+        "body": "Both services are off right now. Come back later.",
+        "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes.",
+        "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes.",
+        "bodyOffHours": "Rampa Externa works during banking hours. Come back later.",
+        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes.",
+        "home": "Back to home"
       },
       "sheet": {
         "directTitle": "Rampa Externa: with photos, once",
@@ -5131,7 +5128,8 @@
       "title": "We could not open your orders",
       "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
     },
-    "headerLink": "My orders"
+    "headerLink": "My orders",
+    "seeAll": "See all my orders"
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
@@ -5464,6 +5462,17 @@
     "notice": {
       "view": "Tap to see it.",
       "activeP2p": "You have a withdrawal in progress"
+    },
+    "recipient": {
+      "title": "Who gets the money?",
+      "me": {
+        "title": "Me",
+        "line": "To my Bre-B key or my bank account"
+      },
+      "other": {
+        "title": "Someone else",
+        "line": "With their Bre-B key. They get pesos in their bank"
+      }
     }
   },
   "pinReason": {
@@ -5687,7 +5696,7 @@
       "sent": "Sent",
       "received": "Received",
       "swaps": "Swaps",
-      "ramps": "Top-ups and withdrawals",
+      "ramps": "Orders",
       "investments": "Investments"
     },
     "filterLower": {
@@ -5695,12 +5704,16 @@
       "sent": "sent",
       "received": "received",
       "swaps": "swaps",
-      "ramps": "top-ups and withdrawals",
+      "ramps": "orders",
       "investments": "investments"
     },
     "filterEmpty": {
       "title": "You have no {{filterName}} activity",
       "body": "Your {{filterName}} will show here."
+    },
+    "orders": {
+      "title": "Your purchases, sales and payments",
+      "body": "They are in My orders, which opens with your PIN. That is why they are not in this list."
     }
   },
   "settingsMenu": {
