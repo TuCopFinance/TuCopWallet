@@ -6241,5 +6241,8 @@
       "label": "Inversiones",
       "subtitle": "Haz crecer tu plata en Pesos o en Dólares"
     }
+  },
+  "numberKeypad": {
+    "deleteDigit": "Borrar dígito"
   }
 }

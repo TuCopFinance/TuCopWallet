@@ -6160,5 +6160,8 @@
       "label": "Investments",
       "subtitle": "Grow your money in Pesos or Dollars"
     }
+  },
+  "numberKeypad": {
+    "deleteDigit": "Delete digit"
   }
 }

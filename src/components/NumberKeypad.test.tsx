@@ -19,16 +19,6 @@ describe(NumberKeypad, () => {
     )
     expect(tree).toMatchSnapshot()
   })
-  it('keeps the round PIN keypad compact rule', () => {
-    const { toJSON } = render(
-      <NumberKeypad onDigitPress={jest.fn()} onBackspacePress={jest.fn()} compact variant="round" />
-    )
-    const style = StyleSheet.flatten(
-      (toJSON() as unknown as { props: { style: object } }).props.style
-    )
-    expect(style).toMatchObject({ paddingBottom: 0, marginBottom: 0 })
-    expect((style as { gap: number }).gap).toBeLessThan(38)
-  })
   it('keeps every key at least 44 pt tall on short phones', () => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')

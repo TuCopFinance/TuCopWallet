@@ -720,7 +720,7 @@ exports[`NumberKeypad renders correctly with decimal separator 1`] = `
       </Text>
     </View>
     <View
-      accessibilityLabel="sendFlow.address.clear"
+      accessibilityLabel="numberKeypad.deleteDigit"
       accessibilityRole="button"
       accessibilityState={
         {
@@ -1467,7 +1467,7 @@ exports[`NumberKeypad renders correctly without decimal separator 1`] = `
       </Text>
     </View>
     <View
-      accessibilityLabel="sendFlow.address.clear"
+      accessibilityLabel="numberKeypad.deleteDigit"
       accessibilityRole="button"
       accessibilityState={
         {
