@@ -4108,7 +4108,7 @@
       "referenceCopy": "Copy reference id",
       "referenceCopied": "Copied"
     },
-    "depositSubmittedHeading": "Deposit on the way",
+    "depositSubmittedHeading": "Your Pesos are on the way",
     "autoSendError": "Could not prepare the transfer. Try again or cancel the order.",
     "depositTxLabel": "On-chain transaction",
     "viewOnCeloscan": "View on Celoscan",
@@ -4126,7 +4126,7 @@
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "depositSubmittedBody": "Your digital pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
+    "depositSubmittedBody": "Arrives in up to 24 hours.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
@@ -5330,7 +5330,6 @@
       "body": "It is already in your Pesos."
     },
     "backHome": "Back to home",
-    "networkFeeApprox": "Network fee ≈ {{amount}}",
     "minIs": "The minimum is {{amount}}.",
     "maxIs": "The maximum is {{amount}}.",
     "viewLimits": "See limits",
@@ -5349,7 +5348,8 @@
       "limitReached": "The service reached its limit for today. Try again later.",
       "tryLater": "We could not complete this right now. Try again later.",
       "checking": "We're confirming your operation. Wait a moment and try again: if it already went through, it won't run twice."
-    }
+    },
+    "networkFeeOtherBalance": "Paid apart, from your other balance"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -5397,8 +5397,6 @@
     "amount": {
       "title": "How much do you want to withdraw?",
       "available": "Available: {{amount}}",
-      "fromPesos": "From your Pesos",
-      "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
       "range": "Between {{min}} and {{max}}"
