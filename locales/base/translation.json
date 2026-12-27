@@ -4761,13 +4761,14 @@
       "cta": "Review",
       "estimateLine": "{{name}} gets about {{amount}}",
       "dollarsToPay": "Dollars to pay",
-      "availableWithPesos": "With your Dollars and Pesos you can pay up to {{amount}}",
+      "availableWithPesos": "With your Dollars and Pesos you have {{amount}} to pay",
       "pesosLine": "About {{pesos}} of your Pesos will be used",
       "pesosMixedLine": "Your {{dollars}} in Dollars and about {{pesos}} of your Pesos will be used",
-      "overBalanceWithPesos": "Not enough: with your Dollars and Pesos you can pay up to {{amount}}.",
+      "overBalanceWithPesos": "Not enough: with your Dollars and Pesos you have {{amount}} to pay.",
       "range": "Between {{min}} and {{max}}",
-      "available": "You can pay up to {{amount}}",
-      "overBalance": "Not enough: you can pay up to {{amount}}."
+      "available": "You have {{amount}} to pay",
+      "overBalance": "Not enough: you have {{amount}} to pay.",
+      "availableWithPesosShort": "You have {{amount}} with Dollars and Pesos"
     },
     "review": {
       "title": "Review your payment",

@@ -4891,13 +4891,14 @@
       "cta": "Ver resumen",
       "estimateLine": "{{name}} recibe aprox. {{amount}}",
       "dollarsToPay": "Dólares a pagar",
-      "availableWithPesos": "Con tus Dólares y Pesos puedes pagar hasta {{amount}}",
+      "availableWithPesos": "Con tus Dólares y Pesos tienes {{amount}} para pagar",
       "pesosLine": "Usarás unos {{pesos}} de tus Pesos",
       "pesosMixedLine": "Usarás tus {{dollars}} en Dólares y unos {{pesos}} de tus Pesos",
-      "overBalanceWithPesos": "No te alcanza: con tus Dólares y Pesos puedes pagar hasta {{amount}}.",
+      "overBalanceWithPesos": "No te alcanza: con tus Dólares y Pesos tienes {{amount}} para pagar.",
       "range": "Entre {{min}} y {{max}}",
-      "available": "Puedes pagar hasta {{amount}}",
-      "overBalance": "No te alcanza: puedes pagar hasta {{amount}}."
+      "available": "Tienes {{amount}} para pagar",
+      "overBalance": "No te alcanza: tienes {{amount}} para pagar.",
+      "availableWithPesosShort": "Tienes {{amount}} con Dólares y Pesos"
     },
     "review": {
       "title": "Revisa tu pago",

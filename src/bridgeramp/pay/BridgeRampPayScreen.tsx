@@ -941,7 +941,9 @@ function AmountStep() {
   // Pagar spends only USDC (plus Pesos when chosen), so the line says what can be paid, not
   // the user's whole Dolares.
   const availableText = withPesos
-    ? t('bridgeRampPay.amount.availableWithPesos', { amount: usdLabel(balance) })
+    ? small
+      ? t('bridgeRampPay.amount.availableWithPesosShort', { amount: usdLabel(balance) })
+      : t('bridgeRampPay.amount.availableWithPesos', { amount: usdLabel(balance) })
     : t('bridgeRampPay.amount.available', { amount: usdLabel(balance) })
 
   const changeAmount = (next: string) => {
@@ -985,10 +987,14 @@ function AmountStep() {
         <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
         {small ? (
           <View style={styles.availableRow}>
-            <Text style={[styles.helper, styles.availableText]}>
-              <Text testID="bridgeramppay-range">{rangeText}</Text>
-              {' · '}
-              <Text testID="bridgeramppay-available">{availableText}</Text>
+            {/* One line only: a wrapped line gets cut by the pinned scroll. The range still
+                shows as the error when Revisar is pressed out of range. */}
+            <Text
+              style={[styles.helper, styles.availableText]}
+              numberOfLines={1}
+              testID="bridgeramppay-available"
+            >
+              {availableText}
             </Text>
             <MaxAmountButton onPress={() => selectPercentage(1)} testID="bridgeramppay-max" />
           </View>
