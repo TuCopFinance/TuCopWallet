@@ -123,6 +123,7 @@ A swap whose price costs more than 2% shows the row "Cuesta por el precio" next 
 - Look: `Expandable` (chevron, same row grows in place). Collapsed by default.
 - Not for: explanations (8.1/8.2) or anything from the "never hidden" list.
 - Current uses: `UserSection` (movement detail), `MultiSwapLegList`.
+- Row that opens in place: `ExpandableRow` (title + short lines, optional extra content such as links). Touchable 48 high, `labelMedium` black title, `gray4` chevron next to it (points up when open), body `bodySmall` `gray4` with gap 8 and 16 below, 1px `gray2` line under the row. Starts closed; `accessibilityRole` button with `accessibilityState.expanded`. Use it for the conditions of a product (Invertir detail: Penalidad, Renovación, Sobre el proveedor, Condiciones), at most two lines per row.
 
 ### 8.4 Where other secondary information goes
 

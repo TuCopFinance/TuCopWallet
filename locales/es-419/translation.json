@@ -3054,11 +3054,8 @@
       "tabAvailable": "Disponibles",
       "loading": "Consultando las inversiones…",
       "question": "¿Dónde quieres poner tu plata?",
-      "questionSub": "Rendimiento estimado al año (E.A.).",
       "sectionPesos": "En Pesos",
       "sectionDollars": "En Dólares",
-      "rule": "Flexible: retiras cuando quieras, sin costo. Con plazo: si retiras antes, pierdes el {{percentage}}% de lo ganado.",
-      "ruleNoFigure": "Flexible: retiras cuando quieras, sin costo. Con plazo: si retiras antes, pierdes parte de lo ganado, nunca lo invertido. Ves el monto exacto antes de retirar.",
       "youHave": "Tienes",
       "howItWorks": "¿Cómo funcionan las inversiones?",
       "emptyWalletTitle": "Tu billetera está vacía",
@@ -3082,12 +3079,9 @@
       "goesToPesos": "Va a tus Pesos",
       "excludingPendingWithdraw": "Sin contar el retiro en curso",
       "learn": {
-        "step1": "Eliges Flexible o un plazo. A más plazo, más rendimiento.",
-        "step2": "Tu plata gana cada día. El rendimiento es estimado y puede cambiar.",
-        "step3": "Retiras a tu billetera: en Flexible cuando quieras; en un plazo, sin costo durante los {{days}} días después de la fecha de salida.",
-        "step3NoDays": "Retiras a tu billetera: en Flexible cuando quieras; en un plazo, sin costo por un tiempo limitado después de la fecha de salida.",
-        "step4": "No hay un banco de por medio. A veces el fondo no puede pagar lo ganado por un tiempo: puedes esperar o sacar solo lo que invertiste.",
-        "disclaimer": "Invertir es tu decisión. Pon solo plata que no vayas a necesitar antes de la fecha de salida."
+        "step1": "Eliges una inversión y un plazo.",
+        "step2": "Los intereses se suman cada día.",
+        "step3": "Cada inversión muestra quién la ofrece y sus condiciones."
       }
     },
     "marranito": {
@@ -3113,40 +3107,53 @@
     "intro": {
       "title": "Invertir",
       "questionTerm": "¿Quieres invertir a {{term}}?",
-      "rateLabel": "Rendimiento estimado",
-      "exampleTerm": "Si pones {{amount}} hoy, el {{date}} recibes aprox. {{total}}.",
-      "ruleTermWindow": "Desde el {{date}} tienes {{days}} días para retirar todo sin costo. Si no, se renueva otros {{term}}.",
-      "ruleTermWindowNoDays": "Desde el {{date}} puedes retirar todo sin costo por un tiempo limitado. Si no, se renueva otros {{term}}.",
-      "ruleTermEarly": "Antes del {{date}} pierdes el {{percentage}}% de lo ganado, nunca lo invertido.",
-      "ruleTermEarlyNoFigure": "Antes del {{date}} pierdes parte de lo ganado, nunca lo invertido. Ves el monto exacto antes de retirar.",
-      "ruleEstimated": "Gana desde 24 horas después. El rendimiento es estimado, no garantizado.",
+      "rateLabel": "Tasa",
       "ctaTerm": "Invertir a {{term}}",
       "seeRules": "Ver todas las reglas",
       "questionFlex": "¿Quieres invertir en Flexible?",
-      "exampleFlex": "Si pones {{amount}} y los dejas 30 días, recibes aprox. {{total}}.",
-      "ruleFlex24h": "Si retiras antes de 24 horas, recibes lo que invertiste, sin ganancias.",
       "ctaFlex": "Invertir en Flexible",
       "questionDollars": "¿Quieres invertir tus Dólares?",
       "exampleDollars": "Si pones {{amount}} y los dejas 1 año, recibes aprox. {{total}}.",
       "dollars1": "Inviertes tus Dólares desde tu billetera.",
       "dollars2": "Retiras una parte o todo cuando quieras.",
       "dollars3": "El rendimiento cambia cada día: puede subir o bajar.",
-      "ctaDollars": "Invertir en Dólares"
+      "ctaDollars": "Invertir en Dólares",
+      "byProvider": "By: {{provider}}",
+      "matures": "Cumple",
+      "withdrawAnytime": "Cuando quieras, sin penalidad",
+      "minimum": "Mínimo",
+      "penaltyTitle": "Penalidad",
+      "penaltyBody": "Si retiras antes del plazo, pagas el {{percentage}}% de los intereses que lleves, no de lo que invertiste.",
+      "penaltyBodyNoFigure": "Si retiras antes del plazo, pagas una parte de los intereses que lleves, no de lo que invertiste.",
+      "penaltyExample": "Ej.: con {{interest}} de intereses, pagas {{charge}}.",
+      "renewalTitle": "Renovación",
+      "renewalRenews": "Si no retiras, se renueva {{term}} con tus intereses, a la tasa de ese momento.",
+      "aboutTitle": "Sobre {{provider}}",
+      "aboutBody": "{{provider}} ofrece inversiones en Pesos. TuCOP Wallet es la puerta de entrada.",
+      "aboutRate": "Tu tasa queda fija hasta que se cumpla el plazo.",
+      "aboutRateFlex": "Tu tasa queda fija hasta que retires.",
+      "conditionsTitle": "Condiciones",
+      "conditionsWhole": "Retiras todo de una vez, no por partes.",
+      "termsLink": "Términos",
+      "risksLink": "Riesgos"
     },
     "rules": {
       "titleTerm": "Reglas del plazo de {{term}}",
-      "term1": "Tus Pesos quedan guardados {{term}}. Lo ganado se suma cada día.",
-      "term2": "Al cumplir los {{term}} tienes {{days}} días para retirar todo sin costo. En esos {{days}} días ya no gana.",
-      "term2NoDays": "Al cumplir los {{term}} puedes retirar todo sin costo por un tiempo limitado. En ese tiempo ya no gana.",
-      "term3": "Si no retiras en esos {{days}} días, se renueva solo por otros {{term}}, con lo ganado incluido.",
-      "term3NoDays": "Si no retiras en ese tiempo, se renueva solo por otros {{term}}, con lo ganado incluido.",
-      "term4": "Si retiras antes del día {{days}}, se cobra el {{percentage}}% de lo ganado. Lo que invertiste nunca se toca.",
-      "term4NoFigure": "Si retiras antes del día {{days}}, se cobra parte de lo ganado; ves el monto exacto antes de retirar. Lo que invertiste nunca se toca.",
-      "term5": "El rendimiento es estimado. A veces el fondo no puede pagar lo ganado por un tiempo: puedes esperar o sacar solo lo que invertiste.",
+      "term1": "Tus Pesos quedan invertidos {{term}}. Los intereses se suman cada día.",
+      "term2": "Al cumplir los {{term}} tienes {{days}} días para retirar todo sin penalidad. En esos días no suma intereses.",
+      "term2NoDays": "Al cumplir los {{term}} puedes retirar todo sin penalidad por un tiempo limitado. En ese tiempo no suma intereses.",
+      "term3": "Si no retiras en esos {{days}} días, se renueva {{term}} con tus intereses, a la tasa de ese momento.",
+      "term3NoDays": "Si no retiras en ese tiempo, se renueva {{term}} con tus intereses, a la tasa de ese momento.",
+      "term4": "Si retiras antes del día {{days}}, pagas el {{percentage}}% de los intereses que lleves, no de lo que invertiste.",
+      "term4NoFigure": "Si retiras antes del día {{days}}, pagas una parte de los intereses que lleves, no de lo que invertiste. Ves el monto exacto antes de retirar.",
+      "term5": "Tu tasa queda fija hasta que se cumpla el plazo. Retiras todo de una vez, no por partes.",
       "flexTitle": "Reglas de Flexible",
-      "flex1": "Retiras todo cuando quieras, sin costo.",
-      "flex2": "Si retiras antes de 24 horas, recibes lo que invertiste, sin ganancias.",
-      "flex3": "El rendimiento es estimado. A veces el fondo no puede pagar lo ganado por un tiempo: puedes esperar o sacar solo lo que invertiste."
+      "flex1": "Retiras todo cuando quieras, sin penalidad.",
+      "flex2": "Tu tasa queda fija hasta que retires.",
+      "flex3": "Retiras todo de una vez, no por partes.",
+      "freeWindow": "Al cumplir tienes {{days}} días para retirar sin penalidad.",
+      "freeWindowNoDays": "Al cumplir puedes retirar sin penalidad por un tiempo limitado.",
+      "noInterestInWindow": "En esos días no suma intereses."
     },
     "holding": {
       "flexSubtitle": "Tu plata gana cada día y la sacas cuando quieras.",
@@ -3219,20 +3226,16 @@
       "titleInvest": "Revisa tu inversión",
       "youInvest": "Inviertes",
       "youGetApprox": "Recibes aprox.",
-      "freeWithdraw": "Retiras sin costo",
-      "freeWithdrawValue": "{{days}} días desde el {{date}}",
+      "freeWithdraw": "Sin penalidad",
+      "freeWithdrawValue": "{{start}} al {{end}}",
       "freeWithdrawValueNoDays": "Desde el {{date}}",
       "ifNotWithdrawn": "Si no retiras",
       "renews": "Se renueva {{term}}",
       "ifEarly": "Si retiras antes",
-      "earlyCost": "Pierdes {{percentage}}% de lo ganado",
-      "earlyCostNoFigure": "Pierdes parte de lo ganado, nunca lo invertido.",
       "rateEa": "{{rate}}% E.A.",
       "ctaInvest": "Invertir {{amount}}",
       "term": "Plazo",
       "withdraws": "Retiras",
-      "startsEarning": "Empieza a ganar",
-      "in24h": "En 24 horas",
       "youSwap": "Cambias",
       "dollarPrice": "Precio del dólar",
       "dollarPriceValue": "US$1 = {{amount}}",
@@ -3269,15 +3272,19 @@
       "toDollars": "En tus Dólares",
       "remaining": "Te queda invertido",
       "preparingWithdraw": "Preparando tu retiro...",
+      "hasPenalty": "Parte de los intereses",
+      "subtitleProvider": "{{term}} · By: {{provider}}",
+      "acceptConditions": "Al invertir aceptas las <0>condiciones de {{provider}}</0>.",
+      "penaltyPercent": "{{percentage}}% sobre intereses",
       "payoutUpdating": "Estamos actualizando cuánto recibes. Espera un momento."
     },
     "result": {
       "investing": "Invirtiendo {{amount}}",
       "investedTitle": "Invertiste {{amount}}",
-      "investedTermBody": "A {{term}}. Empieza a ganar en 24 horas. Desde el {{date}} tienes {{days}} días para retirarla sin costo.",
-      "investedTermBodyNoDays": "A {{term}}. Empieza a ganar en 24 horas. Desde el {{date}} puedes retirarla sin costo por un tiempo limitado.",
-      "investedTermBodyNoDate": "A {{term}}. Empieza a ganar en 24 horas.",
-      "investedFlexBody": "En Flexible. Empieza a ganar en 24 horas y lo retiras cuando quieras.",
+      "investedTermBody": "A {{term}}. Desde el {{date}} tienes {{days}} días para retirarla sin penalidad.",
+      "investedTermBodyNoDays": "A {{term}}. Desde el {{date}} puedes retirarla sin penalidad por un tiempo limitado.",
+      "investedTermBodyNoDate": "A {{term}}.",
+      "investedFlexBody": "En Flexible. La retiras cuando quieras.",
       "investedDollarsBody": "En Dólares Flexible. Lo retiras cuando quieras.",
       "investFailTitle": "No pudimos hacer tu inversión",
       "investFailBody": "Tu plata no se movió. Tus {{amount}} siguen en tu billetera.",
@@ -3365,33 +3372,6 @@
       "oneEightyDays": "Depósito a 180 días",
       "threeSixtyFiveDays": "Depósito a 365 días"
     },
-    "explainer": {
-      "close": "Cerrar",
-      "flexible": {
-        "title": "Depósito Flexible",
-        "body": "Depositas y retiras tus Pesos cuando quieras, sin plazo mínimo ni comisiones. Los intereses se generan día a día y se abonan al retirar. Ideal si necesitas tener el dinero disponible.\n\nNo tiene vencimiento ni renovación: el depósito queda activo hasta que decidas retirarlo."
-      },
-      "thirtyDays": {
-        "title": "Depósito a 30 días",
-        "body": "Tus Pesos quedan guardados 30 días. Los intereses se acumulan día a día durante el plazo.\n\nAl cumplirse los 30 días tienes una ventana de 7 días para retirar el depósito + los intereses ganados sin ningún cobro. En esta ventana el interés no sigue creciendo.\n\nSi en esos 7 días no retiras, el depósito se renueva automáticamente por otros 30 días. Los intereses generados se suman al saldo para seguir rindiendo.\n\nSi necesitas retirar antes de cumplir el plazo, se cobra el 20% únicamente sobre los intereses generados. Tu depósito nunca se toca."
-      },
-      "sixtyDays": {
-        "title": "Depósito a 60 días",
-        "body": "Tus Pesos quedan guardados 60 días. Los intereses se acumulan día a día durante el plazo. Suele rendir más que Flexible y 30 días.\n\nAl cumplirse los 60 días tienes una ventana de 7 días para retirar el depósito + los intereses ganados sin ningún cobro. En esta ventana el interés no sigue creciendo.\n\nSi en esos 7 días no retiras, el depósito se renueva automáticamente por otros 60 días. Los intereses generados se suman al saldo para seguir rindiendo.\n\nSi necesitas retirar antes de cumplir el plazo, se cobra el 20% únicamente sobre los intereses generados. Tu depósito nunca se toca."
-      },
-      "ninetyDays": {
-        "title": "Depósito a 90 días",
-        "body": "Tus Pesos quedan guardados 90 días. Los intereses se acumulan día a día durante el plazo.\n\nAl cumplirse los 90 días tienes una ventana de 7 días para retirar el depósito + los intereses ganados sin ningún cobro. En esta ventana el interés no sigue creciendo.\n\nSi en esos 7 días no retiras, el depósito se renueva automáticamente por otros 90 días. Los intereses generados se suman al saldo para seguir rindiendo.\n\nSi necesitas retirar antes de cumplir el plazo, se cobra el 20% únicamente sobre los intereses generados. Tu depósito nunca se toca."
-      },
-      "oneEightyDays": {
-        "title": "Depósito a 180 días",
-        "body": "Tus Pesos quedan guardados 180 días. Los intereses se acumulan día a día durante el plazo. La tasa es mayor que en 30 / 60 / 90 días.\n\nAl cumplirse los 180 días tienes una ventana de 7 días para retirar el depósito + los intereses ganados sin ningún cobro. En esta ventana el interés no sigue creciendo.\n\nSi en esos 7 días no retiras, el depósito se renueva automáticamente por otros 180 días. Los intereses generados se suman al saldo para seguir rindiendo.\n\nSi necesitas retirar antes de cumplir el plazo, se cobra el 20% únicamente sobre los intereses generados. Tu depósito nunca se toca."
-      },
-      "threeSixtyFiveDays": {
-        "title": "Depósito a 365 días",
-        "body": "Tus Pesos quedan guardados 365 días. Los intereses se acumulan día a día durante el plazo. Es nuestra tasa más alta.\n\nAl cumplirse los 365 días tienes una ventana de 7 días para retirar el depósito + los intereses ganados sin ningún cobro. En esta ventana el interés no sigue creciendo.\n\nSi en esos 7 días no retiras, el depósito se renueva automáticamente por otros 365 días. Los intereses generados se suman al saldo para seguir rindiendo.\n\nSi necesitas retirar antes de cumplir el plazo, se cobra el 20% únicamente sobre los intereses generados. Tu depósito nunca se toca."
-      }
-    },
     "detail": {
       "header": "Tus depósitos {{categoryLabel}}",
       "aggregateBalance": "Total en {{categoryLabel}}: {{amount}} Pesos",
@@ -3411,8 +3391,7 @@
         "rateEquivalentMv": "Equivale a {{percentage}}% al mes",
         "howItWorksHeader": "Cómo funciona",
         "step1": "Depositas tus Pesos desde tu billetera.",
-        "step2": "Empieza a generar intereses 24 horas después del depósito.",
-        "step3Flexible": "Retiras todo cuando quieras, sin costo.",
+        "step3Flexible": "Retiras todo cuando quieras, sin penalidad.",
         "step3Fixed": "Retiras al vencimiento del plazo. Retiro anticipado disponible con penalidad sobre los intereses.",
         "trustNote": "Sin bancos ni empresas de por medio. Sólo tú controlas tu depósito."
       }
