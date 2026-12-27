@@ -810,6 +810,16 @@ describe('price check', () => {
       expect(reason(() => assertSwapQuoteSafe(q(1.5), priced()))).toBe('slippage_too_wide')
     })
 
+    it('allows one smallest unit of rounding on a small 6-decimal amount', () => {
+      const unpriced = { ...request, priceCheck: swapPriceCheck(copm, usdt) }
+      const q = (guaranteed: string) =>
+        quote({ tx: { buyAmount: '368' }, details: { guaranteedBuyAmount: guaranteed } })
+      // 364 of 368 is 1.09%; less one unit of rounding it is 0.82%.
+      expect(reason(() => assertSwapQuoteSafe(q('364'), unpriced))).toBe(undefined)
+      // 360 of 368 is still 1.9% after the unit: a real low minimum.
+      expect(reason(() => assertSwapQuoteSafe(q('360'), unpriced))).toBe('slippage_too_wide')
+    })
+
     it('refuses an exact-out quote that may sell more than 1% over the quote', () => {
       const q = (worst: string) =>
         quote({ tx: { buyAmount: usdtFor(0) }, details: { worstCaseSellAmount: worst } })

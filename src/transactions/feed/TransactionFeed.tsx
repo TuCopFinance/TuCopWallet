@@ -26,7 +26,7 @@ interface Props {
 
 function TransactionFeed({ filter = 'all', onShowAll }: Props) {
   const { t } = useTranslation()
-  const { loading, error, transactions, fetchingMoreTransactions, fetchMoreTransactions } =
+  const { loading, error, retry, transactions, fetchingMoreTransactions, fetchMoreTransactions } =
     useFetchTransactions()
   const { confirmed: allConfirmed, pending: allPending } = useActivityFeedItems(transactions)
   const confirmedFeedTransactions = useMemo(
@@ -97,7 +97,7 @@ function TransactionFeed({ filter = 'all', onShowAll }: Props) {
     return showGetStarted && !showUKCompliantVariant ? (
       <GetStarted />
     ) : (
-      <NoActivity loading={loading} error={error} />
+      <NoActivity loading={loading} error={error} onRetry={retry} />
     )
   }
 

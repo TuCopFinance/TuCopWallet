@@ -86,6 +86,14 @@ export const goldPriceIsDegradedSelector = (state: RootState) => {
 export const goldPriceIsFallbackSelector = (state: RootState) =>
   state.gold.goldPriceProviderSource === 'hardcoded'
 
+// The kept price may no longer be current: the backend flagged it degraded,
+// every source failed (the slice keeps the last real price), or the last
+// refresh failed.
+export const goldPriceIsOldSelector = (state: RootState) =>
+  !!state.gold.goldPriceUsd &&
+  state.gold.goldPriceUsd > 0 &&
+  (goldPriceIsDegradedSelector(state) || state.gold.priceFetchStatus === 'error')
+
 // Operation status selectors
 export const goldBuyStatusSelector = (state: RootState) => state.gold.buyStatus
 

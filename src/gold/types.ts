@@ -43,7 +43,8 @@ export type GoldPriceProviderSource =
 
 export interface GoldPriceData {
   priceUsd: number // Price per troy ounce in USD
-  price24hChange: number // Percentage change
+  // Percentage change; null when the source does not give it.
+  price24hChange: number | null
   timestamp: number
   // TuCop backend price proxy responds with X-Stale: true when the value was
   // served from the 24h stale cache (upstream unreachable but a recent-ish
