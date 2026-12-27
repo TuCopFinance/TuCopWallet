@@ -17,10 +17,11 @@ import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
   copLabel,
   digitalPesosLabel,
-  usdLabel,
   dollarsLabel,
   feeUnitLabel,
   formatCop,
+  formatCopBalance,
+  usdLabel,
 } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -53,6 +54,7 @@ import {
   useWithdrawRouteTokens,
 } from 'src/bridgeramp/withdrawRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import TextButton from 'src/components/TextButton'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import {
   formatSecondsLeft,
@@ -83,6 +85,7 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { formatPesos } from 'src/utils/numberFormat'
 
 const TAG = 'bridgeramp/BridgeRampWithdraw'
 
@@ -294,7 +297,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
       {exceedsBalance && (
         <Text style={styles.helperError} testID="bridgeramp-insufficient">
           {t('bridgeramp.insufficientBalance', {
-            balance: formatCop(copmTokenInfo?.balance ?? 0),
+            balance: formatCopBalance(copmTokenInfo?.balance ?? 0),
           })}
         </Text>
       )}
@@ -312,7 +315,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           />
           <Row
             label={t('bridgeramp.rateLabel')}
-            value={t('bridgeramp.units.rate', { rate: quoteState.quote.copPerUsd.toFormat(2) })}
+            value={t('bridgeramp.units.rate', { rate: formatPesos(quoteState.quote.copPerUsd) })}
           />
           <Text style={styles.quoteNote}>{t('bridgeramp.quoteNote')}</Text>
         </View>
@@ -461,7 +464,7 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
         ? startErrorCopy(t, withdraw, range)
         : exceedsBalance
           ? t('bridgeramp.insufficientBalance', {
-              balance: formatCop(copmTokenInfo?.balance ?? 0),
+              balance: formatCopBalance(copmTokenInfo?.balance ?? 0),
             })
           : outOfRange && quoteState.state === 'ready'
             ? t('bridgeramp.amountOutOfRangeUsd', {
@@ -536,6 +539,8 @@ export function RetirarStartFailed({
     dispatch(withdrawReset())
     go()
   }
+  const changeAmount = () =>
+    leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
   return (
     <View testID="withdraw-start-failed">
       <Text style={styles.stepTitle}>{t('rampWithdraw.start.failedTitle')}</Text>
@@ -557,29 +562,38 @@ export function RetirarStartFailed({
           testID="withdraw-start-failed-p2p"
         />
       )}
-      {/* Two actions at most: with P2P TuCOP shown, back already changes the amount. */}
-      {!p2pShown && (
-        <Button
-          text={t('rampWithdraw.method.changeAmount')}
-          onPress={() =>
-            leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
-          }
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID="withdraw-start-failed-amount"
-        />
-      )}
+      {/* Two actions at most. The main one is the one that works: P2P TuCOP, else Reintentar.
+          With P2P TuCOP shown, back already changes the amount. */}
       {!!onRetry && (
         <Button
           text={t('bridgeramp.retry')}
           onPress={onRetry}
-          type={BtnTypes.SECONDARY}
+          type={p2pShown ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
           size={BtnSizes.FULL}
-          style={styles.secondaryCta}
+          style={p2pShown ? styles.secondaryCta : styles.cta}
           testID="withdraw-start-failed-retry"
         />
       )}
+      {!p2pShown &&
+        (onRetry ? (
+          <TextButton
+            onPress={changeAmount}
+            style={styles.link}
+            containerStyle={styles.linkContainer}
+            testID="withdraw-start-failed-amount"
+          >
+            {t('rampWithdraw.method.changeAmount')}
+          </TextButton>
+        ) : (
+          <Button
+            text={t('rampWithdraw.method.changeAmount')}
+            onPress={changeAmount}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            style={styles.cta}
+            testID="withdraw-start-failed-amount"
+          />
+        ))}
     </View>
   )
 }
@@ -1213,7 +1227,7 @@ export function networkFeeLabel(
     const cop = amount.times(feeCurrency.priceUsd).dividedBy(copmPriceUsd)
     return copLabel(BigNumber.max(cop.integerValue(BigNumber.ROUND_CEIL), 1))
   }
-  return `${amount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`
+  return `${feeCurrency.symbol === 'COPm' ? amount.toFormat(0, BigNumber.ROUND_CEIL) : amount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`
 }
 
 export function costsLabel(
@@ -1289,6 +1303,13 @@ const styles = StyleSheet.create({
   countdown: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
   secondaryCta: { marginTop: Spacing.Small12 },
+  link: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
+  linkContainer: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+    marginTop: Spacing.Small12,
+  },
 })
 
 export default BridgeRampWithdraw

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react-native'
 import { SENTRY_ENABLED } from 'src/config'
+import { FALLBACK_GOLD_PRICE_USD } from 'src/gold/consts'
 import { GoldPriceData, GoldPriceProviderSource } from 'src/gold/types'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
@@ -26,7 +27,7 @@ const CACHE_TTL_MS = 60 * 1000 // 1 minute cache
 
 // Fallback price when all APIs are unavailable
 const FALLBACK_GOLD_PRICE: GoldPriceData = {
-  priceUsd: 3050, // Approximate gold price - updated manually
+  priceUsd: FALLBACK_GOLD_PRICE_USD,
   price24hChange: 0,
   timestamp: Date.now(),
 }
@@ -184,7 +185,7 @@ async function fetchFromTucopBackend(): Promise<GoldPriceData> {
   return {
     priceUsd: data.priceUsd,
     price24hChange: 0,
-    timestamp: Date.now(),
+    timestamp: Date.now() - staleAgeSeconds * 1000,
     isStale,
     staleAgeSeconds,
     providerSource,

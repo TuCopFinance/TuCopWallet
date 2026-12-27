@@ -104,6 +104,7 @@ describe('WithdrawAddBreBKey', () => {
       )
     )
     expect(popToScreen).toHaveBeenCalledWith(Screens.WithdrawDestination, {
+      addNew: false,
       draft,
       added: {
         kind: 'direct_key',
@@ -141,6 +142,7 @@ describe('WithdrawAddBreBKey', () => {
     fireEvent.press(getByTestId('WithdrawAddBreBKey/Submit'))
     expect(s.getActions()).toEqual([])
     expect(popToScreen).toHaveBeenCalledWith(Screens.WithdrawDestination, {
+      addNew: false,
       draft,
       added: { kind: 'p2p_key', key: KEY, bankName: null },
     })

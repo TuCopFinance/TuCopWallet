@@ -1,7 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import { formatFiatAmount, getNumberFormatSettings } from 'src/utils/numberFormat'
 import { hideWalletBalancesSelector } from 'src/app/selectors'
 import Touchable from 'src/components/Touchable'
 import { InProgressItem, InProgressKind } from 'src/home/useInProgressItems'
@@ -36,7 +36,7 @@ export function formatInProgressAmount(item: InProgressItem, hidden: boolean): s
   if (!item.amount) return null
   if (hidden) return null
   const symbol = item.currency === 'USD' ? LocalCurrencySymbol.USD : LocalCurrencySymbol.COP
-  return `${item.outgoing ? '-' : ''}${symbol}${item.amount.toFormat(2)}`
+  return `${item.outgoing ? '-' : ''}${symbol}${formatFiatAmount(item.amount, symbol)}`
 }
 
 /**

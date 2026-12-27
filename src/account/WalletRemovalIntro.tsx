@@ -2,7 +2,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import { formatFiatBalance, getNumberFormatSettings } from 'src/utils/numberFormat'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { showError } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -44,7 +44,7 @@ function WalletRemovalIntro({ route }: Props) {
 
   const formattedTotal = hideBalances
     ? `XX${decimalSeparator}XX`
-    : `${localCurrencySymbol}${total?.toFormat(2) ?? ''}`
+    : `${localCurrencySymbol}${total ? formatFiatBalance(total, localCurrencySymbol) : ''}`
 
   const onPressYes = async () => {
     setBusy(true)

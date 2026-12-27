@@ -446,16 +446,16 @@ describe('TransactionFeed', () => {
       throw new Error('Unexpected gate')
     })
 
-    const { getByTestId, getByText } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
 
     expect(getByTestId('NoActivity/loading')).toBeTruthy()
-    expect(getByText('transactionFeed.noTransactions')).toBeTruthy()
+    expect(queryByTestId('NoActivity/Empty')).toBeNull()
   })
 
   it('renders NoActivity by default if transaction feed is empty', () => {
     jest.mocked(getFeatureGate).mockReturnValue(false)
-    const { getByTestId, getByText } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('NoActivity/loading')).toBeDefined()
-    expect(getByText('transactionFeed.noTransactions')).toBeTruthy()
+    expect(queryByTestId('NoActivity/Empty')).toBeNull()
   })
 })

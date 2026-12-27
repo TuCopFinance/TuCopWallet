@@ -2,11 +2,11 @@ import { type SerializedError } from '@reduxjs/toolkit'
 import { type FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
-import Celebration from 'src/images/Celebration'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import EmptyState from 'src/components/EmptyState'
+import Activity from 'src/icons/features/Activity'
+import ErrorIcon from 'src/icons/status/Error'
 import colors from 'src/styles/colors'
-import { typeScale } from 'src/styles/fonts'
-import { Spacing } from 'src/styles/styles'
 interface Props {
   loading?: boolean
   error?: Error | FetchBaseQueryError | SerializedError | undefined
@@ -18,26 +18,37 @@ function NoActivity({ loading, error }: Props) {
   if (error) {
     return (
       <View style={styles.container} testID="NoActivity/error">
-        <Text style={styles.text}>{t('errorLoadingActivity.0')}</Text>
-        <Text style={styles.text}>{t('errorLoadingActivity.1')}</Text>
+        <EmptyState
+          icon={<ErrorIcon width={32} color={colors.errorDark} />}
+          title={t('errorLoadingActivity.0')}
+          body={t('errorLoadingActivity.1')}
+          testID="NoActivity/Error"
+        />
       </View>
     )
   }
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.noTransactionsContainer}>
-        <Celebration testID="NoActivity/CelebrationImage" />
-        <Text style={styles.noTransactionsText}>{t('transactionFeed.noTransactions')}</Text>
-      </View>
-      {loading && (
+  if (loading) {
+    return (
+      <View style={styles.container}>
         <ActivityIndicator
           style={styles.icon}
           size="large"
           color={colors.accent}
           testID="NoActivity/loading"
         />
-      )}
+      </View>
+    )
+  }
+
+  return (
+    <View style={styles.container}>
+      <EmptyState
+        icon={<Activity color={colors.primary} />}
+        title={t('transactionFeed.noTransactionsTitle')}
+        body={t('transactionFeed.noTransactions')}
+        testID="NoActivity/Empty"
+      />
     </View>
   )
 }
@@ -54,19 +65,6 @@ const styles = StyleSheet.create({
     marginVertical: 20,
     height: 108,
     width: 108,
-  },
-  text: {
-    ...typeScale.bodyLarge,
-    color: colors.gray3,
-  },
-  noTransactionsContainer: {
-    padding: Spacing.Regular16,
-    gap: Spacing.Regular16,
-    alignItems: 'center',
-  },
-  noTransactionsText: {
-    ...typeScale.labelSemiBoldMedium,
-    textAlign: 'center',
   },
 })
 

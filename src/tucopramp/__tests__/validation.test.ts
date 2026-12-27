@@ -12,6 +12,7 @@ import {
   MAX_FULL_NAME_LENGTH,
   detectBreBKeyKind,
   formatAmountDigits,
+  readPesosAmount,
   isValidBankAccountNumber,
   isValidBreBKey,
   isValidEmail,
@@ -329,5 +330,17 @@ describe('amount input helpers', () => {
     expect(formatAmountDigits(digits)).toBe('1.000.005')
     expect(parseAmountDigits(digits)).toBe(1_000_005)
     expect(parseAmountDigits('')).toBe(0)
+  })
+})
+
+describe('readPesosAmount', () => {
+  it.each([
+    ['COP$3.000.000', '', '3000000'],
+    ['50.000,00', '', '50000'],
+    ['50000.00', '', '50000'],
+    ['50,000', '20000', '50000'],
+    ['COP$1.5000', '1500', '15000'],
+  ])('readPesosAmount(%p, %p) -> %p', (text, previous, expected) => {
+    expect(readPesosAmount(text, previous)).toBe(expected)
   })
 })

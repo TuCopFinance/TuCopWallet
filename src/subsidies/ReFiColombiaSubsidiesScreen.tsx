@@ -524,7 +524,9 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
           <Text style={styles.subtitle}>{t('reFiColombiaSubsidies.subtitle')}</Text>
         </View>
         <ReviewBox rows={rows} testID="ReFiColombiaSubsidies/ReviewBox" />
-        <Text style={styles.rule}>{t('reFiColombiaSubsidies.claim.rule')}</Text>
+        <Text style={styles.rule} testID="ReFiColombiaSubsidies/Rule">
+          {t('reFiColombiaSubsidies.claim.rule')}
+        </Text>
         {noFeeBalance && (
           <InLineNotification
             variant={NotificationVariant.Warning}
@@ -585,7 +587,8 @@ const styles = StyleSheet.create({
   title: { ...typeScale.titleSmall, color: Colors.black },
   subtitle: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
   sectionTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
-  rule: { ...typeScale.bodySmall, color: Colors.black },
+  // Secondary: how often you can claim, small and grey under the button area.
+  rule: { ...typeScale.bodyXSmall, color: Colors.gray4 },
   note: { ...typeScale.bodySmall, color: Colors.black },
   link: { minHeight: 44, justifyContent: 'center' },
   secondButton: { marginTop: Spacing.Smallest8 },

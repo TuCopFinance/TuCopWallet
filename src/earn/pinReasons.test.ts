@@ -27,7 +27,7 @@ describe('earn PIN reasons', () => {
       fromTokenId: COPM_TOKEN_ID_MAINNET,
       fromTokenAmount: '100000',
     })
-    expect(depositPinReason(action)).toEqual('pinReason.invest, {"amount":"COP$100,000"}')
+    expect(depositPinReason(action)).toEqual('pinReason.invest, {"amount":"COP$100.000"}')
   })
 
   it('names a dollar investment in US$', () => {
@@ -39,7 +39,7 @@ describe('earn PIN reasons', () => {
       fromTokenId: 'celo-alfajores:0xusdc',
       fromTokenAmount: '25',
     })
-    expect(depositPinReason(action)).toEqual('pinReason.invest, {"amount":"US$25.00"}')
+    expect(depositPinReason(action)).toEqual('pinReason.invest, {"amount":"US$25,00"}')
   })
 
   it('keeps the default PIN screen when the withdraw amount is unknown', () => {
@@ -58,11 +58,11 @@ describe('earn PIN reasons', () => {
     ]
     await expectSaga(closePositionPinReason, closePositionStart({ positionId: '7' }))
       .provide([[select(neeruPositionsSelector), positions]])
-      .returns('pinReason.withdraw, {"amount":"COP$50,400"}')
+      .returns('pinReason.withdraw, {"amount":"COP$50.400"}')
       .run()
     await expectSaga(emergencyClosePinReason, emergencyCloseStart({ positionId: '7' }))
       .provide([[select(neeruPositionsSelector), positions]])
-      .returns('pinReason.withdraw, {"amount":"COP$50,000"}')
+      .returns('pinReason.withdraw, {"amount":"COP$50.000"}')
       .run()
     await expectSaga(closePositionPinReason, closePositionStart({ positionId: 'missing' }))
       .provide([[select(neeruPositionsSelector), positions]])

@@ -5,11 +5,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SwapEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
+import BalancesLoading from 'src/send/BalancesLoading'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
-import StateCard from 'src/components/StateCard'
+import EmptyState from 'src/components/EmptyState'
+import SwapIcon from 'src/icons/tab-home/Swap'
 import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
@@ -97,7 +99,10 @@ export default function SwapScreen({ route }: Props) {
     AppAnalytics.track(SwapEvents.swap_screen_open)
   }, [])
 
-  const isEmpty = pickerFromTokens.every((token) => token.balance.lte(0))
+  // No balances stored yet means the first load is still running (or failed):
+  // zero balances only count once a load has answered.
+  const balancesLoaded = useSelector((state) => Object.keys(state.tokens.tokenBalances).length > 0)
+  const isEmpty = balancesLoaded && pickerFromTokens.every((token) => token.balance.lte(0))
   useEffect(() => {
     if (isEmpty) AppAnalytics.track(SwapEvents.swap_show_fund_your_wallet)
   }, [isEmpty])
@@ -164,6 +169,19 @@ export default function SwapScreen({ route }: Props) {
     navigate(Screens.SwapEnterAmount, { fromTokenId, toTokenId, origin, totalSteps: 3 })
   }
 
+  if (!balancesLoaded) {
+    return (
+      <Screen padding={0}>
+        <CustomHeader
+          style={{ paddingHorizontal: Spacing.Regular16 }}
+          left={isTab ? undefined : <BackButton />}
+          title={t('swapScreen.title')}
+        />
+        <BalancesLoading testID="SwapScreen/Loading" />
+      </Screen>
+    )
+  }
+
   if (isEmpty) {
     return (
       <Screen padding={0}>
@@ -173,10 +191,10 @@ export default function SwapScreen({ route }: Props) {
           title={t('swapScreen.title')}
         />
         <View style={styles.stateContainer}>
-          <StateCard
-            variant="info"
+          <EmptyState
+            icon={<SwapIcon size={32} color={Colors.primary} />}
             title={t('swapFlow.empty.title')}
-            subtitle={t('swapFlow.empty.body')}
+            body={t('swapFlow.empty.body')}
             testID="SwapScreen/Empty"
           />
         </View>
@@ -348,7 +366,6 @@ const styles = StyleSheet.create({
   },
   stateContainer: {
     flex: 1,
-    justifyContent: 'center',
     paddingHorizontal: Spacing.Regular16,
   },
 })

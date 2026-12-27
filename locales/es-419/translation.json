@@ -1015,7 +1015,6 @@
   },
   "importExistingKey": {
     "keyPlaceholder": "caballo leopardo perro mono...",
-    "header": "Restaurar billetera",
     "title": "Ingresa tu frase de recuperación",
     "description": "Usa la frase de 12 ó 24 palabras que guardaste cuando configuraste tu billetera para restaurarla.",
     "descriptionV1_90": "Tu frase de recuperación es la frase de 12 o 24 palabras que escribiste y guardaste cuando configuraste tu billetera. Ingrésala aquí para recuperarla.",
@@ -2333,7 +2332,7 @@
       "pesos": "Pesos",
       "dollars": "Dólares",
       "gold": "Oro",
-      "goldOz": "{{amount}} oz",
+      "goldOz": "{{amount}} onzas",
       "more": "Ver otras monedas",
       "sheetTitle": "Elige la moneda",
       "dollarsOf": "Dólares {{symbol}}",
@@ -2484,36 +2483,37 @@
     "depositTitle": "Depositaste",
     "depositTitle_pesos": "Depositaste Pesos",
     "depositTitle_dollars": "Depositaste Dólares",
-    "depositSubtitle": "en una pool de {{txAppName}}",
-    "depositSubtitle_noTxAppName": "a app desconocida",
+    "depositSubtitle": "Inversión en {{txAppName}}",
+    "depositSubtitle_noTxAppName": "Inversión",
     "withdrawTitle": "Retiraste",
     "withdrawTitle_pesos": "Retiraste Pesos",
     "withdrawTitle_dollars": "Retiraste Dólares",
-    "withdrawSubtitle": "de la pool de {{txAppName}}",
-    "withdrawSubtitle_noTxAppName": "desde pool no identificada",
+    "withdrawSubtitle": "De tu inversión en {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "De una inversión",
     "claimRewardTitle": "Ganancias recibidas",
-    "claimRewardSubtitle": "de la pool de {{txAppName}}",
-    "claimRewardSubtitle_noTxAppName": "desde pool no identificada",
+    "claimRewardSubtitle": "De tu inversión en {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "De una inversión",
     "allTransactionsShown": "Has llegado al final de tu historial de transacciones.",
     "fetchErrorRetry": "Inténtalo de nuevo",
     "error": {
       "fetchError": "Vaya, hubo un problema al actualizar tu feed. Tu historial de transacciones puede estar incompleto por ahora."
     },
-    "noTransactions": "Aquí verás la plata que entra y sale de tu cuenta."
+    "noTransactions": "Aquí verás la plata que entra y sale de tu cuenta.",
+    "noTransactionsTitle": "Todavía no tienes movimientos"
   },
   "transactionDetails": {
     "descriptionLabel": "Detalles",
     "depositTitle": "Fondos depositados",
-    "depositSubtitle": "{{tokenSymbol}} depositados en la pool de {{txAppName}}",
-    "depositSubtitle_noTxAppName": "{{tokenSymbol}} depositados en una app no identificada",
+    "depositSubtitle": "{{tokenSymbol}} invertidos en {{txAppName}}",
+    "depositSubtitle_noTxAppName": "{{tokenSymbol}} invertidos",
     "depositDetails": "Monto depositado",
     "withdrawTitle": "Fondos retirados",
-    "withdrawSubtitle": "{{tokenSymbol}} retirados de la pool de {{txAppName}}",
-    "withdrawSubtitle_noTxAppName": "{{tokenSymbol}} retirados de una app no identificada",
+    "withdrawSubtitle": "{{tokenSymbol}} retirados de tu inversión en {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "{{tokenSymbol}} retirados de una inversión",
     "withdrawDetails": "Monto retirado",
     "claimRewardTitle": "Ganancias recibidas",
-    "claimRewardSubtitle": "{{tokenSymbol}} recibidos de la pool {{txAppName}}",
-    "claimRewardSubtitle_noTxAppName": "{{tokenSymbol}} recibido de una app desconocida",
+    "claimRewardSubtitle": "Ganancias en {{tokenSymbol}} de tu inversión en {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "Ganancias en {{tokenSymbol}} de una inversión",
     "claimRewardDetails": "Monto recibido",
     "swap": "Cambio",
     "network": "Red",
@@ -2842,22 +2842,22 @@
     },
     "transactionFeed": {
       "earnClaimTitle": "Ganancias recibidas",
-      "earnClaimSubtitle": "de la pool {{providerName}}",
+      "earnClaimSubtitle": "De tu inversión en {{providerName}}",
       "earnDepositTitle": "Fondos depositados",
-      "earnDepositSubtitle": "en la pool {{providerName}}",
+      "earnDepositSubtitle": "Inversión en {{providerName}}",
       "earnWithdrawTitle": "Fondos retirados",
-      "earnWithdrawSubtitle": "de la pool {{providerName}}"
+      "earnWithdrawSubtitle": "De tu inversión en {{providerName}}"
     },
     "transactionDetails": {
       "descriptionLabel": "Detalles",
       "earnClaimTitle": "Ganancias recibidas",
-      "earnClaimSubtitle": "{{tokenSymbol}} recibidos de la pool {{providerName}}",
+      "earnClaimSubtitle": "Ganancias en {{tokenSymbol}} de tu inversión en {{providerName}}",
       "earnClaimDetails": "Monto recibido",
       "earnDepositTitle": "Fondos depositados",
-      "earnDepositSubtitle": "{{tokenSymbol}} depositados en la pool {{providerName}}",
+      "earnDepositSubtitle": "{{tokenSymbol}} invertidos en {{providerName}}",
       "earnDepositDetails": "Monto depositado",
       "earnWithdrawTitle": "Fondos retirados",
-      "earnWithdrawSubtitle": "{{tokenSymbol}} retirados de la pool {{providerName}}",
+      "earnWithdrawSubtitle": "{{tokenSymbol}} retirados de tu inversión en {{providerName}}",
       "earnWithdrawDetails": "Monto retirado",
       "swap": "Cambio",
       "network": "Red",
@@ -3207,7 +3207,9 @@
       "swapLine": "Se cambian a Pesos · {{term}}",
       "available": "Disponible: {{amount}}",
       "invested": "Invertido: {{amount}}",
-      "withEarnings": "Con tus ganancias: {{amount}}"
+      "withEarnings": "Con tus ganancias: {{amount}}",
+      "minLine": "Mínimo {{amount}}",
+      "belowMin": "El mínimo de este plazo es {{amount}}."
     },
     "review": {
       "dollarsFlexible": "Dólares Flexible",
@@ -3500,12 +3502,14 @@
   "tokenEnterAmount": {
     "availableBalance": "Disponible: <0></0>",
     "selectToken": "Selecciona un token",
-    "fiatPriceUnavailable": "Precio no disponible"
+    "fiatPriceUnavailable": "Precio no disponible",
+    "fiatPriceOutdated": "Precio desactualizado"
   },
   "celoDollarAmount": "<0></0> Dólar",
   "celoDollarAmount_plural": "<0></0> Dólares",
   "tabHome": {
-    "totalWithoutGold": "Sin contar tu Oro: no hay precio del oro ahora",
+    "totalWithoutGold": "Sin contar tu Oro: no hay precio ahora",
+    "totalWithoutDollars": "Solo tus Pesos: no hay tasa del dólar",
     "myWallet": "Mi billetera",
     "availableBalance": "Saldo disponible",
     "investmentsBalance": "En inversiones",
@@ -3757,8 +3761,8 @@
       "currentPrice": "Precio del oro hoy",
       "yourHoldings": "Tu saldo",
       "last24h": "24h",
-      "buy": "Comprar Oro",
-      "sell": "Vender Oro",
+      "buy": "Comprar",
+      "sell": "Vender",
       "priceAlerts": "Alertas de precio",
       "yourGold": "Tu oro",
       "ounces": "{{amount}} onzas",
@@ -3772,9 +3776,9 @@
       "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
       "valueUnavailable": "Valor en pesos no disponible",
       "noPriceTitle": "No pudimos cargar el precio del oro",
-      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy.",
+      "noPriceBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar. Para comprar necesitamos el precio de hoy.",
       "buyOffBody": "Por ahora no se puede comprar oro.",
-      "noPriceSellBody": "Tu oro está seguro. Para vender necesitamos el precio de hoy."
+      "noPriceSellBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar."
     },
     "buy": {
       "title": "Comprar Oro",
@@ -3908,8 +3912,6 @@
     "onrampRefunded": "Devolución completada",
     "onrampRefundedBody": "Te devolvimos los pesos a tu cuenta bancaria.",
     "amountLabel": "Monto (Pesos)",
-    "amountPlaceholder": "Ingresa el monto",
-    "amountRange": "Monto entre {{min}} y {{max}} pesos.",
     "bankLabel": "Banco",
     "bankPickerDefault": "Selecciona un banco",
     "bankPickerTitle": "Elige tu banco",
@@ -3962,7 +3964,7 @@
     "receivingAccountLabel": "Cuenta destino (Bre-B)",
     "getQuoteCta": "Ver cotización",
     "quoteReceivedLabel": "Recibirás",
-    "quoteFee": "Comisión: {{fee}} pesos",
+    "quoteFee": "Comisión: COP${{fee}}",
     "confirmCreateOrderCta": "Confirmar",
     "creatingOrder": "Preparando tu orden...",
     "awaitingProofHeading": "Transfiere tus pesos por Bre-B",
@@ -3988,7 +3990,7 @@
     "expiredBody": "Esta orden se venció antes de completarse. Puedes crear una nueva cuando quieras.",
     "lateProof": {
       "heading": "Tu orden venció",
-      "body": "Si ya pagaste, sube el comprobante y lo revisamos. Puedes subirlo hasta el {{date}}. Si no pagaste, no pagues esta orden: haz una compra nueva.",
+      "until": "Puedes subirlo hasta el {{date}}.",
       "bodyNoDate": "Si ya pagaste, sube el comprobante y lo revisamos. Si no pagaste, no pagues esta orden: haz una compra nueva.",
       "uploadCta": "Subir comprobante"
     },
@@ -4112,17 +4114,19 @@
     },
     "proofRejectedForRetryTitle": "Comprobante rechazado",
     "proofRejectedForRetryBody": "El operador no pudo verificar tu comprobante. Sube uno nuevo con la transferencia clara y completa.",
-    "amountBelowMin": "El monto mínimo es {{min}} pesos.",
-    "amountAboveMax": "El monto máximo es {{max}} pesos.",
+    "amountBelowMin": "El monto mínimo es COP${{min}}.",
+    "amountAboveMax": "El monto máximo es COP${{max}}.",
     "breakdown": {
       "offrampCommission": "Comisión de retiro ({{percent}}%)"
     },
     "checkingActiveOrder": "Revisando tus órdenes abiertas...",
     "activeOrderExistsHeading": "Ya tienes una orden activa",
     "activeOrderMissingMultisigBody": "Tu orden anterior sigue abierta con el operador y no se puede retomar desde aquí.",
-    "activeOrderCancelHint": "Puedes cancelar la orden desde aquí para liberar tu cupo diario. Si el depósito ya salió de tu billetera, no podrás cancelarla: contacta a soporte con el id de referencia para pedir el reembolso.",
     "backCta": "Volver",
     "activeOrder": {
+      "cancelFreesLimit": "Cancelar libera tu cupo del día.",
+      "whenCancel": "¿Cuándo puedo cancelar?",
+      "whenCancelBody": "Puedes cancelar mientras tus Pesos no hayan salido de tu billetera. Si ya salieron, no se puede cancelar: escribe a soporte con el id de referencia para pedir el reembolso.",
       "destinationSection": "Destino",
       "referenceSection": "Id de referencia",
       "amountLabel": "Monto a enviar",
@@ -4134,7 +4138,7 @@
       "referenceCopy": "Copiar id de referencia",
       "referenceCopied": "Copiado"
     },
-    "depositSubmittedHeading": "Depósito en camino",
+    "depositSubmittedHeading": "Tus Pesos van en camino",
     "autoSendError": "No pudimos preparar la transferencia. Intenta de nuevo o cancela la orden.",
     "depositTxLabel": "Transacción en cadena",
     "viewOnCeloscan": "Ver detalle en la red",
@@ -4144,19 +4148,19 @@
       "order_check_failed": "No pudimos confirmar que la orden siga esperando tu depósito. No enviamos nada. Intenta de nuevo o cancela la orden.",
       "order_not_open": "Esta orden ya no recibe depósitos, así que no enviamos nada."
     },
-    "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} Pesos",
+    "amountPesos": "COP${{amount}}",
+    "amountDigitalPesos": "COP${{amount}}",
     "editCta": "Editar",
     "balanceErrors": {
       "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
       "needDecreaseForGas": "Tu saldo no alcanza para el monto más la comisión de red. Reduce el monto e intenta de nuevo.",
       "notEnoughForGas": "No tienes saldo suficiente para pagar la comisión de red."
     },
-    "depositSubmittedBody": "Tus Pesos van en camino. Cuando lleguen, te enviamos la plata a tu banco; puede tardar hasta 24 horas.",
+    "depositSubmittedBody": "Puedes ver su estado en Mis órdenes.",
     "retryDepositCta": "Intentar de nuevo",
     "pollTimeout": {
       "heading": "Tu orden sigue en proceso",
-      "body": "Tu orden sigue en proceso; puede tardar hasta 24 horas. Toca Actualizar para ver su estado.",
+      "body": "Toca Actualizar para ver su estado.",
       "refreshCta": "Actualizar"
     },
     "rejected": "Pago rechazado",
@@ -4174,7 +4178,7 @@
       "PAS": "Entre 5 y 20 letras o números",
       "PPT": "Entre 6 y 10 dígitos"
     },
-    "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos.",
+    "orderLimitsSummary": "Cada orden debe estar entre COP${{min}} y COP${{max}}.",
     "depositDetailsMissing": "No pudimos cargar a dónde enviar tus Pesos, así que no se envió nada. Intenta de nuevo.",
     "paymentDetailsMissing": "No pudimos cargar los datos de pago. Intenta de nuevo.",
     "retryLoadDetailsCta": "Intentar de nuevo",
@@ -4196,9 +4200,8 @@
     "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
     "updateDocumentLink": "¿Cambió tu documento? Actualízalo",
     "steps": {
-      "buyAmountTitle": "¿Cuántos pesos quieres comprar?",
-      "remainingToday": "Hoy te quedan {{left}}.",
-      "amountAboveRemaining": "Hoy te quedan {{left}}. Escribe un monto menor.",
+      "buyAmountTitle": "¿Cuánto compras?",
+      "amountAboveRemaining": "Hoy te quedan COP${{left}}. Escribe un monto menor.",
       "buyDocumentTitle": "¿Con qué documento compras?",
       "adultsOnly": "Solo personas mayores de edad.",
       "nameTitle": "¿Cuál es tu nombre completo?",
@@ -4225,7 +4228,8 @@
       "sellNameTitle": "¿Cómo te llamas?",
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
-      "emailOptional": "Es opcional: puedes dejarlo vacío."
+      "emailOptional": "Es opcional: puedes dejarlo vacío.",
+      "sellAmountTitle": "¿Cuánto retiras?"
     },
     "accountOwner": {
       "own": "Mía",
@@ -4352,7 +4356,9 @@
     "reference": "Orden {{id}}",
     "uploadNewProofCta": "Subir comprobante nuevo",
     "continuePayCta": "Pagar y subir comprobante",
-    "feeLabel": "Comisión ({{percent}} %)"
+    "feeLabel": "Comisión ({{percent}} %)",
+    "sentHash": "Envío de tus Pesos",
+    "sentHashCopied": "Copiado"
   },
   "usdcRamp": {
     "source": {
@@ -4402,6 +4408,11 @@
     "noneAvailable": "Por ahora no hay opciones de compra o venta disponibles.",
     "retry": "Reintentar",
     "comingSoon": "Próximamente",
+    "resumeOnramp": {
+      "title": "Tienes una compra en curso",
+      "description": "Revisa cómo va o continúa donde lo dejaste.",
+      "cta": "Ver mi compra"
+    },
     "resumeOfframp": {
       "title": "Tienes una venta en curso",
       "description": "Revisa cómo va o continúa donde lo dejaste.",
@@ -4458,8 +4469,7 @@
       "sell": "Venta",
       "pay": "Pago",
       "step": "Paso {{step}} de {{total}}",
-      "withdraw": "Retiro",
-      "withdrawP2p": "Retiro con P2P TuCOP"
+      "withdraw": "Retiro"
     },
     "rows": {
       "buy": "Compra",
@@ -4515,7 +4525,7 @@
         "p2pHowOfframp": "Envías tus Pesos y una persona te paga en tu cuenta"
       },
       "viewLevel": "Ver tu nivel y límites",
-      "opensInBankingHours": "No disponible por ahora",
+      "pesosNotNow": "Con Pesos no se puede por ahora",
       "notResponding": "No responde ahora"
     },
     "pinReason": {
@@ -4554,8 +4564,8 @@
           "body": "Para usar Rampa Externa te falta terminar la verificación de identidad. Continúala en la página segura y vuelve a la app."
         },
         "under_review": {
-          "title": "Estamos revisando tu identidad",
-          "body": "Tu verificación está en revisión. Suele tardar unos minutos y te avisamos por correo. Cuando quede aprobada podrás usar Rampa Externa."
+          "title": "Tu verificación está en revisión",
+          "body": "Te avisamos por correo cuando quede aprobada."
         },
         "tos_pending": {
           "title": "Acepta los términos del servicio",
@@ -4864,7 +4874,7 @@
       "copyButton": "Copiar",
       "copyConfirmation": "Copiado",
       "shareButton": "Compartir",
-      "shareSubject": "Reporte de error TuCop",
+      "shareSubject": "Reporte de error TuCOP",
       "headline": "No pudimos terminar"
     }
   },
@@ -4954,17 +4964,17 @@
       "rate": "Precio del dólar",
       "rateValue": "US$1 = COP${{rate}}",
       "window": "El dinero suele llegar entre {{min}} y {{max}} minutos después de enviarlo.",
-      "windowDefault": "El dinero suele llegar entre 15 y 30 minutos después de enviarlo.",
       "expiresIn": "Este valor es válido por {{time}}",
       "expired": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
       "requote": "Actualizar valor",
       "cta": "Pagar {{amount}}",
-      "feeIncluded": "Incluye {{amount}} de comisión",
       "windowShort": "Entre {{min}} y {{max}} minutos",
       "expiredTitle": "Este valor venció",
       "payWith": "Pagas con",
       "payWithPesos": "Unos {{pesos}} en Pesos",
-      "payWithPesosDetail": "Se cambian a dólares en tu billetera justo antes de pagar"
+      "payWithPesosDetail": "Se cambian a Dólares al pagar",
+      "feeRow": "Comisión",
+      "arrives": "Llega"
     },
     "status": {
       "sending": {
@@ -5066,10 +5076,12 @@
       "pending_expired": "No pudimos confirmar cómo terminó tu pago anterior. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
       "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
       "insufficient_copm": "No tienes suficientes Pesos para este pago. No se movió nada.",
-      "swap_no_route": "Ahora no podemos cambiar tus Pesos a dólares. Inténtalo en unos minutos o paga con Dólares. No se movió nada.",
-      "swap_failed": "No pudimos cambiar tus Pesos a dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
-      "swap_pending": "Tu cambio de Pesos a dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
-      "swap_done_send_failed": "Tus Pesos se cambiaron a dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos dólares."
+      "copm_unavailable": "Pagar con Pesos no está disponible por ahora.",
+      "copm_unavailable_dollars": "Con tus Dólares puedes pagar hasta {{amount}}.",
+      "swap_no_route": "Ahora no podemos cambiar tus Pesos a Dólares. Inténtalo en unos minutos. No se movió nada.",
+      "swap_failed": "No pudimos cambiar tus Pesos a Dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
+      "swap_pending": "Tu cambio de Pesos a Dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
+      "swap_done_send_failed": "Tus Pesos se cambiaron a Dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos Dólares."
     },
     "shareReceipt": "Compartir comprobante",
     "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}.",
@@ -5141,7 +5153,8 @@
     "notNow": "Ahora no",
     "funding": {
       "title": "¿Con qué quieres pagar?",
-      "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta."
+      "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta.",
+      "howItWorks": "¿Cómo funciona?"
     },
     "problem": {
       "home": "Volver al inicio",
@@ -5240,7 +5253,9 @@
       "max": "hasta {{max}}",
       "day": "hoy {{day}}",
       "month": "este mes {{month}}"
-    }
+    },
+    "blockedShort": "Por ahora tu cuenta no puede operar",
+    "notAvailableShort": "No disponible en tu nivel"
   },
   "rampOrders": {
     "entry": "Ver mis órdenes",
@@ -5306,7 +5321,7 @@
       "title": "No pudimos abrir tu orden",
       "body": "El detalle de tu orden se consulta con tu billetera desbloqueada. Ingresa tu PIN para verlo."
     },
-    "rowTitle": "{{kind}} · {{service}}",
+    "rowMeta": "{{service}} · {{date}}",
     "groups": {
       "inProgress": "En curso",
       "finished": "Terminadas"
@@ -5321,7 +5336,13 @@
       "body": "Tus órdenes se consultan con tu billetera desbloqueada. Ingresa tu PIN para verlas."
     },
     "headerLink": "Mis órdenes",
-    "seeAll": "Ver todas mis órdenes"
+    "seeAll": "Ver todas mis órdenes",
+    "emptyBody": "Aquí verás tus compras, ventas y pagos.",
+    "emptyFiltered": {
+      "buy": "No tienes compras.",
+      "sell": "No tienes ventas.",
+      "pay": "No tienes pagos."
+    }
   },
   "rampPin": {
     "needed": "Necesitamos tu PIN para continuar."
@@ -5446,7 +5467,6 @@
       "body": "Ya están en tus Pesos."
     },
     "backHome": "Volver al inicio",
-    "networkFeeApprox": "Comisión de red ≈ {{amount}}",
     "minIs": "El mínimo es {{amount}}.",
     "maxIs": "El máximo es {{amount}}.",
     "viewLimits": "Ver límites",
@@ -5455,6 +5475,8 @@
     "feeForYou": "{{amount}} para ti",
     "feeTucopPays": "TuCOP paga {{amount}}",
     "networkFee": "Comisión de red",
+    "networkFeeInfoA11y": "Detalle de la comisión de red",
+    "networkFeeInfo": "Es lo que cobra la red para procesar tu retiro. Se paga aparte del monto que retiras.",
     "youReceive": "Recibes",
     "feePercent": "{{percent}}%",
     "techDetail": "Ver detalle técnico",
@@ -5465,7 +5487,8 @@
       "limitReached": "Se alcanzó el límite del servicio por hoy. Intenta más tarde.",
       "tryLater": "No pudimos completar esto ahora. Intenta de nuevo más tarde.",
       "checking": "Estamos confirmando tu operación. Espera un momento y vuelve a intentar: si ya quedó hecha, no se repite."
-    }
+    },
+    "networkFeeOtherBalance": "Se paga aparte, con tu otro saldo"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -5513,11 +5536,11 @@
     "amount": {
       "title": "¿Cuánto quieres retirar?",
       "available": "Disponible: {{amount}}",
-      "fromPesos": "Sale de tus Pesos",
-      "fromDollars": "Sale de tus Dólares",
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
-      "range": "Entre {{min}} y {{max}}"
+      "range": "Entre {{min}} y {{max}}",
+      "useDollars": "Usar Dólares",
+      "externalNoPesos": "Rampa Externa no disponible con Pesos"
     },
     "currencySheet": {
       "title": "Elige la moneda",
@@ -5914,7 +5937,8 @@
     "pinOnOpenDetails": "Al volver, pide tu huella o tu PIN.",
     "analyticsRow": "Compartir datos de uso",
     "analyticsDetails": "Datos anónimos para mejorar la app.",
-    "removeDetails": "Tu plata no se borra. Para volver a entrar necesitas tu frase.",
+    "resetDetails": "Quita la billetera de este teléfono. Tu plata no se borra: para volver a entrar necesitas tu frase.",
+    "deleteDetails": "Quita la billetera de este teléfono y desvincula tu número si lo verificaste. Tu plata no se borra: para volver a entrar necesitas tu frase.",
     "confirmPinTitle": "Confirma con tu PIN",
     "biometryOffSubtitle": "Vas a apagar la entrada con huella.",
     "pinOnOpenOffSubtitle": "Vas a dejar de pedir el PIN al abrir la app.",
@@ -6271,7 +6295,9 @@
       "title": "Alianzas",
       "intro": "Programas de organizaciones aliadas de TuCOP.",
       "claim": "Reclamar",
-      "more": "Pronto más aliados."
+      "more": "Pronto más aliados.",
+      "emptyTitle": "Por ahora no hay programas",
+      "emptyBody": "Cuando haya uno para ti, lo verás aquí."
     }
   },
   "myMoney": {
@@ -6290,6 +6316,10 @@
       "subtitlePesosOnly": "Haz crecer tu plata en Pesos",
       "subtitleDollarsOnly": "Haz crecer tu plata en Dólares",
       "subtitleNone": "Mira y retira lo que ya invertiste"
+    },
+    "empty": {
+      "title": "Todavía no tienes inversiones",
+      "body": "Elige Oro o Inversiones para empezar."
     }
   },
   "numberKeypad": {

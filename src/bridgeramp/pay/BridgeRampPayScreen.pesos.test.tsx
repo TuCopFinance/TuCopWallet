@@ -3,7 +3,10 @@ import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { Destination } from 'src/bridgeramp/api'
-import BridgeRampPayScreen, { pesosForMissingUsdc } from 'src/bridgeramp/pay/BridgeRampPayScreen'
+import BridgeRampPayScreen, {
+  dollarsOnlyMaxCop,
+  pesosForMissingUsdc,
+} from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import { getPayState, resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
@@ -131,6 +134,14 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     expect(getPayState()).toMatchObject({ funding: 'copm', step: 'amount' })
   })
 
+  it('keeps how Pesos are used behind a question link', () => {
+    updatePayState({ step: 'funding', destination: HOLDER })
+    const { getByTestId, queryByText } = renderPay('10', '500000')
+    expect(queryByText('bridgeRampPay.funding.body')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-funding-how'))
+    expect(queryByText('bridgeRampPay.funding.body')).toBeTruthy()
+  })
+
   it('greys out a coin the wallet does not hold', () => {
     updatePayState({ step: 'funding', destination: HOLDER })
     const { getByTestId } = renderPay('10', '0')
@@ -176,12 +187,43 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     expect(quoteAction?.payload).toMatchObject({ usdc: '50' })
   })
 
+  it('with Pesos unavailable, offers what the Dolares can pay and hides the pesos line', () => {
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      funding: 'copm',
+      usdc: '50',
+      effectiveRate: '4000',
+      error: { scope: 'quote', code: 'copm_unavailable' },
+    })
+    const { getByTestId, queryByTestId } = renderPay('20', '500000')
+    expect(getByTestId('bridgeramppay-error-copm_unavailable')).toHaveTextContent(
+      /bridgeRampPay\.errors\.copm_unavailable_dollars, \{"amount":"COP\$79[.,]000"\}/
+    )
+    expect(queryByTestId('bridgeramppay-pesos-estimate')).toBeNull()
+  })
+
+  it('leaves out the Dolares line when they do not reach the minimum', () => {
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      funding: 'copm',
+      usdc: '50',
+      effectiveRate: '4000',
+      error: { scope: 'quote', code: 'copm_unavailable' },
+    })
+    const { getByTestId } = renderPay('2', '500000')
+    expect(getByTestId('bridgeramppay-error-copm_unavailable')).not.toHaveTextContent(
+      /copm_unavailable_dollars/
+    )
+  })
+
   it('still caps a dollars payment at the dollars held', () => {
     updatePayState({ step: 'amount', destination: HOLDER })
     const { getByTestId } = renderPay('20', '500000')
     typeAmount(getByTestId, '50')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.]+"\}/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.,]+"\}/
     )
   })
 
@@ -202,5 +244,17 @@ describe('BridgeRampPayScreen paying with pesos', () => {
       /bridgeRampPay\.amount\.overBalanceWithPesos/
     )
     expect(getByTestId('bridgeramppay-amount-continue')).toBeDisabled()
+  })
+})
+
+describe('dollarsOnlyMaxCop', () => {
+  const range = { min: 15, max: 500 }
+  it('takes 1% off, rounds down to thousands, caps at the maximum and is null below the minimum', () => {
+    expect(dollarsOnlyMaxCop(new BigNumber('20.4'), '3999', range)?.toFixed()).toBe('80000')
+    expect(dollarsOnlyMaxCop(new BigNumber('900'), '4000', range)?.toFixed()).toBe('1980000')
+    expect(dollarsOnlyMaxCop(new BigNumber('10'), '4000', range)).toBeNull()
+    expect(dollarsOnlyMaxCop(new BigNumber('15.1'), '4000', range)).toBeNull()
+    expect(dollarsOnlyMaxCop(new BigNumber('15.2'), '4000', range)?.toFixed()).toBe('60000')
+    expect(dollarsOnlyMaxCop(new BigNumber('20'), null, range)).toBeNull()
   })
 })

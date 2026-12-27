@@ -1002,7 +1002,6 @@
   },
   "importExistingKey": {
     "keyPlaceholder": "horse leopard dog monkey ...",
-    "header": "Restore wallet",
     "title": "Enter your recovery phrase",
     "description": "Use the 12 or 24-word phrase that you saved when you set up your wallet to restore.",
     "descriptionV1_90": "Your Recovery Phrase is a 12 or 24-word phrase that you wrote down and saved when you set up your wallet. Please enter it here to restore your wallet.",
@@ -2311,7 +2310,7 @@
       "pesos": "Pesos",
       "dollars": "Dollars",
       "gold": "Gold",
-      "goldOz": "{{amount}} oz",
+      "goldOz": "{{amount}} ounces",
       "more": "See other currencies",
       "sheetTitle": "Choose the currency",
       "dollarsOf": "Dollars {{symbol}}",
@@ -2462,36 +2461,37 @@
     "depositTitle": "Deposited",
     "depositTitle_pesos": "Deposited Pesos",
     "depositTitle_dollars": "Deposited Dollars",
-    "depositSubtitle": "to {{txAppName}} Pool",
-    "depositSubtitle_noTxAppName": "to an app",
+    "depositSubtitle": "Investment in {{txAppName}}",
+    "depositSubtitle_noTxAppName": "Investment",
     "withdrawTitle": "Withdrew",
     "withdrawTitle_pesos": "Withdrew Pesos",
     "withdrawTitle_dollars": "Withdrew Dollars",
-    "withdrawSubtitle": "from {{txAppName}} Pool",
-    "withdrawSubtitle_noTxAppName": "from an app",
+    "withdrawSubtitle": "From your investment in {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "From an investment",
     "claimRewardTitle": "Collected",
-    "claimRewardSubtitle": "from {{txAppName}} Pool",
-    "claimRewardSubtitle_noTxAppName": "from an app",
+    "claimRewardSubtitle": "From your investment in {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "From an investment",
     "allTransactionsShown": "You've reached the end of your transaction history.",
     "fetchErrorRetry": "Try again",
     "error": {
       "fetchError": "Oops, there was an issue refreshing your feed. Your transaction history may be incomplete for now."
     },
-    "noTransactions": "Congratulations, you've successfully created a {{appName}} wallet!"
+    "noTransactions": "The money that comes in and goes out of your account will show here.",
+    "noTransactionsTitle": "No movements yet"
   },
   "transactionDetails": {
     "descriptionLabel": "Details",
     "depositTitle": "Deposited",
-    "depositSubtitle": "Deposited {{tokenSymbol}} to {{txAppName}} Pool",
-    "depositSubtitle_noTxAppName": "Deposited {{tokenSymbol}} to an app",
+    "depositSubtitle": "Invested {{tokenSymbol}} in {{txAppName}}",
+    "depositSubtitle_noTxAppName": "Invested {{tokenSymbol}}",
     "depositDetails": "Amount Deposited",
     "withdrawTitle": "Withdrew",
-    "withdrawSubtitle": "Withdrew {{tokenSymbol}} from {{txAppName}} Pool",
-    "withdrawSubtitle_noTxAppName": "Withdrew {{tokenSymbol}} from an app",
+    "withdrawSubtitle": "Withdrew {{tokenSymbol}} from your investment in {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "Withdrew {{tokenSymbol}} from an investment",
     "withdrawDetails": "Amount Withdrawn",
     "claimRewardTitle": "Collected",
-    "claimRewardSubtitle": "Collected {{tokenSymbol}} from {{txAppName}} Pool",
-    "claimRewardSubtitle_noTxAppName": "Collected {{tokenSymbol}} from an app",
+    "claimRewardSubtitle": "Earnings in {{tokenSymbol}} from your investment in {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "Earnings in {{tokenSymbol}} from an investment",
     "claimRewardDetails": "Amount Collected",
     "swap": "Swap",
     "network": "Network",
@@ -2823,22 +2823,22 @@
     },
     "transactionFeed": {
       "earnClaimTitle": "Collected",
-      "earnClaimSubtitle": "from {{providerName}} Pool",
+      "earnClaimSubtitle": "From your investment in {{providerName}}",
       "earnDepositTitle": "Deposited",
-      "earnDepositSubtitle": "to {{providerName}} Pool",
+      "earnDepositSubtitle": "Investment in {{providerName}}",
       "earnWithdrawTitle": "Withdrew",
-      "earnWithdrawSubtitle": "from {{providerName}} Pool"
+      "earnWithdrawSubtitle": "From your investment in {{providerName}}"
     },
     "transactionDetails": {
       "descriptionLabel": "Details",
       "earnClaimTitle": "Collected",
-      "earnClaimSubtitle": "Collected {{tokenSymbol}} from {{providerName}} Pool",
+      "earnClaimSubtitle": "Earnings in {{tokenSymbol}} from your investment in {{providerName}}",
       "earnClaimDetails": "Amount Collected",
       "earnDepositTitle": "Deposited",
-      "earnDepositSubtitle": "Deposited {{tokenSymbol}} to {{providerName}} Pool",
+      "earnDepositSubtitle": "Invested {{tokenSymbol}} in {{providerName}}",
       "earnDepositDetails": "Amount Deposited",
       "earnWithdrawTitle": "Withdrew",
-      "earnWithdrawSubtitle": "Withdrew {{tokenSymbol}} from {{providerName}} Pool",
+      "earnWithdrawSubtitle": "Withdrew {{tokenSymbol}} from your investment in {{providerName}}",
       "earnWithdrawDetails": "Amount Withdrawn",
       "swap": "Swap",
       "network": "Network",
@@ -3188,7 +3188,9 @@
       "swapLine": "Changed to Pesos · {{term}}",
       "available": "Available: {{amount}}",
       "invested": "Invested: {{amount}}",
-      "withEarnings": "With your earnings: {{amount}}"
+      "withEarnings": "With your earnings: {{amount}}",
+      "minLine": "Minimum {{amount}}",
+      "belowMin": "This term's minimum is {{amount}}."
     },
     "review": {
       "dollarsFlexible": "Flexible Dollars",
@@ -3479,7 +3481,8 @@
   "duration_yearMonth_one": "1 year, 1 month",
   "duration_yearMonth_other": "{{count}} years, {{count2}} months",
   "tabHome": {
-    "totalWithoutGold": "Not counting your Gold: no gold price right now",
+    "totalWithoutGold": "Not counting your Gold: no price right now",
+    "totalWithoutDollars": "Only your Pesos: no dollar rate right now",
     "myWallet": "My Wallet",
     "availableBalance": "Available balance",
     "investmentsBalance": "Investments",
@@ -3553,7 +3556,8 @@
   "tokenEnterAmount": {
     "availableBalance": "Available: <0></0>",
     "selectToken": "Select token",
-    "fiatPriceUnavailable": "Price unavailable"
+    "fiatPriceUnavailable": "Price unavailable",
+    "fiatPriceOutdated": "Price out of date"
   },
   "ubiNotBeneficiary": "You are not eligible to receive the ReFi Colombia subsidy",
   "ubiAlreadyClaimed": "You have already claimed your UBI subsidy this week",
@@ -3697,12 +3701,12 @@
       "currentPrice": "Current Gold Price",
       "yourHoldings": "Your Holdings",
       "last24h": "last 24h",
-      "buy": "Buy Gold",
-      "sell": "Sell Gold",
+      "buy": "Buy",
+      "sell": "Sell",
       "priceAlerts": "Price Alerts",
       "yourGold": "Your gold",
       "ounces": "{{amount}} ounces",
-      "pricePerOunce": "Price of 1 ounce of gold (31.1 grams)",
+      "pricePerOunce": "Price of 1 ounce of gold (31,1 grams)",
       "priceLabel": "Gold price",
       "loading": "Checking your gold and today's price…",
       "changeToday": "{{change}} today",
@@ -3712,9 +3716,9 @@
       "emptyBody": "You don't need a whole ounce: with Pesos you can start from {{amount}}.",
       "valueUnavailable": "Value in pesos not available",
       "noPriceTitle": "We couldn't load the gold price",
-      "noPriceBody": "Your gold is safe. To buy or sell we need today's price.",
+      "noPriceBody": "Your gold is safe. You can sell in ounces and see what you get before confirming. To buy we need today's price.",
       "buyOffBody": "Buying gold is not available for now.",
-      "noPriceSellBody": "Your gold is safe. To sell we need today's price."
+      "noPriceSellBody": "Your gold is safe. You can sell in ounces and see what you get before confirming."
     },
     "buy": {
       "title": "Buy Gold",
@@ -3811,7 +3815,7 @@
       "ounces": "{{amount}} ounces",
       "ofGold": "of gold",
       "goldPrice": "Gold price",
-      "perOunce": "per ounce (31.1 grams)",
+      "perOunce": "per ounce (31,1 grams)",
       "buyCta": "Buy {{amount}} of gold",
       "sellTitle": "Review your sale",
       "ouncesOfGold": "{{amount}} ounces of gold",
@@ -3876,8 +3880,6 @@
     "onrampRefunded": "Refund completed",
     "onrampRefundedBody": "We sent the pesos back to your bank account.",
     "amountLabel": "Amount (Pesos)",
-    "amountPlaceholder": "Enter the amount",
-    "amountRange": "Amount between {{min}} and {{max}} pesos.",
     "bankLabel": "Bank",
     "bankPickerDefault": "Select a bank",
     "bankPickerTitle": "Choose your bank",
@@ -3930,7 +3932,7 @@
     "receivingAccountLabel": "Destination account (Bre-B)",
     "getQuoteCta": "See quote",
     "quoteReceivedLabel": "You will receive",
-    "quoteFee": "Fee: {{fee}} pesos",
+    "quoteFee": "Fee: COP${{fee}}",
     "confirmCreateOrderCta": "Confirm",
     "creatingOrder": "Preparing your order...",
     "awaitingProofHeading": "Transfer your pesos via Bre-B",
@@ -3956,7 +3958,7 @@
     "expiredBody": "This order expired before it was completed. You can create a new one whenever you want.",
     "lateProof": {
       "heading": "Your order expired",
-      "body": "If you already paid, upload the receipt and we will review it. You can upload it until {{date}}. If you did not pay, do not pay this order: start a new purchase.",
+      "until": "You can upload it until {{date}}.",
       "bodyNoDate": "If you already paid, upload the receipt and we will review it. If you did not pay, do not pay this order: start a new purchase.",
       "uploadCta": "Upload receipt"
     },
@@ -4080,17 +4082,19 @@
     },
     "proofRejectedForRetryTitle": "Receipt rejected",
     "proofRejectedForRetryBody": "The operator could not verify your receipt. Upload a new one with the transfer clearly visible.",
-    "amountBelowMin": "The minimum amount is {{min}} pesos.",
-    "amountAboveMax": "The maximum amount is {{max}} pesos.",
+    "amountBelowMin": "The minimum amount is COP${{min}}.",
+    "amountAboveMax": "The maximum amount is COP${{max}}.",
     "breakdown": {
       "offrampCommission": "Withdrawal commission ({{percent}}%)"
     },
     "checkingActiveOrder": "Checking your open orders...",
     "activeOrderExistsHeading": "You already have an active order",
     "activeOrderMissingMultisigBody": "You already have an order open with the operator. This wallet no longer has the deposit address for it, so you cannot resume the deposit from here.",
-    "activeOrderCancelHint": "You can cancel the order from here to free up your daily limit. If the deposit already left your wallet, you cannot cancel it: contact support with the reference id to request a refund.",
     "backCta": "Back",
     "activeOrder": {
+      "cancelFreesLimit": "Cancelling frees up your daily limit.",
+      "whenCancel": "When can I cancel?",
+      "whenCancelBody": "You can cancel while your Pesos have not left your wallet. Once they have, it cannot be cancelled: contact support with the reference id to request a refund.",
       "destinationSection": "Destination",
       "referenceSection": "Reference id",
       "amountLabel": "Amount to send",
@@ -4102,7 +4106,7 @@
       "referenceCopy": "Copy reference id",
       "referenceCopied": "Copied"
     },
-    "depositSubmittedHeading": "Deposit on the way",
+    "depositSubmittedHeading": "Your Pesos are on the way",
     "autoSendError": "Could not prepare the transfer. Try again or cancel the order.",
     "depositTxLabel": "On-chain transaction",
     "viewOnCeloscan": "View on Celoscan",
@@ -4112,19 +4116,19 @@
       "order_check_failed": "We could not confirm the order is still waiting for your deposit. Nothing was sent. Try again or cancel the order.",
       "order_not_open": "This order no longer accepts deposits, so nothing was sent."
     },
-    "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} Pesos",
+    "amountPesos": "COP${{amount}}",
+    "amountDigitalPesos": "COP${{amount}}",
     "editCta": "Edit",
     "balanceErrors": {
-      "insufficientBalance": "You don't have enough Pesos. Your balance is {{balance}} Pesos.",
+      "insufficientBalance": "You don't have enough Pesos. Your balance is {{balance}}.",
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "depositSubmittedBody": "Your Pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
+    "depositSubmittedBody": "You can see its status in My orders.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
-      "body": "Your order is still in progress; it can take up to 24 hours. Tap Refresh to see its status.",
+      "body": "Tap Refresh to see its status.",
       "refreshCta": "Refresh"
     },
     "rejected": "Payment rejected",
@@ -4142,7 +4146,7 @@
       "PAS": "Between 5 and 20 letters or numbers",
       "PPT": "Between 6 and 10 digits"
     },
-    "orderLimitsSummary": "Each order must be between {{min}} and {{max}} pesos.",
+    "orderLimitsSummary": "Each order must be between COP${{min}} and COP${{max}}.",
     "depositDetailsMissing": "We couldn't load where to send your Pesos, so nothing was sent. Try again.",
     "paymentDetailsMissing": "We couldn't load the payment details. Try again.",
     "retryLoadDetailsCta": "Try again",
@@ -4164,9 +4168,8 @@
     "awaitingReviewLeaveHint": "You can leave: your order stays in My orders.",
     "updateDocumentLink": "Did your document change? Update it",
     "steps": {
-      "buyAmountTitle": "How many pesos do you want to buy?",
-      "remainingToday": "You have {{left}} left today.",
-      "amountAboveRemaining": "You have {{left}} left today. Enter a smaller amount.",
+      "buyAmountTitle": "How much are you buying?",
+      "amountAboveRemaining": "You have COP${{left}} left today. Enter a smaller amount.",
       "buyDocumentTitle": "Which document do you buy with?",
       "adultsOnly": "Adults only.",
       "nameTitle": "What is your full name?",
@@ -4193,7 +4196,8 @@
       "sellNameTitle": "What is your name?",
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
-      "emailOptional": "Optional: you can leave it empty."
+      "emailOptional": "Optional: you can leave it empty.",
+      "sellAmountTitle": "How much are you withdrawing?"
     },
     "accountOwner": {
       "own": "Mine",
@@ -4320,7 +4324,9 @@
     "reference": "Order {{id}}",
     "uploadNewProofCta": "Upload a new receipt",
     "continuePayCta": "Pay and upload receipt",
-    "feeLabel": "Fee ({{percent}} %)"
+    "feeLabel": "Fee ({{percent}} %)",
+    "sentHash": "Your Pesos transfer",
+    "sentHashCopied": "Copied"
   },
   "usdcRamp": {
     "source": {
@@ -4370,6 +4376,11 @@
     "noneAvailable": "There are no buy or sell options available right now.",
     "retry": "Retry",
     "comingSoon": "Coming soon",
+    "resumeOnramp": {
+      "title": "You have a purchase in progress",
+      "description": "See how it is going or continue where you left off.",
+      "cta": "See my purchase"
+    },
     "resumeOfframp": {
       "title": "You have a sale in progress",
       "description": "Check how it is going or pick up where you left off.",
@@ -4426,8 +4437,7 @@
       "sell": "Sale",
       "pay": "Payment",
       "step": "Step {{step}} of {{total}}",
-      "withdraw": "Withdrawal",
-      "withdrawP2p": "Withdrawal with P2P TuCOP"
+      "withdraw": "Withdrawal"
     },
     "rows": {
       "buy": "Buy",
@@ -4483,7 +4493,7 @@
         "p2pHowOfframp": "You send your Pesos and a person pays your account"
       },
       "viewLevel": "See your level and limits",
-      "opensInBankingHours": "Not available right now",
+      "pesosNotNow": "Not possible with Pesos right now",
       "notResponding": "Not responding now"
     },
     "pinReason": {
@@ -4522,8 +4532,8 @@
           "body": "To use Rampa Externa you still need to finish the identity verification. Continue it on the secure page and come back to the app."
         },
         "under_review": {
-          "title": "We are reviewing your identity",
-          "body": "Your verification is under review. It usually takes a few minutes and we will email you. Once it is approved you can use Rampa Externa."
+          "title": "Your verification is under review",
+          "body": "We will email you when it is approved."
         },
         "tos_pending": {
           "title": "Accept the terms of service",
@@ -4824,17 +4834,17 @@
       "rate": "Dollar price",
       "rateValue": "US$1 = COP${{rate}}",
       "window": "The money usually arrives {{min}} to {{max}} minutes after you send it.",
-      "windowDefault": "The money usually arrives 15 to 30 minutes after you send it.",
       "expiresIn": "This amount is valid for {{time}}",
       "expired": "Refresh it to see the current price. Your money did not move.",
       "requote": "Refresh amount",
       "cta": "Pay {{amount}}",
-      "feeIncluded": "Includes {{amount}} fee",
       "windowShort": "Between {{min}} and {{max}} minutes",
       "expiredTitle": "This price expired",
       "payWith": "You pay with",
       "payWithPesos": "About {{pesos}} in Pesos",
-      "payWithPesosDetail": "They change to dollars in your wallet right before paying"
+      "payWithPesosDetail": "Changed to Dollars when you pay",
+      "feeRow": "Fee",
+      "arrives": "Arrives"
     },
     "status": {
       "sending": {
@@ -4936,7 +4946,9 @@
       "pending_expired": "We couldn't confirm how your last payment ended. If you sent dollars and the payment did not arrive, contact support with this code.",
       "payment_not_found": "We couldn't find this payment. If you sent dollars and the payment did not arrive, contact support with this code.",
       "insufficient_copm": "You do not have enough Pesos for this payment. Nothing was moved.",
-      "swap_no_route": "We cannot change your Pesos to dollars right now. Try again in a few minutes or pay with Dollars. Nothing was moved.",
+      "copm_unavailable": "Paying with Pesos is not available right now.",
+      "copm_unavailable_dollars": "With your Dollars you can pay up to {{amount}}.",
+      "swap_no_route": "We cannot change your Pesos to dollars right now. Try again in a few minutes. Nothing was moved.",
       "swap_failed": "We could not change your Pesos to dollars, so the payment was not sent. Check your balance and try again.",
       "swap_pending": "Your Pesos to dollars change is still in progress. Leave Pay and come back in a few minutes to finish the payment. You will not be charged twice.",
       "swap_done_send_failed": "Your Pesos were changed to dollars and are in your wallet, but we could not send the payment. Try again: it will use those dollars."
@@ -5011,7 +5023,8 @@
     "notNow": "Not now",
     "funding": {
       "title": "What do you want to pay with?",
-      "body": "With Pesos, we use any Dollars you already have first and change only what is missing."
+      "body": "With Pesos, we use any Dollars you already have first and change only what is missing.",
+      "howItWorks": "How does it work?"
     },
     "problem": {
       "home": "Back to home",
@@ -5110,7 +5123,9 @@
       "max": "up to {{max}}",
       "day": "today {{day}}",
       "month": "this month {{month}}"
-    }
+    },
+    "blockedShort": "For now your account can't make operations",
+    "notAvailableShort": "Not available at your level"
   },
   "rampOrders": {
     "entry": "See my orders",
@@ -5176,7 +5191,7 @@
       "title": "We could not open your order",
       "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
     },
-    "rowTitle": "{{kind}} · {{service}}",
+    "rowMeta": "{{service}} · {{date}}",
     "groups": {
       "inProgress": "In progress",
       "finished": "Finished"
@@ -5191,7 +5206,13 @@
       "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
     },
     "headerLink": "My orders",
-    "seeAll": "See all my orders"
+    "seeAll": "See all my orders",
+    "emptyBody": "Your purchases, sales and payments will show here.",
+    "emptyFiltered": {
+      "buy": "You have no purchases.",
+      "sell": "You have no sales.",
+      "pay": "You have no payments."
+    }
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
@@ -5324,7 +5345,6 @@
       "body": "It is already in your Pesos."
     },
     "backHome": "Back to home",
-    "networkFeeApprox": "Network fee ≈ {{amount}}",
     "minIs": "The minimum is {{amount}}.",
     "maxIs": "The maximum is {{amount}}.",
     "viewLimits": "See limits",
@@ -5333,6 +5353,8 @@
     "feeForYou": "{{amount}} for you",
     "feeTucopPays": "TuCOP pays {{amount}}",
     "networkFee": "Network fee",
+    "networkFeeInfoA11y": "Network fee details",
+    "networkFeeInfo": "It is what the network charges to process your withdrawal. It is paid apart from the amount you withdraw.",
     "youReceive": "You receive",
     "feePercent": "{{percent}}%",
     "techDetail": "See technical detail",
@@ -5343,7 +5365,8 @@
       "limitReached": "The service reached its limit for today. Try again later.",
       "tryLater": "We could not complete this right now. Try again later.",
       "checking": "We're confirming your operation. Wait a moment and try again: if it already went through, it won't run twice."
-    }
+    },
+    "networkFeeOtherBalance": "Paid apart, from your other balance"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -5391,11 +5414,11 @@
     "amount": {
       "title": "How much do you want to withdraw?",
       "available": "Available: {{amount}}",
-      "fromPesos": "From your Pesos",
-      "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
-      "range": "Between {{min}} and {{max}}"
+      "range": "Between {{min}} and {{max}}",
+      "useDollars": "Use Dollars",
+      "externalNoPesos": "Rampa Externa unavailable with Pesos"
     },
     "currencySheet": {
       "title": "Choose the currency",
@@ -5827,7 +5850,8 @@
     "pinOnOpenDetails": "When you come back, it asks for your fingerprint or your PIN.",
     "analyticsRow": "Share usage data",
     "analyticsDetails": "Anonymous data to improve the app.",
-    "removeDetails": "Your money is not deleted. To sign in again you need your phrase.",
+    "resetDetails": "Removes the wallet from this phone. Your money is not deleted: to sign in again you need your phrase.",
+    "deleteDetails": "Removes the wallet from this phone and unlinks your number if you verified it. Your money is not deleted: to sign in again you need your phrase.",
     "confirmPinTitle": "Confirm with your PIN",
     "biometryOffSubtitle": "You are about to turn off fingerprint sign-in.",
     "pinOnOpenOffSubtitle": "You are about to stop asking for the PIN when opening the app.",
@@ -6190,7 +6214,9 @@
       "title": "Partners",
       "intro": "Programs from organizations partnered with TuCOP.",
       "claim": "Claim",
-      "more": "More partners soon."
+      "more": "More partners soon.",
+      "emptyTitle": "No programs right now",
+      "emptyBody": "When there is one for you, you'll see it here."
     }
   },
   "myMoney": {
@@ -6209,6 +6235,10 @@
       "subtitlePesosOnly": "Grow your money in Pesos",
       "subtitleDollarsOnly": "Grow your money in Dollars",
       "subtitleNone": "See and withdraw what you already invested"
+    },
+    "empty": {
+      "title": "No investments yet",
+      "body": "Pick Gold or Investments to start."
     }
   },
   "numberKeypad": {

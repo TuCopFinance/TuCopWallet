@@ -950,7 +950,6 @@
   },
   "importExistingKey": {
     "keyPlaceholder": "horse leopard dog monkey ...",
-    "header": "Restore wallet",
     "title": "Enter your recovery phrase",
     "description": "Use the 12 or 24-word phrase that you saved when you set up your wallet to restore.",
     "descriptionV1_90": "Your Recovery Phrase is a 12 or 24-word phrase that you wrote down and saved when you set up your wallet. Please enter it here to restore your wallet.",
@@ -3147,8 +3146,8 @@
       "order_check_failed": "We could not confirm the order is still waiting for your deposit. Nothing was sent. Try again or cancel the order.",
       "order_not_open": "This order no longer accepts deposits, so nothing was sent."
     },
-    "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} digital pesos",
+    "amountPesos": "COP${{amount}}",
+    "amountDigitalPesos": "COP${{amount}}",
     "noFee": "No fee",
     "remainingLimits": "Available limit: {{daily}} pesos today and {{monthly}} pesos this month.",
     "limitsSummary": "You can move up to {{daily}} pesos per day and {{monthly}} pesos per month.",
@@ -3311,7 +3310,8 @@
     "pinOnOpenDetails": "When you come back, it asks for your fingerprint or your PIN.",
     "analyticsRow": "Share usage data",
     "analyticsDetails": "Anonymous data to improve the app.",
-    "removeDetails": "Your money is not deleted. To sign in again you need your phrase.",
+    "resetDetails": "Removes the wallet from this phone. Your money is not deleted: to sign in again you need your phrase.",
+    "deleteDetails": "Removes the wallet from this phone and unlinks your number if you verified it. Your money is not deleted: to sign in again you need your phrase.",
     "confirmPinTitle": "Confirm with your PIN",
     "biometryOffSubtitle": "You are about to turn off fingerprint sign-in.",
     "pinOnOpenOffSubtitle": "You are about to stop asking for the PIN when opening the app.",
@@ -3719,6 +3719,11 @@
     "pinCancelled": {
       "title": "We could not open your order",
       "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
+    },
+    "emptyFiltered": {
+      "buy": "You have no purchases.",
+      "sell": "You have no sales.",
+      "pay": "You have no payments."
     }
   }
 }

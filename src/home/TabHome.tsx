@@ -1,9 +1,11 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { PostHogMaskView } from 'posthog-react-native'
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   RefreshControl,
   ScrollView,
@@ -202,6 +204,16 @@ function TabHome({ route, navigation }: Props) {
         })
       : undefined
 
+  // The header shows its hairline only once the content scrolls under it.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    navigation.setOptions({ headerShadowVisible: scrolled })
+  }, [navigation, scrolled])
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = event.nativeEvent.contentOffset.y > 0
+    if (next !== scrolled) setScrolled(next)
+  }
+
   return (
     <View testID="TabHome" style={styles.container}>
       <SystemNotices notice={homeNotice} onDismissNotice={dismissHomeNotice} />
@@ -210,6 +222,9 @@ function TabHome({ route, navigation }: Props) {
         style={styles.scrollStyle}
         contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        testID="TabHome/Scroll"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -230,9 +245,11 @@ function TabHome({ route, navigation }: Props) {
             secondary={
               showEmpty
                 ? undefined
-                : buckets.goldPriceMissing
-                  ? t('tabHome.totalWithoutGold')
-                  : totalUsd
+                : buckets.dollarsRateMissing
+                  ? t('tabHome.totalWithoutDollars')
+                  : buckets.goldPriceMissing
+                    ? t('tabHome.totalWithoutGold')
+                    : totalUsd
             }
             actions={actions}
             empty={

@@ -1,3 +1,4 @@
+import Clipboard from '@react-native-clipboard/clipboard'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Alert, Linking } from 'react-native'
@@ -82,8 +83,17 @@ function withStore(node: React.ReactElement) {
   return <Provider store={createMockStore({ web3: { account: USER } })}>{node}</Provider>
 }
 
+function mockDirect(status: string, items: unknown[] = []) {
+  jest
+    .mocked(useDirectHistory)
+    .mockImplementation(() => ({ items, status, refresh: jest.fn() }) as never)
+}
+
 describe('TuCOPRampOrdersScreen', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockDirect('off')
+  })
 
   it('keeps payments to keys under Pagos, apart from Ventas', () => {
     expect(matchesOrderFilter('pay', 'pay')).toBe(true)
@@ -128,6 +138,9 @@ describe('TuCOPRampOrdersScreen', () => {
     )
     await waitFor(() => expect(getByTestId('p2p-order-ord-1')).toBeTruthy())
     expect(getByText('p2pOrders.status.offramp.PROCESSING, {"status":"PROCESSING"}')).toBeTruthy()
+    // The service goes on the date line, so the title is never cut at 320 pt.
+    expect(getByTestId(/^ramp-order-tag-/)).toHaveTextContent(/^rampOrders\.kind\.\w+$/)
+    expect(getByTestId(/^ramp-order-service-/)).toHaveTextContent(/^rampOrders\.rowMeta/)
 
     fireEvent.press(getByTestId('p2p-order-ord-1'))
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })
@@ -191,6 +204,56 @@ describe('TuCOPRampOrdersScreen', () => {
       )
     )
     expect(await findByTestId('p2p-orders-empty')).toBeTruthy()
+  })
+
+  it('warns instead of saying there are none when P2P TuCOP fails and Rampa Externa is empty', async () => {
+    mockDirect('loaded')
+    jest.mocked(listOrders).mockRejectedValue(
+      new TucopRampError({
+        httpStatus: 500,
+        code: 'internal',
+        message: '',
+        envelope: { code: 'internal' },
+      })
+    )
+    const { findByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('ramp-orders-partial-error')).toHaveTextContent(
+      'rampOrders.partialError.p2p'
+    )
+    expect(queryByTestId('p2p-orders-empty')).toBeNull()
+  })
+
+  it('warns instead of saying there are none when Rampa Externa fails', async () => {
+    mockDirect('error')
+    jest.mocked(listOrders).mockResolvedValue({ orders: [], next_cursor: null })
+    const { findByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('ramp-orders-partial-error')).toHaveTextContent(
+      'rampOrders.partialError.direct'
+    )
+    expect(queryByTestId('p2p-orders-empty')).toBeNull()
+  })
+
+  it('with a filter on, says there are none of that type', async () => {
+    jest.mocked(listOrders).mockResolvedValue({ orders: [summary], next_cursor: null })
+    const { findByTestId, getByText, getByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('p2p-order-ord-1')).toBeTruthy()
+    fireEvent.press(getByText('rampOrders.filters.buy'))
+    expect(getByTestId('p2p-orders-empty-filtered')).toHaveTextContent(
+      'rampOrders.emptyFiltered.buy'
+    )
+    expect(queryByTestId('p2p-orders-empty')).toBeNull()
   })
 
   it('asks for the PIN instead of failing when it is cancelled, then loads', async () => {
@@ -507,6 +570,44 @@ describe('TuCOPRampOrderDetailScreen', () => {
     expect(
       await findByText('p2pOrders.bankAccountEnding, {"bank":"Bancolombia","last4":"4321"}')
     ).toBeTruthy()
+  })
+
+  it('shows the whole hash of the Pesos sent, behind the detail, and copies it', async () => {
+    const hash = '0x' + 'ab'.repeat(32)
+    jest.mocked(getOrder).mockResolvedValue(detail({ status: 'AWAITING_DEPOSIT' }))
+    const { findByTestId, getByTestId, queryByTestId } = render(
+      <Provider
+        store={createMockStore({
+          web3: { account: USER },
+          sentTransactionLog: {
+            byFlow: {
+              'offramp-deposit-ord-1': [
+                { flowId: 'offramp-deposit-ord-1', index: 0, nonce: 1, hash, status: 'pending' },
+              ],
+            },
+          },
+        })}
+      >
+        <TuCOPRampOrderDetailScreen
+          {...getMockStackScreenProps(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })}
+        />
+      </Provider>
+    )
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    const value = getByTestId('p2p-order-sent-hash/Value')
+    // Two halves of 33 for display; the label and the copy carry the whole hash.
+    expect(value.props.children).toBe(`${hash.slice(0, 33)}\n${hash.slice(33)}`)
+    expect(value.props.accessibilityLabel).toBe(hash)
+    fireEvent.press(getByTestId('p2p-order-sent-hash/Copy'))
+    expect(Clipboard.setString).toHaveBeenCalledWith(hash)
+    expect(queryByTestId('p2p-order-sent-hash')).toBeTruthy()
+  })
+
+  it('shows no sent hash when this wallet has no record of the send', async () => {
+    jest.mocked(getOrder).mockResolvedValue(detail())
+    const { findByTestId, queryByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    expect(queryByTestId('p2p-order-sent-hash')).toBeNull()
   })
 
   it('opens support with the order id', async () => {

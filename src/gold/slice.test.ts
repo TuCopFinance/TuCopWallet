@@ -43,3 +43,25 @@ describe('gold slice setGoldPrice', () => {
     expect(restarted.goldPriceFetchedAt).toBe(1000)
   })
 })
+
+describe('gold slice rehydrate', () => {
+  it('drops a fixed fallback price saved by an older build', () => {
+    const restarted = reducer(undefined, {
+      type: REHYDRATE,
+      key: 'root',
+      payload: { gold: { goldPriceUsd: 3050, goldPriceFetchedAt: 5, goldPrice24hChange: 0 } },
+    } as never)
+    expect(restarted.goldPriceUsd).toBeNull()
+    expect(restarted.goldPriceFetchedAt).toBeNull()
+  })
+
+  it('keeps a real saved price', () => {
+    const restarted = reducer(undefined, {
+      type: REHYDRATE,
+      key: 'root',
+      payload: { gold: { goldPriceUsd: 4000, goldPriceFetchedAt: 5 } },
+    } as never)
+    expect(restarted.goldPriceUsd).toBe(4000)
+    expect(restarted.goldPriceFetchedAt).toBe(5)
+  })
+})

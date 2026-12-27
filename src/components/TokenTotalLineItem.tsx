@@ -3,7 +3,10 @@ import * as React from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { StyleSheet, Text } from 'react-native'
 import LineItemRow from 'src/components/LineItemRow'
-import TokenDisplay, { formatValueToDisplay } from 'src/components/TokenDisplay'
+import TokenDisplay, {
+  formatLocalValueToDisplay,
+  getTokenSymbol,
+} from 'src/components/TokenDisplay'
 import { LocalCurrencyCode, LocalCurrencySymbol } from 'src/localCurrency/consts'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -37,6 +40,8 @@ export default function TokenTotalLineItem({
   const tokenInfo = useTokenInfo(tokenId)
   const feeInToken = tokenInfo?.priceUsd ? feeToAddInUsd?.dividedBy(tokenInfo.priceUsd) : undefined
   const showLocalAmountForSubtotal = !showLocalAmountForTotal
+  // A Peso is always COP$1, so that line says nothing.
+  const isPesos = tokenInfo?.symbol === 'COPm'
 
   return (
     <>
@@ -55,35 +60,44 @@ export default function TokenTotalLineItem({
           />
         }
       />
-      <LineItemRow
-        title={
-          <Text style={styles.exchangeRate} testID="TotalLineItem/ExchangeRate">
-            <Trans
-              i18nKey={showApproxExchangeRate ? 'tokenExchangeRateApprox' : 'tokenExchanteRate'}
-              tOptions={{ symbol: tokenInfo?.symbol }}
-            >
-              {localAmount?.exchangeRate ? (
-                `${
-                  LocalCurrencySymbol[localAmount.currencyCode as LocalCurrencyCode]
-                }${formatValueToDisplay(new BigNumber(localAmount.exchangeRate))}`
-              ) : (
-                <TokenDisplay amount={new BigNumber(1)} tokenId={tokenId} showLocalAmount={true} />
-              )}
-            </Trans>
-          </Text>
-        }
-        amount={
-          <TokenDisplay
-            amount={tokenAmount.plus(feeInToken ?? 0)}
-            tokenId={tokenId}
-            showLocalAmount={showLocalAmountForSubtotal}
-            hideSign={hideSign}
-            testID="TotalLineItem/Subtotal"
-          />
-        }
-        style={styles.subtotal}
-        textStyle={styles.subtotalText}
-      />
+      {!isPesos && (
+        <LineItemRow
+          title={
+            <Text style={styles.exchangeRate} testID="TotalLineItem/ExchangeRate">
+              <Trans
+                i18nKey={showApproxExchangeRate ? 'tokenExchangeRateApprox' : 'tokenExchanteRate'}
+                tOptions={{ symbol: getTokenSymbol(t, tokenInfo?.symbol, tokenId) ?? '' }}
+              >
+                {localAmount?.exchangeRate ? (
+                  `${
+                    LocalCurrencySymbol[localAmount.currencyCode as LocalCurrencyCode]
+                  }${formatLocalValueToDisplay(
+                    new BigNumber(localAmount.exchangeRate),
+                    LocalCurrencySymbol[localAmount.currencyCode as LocalCurrencyCode]
+                  )}`
+                ) : (
+                  <TokenDisplay
+                    amount={new BigNumber(1)}
+                    tokenId={tokenId}
+                    showLocalAmount={true}
+                  />
+                )}
+              </Trans>
+            </Text>
+          }
+          amount={
+            <TokenDisplay
+              amount={tokenAmount.plus(feeInToken ?? 0)}
+              tokenId={tokenId}
+              showLocalAmount={showLocalAmountForSubtotal}
+              hideSign={hideSign}
+              testID="TotalLineItem/Subtotal"
+            />
+          }
+          style={styles.subtotal}
+          textStyle={styles.subtotalText}
+        />
+      )}
     </>
   )
 }

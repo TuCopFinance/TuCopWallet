@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { Address } from 'viem'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { refreshDirectOpLimits } from 'src/bridgeramp/directOpLimits'
 import { bridgeRampSessionSelector } from 'src/bridgeramp/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -173,6 +174,12 @@ export function useClientLimitsState(
     []
   )
 
+  // The dollar screens that read the person's level also refresh the tier's
+  // per-operation amounts with the same session.
+  useEffect(() => {
+    if (partySession) refreshDirectOpLimits(partySession).catch(() => undefined)
+  }, [partySession])
+
   useEffect(() => {
     if (requestedAttempt.current !== attempt) {
       requestedAttempt.current = attempt
@@ -254,6 +261,19 @@ const LEVEL_NAMES: ReadonlySet<string> = new Set([
   'frecuente',
   'comercio',
 ])
+
+// Why the level refuses a service outright, as a short reason for a chooser row. Unknown limits
+// (loading, failed, flag off) never refuse.
+export function levelRefusalShort(
+  t: TFunction,
+  half: ClientLimitsHalf | null | undefined,
+  service: ClientLimitService
+): string | null {
+  if (!half) return null
+  if (half.blocked) return t('clientLimits.blockedShort')
+  if (half.services[service]?.available === false) return t('clientLimits.notAvailableShort')
+  return null
+}
 
 export function levelLabel(t: TFunction, levelName: string, level: number): string {
   return LEVEL_NAMES.has(levelName)

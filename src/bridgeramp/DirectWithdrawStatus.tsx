@@ -233,7 +233,7 @@ export default function DirectWithdrawStatus({
       <Text style={styles.title} testID={`${testIDPrefix}-status-heading`}>
         {t('rampWithdraw.progress.titleDirect')}
       </Text>
-      <Text style={styles.body} testID={`${testIDPrefix}-status-body`}>
+      <Text style={styles.leaveHint} testID={`${testIDPrefix}-status-body`}>
         {/* A payout that cannot be made is refunded in USDC, also when the user started from
             Pesos, so this flow never promises Pesos back. */}
         {currency === 'dollars'
@@ -280,7 +280,7 @@ export default function DirectWithdrawStatus({
 
 const styles = StyleSheet.create({
   title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
-  body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Thick24 },
+  leaveHint: { ...typeScale.bodyXSmall, color: Colors.gray4, marginBottom: Spacing.Thick24 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Tiny4 },
   hashBlock: { marginTop: Spacing.Regular16 },
   hash: { ...typeScale.bodySmall, color: Colors.black },

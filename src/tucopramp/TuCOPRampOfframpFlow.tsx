@@ -1,4 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import InfoBottomSheet from 'src/components/InfoBottomSheet'
+import Touchable from 'src/components/Touchable'
+import Help from 'src/icons/settings/Help'
 import BigNumber from 'bignumber.js'
 import Clipboard from '@react-native-clipboard/clipboard'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -40,10 +43,11 @@ import {
   OwnerChoiceStep,
 } from 'src/tucopramp/AccountOwnerSteps'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
-import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
+import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
+import { copBalanceLabel } from 'src/bridgeramp/display'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import {
   DOCUMENT_TYPES,
@@ -63,8 +67,10 @@ import {
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import TextButton from 'src/components/TextButton'
-import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
+import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
+import { AMOUNT_AREA_HEIGHT } from 'src/tucopramp/amountArea'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
@@ -83,11 +89,12 @@ import {
   isValidFullName,
   normalizeFullName,
   parseAmountDigits,
+  readPesosAmount,
   sanitizeAmountDigits,
   sanitizeDigits,
   sanitizeFullName,
 } from 'src/tucopramp/validation'
-import { useStepBack } from 'src/tucopramp/formSteps'
+import { p2pAmountBounds, useStepBack } from 'src/tucopramp/formSteps'
 import {
   cancelOfframpOrder,
   checkActiveOfframpOrder,
@@ -147,12 +154,21 @@ import { p2pSellStep, retirarServiceStep } from 'src/fiatExchanges/rampSteps'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOfframpFlow>
 
-// One question per screen. 'details' (amount and payout) is skipped when Retirar already chose
+// One question per screen. 'amount' and 'details' (payout) are skipped when Retirar already chose
 // them; name, document and email are asked only when nothing saved fills them.
-type SellStep = 'details' | 'owner' | 'holder' | 'holderReason' | 'name' | 'document' | 'email'
+type SellStep =
+  | 'amount'
+  | 'details'
+  | 'owner'
+  | 'holder'
+  | 'holderReason'
+  | 'name'
+  | 'document'
+  | 'email'
 // Whose account receives comes last, so the client's own document is known when the holder's
 // is checked against it.
 const SELL_STEPS: SellStep[] = [
+  'amount',
   'details',
   'name',
   'document',
@@ -234,6 +250,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const errorCode = useSelector(offrampErrorCodeSelector)
 
   const prefillAccount = prefill?.payout.method === 'bank_account' ? prefill.payout : null
+  const [networkFeeInfoOpen, setNetworkFeeInfoOpen] = useState(false)
   const [amount, setAmount] = useState(() =>
     prefill ? sanitizeAmountDigits(prefill.amountCop.split('.')[0]) : ''
   )
@@ -255,7 +272,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const [email, setEmail] = useState<string>('')
   const [fullName, setFullName] = useState<string>('')
   // null until the user acts: the screen then shows the first step still missing data.
-  const [sellStep, setSellStep] = useState<SellStep | null>(prefill ? null : 'details')
+  const [sellStep, setSellStep] = useState<SellStep | null>(prefill ? null : 'amount')
   const [stepHistory, setStepHistory] = useState<SellStep[]>([])
   // Whose account receives. Retirar > "A mi" already said it is the user's, unless the
   // account turns out to be saved as another person's (see the destination match below).
@@ -265,9 +282,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const [openPicker, setOpenPicker] = useState<null | 'bank' | 'accountType' | 'docType'>(null)
   const [consentAccepted, setConsentAccepted] = useState<boolean>(false)
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState<boolean>(false)
+  const [cancelInfoVisible, setCancelInfoVisible] = useState(false)
   const errorRetryAfterSeconds = useSelector(offrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(offrampErrorRequestIdSelector)
   const limits = useSelector(effectiveLimitsSelector)
+  // Same check as the buy: a blocked level is caught on the amount step. Loading or a
+  // failed read is null, which never blocks.
+  const clientLimits = useClientLimits('p2p')
+  const levelBounds = p2pAmountBounds(limits, clientLimits, clientLimits?.services.p2p_offramp)
+  const levelBlocked = levelBounds.blocked
   // Payout to a Bre-B key is off unless its gate is on: the form then asks
   // for a bank account only.
   const breBKeyPayoutEnabled = isBreBKeyPayoutEnabled()
@@ -444,9 +467,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   // A new account or key needs a new answer, and never keeps the last one's holder.
   const lastDestinationKey = useRef(destinationKey)
+  const typeAppliedFor = useRef<string | null>(null)
   useEffect(() => {
     if (lastDestinationKey.current === destinationKey) return
     lastDestinationKey.current = destinationKey
+    typeAppliedFor.current = null
     setDestHolder(EMPTY_HOLDER)
     if (ownerAnsweredFor.current === null) return
     ownerAnsweredFor.current = null
@@ -483,12 +508,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       if (askOwner) setDestOwner(null)
       else if (prefill) setDestOwner('own')
     }
+    // Once per account: a later run (a late /me) must not undo the type the user picked.
     if (
+      typeAppliedFor.current !== destinationKey &&
       match.method === 'bank_account' &&
-      match.bank_account_type &&
-      match.bank_account_type !== bankAccountType
+      match.bank_account_type
     ) {
-      setBankAccountType(match.bank_account_type as BankAccountType)
+      typeAppliedFor.current = destinationKey
+      if (match.bank_account_type !== bankAccountType) {
+        setBankAccountType(match.bank_account_type as BankAccountType)
+      }
     }
     // Until /me tells whose the saved data is, none of it goes into the client's fields: the
     // user types their own name and document, and the saved data is used once /me arrives.
@@ -751,8 +780,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   const stepNeeded = (step: SellStep, owner?: AccountOwner | null) => {
     switch (step) {
+      case 'amount':
+        return !prefill || !amountValid
       case 'details':
-        return !prefill || !amountValid || !payoutFieldsValid
+        return !prefill || !payoutFieldsValid
       case 'owner':
         return (owner === undefined ? destOwner : owner) === null
       case 'holder':
@@ -783,11 +814,21 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     if (sellStep === null && currentSellStep) setSellStep(currentSellStep)
   }
 
-  // Network fee: only shown when the estimated fee currency is COPm, so it
-  // reads as "X pesos" without any FX conversion (1 COPm = 1 COP). With CELO
-  // or USDT as fee currency the row is hidden rather than mixing units.
+  // Network fee in COPm, for the balance check (1 COPm = 1 COP, no conversion).
   const isFeeCopm = !!feeTokenInfo && feeTokenInfo.tokenId === COPM_TOKEN_ID_MAINNET
   const networkFeeCop = isFeeCopm && maxFeeAmount ? Math.ceil(maxFeeAmount.toNumber()) : null
+  // The review always shows the fee, in Pesos: converted when another token pays it. With no
+  // price for the conversion the row stays hidden rather than naming a token.
+  const copmPriceUsd = copmTokenInfo?.priceUsd
+  const networkFeeShownCop =
+    networkFeeCop !== null
+      ? networkFeeCop
+      : maxFeeAmount && feeTokenInfo?.priceUsd && copmPriceUsd?.gt(0)
+        ? Math.max(
+            1,
+            Math.ceil(maxFeeAmount.times(feeTokenInfo.priceUsd).dividedBy(copmPriceUsd).toNumber())
+          )
+        : null
 
   // Can the wallet pay the quoted COPm (plus gas when gas is paid in COPm)?
   // Checked on the confirm step so no order is created for a deposit that
@@ -813,7 +854,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const depositErrorText = autoSendError
     ? isBalanceIssue(autoSendError)
       ? t(BALANCE_ISSUE_COPY[autoSendError], {
-          balance: formatCop(copmBalance?.toNumber() ?? 0),
+          balance: copBalanceLabel(copmBalance?.toNumber() ?? 0),
         })
       : autoSendError === 'deposit_details_missing'
         ? t('tucopramp.depositDetailsMissing')
@@ -894,13 +935,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // this destination, or from the profile) the review opens without another tap.
   const autoQuoted = useRef(false)
   useEffect(() => {
-    if (!sellEnabled || !prefill || autoQuoted.current || sellStep !== null) return
+    if (!sellEnabled || !prefill || autoQuoted.current || sellStep !== null || levelBlocked) return
     if (status !== 'idle' || activeCheckStatus !== 'done' || activeOrderId) return
     if (!formValid || currentSellStep !== null) return
     autoQuoted.current = true
     onRequestQuote()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, activeCheckStatus, activeOrderId, formValid, currentSellStep, sellStep])
+  }, [status, activeCheckStatus, activeOrderId, formValid, currentSellStep, sellStep, levelBlocked])
 
   const onStepContinue = () => {
     const step = currentSellStep
@@ -962,9 +1003,12 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const onOwnerChosen = (owner: AccountOwner) => {
     ownerAnsweredFor.current = destinationKey
     setDestOwner(owner)
-    const next = nextStepAfter('owner', owner)
+    // A late /me can empty a field behind this step: then Continuar goes back to it.
+    // formValid still sees the old answer here, so the fields are checked directly.
+    const fieldsValid = amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid
+    const next = nextStepAfter('owner', owner) ?? (fieldsValid ? null : nextStepAfter(null, owner))
     setStepHistory((h) => [...h, 'owner'])
-    if (next) {
+    if (next && next !== 'owner') {
       setSellStep(next)
     } else {
       setSellStep('owner')
@@ -1068,8 +1112,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   )
 
   const formOpen = sellEnabled && status === 'idle' && activeCheckStatus !== 'checking'
+  // Retirar can open the sale past the amount step, and the level can arrive late: a blocked
+  // level stops the sale at whatever step it is on, as long as no order exists yet.
+  const sellBlocked = formOpen && !activeOrderId && levelBlocked
+  const stepsOpen = formOpen && !sellBlocked
+  const amountFits = stepsOpen && currentSellStep === 'amount'
   useStepBack(
-    formOpen && stepHistory.length > 0
+    stepsOpen && stepHistory.length > 0
       ? onStepBack
       : status === 'quote-ready'
         ? onEditRequest
@@ -1082,7 +1131,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        // On the amount step the amount follows the content; the extra room goes above the keypad.
+        // A blocked level has no amount or keypad, so its button stays at the bottom.
+        style={amountFits ? styles.scrollFit : undefined}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Hide the outer page title when the missing-multisig block is on,
             since that block already owns the H1. Prevents the double-title
             stack. */}
@@ -1094,13 +1149,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         ) && (
           <RampStepBadge
             action="withdraw"
-            label={t('rampProviders.badge.withdrawP2p')}
+            label={t('rampProviders.tucopramp.name')}
             step={
-              prefill
-                ? retirarServiceStep(
-                    !(status === 'idle' || status === 'quoting' || status === 'quote-ready')
-                  )
-                : p2pSellStep(status)
+              sellBlocked
+                ? null
+                : prefill
+                  ? retirarServiceStep(
+                      !(status === 'idle' || status === 'quoting' || status === 'quote-ready')
+                    )
+                  : p2pSellStep(status, currentSellStep === 'amount')
             }
           />
         )}
@@ -1122,7 +1179,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === null && !activeOrderId && (
+        {stepsOpen && currentSellStep === null && !activeOrderId && (
           <View style={styles.centered} testID="tucopramp-offramp-quoting">
             <ActivityIndicator />
             <Text style={styles.helper}>{t('tucopramp.steps.quoting')}</Text>
@@ -1144,7 +1201,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   ? t('tucopramp.depositSubmittedHeading')
                   : t('tucopramp.activeOrderExistsHeading')}
               </Text>
-              <Text style={styles.activeOrderSubtitle}>
+              <Text style={depositTxHash ? styles.activeOrderHint : styles.activeOrderSubtitle}>
                 {depositTxHash
                   ? t('tucopramp.depositSubmittedBody')
                   : t('tucopramp.activeOrderMissingMultisigBody')}
@@ -1253,14 +1310,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
 
               <View style={styles.activeOrderFooter}>
-                {!depositTxHash && (
-                  <InLineNotification
-                    variant={NotificationVariant.Info}
-                    description={t('tucopramp.activeOrderCancelHint')}
-                    style={styles.activeOrderNotice}
-                    testID="tucopramp-active-order-cancel-hint"
-                  />
-                )}
                 {/* Cancel is the primary action here: the slice comment says
                     "user must cancel + retry" for this stuck state (server has
                     an AWAITING_DEPOSIT order but wallet lost the multisig, so
@@ -1276,6 +1325,37 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     testID="tucopramp-offramp-active-cancel"
                   />
                 )}
+                {!depositTxHash && (
+                  <>
+                    <Text
+                      style={styles.activeOrderCancelLine}
+                      testID="tucopramp-active-order-cancel-hint"
+                    >
+                      {t('tucopramp.activeOrder.cancelFreesLimit')}
+                    </Text>
+                    <Touchable
+                      onPress={() => setCancelInfoVisible(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('tucopramp.activeOrder.whenCancel')}
+                      style={styles.activeOrderCancelLinkContainer}
+                      testID="tucopramp-active-order-when-cancel"
+                    >
+                      <View style={styles.activeOrderCancelLinkRow}>
+                        <Help size={16} color={Colors.primary} />
+                        <Text style={styles.activeOrderCancelLink}>
+                          {t('tucopramp.activeOrder.whenCancel')}
+                        </Text>
+                      </View>
+                    </Touchable>
+                    <InfoBottomSheet
+                      isVisible={cancelInfoVisible}
+                      onDismiss={() => setCancelInfoVisible(false)}
+                      title={t('tucopramp.activeOrder.whenCancel')}
+                      body={t('tucopramp.activeOrder.whenCancelBody')}
+                      testID="tucopramp-active-order-when-cancel-sheet"
+                    />
+                  </>
+                )}
                 <Button
                   text={t('tucopramp.backCta')}
                   onPress={onCloseAndExit}
@@ -1288,54 +1368,40 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             </View>
           )}
 
-        {formOpen && currentSellStep === 'details' && (
-          <View testID="tucopramp-offramp-step-details">
-            <Text style={styles.label}>{t('tucopramp.amountLabel')}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={t('tucopramp.amountPlaceholder') ?? ''}
-              keyboardType="number-pad"
-              value={formatAmountDigits(amount)}
-              onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
-              onFocus={pinStep}
-              testID="tucopramp-offramp-amount"
+        {sellBlocked && (
+          <View testID="tucopramp-offramp-step-blocked">
+            <InLineNotification
+              variant={NotificationVariant.Warning}
+              description={t('clientLimits.blocked')}
+              style={styles.amountAlert}
+              testID="tucopramp-offramp-level-blocked"
             />
-            {amount.length === 0 || amountNum === 0 ? (
-              <Text style={styles.helper}>
-                {t('tucopramp.amountRange', {
-                  min: formatCop(limits.min_order_cop),
-                  max: formatCop(limits.max_order_cop),
-                })}
-              </Text>
-            ) : amountNum < limits.min_order_cop ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.amountBelowMin', {
-                  min: formatCop(limits.min_order_cop),
-                })}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-amount-below-min"
-              />
-            ) : amountNum > limits.max_order_cop ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.amountAboveMax', {
-                  max: formatCop(limits.max_order_cop),
-                })}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-amount-above-max"
-              />
-            ) : amountAboveBalance && copmBalance ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.balanceErrors.insufficientBalance', {
-                  balance: formatCop(copmBalance.toNumber()),
-                })}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-amount-above-balance"
-              />
-            ) : null}
+          </View>
+        )}
 
+        {stepsOpen && currentSellStep === 'amount' && (
+          <View testID="tucopramp-offramp-step-amount">
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
+
+            {/* The level link only shows when the amount is over a limit, not on the normal form. */}
+            {(amountNum > limits.max_order_cop ||
+              (!!clientLimits &&
+                (amountNum > levelBounds.max ||
+                  (levelBounds.remaining !== null && amountNum > levelBounds.remaining)))) && (
+              <Text
+                style={styles.consentLink}
+                onPress={() => navigate(Screens.RampLevelScreen)}
+                accessibilityRole="link"
+                testID="tucopramp-offramp-level-link"
+              >
+                {t('rampCommon.limits.viewLevel')}
+              </Text>
+            )}
+          </View>
+        )}
+
+        {stepsOpen && currentSellStep === 'details' && (
+          <View testID="tucopramp-offramp-step-details">
             <Text style={styles.label}>{t('tucopramp.payoutMethodLabel')}</Text>
             {breBKeyPayoutEnabled ? (
               <View style={styles.segmentRow}>
@@ -1443,47 +1509,33 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 )}
               </View>
             )}
-
-            <Text
-              style={styles.consentLink}
-              onPress={() => navigate(Screens.RampLevelScreen)}
-              accessibilityRole="link"
-              testID="tucopramp-offramp-level-link"
-            >
-              {t('rampCommon.limits.viewLevel')}
-            </Text>
-            <Button
-              text={t('continue')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!amountValid || !payoutFieldsValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-details-continue"
-            />
           </View>
         )}
 
-        {formOpen && !!prefill && currentSellStep !== 'details' && currentSellStep !== null && (
-          <View style={styles.prefillSummary} testID="tucopramp-offramp-prefill-summary">
-            <Text style={styles.prefillSummaryText}>
-              {t('tucopramp.steps.sellSummary', {
-                amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
-                destination: prefillDestination,
-              })}
-            </Text>
-            <Text
-              style={styles.consentLink}
-              onPress={navigateBack}
-              accessibilityRole="link"
-              testID="tucopramp-offramp-prefill-change"
-            >
-              {t('tucopramp.steps.change')}
-            </Text>
-          </View>
-        )}
+        {stepsOpen &&
+          !!prefill &&
+          currentSellStep !== 'amount' &&
+          currentSellStep !== 'details' &&
+          currentSellStep !== null && (
+            <View style={styles.prefillSummary} testID="tucopramp-offramp-prefill-summary">
+              <Text style={styles.prefillSummaryText}>
+                {t('tucopramp.steps.sellSummary', {
+                  amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
+                  destination: prefillDestination,
+                })}
+              </Text>
+              <Text
+                style={styles.consentLink}
+                onPress={navigateBack}
+                accessibilityRole="link"
+                testID="tucopramp-offramp-prefill-change"
+              >
+                {t('tucopramp.steps.change')}
+              </Text>
+            </View>
+          )}
 
-        {formOpen && currentSellStep === 'owner' && (
+        {stepsOpen && currentSellStep === 'owner' && (
           <OwnerChoiceStep
             direction="sell"
             testID="tucopramp-offramp-step-owner"
@@ -1491,7 +1543,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === 'holder' && (
+        {stepsOpen && currentSellStep === 'holder' && (
           <HolderStep
             direction="sell"
             part="who"
@@ -1505,7 +1557,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === 'holderReason' && (
+        {stepsOpen && currentSellStep === 'holderReason' && (
           <HolderStep
             direction="sell"
             part="why"
@@ -1519,7 +1571,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === 'name' && (
+        {stepsOpen && currentSellStep === 'name' && (
           <View testID="tucopramp-offramp-step-name">
             {sharedWallet && (
               <InLineNotification
@@ -1550,19 +1602,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 {t('tucopramp.steps.nameIncomplete')}
               </Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!nameValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-name-continue"
-            />
           </View>
         )}
 
-        {formOpen && currentSellStep === 'document' && (
+        {stepsOpen && currentSellStep === 'document' && (
           <View testID="tucopramp-offramp-step-document">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellDocumentTitle')}</Text>
             <Text style={styles.label}>{t('tucopramp.documentTypeLabel')}</Text>
@@ -1608,19 +1651,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 {t('tucopramp.updateDocumentLink')}
               </Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!cedulaValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-document-continue"
-            />
           </View>
         )}
 
-        {formOpen && currentSellStep === 'email' && (
+        {stepsOpen && currentSellStep === 'email' && (
           <View testID="tucopramp-offramp-step-email">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellEmailTitle')}</Text>
             <Text style={styles.helper}>{t('tucopramp.steps.emailOptional')}</Text>
@@ -1639,15 +1673,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               testID="tucopramp-offramp-email"
             />
             {!emailValid && <Text style={styles.helperError}>{t('tucopramp.emailInvalid')}</Text>}
-            <Button
-              text={t('tucopramp.steps.seeQuoteCta')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!emailValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-get-quote"
-            />
           </View>
         )}
 
@@ -1711,21 +1736,41 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       }
                     />
                   )}
-                  {networkFeeCop !== null && (
+                  {/* Always shown once the fee is known: in Pesos when it can be, else only
+                      where it is paid from, never a token name. */}
+                  {!!maxFeeAmount && !!feeTokenInfo && (
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
-                      value={`\u2248 ${pesos(networkFeeCop)}`}
-                      sub={t('rampWithdraw.review.feeApart')}
+                      onInfo={() => setNetworkFeeInfoOpen(true)}
+                      infoLabel={t('rampCommon.networkFeeInfoA11y')}
+                      value={
+                        networkFeeShownCop !== null
+                          ? `\u2248 ${pesos(networkFeeShownCop)}`
+                          : t('rampCommon.networkFeeOtherBalance')
+                      }
+                      sub={
+                        networkFeeCop !== null
+                          ? t('rampWithdraw.review.feeApart')
+                          : networkFeeShownCop !== null
+                            ? t('rampCommon.networkFeeOtherBalance')
+                            : undefined
+                      }
                       testID="tucopramp-offramp-review-network-fee"
                     />
                   )}
-                  <ReviewDivider />
-                  <ReviewRow
-                    label={t('rampCommon.youReceive')}
-                    value={pesos(quote.net_amount_to_user_cop)}
-                    emphasis
-                    testID="tucopramp-offramp-review-receive"
-                  />
+                  {/* Under 740 pt the total sits in the fixed footer instead, so it is never
+                      scrolled away. */}
+                  {!smallScreen && (
+                    <>
+                      <ReviewDivider />
+                      <ReviewRow
+                        label={t('rampCommon.youReceive')}
+                        value={pesos(quote.net_amount_to_user_cop)}
+                        emphasis
+                        testID="tucopramp-offramp-review-receive"
+                      />
+                    </>
+                  )}
                   {quote.fee_amount_cop === 0 && !!quote.display_text?.trim() && (
                     <Text style={styles.noFeeNote} testID="tucopramp-offramp-no-fee">
                       {quote.display_text.trim()}
@@ -1755,7 +1800,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               <InLineNotification
                 variant={NotificationVariant.Error}
                 description={t(BALANCE_ISSUE_COPY[quoteBalanceIssue], {
-                  balance: formatCop(copmBalance?.toNumber() ?? 0),
+                  balance: copBalanceLabel(copmBalance?.toNumber() ?? 0),
                 })}
                 style={styles.amountAlert}
                 testID="tucopramp-offramp-quote-balance-error"
@@ -1822,7 +1867,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 <Text style={styles.statusHeading} testID="tucopramp-offramp-status-heading">
                   {t('rampWithdraw.progress.title')}
                 </Text>
-                <Text style={styles.body} testID="tucopramp-offramp-status-body">
+                <Text style={styles.leaveHint} testID="tucopramp-offramp-status-body">
                   {t('rampWithdraw.progress.body')}
                 </Text>
                 {errorCode === 'deposit_in_flight' && (
@@ -2092,7 +2137,134 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
       </ScrollView>
-      {formOpen && (currentSellStep === 'holder' || currentSellStep === 'holderReason') && (
+      {stepsOpen && currentSellStep === 'details' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!payoutFieldsValid}
+            testID="tucopramp-offramp-details-continue"
+          />
+        </StickyCtaBottom>
+      )}
+      {stepsOpen && currentSellStep === 'name' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!nameValid}
+            testID="tucopramp-offramp-name-continue"
+          />
+        </StickyCtaBottom>
+      )}
+      {stepsOpen && currentSellStep === 'document' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!cedulaValid}
+            testID="tucopramp-offramp-document-continue"
+          />
+        </StickyCtaBottom>
+      )}
+      {stepsOpen && currentSellStep === 'email' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('tucopramp.steps.seeQuoteCta')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!emailValid}
+            testID="tucopramp-offramp-get-quote"
+          />
+        </StickyCtaBottom>
+      )}
+      {sellBlocked && (
+        <StickyCtaBottom>
+          {/* Nothing to type at a blocked level: the way out is support. */}
+          <Button
+            text={t('contactSupport')}
+            onPress={() => navigate(Screens.SupportContact)}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            testID="tucopramp-offramp-blocked-support"
+          />
+        </StickyCtaBottom>
+      )}
+      {amountFits && (
+        <View style={styles.amountFooter} testID="tucopramp-offramp-amount-footer">
+          {/* Its own height, so the keypad never sits on the amount or a two-line error. */}
+          <View style={styles.amountArea}>
+            <TextInput
+              style={styles.amountBig}
+              placeholder="COP$0"
+              placeholderTextColor={Colors.gray3}
+              keyboardType="number-pad"
+              value={amount ? `COP$${formatAmountDigits(amount)}` : ''}
+              onChangeText={(v) => {
+                pinStep()
+                setAmount(readPesosAmount(v, amount))
+              }}
+              // The app keypad in the footer types the amount, as in the other amount steps.
+              showSoftInputOnFocus={false}
+              testID="tucopramp-offramp-amount"
+            />
+            {/* Limits show only once the amount leaves them (design rule). */}
+            {amountNum === 0 ? null : amountNum < limits.min_order_cop ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-below-min">
+                {t('tucopramp.amountBelowMin', {
+                  min: formatCop(limits.min_order_cop),
+                })}
+              </Text>
+            ) : amountNum > limits.max_order_cop ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-max">
+                {t('tucopramp.amountAboveMax', {
+                  max: formatCop(limits.max_order_cop),
+                })}
+              </Text>
+            ) : amountAboveBalance && copmBalance ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-balance">
+                {t('tucopramp.balanceErrors.insufficientBalance', {
+                  balance: copBalanceLabel(copmBalance.toNumber()),
+                })}
+              </Text>
+            ) : null}
+          </View>
+          <NumberKeypad
+            testID="tucopramp-offramp-keypad"
+            compact={smallScreen}
+            onDigitPress={(digit) => {
+              pinStep()
+              setAmount(sanitizeAmountDigits(`${amount}${digit}`))
+            }}
+            onBackspacePress={() => {
+              pinStep()
+              setAmount(amount.slice(0, -1))
+            }}
+            onBackspaceLongPress={() => {
+              pinStep()
+              setAmount('')
+            }}
+          />
+          <StickyCtaBottom>
+            <Button
+              text={t('continue')}
+              onPress={onStepContinue}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!amountValid}
+              testID="tucopramp-offramp-amount-continue"
+            />
+          </StickyCtaBottom>
+        </View>
+      )}
+      {stepsOpen && (currentSellStep === 'holder' || currentSellStep === 'holderReason') && (
         <HolderFooter
           part={currentSellStep === 'holder' ? 'who' : 'why'}
           holder={destHolder}
@@ -2107,6 +2279,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       )}
       {status === 'quote-ready' && quote && (
         <StickyCtaBottom testID="tucopramp-offramp-review-footer">
+          {smallScreen && (
+            <ReviewRow
+              label={t('rampCommon.youReceive')}
+              value={t('tucopramp.amountPesos', {
+                amount: formatCop(quote.net_amount_to_user_cop),
+              })}
+              emphasis
+              testID="tucopramp-offramp-footer-receive"
+            />
+          )}
           {!quoteBalanceIssue && (
             <>
               {!quoteExpired && (
@@ -2260,6 +2442,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       >
         {t('tucopramp.cancelConfirmBody')}
       </Dialog>
+      <InfoBottomSheet
+        isVisible={networkFeeInfoOpen}
+        onDismiss={() => setNetworkFeeInfoOpen(false)}
+        title={t('rampCommon.networkFee')}
+        body={t('rampCommon.networkFeeInfo')}
+        testID="tucopramp-offramp-network-fee-sheet"
+      />
+      {/* Lifts the fixed Continuar above the phone keyboard. */}
+      <KeyboardSpacer />
     </SafeAreaView>
   )
 }
@@ -2301,6 +2492,11 @@ const styles = StyleSheet.create({
     ...typeScale.titleMedium,
     color: Colors.black,
     marginBottom: Spacing.Smallest8,
+  },
+  activeOrderHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    marginBottom: Spacing.Regular16,
   },
   activeOrderSubtitle: {
     ...typeScale.bodyMedium,
@@ -2353,8 +2549,24 @@ const styles = StyleSheet.create({
   activeOrderFooter: {
     marginTop: Spacing.Regular16,
   },
-  activeOrderNotice: {
-    marginBottom: Spacing.Regular16,
+  activeOrderCancelLine: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    marginTop: Spacing.Smallest8,
+  },
+  activeOrderCancelLinkContainer: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  activeOrderCancelLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
+  },
+  activeOrderCancelLink: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
   },
   helperError: {
     ...typeScale.bodySmall,
@@ -2368,7 +2580,20 @@ const styles = StyleSheet.create({
   segmentSpacer: {
     width: Spacing.Small12,
   },
-  ctaSpacer: { marginTop: Spacing.Thick24 },
+  amountBig: {
+    ...typeScale.titleLarge,
+    color: Colors.black,
+    paddingVertical: Spacing.Smallest8,
+  },
+  amountArea: { minHeight: AMOUNT_AREA_HEIGHT },
+  amountError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
+  amountFooter: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  scrollFit: { flexGrow: 0 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   prefillSummary: {
@@ -2414,6 +2639,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.Thick24,
     paddingHorizontal: Spacing.Regular16,
+  },
+  leaveHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Regular16,
   },
   body: {
     ...typeScale.bodyMedium,

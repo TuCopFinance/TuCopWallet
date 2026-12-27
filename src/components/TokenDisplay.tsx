@@ -13,6 +13,7 @@ import {
 import { useSelector } from 'src/redux/hooks'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { LocalAmount } from 'src/transactions/types'
+import { formatFiatBalance, formatPesos } from 'src/utils/numberFormat'
 import networkConfig from 'src/web3/networkConfig'
 
 const DEFAULT_DISPLAY_DECIMALS = 2
@@ -33,15 +34,31 @@ function calculateDecimalsToShow(value: BigNumber, isGold: boolean = false) {
 }
 
 // Formats |value| so that it shows at least 2 significant figures and at least 2 decimal places without trailing zeros.
-export function formatValueToDisplay(value: BigNumber, isGold: boolean = false) {
+export function formatValueToDisplay(
+  value: BigNumber,
+  isGold: boolean = false,
+  roundingMode: BigNumber.RoundingMode = BigNumber.ROUND_HALF_UP
+) {
   let decimals = calculateDecimalsToShow(value, isGold)
-  let text = value.toFormat(decimals)
+  let text = value.toFormat(decimals, roundingMode)
   // For gold, keep trailing zeros to always show 6 decimals
   const minDecimals = isGold ? GOLD_DISPLAY_DECIMALS : 2
   while (text[text.length - 1] === '0' && decimals-- > minDecimals) {
     text = text.substring(0, text.length - 1)
   }
   return text
+}
+
+// A token amount: Pesos whole, gold with 6 decimals, the rest like formatValueToDisplay.
+export function formatTokenAmountToDisplay(value: BigNumber, symbol?: string | null) {
+  if (symbol === 'COPm') return formatPesos(value)
+  return formatValueToDisplay(value, symbol === 'XAUt0')
+}
+
+// A value already in the local currency: Pesos without decimals, any other
+// currency like formatValueToDisplay.
+export function formatLocalValueToDisplay(value: BigNumber, symbol?: string | null) {
+  return symbol === LocalCurrencySymbol.COP ? formatPesos(value) : formatValueToDisplay(value)
 }
 
 export const getTokenSymbol = (t: any, symbol: string | undefined, tokenId?: string) => {
@@ -98,6 +115,9 @@ interface Props {
   style?: StyleProp<TextStyle>
   testID?: string
   errorFallback?: string
+  // A balance rounds down, so it never shows more than the person holds.
+  // Totals, fees and movements round to the nearest unit.
+  balance?: boolean
 }
 
 function TokenDisplay({
@@ -112,8 +132,10 @@ function TokenDisplay({
   style,
   testID,
   errorFallback = '-',
+  balance = false,
 }: Props) {
   const { t } = useTranslation()
+  const roundingMode = balance ? BigNumber.ROUND_DOWN : BigNumber.ROUND_HALF_UP
   const tokenInfo = useTokenInfo(tokenId)
   const localCurrencyExchangeRate = useSelector(usdToLocalCurrencyRateSelector)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
@@ -167,6 +189,9 @@ function TokenDisplay({
     : localCurrencySymbol
 
   const amountToShow = showLocalAmount ? amountInLocalCurrency : new BigNumber(amount)
+  const isPesosAmount = showLocalAmount
+    ? fiatSymbol === LocalCurrencySymbol.COP
+    : tokenId === networkConfig.copmTokenId || tokenInfo?.symbol === 'COPm'
 
   const sign = hideSign ? '' : amountToShow.isNegative() ? '-' : showExplicitPositiveSign ? '+' : ''
   const amountFallback = '--'
@@ -182,7 +207,15 @@ function TokenDisplay({
           {showLocalAmount && fiatSymbol}
           {amountToShow.isNaN()
             ? amountFallback
-            : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken && !showLocalAmount)}
+            : isPesosAmount
+              ? balance
+                ? formatFiatBalance(amountToShow.absoluteValue(), LocalCurrencySymbol.COP)
+                : formatPesos(amountToShow.absoluteValue())
+              : formatValueToDisplay(
+                  amountToShow.absoluteValue(),
+                  isGoldToken && !showLocalAmount,
+                  roundingMode
+                )}
           {!showLocalAmount &&
             showSymbol &&
             ` ${getTokenSymbol(t, isVirtualDolares ? 'Dolares' : tokenInfo?.symbol, tokenId) ?? ''}`}

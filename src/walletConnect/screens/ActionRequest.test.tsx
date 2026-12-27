@@ -229,9 +229,9 @@ describe('ActionRequest with WalletConnect V2', () => {
       })
 
       expect(getByText('dappRequest.pay.title, {"dappName":"WalletConnect Example"}')).toBeTruthy()
-      expect(getByText('2.50 assets.dollars')).toBeTruthy()
+      expect(getByText('2,50 assets.dollars')).toBeTruthy()
       expect(getByText(mockAccount2)).toBeTruthy()
-      expect(getByText('≈ 0.0007 CELO')).toBeTruthy()
+      expect(getByText('≈ 0,0007 CELO')).toBeTruthy()
       // The fee is paid in another token, so there is no total
       expect(queryByText('dappRequest.pay.total')).toBeFalsy()
 
@@ -242,9 +242,9 @@ describe('ActionRequest with WalletConnect V2', () => {
         )
       ).toBeTruthy()
 
-      fireEvent.press(getByText('dappRequest.pay.send, {"amount":"2.50 assets.dollars"}'))
+      fireEvent.press(getByText('dappRequest.pay.send, {"amount":"2,50 assets.dollars"}'))
       expect(store.getActions()).toEqual([
-        acceptRequestV2(sendTransactionAction, transferTransaction, '2.50 assets.dollars'),
+        acceptRequestV2(sendTransactionAction, transferTransaction, '2,50 assets.dollars'),
       ])
     })
 
@@ -255,8 +255,8 @@ describe('ActionRequest with WalletConnect V2', () => {
 
       expect(getByText(mockAccount2)).toBeTruthy()
       expect(getByText('dappRequest.pay.total')).toBeTruthy()
-      // Amount and total (1 + 0.0007 fee) both round to two decimals
-      expect(getAllByText('1.00 CELO')).toHaveLength(2)
+      // Amount and total (1 + 0,0007 fee) both round to two decimals
+      expect(getAllByText('1,00 CELO')).toHaveLength(2)
       expect(getByText('dappRequest.pay.from, {"tokenName":"CELO"}')).toBeTruthy()
     })
 
@@ -293,7 +293,7 @@ describe('ActionRequest with WalletConnect V2', () => {
       ).toBeTruthy()
       expect(
         within(getByTestId('WalletConnectActionRequest/Approval')).getByText(
-          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"2.50 assets.dollars\\"}"}`
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"2,50 assets.dollars\\"}"}`
         )
       ).toBeTruthy()
       expect(queryByTestId('WalletConnectActionRequest/AmountUnknown')).toBeFalsy()
@@ -328,7 +328,7 @@ describe('ActionRequest with WalletConnect V2', () => {
         getByText('dappRequest.operation.title, {"dappName":"WalletConnect Example"}')
       ).toBeTruthy()
       expect(getByText('dappRequest.pay.amount')).toBeTruthy()
-      expect(getByText('2.00 CELO')).toBeTruthy()
+      expect(getByText('2,00 CELO')).toBeTruthy()
       expect(queryByTestId('WalletConnectActionRequest/AmountUnknown')).toBeFalsy()
       expect(getByText('dappRequest.operation.confirm')).toBeTruthy()
     })
@@ -543,7 +543,7 @@ describe('ActionRequest with WalletConnect V2', () => {
 
       expect(
         within(getByTestId('WalletConnectActionRequest/Permit')).getByText(
-          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"2.50 assets.dollars\\"}"}`
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"2,50 assets.dollars\\"}"}`
         )
       ).toBeTruthy()
     })
@@ -591,7 +591,7 @@ describe('ActionRequest with WalletConnect V2', () => {
 
       expect(
         within(getByTestId('WalletConnectActionRequest/Permit')).getByText(
-          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"1.00 assets.dollars\\"}, dappRequest.allowance.unknownToken, {\\"address\\":\\"${unknownToken}\\"}"}`
+          `dappRequest.allowance.warning, {"spender":"${mockAccount2}","what":"dappRequest.allowance.upTo, {\\"amount\\":\\"1,00 assets.dollars\\"}, dappRequest.allowance.unknownToken, {\\"address\\":\\"${unknownToken}\\"}"}`
         )
       ).toBeTruthy()
     })

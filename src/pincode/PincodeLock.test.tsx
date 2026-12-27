@@ -86,6 +86,7 @@ describe('PincodeLock', () => {
       mockedGetPincodeWithBiometry.mockReturnValueOnce(new Promise(() => undefined))
       const { getByTestId } = renderComponentWithMockStore()
 
+      fireEvent.press(getByTestId('Pincode/Link'))
       expect(getByTestId('ForgotPin/Biometry')).toBeTruthy()
     })
 
@@ -247,6 +248,56 @@ describe('PincodeLock', () => {
 
       fireEvent.press(getByTestId('ForgotPin/Help'))
       expect(navigateToURI).toHaveBeenCalledWith('mailto:support@tucop.org')
+      expect(store.getActions()).toEqual([])
+    })
+
+    it('closes the forgot PIN help with Entendido and with the backdrop, and still unlocks', async () => {
+      mockedCheckPin.mockResolvedValue(true)
+      const { getByTestId, queryByTestId } = renderComponentWithMockStore()
+      // The keypad is hidden from screen readers while the help is open.
+      const hidden = { includeHiddenElements: true }
+
+      fireEvent.press(getByTestId('Pincode/Link', hidden))
+      fireEvent.press(getByTestId('ForgotPin/GotIt', hidden))
+      expect(queryByTestId('PincodeLock/ForgotSheet', hidden)).toBeNull()
+
+      fireEvent.press(getByTestId('Pincode/Link', hidden))
+      fireEvent.press(getByTestId('PincodeLock/ForgotBackdrop', hidden))
+      expect(queryByTestId('PincodeLock/ForgotSheet', hidden)).toBeNull()
+
+      pin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`, hidden)))
+      await act(async () => {
+        jest.runOnlyPendingTimers()
+      })
+      expect(store.getActions()).toEqual([appUnlock()])
+    })
+
+    it('closes only the forgot PIN help on Android back, then back exits the app', async () => {
+      const { addEventListener } = jest.requireMock('react-native/Libraries/Utilities/BackHandler')
+      const firstCall = addEventListener.mock.calls.length
+      const { getByTestId, queryByTestId } = renderComponentWithMockStore()
+      const backHandlers = () =>
+        addEventListener.mock.calls
+          .slice(firstCall)
+          .filter(([name]: [string]) => name === 'hardwareBackPress')
+          .map(([, handler]: [string, () => boolean]) => handler)
+      const lockBackHandler = backHandlers()[0]
+
+      fireEvent.press(getByTestId('Pincode/Link'))
+      const helpBackHandler = backHandlers().pop()!
+      expect(helpBackHandler).not.toBe(lockBackHandler)
+      let handled = false
+      await act(async () => {
+        handled = helpBackHandler()
+      })
+      expect(handled).toBe(true)
+      expect(queryByTestId('PincodeLock/ForgotSheet')).toBeNull()
+      expect(RNExitApp.exitApp).not.toHaveBeenCalled()
+
+      await act(async () => {
+        lockBackHandler()
+      })
+      expect(RNExitApp.exitApp).toHaveBeenCalledTimes(1)
       expect(store.getActions()).toEqual([])
     })
   })
