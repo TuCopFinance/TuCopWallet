@@ -753,6 +753,10 @@ export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
   atomicBatch?: boolean
   feature?: BusinessFeature
+  // The loss the person accepted for this amount (see SwapQuoteRequest.acceptedLossBps).
+  acceptedLossBps?: number
+  // Only for legs whose screen can show the loss checkbox.
+  shownCostDecides?: boolean
 }
 
 export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
@@ -809,6 +813,8 @@ export async function fetchSwapQuoteForExecution(
     feeCurrencies,
     atomicBatch = false,
     feature = 'swap',
+    acceptedLossBps,
+    shownCostDecides,
   } = args
 
   const fromAddress = fromTokenId.split(':')[1]
@@ -826,6 +832,7 @@ export async function fetchSwapQuoteForExecution(
     sellAmount: amount,
     userAddress: walletAddress,
     slippagePercentage,
+    ...(acceptedLossBps !== undefined && { acceptedImpactBps: String(acceptedLossBps) }),
   }
   const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url), {
     atomicBatch,
@@ -849,6 +856,8 @@ export async function fetchSwapQuoteForExecution(
     sellAmount: amount,
     priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
     maxSlippagePercent,
+    acceptedLossBps,
+    shownCostDecides,
   }
   guardSwapQuote(quote, guardRequest, feature)
 

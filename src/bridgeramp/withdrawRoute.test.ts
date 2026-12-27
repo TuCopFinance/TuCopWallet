@@ -1,3 +1,4 @@
+import { SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
 import BigNumber from 'bignumber.js'
 import {
   COPM_ADDRESS_CELO,
@@ -198,6 +199,15 @@ describe('usePrimaryWithdrawRoute', () => {
     ['a network error', new Error('offline'), false],
     ['a COPm shortfall', new CopmSwapError('insufficient_copm', 'low'), true],
     ['a gas shortfall', new CopmSwapError('insufficient_gas', 'low'), true],
+    [
+      'a loss the person may accept',
+      new SwapLossNeedsAcceptanceError(
+        { totalBps: 720, percent: '7.2', side: 'sell', amount: '57600', receive: '230' },
+        'squid'
+      ),
+      true,
+    ],
+    ['a loss over the stop', new SwapLossNeedsAcceptanceError(null, 'squid'), false],
   ])('reads %s as available=%s', async (_label, error, expected) => {
     mockBackend.mockRejectedValueOnce(error)
     const { result } = run()

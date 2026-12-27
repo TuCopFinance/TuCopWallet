@@ -20,6 +20,8 @@ import {
   CopmToUsdcExactInPlan,
   quoteCopmToUsdcExactIn,
 } from 'src/swap/copmToExactUsdc'
+import { SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
+import { forgetRampLosses } from 'src/bridgeramp/lossAcceptance'
 import { encodeFunctionData, erc20Abi } from 'viem'
 import {
   createBridgeRampParty,
@@ -60,6 +62,10 @@ jest.mock('src/navigator/useMoneyFlowLeaving', () => {
   return { __esModule: true, default: jest.fn(actual.default) }
 })
 jest.mock('src/statsig')
+jest.mock('src/swap/swapQuoteRequest', () => ({
+  ...jest.requireActual('src/swap/swapQuoteRequest'),
+  canSendAcceptedLoss: () => true,
+}))
 jest.mock('src/utils/linking', () => ({ navigateToURI: jest.fn() }))
 jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
@@ -293,6 +299,7 @@ describe('BridgeRampFlow', () => {
 
   afterEach(() => {
     jest.useRealTimers()
+    forgetRampLosses()
   })
 
   describe('dollars or digital pesos', () => {
@@ -1458,6 +1465,68 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
       fireEvent.press(getByTestId('bridgeramp-review-price-refused/bridgeramp.review.startOver'))
       expect(store.getActions()).toContainEqual(withdrawReset())
+    })
+
+    it('lets the person accept a loss over 5% on the review and signs only that quote', async () => {
+      const offer = {
+        totalBps: 720,
+        percent: '7.2',
+        side: 'sell' as const,
+        amount: '57600',
+        receive: '230',
+      }
+      mockBackend.mockImplementation(async (args) => {
+        if (args.acceptedLossBps === undefined) {
+          throw new SwapLossNeedsAcceptanceError(offer, 'squid', 'cost 7.2%')
+        }
+        return backendPlan()
+      })
+      mockQuote.mockResolvedValue(withdrawQuote)
+      const { getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
+      // The generic refusal and the on-chain market are not shown or asked.
+      expect(queryByTestId('bridgeramp-review-price-refused')).toBeNull()
+      expect(mockQuote).not.toHaveBeenCalled()
+      expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
+
+      fireEvent.press(getByTestId('withdraw-loss/Accept'))
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
+      expect(mockBackend).toHaveBeenLastCalledWith(
+        expect.objectContaining({ acceptedLossBps: 720 })
+      )
+      expect(getByTestId('withdraw-loss/Check').props.accessibilityState).toEqual({
+        checked: true,
+      })
+      expect(queryByTestId('withdraw-loss-notice')).toBeNull()
+    })
+
+    it('asks again on the review when nothing was accepted in this session', async () => {
+      const offer = {
+        totalBps: 720,
+        percent: '7.2',
+        side: 'sell' as const,
+        amount: '57600',
+        receive: '230',
+      }
+      mockBackend.mockRejectedValue(new SwapLossNeedsAcceptanceError(offer, 'squid'))
+      const { getByTestId } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
+      expect(mockBackend).toHaveBeenCalledWith(
+        expect.objectContaining({ acceptedLossBps: undefined })
+      )
+      expect(getByTestId('withdraw-loss/Check').props.accessibilityState).toEqual({
+        checked: false,
+      })
+      expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
     })
 
     it('shows a retry when pricing the transaction fails', async () => {

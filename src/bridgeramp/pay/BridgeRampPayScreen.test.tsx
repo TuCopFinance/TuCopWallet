@@ -7,6 +7,7 @@ import { Destination } from 'src/bridgeramp/api'
 import networkConfig from 'src/web3/networkConfig'
 import BridgeRampPayScreen, { payErrorMessage } from 'src/bridgeramp/pay/BridgeRampPayScreen'
 import { getPayState, resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
+import { payRequestQuote } from 'src/bridgeramp/pay/saga'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -59,9 +60,11 @@ function renderPay(
   usdcBalance?: string,
   savedPayees: BridgeRampSavedPayee[] = [],
   party?: RootState['bridgeramp']['party'],
-  pendingPayment: RootState['bridgeramp']['pendingPayment'] = null
+  pendingPayment: RootState['bridgeramp']['pendingPayment'] = null,
+  copmBalance?: string
 ) {
   const usdc = networkConfig.usdcTokenId
+  const copm = networkConfig.copmTokenId
   const store = createMockStore({
     web3: { account: USER },
     ...(usdcBalance !== undefined
@@ -77,6 +80,17 @@ function renderPay(
                 balance: usdcBalance,
                 priceUsd: '1',
               },
+              ...(copmBalance !== undefined && {
+                [copm]: {
+                  tokenId: copm,
+                  networkId: 'celo-mainnet' as any,
+                  address: copm.split(':').at(-1),
+                  symbol: 'COPm',
+                  decimals: 18,
+                  balance: copmBalance,
+                  priceUsd: '0.00025',
+                },
+              }),
             },
           },
         }
@@ -870,6 +884,83 @@ describe('BridgeRampPayScreen review step', () => {
     updatePayState({ copmPriceCost: null })
     const { queryByTestId } = renderPay('0')
     expect(queryByTestId('bridgeramppay-review-price-cost')).toBeNull()
+  })
+
+  describe('a Pesos loss the person may accept', () => {
+    const OFFER = {
+      totalBps: 720,
+      percent: '7.2',
+      side: 'sell' as const,
+      amount: '14400',
+      receive: '19.8',
+    }
+
+    it('offers the loss on the amount step and asks again once accepted', () => {
+      updatePayState({
+        step: 'amount',
+        destination: HOLDER,
+        usdc: '20',
+        funding: 'copm',
+        effectiveRate: '4000',
+        error: { scope: 'quote', code: 'copm_too_large' },
+        copmLossOffer: OFFER,
+      })
+      const { getByTestId, queryByTestId, store } = renderPay('0', [], undefined, null, '500000')
+      expect(getByTestId('bridgeramppay-loss-notice')).toBeTruthy()
+      expect(queryByTestId('bridgeramppay-error-copm_too_large')).toBeNull()
+      fireEvent.press(getByTestId('bridgeramppay-loss/Accept'))
+      expect(getPayState()).toMatchObject({
+        copmAcceptedLoss: OFFER,
+        copmLossOffer: null,
+        error: null,
+      })
+      expect(store.getActions()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: payRequestQuote.type,
+            payload: expect.objectContaining({ usdc: '20' }),
+          }),
+        ])
+      )
+    })
+
+    it('keeps the refusal when there is no offer', () => {
+      updatePayState({
+        step: 'amount',
+        destination: HOLDER,
+        usdc: '20',
+        funding: 'copm',
+        effectiveRate: '4000',
+        error: { scope: 'quote', code: 'copm_too_large' },
+      })
+      const { getByTestId, queryByTestId } = renderPay('0', [], undefined, null, '500000')
+      expect(getByTestId('bridgeramppay-error-copm_too_large')).toBeTruthy()
+      expect(queryByTestId('bridgeramppay-loss-notice')).toBeNull()
+    })
+
+    it('keeps the box ticked on the review, and unticking goes back to the amount', () => {
+      updatePayState({
+        step: 'review',
+        destination: HOLDER,
+        quote: quote(),
+        usdc: '20',
+        funding: 'copm',
+        copmAcceptedLoss: OFFER,
+        copmPriceCost: {
+          percent: '6.9',
+          limitPercent: '6.4',
+          measured: true,
+          side: 'sell',
+          amount: '13800',
+        },
+      })
+      const { getByTestId } = renderPay('0', [], undefined, null, '500000')
+      expect(getByTestId('bridgeramppay-loss/Check').props.accessibilityState).toEqual({
+        checked: true,
+      })
+      fireEvent.press(getByTestId('bridgeramppay-loss/Check'))
+      expect(getPayState()).toMatchObject({ step: 'amount', copmAcceptedLoss: null, quote: null })
+    })
   })
 
   it('puts the Pesos cost above the Pesos row on short phones', () => {

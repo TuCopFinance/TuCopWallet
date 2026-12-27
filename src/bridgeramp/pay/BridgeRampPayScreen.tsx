@@ -1,6 +1,7 @@
 import BigNumber from 'bignumber.js'
 import { rampPriceCostLabel } from 'src/bridgeramp/priceRefusal'
-import { showsPriceCost } from 'src/swap/quoteGuards'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { LossOffer, offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import type { TFunction } from 'i18next'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
@@ -355,6 +356,61 @@ const PRICE_REFUSAL_PAY_CODES: readonly string[] = [
   'copm_loss_too_large',
   'copm_no_good_price',
 ]
+
+function usePayLossTokens() {
+  return {
+    copmToken: useTokenInfo(networkConfig.copmTokenId),
+    usdcToken: useTokenInfo(networkConfig.usdcTokenId),
+  }
+}
+
+// Over 5% with Pesos: the notice and the checkbox; accepting asks for the quote again.
+function PayLossAccept({ onAccept }: { onAccept(offer: LossOffer): void }) {
+  const { copmLossOffer, copmLossChanged } = usePayState()
+  const { copmToken, usdcToken } = usePayLossTokens()
+  if (!copmLossOffer) return null
+  return (
+    <View style={styles.lossBlock}>
+      <LossNotice
+        offer={copmLossOffer}
+        changed={copmLossChanged}
+        sellToken={copmToken}
+        buyToken={usdcToken}
+        testID="bridgeramppay-loss-notice"
+      />
+      <LossCheck
+        offer={copmLossOffer}
+        accepted={false}
+        sellToken={copmToken}
+        buyToken={usdcToken}
+        onAccept={onAccept}
+        onUnaccept={() => undefined}
+        testID="bridgeramppay-loss"
+      />
+    </View>
+  )
+}
+
+// The review keeps the box ticked on the figure of this quote. Unticking goes back to the amount.
+function AcceptedLossCheck({ accepted }: { accepted: LossOffer }) {
+  const { copmPriceCost } = usePayState()
+  const { copmToken, usdcToken } = usePayLossTokens()
+  return (
+    <View style={styles.lossBlock}>
+      <LossCheck
+        offer={offerAtQuoteCost(accepted, copmPriceCost)}
+        accepted
+        sellToken={copmToken}
+        buyToken={usdcToken}
+        onAccept={(next) => updatePayState({ copmAcceptedLoss: next })}
+        onUnaccept={() =>
+          updatePayState({ copmAcceptedLoss: null, step: 'amount', quote: null, error: null })
+        }
+        testID="bridgeramppay-loss"
+      />
+    </View>
+  )
+}
 
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
   const { t } = useTranslation()
@@ -899,7 +955,15 @@ function FundingStep() {
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   const copmToken = useTokenInfo(networkConfig.copmTokenId)
   const [howOpen, setHowOpen] = useState(false)
-  const pick = (funding: PayFunding) => updatePayState({ funding, step: 'amount', error: null })
+  const pick = (funding: PayFunding) =>
+    updatePayState({
+      funding,
+      step: 'amount',
+      error: null,
+      copmLossOffer: null,
+      copmAcceptedLoss: null,
+      copmLossChanged: false,
+    })
   return (
     <View testID="bridgeramppay-funding">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.funding.title')}</Text>
@@ -1020,6 +1084,9 @@ function AmountStep() {
       : null
   const name = firstName(pay)
   const limit = limitLine(t, pay.error, rangeError, range)
+  // Over 5% with an offer: the person may accept the loss instead of the refusal.
+  const lossOffered =
+    withPesos && pay.error?.code === 'copm_too_large' && !!pay.copmLossOffer && !pay.busy
   const pesosUnavailable =
     pay.error?.code === 'copm_unavailable' ||
     (!!pay.error && PRICE_REFUSAL_PAY_CODES.includes(pay.error.code))
@@ -1042,7 +1109,14 @@ function AmountStep() {
   const changeAmount = (next: string) => {
     setAmount(next)
     setRangeError(null)
-    if (pay.error) updatePayState({ error: null })
+    if (pay.error || pay.copmAcceptedLoss || pay.copmLossOffer) {
+      updatePayState({
+        error: null,
+        copmLossOffer: null,
+        copmAcceptedLoss: null,
+        copmLossChanged: false,
+      })
+    }
   }
 
   const topScrollRef = useRef<ScrollView>(null)
@@ -1149,7 +1223,17 @@ function AmountStep() {
             <Text style={styles.fieldError}>{limit.text}</Text>
           </View>
         )}
-        {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
+        {!limit && lossOffered && (
+          <PayLossAccept
+            onAccept={(offer) => {
+              updatePayState({ copmAcceptedLoss: offer, copmLossOffer: null, error: null })
+              if (usdc) dispatch(payRequestQuote({ usdc, idempotencyKey: uuidv4() }))
+            }}
+          />
+        )}
+        {!limit && !lossOffered && (
+          <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />
+        )}
         <IdentityLimitNotice
           group="direct"
           hidden={!limit && isIdentityRateLimited(pay.error?.code)}
@@ -1354,6 +1438,9 @@ function ReviewStep() {
             style={styles.notice}
             testID="bridgeramppay-expired"
           />
+        )}
+        {pay.funding === 'copm' && !!pay.copmAcceptedLoss && (
+          <AcceptedLossCheck accepted={pay.copmAcceptedLoss} />
         )}
         <View style={styles.box}>
           <ReviewRow
@@ -1974,6 +2061,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.Regular16,
   },
   notice: { marginTop: Spacing.Regular16 },
+  lossBlock: { gap: Spacing.Small12, marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
   amountCta: { marginTop: Spacing.Small12 },
   problemCta: { marginTop: Spacing.Regular16 },

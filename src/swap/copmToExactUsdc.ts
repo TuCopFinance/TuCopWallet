@@ -81,6 +81,14 @@ export interface QuoteCopmForExactUsdcArgs {
   slippagePercentage?: string
   // Sentry feature for quote guard refusals. Defaults to swap.
   feature?: BusinessFeature
+  acceptedLossBps?: number
+}
+
+// The COPm amount a refused quote was asked for, so the refusal can be told in Pesos.
+const refusedCopmIn = new WeakMap<object, bigint>()
+
+export function copmInOfRefusal(error: unknown): bigint | null {
+  return error && typeof error === 'object' ? (refusedCopmIn.get(error) ?? null) : null
 }
 
 function toBaseUnits(amount: BigNumber.Value, decimals: number): bigint {
@@ -221,6 +229,7 @@ export async function quoteCopmForExactUsdc(
 
   let copmIn = firstGuess(args, cap)
   for (let attempt = 0; attempt < MAX_QUOTE_ATTEMPTS && copmIn > BigInt(0); attempt++) {
+    const asked = copmIn
     const quote = await fetchSwapQuoteForExecution({
       fromTokenId: copmToken.tokenId,
       toTokenId: usdcToken.tokenId,
@@ -232,6 +241,11 @@ export async function quoteCopmForExactUsdc(
       referencePrices: args.referencePrices,
       feeCurrencies,
       feature: args.feature,
+      acceptedLossBps: args.acceptedLossBps,
+      shownCostDecides: true,
+    }).catch((error) => {
+      if (error && typeof error === 'object') refusedCopmIn.set(error, asked)
+      throw error
     })
     assertExecutableCopmQuote(quote, copmIn, usdcToken.address)
     const minOut = guaranteedUsdcOut(quote, copmIn, copmToken, usdcToken)
@@ -281,6 +295,7 @@ export interface QuoteCopmToUsdcExactInArgs {
   slippagePercentage?: string
   // Sentry feature for quote guard refusals. Defaults to the withdraw.
   feature?: BusinessFeature
+  acceptedLossBps?: number
 }
 
 export interface CopmToUsdcExactInPlan extends CopmToUsdcPlan {
@@ -309,6 +324,8 @@ export async function quoteCopmToUsdcExactIn(
     referencePrices: args.referencePrices,
     feeCurrencies,
     feature: args.feature ?? 'bridgeramp',
+    acceptedLossBps: args.acceptedLossBps,
+    shownCostDecides: true,
   })
   assertExecutableCopmQuote(quote, copmIn, usdcToken.address)
   if (BigInt(quote.sellAmount) !== copmIn) {
