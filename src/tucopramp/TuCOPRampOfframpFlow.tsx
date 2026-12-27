@@ -444,9 +444,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   // A new account or key needs a new answer, and never keeps the last one's holder.
   const lastDestinationKey = useRef(destinationKey)
+  const typeAppliedFor = useRef<string | null>(null)
   useEffect(() => {
     if (lastDestinationKey.current === destinationKey) return
     lastDestinationKey.current = destinationKey
+    typeAppliedFor.current = null
     setDestHolder(EMPTY_HOLDER)
     if (ownerAnsweredFor.current === null) return
     ownerAnsweredFor.current = null
@@ -483,12 +485,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       if (askOwner) setDestOwner(null)
       else if (prefill) setDestOwner('own')
     }
+    // Once per account: a later run (a late /me) must not undo the type the user picked.
     if (
+      typeAppliedFor.current !== destinationKey &&
       match.method === 'bank_account' &&
-      match.bank_account_type &&
-      match.bank_account_type !== bankAccountType
+      match.bank_account_type
     ) {
-      setBankAccountType(match.bank_account_type as BankAccountType)
+      typeAppliedFor.current = destinationKey
+      if (match.bank_account_type !== bankAccountType) {
+        setBankAccountType(match.bank_account_type as BankAccountType)
+      }
     }
     // Until /me tells whose the saved data is, none of it goes into the client's fields: the
     // user types their own name and document, and the saved data is used once /me arrives.
@@ -972,9 +978,12 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const onOwnerChosen = (owner: AccountOwner) => {
     ownerAnsweredFor.current = destinationKey
     setDestOwner(owner)
-    const next = nextStepAfter('owner', owner)
+    // A late /me can empty a field behind this step: then Continuar goes back to it.
+    // formValid still sees the old answer here, so the fields are checked directly.
+    const fieldsValid = amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid
+    const next = nextStepAfter('owner', owner) ?? (fieldsValid ? null : nextStepAfter(null, owner))
     setStepHistory((h) => [...h, 'owner'])
-    if (next) {
+    if (next && next !== 'owner') {
       setSellStep(next)
     } else {
       setSellStep('owner')
