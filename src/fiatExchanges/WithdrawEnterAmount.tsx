@@ -337,22 +337,23 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           </>
         </Touchable>
         {directClosed ? (
-          <Text style={styles.closedLine} testID="WithdrawEnterAmount/DirectClosed">
-            {t('pesosUnavailable.plain')}
+          <View style={styles.closedRow} testID="WithdrawEnterAmount/DirectClosed">
+            <Text style={styles.closedLine}>
+              {/* With P2P TuCOP on, Pesos still go out through it: name only what is closed. */}
+              {p2pShown ? t('rampWithdraw.amount.externalNoPesos') : t('pesosUnavailable.plain')}
+            </Text>
             {dollarsShown && !dollarsEmpty ? (
-              <>
-                {' '}
-                <Text
-                  style={styles.closedLink}
-                  onPress={() => chooseCurrency('dollars')}
-                  accessibilityRole="link"
-                  testID="WithdrawEnterAmount/UseDollars"
-                >
-                  {t('rampWithdraw.amount.useDollars')}
-                </Text>
-              </>
+              <Touchable
+                onPress={() => chooseCurrency('dollars')}
+                accessibilityRole="button"
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                style={styles.closedLinkTouch}
+                testID="WithdrawEnterAmount/UseDollars"
+              >
+                <Text style={styles.closedLink}>{t('rampWithdraw.amount.useDollars')}</Text>
+              </Touchable>
             ) : null}
-          </Text>
+          </View>
         ) : null}
 
         <TextInput
@@ -587,7 +588,15 @@ const styles = StyleSheet.create({
   },
   feeText: { ...typeScale.bodySmall, color: Colors.gray4 },
   rangeOut: { color: Colors.errorDark },
-  closedLine: { ...typeScale.bodyXSmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
+  closedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: Spacing.Smallest8,
+    marginTop: Spacing.Smallest8,
+  },
+  closedLine: { ...typeScale.bodyXSmall, color: Colors.gray4, flexShrink: 1 },
+  closedLinkTouch: { paddingVertical: Spacing.Tiny4 },
   closedLink: { ...typeScale.labelSemiBoldXSmall, color: Colors.accent },
   errorBlock: { marginTop: Spacing.Regular16, gap: Spacing.Smallest8 },
   errorText: { ...typeScale.bodySmall, color: Colors.errorDark },

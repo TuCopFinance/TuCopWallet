@@ -5522,7 +5522,8 @@
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
       "range": "Entre {{min}} y {{max}}",
-      "useDollars": "Retirar en Dólares"
+      "useDollars": "Usar Dólares",
+      "externalNoPesos": "Rampa Externa no disponible con Pesos"
     },
     "currencySheet": {
       "title": "Elige la moneda",

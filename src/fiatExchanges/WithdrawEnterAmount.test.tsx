@@ -196,8 +196,9 @@ describe('WithdrawEnterAmount', () => {
     jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
     jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
     const { getByTestId, queryByTestId } = renderScreen()
+    // P2P TuCOP still takes Pesos, so the line names only Rampa Externa.
     expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
-      'pesosUnavailable.plain'
+      'rampWithdraw.amount.externalNoPesos'
     )
     // No Dolares to switch to, so only the short text shows.
     expect(queryByTestId('WithdrawEnterAmount/UseDollars')).toBeNull()
@@ -205,6 +206,26 @@ describe('WithdrawEnterAmount', () => {
     fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
       'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
+    )
+  })
+
+  it('says Pesos are not available when P2P TuCOP is off too', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
+      'pesosUnavailable.plain'
+    )
+    expect(getByTestId('WithdrawEnterAmount/UseDollars')).toHaveTextContent(
+      'rampWithdraw.amount.useDollars'
     )
   })
 
