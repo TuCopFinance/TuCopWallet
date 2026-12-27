@@ -3051,6 +3051,8 @@
       "howItWorks": "How do investments work?",
       "emptyWalletTitle": "Your wallet is empty",
       "emptyWalletBody": "To invest you need Pesos or Dollars in your wallet. Today you have {{amount}}.",
+      "noneOfferedTitle": "No new investments for now",
+      "noneOfferedBody": "What you already invested stays the same: see it and withdraw it in Your investments.",
       "seeAvailable": "See available",
       "totalInvested": "You have invested",
       "totalEarned": "You have earned {{amount}}",
@@ -4233,7 +4235,9 @@
         "fullNameIncomplete": "Enter first and last name.",
         "reasonLength": "Use 3 to 200 characters."
       }
-    }
+    },
+    "orderCheckFailedTitle": "We could not load your order",
+    "orderCheckFailedBody": "Check your internet and try again."
   },
   "p2pOrders": {
     "entry": "View my P2P TuCOP orders",

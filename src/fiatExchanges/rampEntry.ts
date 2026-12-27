@@ -98,6 +98,16 @@ export function redirectGatedRampDeepLink(
   if (allowed && !target.gate) {
     return false
   }
+  // The service is off, but the link names an order the user already has.
+  if (
+    !allowed &&
+    screen === Screens.TuCOPRampOnrampFlow &&
+    typeof params.orderId === 'string' &&
+    params.orderId
+  ) {
+    navigate(Screens.TuCOPRampOrderDetailScreen, { orderId: params.orderId })
+    return true
+  }
   if (isRampDirectionEnabled(target.direction)) {
     navigate(Screens.SelectRampProvider, { direction: target.direction })
   } else {

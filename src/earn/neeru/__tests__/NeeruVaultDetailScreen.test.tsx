@@ -7,10 +7,12 @@ import { fetchPositionsStart, initialState as initialNeeruState } from 'src/earn
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
 import { NetworkId } from 'src/transactions/types'
 import { createMockStore } from 'test/utils'
 import { mockEarnPositions, mockTokenBalances } from 'test/values'
 
+jest.mock('src/statsig')
 jest.mock('src/navigator/NavigationService', () => ({ navigate: jest.fn() }))
 
 let mockCopmBalance = new BigNumber(0)
@@ -94,6 +96,7 @@ function renderScreen({
 describe('NeeruVaultDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
     mockCopmBalance = new BigNumber(0)
   })
 
@@ -158,6 +161,23 @@ describe('NeeruVaultDetailScreen', () => {
       step: { current: 1, total: 2 },
       returnTo: 'detail',
     })
+  })
+
+  it('with the gate off shows the holdings and no way to invest', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const held = renderScreen({ positions: [position('1')] })
+    expect(held.getByTestId('NeeruVaultDetail/Position/1')).toBeTruthy()
+    expect(held.queryByTestId('NeeruVaultDetail.DepositCta')).toBeNull()
+    held.unmount()
+    expect(renderScreen().queryByTestId('NeeruVaultDetail.DepositCta')).toBeNull()
+  })
+
+  it('with the gate off Flexible keeps its withdraw', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const p = position('7', { category: 0 })
+    const { getByTestId, queryByTestId } = renderScreen({ pool: flexPool, positions: [p] })
+    expect(queryByTestId('NeeruVaultDetail.DepositCta')).toBeNull()
+    expect(getByTestId('NeeruVaultDetail/Withdraw')).toBeTruthy()
   })
 
   it('Flexible withdraw opens the position when there is one', () => {

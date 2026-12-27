@@ -62,6 +62,7 @@ import {
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
+import OrderCheckFailed from 'src/tucopramp/OrderCheckFailed'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { prefillProfile, savedDocumentFor } from 'src/tucopramp/profile'
@@ -229,6 +230,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const [docTypePickerOpen, setDocTypePickerOpen] = useState<boolean>(false)
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState<boolean>(false)
 
+  const buyEnabled = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP)
   const orderId = order?.order_id ?? null
   const pollActive = POLLED_STATUSES.includes(status)
   // The pay-and-upload window comes from the order's expires_at, never a fixed length.
@@ -251,11 +253,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     : null
 
   useEffect(() => {
-    // Defensive: the on-ramp entry in WithdrawSpend is already gated on
-    // SHOW_TUCOPRAMP_ONRAMP, but a deep link or test harness could land here
-    // with the gate OFF. Redirect back without dispatching so no traffic
-    // reaches Ramp for a feature that is not enabled for this user cohort.
-    if (!getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP)) {
+    // With the gate off no new purchase starts, but an order the user already
+    // has stays reachable: they may have paid and still owe the receipt.
+    if (!buyEnabled && !requestedOrderId && !order) {
       navigateBack()
       return
     }
@@ -270,6 +270,18 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // With the gate off this screen only follows an order. Without one (none open, or the
+  // user is done with it) it would offer the form of a new purchase, so it closes.
+  // A failed check proves nothing about the order, so it offers a retry instead.
+  const onlyNewPurchaseLeft = status === 'idle' && activeCheckStatus === 'done'
+  const orderCheckFailed = !buyEnabled && status === 'idle' && activeCheckStatus === 'failed'
+  const mounted = useRef(false)
+  useEffect(() => {
+    // On mount the check has not run yet: what the store says is from an earlier visit.
+    if (mounted.current && !buyEnabled && onlyNewPurchaseLeft) navigateBack()
+    mounted.current = true
+  }, [buyEnabled, onlyNewPurchaseLeft])
 
   // One poller per open order, keyed on the order id + "is open" so moving
   // between open statuses does not restart it (rejection detection relies on
@@ -465,7 +477,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     setBuyStep(savedDataComplete ? 'saved' : 'document')
   }
 
-  const formStepsOpen = status === 'idle' && activeCheckStatus !== 'checking'
+  const formStepsOpen = buyEnabled && status === 'idle' && activeCheckStatus !== 'checking'
   useStepBack(
     formStepsOpen && buyStep !== 'amount'
       ? () =>
@@ -539,6 +551,13 @@ function TuCOPRampOnrampFlow({ route }: Props) {
             <ActivityIndicator />
             <Text style={styles.helper}>{t('tucopramp.checkingActiveOrder')}</Text>
           </View>
+        )}
+
+        {orderCheckFailed && (
+          <OrderCheckFailed
+            onRetry={() => dispatch(checkActiveOnrampOrder(requestedOrder))}
+            testID="tucopramp-onramp-check-failed"
+          />
         )}
 
         {formStepsOpen && buyStep === 'amount' && (
