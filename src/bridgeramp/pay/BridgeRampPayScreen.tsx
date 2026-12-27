@@ -1,5 +1,6 @@
 import BigNumber from 'bignumber.js'
-import { rampPriceCostLabel } from 'src/bridgeramp/priceRefusal'
+import { rampLossMoneyLabel } from 'src/bridgeramp/priceRefusal'
+import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import { LossOffer, offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
@@ -1410,11 +1411,12 @@ function ReviewStep() {
     />
   )
 
-  const costRow = pay.funding === 'copm' && showsPriceCost(pay.copmPriceCost) && (
+  const copmCost =
+    pay.funding === 'copm' && showsPriceCost(pay.copmPriceCost) ? pay.copmPriceCost : null
+  const costRow = !!copmCost && (
     <ReviewRow
-      label={t('swapFlow.review.priceCost')}
-      value={rampPriceCostLabel(t, pay.copmPriceCost)}
-      valueFirst
+      label={t('swapFlow.review.loss')}
+      value={lossRowLabel(t, copmCost)}
       testID="bridgeramppay-review-price-cost"
     />
   )
@@ -1452,13 +1454,6 @@ function ReviewStep() {
             value={usdLabel(toSend)}
             testID="bridgeramppay-review-send"
           />
-          {fees.gt(0) && (
-            <ReviewRow
-              label={t('bridgeRampPay.review.feeRow')}
-              value={usdLabel(fees)}
-              testID="bridgeramppay-review-fee"
-            />
-          )}
           {/* On small phones the cost goes above the longer Pesos row so it shows without scrolling. */}
           {small && costRow}
           {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
@@ -1481,6 +1476,25 @@ function ReviewStep() {
               testID="bridgeramppay-review-arrives"
             />
           )}
+          <ReviewDetails
+            unmeasured={pay.funding === 'copm' && !copmCost}
+            testID="bridgeramppay-review-details"
+          >
+            {!!copmCost && (
+              <DetailLine
+                label={t('swapFlow.review.lossAmount')}
+                value={rampLossMoneyLabel(t, copmCost)}
+                testID="bridgeramppay-review-loss-amount"
+              />
+            )}
+            {fees.gt(0) && (
+              <DetailLine
+                label={t('swapFlow.review.rampCosts')}
+                value={usdLabel(fees)}
+                testID="bridgeramppay-review-fee"
+              />
+            )}
+          </ReviewDetails>
         </View>
         <InfoBottomSheet
           isVisible={showRate}

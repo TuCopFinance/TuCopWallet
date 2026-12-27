@@ -1,7 +1,7 @@
 import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
-import { priceCostLabel } from 'src/swap/exchangeFormat'
+import { lossMoneyLabel, lossRowLabel } from 'src/swap/ReviewDetails'
 import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import {
   reportQuoteRefusal,
@@ -201,19 +201,22 @@ describe('swapPriceCost', () => {
   })
 })
 
-describe('priceCostLabel', () => {
+describe('loss labels', () => {
   const pesos = { tokenId: networkConfig.copmTokenId, symbol: 'COPm' }
-  it('says "at least" until the backend measured the loss', () => {
-    const cost = {
-      percent: '3.2',
-      limitPercent: '2.7',
-      measured: false,
-      side: 'sell' as const,
-      amount: '6400',
-    }
-    expect(priceCostLabel(t, cost, pesos)).toContain('swapFlow.review.priceCostAtLeast')
-    expect(priceCostLabel(t, { ...cost, measured: true }, pesos)).toContain(
-      'swapFlow.review.priceCostValue'
+  const row = (percent: string, measured?: boolean) => lossRowLabel(t, { percent, measured })
+  it('shows one percent, the same that decides the limits', () => {
+    expect(row('1.2', true)).toMatch(/^swapFlow\.review\.lossValue.*"percent":"1,2"/)
+    expect(row('0.05', true)).toMatch(/^swapFlow\.review\.lossUnder/)
+    expect(row('0', true)).toMatch(/^swapFlow\.review\.lossValue.*"percent":"0"/)
+    expect(row('-0.3', true)).toMatch(/^swapFlow\.review\.lossValue.*"percent":"0"/)
+    expect(row('1.2', false)).toMatch(/^swapFlow\.review\.lossAtLeast.*"percent":"1,2"/)
+    // An offer is always measured.
+    expect(row('8')).toMatch(/^swapFlow\.review\.lossValue.*"percent":"8,0"/)
+  })
+  it('says "at least" for the money until the loss is measured', () => {
+    expect(lossMoneyLabel(t, { amount: '6400', measured: true }, pesos)).toMatch(/COP\$6\.400/)
+    expect(lossMoneyLabel(t, { amount: '6400', measured: false }, pesos)).toContain(
+      'swapFlow.review.lossAmountAtLeast'
     )
   })
 })

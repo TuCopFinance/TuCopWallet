@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { priceCostLabel } from 'src/swap/exchangeFormat'
+import { lossMoneyLabel } from 'src/swap/ReviewDetails'
 import {
   isNoGoodPriceError,
   isPriceRefusal,
@@ -50,6 +50,6 @@ export function rampPriceRefusalText(
 }
 
 // The ramp's Pesos legs always have Pesos on one side, and the cost is told in Pesos.
-export function rampPriceCostLabel(t: TFunction, cost: SwapPriceCost) {
-  return priceCostLabel(t, cost, { tokenId: networkConfig.copmTokenId, symbol: 'COPm' })
+export function rampLossMoneyLabel(t: TFunction, cost: SwapPriceCost) {
+  return lossMoneyLabel(t, cost, { tokenId: networkConfig.copmTokenId, symbol: 'COPm' })
 }

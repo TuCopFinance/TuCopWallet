@@ -86,10 +86,12 @@ describe('GoldSellConfirmation', () => {
   })
 
   it('shows the review rows', () => {
-    const { getByTestId, getByText } = renderScreen()
+    const { getByTestId, getByText, queryByTestId } = renderScreen()
     expect(getByText('goldFlow.review.sellTitle', { exact: false })).toBeTruthy()
     expect(getByTestId('LineItemRow/GoldSellConfirmation/YouSell')).toBeTruthy()
     expect(getByTestId('LineItemRow/GoldSellConfirmation/YouReceive')).toBeTruthy()
+    expect(queryByTestId('LineItemRow/GoldSellConfirmation/NetworkFee')).toBeNull()
+    fireEvent.press(getByTestId('GoldSellConfirmation/Details/Toggle'))
     expect(getByTestId('LineItemRow/GoldSellConfirmation/NetworkFee')).toBeTruthy()
     expect(getByTestId('GoldSellConfirmation/StepProgress')).toBeTruthy()
   })
@@ -99,9 +101,10 @@ describe('GoldSellConfirmation', () => {
     mockFlow({ quote: { quote: { id: 'q', priceCost } } })
     const { getByTestId } = renderScreen()
     expect(getByTestId('LineItemRow/GoldSellConfirmation/PriceCost')).toHaveTextContent(
-      'swapFlow.review.priceCostValue',
-      { normalizeWhitespace: true }
+      /swapFlow\.review\.lossValue.*"percent":"4,0"/
     )
+    fireEvent.press(getByTestId('GoldSellConfirmation/Details/Toggle'))
+    expect(getByTestId('LineItemRow/GoldSellConfirmation/LossAmount')).toBeTruthy()
   })
 
   it('re-quotes on the CTA and sells when the value did not move', () => {

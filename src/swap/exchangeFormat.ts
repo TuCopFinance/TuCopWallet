@@ -1,8 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { copBalanceLabel, copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
-import type { TFunction } from 'i18next'
 import { LocalCurrencySymbol } from 'src/localCurrency/consts'
-import type { SwapPriceCost } from 'src/swap/quoteGuards'
 import { isDollarsToken, isPesosToken } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { getDisplayDecimalsForToken } from 'src/utils/formatting'
@@ -51,17 +49,3 @@ export function exchangeInputDecimals(token: Pick<TokenBalance, 'tokenId' | 'dec
 
 // "Al menos 3,2% (COP$6.400)" while the loss is our own lower bound,
 // "3,2% (COP$6.400)" once the backend measured it.
-export function priceCostLabel(
-  t: TFunction,
-  cost: SwapPriceCost,
-  token: Pick<TokenBalance, 'tokenId' | 'symbol'> | undefined
-): string {
-  const values = {
-    percent: new BigNumber(cost.percent).toFormat(1),
-    amount: exchangeAmountLabel(token, cost.amount),
-  }
-  return t(
-    cost.measured ? 'swapFlow.review.priceCostValue' : 'swapFlow.review.priceCostAtLeast',
-    values
-  )
-}

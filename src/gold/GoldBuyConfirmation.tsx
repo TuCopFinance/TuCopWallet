@@ -12,7 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
-import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice, lossAmountLabel } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -37,7 +37,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
-import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
+import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
+import { DetailLine, lossMoneyLabel, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { AppFeeAmount } from 'src/swap/types'
@@ -117,7 +118,6 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
     if (isFocused && !multiSwapInFlight) setMultiSwapPending(false)
   }, [isFocused])
 
-  const fromName = exchangeTokenName(flow.fromToken)
   const amountLabel = exchangeAmountLabel(flow.fromToken, flow.parsedAmount)
 
   const spendLocal = useMemo(
@@ -402,7 +402,8 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
         <View style={styles.box}>
           <LineItemRow
             title={t('goldFlow.buy.youPay')}
-            amount={amountLabel}
+            amount={totalLabel ?? amountLabel}
+            isLoading={!!totalLabel && rowsLoading}
             testID="GoldBuyConfirmation/YouPay"
           />
           <View>
@@ -434,41 +435,58 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
               )}
             </View>
           </View>
-          <View style={styles.divider} />
-          {!!pricePerOunceLocal && (
-            <View>
-              <LineItemRow
-                title={t('goldFlow.review.goldPrice')}
-                amount={localAmountLabel(localCurrencySymbol, pricePerOunceLocal)}
-                textStyle={isExpired ? styles.stale : undefined}
-                isLoading={rowsLoading}
-                testID="GoldBuyConfirmation/GoldPrice"
-              />
-              <View style={styles.subContainer}>
-                <Text style={styles.sub}>{t('goldFlow.review.perOunce')}</Text>
-              </View>
-            </View>
-          )}
           {offerOnly && shownOffer ? (
             <LineItemRow
-              title={t('swapFlow.review.priceCost')}
-              amount={offerCostLabel(t, shownOffer, flow.fromToken, flow.xaut0Token)}
+              title={t('swapFlow.review.loss')}
+              amount={lossRowLabel(t, shownOffer)}
               testID="GoldBuyConfirmation/PriceCost"
             />
           ) : (
             showsPriceCost(rowCost) && (
               <LineItemRow
-                title={t('swapFlow.review.priceCost')}
-                amount={priceCostLabel(t, rowCost, flow.fromToken)}
+                title={t('swapFlow.review.loss')}
+                amount={lossRowLabel(t, rowCost)}
                 textStyle={isExpired ? styles.stale : undefined}
                 isLoading={rowsLoading}
                 testID="GoldBuyConfirmation/PriceCost"
               />
             )
           )}
-          <View>
-            <LineItemRow
-              title={t('swapFlow.review.networkFee')}
+          <ReviewDetails
+            unmeasured={!offerOnly && !rowsLoading && !showsPriceCost(rowCost)}
+            testID="GoldBuyConfirmation/Details"
+          >
+            {offerOnly && shownOffer ? (
+              <DetailLine
+                label={t('swapFlow.review.lossAmount')}
+                value={lossAmountLabel(shownOffer, flow.fromToken, flow.xaut0Token)}
+                testID="GoldBuyConfirmation/LossAmount"
+              />
+            ) : (
+              showsPriceCost(rowCost) && (
+                <DetailLine
+                  label={t('swapFlow.review.lossAmount')}
+                  value={lossMoneyLabel(t, rowCost, flow.fromToken)}
+                  testID="GoldBuyConfirmation/LossAmount"
+                />
+              )
+            )}
+            {!!pricePerOunceLocal && (
+              <DetailLine
+                label={t('goldFlow.review.goldPrice')}
+                value={localAmountLabel(localCurrencySymbol, pricePerOunceLocal)}
+                testID="GoldBuyConfirmation/GoldPrice"
+              />
+            )}
+            {!!totalLabel && (
+              <DetailLine
+                label={t('swapFlow.review.youSwap')}
+                value={amountLabel}
+                testID="GoldBuyConfirmation/Total"
+              />
+            )}
+            <DetailLine
+              label={t('swapFlow.review.networkFee')}
               titleIcon={
                 <Touchable
                   onPress={() => detailRef.current?.snapToIndex(0)}
@@ -479,32 +497,15 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
                   <InfoIcon size={16} color={Colors.gray4} />
                 </Touchable>
               }
-              amount={feeLabel}
-              isLoading={rowsLoading || offerOnly}
+              value={feeLabel}
               testID="GoldBuyConfirmation/NetworkFee"
             />
-            {!totalLabel && !!feeTokenName && (
-              <View style={styles.subContainer}>
-                <Text style={styles.sub}>
-                  {t('swapFlow.review.fromYour', { token: feeTokenName })}
-                </Text>
-              </View>
+            {!!feeTokenName && (
+              <Text style={styles.sub}>
+                {t('swapFlow.review.fromYour', { token: feeTokenName })}
+              </Text>
             )}
-          </View>
-          {!!totalLabel && (
-            <>
-              <View style={styles.divider} />
-              <LineItemRow
-                title={t('swapFlow.review.total')}
-                amount={totalLabel}
-                isLoading={rowsLoading}
-                testID="GoldBuyConfirmation/Total"
-              />
-              <View style={styles.subContainer}>
-                <Text style={styles.sub}>{t('swapFlow.review.fromYour', { token: fromName })}</Text>
-              </View>
-            </>
-          )}
+          </ReviewDetails>
         </View>
         <View style={styles.spacer} />
       </ScrollView>
@@ -675,10 +676,6 @@ const styles = StyleSheet.create({
   },
   stale: {
     color: Colors.gray4,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.gray2,
   },
   spacer: {
     flex: 1,

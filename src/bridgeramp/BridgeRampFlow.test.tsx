@@ -1194,7 +1194,11 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-review')).toHaveTextContent(
         'rampWithdraw.review.receiveApprox'
       )
-      expect(getByTestId('bridgeramp-review')).toHaveTextContent(/rampCommon\.feePercent.*1,5/)
+      // The Rampa Externa costs are one tap away, under "Ver detalle".
+      fireEvent.press(getByTestId('bridgeramp-review-details/Toggle'))
+      expect(getByTestId('LineItemRow/bridgeramp-review-costs')).toHaveTextContent(
+        /rampCommon\.feePercent.*1,5/
+      )
       expect(getByTestId('bridgeramp-review-rate')).toHaveTextContent(/3\.210/)
       const prepareArgs = mockPrepare.mock.calls[0][0]
       expect(prepareArgs.spendTokenAmount).toBe(withdrawQuote.amountIn)
@@ -1231,7 +1235,11 @@ describe('BridgeRampFlow', () => {
       expect(mockQuote).not.toHaveBeenCalled()
       expect(mockPrepare).not.toHaveBeenCalled()
       expect(getByTestId('bridgeramp-review-price-cost')).toHaveTextContent(
-        /swapFlow\.review\.priceCostValue.*"percent":"1,2".*COP\$9\.600/
+        /swapFlow\.review\.loss.*swapFlow\.review\.lossValue.*"percent":"1,2"/
+      )
+      fireEvent.press(getByTestId('bridgeramp-review-details/Toggle'))
+      expect(getByTestId('LineItemRow/bridgeramp-review-loss-amount')).toHaveTextContent(
+        /COP\$9\.600/
       )
       // No provider name on screen.
       expect(getByTestId('bridgeramp-review')).not.toHaveTextContent(/squid|mento/i)
@@ -1518,7 +1526,7 @@ describe('BridgeRampFlow', () => {
       await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
       // Before deciding, the person sees what they withdraw, what it costs and about what arrives.
       expect(getByTestId('bridgeramp-review-price-cost')).toHaveTextContent(
-        /swapFlow\.review\.priceCostValue.*"percent":"7,2"/
+        /swapFlow\.review\.lossValue.*"percent":"7,2"/
       )
       expect(getByTestId('bridgeramp-review-receive')).not.toHaveTextContent(/COP\$0$/)
       expect(getByTestId('bridgeramp-review-rows')).toHaveTextContent(/rampWithdraw\.youWithdraw/)
