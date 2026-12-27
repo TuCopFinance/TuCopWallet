@@ -53,6 +53,7 @@ import {
   useWithdrawRouteTokens,
 } from 'src/bridgeramp/withdrawRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import TextButton from 'src/components/TextButton'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import {
   formatSecondsLeft,
@@ -536,6 +537,8 @@ export function RetirarStartFailed({
     dispatch(withdrawReset())
     go()
   }
+  const changeAmount = () =>
+    leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
   return (
     <View testID="withdraw-start-failed">
       <Text style={styles.stepTitle}>{t('rampWithdraw.start.failedTitle')}</Text>
@@ -557,29 +560,38 @@ export function RetirarStartFailed({
           testID="withdraw-start-failed-p2p"
         />
       )}
-      {/* Two actions at most: with P2P TuCOP shown, back already changes the amount. */}
-      {!p2pShown && (
-        <Button
-          text={t('rampWithdraw.method.changeAmount')}
-          onPress={() =>
-            leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
-          }
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID="withdraw-start-failed-amount"
-        />
-      )}
+      {/* Two actions at most. The main one is the one that works: P2P TuCOP, else Reintentar.
+          With P2P TuCOP shown, back already changes the amount. */}
       {!!onRetry && (
         <Button
           text={t('bridgeramp.retry')}
           onPress={onRetry}
-          type={BtnTypes.SECONDARY}
+          type={p2pShown ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
           size={BtnSizes.FULL}
-          style={styles.secondaryCta}
+          style={p2pShown ? styles.secondaryCta : styles.cta}
           testID="withdraw-start-failed-retry"
         />
       )}
+      {!p2pShown &&
+        (onRetry ? (
+          <TextButton
+            onPress={changeAmount}
+            style={styles.link}
+            containerStyle={styles.linkContainer}
+            testID="withdraw-start-failed-amount"
+          >
+            {t('rampWithdraw.method.changeAmount')}
+          </TextButton>
+        ) : (
+          <Button
+            text={t('rampWithdraw.method.changeAmount')}
+            onPress={changeAmount}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            style={styles.cta}
+            testID="withdraw-start-failed-amount"
+          />
+        ))}
     </View>
   )
 }
@@ -1289,6 +1301,13 @@ const styles = StyleSheet.create({
   countdown: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
   secondaryCta: { marginTop: Spacing.Small12 },
+  link: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
+  linkContainer: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+    marginTop: Spacing.Small12,
+  },
 })
 
 export default BridgeRampWithdraw

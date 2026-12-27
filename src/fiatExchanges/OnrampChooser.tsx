@@ -233,7 +233,7 @@ export default function OnrampChooser() {
             disabledPill={t('rampProviders.v5.unavailable')}
             disabledReason={
               bridgeOffHours
-                ? t('rampProviders.v5.opensInBankingHours')
+                ? t('rampProviders.v5.pesosNotNow')
                 : bridgeError
                   ? t('rampProviders.v5.notResponding')
                   : null

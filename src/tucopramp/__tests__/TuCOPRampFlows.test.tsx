@@ -517,6 +517,97 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(quoteCall?.payload).toEqual(expect.objectContaining({ cedula: '1012345678' }))
     })
 
+    it('sends "Mia" back to the name when /me says shared while the owner is asked', () => {
+      const { getByTestId, swapState } = renderSwappable(
+        withState((s) => (s.userProfile = profile)),
+        aMi
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+      fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      expect(getByTestId('tucopramp-offramp-step-owner')).toBeTruthy()
+      // /me answers that the wallet is shared: the prefilled name is taken back out.
+      swapState(withState((s) => (s.userProfile = { ...profile, persons_count: 2 } as any)))
+      fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
+      expect(getByTestId('tucopramp-offramp-step-name')).toBeTruthy()
+    })
+
+    it('requests the quote when "Mia" is answered on a valid form opened without prefill', () => {
+      const { getByTestId, store } = renderSwappable(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+          s.userProfile = profile
+        })
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+      fireEvent.press(getByTestId('tucopramp-offramp-payout-breb'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-brebkey'), '@juan')
+      fireEvent.press(getByTestId('tucopramp-offramp-details-continue'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+      fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
+      expect(store.getActions().map((a) => a.type)).toContain('tucopramp/requestOfframpQuote')
+    })
+
+    describe('saved bank account type', () => {
+      const accountA = {
+        ...savedSale,
+        bank_code: '007',
+        bank_account_type: 'checking',
+        bank_account_number: '1111111111',
+      }
+      const bankState = (mutate: (s: State) => void = () => undefined) =>
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+          s.banks = [
+            {
+              code: '007',
+              display_name: 'Banco Uno',
+              supported_account_types: ['savings', 'checking'],
+            },
+          ] as any
+          s.offramp.savedPayoutProfiles = [accountA] as any
+          mutate(s)
+        })
+      const toAccount = (getByTestId: (id: string) => any, number: string) => {
+        fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+        fireEvent.press(getByTestId('tucopramp-offramp-payout-bank'))
+        fireEvent.press(getByTestId('tucopramp-offramp-bank'))
+        fireEvent.press(getByTestId('tucopramp-offramp-bank-option-007'))
+        fireEvent.changeText(getByTestId('tucopramp-offramp-account-number'), number)
+      }
+      const pickType = (getByTestId: (id: string) => any, type: string) => {
+        fireEvent.press(getByTestId('tucopramp-offramp-account-type'))
+        fireEvent.press(getByTestId(`tucopramp-offramp-account-type-option-${type}`))
+      }
+
+      it('keeps the type the user picked when /me arrives later', () => {
+        const { getByTestId, swapState } = renderSwappable(bankState())
+        toAccount(getByTestId, '1111111111')
+        expect(getByTestId('tucopramp-offramp-account-type')).toHaveTextContent(
+          'tucopramp.accountType_checking'
+        )
+        pickType(getByTestId, 'savings')
+        swapState(bankState((s) => (s.userProfile = profile)))
+        expect(getByTestId('tucopramp-offramp-account-type')).toHaveTextContent(
+          'tucopramp.accountType_savings'
+        )
+      })
+
+      it('applies the saved type again when the user comes back to that account', () => {
+        const { getByTestId } = renderSwappable(bankState((s) => (s.userProfile = profile)))
+        toAccount(getByTestId, '1111111111')
+        expect(getByTestId('tucopramp-offramp-account-type')).toHaveTextContent(
+          'tucopramp.accountType_checking'
+        )
+        fireEvent.changeText(getByTestId('tucopramp-offramp-account-number'), '2222222222')
+        pickType(getByTestId, 'savings')
+        fireEvent.changeText(getByTestId('tucopramp-offramp-account-number'), '1111111111')
+        expect(getByTestId('tucopramp-offramp-account-type')).toHaveTextContent(
+          'tucopramp.accountType_checking'
+        )
+      })
+    })
+
     it("does not carry a saved person's data to the holder of another key", () => {
       const { getByTestId } = renderSwappable(withState((s) => (s.userProfile = profile)))
       fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
@@ -1001,6 +1092,44 @@ describe('TuCOPRampOfframpFlow', () => {
         const row = getByTestId('tucopramp-offramp-review-network-fee')
         expect(row).toHaveTextContent(/rampWithdraw\.review\.feeApart/)
         expect(row).toHaveTextContent(/rampCommon\.networkFee/)
+      } finally {
+        feeMock.mockImplementation(actual)
+      }
+    })
+
+    it('shows the network fee in Pesos when another token pays it', () => {
+      const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
+      const actual = feeMock.getMockImplementation()
+      feeMock.mockReturnValue({
+        maxFeeAmount: new BigNumber('0.01'),
+        estimatedFeeAmount: new BigNumber('0.008'),
+        feeCurrency: { tokenId: 'celo-mainnet:native', symbol: 'CELO', priceUsd: new BigNumber(1) },
+      } as unknown as ReturnType<typeof getFeeCurrencyAndAmounts>)
+      try {
+        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const row = getByTestId('tucopramp-offramp-review-network-fee')
+        expect(row).toHaveTextContent(/rampCommon\.networkFee/)
+        expect(row).toHaveTextContent(/rampCommon\.networkFeeOtherBalance/)
+        expect(row).not.toHaveTextContent(/CELO/)
+      } finally {
+        feeMock.mockImplementation(actual)
+      }
+    })
+
+    it('keeps the network fee row without a number when there is no price to convert it', () => {
+      const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
+      const actual = feeMock.getMockImplementation()
+      feeMock.mockReturnValue({
+        maxFeeAmount: new BigNumber('0.01'),
+        estimatedFeeAmount: new BigNumber('0.008'),
+        feeCurrency: { tokenId: 'celo-mainnet:native', symbol: 'CELO', priceUsd: null },
+      } as unknown as ReturnType<typeof getFeeCurrencyAndAmounts>)
+      try {
+        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const row = getByTestId('tucopramp-offramp-review-network-fee')
+        expect(row).toHaveTextContent(/rampCommon\.networkFeeOtherBalance/)
+        expect(row).not.toHaveTextContent(/\u2248/)
+        expect(row).not.toHaveTextContent(/CELO/)
       } finally {
         feeMock.mockImplementation(actual)
       }

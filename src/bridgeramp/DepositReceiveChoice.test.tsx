@@ -111,6 +111,8 @@ describe('DepositReceiveChoice', () => {
     expect(getByText('bridgeramp.v5.receive.closedNow')).toBeTruthy()
     // The pill already says Pesos are not available: the line only gives the way out.
     expect(getByText('pesosUnavailable.receiveDollars')).toBeTruthy()
+    // At 320 the long pill must wrap under the label instead of reaching the radio.
+    expect(getByTestId('deposit-receive-pesos-labelRow')).toHaveStyle({ flexWrap: 'wrap' })
     fireEvent.press(getByTestId('deposit-receive-continue'))
     expect(navigation.navigate).toHaveBeenCalledWith(Screens.DepositKey, { receive: 'dollars' })
   })

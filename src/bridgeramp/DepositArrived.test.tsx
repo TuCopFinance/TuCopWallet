@@ -74,7 +74,8 @@ describe('DepositArrived', () => {
     expect(useDepositRoute).toHaveBeenCalledWith(
       expect.any(String),
       BigInt(20000000),
-      expect.any(Number)
+      expect.any(Number),
+      0
     )
     expect(store.getActions()).toEqual([checkBridgeRampDeposit()])
   })
@@ -120,7 +121,9 @@ describe('DepositArrived', () => {
     expect(useDepositRoute).toHaveBeenCalledWith(
       expect.any(String),
       expect.any(BigInt),
-      expect.any(Number)
+      expect.any(Number),
+      // Fresh past the cache after the closed tap.
+      1
     )
     expect(queryByTestId('deposit-arrived-closed')).toBeNull()
     fireEvent.press(getByTestId('deposit-arrived-convert'))

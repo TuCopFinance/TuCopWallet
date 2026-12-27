@@ -172,8 +172,11 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
   })
 
-  it('shows the range of both services in Pesos before typing', () => {
-    const { getByTestId } = renderScreen()
+  it('shows the range of both services in Pesos only once the amount is outside it', () => {
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(queryByTestId('WithdrawEnterAmount/Range')).toBeNull()
+    expect(queryByTestId('WithdrawEnterAmount/Fee')).toBeNull()
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     // P2P TuCOP from COP$100,000; Rampa Externa US$50 to US$2.000 at COP$4.000, with margin.
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
       'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$7,840,000"}'
@@ -192,14 +195,57 @@ describe('WithdrawEnterAmount', () => {
   it('says on step 1 when Rampa Externa cannot price Pesos', () => {
     jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
     jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
-    const { getByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
+    // P2P TuCOP still takes Pesos, so the line names only Rampa Externa.
     expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
-      'pesosUnavailable.service'
+      'rampWithdraw.amount.externalNoPesos'
     )
+    // No Dolares to switch to, so only the short text shows.
+    expect(queryByTestId('WithdrawEnterAmount/UseDollars')).toBeNull()
     // Only P2P TuCOP's range is left.
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
       'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
     )
+  })
+
+  it('says Pesos are not available when P2P TuCOP is off too', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
+      'pesosUnavailable.plain'
+    )
+    expect(getByTestId('WithdrawEnterAmount/UseDollars')).toHaveTextContent(
+      'rampWithdraw.amount.useDollars'
+    )
+  })
+
+  it('switches to Dolares with one tap when Rampa Externa cannot price Pesos', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen()
+    fireEvent.press(getByTestId('WithdrawEnterAmount/UseDollars'))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
+    // In Dolares nothing needs the Pesos price, so the notice goes.
+    expect(queryByTestId('WithdrawEnterAmount/DirectClosed')).toBeNull()
   })
 
   it('keeps Rampa Externa when the primary route prices Pesos off hours', () => {
@@ -256,6 +302,7 @@ describe('WithdrawEnterAmount', () => {
       .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
     const { getByTestId, queryByTestId } = renderScreen()
     const footer = within(getByTestId('WithdrawEnterAmount/Footer'))
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     expect(footer.getByTestId('WithdrawEnterAmount/Range')).toBeTruthy()
     expect(queryByTestId('WithdrawEnterAmount/AmountOptions')).toBeNull()
     fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '300000')
