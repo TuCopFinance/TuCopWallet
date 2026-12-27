@@ -378,7 +378,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     )
   }
 
-  const orderLocked = useIdentityLimitLock()
+  const orderLocked = useIdentityLimitLock('p2p')
   const onSubmitOrder = () => {
     if (!quote || !consentAccepted || !originOwner) return
     // The create prices the order again: an expired value is refreshed on
@@ -766,6 +766,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         {status === 'quote-ready' && quote && (
           <View testID="tucopramp-onramp-review">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.buyReviewTitle')}</Text>
+            <IdentityLimitNotice group="p2p" style={styles.identityNotice} />
             <ReviewCard>
               {originOwner === null ? null : originOwner === 'third_party' ? (
                 <ReviewRow
@@ -1403,7 +1404,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               </Text>
             </TouchableOpacity>
           )}
-          <IdentityLimitNotice />
           {quoteExpired ? (
             <Button
               text={t('bridgeRampPay.review.requote')}
@@ -1484,6 +1484,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  identityNotice: {
+    marginBottom: Spacing.Regular16,
+  },
   container: { flex: 1, backgroundColor: Colors.white },
   content: { paddingHorizontal: Spacing.Regular16, paddingVertical: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },

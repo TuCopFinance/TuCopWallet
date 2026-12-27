@@ -262,7 +262,7 @@ function UsdcAmountStep() {
   const outOfRange =
     !!baseUnits && !usdcInRange(new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS), range)
   const creating = withdraw.status === 'creating'
-  const startLocked = useIdentityLimitLock()
+  const startLocked = useIdentityLimitLock('direct')
   const canContinue =
     !!selected && !!baseUnits && !outOfRange && !exceedsBalance && !creating && !startLocked
 
@@ -344,6 +344,7 @@ function UsdcAmountStep() {
         />
       )}
       <IdentityLimitNotice
+        group="direct"
         hidden={withdraw.status === 'start_failed' && isIdentityRateLimited(withdraw.errorCode)}
         style={styles.notice}
       />

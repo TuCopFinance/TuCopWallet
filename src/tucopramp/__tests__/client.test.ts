@@ -5,7 +5,7 @@ import { FetchImpl, signTucopRampRequest, tucopRampFetch } from 'src/tucopramp/c
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { TucopRampError } from 'src/tucopramp/types'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
-import { forgetIdentityLimit } from 'src/tucopramp/identityLimit'
+import { forgetIdentityLimit, isIdentityLimitLocked } from 'src/tucopramp/identityLimit'
 
 jest.mock('src/sentry/captureBusinessError', () => ({
   captureBusinessError: jest.fn(),
@@ -737,6 +737,10 @@ describe('503 person_check_unavailable on an order create', () => {
         retryAfterSeconds: 1,
       })
       expect(sentKeys()).toEqual(['key-1'])
+      // Only the P2P orders wait: Pagar, Recargar, Retirar and onboarding still go out.
+      expect(isIdentityLimitLocked('p2p')).toBe(true)
+      expect(isIdentityLimitLocked('direct')).toBe(false)
+      expect(isIdentityLimitLocked('party')).toBe(false)
       // Until Retry-After passes the next create goes nowhere.
       const again = create(path, [created()])
       await expect(again.run).rejects.toMatchObject({ code: 'identity_rate_limited' })

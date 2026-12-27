@@ -68,7 +68,7 @@ export default function TucopRampErrorFooter({
   }, [showCountdown, retryAfterSeconds])
 
   // identity_rate_limited shows no countdown: its wait only disables the button.
-  const identityLocked = useIdentityLimitLock() && isIdentityRateLimited(errorCode)
+  const identityLocked = useIdentityLimitLock('p2p') && isIdentityRateLimited(errorCode)
   const canRetry = (!showCountdown || remaining === 0) && !identityLocked
 
   const onCopyRequestId = () => {

@@ -961,7 +961,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     }
   }
 
-  const orderLocked = useIdentityLimitLock()
+  const orderLocked = useIdentityLimitLock('p2p')
   const onSubmitOrder = () => {
     if (!quote || !consentAccepted || !destOwner) return
     // An expired value is refreshed on screen first: the user confirms what they will receive.
@@ -1690,6 +1690,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           <View style={smallScreen ? undefined : styles.confirmView}>
             <Text style={styles.reviewTitle}>{t('rampWithdraw.review.title')}</Text>
             <Text style={styles.confirmSubtitle}>{t('rampWithdraw.review.subtitle')}</Text>
+            <IdentityLimitNotice group="p2p" style={styles.identityNotice} />
 
             {(() => {
               // TuCOP absorbs the fee whenever the net amount the user receives is greater than
@@ -2325,7 +2326,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   </Text>
                 </TouchableOpacity>
               )}
-              <IdentityLimitNotice />
               {quoteExpired ? (
                 <Button
                   text={t('bridgeRampPay.review.requote')}
@@ -2465,6 +2465,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 const MONO_FONT = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' })
 
 const styles = StyleSheet.create({
+  identityNotice: {
+    marginBottom: Spacing.Regular16,
+  },
   container: { flex: 1, backgroundColor: Colors.white },
   content: { paddingHorizontal: Spacing.Regular16, paddingVertical: Spacing.Regular16 },
   label: {

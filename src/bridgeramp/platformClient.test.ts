@@ -14,7 +14,11 @@ import {
   revokePartySession,
 } from 'src/bridgeramp/platformClient'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
-import { forgetIdentityLimit, rememberIdentityLimit } from 'src/tucopramp/identityLimit'
+import {
+  forgetIdentityLimit,
+  isIdentityLimitLocked,
+  rememberIdentityLimit,
+} from 'src/tucopramp/identityLimit'
 import { TucopRampError } from 'src/tucopramp/types'
 import { sleep } from 'src/utils/sleep'
 
@@ -555,7 +559,7 @@ describe('429 identity_rate_limited', () => {
   )
 
   it('still sends reads, cancels and other writes during the wait', async () => {
-    rememberIdentityLimit('identity_rate_limited', 120)
+    rememberIdentityLimit('identity_rate_limited', 120, 'direct')
     const fetchImpl = jest.fn(() => Promise.resolve(response(200, { ok: true })))
     const call = (method: 'GET' | 'POST', path: string) =>
       platformFetch({
@@ -578,6 +582,47 @@ describe('429 identity_rate_limited', () => {
     expect(captureBusinessError).not.toHaveBeenCalled()
   })
 
+  it('holds only the group that was refused', async () => {
+    const fetchImpl = jest.fn(() => Promise.resolve(response(201, { id: 'x' })))
+    const create = (path: string) =>
+      platformFetch({
+        method: 'POST',
+        path,
+        body: {},
+        partySession: 'tps_1',
+        idempotencyKey: `k-${path}`,
+        baseUrl: BASE,
+        fetchImpl,
+      })
+    rememberIdentityLimit('identity_rate_limited', 120, 'p2p')
+    await create('/payments')
+    await create('/parties')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    forgetIdentityLimit()
+    rememberIdentityLimit('identity_rate_limited', 120, 'direct')
+    await expect(create('/withdrawals')).rejects.toMatchObject({ code: 'identity_rate_limited' })
+    await create('/parties')
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
+  it('a refusal on /payments sets the direct wait only', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(limited())
+    await expect(
+      platformFetch({
+        method: 'POST',
+        path: '/payments',
+        body: {},
+        partySession: 'tps_1',
+        idempotencyKey: 'pay-k',
+        baseUrl: BASE,
+        fetchImpl,
+      })
+    ).rejects.toMatchObject({ code: 'identity_rate_limited' })
+    expect(isIdentityLimitLocked('direct')).toBe(true)
+    expect(isIdentityLimitLocked('p2p')).toBe(false)
+    expect(isIdentityLimitLocked('party')).toBe(false)
+  })
+
   it('keeps an earlier unsettled key for the try after the wait', async () => {
     const fetchImpl = jest
       .fn()
@@ -597,7 +642,7 @@ describe('429 identity_rate_limited', () => {
         fetchImpl,
       })
     await expect(send('first')).rejects.toMatchObject({ code: 'provider_unavailable' })
-    rememberIdentityLimit('identity_rate_limited', 60)
+    rememberIdentityLimit('identity_rate_limited', 60, 'direct')
     await expect(send('second')).rejects.toMatchObject({ code: 'identity_rate_limited' })
     forgetIdentityLimit()
     await send('third')

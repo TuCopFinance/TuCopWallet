@@ -239,7 +239,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
     (verifiedDestinations.length === 1 ? verifiedDestinations[0] : undefined)
 
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
-  const startLocked = useIdentityLimitLock()
+  const startLocked = useIdentityLimitLock('direct')
   const canContinue =
     partyReady &&
     !!selectedDestination &&
@@ -348,6 +348,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
         />
       )}
       <IdentityLimitNotice
+        group="direct"
         hidden={withdraw.status === 'start_failed' && isIdentityRateLimited(withdraw.errorCode)}
         style={styles.noticeTop}
       />

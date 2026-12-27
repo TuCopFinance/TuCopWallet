@@ -116,7 +116,7 @@ export default function PartyOnboardingSteps() {
   }
 
   const errorCode = party.onboarding.status === 'error' ? party.onboarding.errorCode : null
-  const submitLocked = useIdentityLimitLock()
+  const submitLocked = useIdentityLimitLock('party')
 
   return (
     <View style={styles.container} testID="bridgeramp-party-onboarding">
@@ -288,7 +288,11 @@ export default function PartyOnboardingSteps() {
                 testID="bridgeramp-onboarding-error"
               />
             )}
-            <IdentityLimitNotice hidden={isIdentityRateLimited(errorCode)} style={styles.notice} />
+            <IdentityLimitNotice
+              group="party"
+              hidden={isIdentityRateLimited(errorCode)}
+              style={styles.notice}
+            />
           </View>
         )}
       </View>

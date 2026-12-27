@@ -1016,7 +1016,7 @@ function AmountStep() {
   const clientLimits = useContext(ClientLimitsContext)
   const [showLevel, setShowLevel] = useState(false)
   const canViewLimits = !!clientLimits && (!!limit || pay.error?.code === CLIENT_LIMIT_EXCEEDED)
-  const reviewLocked = useIdentityLimitLock()
+  const reviewLocked = useIdentityLimitLock('direct')
   const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy && !reviewLocked
   // Small phones: the amount and its error stay visible above the keypad and Revisar.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
@@ -1140,6 +1140,7 @@ function AmountStep() {
         )}
         {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
         <IdentityLimitNotice
+          group="direct"
           hidden={!limit && isIdentityRateLimited(pay.error?.code)}
           style={styles.notice}
         />
@@ -1277,7 +1278,7 @@ function ReviewStep() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const pay = usePayState()
-  const sendLocked = useIdentityLimitLock()
+  const sendLocked = useIdentityLimitLock('direct')
   const quote = pay.quote!
   const destination = pay.destination!
   // Counted on this device from the quote's arrival with the server's TTL, so a phone clock
@@ -1316,6 +1317,12 @@ function ReviewStep() {
       <ScrollView style={styles.reviewScroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.stepTitle}>{t('bridgeRampPay.review.title')}</Text>
         <Text style={styles.body}>{t('sendFlow.review.irreversible')}</Text>
+        {/* Above the details, so the fixed footer does not grow on small phones. */}
+        <IdentityLimitNotice
+          group="direct"
+          hidden={isIdentityRateLimited(pay.error?.code)}
+          style={styles.notice}
+        />
         {expired && (
           <InLineNotification
             variant={NotificationVariant.Warning}
@@ -1376,10 +1383,6 @@ function ReviewStep() {
           </Text>
         )}
         <ErrorNotice scopes={['quote', 'payment']} />
-        <IdentityLimitNotice
-          hidden={isIdentityRateLimited(pay.error?.code)}
-          style={styles.notice}
-        />
         {expired ? (
           <Button
             text={t('bridgeRampPay.review.requote')}
