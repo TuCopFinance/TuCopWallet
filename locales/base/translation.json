@@ -3327,7 +3327,9 @@
       "letRenew": "Let it renew",
       "waitFree": "If you wait until {{date}} you withdraw at no cost and with all you earned.",
       "freeLeft_one": "You have {{count}} day left, until {{date}}.",
-      "freeLeft_other": "You have {{count}} days left, until {{date}}."
+      "freeLeft_other": "You have {{count}} days left, until {{date}}.",
+      "noCostLimited": "No cost for a limited time",
+      "noCostForNow": "No cost for now"
     }
   },
   "neeruVaults": {

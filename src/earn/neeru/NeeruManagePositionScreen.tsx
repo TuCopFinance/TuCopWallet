@@ -304,7 +304,7 @@ function StateHeadline({
               ? t('earnFlow.plazo.renewsToday')
               : state.daysToRenew !== null
                 ? t('earnFlow.plazo.renewsIn', { count: state.daysToRenew })
-                : t('earnFlow.holding.noCost')}
+                : t('earnFlow.plazo.noCostLimited')}
           </Text>
         </View>
         {state.freeUntilTs !== null && (
