@@ -23,6 +23,7 @@ import RampNoticeRow from 'src/fiatExchanges/RampNoticeRow'
 import RampWhichOneSheet from 'src/fiatExchanges/RampWhichOneSheet'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
+import { useHasActiveP2POnramp } from 'src/fiatExchanges/useHasActiveP2POnramp'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import Help from 'src/icons/settings/Help'
@@ -36,7 +37,7 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { levelRefusalShort, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { useP2POrderList } from 'src/tucopramp/useP2POrders'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
@@ -84,6 +85,7 @@ export default function OnrampChooser() {
   const p2pOrders = useP2POrderList(p2pShown ? (unlocked ? true : null) : false)
   const directHistory = useDirectHistory(bridgeShown && returning, unlocked ? true : null)
   const hasActiveP2POfframp = useHasActiveP2POfframp(unlocked)
+  const hasActiveP2POnramp = useHasActiveP2POnramp(unlocked && p2pShown)
 
   useEffect(() => {
     if (unlocked) AppAnalytics.track(FiatExchangeEvents.ramp_chooser_open, { direction: 'onramp' })
@@ -148,6 +150,7 @@ export default function OnrampChooser() {
   }
 
   const p2pUnreachable = p2pLimits.status === 'unreachable'
+  const p2pLevelRefusal = levelRefusalShort(t, p2pLimits.limits, 'p2p_onramp')
 
   return (
     <BridgeAvailability key={availabilityAttempt} enabled={bridgeShown && unlocked}>
@@ -263,7 +266,7 @@ export default function OnrampChooser() {
             body=""
             summary={t('rampProviders.v5.p2p.line')}
             disabledPill={t('rampProviders.v5.unavailable')}
-            disabledReason={p2pUnreachable ? t('rampProviders.v5.notResponding') : null}
+            disabledReason={p2pUnreachable ? t('rampProviders.v5.notResponding') : p2pLevelRefusal}
             onPress={openP2P}
             footer={
               p2pUnreachable ? (
@@ -280,13 +283,30 @@ export default function OnrampChooser() {
           />
         ) : null
         // With one service unavailable the usable one goes first; otherwise today's order.
-        const p2pFirst = bridgeShown && p2pShown && bridgeUnreachable && !p2pUnreachable
+        const p2pFirst =
+          bridgeShown && p2pShown && bridgeUnreachable && !p2pUnreachable && !p2pLevelRefusal
         const rows = p2pFirst ? [p2pRow, bridgeRow] : [bridgeRow, p2pRow]
 
         return (
           <Screen edges={['bottom']} padding={0}>
             <View style={styles.content}>
               <Text style={styles.title}>{t('rampProviders.chooser.onramp.title')}</Text>
+
+              {/* The way back into an open purchase (the proof still to send), whatever the
+                  level says now: the P2P row can be closed. */}
+              {hasActiveP2POnramp ? (
+                <RampNoticeRow
+                  title={t('rampProviders.resumeOnramp.title')}
+                  cta={t('rampProviders.resumeOnramp.cta')}
+                  onPress={() =>
+                    openAfterPin(
+                      () => navigate(Screens.TuCOPRampOnrampFlow),
+                      t('rampProviders.tucopramp.name')
+                    )
+                  }
+                  testID="ramp-resume-onramp"
+                />
+              ) : null}
 
               {hasActiveP2POfframp ? (
                 <RampNoticeRow

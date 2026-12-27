@@ -552,7 +552,11 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         <RampStepBadge
           action="buy"
           label={t('rampProviders.tucopramp.name')}
-          step={p2pBuyStep(status, buyStep === 'amount')}
+          step={
+            formStepsOpen && buyStep === 'amount' && bounds.blocked
+              ? null
+              : p2pBuyStep(status, buyStep === 'amount')
+          }
         />
 
         {status === 'idle' && activeCheckStatus === 'checking' && (
@@ -1284,72 +1288,70 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         </StickyCtaBottom>
       )}
 
-      {formStepsOpen && buyStep === 'amount' && (
+      {formStepsOpen && buyStep === 'amount' && bounds.blocked && (
+        // Nothing to type at a blocked level: the way out is support. Outside the amount footer,
+        // so its margin matches the sale's.
+        <StickyCtaBottom>
+          <Button
+            text={t('contactSupport')}
+            onPress={() => navigate(Screens.SupportContact)}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            testID="tucopramp-onramp-blocked-support"
+          />
+        </StickyCtaBottom>
+      )}
+      {amountFits && (
         <View
-          style={[styles.amountFooter, amountFits && styles.amountFooterGrow]}
+          style={[styles.amountFooter, styles.amountFooterGrow]}
           testID="tucopramp-onramp-amount-footer"
         >
-          {!bounds.blocked && (
-            // Its own height, so the keypad never sits on the amount or a two-line error.
-            <View style={styles.amountArea}>
-              <TextInput
-                style={styles.amountBig}
-                placeholder="COP$0"
-                placeholderTextColor={Colors.gray3}
-                keyboardType="number-pad"
-                value={amount ? `COP$${formatAmountDigits(amount)}` : ''}
-                onChangeText={(v) => setAmount(readPesosAmount(v, amount))}
-                // The app keypad in the footer types the amount, as in the other amount steps.
-                showSoftInputOnFocus={false}
-                testID="tucopramp-onramp-amount"
-              />
-              {/* Limits show only once the amount leaves them (design rule). */}
-              {amountNum === 0 ? null : amountNum < bounds.min ? (
-                <Text style={styles.amountError} testID="tucopramp-onramp-amount-below-min">
-                  {t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
-                </Text>
-              ) : amountNum > bounds.max ? (
-                <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-max">
-                  {t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
-                </Text>
-              ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
-                <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-remaining">
-                  {t('tucopramp.steps.amountAboveRemaining', {
-                    left: formatCop(bounds.remaining),
-                  })}
-                </Text>
-              ) : null}
-            </View>
-          )}
-          {!bounds.blocked && (
-            <NumberKeypad
-              testID="tucopramp-onramp-keypad"
-              compact={smallScreen}
-              onDigitPress={(digit) => setAmount(sanitizeAmountDigits(`${amount}${digit}`))}
-              onBackspacePress={() => setAmount(amount.slice(0, -1))}
-              onBackspaceLongPress={() => setAmount('')}
+          {/* Its own height, so the keypad never sits on the amount or a two-line error. */}
+          <View style={styles.amountArea}>
+            <TextInput
+              style={styles.amountBig}
+              placeholder="COP$0"
+              placeholderTextColor={Colors.gray3}
+              keyboardType="number-pad"
+              value={amount ? `COP$${formatAmountDigits(amount)}` : ''}
+              onChangeText={(v) => setAmount(readPesosAmount(v, amount))}
+              // The app keypad in the footer types the amount, as in the other amount steps.
+              showSoftInputOnFocus={false}
+              testID="tucopramp-onramp-amount"
             />
-          )}
+            {/* Limits show only once the amount leaves them (design rule). */}
+            {amountNum === 0 ? null : amountNum < bounds.min ? (
+              <Text style={styles.amountError} testID="tucopramp-onramp-amount-below-min">
+                {t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
+              </Text>
+            ) : amountNum > bounds.max ? (
+              <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-max">
+                {t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
+              </Text>
+            ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
+              <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-remaining">
+                {t('tucopramp.steps.amountAboveRemaining', {
+                  left: formatCop(bounds.remaining),
+                })}
+              </Text>
+            ) : null}
+          </View>
+          <NumberKeypad
+            testID="tucopramp-onramp-keypad"
+            compact={smallScreen}
+            onDigitPress={(digit) => setAmount(sanitizeAmountDigits(`${amount}${digit}`))}
+            onBackspacePress={() => setAmount(amount.slice(0, -1))}
+            onBackspaceLongPress={() => setAmount('')}
+          />
           <StickyCtaBottom>
-            {bounds.blocked ? (
-              // Nothing to type at a blocked level: the way out is support.
-              <Button
-                text={t('contactSupport')}
-                onPress={() => navigate(Screens.SupportContact)}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                testID="tucopramp-onramp-blocked-support"
-              />
-            ) : (
-              <Button
-                text={t('continue')}
-                onPress={onAmountContinue}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                disabled={!amountValid}
-                testID="tucopramp-onramp-amount-continue"
-              />
-            )}
+            <Button
+              text={t('continue')}
+              onPress={onAmountContinue}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!amountValid}
+              testID="tucopramp-onramp-amount-continue"
+            />
           </StickyCtaBottom>
         </View>
       )}

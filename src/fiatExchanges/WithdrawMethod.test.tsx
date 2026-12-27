@@ -216,6 +216,40 @@ describe('WithdrawMethod', () => {
     expect(navigate).not.toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow, expect.anything())
   })
 
+  it.each([
+    ['blocked', { blocked: true, ...p2pLimits }, /clientLimits\.blockedShort/],
+    [
+      'not available',
+      { services: { p2p_offramp: { ...service('COP', '0', '0'), available: false } } },
+      /clientLimits\.notAvailableShort/,
+    ],
+  ])('marks P2P TuCOP unavailable when the level is %s', async (_case, limits, reason) => {
+    jest
+      .mocked(useClientLimitsState)
+      .mockImplementation((half) =>
+        half === 'p2p'
+          ? ({ status: 'loaded', limits } as any)
+          : ({ status: 'loaded', limits: directLimits } as any)
+      )
+    const { getByTestId } = renderScreen(keyDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/P2P')).toBeDisabled()
+    expect(getByTestId('WithdrawMethod/P2P')).toHaveTextContent(reason)
+  })
+
+  it('never blocks P2P TuCOP while the level is loading or could not be read', async () => {
+    jest
+      .mocked(useClientLimitsState)
+      .mockImplementation((half) =>
+        half === 'p2p'
+          ? ({ status: 'unreachable', limits: null } as any)
+          : ({ status: 'loaded', limits: directLimits } as any)
+      )
+    const { getByTestId } = renderScreen(keyDraft)
+    await flush()
+    expect(getByTestId('WithdrawMethod/P2P')).not.toBeDisabled()
+  })
+
   it('keeps P2P for a bank account while Bre-B key payouts are off', async () => {
     enableGates([
       StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,

@@ -286,8 +286,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const errorRetryAfterSeconds = useSelector(offrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(offrampErrorRequestIdSelector)
   const limits = useSelector(effectiveLimitsSelector)
+  // Same check as the buy: a blocked level is caught on the amount step. Loading or a
+  // failed read is null, which never blocks.
   const clientLimits = useClientLimits('p2p')
   const levelBounds = p2pAmountBounds(limits, clientLimits, clientLimits?.services.p2p_offramp)
+  const levelBlocked = levelBounds.blocked
   // Payout to a Bre-B key is off unless its gate is on: the form then asks
   // for a bank account only.
   const breBKeyPayoutEnabled = isBreBKeyPayoutEnabled()
@@ -932,13 +935,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // this destination, or from the profile) the review opens without another tap.
   const autoQuoted = useRef(false)
   useEffect(() => {
-    if (!sellEnabled || !prefill || autoQuoted.current || sellStep !== null) return
+    if (!sellEnabled || !prefill || autoQuoted.current || sellStep !== null || levelBlocked) return
     if (status !== 'idle' || activeCheckStatus !== 'done' || activeOrderId) return
     if (!formValid || currentSellStep !== null) return
     autoQuoted.current = true
     onRequestQuote()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, activeCheckStatus, activeOrderId, formValid, currentSellStep, sellStep])
+  }, [status, activeCheckStatus, activeOrderId, formValid, currentSellStep, sellStep, levelBlocked])
 
   const onStepContinue = () => {
     const step = currentSellStep
@@ -1109,8 +1112,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   )
 
   const formOpen = sellEnabled && status === 'idle' && activeCheckStatus !== 'checking'
+  // Retirar can open the sale past the amount step, and the level can arrive late: a blocked
+  // level stops the sale at whatever step it is on, as long as no order exists yet.
+  const sellBlocked = formOpen && !activeOrderId && levelBlocked
+  const stepsOpen = formOpen && !sellBlocked
+  const amountFits = stepsOpen && currentSellStep === 'amount'
   useStepBack(
-    formOpen && stepHistory.length > 0
+    stepsOpen && stepHistory.length > 0
       ? onStepBack
       : status === 'quote-ready'
         ? onEditRequest
@@ -1125,7 +1133,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView
         // On the amount step the amount follows the content; the extra room goes above the keypad.
-        style={formOpen && currentSellStep === 'amount' ? styles.scrollFit : undefined}
+        // A blocked level has no amount or keypad, so its button stays at the bottom.
+        style={amountFits ? styles.scrollFit : undefined}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -1140,13 +1149,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         ) && (
           <RampStepBadge
             action="withdraw"
-            label={t('rampProviders.badge.withdrawP2p')}
+            label={t('rampProviders.tucopramp.name')}
             step={
-              prefill
-                ? retirarServiceStep(
-                    !(status === 'idle' || status === 'quoting' || status === 'quote-ready')
-                  )
-                : p2pSellStep(status, currentSellStep === 'amount')
+              sellBlocked
+                ? null
+                : prefill
+                  ? retirarServiceStep(
+                      !(status === 'idle' || status === 'quoting' || status === 'quote-ready')
+                    )
+                  : p2pSellStep(status, currentSellStep === 'amount')
             }
           />
         )}
@@ -1168,7 +1179,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === null && !activeOrderId && (
+        {stepsOpen && currentSellStep === null && !activeOrderId && (
           <View style={styles.centered} testID="tucopramp-offramp-quoting">
             <ActivityIndicator />
             <Text style={styles.helper}>{t('tucopramp.steps.quoting')}</Text>
@@ -1357,7 +1368,18 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             </View>
           )}
 
-        {formOpen && currentSellStep === 'amount' && (
+        {sellBlocked && (
+          <View testID="tucopramp-offramp-step-blocked">
+            <InLineNotification
+              variant={NotificationVariant.Warning}
+              description={t('clientLimits.blocked')}
+              style={styles.amountAlert}
+              testID="tucopramp-offramp-level-blocked"
+            />
+          </View>
+        )}
+
+        {stepsOpen && currentSellStep === 'amount' && (
           <View testID="tucopramp-offramp-step-amount">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
 
@@ -1378,7 +1400,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
 
-        {formOpen && currentSellStep === 'details' && (
+        {stepsOpen && currentSellStep === 'details' && (
           <View testID="tucopramp-offramp-step-details">
             <Text style={styles.label}>{t('tucopramp.payoutMethodLabel')}</Text>
             {breBKeyPayoutEnabled ? (
@@ -1490,7 +1512,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
 
-        {formOpen &&
+        {stepsOpen &&
           !!prefill &&
           currentSellStep !== 'amount' &&
           currentSellStep !== 'details' &&
@@ -1513,7 +1535,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             </View>
           )}
 
-        {formOpen && currentSellStep === 'owner' && (
+        {stepsOpen && currentSellStep === 'owner' && (
           <OwnerChoiceStep
             direction="sell"
             testID="tucopramp-offramp-step-owner"
@@ -1521,7 +1543,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === 'holder' && (
+        {stepsOpen && currentSellStep === 'holder' && (
           <HolderStep
             direction="sell"
             part="who"
@@ -1535,7 +1557,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === 'holderReason' && (
+        {stepsOpen && currentSellStep === 'holderReason' && (
           <HolderStep
             direction="sell"
             part="why"
@@ -1549,7 +1571,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         )}
 
-        {formOpen && currentSellStep === 'name' && (
+        {stepsOpen && currentSellStep === 'name' && (
           <View testID="tucopramp-offramp-step-name">
             {sharedWallet && (
               <InLineNotification
@@ -1583,7 +1605,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
 
-        {formOpen && currentSellStep === 'document' && (
+        {stepsOpen && currentSellStep === 'document' && (
           <View testID="tucopramp-offramp-step-document">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellDocumentTitle')}</Text>
             <Text style={styles.label}>{t('tucopramp.documentTypeLabel')}</Text>
@@ -1632,7 +1654,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
 
-        {formOpen && currentSellStep === 'email' && (
+        {stepsOpen && currentSellStep === 'email' && (
           <View testID="tucopramp-offramp-step-email">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellEmailTitle')}</Text>
             <Text style={styles.helper}>{t('tucopramp.steps.emailOptional')}</Text>
@@ -2115,7 +2137,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
       </ScrollView>
-      {formOpen && currentSellStep === 'details' && (
+      {stepsOpen && currentSellStep === 'details' && (
         <StickyCtaBottom>
           <Button
             text={t('continue')}
@@ -2127,7 +2149,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         </StickyCtaBottom>
       )}
-      {formOpen && currentSellStep === 'name' && (
+      {stepsOpen && currentSellStep === 'name' && (
         <StickyCtaBottom>
           <Button
             text={t('continue')}
@@ -2139,7 +2161,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         </StickyCtaBottom>
       )}
-      {formOpen && currentSellStep === 'document' && (
+      {stepsOpen && currentSellStep === 'document' && (
         <StickyCtaBottom>
           <Button
             text={t('continue')}
@@ -2151,7 +2173,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         </StickyCtaBottom>
       )}
-      {formOpen && currentSellStep === 'email' && (
+      {stepsOpen && currentSellStep === 'email' && (
         <StickyCtaBottom>
           <Button
             text={t('tucopramp.steps.seeQuoteCta')}
@@ -2163,7 +2185,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         </StickyCtaBottom>
       )}
-      {formOpen && currentSellStep === 'amount' && (
+      {sellBlocked && (
+        <StickyCtaBottom>
+          {/* Nothing to type at a blocked level: the way out is support. */}
+          <Button
+            text={t('contactSupport')}
+            onPress={() => navigate(Screens.SupportContact)}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            testID="tucopramp-offramp-blocked-support"
+          />
+        </StickyCtaBottom>
+      )}
+      {amountFits && (
         <View style={styles.amountFooter} testID="tucopramp-offramp-amount-footer">
           {/* Its own height, so the keypad never sits on the amount or a two-line error. */}
           <View style={styles.amountArea}>
@@ -2230,7 +2264,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </StickyCtaBottom>
         </View>
       )}
-      {formOpen && (currentSellStep === 'holder' || currentSellStep === 'holderReason') && (
+      {stepsOpen && (currentSellStep === 'holder' || currentSellStep === 'holderReason') && (
         <HolderFooter
           part={currentSellStep === 'holder' ? 'who' : 'why'}
           holder={destHolder}
