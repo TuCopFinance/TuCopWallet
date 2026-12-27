@@ -5800,7 +5800,8 @@
     "orders": {
       "title": "Your purchases, sales and payments",
       "body": "They are in My orders, which opens with your PIN. That is why they are not in this list."
-    }
+    },
+    "retry": "Try again"
   },
   "settingsMenu": {
     "title": "Settings",

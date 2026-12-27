@@ -48,6 +48,7 @@ export interface QueryHookResult {
   transactions: TokenTransaction[]
   fetchingMoreTransactions: boolean
   fetchMoreTransactions: () => void
+  retry: () => void
 }
 interface PageInfo {
   startCursor: string | null
@@ -439,6 +440,10 @@ export function useFetchTransactions(): QueryHookResult {
   return {
     loading: pollNewTransactions.loading,
     error: pollNewTransactions.error,
+    // Failures are already reported by the poll's error handler.
+    retry: () => {
+      pollNewTransactions.execute().catch(() => undefined)
+    },
     transactions: fetchedResult.transactions,
     fetchingMoreTransactions,
     fetchMoreTransactions: () => {
