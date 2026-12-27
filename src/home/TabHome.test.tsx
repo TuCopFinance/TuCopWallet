@@ -1,4 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fetchGoldPrice } from 'src/gold/slice'
 import { FetchMock } from 'jest-fetch-mock/types'
 import * as React from 'react'
 import { Provider } from 'react-redux'
@@ -122,6 +123,7 @@ describe('TabHome', () => {
         expect.arrayContaining([
           'HOME/VISIT_HOME',
           'HOME/REFRESH_BALANCES',
+          fetchGoldPrice.type,
           'IDENTITY/IMPORT_CONTACTS',
         ])
       )

@@ -3509,6 +3509,7 @@
   "celoDollarAmount": "<0></0> Dólar",
   "celoDollarAmount_plural": "<0></0> Dólares",
   "tabHome": {
+    "totalWithoutGold": "Sin contar tu Oro: no hay precio del oro ahora",
     "myWallet": "Mi billetera",
     "availableBalance": "Saldo disponible",
     "investmentsBalance": "En inversiones",

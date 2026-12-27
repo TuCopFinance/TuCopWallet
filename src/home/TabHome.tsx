@@ -49,6 +49,7 @@ import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import { useCOPm } from 'src/tokens/hooks'
 import FeedItem from 'src/transactions/feed/FeedItem'
+import { fetchGoldPrice } from 'src/gold/slice'
 import { moneyActionIcon } from 'src/components/moneyActionIcons'
 import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
@@ -89,6 +90,7 @@ function TabHome({ route, navigation }: Props) {
   const onRefresh = React.useCallback(() => {
     setRefreshing(true)
     dispatch(refreshAllBalances())
+    dispatch(fetchGoldPrice())
     setRefreshing(false)
   }, [])
 
@@ -113,6 +115,9 @@ function TabHome({ route, navigation }: Props) {
   useEffect(() => {
     if (appState === AppState.Active) {
       dispatch(refreshAllBalances())
+      // Inicio shows the Oro tile from the gold price feed; without this it kept the
+      // price saved from the last session until another gold screen fetched it.
+      dispatch(fetchGoldPrice())
     }
   }, [appState])
 
@@ -223,7 +228,13 @@ function TabHome({ route, navigation }: Props) {
               <HideBalanceButton hideBalance={money.hideBalances} color={Colors.white} />
             }
             amount={buckets.loaded ? money.local(buckets.totalLocal) : '-'}
-            secondary={showEmpty ? undefined : totalUsd}
+            secondary={
+              showEmpty
+                ? undefined
+                : buckets.goldPriceMissing
+                  ? t('tabHome.totalWithoutGold')
+                  : totalUsd
+            }
             actions={actions}
             empty={
               showEmpty
@@ -294,7 +305,7 @@ function TabHome({ route, navigation }: Props) {
                 <MoneyTile
                   kind="gold"
                   label={t('tabInvest.gold.label')}
-                  value={money.local(buckets.goldLocal)}
+                  value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
                   onPress={() => navigate(Screens.GoldHome)}
                 />
                 <MoneyTile

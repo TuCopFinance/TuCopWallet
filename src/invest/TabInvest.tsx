@@ -54,7 +54,7 @@ function TabInvest() {
           full
           kind="gold"
           label={t('tabInvest.gold.label')}
-          value={money.local(buckets.goldLocal)}
+          value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
           subtitle={t('tabInvest.gold.subtitle')}
           icon={<GoldIconSelector size={32} />}
           onPress={openGold}

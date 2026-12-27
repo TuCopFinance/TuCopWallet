@@ -89,6 +89,13 @@ export const slice = createSlice({
       state.priceFetchStatus = 'loading'
     },
     setGoldPrice: (state, action: PayloadAction<GoldPriceData>) => {
+      // The app's fixed fallback is not a market price: keep the last real price
+      // (or none) and only record that the feed is degraded.
+      if (action.payload.providerSource === 'hardcoded') {
+        state.goldPriceProviderSource = 'hardcoded'
+        state.priceFetchStatus = 'success'
+        return
+      }
       state.goldPriceUsd = action.payload.priceUsd
       state.goldPrice24hChange = action.payload.price24hChange
       state.goldPriceFetchedAt = action.payload.timestamp

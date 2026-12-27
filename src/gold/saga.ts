@@ -294,8 +294,10 @@ function* fetchGoldPriceSaga() {
       price: priceData.priceUsd,
     })
 
-    // Check price alerts
-    yield* call(checkPriceAlertsSaga, priceData.priceUsd)
+    // Check price alerts, never against the fixed fallback.
+    if (priceData.providerSource !== 'hardcoded') {
+      yield* call(checkPriceAlertsSaga, priceData.priceUsd)
+    }
   } catch (error: any) {
     Logger.error(TAG, 'Failed to fetch gold price', error)
     yield* put(fetchGoldPriceError(error.message || 'Failed to fetch gold price'))
