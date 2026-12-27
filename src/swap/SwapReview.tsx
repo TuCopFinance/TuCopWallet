@@ -85,6 +85,14 @@ export default function SwapReview({ route, navigation }: Props) {
   const twoStepRecord = useSelector((state) =>
     swapId ? state.twoStepSwap.byId[swapId] : undefined
   )
+  // Once step 1 of a two-step purchase is done this screen never offers it
+  // again, even after step 2 takes over currentSwap or the record is gone.
+  const [step1Done, setStep1Done] = useState(false)
+  useEffect(() => {
+    if (twoStepRecord && (twoStepRecord.status === 'awaiting_step2' || swapStatus === 'success')) {
+      setStep1Done(true)
+    }
+  }, [twoStepRecord?.status, swapStatus])
 
   const receiveLabel = flow.receiveAmount
     ? exchangeAmountLabel(flow.quoteToToken, flow.receiveAmount)
@@ -325,8 +333,8 @@ export default function SwapReview({ route, navigation }: Props) {
   // In-place states for the single swap. The Dolares multi-swap keeps its
   // progress / partial / pending sheets in TransactionFlowShell below.
   // Step 1 of a two-step purchase is done: never offer it again from here.
-  if (swapStatus === 'success' && twoStepRecord) {
-    const ready = twoStepRecord.status === 'awaiting_step2'
+  if (step1Done) {
+    const ready = twoStepRecord?.status === 'awaiting_step2'
     return (
       <Screen>
         <View style={styles.stateContainer}>
@@ -338,7 +346,7 @@ export default function SwapReview({ route, navigation }: Props) {
           />
         </View>
         <StickyCtaBottom>
-          {ready && (
+          {ready && twoStepRecord && (
             <Button
               text={t('swapFlow.twoStep.confirmStep2')}
               onPress={() => navigate(Screens.SwapFinish, { id: twoStepRecord.id })}

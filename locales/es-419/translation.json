@@ -5879,7 +5879,8 @@
       "step1DoneTitle": "Paso 1 de 2 listo",
       "step1DoneBody": "Tus Dólares llegaron. Sigue con el paso 2 para recibir tus Pesos.",
       "step2DoneTitle": "Recibiste tus Pesos",
-      "step2DoneBody": "Los 2 pasos están listos. Ya están en tu saldo."
+      "step2DoneBody": "Los 2 pasos están listos. Ya están en tu saldo.",
+      "step2UnknownBody": "No vimos que el paso 2 saliera. Tus Dólares siguen en tu saldo: puedes quitarlo de En curso."
     }
   },
   "inProgress": {

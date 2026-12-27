@@ -5,7 +5,12 @@ import { getDynamicConfigParams } from 'src/statsig'
 import { DynamicConfigs } from 'src/statsig/constants'
 import { StatsigDynamicConfigs } from 'src/statsig/types'
 import { swapStart } from 'src/swap/slice'
-import { isLossNeedsAcceptanceError, lossOffer, showsPriceCost } from 'src/swap/quoteGuards'
+import {
+  isLossNeedsAcceptanceError,
+  lossOffer,
+  quoteRefusalDetail,
+  showsPriceCost,
+} from 'src/swap/quoteGuards'
 import { twoStepRemoved, twoStepStep2Started } from 'src/swap/twoStep/slice'
 import { Field } from 'src/swap/types'
 import { useLossAcceptance } from 'src/swap/useLossAcceptance'
@@ -39,6 +44,8 @@ export type SwapFinishIssue =
 
 // A quote older than this is asked again before signing step 2.
 const QUOTE_MAX_AGE_MS = 30_000
+// Wait before reading a low balance again.
+export const RECHECK_MS = 4_000
 
 const isTokenRefusal = (error: unknown) =>
   error instanceof Error && /(invalid|expired) twoStepToken/.test(error.message)
@@ -162,10 +169,36 @@ export function useSwapFinish(id: string) {
 
   // The Dolares were used elsewhere: there is nothing left to finish. Only
   // the balance read on chain after step 1 decides, never the stored one.
+  // A node a block behind can still show the old balance: a low read is
+  // read again a few seconds later, and only two low reads remove it.
   useEffect(() => {
-    if (record?.status !== 'awaiting_step2' || !chainUnits) return
-    if (chainUnits.lt(receivedUnits.minus(USED_ELSEWHERE_UNITS))) {
-      dispatch(twoStepRemoved({ id }))
+    if (record?.status !== 'awaiting_step2' || !chainUnits || !dollars || !walletAddress) return
+    if (!chainUnits.lt(receivedUnits.minus(USED_ELSEWHERE_UNITS))) return
+    let active = true
+    const timer = setTimeout(() => {
+      publicClient[networkIdToNetwork[dollars.networkId]]
+        .readContract({
+          address: dollars.address as Address,
+          abi: erc20Abi,
+          functionName: 'balanceOf',
+          args: [walletAddress as Address],
+        })
+        .then((raw) => {
+          if (!active) return
+          const again = new BigNumber(raw.toString())
+          if (again.lt(receivedUnits.minus(USED_ELSEWHERE_UNITS))) {
+            dispatch(twoStepRemoved({ id }))
+          } else {
+            setChainUnits(again)
+          }
+        })
+        .catch((error) => {
+          Logger.warn(TAG, 'Step 2 balance re-read failed', error?.name)
+        })
+    }, RECHECK_MS)
+    return () => {
+      active = false
+      clearTimeout(timer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [record?.status, chainUnits?.toString()])
@@ -176,7 +209,10 @@ export function useSwapFinish(id: string) {
     if (offer) return { kind: 'acceptLoss' }
     // Any other refusal or failure leaves the Dolares where they are.
     if (fetchSwapQuoteError && !isTokenRefusal(fetchSwapQuoteError)) {
-      return isLossNeedsAcceptanceError(fetchSwapQuoteError)
+      const detail = quoteRefusalDetail(fetchSwapQuoteError)
+      return isLossNeedsAcceptanceError(fetchSwapQuoteError) ||
+        detail === 'loss_too_large' ||
+        detail === 'amount_too_large'
         ? { kind: 'refused' }
         : { kind: 'unavailable' }
     }
@@ -187,8 +223,10 @@ export function useSwapFinish(id: string) {
   const lossToAccept = offer ?? (acceptance.accepted && quoteMatches ? acceptance.accepted : null)
   // Sent once: never offered again until its receipt or proof it never went out.
   const step2Sent = !!record?.step2SwapId
+  // Wait for the balance on chain: a stale stored one would sell too little.
   const canConfirm =
     !step2Sent &&
+    chainUnits !== null &&
     !!quoteMatches &&
     prepared?.type === 'possible' &&
     !fetchingSwapQuote &&

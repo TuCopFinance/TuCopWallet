@@ -205,6 +205,19 @@ describe('SwapReview', () => {
     expect(getByTestId('SwapReview/Step1Done')).toBeTruthy()
     expect(queryByTestId('SwapReview/Confirm')).toBeNull()
     expect(getByTestId('SwapReview/Step1Done/Continue')).toBeTruthy()
+
+    // Step 2 started (currentSwap is now its own), then the record is gone.
+    const stepTwo = createMockStore({
+      swap: { currentSwap: { id: 'swap-2', status: 'started' } },
+      twoStepSwap: { byId: {} },
+    } as any)
+    rerender(
+      <Provider store={stepTwo}>
+        <SwapReview {...getMockStackScreenProps(Screens.SwapReview, reviewParams)} />
+      </Provider>
+    )
+    expect(getByTestId('SwapReview/Step1Done')).toBeTruthy()
+    expect(queryByTestId('SwapReview/Confirm')).toBeNull()
   })
 
   it('re-quotes on the CTA and sends the swap when the value did not move', () => {

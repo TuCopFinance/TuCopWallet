@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { twoStepRemoved, TwoStepRecord } from 'src/swap/twoStep/slice'
-import { useSwapFinish } from 'src/swap/twoStep/useSwapFinish'
+import { RECHECK_MS, useSwapFinish } from 'src/swap/twoStep/useSwapFinish'
 import { publicClient } from 'src/viem'
 import networkConfig from 'src/web3/networkConfig'
 import { createMockStore } from 'test/utils'
@@ -12,10 +12,11 @@ jest.mock('src/statsig', () => ({
   getDynamicConfigParams: () => ({ maxSlippagePercentage: '0.3', enableAppFee: false }),
   getMultichainFeatures: () => undefined,
 }))
+const mockQuoteError: { current: Error | null } = { current: null }
 jest.mock('src/swap/useSwapQuote', () => () => ({
   quote: null,
   refreshQuote: jest.fn(() => Promise.resolve()),
-  fetchSwapQuoteError: null,
+  fetchSwapQuoteError: mockQuoteError.current,
   fetchingSwapQuote: false,
 }))
 jest.mock('src/viem', () => ({
@@ -78,7 +79,28 @@ const removed = (store: ReturnType<typeof createMockStore>) =>
   store.getActions().some((a: any) => a.type === twoStepRemoved.type)
 
 describe('useSwapFinish', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockQuoteError.current = null
+  })
+
+  it('says a loss over 15% when the backend refuses with loss_too_large', async () => {
+    jest.mocked(publicClient.celo.readContract).mockResolvedValue(BigInt(RECEIVED) as any)
+    mockQuoteError.current = new Error(
+      'Failed to fetch swap quote: {"reason":"price_impact_too_high","reason_detail":"loss_too_large"}'
+    )
+    const { result } = render()
+    await act(async () => undefined)
+    expect(result.current.issue).toEqual({ kind: 'refused' })
+  })
+
+  it('offers a retry when the quote fails for another reason', async () => {
+    jest.mocked(publicClient.celo.readContract).mockResolvedValue(BigInt(RECEIVED) as any)
+    mockQuoteError.current = new Error('Network request failed')
+    const { result } = render()
+    await act(async () => undefined)
+    expect(result.current.issue).toEqual({ kind: 'unavailable' })
+  })
 
   it('keeps the record while only the stored (old) balance says 0', async () => {
     jest.mocked(publicClient.celo.readContract).mockReturnValue(new Promise(() => undefined))
@@ -95,11 +117,30 @@ describe('useSwapFinish', () => {
     expect(result.current.sellAmount.toString()).toBe('50')
   })
 
-  it('forgets the record when the chain shows the Dolares were used elsewhere', async () => {
+  it('forgets the record only when two chain reads show the Dolares were used elsewhere', async () => {
     jest.mocked(publicClient.celo.readContract).mockResolvedValue(BigInt(0) as any)
     const { store } = render()
     await act(async () => undefined)
+    expect(removed(store)).toBe(false)
+    await act(async () => {
+      jest.advanceTimersByTime(RECHECK_MS)
+    })
+    await act(async () => undefined)
     expect(removed(store)).toBe(true)
+  })
+
+  it('keeps the record when the second read shows the Dolares (a node a block behind)', async () => {
+    jest
+      .mocked(publicClient.celo.readContract)
+      .mockResolvedValueOnce(BigInt(0) as any)
+      .mockResolvedValueOnce(BigInt(RECEIVED) as any)
+    const { store } = render()
+    await act(async () => undefined)
+    await act(async () => {
+      jest.advanceTimersByTime(RECHECK_MS)
+    })
+    await act(async () => undefined)
+    expect(removed(store)).toBe(false)
   })
 
   it('never offers step 2 again once it was sent', async () => {

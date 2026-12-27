@@ -104,7 +104,11 @@ export default function SwapFinish({ route }: Props) {
           <StateCard
             variant="info"
             title={t('swapFlow.twoStep.step2SentTitle')}
-            subtitle={t('swapFlow.twoStep.step2SentBody')}
+            subtitle={
+              swapStatus === 'pending' || finish.record?.step2TxHash
+                ? t('swapFlow.twoStep.step2SentBody')
+                : t('swapFlow.twoStep.step2UnknownBody')
+            }
             testID="SwapFinish/Sent"
           />
         </View>
@@ -115,6 +119,20 @@ export default function SwapFinish({ route }: Props) {
             size={BtnSizes.FULL}
             testID="SwapFinish/Sent/Done"
           />
+          {swapStatus !== 'pending' && !finish.record?.step2TxHash && (
+            // Left blocked by a restart with nothing on chain to settle it:
+            // the person can take it off En curso; the Dolares stay.
+            <Button
+              text={t('swapFlow.twoStep.remove')}
+              onPress={() => {
+                finish.remove()
+                navigateHome()
+              }}
+              type={BtnTypes.TERTIARY}
+              size={BtnSizes.FULL}
+              testID="SwapFinish/Sent/Remove"
+            />
+          )}
         </StickyCtaBottom>
       </Screen>
     )
