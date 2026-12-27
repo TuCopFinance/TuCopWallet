@@ -12,7 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
-import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -199,7 +199,9 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
                 : flow.issue.kind === 'noGoodPrice'
                   ? noGoodPriceText(t, flow.issue)
                   : noPriceText(t, flow.issue),
-          retry: flow.issue.kind !== 'rateLimited',
+          retry:
+            flow.issue.kind !== 'rateLimited' &&
+            !(flow.issue.kind === 'noGoodPrice' && flow.issue.tooLarge),
           testID: 'GoldBuyConfirmation/Issue',
         }
       : requoteFailed && !flow.issue && !flow.loading
@@ -323,6 +325,12 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
     : undefined
   const feeTokenName = flow.networkFee ? exchangeTokenName(flow.networkFee.token) : ''
   const priceCost = flow.quote?.quote.priceCost
+  const shownOffer =
+    flow.lossToAccept && !isExpired ? offerAtQuoteCost(flow.lossToAccept, priceCost) : null
+  const offerOnly = !!shownOffer && !flow.receiveOunces
+  const offerOunces = shownOffer?.receive
+    ? new BigNumber(shownOffer.receive).toFormat(OUNCES_DISPLAY_DECIMALS, BigNumber.ROUND_DOWN)
+    : null
   const totalLabel =
     feeIsFromToken && flow.networkFee
       ? exchangeAmountLabel(flow.fromToken, flow.parsedAmount.plus(flow.networkFee.amount))
@@ -398,12 +406,20 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
           />
           <View>
             <LineItemRow
-              title={t('swapFlow.review.youReceive')}
+              title={t(
+                offerOnly ? 'swapFlow.review.youReceiveAtLeast' : 'swapFlow.review.youReceive'
+              )}
               amount={
-                ouncesLabel ? t('goldFlow.review.ounces', { amount: ouncesLabel }) : undefined
+                offerOnly
+                  ? offerOunces
+                    ? t('goldFlow.review.ounces', { amount: offerOunces })
+                    : undefined
+                  : ouncesLabel
+                    ? t('goldFlow.review.ounces', { amount: ouncesLabel })
+                    : undefined
               }
               textStyle={isExpired ? styles.stale : undefined}
-              isLoading={rowsLoading}
+              isLoading={offerOnly ? !offerOunces : rowsLoading}
               testID="GoldBuyConfirmation/YouReceive"
             />
             <View style={styles.subContainer}>
@@ -432,14 +448,22 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
               </View>
             </View>
           )}
-          {showsPriceCost(priceCost) && (
+          {offerOnly && shownOffer ? (
             <LineItemRow
               title={t('swapFlow.review.priceCost')}
-              amount={priceCostLabel(t, priceCost, flow.fromToken)}
-              textStyle={isExpired ? styles.stale : undefined}
-              isLoading={rowsLoading}
+              amount={offerCostLabel(t, shownOffer, flow.fromToken, flow.xaut0Token)}
               testID="GoldBuyConfirmation/PriceCost"
             />
+          ) : (
+            showsPriceCost(priceCost) && (
+              <LineItemRow
+                title={t('swapFlow.review.priceCost')}
+                amount={priceCostLabel(t, priceCost, flow.fromToken)}
+                textStyle={isExpired ? styles.stale : undefined}
+                isLoading={rowsLoading}
+                testID="GoldBuyConfirmation/PriceCost"
+              />
+            )
           )}
           <View>
             <LineItemRow
@@ -455,7 +479,7 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
                 </Touchable>
               }
               amount={feeLabel}
-              isLoading={rowsLoading}
+              isLoading={rowsLoading || offerOnly}
               testID="GoldBuyConfirmation/NetworkFee"
             />
             {!totalLabel && !!feeTokenName && (

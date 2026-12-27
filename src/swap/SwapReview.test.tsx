@@ -225,6 +225,41 @@ describe('SwapReview', () => {
     )
   })
 
+  it('before the loss is accepted, shows what the person gets at least and what it costs', () => {
+    const offer = { totalBps: 800, percent: '8', side: 'sell', amount: '12000', receive: '23.5' }
+    mockFlow({
+      quote: null,
+      receiveAmount: null,
+      networkFee: undefined,
+      networkFeeLocal: undefined,
+      issue: { kind: 'acceptLoss', offer, changed: false, maxAmount: null },
+      lossToAccept: offer,
+      canContinue: false,
+    })
+    const { getByTestId, getByText } = renderScreen()
+    expect(getByText('swapFlow.review.youReceiveAtLeast')).toBeTruthy()
+    expect(getByTestId('LineItemRow/SwapReview/YouReceive')).toHaveTextContent('US3,50', {
+      exact: false,
+    })
+    expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
+      'swapFlow.review.priceCostValue',
+      { normalizeWhitespace: true }
+    )
+  })
+
+  it('offers no Reintentar when the backend said the loss is too large', () => {
+    mockFlow({
+      issue: { kind: 'noGoodPrice', maxAmount: null, tooLarge: 'loss' },
+      canContinue: false,
+    })
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(getByTestId('SwapReview/Issue/LineError')).toHaveTextContent(
+      'swapFlow.amount.lossTooLarge',
+      { normalizeWhitespace: true }
+    )
+    expect(queryByTestId('SwapReview/Retry')).toBeNull()
+  })
+
   it('leaves the cost row out when nothing could be measured', () => {
     mockFlow({ quote: { ...quote(1), priceCost: null } })
     const { queryByTestId } = renderScreen()
