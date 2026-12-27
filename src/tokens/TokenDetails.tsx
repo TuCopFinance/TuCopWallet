@@ -136,6 +136,7 @@ function TokenDetailsContent({ token }: { token: TokenBalance }) {
           </Text>
         </View>
         <TokenDisplay
+          balance
           amount={token.balance ?? 0}
           tokenId={tokenId}
           style={styles.assetValue}

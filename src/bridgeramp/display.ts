@@ -24,6 +24,12 @@ export function dollarsLabel(t: TFunction, amount: BigNumber.Value): string {
   return t('bridgeramp.units.dollars', { amount: new BigNumber(amount).toFormat(2) })
 }
 
+export function dollarsBalanceLabel(t: TFunction, amount: BigNumber.Value): string {
+  return t('bridgeramp.units.dollars', {
+    amount: new BigNumber(amount).toFormat(2, BigNumber.ROUND_DOWN),
+  })
+}
+
 // Redesign v5 amounts: COP$300.000 for pesos (bank or digital) and US$71,90
 // for dollars.
 export function copLabel(amount: BigNumber.Value): string {
@@ -32,6 +38,19 @@ export function copLabel(amount: BigNumber.Value): string {
 
 export function usdLabel(amount: BigNumber.Value): string {
   return `${LocalCurrencySymbol.USD}${new BigNumber(amount).toFormat(2)}`
+}
+
+// Balances never show more than the person holds: they round down.
+export function formatCopBalance(amount: BigNumber.Value): string {
+  return new BigNumber(amount).toFormat(0, BigNumber.ROUND_DOWN)
+}
+
+export function copBalanceLabel(amount: BigNumber.Value): string {
+  return `${LocalCurrencySymbol.COP}${formatCopBalance(amount)}`
+}
+
+export function usdBalanceLabel(amount: BigNumber.Value): string {
+  return `${LocalCurrencySymbol.USD}${new BigNumber(amount).toFormat(2, BigNumber.ROUND_DOWN)}`
 }
 
 const DOLLAR_SYMBOLS = new Set(['USDM', 'USDC', 'USDT'])

@@ -103,7 +103,7 @@ describe('BalanceCard', () => {
     it('shows pesos amount on front card', () => {
       // 100 COPm * 0.00025 USD/COPm * 4000 COP/USD = 100 COP
       const { getByTestId } = renderCard(makeStore({ copmBalance: '100', usdToLocalRate: '4000' }))
-      expect(getByTestId('BalanceCard/pesos/Front')).toHaveTextContent('100.00')
+      expect(getByTestId('BalanceCard/pesos/Front')).toHaveTextContent('COP$100')
     })
   })
 
@@ -221,7 +221,7 @@ describe('BalanceCard', () => {
 
     it('reads the front amount for screen readers, or that it is hidden', () => {
       const { getByTestId, rerender } = renderCard(makeStore({ copmBalance: '100' }))
-      expect(getByTestId('BalanceCard/pesos/Open').props.accessibilityLabel).toContain('100.00')
+      expect(getByTestId('BalanceCard/pesos/Open').props.accessibilityLabel).toContain('COP$100')
       rerender(
         <Provider store={makeStore({ copmBalance: '100', hideBalances: true })}>
           <BalanceCard testID="BalanceCardRoot" />
