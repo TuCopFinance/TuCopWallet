@@ -48,6 +48,9 @@ interface RawPosition {
   categoryLabel: string
   amount: string
   accruedInterest: string | null
+  originalAmount?: string | null
+  capitalizedInterestTotal?: string | null
+  renewalCount?: number | null
   rateValue: string
   monthlyRatePercentage: number
   startTs: number
@@ -105,6 +108,9 @@ export function adaptNeeruPosition(raw: RawPosition): NeeruIndividualPosition {
     categoryLabel: String(raw.categoryLabel),
     amount: new BigNumber(raw.amount).toFixed(),
     accruedInterest: raw.accruedInterest ?? null,
+    originalAmount: raw.originalAmount ?? null,
+    capitalizedInterestTotal: raw.capitalizedInterestTotal ?? null,
+    renewalCount: typeof raw.renewalCount === 'number' ? raw.renewalCount : null,
     rateValue: raw.rateValue,
     monthlyRatePercentage: raw.monthlyRatePercentage,
     startTs: raw.startTs,
@@ -149,7 +155,13 @@ export async function fetchNeeruPositions({
     positions: raw.positions.map(adaptNeeruPosition),
     lastSyncedBlock: raw.lastSyncedBlock,
     lastSyncedAt: raw.lastSyncedAt,
+    serverDateMs: serverDateMs(response.headers?.get('date')),
   }
+}
+
+function serverDateMs(header: string | null | undefined): number | null {
+  const ms = header ? Date.parse(header) : NaN
+  return Number.isFinite(ms) ? ms : null
 }
 
 // Backend meta payload shape. Kept as an internal type so the semantic

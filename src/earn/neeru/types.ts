@@ -20,6 +20,10 @@ export interface NeeruIndividualPosition {
   amount: string
   // null when the backend could not read the interest earned.
   accruedInterest: string | null
+  // Whole renewal chain; null together when the backend cannot resolve it.
+  originalAmount?: string | null
+  capitalizedInterestTotal?: string | null
+  renewalCount?: number | null
   rateValue: string
   monthlyRatePercentage: number
   startTs: number
@@ -41,6 +45,8 @@ export interface NeeruPositionsResponse {
   positions: NeeruIndividualPosition[]
   lastSyncedBlock: number
   lastSyncedAt: string
+  // Server clock (Date header) when the list was answered, in ms.
+  serverDateMs?: number | null
 }
 
 export type NeeruFetchStatus = 'idle' | 'loading' | 'success' | 'error'

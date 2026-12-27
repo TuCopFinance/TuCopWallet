@@ -11,6 +11,8 @@ interface ProductProps {
   icon: ReactNode
   title: string
   rate?: string
+  // "By: <name>" after the rate; who offers the investment.
+  provider?: string
   // "Tienes" column; only when the user has money there.
   holdingLabel?: string
   holdingAmount?: string
@@ -24,6 +26,7 @@ interface HoldingProps {
   detail?: string
   earned?: string
   pill?: string
+  provider?: string
   // Extra content under the lines (term progress of a Pesos term).
   footer?: ReactNode
 }
@@ -46,9 +49,14 @@ export default function InvestmentRow(props: Props) {
           <Text style={styles.title} numberOfLines={1}>
             {props.title}
           </Text>
-          {!!props.rate && (
+          {(!!props.rate || !!props.provider) && (
             <Text style={styles.rate} testID={testID ? `${testID}/rate` : undefined}>
               {props.rate}
+              {!!props.provider && (
+                <Text style={styles.provider} testID={testID ? `${testID}/provider` : undefined}>
+                  {props.rate ? ` · ${props.provider}` : props.provider}
+                </Text>
+              )}
             </Text>
           )}
         </View>
@@ -95,6 +103,15 @@ export default function InvestmentRow(props: Props) {
                 </Text>
               )}
             </View>
+          )}
+          {!!props.provider && (
+            <Text
+              style={styles.holdingProvider}
+              numberOfLines={1}
+              testID={testID ? `${testID}/provider` : undefined}
+            >
+              {props.provider}
+            </Text>
           )}
           {props.footer}
         </View>
@@ -155,12 +172,21 @@ const styles = StyleSheet.create({
     ...typeScale.labelSmall,
     color: Colors.primary,
   },
+  provider: {
+    ...typeScale.labelSmall,
+    color: Colors.gray4,
+  },
   right: {
     alignItems: 'flex-end',
   },
   holdingLabel: {
     ...typeScale.bodyXSmall,
     color: Colors.gray4,
+  },
+  holdingProvider: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    marginTop: 2,
   },
   holdingAmount: {
     ...typeScale.labelSmall,
