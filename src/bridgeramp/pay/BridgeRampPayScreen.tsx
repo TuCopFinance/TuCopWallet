@@ -1,5 +1,4 @@
 import BigNumber from 'bignumber.js'
-import { rampLossMoneyLabel } from 'src/bridgeramp/priceRefusal'
 import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
@@ -1505,13 +1504,6 @@ function ReviewStep() {
             unmeasured={pay.funding === 'copm' && !copmCost}
             testID="bridgeramppay-review-details"
           >
-            {!!copmCost && (
-              <DetailLine
-                label={t('swapFlow.review.lossAmount')}
-                value={rampLossMoneyLabel(t, copmCost)}
-                testID="bridgeramppay-review-loss-amount"
-              />
-            )}
             {fees.gt(0) && (
               <DetailLine
                 label={t('swapFlow.review.rampCosts')}

@@ -1,12 +1,5 @@
 import type { TFunction } from 'i18next'
-import { lossMoneyLabel } from 'src/swap/ReviewDetails'
-import {
-  isNoGoodPriceError,
-  isPriceRefusal,
-  quoteRefusalDetail,
-  SwapPriceCost,
-} from 'src/swap/quoteGuards'
-import networkConfig from 'src/web3/networkConfig'
+import { isNoGoodPriceError, isPriceRefusal, quoteRefusalDetail } from 'src/swap/quoteGuards'
 
 // Why a Pesos leg (Retirar, Pagar, Recargar) was refused for its price, in
 // the same terms as Cambiar. Null when the refusal was not about the price.
@@ -47,9 +40,4 @@ export function rampPriceRefusalText(
         ]
   if (tryDollars) parts.push(t('pesosUnavailable.tryDollars'))
   return parts.join(' ')
-}
-
-// The ramp's Pesos legs always have Pesos on one side, and the cost is told in Pesos.
-export function rampLossMoneyLabel(t: TFunction, cost: SwapPriceCost) {
-  return lossMoneyLabel(t, cost, { tokenId: networkConfig.copmTokenId, symbol: 'COPm' })
 }

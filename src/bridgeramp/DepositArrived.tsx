@@ -15,8 +15,7 @@ import {
 import { bridgeRampDepositSelector, bridgeRampSwapSelector } from 'src/bridgeramp/selectors'
 import { depositDoneDismissed } from 'src/bridgeramp/slice'
 import { useDepositRoute } from 'src/bridgeramp/depositRoute'
-import { rampLossMoneyLabel } from 'src/bridgeramp/priceRefusal'
-import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
+import { lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { showsPriceCost } from 'src/swap/quoteGuards'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
@@ -325,15 +324,7 @@ export default function DepositArrived(_props: Props) {
           testID="deposit-arrived-usd"
         />
         {routeQuote.state === 'ready' && (
-          <ReviewDetails unmeasured={!readyCost} testID="deposit-arrived-details">
-            {readyCost && (
-              <DetailLine
-                label={t('swapFlow.review.lossAmount')}
-                value={rampLossMoneyLabel(t, readyCost)}
-                testID="deposit-arrived-loss-amount"
-              />
-            )}
-          </ReviewDetails>
+          <ReviewDetails unmeasured={!readyCost} testID="deposit-arrived-details" />
         )}
       </View>
       <StickyCtaBottom>

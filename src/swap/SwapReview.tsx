@@ -12,7 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
-import { LossCheck, LossNotice, lossAmountLabel } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -34,7 +34,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
-import { DetailLine, lossMoneyLabel, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
+import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
@@ -135,7 +135,6 @@ export default function SwapReview({ route, navigation }: Props) {
 
   const priceCost = flow.quote?.priceCost
   const rowCost = flow.isVirtualDolares ? flow.multiSwapQuote.priceCost : priceCost
-  const priceCostToken = rowCost?.side === 'buy' ? flow.quoteToToken : flow.fromToken
 
   const showPriceImpact =
     !!flow.quote?.estimatedPriceImpact &&
@@ -539,21 +538,6 @@ export default function SwapReview({ route, navigation }: Props) {
             unmeasured={!offerOnly && !rowsLoading && !showsPriceCost(rowCost)}
             testID="SwapReview/Details"
           >
-            {offerOnly && shownOffer ? (
-              <DetailLine
-                label={t('swapFlow.review.lossAmount')}
-                value={lossAmountLabel(shownOffer, flow.fromToken, flow.quoteToToken)}
-                testID="SwapReview/LossAmount"
-              />
-            ) : (
-              showsPriceCost(rowCost) && (
-                <DetailLine
-                  label={t('swapFlow.review.lossAmount')}
-                  value={lossMoneyLabel(t, rowCost, priceCostToken)}
-                  testID="SwapReview/LossAmount"
-                />
-              )
-            )}
             {!!dollarPrice && !!usdToLocalRate && (
               <DetailLine
                 label={t('swapFlow.review.dollarPrice')}

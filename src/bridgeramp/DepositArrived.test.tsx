@@ -94,14 +94,12 @@ describe('DepositArrived', () => {
         },
       } as any,
     })
-    const { getByTestId, unmount } = renderArrived(state())
+    const { getByTestId, queryByTestId, unmount } = renderArrived(state())
     expect(getByTestId('deposit-arrived-price-cost/Value')).toHaveTextContent(
       /swapFlow\.review\.lossAtLeast.*"percent":"0,8"/
     )
-    fireEvent.press(getByTestId('deposit-arrived-details/Toggle'))
-    expect(getByTestId('LineItemRow/deposit-arrived-loss-amount')).toHaveTextContent(
-      /swapFlow\.review\.lossAmountAtLeast.*COP\$640/
-    )
+    // A measured loss leaves nothing for the detail, so it is not shown.
+    expect(queryByTestId('deposit-arrived-details/Toggle')).toBeNull()
     unmount()
     jest.mocked(useDepositRoute).mockReturnValue({
       state: 'ready',

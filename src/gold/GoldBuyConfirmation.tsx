@@ -12,7 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
-import { LossCheck, LossNotice, lossAmountLabel } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -38,7 +38,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
-import { DetailLine, lossMoneyLabel, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
+import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { AppFeeAmount } from 'src/swap/types'
@@ -456,21 +456,6 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
             unmeasured={!offerOnly && !rowsLoading && !showsPriceCost(rowCost)}
             testID="GoldBuyConfirmation/Details"
           >
-            {offerOnly && shownOffer ? (
-              <DetailLine
-                label={t('swapFlow.review.lossAmount')}
-                value={lossAmountLabel(shownOffer, flow.fromToken, flow.xaut0Token)}
-                testID="GoldBuyConfirmation/LossAmount"
-              />
-            ) : (
-              showsPriceCost(rowCost) && (
-                <DetailLine
-                  label={t('swapFlow.review.lossAmount')}
-                  value={lossMoneyLabel(t, rowCost, flow.fromToken)}
-                  testID="GoldBuyConfirmation/LossAmount"
-                />
-              )
-            )}
             {!!pricePerOunceLocal && (
               <DetailLine
                 label={t('goldFlow.review.goldPrice')}

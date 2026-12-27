@@ -878,14 +878,11 @@ describe('BridgeRampPayScreen review step', () => {
         amount: '1150',
       },
     })
-    const { getByTestId, unmount } = renderPay('0')
+    const { getByTestId, queryByTestId: queryFirst, unmount } = renderPay('0')
     expect(getByTestId('bridgeramppay-review-price-cost')).toHaveTextContent(
       /swapFlow\.review\.loss.*swapFlow\.review\.lossValue.*"percent":"1,4"/
     )
-    fireEvent.press(getByTestId('bridgeramppay-review-details/Toggle'))
-    expect(getByTestId('LineItemRow/bridgeramppay-review-loss-amount')).toHaveTextContent(
-      /COP\$1\.150/
-    )
+    expect(queryFirst('LineItemRow/bridgeramppay-review-loss-amount')).toBeNull()
     unmount()
     updatePayState({ copmPriceCost: null })
     const { getByTestId: getAgain, queryByTestId } = renderPay('0')

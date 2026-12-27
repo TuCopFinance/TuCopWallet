@@ -216,7 +216,7 @@ describe('SwapReview', () => {
   it('shows the loss as a lower bound when only that is known', () => {
     const priceCost = { percent: '3.2', measured: false, side: 'sell', amount: '6400' }
     mockFlow({ quote: { ...quote(1), priceCost } })
-    const { getByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('LineItemRowTitle/SwapReview/PriceCost')).toHaveTextContent(
       'swapFlow.review.loss'
     )
@@ -224,21 +224,19 @@ describe('SwapReview', () => {
       /swapFlow\.review\.lossAtLeast.*"percent":"3,2"/
     )
     fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
-    expect(getByTestId('LineItemRow/SwapReview/LossAmount')).toHaveTextContent(
-      'swapFlow.review.lossAmountAtLeast',
-      { normalizeWhitespace: true }
-    )
+    expect(queryByTestId('LineItemRow/SwapReview/LossAmount')).toBeNull()
   })
 
   it('shows the cost on every priced swap, also at 2% or less', () => {
     const priceCost = { percent: '0.6', measured: true, side: 'sell', amount: '1200' }
     mockFlow({ quote: { ...quote(1), priceCost } })
-    const { getByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
       /swapFlow\.review\.lossValue.*"percent":"0,6"/
     )
+    // The loss is a percent only, never in money (user, 2026-12-27).
     fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
-    expect(getByTestId('LineItemRow/SwapReview/LossAmount')).toHaveTextContent(/COP\$1\.200/)
+    expect(queryByTestId('LineItemRow/SwapReview/LossAmount')).toBeNull()
   })
 
   it('before the loss is accepted, shows what the person gets at least and what it costs', () => {
@@ -258,9 +256,8 @@ describe('SwapReview', () => {
     expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
       /swapFlow\.review\.lossValue.*"percent":"8,0"/
     )
-    // No fee is known yet: no blank fee line in the detail.
-    fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
-    expect(getByTestId('LineItemRow/SwapReview/LossAmount')).toBeTruthy()
+    // No fee and no money line: nothing left for the detail, so it is not shown.
+    expect(queryByTestId('SwapReview/Details/Toggle')).toBeNull()
     expect(queryByTestId('LineItemRowTitle/SwapReview/NetworkFee')).toBeNull()
   })
 
