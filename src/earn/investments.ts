@@ -60,7 +60,8 @@ export type PositionBreakdown = {
 
 export function positionBreakdown(position: NeeruIndividualPosition): PositionBreakdown {
   const amount = new BigNumber(position.amount || 0)
-  const accrued = position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
+  const accrued =
+    position.accruedInterest != null ? new BigNumber(position.accruedInterest || 0) : null
   const original = position.originalAmount != null ? new BigNumber(position.originalAmount) : null
   if (original?.isFinite() && original.gt(0) && original.lte(amount)) {
     const prior = amount.minus(original)
