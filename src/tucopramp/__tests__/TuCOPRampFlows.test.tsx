@@ -517,6 +517,20 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(quoteCall?.payload).toEqual(expect.objectContaining({ cedula: '1012345678' }))
     })
 
+    it('sends "Mia" back to the name when /me says shared while the owner is asked', () => {
+      const { getByTestId, swapState } = renderSwappable(
+        withState((s) => (s.userProfile = profile)),
+        aMi
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+      fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      expect(getByTestId('tucopramp-offramp-step-owner')).toBeTruthy()
+      // /me answers that the wallet is shared: the prefilled name is taken back out.
+      swapState(withState((s) => (s.userProfile = { ...profile, persons_count: 2 } as any)))
+      fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
+      expect(getByTestId('tucopramp-offramp-step-name')).toBeTruthy()
+    })
+
     it("does not carry a saved person's data to the holder of another key", () => {
       const { getByTestId } = renderSwappable(withState((s) => (s.userProfile = profile)))
       fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
