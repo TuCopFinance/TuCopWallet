@@ -139,7 +139,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
       ? new BigNumber(payout.interest).minus(payout.interestAfterPenalty)
       : null
   const penaltyPct =
-    Number.isFinite(payout.penaltyBps) && payout.penaltyBps > 0
+    payout.penaltyBps != null && payout.penaltyBps > 0
       ? formatPercent(payout.penaltyBps / 100)
       : null
   const penaltyLines = [

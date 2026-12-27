@@ -3358,7 +3358,7 @@
       "renewedLineNoEarned": "Se renovó el {{date}}: tenías {{previous}}.",
       "renewsBefore": "Si no retiras antes del {{date}}, se renueva {{term}} con tus intereses, a la tasa de ese momento.",
       "penaltyTodayNoPct": "Si retiras hoy pagas {{penalty}} de tus intereses, no de lo que invertiste.",
-      "capitalized": "Incluye {{amount}} de intereses que se sumaron al renovar",
+      "capitalized": "Se sumaron {{amount}} de intereses al renovar",
       "capitalizedLast": "Incluye {{amount}} de intereses de la última renovación",
       "ifWithdrawToday": "Si retiras hoy recibes {{amount}}"
     }

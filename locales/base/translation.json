@@ -3339,7 +3339,7 @@
       "renewedLineNoEarned": "It renewed on {{date}}: you had {{previous}}.",
       "renewsBefore": "If you don't withdraw before {{date}}, it renews for {{term}} with your interest, at the rate of that moment.",
       "penaltyTodayNoPct": "If you withdraw today you pay {{penalty}} of your interest, not of what you invested.",
-      "capitalized": "Includes {{amount}} of interest added at renewal",
+      "capitalized": "{{amount}} in interest was added when it renewed",
       "capitalizedLast": "Includes {{amount}} of interest from the last renewal",
       "ifWithdrawToday": "If you withdraw today you get {{amount}}"
     }
