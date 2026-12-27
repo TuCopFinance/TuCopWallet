@@ -847,9 +847,17 @@ describe('price check', () => {
       expect(reason(() => assertSwapQuoteSafe(atStop, accepting(1500)))).toBe(undefined)
     })
 
-    it('passes a total that moves but stays under 5%', () => {
-      const moved = q({ total_loss_bps: 440, reference: 'oracle' })
-      expect(reason(() => assertSwapQuoteSafe(moved, accepting(420)))).toBe(undefined)
+    it('passes a total that moves but stays under 5%, with the row inside the rounding', () => {
+      // Accepted at a 6,0% row; the re-quote total is 4,9% (row 5,9%), still under 5%.
+      const moved = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 490, reference: 'oracle' },
+        },
+      })
+      expect(swapPriceCost(moved, priced())?.percent).toBe('5.9')
+      expect(reason(() => assertSwapQuoteSafe(moved, accepting(600)))).toBe(undefined)
     })
 
     it('refuses a row more than the rounding over the row accepted', () => {
@@ -952,13 +960,14 @@ describe('price check', () => {
           price_impact: { total_loss_bps: 450, reference: 'oracle' },
         },
       })
-      expect(reason(() => assertSwapQuoteSafe(leg, priced()))).toBe(undefined)
-      expect(reason(() => assertSwapQuoteSafe(leg, { ...priced(), priceCheck: undefined }))).toBe(
+      const legRequest = { ...priced(), maxSlippagePercent: 1.5 }
+      expect(reason(() => assertSwapQuoteSafe(leg, legRequest))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(leg, { ...legRequest, priceCheck: undefined }))).toBe(
         undefined
       )
-      expect(reason(() => assertSwapQuoteSafe(leg, { ...priced(), shownCostDecides: true }))).toBe(
-        'price_too_far'
-      )
+      expect(
+        reason(() => assertSwapQuoteSafe(leg, { ...legRequest, shownCostDecides: true }))
+      ).toBe('price_too_far')
     })
 
     it('serves a measured quote whose row stays at 5%', () => {
