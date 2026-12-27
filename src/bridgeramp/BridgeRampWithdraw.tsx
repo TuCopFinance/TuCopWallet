@@ -16,8 +16,6 @@ import { Address } from 'viem'
 import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
   copLabel,
-  digitalPesosLabel,
-  dollarsLabel,
   feeUnitLabel,
   formatCop,
   formatCopBalance,
@@ -296,10 +294,10 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
       {outOfRange && quoteState.state === 'ready' && (
         <Text style={styles.helperError} testID="bridgeramp-out-of-range">
           {t('bridgeramp.amountOutOfRangeUsd', {
-            min: dollarsLabel(t, range.min),
-            max: dollarsLabel(t, range.max),
-            minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
-            maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
+            min: usdLabel(range.min),
+            max: usdLabel(range.max),
+            minCop: copLabel(quoteState.quote.copPerUsd.times(range.min)),
+            maxCop: copLabel(quoteState.quote.copPerUsd.times(range.max)),
           })}
         </Text>
       )}
@@ -316,11 +314,11 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
         <View style={styles.quoteBox} testID="bridgeramp-quote">
           <Row
             label={t('bridgeramp.offramp.quoteIn')}
-            value={digitalPesosLabel(t, quoteState.quote.amountInWhole)}
+            value={copLabel(quoteState.quote.amountInWhole)}
           />
           <Row
             label={t('bridgeramp.offramp.quoteOut')}
-            value={dollarsLabel(t, quoteState.quote.amountOutWhole)}
+            value={usdLabel(quoteState.quote.amountOutWhole)}
           />
           <Row
             label={t('bridgeramp.rateLabel')}
@@ -405,14 +403,14 @@ function startErrorCopy(
     serviceErrorCopy(t, withdraw.errorCode) ??
     (withdraw.errorCode === 'amount_below_minimum' && withdraw.errorMinimumUsd
       ? t('bridgeramp.withdraw.startError.amount_below_minimum_usd', {
-          minUsd: dollarsLabel(t, withdraw.errorMinimumUsd),
+          minUsd: usdLabel(withdraw.errorMinimumUsd),
         })
       : null) ??
     t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
       defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
       min: formatCop(withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0),
-      minUsd: dollarsLabel(t, range.min),
-      maxUsd: dollarsLabel(t, range.max),
+      minUsd: usdLabel(range.min),
+      maxUsd: usdLabel(range.max),
     })
   )
 }
@@ -507,10 +505,10 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
             })
           : outOfRange && quoteState.state === 'ready'
             ? t('bridgeramp.amountOutOfRangeUsd', {
-                min: dollarsLabel(t, range.min),
-                max: dollarsLabel(t, range.max),
-                minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
-                maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
+                min: usdLabel(range.min),
+                max: usdLabel(range.max),
+                minCop: copLabel(quoteState.quote.copPerUsd.times(range.min)),
+                maxCop: copLabel(quoteState.quote.copPerUsd.times(range.max)),
               })
             : quoteState.state === 'price-refused'
               ? rampPriceRefusalText(t, quoteState.refusal)
@@ -1182,10 +1180,10 @@ function ReviewStep({
           variant={NotificationVariant.Warning}
           description={
             belowFloor && minCop
-              ? t('bridgeramp.review.rateMoved', { min: formatCop(minCop) })
+              ? t('bridgeramp.review.rateMoved', { min: copLabel(minCop) })
               : t('bridgeramp.review.rateMovedUsd', {
-                  min: dollarsLabel(t, range.min),
-                  max: dollarsLabel(t, range.max),
+                  min: usdLabel(range.min),
+                  max: usdLabel(range.max),
                 })
           }
           ctaLabel={receiptUnknown ? undefined : t('bridgeramp.review.startOver')}

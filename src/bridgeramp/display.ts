@@ -9,27 +9,6 @@ export function formatCop(amount: BigNumber.Value): string {
   return new BigNumber(amount).toFormat(0)
 }
 
-// COPm, shown to the user as Pesos.
-export function digitalPesosLabel(t: TFunction, amount: BigNumber.Value): string {
-  return t('bridgeramp.units.digitalPesos', { amount: formatCop(amount) })
-}
-
-// Bank pesos (COP) paid out or paid in.
-export function pesosLabel(t: TFunction, amount: BigNumber.Value): string {
-  return t('bridgeramp.units.pesos', { amount: formatCop(amount) })
-}
-
-// USDC / USDm, shown to the user as dollars (never the ticker).
-export function dollarsLabel(t: TFunction, amount: BigNumber.Value): string {
-  return t('bridgeramp.units.dollars', { amount: new BigNumber(amount).toFormat(2) })
-}
-
-export function dollarsBalanceLabel(t: TFunction, amount: BigNumber.Value): string {
-  return t('bridgeramp.units.dollars', {
-    amount: new BigNumber(amount).toFormat(2, BigNumber.ROUND_DOWN),
-  })
-}
-
 // Redesign v5 amounts: COP$300.000 for pesos (bank or digital) and US$71,90
 // for dollars.
 export function copLabel(amount: BigNumber.Value): string {

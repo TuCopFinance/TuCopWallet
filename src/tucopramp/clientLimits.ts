@@ -2,7 +2,7 @@ import BigNumber from 'bignumber.js'
 import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { Address } from 'viem'
-import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { refreshDirectOpLimits } from 'src/bridgeramp/directOpLimits'
 import { bridgeRampSessionSelector } from 'src/bridgeramp/selectors'
 import { useSelector } from 'src/redux/hooks'
@@ -289,7 +289,7 @@ export function limitAmountLabel(
 ): string {
   const value = new BigNumber(amount ?? 0)
   const safe = value.isFinite() ? value : new BigNumber(0)
-  return currency === 'USDC' ? dollarsLabel(t, safe) : pesosLabel(t, safe)
+  return currency === 'USDC' ? usdLabel(safe) : copLabel(safe)
 }
 
 function joinList(t: TFunction, items: string[]): string {

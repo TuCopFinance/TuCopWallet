@@ -4327,7 +4327,7 @@
     "reference": "Order {{id}}",
     "uploadNewProofCta": "Upload a new receipt",
     "continuePayCta": "Pay and upload receipt",
-    "feeLabel": "Fee ({{percent}} %)",
+    "feeLabel": "Fee ({{percent}}%)",
     "sentHash": "Your Pesos transfer",
     "sentHashCopied": "Copied"
   },
@@ -4618,7 +4618,7 @@
     },
     "review": {
       "badDeposit": "The account TuCOP returned is not valid for Dollars. We stopped before moving anything.",
-      "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}} pesos. Start over with a larger amount.",
+      "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}}. Start over with a larger amount.",
       "startOver": "Start over",
       "notEnoughForGas": "You do not have enough balance to pay the network fee.",
       "confirmCta": "Confirm and sell",
@@ -4642,7 +4642,7 @@
       "insufficient_usdc": "Your wallet does not hold enough dollars to finish this withdrawal. Nothing more was sent."
     },
     "progress": {
-      "completedBody": "{{amount}} pesos were paid to your Bre-B key.",
+      "completedBody": "{{amount}} was paid to your Bre-B key.",
       "operationId": "Operation",
       "pollTimeout": "Still waiting for the payout to confirm. Refresh or come back later.",
       "refresh": "Refresh",
@@ -4704,7 +4704,7 @@
       "rate": "{{rate}} pesos per dollar"
     },
     "supportCode": "Support code: {{requestId}}",
-    "amountOutOfRangeUsd": "Each withdrawal must be between {{min}} and {{max}} (about {{minCop}} to {{maxCop}} pesos).",
+    "amountOutOfRangeUsd": "Each withdrawal must be between {{min}} and {{max}} (about {{minCop}} to {{maxCop}}).",
     "v5": {
       "receive": {
         "title": "What do you want to receive?",

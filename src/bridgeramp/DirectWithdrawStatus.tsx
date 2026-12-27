@@ -134,7 +134,7 @@ export default function DirectWithdrawStatus({
               : keyMasked
                 ? t('rampWithdraw.done.bodyKeyNoAmount', { key: keyMasked })
                 : receivedCop
-                  ? t('bridgeramp.progress.completedBody', { amount: formatCop(receivedCop) })
+                  ? t('bridgeramp.progress.completedBody', { amount: copLabel(receivedCop) })
                   : undefined
           }
           testID={`${testIDPrefix}-terminal`}
