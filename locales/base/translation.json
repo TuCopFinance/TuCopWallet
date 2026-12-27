@@ -2480,7 +2480,8 @@
     "error": {
       "fetchError": "Oops, there was an issue refreshing your feed. Your transaction history may be incomplete for now."
     },
-    "noTransactions": "Congratulations, you've successfully created a {{appName}} wallet!"
+    "noTransactions": "The money that comes in and goes out of your account will show here.",
+    "noTransactionsTitle": "No movements yet"
   },
   "transactionDetails": {
     "descriptionLabel": "Details",
@@ -3962,7 +3963,7 @@
     "expiredBody": "This order expired before it was completed. You can create a new one whenever you want.",
     "lateProof": {
       "heading": "Your order expired",
-      "body": "If you already paid, upload the receipt and we will review it. You can upload it until {{date}}. If you did not pay, do not pay this order: start a new purchase.",
+      "until": "You can upload it until {{date}}.",
       "bodyNoDate": "If you already paid, upload the receipt and we will review it. If you did not pay, do not pay this order: start a new purchase.",
       "uploadCta": "Upload receipt"
     },
@@ -4328,7 +4329,9 @@
     "reference": "Order {{id}}",
     "uploadNewProofCta": "Upload a new receipt",
     "continuePayCta": "Pay and upload receipt",
-    "feeLabel": "Fee ({{percent}} %)"
+    "feeLabel": "Fee ({{percent}} %)",
+    "sentHash": "Your Pesos transfer",
+    "sentHashCopied": "Copied"
   },
   "usdcRamp": {
     "source": {
@@ -4378,6 +4381,11 @@
     "noneAvailable": "There are no buy or sell options available right now.",
     "retry": "Retry",
     "comingSoon": "Coming soon",
+    "resumeOnramp": {
+      "title": "You have a purchase in progress",
+      "description": "See how it is going or continue where you left off.",
+      "cta": "See my purchase"
+    },
     "resumeOfframp": {
       "title": "You have a sale in progress",
       "description": "Check how it is going or pick up where you left off.",
@@ -4434,8 +4442,7 @@
       "sell": "Sale",
       "pay": "Payment",
       "step": "Step {{step}} of {{total}}",
-      "withdraw": "Withdrawal",
-      "withdrawP2p": "Withdrawal with P2P TuCOP"
+      "withdraw": "Withdrawal"
     },
     "rows": {
       "buy": "Buy",
@@ -4530,8 +4537,8 @@
           "body": "To use Rampa Externa you still need to finish the identity verification. Continue it on the secure page and come back to the app."
         },
         "under_review": {
-          "title": "We are reviewing your identity",
-          "body": "Your verification is under review. It usually takes a few minutes and we will email you. Once it is approved you can use Rampa Externa."
+          "title": "Your verification is under review",
+          "body": "We will email you when it is approved."
         },
         "tos_pending": {
           "title": "Accept the terms of service",
@@ -4832,17 +4839,17 @@
       "rate": "Dollar price",
       "rateValue": "US$1 = COP${{rate}}",
       "window": "The money usually arrives {{min}} to {{max}} minutes after you send it.",
-      "windowDefault": "The money usually arrives 15 to 30 minutes after you send it.",
       "expiresIn": "This amount is valid for {{time}}",
       "expired": "Refresh it to see the current price. Your money did not move.",
       "requote": "Refresh amount",
       "cta": "Pay {{amount}}",
-      "feeIncluded": "Includes {{amount}} fee",
       "windowShort": "Between {{min}} and {{max}} minutes",
       "expiredTitle": "This price expired",
       "payWith": "You pay with",
       "payWithPesos": "About {{pesos}} in Pesos",
-      "payWithPesosDetail": "Changed to Dollars when you pay"
+      "payWithPesosDetail": "Changed to Dollars when you pay",
+      "feeRow": "Fee",
+      "arrives": "Arrives"
     },
     "status": {
       "sending": {
@@ -5021,7 +5028,8 @@
     "notNow": "Not now",
     "funding": {
       "title": "What do you want to pay with?",
-      "body": "With Pesos, we use any Dollars you already have first and change only what is missing."
+      "body": "With Pesos, we use any Dollars you already have first and change only what is missing.",
+      "howItWorks": "How does it work?"
     },
     "problem": {
       "home": "Back to home",
@@ -5120,7 +5128,9 @@
       "max": "up to {{max}}",
       "day": "today {{day}}",
       "month": "this month {{month}}"
-    }
+    },
+    "blockedShort": "For now your account can't make operations",
+    "notAvailableShort": "Not available at your level"
   },
   "rampOrders": {
     "entry": "See my orders",
@@ -5186,7 +5196,7 @@
       "title": "We could not open your order",
       "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
     },
-    "rowTitle": "{{kind}} · {{service}}",
+    "rowMeta": "{{service}} · {{date}}",
     "groups": {
       "inProgress": "In progress",
       "finished": "Finished"
@@ -5201,7 +5211,13 @@
       "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
     },
     "headerLink": "My orders",
-    "seeAll": "See all my orders"
+    "seeAll": "See all my orders",
+    "emptyBody": "Your purchases, sales and payments will show here.",
+    "emptyFiltered": {
+      "buy": "You have no purchases.",
+      "sell": "You have no sales.",
+      "pay": "You have no payments."
+    }
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
@@ -5342,6 +5358,8 @@
     "feeForYou": "{{amount}} for you",
     "feeTucopPays": "TuCOP pays {{amount}}",
     "networkFee": "Network fee",
+    "networkFeeInfoA11y": "Network fee details",
+    "networkFeeInfo": "It is what the network charges to process your withdrawal. It is paid apart from the amount you withdraw.",
     "youReceive": "You receive",
     "feePercent": "{{percent}}%",
     "techDetail": "See technical detail",
@@ -5837,7 +5855,8 @@
     "pinOnOpenDetails": "When you come back, it asks for your fingerprint or your PIN.",
     "analyticsRow": "Share usage data",
     "analyticsDetails": "Anonymous data to improve the app.",
-    "removeDetails": "Your money is not deleted. To sign in again you need your phrase.",
+    "resetDetails": "Removes the wallet from this phone. Your money is not deleted: to sign in again you need your phrase.",
+    "deleteDetails": "Removes the wallet from this phone and unlinks your number if you verified it. Your money is not deleted: to sign in again you need your phrase.",
     "confirmPinTitle": "Confirm with your PIN",
     "biometryOffSubtitle": "You are about to turn off fingerprint sign-in.",
     "pinOnOpenOffSubtitle": "You are about to stop asking for the PIN when opening the app.",
@@ -6200,7 +6219,9 @@
       "title": "Partners",
       "intro": "Programs from organizations partnered with TuCOP.",
       "claim": "Claim",
-      "more": "More partners soon."
+      "more": "More partners soon.",
+      "emptyTitle": "No programs right now",
+      "emptyBody": "When there is one for you, you'll see it here."
     }
   },
   "myMoney": {
@@ -6219,6 +6240,10 @@
       "subtitlePesosOnly": "Grow your money in Pesos",
       "subtitleDollarsOnly": "Grow your money in Dollars",
       "subtitleNone": "See and withdraw what you already invested"
+    },
+    "empty": {
+      "title": "No investments yet",
+      "body": "Pick Gold or Investments to start."
     }
   },
   "numberKeypad": {

@@ -3,6 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import Toast from 'react-native-simple-toast'
+import FullAddress from 'src/components/FullAddress'
 import Touchable from 'src/components/Touchable'
 import CopyIcon from 'src/icons/actions/CopyIcon'
 import Colors from 'src/styles/colors'
@@ -46,7 +47,7 @@ function DataFieldWithCopy({
   return (
     <View style={[styles.container, style]} testID={testID}>
       <Text style={styles.transactionDataLabel}>{label}</Text>
-      <View style={styles.transactionDataContainer}>
+      <View style={[styles.transactionDataContainer, fullAddress && styles.addressContainer]}>
         <Touchable
           style={styles.valueTouchable}
           onPress={onPress}
@@ -54,15 +55,7 @@ function DataFieldWithCopy({
           testID={`${testID}/Field`}
         >
           {fullAddress ? (
-            <Text
-              testID={`${testID}/Value`}
-              style={styles.transactionData}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-            >
-              {value}
-            </Text>
+            <FullAddress address={value} style={styles.addressText} testID={`${testID}/Value`} />
           ) : (
             <Text
               testID={`${testID}/Value`}
@@ -99,6 +92,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.Large32,
+  },
+  // A 42-character address needs the room on a 320 pt phone to stay whole on one line.
+  addressContainer: {
+    gap: Spacing.Small12,
+  },
+  addressText: {
+    color: Colors.black,
   },
   transactionDataLabel: {
     ...typeScale.labelXSmall,

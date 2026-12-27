@@ -115,7 +115,7 @@ import {
   onrampRetryAfterError,
 } from 'src/tucopramp/slice'
 import Logger from 'src/utils/Logger'
-import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
+import { formatHourMinute, formatShortDayMonth, getDatetimeDisplayString } from 'src/utils/time'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -252,7 +252,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const smallScreen = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const expiresMs = Date.parse(order?.expires_at ?? '')
   const lateProofUntil = Number.isFinite(expiresMs)
-    ? formatPayBy(new Date(expiresMs + LATE_PROOF_WINDOW_MS).toISOString(), i18n)
+    ? getDatetimeDisplayString(expiresMs + LATE_PROOF_WINDOW_MS, i18n)
     : null
 
   useEffect(() => {
@@ -552,7 +552,11 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         <RampStepBadge
           action="buy"
           label={t('rampProviders.tucopramp.name')}
-          step={p2pBuyStep(status, buyStep === 'amount')}
+          step={
+            formStepsOpen && buyStep === 'amount' && bounds.blocked
+              ? null
+              : p2pBuyStep(status, buyStep === 'amount')
+          }
         />
 
         {status === 'idle' && activeCheckStatus === 'checking' && (
@@ -582,16 +586,19 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 testID="tucopramp-onramp-level-blocked"
               />
             ) : null}
-            {!!clientLimits && (
-              <Text
-                style={styles.consentLink}
-                onPress={() => navigate(Screens.RampLevelScreen)}
-                accessibilityRole="link"
-                testID="tucopramp-onramp-level-link"
-              >
-                {t('rampCommon.limits.viewLevel')}
-              </Text>
-            )}
+            {/* The level link only shows with a limit error, not on the normal form. */}
+            {!!clientLimits &&
+              (amountNum > bounds.max ||
+                (bounds.remaining !== null && amountNum > bounds.remaining)) && (
+                <Text
+                  style={styles.consentLink}
+                  onPress={() => navigate(Screens.RampLevelScreen)}
+                  accessibilityRole="link"
+                  testID="tucopramp-onramp-level-link"
+                >
+                  {t('rampCommon.limits.viewLevel')}
+                </Text>
+              )}
           </View>
         )}
 
@@ -1026,7 +1033,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 : t('tucopramp.awaitingReviewBody')}
             </Text>
             <ActivityIndicator style={styles.spinner} />
-            <Text style={styles.helper}>{t('tucopramp.awaitingReviewLeaveHint')}</Text>
+            <Text style={styles.leaveHint}>{t('tucopramp.awaitingReviewLeaveHint')}</Text>
             {!!orderId && (
               <Button
                 text={t('tucopramp.viewOrderCta')}
@@ -1137,10 +1144,13 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               {t('tucopramp.lateProof.heading')}
             </Text>
             <Text style={styles.body} testID="tucopramp-onramp-late-proof-body">
-              {lateProofUntil
-                ? t('tucopramp.lateProof.body', { date: lateProofUntil })
-                : t('tucopramp.lateProof.bodyNoDate')}
+              {t('tucopramp.lateProof.bodyNoDate')}
             </Text>
+            {!!lateProofUntil && (
+              <Text style={styles.leaveHint} testID="tucopramp-onramp-late-proof-until">
+                {t('tucopramp.lateProof.until', { date: lateProofUntil })}
+              </Text>
+            )}
             {!!proofUploadErrorCode && (
               <InLineNotification
                 variant={NotificationVariant.Error}
@@ -1278,72 +1288,70 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         </StickyCtaBottom>
       )}
 
-      {formStepsOpen && buyStep === 'amount' && (
+      {formStepsOpen && buyStep === 'amount' && bounds.blocked && (
+        // Nothing to type at a blocked level: the way out is support. Outside the amount footer,
+        // so its margin matches the sale's.
+        <StickyCtaBottom>
+          <Button
+            text={t('contactSupport')}
+            onPress={() => navigate(Screens.SupportContact)}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            testID="tucopramp-onramp-blocked-support"
+          />
+        </StickyCtaBottom>
+      )}
+      {amountFits && (
         <View
-          style={[styles.amountFooter, amountFits && styles.amountFooterGrow]}
+          style={[styles.amountFooter, styles.amountFooterGrow]}
           testID="tucopramp-onramp-amount-footer"
         >
-          {!bounds.blocked && (
-            // Its own height, so the keypad never sits on the amount or a two-line error.
-            <View style={styles.amountArea}>
-              <TextInput
-                style={styles.amountBig}
-                placeholder="COP$0"
-                placeholderTextColor={Colors.gray3}
-                keyboardType="number-pad"
-                value={amount ? `COP$${formatAmountDigits(amount)}` : ''}
-                onChangeText={(v) => setAmount(readPesosAmount(v, amount))}
-                // The app keypad in the footer types the amount, as in the other amount steps.
-                showSoftInputOnFocus={false}
-                testID="tucopramp-onramp-amount"
-              />
-              {/* Limits show only once the amount leaves them (design rule). */}
-              {amountNum === 0 ? null : amountNum < bounds.min ? (
-                <Text style={styles.amountError} testID="tucopramp-onramp-amount-below-min">
-                  {t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
-                </Text>
-              ) : amountNum > bounds.max ? (
-                <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-max">
-                  {t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
-                </Text>
-              ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
-                <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-remaining">
-                  {t('tucopramp.steps.amountAboveRemaining', {
-                    left: formatCop(bounds.remaining),
-                  })}
-                </Text>
-              ) : null}
-            </View>
-          )}
-          {!bounds.blocked && (
-            <NumberKeypad
-              testID="tucopramp-onramp-keypad"
-              compact={smallScreen}
-              onDigitPress={(digit) => setAmount(sanitizeAmountDigits(`${amount}${digit}`))}
-              onBackspacePress={() => setAmount(amount.slice(0, -1))}
-              onBackspaceLongPress={() => setAmount('')}
+          {/* Its own height, so the keypad never sits on the amount or a two-line error. */}
+          <View style={styles.amountArea}>
+            <TextInput
+              style={styles.amountBig}
+              placeholder="COP$0"
+              placeholderTextColor={Colors.gray3}
+              keyboardType="number-pad"
+              value={amount ? `COP$${formatAmountDigits(amount)}` : ''}
+              onChangeText={(v) => setAmount(readPesosAmount(v, amount))}
+              // The app keypad in the footer types the amount, as in the other amount steps.
+              showSoftInputOnFocus={false}
+              testID="tucopramp-onramp-amount"
             />
-          )}
+            {/* Limits show only once the amount leaves them (design rule). */}
+            {amountNum === 0 ? null : amountNum < bounds.min ? (
+              <Text style={styles.amountError} testID="tucopramp-onramp-amount-below-min">
+                {t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
+              </Text>
+            ) : amountNum > bounds.max ? (
+              <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-max">
+                {t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
+              </Text>
+            ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
+              <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-remaining">
+                {t('tucopramp.steps.amountAboveRemaining', {
+                  left: formatCop(bounds.remaining),
+                })}
+              </Text>
+            ) : null}
+          </View>
+          <NumberKeypad
+            testID="tucopramp-onramp-keypad"
+            compact={smallScreen}
+            onDigitPress={(digit) => setAmount(sanitizeAmountDigits(`${amount}${digit}`))}
+            onBackspacePress={() => setAmount(amount.slice(0, -1))}
+            onBackspaceLongPress={() => setAmount('')}
+          />
           <StickyCtaBottom>
-            {bounds.blocked ? (
-              // Nothing to type at a blocked level: the way out is support.
-              <Button
-                text={t('contactSupport')}
-                onPress={() => navigate(Screens.SupportContact)}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                testID="tucopramp-onramp-blocked-support"
-              />
-            ) : (
-              <Button
-                text={t('continue')}
-                onPress={onAmountContinue}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                disabled={!amountValid}
-                testID="tucopramp-onramp-amount-continue"
-              />
-            )}
+            <Button
+              text={t('continue')}
+              onPress={onAmountContinue}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!amountValid}
+              testID="tucopramp-onramp-amount-continue"
+            />
           </StickyCtaBottom>
         </View>
       )}
@@ -1494,6 +1502,12 @@ const styles = StyleSheet.create({
     ...typeScale.bodyMedium,
     color: Colors.black,
     minHeight: 44,
+  },
+  leaveHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginTop: Spacing.Smallest8,
   },
   helper: {
     ...typeScale.bodySmall,

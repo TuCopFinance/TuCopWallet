@@ -61,8 +61,10 @@ import Screen from 'src/components/Screen'
 import { showToast } from 'src/components/showToast'
 import StateCard from 'src/components/StateCard'
 import StatusTimeline from 'src/components/StatusTimeline'
+import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
 import CopyIcon from 'src/icons/actions/CopyIcon'
+import Help from 'src/icons/settings/Help'
 import InfoIcon from 'src/icons/status/InfoIcon'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -319,7 +321,10 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
 }
 
 // With Pesos unavailable, what the Dolares held can pay alone, in pesos at the last rate
-// (after fees), within the range and rounded down to thousands. Null below the minimum.
+// (after fees), within the range and rounded down to thousands. Null when the offer would
+// fall below the minimum.
+const DOLLARS_ONLY_MARGIN = 0.99
+
 export function dollarsOnlyMaxCop(
   usdcBalance: BigNumber,
   effectiveRate: string | null | undefined,
@@ -328,7 +333,16 @@ export function dollarsOnlyMaxCop(
   if (!effectiveRate || !new BigNumber(effectiveRate).gt(0)) return null
   const usdc = BigNumber.min(usdcBalance, range.max)
   if (usdc.lt(range.min)) return null
-  return usdc.times(effectiveRate).div(1000).integerValue(BigNumber.ROUND_FLOOR).times(1000)
+  // The rate comes from a quote for another amount; 1% off keeps a fixed fee from making
+  // this offer a few Pesos more than the Dollars can really pay.
+  const cop = usdc
+    .times(effectiveRate)
+    .times(DOLLARS_ONLY_MARGIN)
+    .div(1000)
+    .integerValue(BigNumber.ROUND_FLOOR)
+    .times(1000)
+  // Just above the minimum, the margin and rounding can push the offer under it.
+  return cop.div(effectiveRate).lt(range.min) ? null : cop
 }
 
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
@@ -871,11 +885,11 @@ function FundingStep() {
   const { t } = useTranslation()
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   const copmToken = useTokenInfo(networkConfig.copmTokenId)
+  const [howOpen, setHowOpen] = useState(false)
   const pick = (funding: PayFunding) => updatePayState({ funding, step: 'amount', error: null })
   return (
     <View testID="bridgeramppay-funding">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.funding.title')}</Text>
-      <Text style={styles.body}>{t('bridgeRampPay.funding.body')}</Text>
       {!!copmToken && (
         <ExchangeTokenRow
           token={copmToken}
@@ -896,6 +910,25 @@ function FundingStep() {
           testID="bridgeramppay-funding-dollars"
         />
       )}
+      <Touchable
+        onPress={() => setHowOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t('bridgeRampPay.funding.howItWorks')}
+        style={styles.howLink}
+        testID="bridgeramppay-funding-how"
+      >
+        <View style={styles.howLinkRow}>
+          <Help size={16} color={Colors.primary} />
+          <Text style={styles.howLinkText}>{t('bridgeRampPay.funding.howItWorks')}</Text>
+        </View>
+      </Touchable>
+      <InfoBottomSheet
+        isVisible={howOpen}
+        onDismiss={() => setHowOpen(false)}
+        title={t('bridgeRampPay.funding.howItWorks')}
+        body={t('bridgeRampPay.funding.body')}
+        testID="bridgeramppay-funding-how-sheet"
+      />
     </View>
   )
 }
@@ -982,10 +1015,6 @@ function AmountStep() {
   const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy
   // Small phones: the amount and its error stay visible above the keypad and Revisar.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
-  const rangeText = t('bridgeRampPay.amount.range', {
-    min: usdLabel(range.min),
-    max: usdLabel(range.max),
-  })
   // Pagar spends only USDC (plus Pesos when chosen), so the line says what can be paid, not
   // the user's whole Dolares.
   const availableText = withPesos
@@ -1048,9 +1077,6 @@ function AmountStep() {
           </View>
         ) : (
           <>
-            <Text style={styles.helper} testID="bridgeramppay-range">
-              {rangeText}
-            </Text>
             <Text style={styles.helper} testID="bridgeramppay-available">
               {availableText}
             </Text>
@@ -1260,6 +1286,19 @@ function ReviewStep() {
   const keyAndBank = [destination.key_masked, destination.holder?.bank]
     .filter(Boolean)
     .join(' \u00b7 ')
+  // Under 740 pt what the person receives moves to the fixed footer, so it is never
+  // scrolled away; the rest scrolls with the page above it.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const receiveRow = (testID: string) => (
+    <ReviewRow
+      label={t('bridgeRampPay.review.theyReceive')}
+      onInfo={() => setShowRate(true)}
+      infoLabel={t('bridgeRampPay.review.rate')}
+      value={copLabel(quote.destination_amount.amount)}
+      muted={expired}
+      testID={testID}
+    />
+  )
 
   return (
     <View style={styles.reviewStep} testID="bridgeramppay-review">
@@ -1280,11 +1319,15 @@ function ReviewStep() {
           <ReviewRow
             label={t('bridgeRampPay.review.youSend')}
             value={usdLabel(toSend)}
-            detail={
-              fees.gt(0) ? t('bridgeRampPay.review.feeIncluded', { amount: usdLabel(fees) }) : null
-            }
             testID="bridgeramppay-review-send"
           />
+          {fees.gt(0) && (
+            <ReviewRow
+              label={t('bridgeRampPay.review.feeRow')}
+              value={usdLabel(fees)}
+              testID="bridgeramppay-review-fee"
+            />
+          )}
           {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
           <ReviewRow
             label={t('bridgeRampPay.review.recipient')}
@@ -1292,22 +1335,18 @@ function ReviewStep() {
             detail={keyAndBank}
             testID="bridgeramppay-review-recipient"
           />
-          <ReviewRow
-            label={t('bridgeRampPay.review.theyReceive')}
-            onInfo={() => setShowRate(true)}
-            infoLabel={t('bridgeRampPay.review.rate')}
-            value={copLabel(quote.destination_amount.amount)}
-            detail={
-              window
-                ? t('bridgeRampPay.review.windowShort', {
-                    min: window.min_minutes,
-                    max: window.max_minutes,
-                  })
-                : t('bridgeRampPay.review.windowShort', { min: 15, max: 30 })
-            }
-            muted={expired}
-            testID="bridgeramppay-review-receive"
-          />
+          {!small && receiveRow('bridgeramppay-review-receive')}
+          {/* No invented times: the row only shows when the quote brings the window. */}
+          {window && (
+            <ReviewRow
+              label={t('bridgeRampPay.review.arrives')}
+              value={t('bridgeRampPay.review.windowShort', {
+                min: window.min_minutes,
+                max: window.max_minutes,
+              })}
+              testID="bridgeramppay-review-arrives"
+            />
+          )}
         </View>
         <InfoBottomSheet
           isVisible={showRate}
@@ -1320,6 +1359,7 @@ function ReviewStep() {
         />
       </ScrollView>
       <View style={styles.reviewFooter}>
+        {small && receiveRow('bridgeramppay-footer-receive')}
         {!expired && secondsLeft !== null && (
           <Text style={styles.countdown} testID="bridgeramppay-countdown">
             {t('bridgeRampPay.review.expiresIn', { time: formatSecondsLeft(secondsLeft) })}
@@ -1351,18 +1391,33 @@ function ReviewStep() {
             testID="bridgeramppay-send"
           />
         )}
-        <Button
-          text={t('cancel')}
-          onPress={() => {
-            dispatch(payAbandon())
-            navigateBack()
-          }}
-          disabled={pay.busy}
-          type={BtnTypes.SECONDARY}
-          size={BtnSizes.FULL}
-          style={styles.ctaSecondary}
-          testID="bridgeramppay-review-cancel"
-        />
+        {small ? (
+          <TextButton
+            onPress={() => {
+              dispatch(payAbandon())
+              navigateBack()
+            }}
+            disabled={pay.busy}
+            style={styles.cancelLink}
+            containerStyle={styles.cancelLinkContainer}
+            testID="bridgeramppay-review-cancel"
+          >
+            {t('cancel')}
+          </TextButton>
+        ) : (
+          <Button
+            text={t('cancel')}
+            onPress={() => {
+              dispatch(payAbandon())
+              navigateBack()
+            }}
+            disabled={pay.busy}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            style={styles.ctaSecondary}
+            testID="bridgeramppay-review-cancel"
+          />
+        )}
       </View>
     </View>
   )
@@ -1471,10 +1526,12 @@ function StatusStep() {
             },
             {
               title: t('bridgeRampPay.status.timeline.received'),
-              subtitle: t('bridgeRampPay.review.windowShort', {
-                min: window?.min_minutes ?? 15,
-                max: window?.max_minutes ?? 30,
-              }),
+              subtitle: window
+                ? t('bridgeRampPay.review.windowShort', {
+                    min: window.min_minutes,
+                    max: window.max_minutes,
+                  })
+                : null,
               state: 'pending',
             },
           ]}
@@ -1748,6 +1805,9 @@ const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
   contentTight: { paddingTop: Spacing.Small12, paddingBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
+  howLink: { alignSelf: 'flex-start', marginTop: Spacing.Regular16 },
+  howLinkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Smallest8 },
+  howLinkText: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   input: {
@@ -1873,6 +1933,8 @@ const styles = StyleSheet.create({
   amountCta: { marginTop: Spacing.Small12 },
   problemCta: { marginTop: Spacing.Regular16 },
   ctaSecondary: { marginTop: Spacing.Small12 },
+  cancelLink: { textAlign: 'center' },
+  cancelLinkContainer: { alignSelf: 'center', paddingVertical: Spacing.Smallest8 },
 })
 
 export default BridgeRampPayScreen

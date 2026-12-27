@@ -1,4 +1,3 @@
-import { StyleSheet } from 'react-native'
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import { i18n as i18nType } from 'i18next'
@@ -24,7 +23,7 @@ import {
 } from 'src/tucopramp/saga'
 import reducer, { State, offrampReset, onrampReset } from 'src/tucopramp/slice'
 import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tucopramp/types'
-import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
+import { formatHourMinute, formatShortDayMonth, getDatetimeDisplayString } from 'src/utils/time'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { navigateToURI } from 'src/utils/linking'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
@@ -241,6 +240,109 @@ beforeEach(() => {
 })
 
 describe('TuCOPRampOfframpFlow', () => {
+  it('catches a blocked level on the sale amount step and offers support', () => {
+    jest.mocked(useClientLimits).mockReturnValue({
+      level: 1,
+      level_name: 'nuevo',
+      manual: false,
+      blocked: true,
+      next_level: null,
+      services: {},
+    })
+    try {
+      const { getByTestId, queryByTestId, queryByText } = renderOfframp(
+        tucopramp((s) => (s.offramp.activeCheckStatus = 'done'))
+      )
+      expect(getByTestId('tucopramp-offramp-level-blocked')).toBeTruthy()
+      expect(queryByText('tucopramp.steps.sellAmountTitle')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-amount')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-keypad')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-amount-continue')).toBeNull()
+      expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+      fireEvent.press(getByTestId('tucopramp-offramp-blocked-support'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact)
+    } finally {
+      jest.mocked(useClientLimits).mockReturnValue(null)
+    }
+  })
+
+  it('never blocks the sale while the level is loading or could not be read', () => {
+    const { getByTestId, queryByTestId } = renderOfframp(
+      tucopramp((s) => (s.offramp.activeCheckStatus = 'done'))
+    )
+    expect(queryByTestId('tucopramp-offramp-level-blocked')).toBeNull()
+    expect(getByTestId('tucopramp-offramp-amount')).toBeTruthy()
+    expect(getByTestId('tucopramp-offramp-amount-continue')).toBeTruthy()
+  })
+
+  describe('with the amount and destination set in Retirar', () => {
+    const blockedLevel = {
+      level: 1,
+      level_name: 'nuevo',
+      manual: false,
+      blocked: true,
+      next_level: null,
+      services: {},
+    }
+    const retirarParams = {
+      prefill: {
+        amountCop: '150000',
+        payout: { method: 'bre_b_key' as const, breBKey: '@juanaperez' },
+      },
+    }
+    afterEach(() => jest.mocked(useClientLimits).mockReturnValue(null))
+
+    it('stops at the first step with the notice and support, and never quotes', () => {
+      jest.mocked(useClientLimits).mockReturnValue(blockedLevel)
+      const { getByTestId, queryByTestId, store } = renderOfframp(
+        tucopramp((s) => (s.offramp.activeCheckStatus = 'done')),
+        undefined,
+        retirarParams
+      )
+      expect(getByTestId('tucopramp-offramp-level-blocked')).toBeTruthy()
+      expect(queryByTestId('tucopramp-offramp-step-name')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-prefill-summary')).toBeNull()
+      expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+      expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
+      fireEvent.press(getByTestId('tucopramp-offramp-blocked-support'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact)
+    })
+
+    it('shows the notice when the level arrives late, on a later step', () => {
+      const { getByTestId, queryByTestId, store, rerender } = renderOfframp(
+        tucopramp((s) => (s.offramp.activeCheckStatus = 'done')),
+        undefined,
+        retirarParams
+      )
+      expect(getByTestId('tucopramp-offramp-step-name')).toBeTruthy()
+      jest.mocked(useClientLimits).mockReturnValue(blockedLevel)
+      rerender(
+        <Provider store={store}>
+          <TuCOPRampOfframpFlow
+            {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow, retirarParams)}
+          />
+        </Provider>
+      )
+      expect(getByTestId('tucopramp-offramp-level-blocked')).toBeTruthy()
+      expect(queryByTestId('tucopramp-offramp-step-name')).toBeNull()
+      expect(getByTestId('tucopramp-offramp-blocked-support')).toBeTruthy()
+    })
+
+    it('never covers an order that already exists', () => {
+      jest.mocked(useClientLimits).mockReturnValue(blockedLevel)
+      const { queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'cancelled'
+          s.offramp.activeCheckStatus = 'done'
+        }),
+        undefined,
+        retirarParams
+      )
+      expect(queryByTestId('tucopramp-offramp-level-blocked')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-blocked-support')).toBeNull()
+    })
+  })
+
   it('does not ask again for the amount and bank account chosen in Retirar', () => {
     const { getByTestId, queryByTestId } = renderOfframp(
       tucopramp((s) => {
@@ -881,15 +983,53 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(body).toHaveTextContent(/clientLimits.errors.resetsAt/)
   })
 
-  it('opens the level from the amount step instead of a level card', () => {
+  it('opens the level from the amount limit error instead of a level card', () => {
     const { getByTestId, queryByTestId } = renderOfframp(
       tucopramp((s) => {
         s.offramp.activeCheckStatus = 'done'
       })
     )
     expect(queryByTestId('client-level-card')).toBeNull()
+    expect(queryByTestId('tucopramp-offramp-level-link')).toBeNull()
+    fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '999999999')
+    expect(getByTestId('tucopramp-offramp-amount-above-max')).toBeTruthy()
     fireEvent.press(getByTestId('tucopramp-offramp-level-link'))
     expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
+  })
+
+  it('opens the level when the amount is over what the level has left', () => {
+    jest.mocked(useClientLimits).mockReturnValue({
+      level: 1,
+      level_name: 'nuevo',
+      manual: false,
+      blocked: false,
+      next_level: null,
+      services: {
+        p2p_offramp: {
+          currency: 'COP',
+          available: true,
+          min_per_operation: '100000',
+          max_per_operation: '500000',
+          day: { limit: '1000000', used: '850000', remaining: '150000' },
+          month: { limit: '2000000', used: '850000', remaining: '1150000' },
+          open_operations: { limit: 1, current: 0 },
+        },
+      },
+    })
+    try {
+      const { getByTestId, queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+        })
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '120000')
+      expect(queryByTestId('tucopramp-offramp-level-link')).toBeNull()
+      fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '200000')
+      fireEvent.press(getByTestId('tucopramp-offramp-level-link'))
+      expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
+    } finally {
+      jest.mocked(useClientLimits).mockReturnValue(null)
+    }
   })
 
   describe('status (Retirar v5)', () => {
@@ -1103,6 +1243,28 @@ describe('TuCOPRampOfframpFlow', () => {
       }
     })
 
+    it('explains the network fee from the info icon on its row', () => {
+      const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
+      const actual = feeMock.getMockImplementation()
+      feeMock.mockReturnValue({
+        maxFeeAmount: new BigNumber(1200),
+        estimatedFeeAmount: new BigNumber(1000),
+        feeCurrency: { tokenId: COPM_TOKEN_ID_MAINNET },
+      } as unknown as ReturnType<typeof getFeeCurrencyAndAmounts>)
+      try {
+        const { getByTestId, queryByText } = renderOfframp(
+          reviewState(quote),
+          undefined,
+          keyPrefill
+        )
+        expect(queryByText('rampCommon.networkFeeInfo')).toBeNull()
+        fireEvent.press(getByTestId('tucopramp-offramp-review-network-fee-info'))
+        expect(queryByText('rampCommon.networkFeeInfo')).toBeTruthy()
+      } finally {
+        feeMock.mockImplementation(actual)
+      }
+    })
+
     it('shows the network fee in Pesos when another token pays it', () => {
       const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
       const actual = feeMock.getMockImplementation()
@@ -1144,11 +1306,17 @@ describe('TuCOPRampOfframpFlow', () => {
     it('keeps Editar in the footer as a text link on small phones', () => {
       mockWindowHeight = 568
       try {
-        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const { getByTestId, queryByTestId } = renderOfframp(
+          reviewState(quote),
+          undefined,
+          keyPrefill
+        )
         const footer = getByTestId('tucopramp-offramp-review-footer')
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-consent'))
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-confirm'))
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-edit'))
+        expect(footer).toContainElement(getByTestId('tucopramp-offramp-footer-receive'))
+        expect(queryByTestId('tucopramp-offramp-review-receive')).toBeNull()
         expect(getByTestId('tucopramp-offramp-edit')).toHaveTextContent('tucopramp.editCta')
         expect(getByTestId('tucopramp-offramp-edit').props.hitSlop).toEqual({
           left: 16,
@@ -1339,14 +1507,14 @@ describe('TuCOPRampOfframpFlow', () => {
     )
   })
 
-  it('labels the sale as a withdrawal and shows no step once it is cancelled', () => {
+  it('names the service on the sale and shows no step once it is cancelled', () => {
     const { getByText, queryByTestId } = renderOfframp(
       tucopramp((s) => {
         s.offramp.status = 'cancelled'
         s.offramp.activeCheckStatus = 'done'
       })
     )
-    expect(getByText('rampProviders.badge.withdrawP2p')).toBeTruthy()
+    expect(getByText('rampProviders.tucopramp.name')).toBeTruthy()
     expect(queryByTestId('ramp-title')).toBeNull()
     expect(queryByTestId('ramp-step-badge-step')).toBeNull()
   })
@@ -1803,8 +1971,8 @@ describe('TuCOPRampOnrampFlow', () => {
       )
       const appI18n = { language: 'en' } as unknown as i18nType
       const until = Date.parse(twoHourOrder.expires_at) + 7 * 24 * 60 * 60 * 1000
-      expect(getByTestId('tucopramp-onramp-late-proof-body')).toHaveTextContent(
-        `${formatShortDayMonth(until, appI18n)}, ${formatHourMinute(until, appI18n)}`
+      expect(getByTestId('tucopramp-onramp-late-proof-until')).toHaveTextContent(
+        getDatetimeDisplayString(until, appI18n)
       )
       expect(getByTestId('tucopramp-onramp-late-upload')).not.toBeDisabled()
       // Never the key to pay again on an expired order.
@@ -1998,9 +2166,10 @@ describe('TuCOPRampOnrampFlow', () => {
         expect(queryByText('tucopramp.steps.buyAmountTitle')).toBeNull()
         fireEvent.press(getByTestId('tucopramp-onramp-blocked-support'))
         expect(navigate).toHaveBeenCalledWith(Screens.SupportContact)
-        expect(
-          StyleSheet.flatten(getByTestId('tucopramp-onramp-amount-footer').props.style)
-        ).not.toHaveProperty('flexGrow')
+        // No step bar for a flow that cannot go on.
+        expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+        // The support button sits on its own, not inside the amount footer's padding.
+        expect(queryByTestId('tucopramp-onramp-amount-footer')).toBeNull()
       } finally {
         jest.mocked(useClientLimits).mockReturnValue(null)
       }

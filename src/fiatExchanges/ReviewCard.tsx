@@ -1,5 +1,7 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import Touchable from 'src/components/Touchable'
+import InfoIcon from 'src/icons/status/InfoIcon'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -20,6 +22,8 @@ export function ReviewRow({
   sub,
   emphasis,
   muted,
+  onInfo,
+  infoLabel,
   testID,
 }: {
   label: string
@@ -27,12 +31,29 @@ export function ReviewRow({
   sub?: string | null
   emphasis?: boolean
   muted?: boolean
+  onInfo?: () => void
+  infoLabel?: string
   testID?: string
 }) {
   return (
     <View style={styles.row} testID={testID}>
       <View style={styles.labelBlock}>
-        <Text style={emphasis ? styles.totalLabel : styles.label}>{label}</Text>
+        {onInfo ? (
+          <Touchable
+            onPress={onInfo}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel={infoLabel ?? label}
+            testID={testID ? `${testID}-info` : undefined}
+          >
+            <View style={styles.labelRow}>
+              <Text style={emphasis ? styles.totalLabel : styles.label}>{label}</Text>
+              <InfoIcon size={16} color={Colors.gray4} />
+            </View>
+          </Touchable>
+        ) : (
+          <Text style={emphasis ? styles.totalLabel : styles.label}>{label}</Text>
+        )}
         {!!sub && <Text style={styles.sub}>{sub}</Text>}
       </View>
       <Text
@@ -65,6 +86,11 @@ const styles = StyleSheet.create({
   labelBlock: {
     flex: 1,
     marginRight: Spacing.Small12,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Tiny4,
   },
   label: {
     ...typeScale.bodySmall,

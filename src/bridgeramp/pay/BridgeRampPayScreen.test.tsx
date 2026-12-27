@@ -833,8 +833,11 @@ describe('BridgeRampPayScreen review step', () => {
       'registrationSteps, {"step":6,"totalSteps":6}'
     )
     expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20,00/)
-    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(
-      /bridgeRampPay\.review\.feeIncluded/
+    expect(getByTestId('bridgeramppay-review-fee')).toHaveTextContent(
+      /bridgeRampPay\.review\.feeRow/
+    )
+    expect(getByTestId('bridgeramppay-review-arrives')).toHaveTextContent(
+      /bridgeRampPay\.review\.arrives.*bridgeRampPay\.review\.windowShort/
     )
     expect(getByTestId('bridgeramppay-review-recipient')).toHaveTextContent(
       /Rosa Elena Martinez.*@tienda\.rosa/
@@ -842,6 +845,29 @@ describe('BridgeRampPayScreen review step', () => {
     expect(getByTestId('bridgeramppay-send')).toHaveTextContent(
       /bridgeRampPay\.review\.cta, \{"amount":"US\$20,00"\}/
     )
+  })
+
+  it('keeps what they receive above Pagar on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    updatePayState({ step: 'review', destination: HOLDER, quote: quote(), usdc: '20' })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    expect(getByTestId('bridgeramppay-footer-receive')).toHaveTextContent(/80/)
+    expect(queryByTestId('bridgeramppay-review-receive')).toBeNull()
+    expect(getByTestId('bridgeramppay-review-cancel')).toHaveTextContent('cancel')
+    dimensions.mockRestore()
+  })
+
+  it('leaves out the arrival row when the quote has no time window', () => {
+    updatePayState({
+      step: 'review',
+      destination: HOLDER,
+      quote: quote({ settlement_time: undefined }),
+      usdc: '20',
+    })
+    const { queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-review-arrives')).toBeNull()
   })
 
   it('never shows the pay button with an expired quote', () => {
