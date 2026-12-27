@@ -75,6 +75,23 @@ export const POLL_FAILURES_BEFORE_REPORT = 3
 // returns a new array that is the combination of the two transaction arrays, with
 // duplicated transactions removed. In the case of duplicate transactions, the
 // one from the incomingTx array is kept.
+type LocalValueAmounts = {
+  amount?: { localAmount?: unknown }
+  inAmount?: { localAmount?: unknown }
+  outAmount?: { localAmount?: unknown }
+}
+
+// The pesos value stored at the time of the transaction. Blockscout backfill
+// records never carry it, so without it the row falls back to today's rate.
+export function hasStoredLocalValue(tx: TokenTransaction): boolean {
+  const amounts = tx as LocalValueAmounts
+  return !!(
+    amounts.amount?.localAmount ||
+    amounts.inAmount?.localAmount ||
+    amounts.outAmount?.localAmount
+  )
+}
+
 export const deduplicateTransactions = (
   existingTxs: TokenTransaction[],
   incomingTxs: TokenTransaction[]
@@ -82,6 +99,12 @@ export const deduplicateTransactions = (
   const transactionsByTxHash: { [txHash: string]: TokenTransaction } = {}
   const combinedTxs = [...existingTxs, ...incomingTxs]
   combinedTxs.forEach((transaction) => {
+    const known = transactionsByTxHash[transaction.transactionHash]
+    // Keep the record with the stored value whichever arrives last, so every
+    // list shows the same pesos amount for the same movement.
+    if (known && hasStoredLocalValue(known) && !hasStoredLocalValue(transaction)) {
+      return
+    }
     transactionsByTxHash[transaction.transactionHash] = transaction
   })
 
@@ -106,6 +129,16 @@ export function useFetchTransactions(): QueryHookResult {
   const pendingTxHashesByNetwork = useSelector(pendingTxHashesByNetworkIdSelector)
   const completedTxHashesByNetwork = useSelector(completedTxHashesByNetworkIdSelector)
   const cachedTransactions = useSelector(transactionsSelector)
+  // Read at backfill time without re-creating the backfill callback.
+  const cachedTransactionsRef = useRef(cachedTransactions)
+  cachedTransactionsRef.current = cachedTransactions
+  const storedHashesWithoutLocalValue = useMemo(
+    () =>
+      new Set(
+        cachedTransactions.filter((tx) => !hasStoredLocalValue(tx)).map((tx) => tx.transactionHash)
+      ),
+    [cachedTransactions]
+  )
   const pendingStandbyTxHashesByNetwork = useSelector(pendingStandbyTxHashesByNetworkIdSelector)
   const allowedNetworkIds = useAllowedNetworkIdsForTransfers()
 
@@ -222,7 +255,15 @@ export function useFetchTransactions(): QueryHookResult {
         // Redux mirror keeps the same non-clobbering slice so the persisted
         // feed matches the in-memory feed after reboot.
         const networkId = config.defaultNetworkId
-        dispatch(updateTransactions({ networkId, transactions: nonClobberingBlockscoutTxs }))
+        dispatch(
+          updateTransactions({
+            networkId,
+            transactions: deduplicateTransactions(
+              cachedTransactionsRef.current.filter((tx) => tx.networkId === networkId),
+              nonClobberingBlockscoutTxs
+            ),
+          })
+        )
       }
 
       setBlockscoutFetched(true)
@@ -303,6 +344,7 @@ export function useFetchTransactions(): QueryHookResult {
           completedTxHashesByNetwork,
           pendingTxHashesByNetwork,
           pendingStandbyTxHashesByNetwork,
+          storedHashesWithoutLocalValue,
           dispatch,
         }),
         setActiveRequests: setActivePollingRequests,
@@ -428,6 +470,7 @@ export function handlePollResponse({
   completedTxHashesByNetwork,
   pendingTxHashesByNetwork,
   pendingStandbyTxHashesByNetwork,
+  storedHashesWithoutLocalValue,
   dispatch,
 }: {
   pageInfo: { [key in NetworkId]?: PageInfo | null }
@@ -441,6 +484,7 @@ export function handlePollResponse({
   completedTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   pendingTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   pendingStandbyTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
+  storedHashesWithoutLocalValue?: Set<string>
   dispatch: AppDispatch
 }) {
   return function (networkId: NetworkId, result: QueryResponse | null) {
@@ -476,6 +520,11 @@ export function handlePollResponse({
 
       // Compare the new tx hashes with the ones we already have in redux
       for (const tx of nonEmptyTransactions) {
+        // A stored copy without the value (from the backfill) gets the
+        // backend record on this fetch, no migration needed.
+        if (storedHashesWithoutLocalValue?.has(tx.transactionHash) && hasStoredLocalValue(tx)) {
+          shouldUpdateCachedTransactions = true
+        }
         if (tx.status === TransactionStatus.Complete) {
           if (
             !knownCompletedTransactionHashes ||

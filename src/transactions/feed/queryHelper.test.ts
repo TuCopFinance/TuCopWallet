@@ -8,6 +8,7 @@ import { FetchMock } from 'jest-fetch-mock/types'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import {
   QueryResponse,
+  deduplicateTransactions,
   handlePollResponse,
   isTransactionEligible,
   queryChainTransactionsFeed,
@@ -76,6 +77,36 @@ const mockSwapTransaction: TokenExchange = {
   status: TransactionStatus.Complete,
   fees: [],
 }
+
+describe('deduplicateTransactions', () => {
+  const withValue = {
+    transactionHash: '0xsame',
+    type: TokenTransactionTypeV2.Received,
+    amount: {
+      value: '2.5',
+      tokenId: 'celo-mainnet:usdt',
+      localAmount: { value: '9508.26', currencyCode: 'COP', exchangeRate: '3803.3' },
+    },
+  } as unknown as TokenTransaction
+  const withoutValue = {
+    transactionHash: '0xsame',
+    type: TokenTransactionTypeV2.Received,
+    amount: { value: '2.5', tokenId: 'celo-mainnet:usdt' },
+  } as unknown as TokenTransaction
+
+  it('keeps the record with the stored value when the backfill copy comes later', () => {
+    expect(deduplicateTransactions([withValue], [withoutValue])).toEqual([withValue])
+  })
+
+  it('keeps the record with the stored value when it comes later', () => {
+    expect(deduplicateTransactions([withoutValue], [withValue])).toEqual([withValue])
+  })
+
+  it('keeps the last record when neither has a stored value', () => {
+    const later = { ...withoutValue, timestamp: 2 } as TokenTransaction
+    expect(deduplicateTransactions([withoutValue], [later])).toEqual([later])
+  })
+})
 
 describe('handlePollResponse', () => {
   const dispatchSpy = jest.fn()
@@ -187,6 +218,34 @@ describe('handlePollResponse', () => {
     expect(dispatchSpy).toHaveBeenCalledTimes(1)
     expect(dispatchSpy).toHaveBeenCalledWith(
       updateTransactions({ networkId: NetworkId['celo-mainnet'], transactions: mockTransactions })
+    )
+  })
+
+  it('stores the backend record again when the stored copy has no value', () => {
+    const backendRecord = {
+      ...mockCompletedTransaction,
+      amount: {
+        value: '1',
+        tokenId: 'celo-mainnet:usdt',
+        localAmount: { value: '3800', currencyCode: 'COP', exchangeRate: '3800' },
+      },
+    } as unknown as TokenTransaction
+
+    handlePollResponse({
+      pageInfo: {},
+      setFetchedResult: jest.fn(),
+      completedTxHashesByNetwork: {
+        [NetworkId['celo-mainnet']]: new Set([mockCompletedTransaction.transactionHash]),
+      },
+      pendingTxHashesByNetwork: {},
+      pendingStandbyTxHashesByNetwork: {},
+      storedHashesWithoutLocalValue: new Set([mockCompletedTransaction.transactionHash]),
+      dispatch: dispatchSpy,
+    })(NetworkId['celo-mainnet'], mockQueryResponse([backendRecord]))
+
+    expect(vibrateSuccess).not.toHaveBeenCalled()
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      updateTransactions({ networkId: NetworkId['celo-mainnet'], transactions: [backendRecord] })
     )
   })
 
