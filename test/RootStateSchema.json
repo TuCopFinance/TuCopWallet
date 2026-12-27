@@ -3523,6 +3523,9 @@
                 "id": {
                     "type": "number"
                 },
+                "minAmount": {
+                    "type": "string"
+                },
                 "monthlyRatePercentage": {
                     "type": "number"
                 },

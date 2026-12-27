@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js'
 import { RootState } from 'src/redux/reducers'
 import { NEERU_META_CACHE_FRESH_MS, NeeruConfigSource } from 'src/earn/neeru/configSlice'
 import { NeeruCatalogue, NeeruMeta } from 'src/earn/neeru/types'
@@ -105,4 +106,15 @@ export function neeruCatalogueCategoryByIdSelector(
     monthlyRatePercentage: found.monthlyRatePercentage,
     annualEffectivePercentage: found.annualEffectivePercentage,
   }
+}
+
+// Smallest deposit for a category in whole tokens ("10000" Pesos), or null
+// when the catalogue has no usable figure. A string so useSelector can
+// compare it by value.
+export function neeruCategoryMinAmountSelector(state: RootState, id: number): string | null {
+  const catalogue = state.neeruConfig.catalogue
+  const raw = catalogue?.categories.find((c) => c.id === id)?.minAmount
+  if (!catalogue || !raw) return null
+  const amount = new BigNumber(raw).shiftedBy(-catalogue.token.decimals)
+  return amount.isFinite() && amount.gt(0) ? amount.toFixed() : null
 }

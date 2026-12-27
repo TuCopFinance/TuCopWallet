@@ -40,6 +40,7 @@ import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
+import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -229,7 +230,10 @@ export default function WithdrawMethod({ route }: Props) {
       : !direct && !directSetup
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
         : bridgeOffHours
-          ? pesosUnavailableText(t, 'offramp')
+          ? // The pill already says it is not available: the reason gives the way out.
+            getFeatureGate(USDC_RAMP_GATES.offramp)
+            ? t('pesosUnavailable.tryDollars')
+            : pesosUnavailableText(t, 'offramp')
           : bridgeError
             ? t('rampProviders.unreachableShort')
             : outsideServiceLimits(

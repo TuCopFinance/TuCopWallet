@@ -172,8 +172,11 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
   })
 
-  it('shows the range of both services in Pesos before typing', () => {
-    const { getByTestId } = renderScreen()
+  it('shows the range of both services in Pesos only once the amount is outside it', () => {
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(queryByTestId('WithdrawEnterAmount/Range')).toBeNull()
+    expect(queryByTestId('WithdrawEnterAmount/Fee')).toBeNull()
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     // P2P TuCOP from COP$100,000; Rampa Externa US$50 to US$2.000 at COP$4.000, with margin.
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
       'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$7,840,000"}'
@@ -199,6 +202,7 @@ describe('WithdrawEnterAmount', () => {
     // No Dolares to switch to, so only the short text shows.
     expect(queryByTestId('WithdrawEnterAmount/UseDollars')).toBeNull()
     // Only P2P TuCOP's range is left.
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
       'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
     )
@@ -277,6 +281,7 @@ describe('WithdrawEnterAmount', () => {
       .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
     const { getByTestId, queryByTestId } = renderScreen()
     const footer = within(getByTestId('WithdrawEnterAmount/Footer'))
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     expect(footer.getByTestId('WithdrawEnterAmount/Range')).toBeTruthy()
     expect(queryByTestId('WithdrawEnterAmount/AmountOptions')).toBeNull()
     fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '300000')
