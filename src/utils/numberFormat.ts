@@ -143,14 +143,25 @@ export function normalizeTypedDecimal(rawNext: string, rawPrevious: string, allo
   // Typing inserts one character, deletes, or puts digits only (fast taps, typing over a
   // selection); anything else (a paste with separators) is read by shape.
   const inserted = next.slice(start, endNext)
+  const digitsOnly = !/[.,]/.test(inserted)
+  // Digits put over a selection that leave a dot which is no longer thousands ("1.75"
+  // pasted over "1.500" diffs as "7" over "00") are a paste in Dollars, read whole.
+  const brokenGrouping =
+    allowDecimals &&
+    endPrevious > start &&
+    next.includes(GROUPING_SEPARATOR) &&
+    !next.includes(DECIMAL_SEPARATOR) &&
+    !isAppGrouped(next)
   const typing =
-    (endPrevious === start ? endNext - start <= 1 : endNext === start) || !/[.,]/.test(inserted)
+    (endPrevious === start ? endNext - start <= 1 : endNext === start) ||
+    (digitsOnly && !brokenGrouping)
   if (!typing) {
     const pasted = readPastedShape(next, previous, allowDecimals)
     if (pasted !== null) return pasted
   }
   if (!next.includes(GROUPING_SEPARATOR) || next.includes(DECIMAL_SEPARATOR)) return next
   if (!allowDecimals || isAppGrouped(next)) return next
+  if (!typing && digitsOnly) return interpretPastedDots(next)
   if (!inserted.includes(GROUPING_SEPARATOR)) return next
   const interpreted =
     inserted === GROUPING_SEPARATOR ? DECIMAL_SEPARATOR : interpretPastedDots(inserted)

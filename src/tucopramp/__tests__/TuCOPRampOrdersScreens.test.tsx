@@ -128,6 +128,9 @@ describe('TuCOPRampOrdersScreen', () => {
     )
     await waitFor(() => expect(getByTestId('p2p-order-ord-1')).toBeTruthy())
     expect(getByText('p2pOrders.status.offramp.PROCESSING, {"status":"PROCESSING"}')).toBeTruthy()
+    // The service goes on the date line, so the title is never cut at 320 pt.
+    expect(getByTestId(/^ramp-order-tag-/)).toHaveTextContent(/^rampOrders\.kind\.\w+$/)
+    expect(getByTestId(/^ramp-order-service-/)).toHaveTextContent(/^rampOrders\.rowMeta/)
 
     fireEvent.press(getByTestId('p2p-order-ord-1'))
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })

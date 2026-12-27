@@ -309,20 +309,20 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
             minimumFontScale={0.75}
             testID={`ramp-order-tag-${item.ramp}`}
           >
-            {t('rampOrders.rowTitle', {
-              kind: t(`rampOrders.kind.${item.kind}`),
-              service: t(`rampOrders.ramp.${item.ramp}`),
-            })}
+            {t(`rampOrders.kind.${item.kind}`)}
           </Text>
           {!!amount && <Text style={styles.rowAmount}>{amount}</Text>}
         </View>
         <View style={styles.rowStatus}>
           <OrderStatusChip tone={item.tone} label={t(item.labelKey, item.labelParams)} />
         </View>
-        <Text style={styles.rowDate}>
-          {t('p2pOrders.createdAt', {
-            date: formatDayMonthYear(created.getTime(), i18n),
-            time: formatHourMinute(created.getTime(), i18n),
+        <Text style={styles.rowDate} testID={`ramp-order-service-${item.ramp}`}>
+          {t('rampOrders.rowMeta', {
+            service: t(`rampOrders.ramp.${item.ramp}`),
+            date: t('p2pOrders.createdAt', {
+              date: formatDayMonthYear(created.getTime(), i18n),
+              time: formatHourMinute(created.getTime(), i18n),
+            }),
           })}
         </Text>
         {Number.isFinite(payByMs) && (

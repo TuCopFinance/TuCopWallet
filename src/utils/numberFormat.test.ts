@@ -172,7 +172,16 @@ describe.each([
     // Two fast digits and typing over a selection stay typing.
     expect(typed('1.50000', '1.500', false)).toBe('150000')
     expect(typed('1.27', '1.234', false)).toBe('127')
-    expect(typed('1.27', '1.234')).toBe('127')
+    // In Dollars a selection replaced so the dot is no longer thousands reads as decimals.
+    expect(typed('1.27', '1.234')).toBe('1.27')
+    expect(typed('1.75', '1.500')).toBe('1.75')
+    expect(typed('1.75', 'US$1.500')).toBe('1.75')
+    // Fast taps, typing inside and deleting are unchanged in Dollars.
+    expect(typed('1.50000', '1.500')).toBe('150000')
+    expect(typed('1.5007', '1.500')).toBe('15007')
+    expect(typed('1.50', '1.500')).toBe('150')
+    expect(typed('1.5', '1.500')).toBe('15')
+    expect(typed('1.75', '1.500', false)).toBe('175')
     // Deleting a digit from "1.500" is typing, not cents.
     expect(typed('1.50', '1.500', false)).toBe('150')
   })
