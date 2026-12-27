@@ -4962,12 +4962,13 @@
       "expired": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
       "requote": "Actualizar valor",
       "cta": "Pagar {{amount}}",
-      "feeIncluded": "Incluye {{amount}} de comisión",
       "windowShort": "Entre {{min}} y {{max}} minutos",
       "expiredTitle": "Este valor venció",
       "payWith": "Pagas con",
       "payWithPesos": "Unos {{pesos}} en Pesos",
-      "payWithPesosDetail": "Se cambian a Dólares al pagar"
+      "payWithPesosDetail": "Se cambian a Dólares al pagar",
+      "feeRow": "Comisión",
+      "arrives": "Llega"
     },
     "status": {
       "sending": {
@@ -5071,9 +5072,9 @@
       "insufficient_copm": "No tienes suficientes Pesos para este pago. No se movió nada.",
       "copm_unavailable": "Pagar con Pesos no está disponible por ahora.",
       "copm_unavailable_dollars": "Con tus Dólares puedes pagar hasta {{amount}}.",
-      "swap_no_route": "Ahora no podemos cambiar tus Pesos a dólares. Inténtalo en unos minutos. No se movió nada.",
+      "swap_no_route": "Ahora no podemos cambiar tus Pesos a Dólares. Inténtalo en unos minutos. No se movió nada.",
       "swap_failed": "No pudimos cambiar tus Pesos a dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
-      "swap_pending": "Tu cambio de Pesos a dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
+      "swap_pending": "Tu cambio de Pesos a Dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
       "swap_done_send_failed": "Tus Pesos se cambiaron a dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos dólares."
     },
     "shareReceipt": "Compartir comprobante",
@@ -5146,7 +5147,8 @@
     "notNow": "Ahora no",
     "funding": {
       "title": "¿Con qué quieres pagar?",
-      "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta."
+      "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta.",
+      "howItWorks": "¿Cómo funciona?"
     },
     "problem": {
       "home": "Volver al inicio",

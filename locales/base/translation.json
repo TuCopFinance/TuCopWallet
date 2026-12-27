@@ -4832,12 +4832,13 @@
       "expired": "Refresh it to see the current price. Your money did not move.",
       "requote": "Refresh amount",
       "cta": "Pay {{amount}}",
-      "feeIncluded": "Includes {{amount}} fee",
       "windowShort": "Between {{min}} and {{max}} minutes",
       "expiredTitle": "This price expired",
       "payWith": "You pay with",
       "payWithPesos": "About {{pesos}} in Pesos",
-      "payWithPesosDetail": "Changed to Dollars when you pay"
+      "payWithPesosDetail": "Changed to Dollars when you pay",
+      "feeRow": "Fee",
+      "arrives": "Arrives"
     },
     "status": {
       "sending": {
@@ -5016,7 +5017,8 @@
     "notNow": "Not now",
     "funding": {
       "title": "What do you want to pay with?",
-      "body": "With Pesos, we use any Dollars you already have first and change only what is missing."
+      "body": "With Pesos, we use any Dollars you already have first and change only what is missing.",
+      "howItWorks": "How does it work?"
     },
     "problem": {
       "home": "Back to home",

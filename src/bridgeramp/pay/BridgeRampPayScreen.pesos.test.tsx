@@ -134,6 +134,14 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     expect(getPayState()).toMatchObject({ funding: 'copm', step: 'amount' })
   })
 
+  it('keeps how Pesos are used behind a question link', () => {
+    updatePayState({ step: 'funding', destination: HOLDER })
+    const { getByTestId, queryByText } = renderPay('10', '500000')
+    expect(queryByText('bridgeRampPay.funding.body')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-funding-how'))
+    expect(queryByText('bridgeRampPay.funding.body')).toBeTruthy()
+  })
+
   it('greys out a coin the wallet does not hold', () => {
     updatePayState({ step: 'funding', destination: HOLDER })
     const { getByTestId } = renderPay('10', '0')
@@ -190,7 +198,7 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     })
     const { getByTestId, queryByTestId } = renderPay('20', '500000')
     expect(getByTestId('bridgeramppay-error-copm_unavailable')).toHaveTextContent(
-      /bridgeRampPay\.errors\.copm_unavailable_dollars, \{"amount":"COP\$80[.,]000"\}/
+      /bridgeRampPay\.errors\.copm_unavailable_dollars, \{"amount":"COP\$79[.,]000"\}/
     )
     expect(queryByTestId('bridgeramppay-pesos-estimate')).toBeNull()
   })
@@ -241,9 +249,9 @@ describe('BridgeRampPayScreen paying with pesos', () => {
 
 describe('dollarsOnlyMaxCop', () => {
   const range = { min: 15, max: 500 }
-  it('rounds down to thousands, caps at the maximum and is null below the minimum', () => {
-    expect(dollarsOnlyMaxCop(new BigNumber('20.4'), '3999', range)?.toFixed()).toBe('81000')
-    expect(dollarsOnlyMaxCop(new BigNumber('900'), '4000', range)?.toFixed()).toBe('2000000')
+  it('takes 1% off, rounds down to thousands, caps at the maximum and is null below the minimum', () => {
+    expect(dollarsOnlyMaxCop(new BigNumber('20.4'), '3999', range)?.toFixed()).toBe('80000')
+    expect(dollarsOnlyMaxCop(new BigNumber('900'), '4000', range)?.toFixed()).toBe('1980000')
     expect(dollarsOnlyMaxCop(new BigNumber('10'), '4000', range)).toBeNull()
     expect(dollarsOnlyMaxCop(new BigNumber('20'), null, range)).toBeNull()
   })

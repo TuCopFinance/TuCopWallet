@@ -833,8 +833,11 @@ describe('BridgeRampPayScreen review step', () => {
       'registrationSteps, {"step":6,"totalSteps":6}'
     )
     expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20\.00/)
-    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(
-      /bridgeRampPay\.review\.feeIncluded/
+    expect(getByTestId('bridgeramppay-review-fee')).toHaveTextContent(
+      /bridgeRampPay\.review\.feeRow/
+    )
+    expect(getByTestId('bridgeramppay-review-arrives')).toHaveTextContent(
+      /bridgeRampPay\.review\.arrives.*bridgeRampPay\.review\.windowShort/
     )
     expect(getByTestId('bridgeramppay-review-recipient')).toHaveTextContent(
       /Rosa Elena Martinez.*@tienda\.rosa/

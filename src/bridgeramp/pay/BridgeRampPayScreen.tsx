@@ -63,6 +63,7 @@ import StateCard from 'src/components/StateCard'
 import StatusTimeline from 'src/components/StatusTimeline'
 import Touchable from 'src/components/Touchable'
 import CopyIcon from 'src/icons/actions/CopyIcon'
+import Help from 'src/icons/settings/Help'
 import InfoIcon from 'src/icons/status/InfoIcon'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -320,6 +321,8 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
 
 // With Pesos unavailable, what the Dolares held can pay alone, in pesos at the last rate
 // (after fees), within the range and rounded down to thousands. Null below the minimum.
+const DOLLARS_ONLY_MARGIN = 0.99
+
 export function dollarsOnlyMaxCop(
   usdcBalance: BigNumber,
   effectiveRate: string | null | undefined,
@@ -328,7 +331,14 @@ export function dollarsOnlyMaxCop(
   if (!effectiveRate || !new BigNumber(effectiveRate).gt(0)) return null
   const usdc = BigNumber.min(usdcBalance, range.max)
   if (usdc.lt(range.min)) return null
-  return usdc.times(effectiveRate).div(1000).integerValue(BigNumber.ROUND_FLOOR).times(1000)
+  // The rate comes from a quote for another amount; 1% off keeps a fixed fee from making
+  // this offer a few Pesos more than the Dollars can really pay.
+  return usdc
+    .times(effectiveRate)
+    .times(DOLLARS_ONLY_MARGIN)
+    .div(1000)
+    .integerValue(BigNumber.ROUND_FLOOR)
+    .times(1000)
 }
 
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
@@ -871,11 +881,11 @@ function FundingStep() {
   const { t } = useTranslation()
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   const copmToken = useTokenInfo(networkConfig.copmTokenId)
+  const [howOpen, setHowOpen] = useState(false)
   const pick = (funding: PayFunding) => updatePayState({ funding, step: 'amount', error: null })
   return (
     <View testID="bridgeramppay-funding">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.funding.title')}</Text>
-      <Text style={styles.body}>{t('bridgeRampPay.funding.body')}</Text>
       {!!copmToken && (
         <ExchangeTokenRow
           token={copmToken}
@@ -896,6 +906,25 @@ function FundingStep() {
           testID="bridgeramppay-funding-dollars"
         />
       )}
+      <Touchable
+        onPress={() => setHowOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t('bridgeRampPay.funding.howItWorks')}
+        style={styles.howLink}
+        testID="bridgeramppay-funding-how"
+      >
+        <View style={styles.howLinkRow}>
+          <Help size={16} color={Colors.primary} />
+          <Text style={styles.howLinkText}>{t('bridgeRampPay.funding.howItWorks')}</Text>
+        </View>
+      </Touchable>
+      <InfoBottomSheet
+        isVisible={howOpen}
+        onDismiss={() => setHowOpen(false)}
+        title={t('bridgeRampPay.funding.howItWorks')}
+        body={t('bridgeRampPay.funding.body')}
+        testID="bridgeramppay-funding-how-sheet"
+      />
     </View>
   )
 }
@@ -982,10 +1011,6 @@ function AmountStep() {
   const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy
   // Small phones: the amount and its error stay visible above the keypad and Revisar.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
-  const rangeText = t('bridgeRampPay.amount.range', {
-    min: usdLabel(range.min),
-    max: usdLabel(range.max),
-  })
   // Pagar spends only USDC (plus Pesos when chosen), so the line says what can be paid, not
   // the user's whole Dolares.
   const availableText = withPesos
@@ -1048,9 +1073,6 @@ function AmountStep() {
           </View>
         ) : (
           <>
-            <Text style={styles.helper} testID="bridgeramppay-range">
-              {rangeText}
-            </Text>
             <Text style={styles.helper} testID="bridgeramppay-available">
               {availableText}
             </Text>
@@ -1278,11 +1300,15 @@ function ReviewStep() {
           <ReviewRow
             label={t('bridgeRampPay.review.youSend')}
             value={usdLabel(toSend)}
-            detail={
-              fees.gt(0) ? t('bridgeRampPay.review.feeIncluded', { amount: usdLabel(fees) }) : null
-            }
             testID="bridgeramppay-review-send"
           />
+          {fees.gt(0) && (
+            <ReviewRow
+              label={t('bridgeRampPay.review.feeRow')}
+              value={usdLabel(fees)}
+              testID="bridgeramppay-review-fee"
+            />
+          )}
           {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
           <ReviewRow
             label={t('bridgeRampPay.review.recipient')}
@@ -1295,16 +1321,16 @@ function ReviewStep() {
             onInfo={() => setShowRate(true)}
             infoLabel={t('bridgeRampPay.review.rate')}
             value={copLabel(quote.destination_amount.amount)}
-            detail={
-              window
-                ? t('bridgeRampPay.review.windowShort', {
-                    min: window.min_minutes,
-                    max: window.max_minutes,
-                  })
-                : t('bridgeRampPay.review.windowShort', { min: 15, max: 30 })
-            }
             muted={expired}
             testID="bridgeramppay-review-receive"
+          />
+          <ReviewRow
+            label={t('bridgeRampPay.review.arrives')}
+            value={t('bridgeRampPay.review.windowShort', {
+              min: window?.min_minutes ?? 15,
+              max: window?.max_minutes ?? 30,
+            })}
+            testID="bridgeramppay-review-arrives"
           />
         </View>
         <InfoBottomSheet
@@ -1746,6 +1772,9 @@ const styles = StyleSheet.create({
   content: { paddingVertical: Spacing.Thick24 },
   contentTight: { paddingTop: Spacing.Small12, paddingBottom: Spacing.Small12 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
+  howLink: { alignSelf: 'flex-start', marginTop: Spacing.Regular16 },
+  howLinkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Smallest8 },
+  howLinkText: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   input: {
