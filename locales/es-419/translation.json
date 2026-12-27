@@ -299,8 +299,8 @@
   "backupPhrasePlaceholder": "caballo leopardo perro mono tiburón tigre lémur ballena calamar lobo ardilla ratón león elefante gato langostino oso pingüino ciervo tortuga zorro cebra cabra jirafa",
   "guide": [
     {
-      "title": "Tu Frase de recuperación es un tipo de contraseña especial",
-      "text": "La Frase de recuperación es la única manera de acceder a tu cuenta."
+      "title": "Tu frase de recuperación es un tipo de contraseña especial",
+      "text": "La frase de recuperación es la única manera de acceder a tu cuenta."
     },
     {
       "title": "Sin tu frase, puedes perder el acceso a tu cuenta",
@@ -308,7 +308,7 @@
     },
     {
       "title": "Anótala",
-      "text": "Anota tu Frase de recuperación y guárdala en un lugar seguro. No la guardes en tu celular."
+      "text": "Anota tu frase de recuperación y guárdala en un lugar seguro. No la guardes en tu celular."
     },
     {
       "title": "Mantén tu frase privada",

@@ -286,20 +286,20 @@
   "backupPhrasePlaceholder": "horse leopard dog monkey shark tiger lemur whale squid wolf squirrel mouse lion elephant cat shrimp bear penguin deer turtle fox zebra goat giraffe",
   "guide": [
     {
-      "title": "Your Recovery Phrase is a special kind of password",
-      "text": "Your Recovery Phrase is the one and only way to access your account."
+      "title": "Your recovery phrase is a special kind of password",
+      "text": "Your recovery phrase is the one and only way to access your account."
     },
     {
-      "title": "Without your Recovery Phrase, you can lose access forever",
-      "text": "If you lose your phone, you must have your Recovery Phrase to get your account back. Nobody, not even {{appName}}, will be able to recover your funds without it."
+      "title": "Without your recovery phrase, you can lose access forever",
+      "text": "If you lose your phone, you must have your recovery phrase to get your account back. Nobody, not even {{appName}}, will be able to recover your funds without it."
     },
     {
       "title": "Write it down",
-      "text": "Write down your Recovery Phrase and store it in a safe place. Do not save it in your phone."
+      "text": "Write down your recovery phrase and store it in a safe place. Do not save it in your phone."
     },
     {
-      "title": "Keep your Phrase private",
-      "text": "Anyone with your Phrase will have access to your account and all of its funds. Don't share it with others."
+      "title": "Keep your phrase private",
+      "text": "Anyone with your phrase will have access to your account and all of its funds. Don't share it with others."
     }
   ],
   "consumerIncentivesTitle": "Supercharge is ending",

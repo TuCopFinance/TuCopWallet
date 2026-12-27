@@ -24,7 +24,7 @@ exports[`AccountKeyEducation renders correctly 1`] = `
     style={
       {
         "flexDirection": "row",
-        "paddingLeft": 16,
+        "paddingHorizontal": 16,
         "paddingVertical": 16,
         "width": "100%",
       }
@@ -94,7 +94,6 @@ exports[`AccountKeyEducation renders correctly 1`] = `
     style={
       {
         "flex": 1,
-        "paddingBottom": 24,
       }
     }
   >
@@ -112,14 +111,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               "alignItems": "center",
               "flexGrow": 1,
               "justifyContent": "center",
-              "paddingHorizontal": 12,
             }
           }
           showsVerticalScrollIndicator={false}
           style={
             {
-              "margin": 16,
-              "width": 718,
+              "paddingHorizontal": 16,
+              "width": 750,
             }
           }
         >
@@ -142,13 +140,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 style={
                   {
                     "alignSelf": "center",
-                    "marginBottom": 24,
                   }
                 }
               />
               <Text
                 style={
                   {
+                    "color": "#2E3338",
                     "fontFamily": "RedHatDisplayBold",
                     "fontSize": 20,
                     "lineHeight": 28,
@@ -162,11 +160,11 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               <Text
                 style={
                   {
+                    "color": "#666666",
                     "fontFamily": "RedHatDisplayRegular",
                     "fontSize": 16,
                     "lineHeight": 24,
-                    "marginBottom": 24,
-                    "paddingTop": 16,
+                    "marginTop": 12,
                     "textAlign": "center",
                   }
                 }
@@ -182,14 +180,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               "alignItems": "center",
               "flexGrow": 1,
               "justifyContent": "center",
-              "paddingHorizontal": 12,
             }
           }
           showsVerticalScrollIndicator={false}
           style={
             {
-              "margin": 16,
-              "width": 718,
+              "paddingHorizontal": 16,
+              "width": 750,
             }
           }
         >
@@ -212,13 +209,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 style={
                   {
                     "alignSelf": "center",
-                    "marginBottom": 24,
                   }
                 }
               />
               <Text
                 style={
                   {
+                    "color": "#2E3338",
                     "fontFamily": "RedHatDisplayBold",
                     "fontSize": 20,
                     "lineHeight": 28,
@@ -232,11 +229,11 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               <Text
                 style={
                   {
+                    "color": "#666666",
                     "fontFamily": "RedHatDisplayRegular",
                     "fontSize": 16,
                     "lineHeight": 24,
-                    "marginBottom": 24,
-                    "paddingTop": 16,
+                    "marginTop": 12,
                     "textAlign": "center",
                   }
                 }
@@ -252,14 +249,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               "alignItems": "center",
               "flexGrow": 1,
               "justifyContent": "center",
-              "paddingHorizontal": 12,
             }
           }
           showsVerticalScrollIndicator={false}
           style={
             {
-              "margin": 16,
-              "width": 718,
+              "paddingHorizontal": 16,
+              "width": 750,
             }
           }
         >
@@ -282,13 +278,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 style={
                   {
                     "alignSelf": "center",
-                    "marginBottom": 24,
                   }
                 }
               />
               <Text
                 style={
                   {
+                    "color": "#2E3338",
                     "fontFamily": "RedHatDisplayBold",
                     "fontSize": 20,
                     "lineHeight": 28,
@@ -302,11 +298,11 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               <Text
                 style={
                   {
+                    "color": "#666666",
                     "fontFamily": "RedHatDisplayRegular",
                     "fontSize": 16,
                     "lineHeight": 24,
-                    "marginBottom": 24,
-                    "paddingTop": 16,
+                    "marginTop": 12,
                     "textAlign": "center",
                   }
                 }
@@ -322,14 +318,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               "alignItems": "center",
               "flexGrow": 1,
               "justifyContent": "center",
-              "paddingHorizontal": 12,
             }
           }
           showsVerticalScrollIndicator={false}
           style={
             {
-              "margin": 16,
-              "width": 718,
+              "paddingHorizontal": 16,
+              "width": 750,
             }
           }
         >
@@ -352,13 +347,13 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 style={
                   {
                     "alignSelf": "center",
-                    "marginBottom": 24,
                   }
                 }
               />
               <Text
                 style={
                   {
+                    "color": "#2E3338",
                     "fontFamily": "RedHatDisplayBold",
                     "fontSize": 20,
                     "lineHeight": 28,
@@ -372,11 +367,11 @@ exports[`AccountKeyEducation renders correctly 1`] = `
               <Text
                 style={
                   {
+                    "color": "#666666",
                     "fontFamily": "RedHatDisplayRegular",
                     "fontSize": 16,
                     "lineHeight": 24,
-                    "marginBottom": 24,
-                    "paddingTop": 16,
+                    "marginTop": 12,
                     "textAlign": "center",
                   }
                 }
@@ -388,6 +383,24 @@ exports[`AccountKeyEducation renders correctly 1`] = `
         </RCTScrollView>
       </View>
     </RCTScrollView>
+  </View>
+  <View
+    style={
+      [
+        {
+          "backgroundColor": "#FFFFFF",
+          "paddingBottom": 16,
+          "paddingHorizontal": 16,
+          "paddingTop": 16,
+        },
+        {
+          "borderTopColor": "#E6E6E6",
+          "borderTopWidth": 1,
+        },
+      ]
+    }
+    testID="Education/footer"
+  >
     <View
       style={
         [
@@ -452,125 +465,168 @@ exports[`AccountKeyEducation renders correctly 1`] = `
       />
     </View>
     <View
+      distance={8}
+      offset={
+        [
+          0,
+          4,
+        ]
+      }
+      startColor="rgba(190, 201, 255, 0.28)"
       style={
         {
-          "paddingHorizontal": 16,
+          "alignSelf": "stretch",
+          "borderRadius": 15,
         }
       }
     >
       <View
-        distance={8}
-        offset={
-          [
-            0,
-            4,
-          ]
-        }
-        startColor="rgba(190, 201, 255, 0.28)"
         style={
-          {
-            "alignSelf": "stretch",
-            "borderRadius": 15,
-          }
+          [
+            {
+              "flexDirection": "column",
+              "width": "100%",
+            },
+            undefined,
+          ]
         }
       >
         <View
           style={
             [
               {
-                "flexDirection": "column",
-                "width": "100%",
+                "overflow": "hidden",
               },
-              undefined,
+              {
+                "borderRadius": 100,
+              },
             ]
           }
         >
           <View
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
+            accessible={true}
+            focusable={true}
+            nativeBackgroundAndroid={
+              {
+                "attribute": "selectableItemBackground",
+                "rippleRadius": undefined,
+                "type": "ThemeAttrAndroid",
+              }
+            }
+            onClick={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
             style={
               [
                 {
-                  "overflow": "hidden",
+                  "alignItems": "center",
+                  "backgroundColor": "#2F4ACD",
+                  "flexDirection": "row",
+                  "flexGrow": 1,
+                  "height": 48,
+                  "justifyContent": "center",
+                  "maxHeight": 56,
+                  "opacity": 1,
+                  "paddingHorizontal": 24,
+                  "paddingVertical": 5,
+                  "width": "100%",
                 },
-                {
-                  "borderRadius": 100,
-                },
+                undefined,
               ]
             }
+            testID="Education/progressButton"
           >
             <View
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              focusable={true}
-              nativeBackgroundAndroid={
-                {
-                  "attribute": "selectableItemBackground",
-                  "rippleRadius": undefined,
-                  "type": "ThemeAttrAndroid",
-                }
-              }
-              onClick={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#FFFFFF",
-                    "borderColor": "#FFFFFF",
-                    "borderRadius": 100,
-                    "borderWidth": 1,
-                    "flexDirection": "row",
-                    "flexGrow": 1,
-                    "height": 48,
-                    "justifyContent": "center",
-                    "maxHeight": 56,
-                    "opacity": 1,
-                    "paddingHorizontal": 24,
-                    "paddingVertical": 5,
-                    "width": "100%",
-                  },
-                  undefined,
-                ]
+                {
+                  "bottom": 0,
+                  "left": 0,
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 0,
+                }
               }
-              testID="Education/progressButton"
             >
-              <Text
-                maxFontSizeMultiplier={1}
+              <BVLinearGradient
+                borderRadii={
+                  [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                  ]
+                }
+                colors={
+                  [
+                    -13677875,
+                    -15194777,
+                  ]
+                }
+                endPoint={
+                  [
+                    1,
+                    0,
+                  ]
+                }
+                locations={null}
+                startPoint={
+                  [
+                    0,
+                    0,
+                  ]
+                }
                 style={
                   {
-                    "color": "#2F4ACD",
-                    "fontFamily": "RedHatDisplaySemiBold",
-                    "fontSize": 16,
-                    "fontWeight": "normal",
-                    "lineHeight": 24,
-                    "marginLeft": 0,
-                    "marginRight": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   }
                 }
-              >
-                next
-              </Text>
+              />
             </View>
+            <Text
+              maxFontSizeMultiplier={1}
+              style={
+                {
+                  "color": "#FFFFFF",
+                  "fontFamily": "RedHatDisplaySemiBold",
+                  "fontSize": 16,
+                  "fontWeight": "normal",
+                  "lineHeight": 24,
+                  "marginLeft": 0,
+                  "marginRight": 0,
+                }
+              }
+            >
+              next
+            </Text>
           </View>
         </View>
       </View>
