@@ -219,7 +219,7 @@ const EDIT_LINK_HIT_SLOP = { left: 16, right: 16, bottom: 12 }
 function TuCOPRampOfframpFlow({ route }: Props) {
   // Set by Retirar v5 (WithdrawMethod): the amount and payout the user already chose.
   const prefill = route.params?.prefill
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dispatch = useDispatch()
 
   const status = useSelector(offrampStatusSelector)
@@ -1200,7 +1200,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     {t('tucopramp.activeOrder.createdLabel')}
                   </Text>
                   <Text style={styles.activeOrderInlineValue}>
-                    {new Date(activeOrderDetail.created_at).toLocaleString('es-CO', {
+                    {new Date(activeOrderDetail.created_at).toLocaleString(i18n.language, {
                       day: '2-digit',
                       month: 'short',
                       hour: '2-digit',
@@ -1214,7 +1214,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     {t('tucopramp.activeOrder.expiresLabel')}
                   </Text>
                   <Text style={styles.activeOrderInlineValue}>
-                    {new Date(activeOrderDetail.expires_at).toLocaleString('es-CO', {
+                    {new Date(activeOrderDetail.expires_at).toLocaleString(i18n.language, {
                       day: '2-digit',
                       month: 'short',
                       hour: '2-digit',

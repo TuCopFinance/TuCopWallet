@@ -65,7 +65,7 @@ Layout and screens (`src/components` unless noted):
 - Amount entry: `TokenEnterAmount` and `NumberKeypad` (`compact` prop, `SMALL_SCREEN_HEIGHT`). Keep the button in a fixed footer, the way Pagar's amount step does.
 - Extra information: `LabelWithInfo` with `InfoBottomSheet`, or `Expandable`. Don't build a new tooltip.
 - Notices: `InLineNotification` inside a flow, `SmartTopAlert` and `Toast` for passing messages, `BottomSheet` for sheets.
-- Colors, fonts and spacing come from `src/styles` only.
+- Colors, fonts and spacing come from `src/styles` only. ESLint fails on a hex color or a raw `fontSize` outside `src/styles`, `src/icons` and `src/images`; the few files still on `STYLE_TOKEN_ALLOWLIST` in `.eslintrc.js` only come off it.
 
 Money and services:
 
@@ -84,7 +84,7 @@ Money and services:
 - **Show an amount:** `useMoneyFormat`, with the currency word (Pesos, Dolares, Oro).
 - **New money action:** PIN on entry, quote through the backend chain, guard the quote, one signature, and a saved step for resuming. Read [reference/money-rules.md](reference/money-rules.md) first.
 - **New gate:** add it to `StatsigFeatureGates` with a comment saying what it shows and its default. It is off unless the code says otherwise.
-- **New text:** add the key to both `locales/base/translation.json` (English) and `locales/es-419/translation.json`. The app does not load `locales/en-US`. Check it against the words in section 0 of [reference/DESIGN_SYSTEM.md](reference/DESIGN_SYSTEM.md).
+- **New text:** add the key to both `locales/base/translation.json` (English) and `locales/es-419/translation.json`. The app does not load `locales/en-US`. Check it against the words in section 0 of [reference/DESIGN_SYSTEM.md](reference/DESIGN_SYSTEM.md). The banned words live in one list, `src/i18n/bannedTerms.json`, and `src/i18n/bannedTerms.test.ts` fails on any text that uses one, a bare `$` or a ticker as the label.
 - **Persisted state:** ask the wallet lead for the next migration number before you change a persisted slice.
 - **New deep link:** add it to `handleDeepLink` and to [reference/deeplinks.md](reference/deeplinks.md).
 

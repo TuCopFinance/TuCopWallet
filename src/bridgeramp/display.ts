@@ -9,7 +9,7 @@ export function formatCop(amount: BigNumber.Value): string {
   return new BigNumber(amount).toFormat(0)
 }
 
-// COPm, shown to the user as digital pesos.
+// COPm, shown to the user as Pesos.
 export function digitalPesosLabel(t: TFunction, amount: BigNumber.Value): string {
   return t('bridgeramp.units.digitalPesos', { amount: formatCop(amount) })
 }

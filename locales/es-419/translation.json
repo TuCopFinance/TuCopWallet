@@ -1151,7 +1151,7 @@
   "inviteWithoutPayment": "¡Hola! Estoy usando {{appName}} para enviar activo digital en todo el mundo. Es fácil de usar y me gustaría invitarte a probarla con este link: {{link}}",
   "inviteWithEscrowedPayment": "¡Hola! Estoy usando {{appName}} para enviar dinero en todo el mundo. Acabo de enviarte {{amount}} {{token}}. Puedes descargar la app de {{appName}} y reclamar tus {{token}} con este link: {{link}}",
   "inviteWithRewards": "¡Hola! 👋 Estoy usando la billetera activo digital de {{appName}}. Descargarla y conectar tu número es muy fácil, y si lo haces ahora ambos recibiremos un NFT como recompensa 💫 \n\nUsa este enlace: {{link}}",
-  "inviteWithRewardsCUSD": "¡Hola! Ahora ambos podemos obtener una recompensa gratuita de $0,50 si te registras, conectas tu número y agregas fondos en tu billetera {{appName}}. Yo la utilizo para hacer crecer mis ahorros en USD y activo digital, y puedes configurarla en segundos con sólo un número de teléfono. Asegúrate de registrarte con mi enlace de referencia aquí: \n\n{{link}} \n\nPero date prisa, la promoción de referencia termina pronto.",
+  "inviteWithRewardsCUSD": "¡Hola! Ahora ambos podemos obtener una recompensa gratuita de US$0,50 si te registras, conectas tu número y agregas fondos en tu billetera {{appName}}. Yo la utilizo para hacer crecer mis ahorros en USD y activo digital, y puedes configurarla en segundos con sólo un número de teléfono. Asegúrate de registrarte con mi enlace de referencia aquí: \n\n{{link}} \n\nPero date prisa, la promoción de referencia termina pronto.",
   "loadingContacts": "Estamos encontrando tus contactos",
   "myCode": "Mi código",
   "scanCode": "Escanear",
@@ -1266,7 +1266,7 @@
     "decryptPayload": "{{dappName}} desea desencriptar una carga de datos.",
     "computeSharedSecret": "{{dappName}} desea generar secretos.",
     "transactionDataCopied": "Datos de transacción copiados",
-    "estimatedNetworkFee": "Estimación de la tarifa de la red {{networkName}}",
+    "estimatedNetworkFee": "Estimación de la comisión de la red {{networkName}}",
     "networksList": "Redes",
     "connectWalletAction": "Conectar billetera",
     "signTransactionAction": "Firmar",
@@ -1852,7 +1852,7 @@
     },
     "transactionDetails": {
       "estimatedNetworkFee": "Comisión de red estimada",
-      "maxNetworkFee": "Tarifa máxima de red",
+      "maxNetworkFee": "Comisión máxima de red",
       "networkFee": "Comisión de red",
       "networkFeeNoNetwork": "Comisión de red",
       "receivingIn": "Recibirás en",
@@ -2106,13 +2106,9 @@
     },
     "importToken": "Importar",
     "balanceInLocalAmount": "Saldo en moneda local",
-    "mentoDollar": "Dólares",
     "pesos": "Pesos",
     "dollars": "Dólares",
     "gold": "Oro",
-    "tetherAmericaUsd": "Dólares",
-    "tetherUsd": "USDT",
-    "usdCoin": "USDC",
     "yourMoney": "Tu plata",
     "yourInvestments": "Tus inversiones",
     "otherInvestments": "Otras inversiones"
@@ -2224,7 +2220,7 @@
     }
   },
   "sendFlow": {
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
     "retry": "Reintentar",
     "review": {
       "title": "Revisa tu envío",
@@ -2232,13 +2228,13 @@
       "youSend": "Envías",
       "to": "Para",
       "total": "Sale de tus {{coin}}",
-      "totalDetail": "{{amount}} + tarifa de red",
+      "totalDetail": "{{amount}} + comisión de red",
       "cta": "Enviar {{amount}}",
       "coin": "Moneda",
       "network": "Red",
       "networkCelo": "Celo",
       "feeUnknown": "Sin calcular",
-      "feeError": "No pudimos calcular la tarifa de red. Tu plata no se movió.",
+      "feeError": "No pudimos calcular la comisión de red. Tu plata no se movió.",
       "fromCode": "El código ya traía el monto. Esto no se puede deshacer.",
       "changeAmount": "Cambiar monto"
     },
@@ -2349,11 +2345,11 @@
       "titleNoName": "¿Cuánto envías?",
       "available": "Disponible: {{amount}}",
       "for": "Para {{name}}",
-      "feeApprox": "Tarifa de red ≈ {{amount}}",
+      "feeApprox": "Comisión de red ≈ {{amount}}",
       "overBalance": "No te alcanza: tienes {{amount}} en {{coin}}.",
       "useMax": "Usar máximo",
-      "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
-      "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
+      "missingFee": "Para la comisión de red necesitas {{amount}} más en {{coin}}",
+      "noFeeBalance": "Necesitas saldo en {{coin}} para la comisión de red",
       "useAmount": "Usar {{amount}}",
       "prepareFailed": "No pudimos preparar el envío."
     },
@@ -2366,7 +2362,7 @@
       "title": "No pudimos enviar",
       "body": "Tu plata no se movió. Intenta de nuevo.",
       "bodyOffline": "Sin conexión. Revisa tu internet e intenta de nuevo. Tu plata no se movió.",
-      "bodyReverted": "Solo se cobró la tarifa de red. Intenta de nuevo."
+      "bodyReverted": "Solo se cobró la comisión de red. Intenta de nuevo."
     },
     "pending": {
       "title": "Tu envío sigue en curso",
@@ -2544,14 +2540,14 @@
       "description": "Puedes encontrar tu nuevo NFT {{rewardName}} en tus \"Coleccionables\""
     },
     "rewardBottomSheet": {
-      "title": "Gana $5 de ETH",
-      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos $5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
+      "title": "Gana US$5 de ETH",
+      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos US$5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
       "expirationLabel": "Caduca en {{expirationLabelText}}",
       "cta": "Utiliza la recompensa"
     },
     "rewardReminderBottomSheet": {
-      "title": "No te lo pierdas, gana $5 de ETH",
-      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos $5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
+      "title": "No te lo pierdas, gana US$5 de ETH",
+      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos US$5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
       "expirationLabel": "Caduca en {{expirationLabelText}}",
       "cta": "Utiliza la recompensa"
     }
@@ -2601,7 +2597,7 @@
     }
   },
   "jumpstartReclaim": {
-    "description": "Reclamar los fondos en tu enlace conlleva una tarifa de red, ¿deseas continuar?",
+    "description": "Reclamar los fondos en tu enlace conlleva una comisión de red, ¿deseas continuar?",
     "fetchStatusError": {
       "title": "Uy, algo salió mal",
       "description": "No pudimos obtener el estado de esta invitación, inténtalo de nuevo más tarde o contacta a soporte técnico",
@@ -2774,7 +2770,7 @@
         "feeDetails": "Detalles de la tarifa",
         "moreInformation": "Más información",
         "estNetworkFee": "Comisión de red est.",
-        "maxNetworkFee": "Tarifa máxima de red",
+        "maxNetworkFee": "Comisión máxima de red",
         "networkFeeDescription": "La comisión de red la cobra la red para procesar tu inversión.",
         "networkFeeDescriptionWithdrawal": "La comisión de red la cobra la red para procesar tu retiro.",
         "networkSwapFeeDescription": "La comisión de red la cobra la red. Además hay una comisión de {{appName}} de {{appFeePercentage}}%.",
@@ -3207,7 +3203,7 @@
       "earnFlex": "Aprox. {{amount}} en 30 días",
       "earnYear": "Aprox. {{amount}} en 1 año",
       "seeOtherTerms": "Ver otros plazos",
-      "noFeeBalance": "No tienes saldo para la tarifa de red.",
+      "noFeeBalance": "No tienes saldo para la comisión de red.",
       "swapLine": "Se cambian a Pesos · {{term}}",
       "available": "Disponible: {{amount}}",
       "invested": "Invertido: {{amount}}",
@@ -3241,7 +3237,7 @@
       "feeExplainer": "La cobra la red para procesar tu inversión. Se paga aparte, de tus Pesos, y TuCOP no se queda con nada.",
       "feeExplainerOther": "La cobra la red para procesar tu inversión. Se paga aparte y TuCOP no se queda con nada.",
       "feeOk": "Entendido",
-      "feeShortReview": "Tu saldo no alcanza para el monto y la tarifa de red. Vuelve y baja el monto.",
+      "feeShortReview": "Tu saldo no alcanza para el monto y la comisión de red. Vuelve y baja el monto.",
       "preparing": "Preparando tu inversión...",
       "terms": "Términos y condiciones",
       "addFunds": "Recargar",
@@ -3605,7 +3601,7 @@
       "total": "Llegan en total",
       "to": "Para el fondo de ReFi Colombia",
       "cta": "Donar {{amount}}",
-      "lowered": "Lo bajamos de {{amount}} para que la tarifa de red alcance con tu saldo."
+      "lowered": "Lo bajamos de {{amount}} para que la comisión de red alcance con tu saldo."
     },
     "result": {
       "sending": "Enviando tu donación",
@@ -4794,7 +4790,7 @@
         "body": "Recibiste {{usd}}. Ya están en tu billetera."
       },
       "convertNoGas": {
-        "title": "No alcanza para la tarifa de red",
+        "title": "No alcanza para la comisión de red",
         "body": "Tus {{usd}} siguen en tus Dólares. Puedes dejarlos así o intentar más tarde.",
         "later": "Intentar más tarde"
       }
@@ -5450,7 +5446,7 @@
       "body": "Ya están en tus Pesos."
     },
     "backHome": "Volver al inicio",
-    "networkFeeApprox": "Tarifa de red ≈ {{amount}}",
+    "networkFeeApprox": "Comisión de red ≈ {{amount}}",
     "minIs": "El mínimo es {{amount}}.",
     "maxIs": "El máximo es {{amount}}.",
     "viewLimits": "Ver límites",
@@ -5458,7 +5454,7 @@
     "useMax": "Usar máximo",
     "feeForYou": "{{amount}} para ti",
     "feeTucopPays": "TuCOP paga {{amount}}",
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
     "youReceive": "Recibes",
     "feePercent": "{{percent}}%",
     "techDetail": "Ver detalle técnico",
@@ -5676,13 +5672,13 @@
   "amountStep": {
     "notEnough": "No te alcanza el saldo.",
     "useMax": "Usar máximo",
-    "feeShort": "Te faltan {{amount}} para la tarifa de red.",
-    "feeAdjusted": "Bajamos el monto para cubrir la tarifa de red.",
-    "networkFee": "Tarifa de red ≈ {{amount}}"
+    "feeShort": "Te faltan {{amount}} para la comisión de red.",
+    "feeAdjusted": "Bajamos el monto para cubrir la comisión de red.",
+    "networkFee": "Comisión de red ≈ {{amount}}"
   },
   "reviewStep": {
     "cannotUndo": "Esto no se puede deshacer.",
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
     "feeApprox": "≈ {{amount}}",
     "feeApart": "Aparte, de tus Pesos"
   },
@@ -5741,13 +5737,13 @@
       "available": "Disponible: {{amount}}",
       "receive": "Recibes ≈ {{amount}}",
       "receiveToken": "Recibes ≈ {{amount}} {{symbol}}",
-      "networkFee": "Tarifa de red ≈ {{amount}}",
+      "networkFee": "Comisión de red ≈ {{amount}}",
       "quoting": "Buscando el mejor precio…",
       "notEnough": "No te alcanza: tienes {{amount}} en {{token}}.",
       "useMax": "Usar máximo",
       "min": "El mínimo es {{amount}}.",
       "useMin": "Usar mínimo",
-      "feeShort": "Para la tarifa de red necesitas {{amount}} más en {{token}}.",
+      "feeShort": "Para la comisión de red necesitas {{amount}} más en {{token}}.",
       "noPrice": "No pudimos cargar el precio. Tu plata no se movió.",
       "offline": "Sin conexión. Revisa tu internet e intenta de nuevo.",
       "rateLimited": "El servicio está saturado. Intenta de nuevo en {{seconds}} s."
@@ -5763,7 +5759,7 @@
       "arrivesAs": "Llegan como {{symbol}}",
       "dollarPrice": "Precio del dólar",
       "dollarPriceValue": "US$1 = {{amount}}",
-      "networkFee": "Tarifa de red",
+      "networkFee": "Comisión de red",
       "approx": "≈ {{amount}}",
       "total": "Total",
       "fromYour": "Sale de tus {{token}}",
@@ -6146,7 +6142,7 @@
       "title": "{{dappName}} te pide un pago",
       "amount": "Envías",
       "to": "Para",
-      "fee": "Tarifa de red",
+      "fee": "Comisión de red",
       "total": "Total",
       "from": "Sale de tus {{tokenName}}",
       "send": "Enviar {{amount}}",
@@ -6166,7 +6162,7 @@
       "body": "Tu plata no se movió. Vuelve a {{dappName}} y pide el pago otra vez."
     },
     "noFee": {
-      "body": "Para la tarifa de red necesitas más saldo en {{tokenName}}."
+      "body": "Para la comisión de red necesitas más saldo en {{tokenName}}."
     },
     "sign": {
       "title": "¿Confirmar que esta billetera es tuya?",

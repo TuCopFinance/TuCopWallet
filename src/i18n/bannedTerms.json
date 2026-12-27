@@ -1,0 +1,53 @@
+{
+  "description": "Words the app never shows. Checked against locales/base and locales/es-419 by src/i18n/bannedTerms.test.ts. Source: docs/BUILD.md section 1 and section 0 of docs/reference/DESIGN_SYSTEM.md. 'allow' maps 'locale:key.path' to the reason a text may keep a match; keep it empty when you can.",
+  "phrases": [
+    {
+      "pattern": "dinero digital",
+      "why": "Say Pesos or Dolares"
+    },
+    {
+      "pattern": "pesos digitales",
+      "why": "Say Pesos"
+    },
+    {
+      "pattern": "d[oó]lares digitales",
+      "why": "Say Dolares"
+    },
+    {
+      "pattern": "digital (pesos|dollars?)",
+      "why": "Say Pesos or Dollars"
+    },
+    {
+      "pattern": "horario bancario",
+      "why": "No schedules of our own; the quote decides"
+    },
+    {
+      "pattern": "banking hours",
+      "why": "No schedules of our own; the quote decides"
+    },
+    {
+      "pattern": "tarifa de red",
+      "why": "Say comision de red"
+    }
+  ],
+  "words": [
+    {
+      "pattern": "Bridge",
+      "why": "No provider names on screens"
+    },
+    {
+      "pattern": "Squid",
+      "why": "No provider names on screens"
+    },
+    {
+      "pattern": "Mento",
+      "why": "No provider names on screens"
+    },
+    {
+      "pattern": "c(USD|EUR|REAL|COP)",
+      "why": "Old ticker names; use USDm, EURm, BRLm, COPm"
+    }
+  ],
+  "tickerLabels": ["COPm", "USDC", "USDT", "USDm", "XAUt0"],
+  "allow": {}
+}

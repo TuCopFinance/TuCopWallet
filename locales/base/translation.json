@@ -432,14 +432,14 @@
   "amountCelo": "Amount (CELO)",
   "onlyCeloDollars": "Dollars only",
   "onlyCelo": "CELO only",
-  "celoDollar": "Digital Dollar",
-  "celoEuro": "Digital Euro",
-  "celoReal": "Digital Real",
-  "celoDollars": "Digital Dollars",
+  "celoDollar": "Dollar",
+  "celoEuro": "Euro",
+  "celoReal": "Real",
+  "celoDollars": "Dollars",
   "ether": "Ether",
   "tapToCopyCeloDollarsAddress": "Tap to copy your {{appName}} Dollars address",
   "disclaimerFiat": "{{currency}} values are estimates.",
-  "dollarsNotYetEnabledNote": "Digital dollars are not yet available on any providers. Try converting other assets inside your wallet.",
+  "dollarsNotYetEnabledNote": "Dollars are not yet available here. Try converting other assets inside your wallet.",
   "selectDigitalCurrency": "Select an asset",
   "selectPaymentMethod": "Select method:",
   "payWithBank": "Bank account",
@@ -1140,7 +1140,7 @@
   "inviteWithoutPayment": "Hi! I've been using {{appName}} to send digital worldwide. It's easy to try and I want to invite you to check it out with this link: {{link}}",
   "inviteWithEscrowedPayment": "Hi! I've been using {{appName}} to send digital worldwide. I just sent you {{amount}} {{token}}. Please download the {{appName}} App and redeem your {{token}} using this link: {{link}}",
   "inviteWithRewards": "Hi! 👋 I'm using {{appName}} as my digital wallet. It's super quick to download the app and connect your phone number - plus, we both get a special edition NFT as a reward. 💫 \n\nUse this link to download: {{link}}",
-  "inviteWithRewardsCUSD": "Hey! Right now we can both get a free $0.50 reward if you sign up, connect your number, and fund your {{appName}} wallet. I use it to grow my savings in USD and digital, and you can set it up in seconds with just a phone number. Make sure to sign up with my referral link here: \n\n{{link}} \n\n Hurry, the referral promotion ends soon.",
+  "inviteWithRewardsCUSD": "Hey! Right now we can both get a free US$0.50 reward if you sign up, connect your number, and fund your {{appName}} wallet. I use it to grow my savings in USD and digital, and you can set it up in seconds with just a phone number. Make sure to sign up with my referral link here: \n\n{{link}} \n\n Hurry, the referral promotion ends soon.",
   "loadingContacts": "Finding your contacts",
   "myCode": "My Code",
   "scanCode": "Scan",
@@ -2085,13 +2085,9 @@
     },
     "importToken": "Import",
     "balanceInLocalAmount": "Balance in local amount",
-    "mentoDollar": "Mento Dollar",
     "pesos": "Colombian Pesos",
     "dollars": "Dollars",
     "gold": "Gold",
-    "tetherAmericaUsd": "Tether America USD",
-    "tetherUsd": "Tether USD",
-    "usdCoin": "USD Coin",
     "yourMoney": "Your money",
     "yourInvestments": "Your investments"
   },
@@ -2526,14 +2522,14 @@
       "description": "You can find your new {{rewardName}} NFT under your 'Collectibles'"
     },
     "rewardBottomSheet": {
-      "title": "Earn $5 of ETH",
-      "description": "Fund your wallet with any Ethereum token by April 4, 2024 at 12:00 PM PDT, and we'll give you $5 of ETH on April 5, 2024 by 11:59 PM PDT.\n\nThis is an exclusive offer for being an Early Ethereum Explorer.",
+      "title": "Earn US$5 of ETH",
+      "description": "Fund your wallet with any Ethereum token by April 4, 2024 at 12:00 PM PDT, and we'll give you US$5 of ETH on April 5, 2024 by 11:59 PM PDT.\n\nThis is an exclusive offer for being an Early Ethereum Explorer.",
       "expirationLabel": "Expires {{expirationLabelText}}",
       "cta": "Use reward"
     },
     "rewardReminderBottomSheet": {
-      "title": "Don't miss out, earn $5 of ETH",
-      "description": "Fund your wallet with any Ethereum token by April 4, 2024 at 12:00 PM PDT, and we'll give you $5 of ETH on April 5, 2024 by 11:59 PM PDT.\n\nThis is an exclusive offer for being an Early Ethereum Explorer.",
+      "title": "Don't miss out, earn US$5 of ETH",
+      "description": "Fund your wallet with any Ethereum token by April 4, 2024 at 12:00 PM PDT, and we'll give you US$5 of ETH on April 5, 2024 by 11:59 PM PDT.\n\nThis is an exclusive offer for being an Early Ethereum Explorer.",
       "expirationLabel": "Expires {{expirationLabelText}}",
       "cta": "Use reward"
     }
@@ -3944,7 +3940,7 @@
     "payByLabel": "Pay and upload the receipt before",
     "paymentWindowClosed": "The time to pay has passed. We are checking your order's status; if you already paid, upload the receipt.",
     "awaitingReviewHeading": "Reviewing your transfer",
-    "awaitingReviewBody": "An operator will confirm your transfer and we will send the digital pesos to your wallet. It can take up to 24 hours.",
+    "awaitingReviewBody": "An operator will confirm your transfer and we will send the Pesos to your wallet. It can take up to 24 hours.",
     "cancelOrderButton": "Cancel order",
     "cancelConfirmTitle": "Cancel this order?",
     "cancelConfirmBody": "We will cancel this order. You can create a new one later, but this one cannot be recovered.",
@@ -3964,7 +3960,7 @@
       "bodyNoDate": "If you already paid, upload the receipt and we will review it. If you did not pay, do not pay this order: start a new purchase.",
       "uploadCta": "Upload receipt"
     },
-    "refundOwedBody": "You will get the digital pesos back in your wallet. It may take a few hours.",
+    "refundOwedBody": "You will get the Pesos back in your wallet. It may take a few hours.",
     "errorHeading": "We could not continue",
     "personLimitHeading": "You cannot place this order for now",
     "errors": {
@@ -4035,7 +4031,7 @@
       "http_5xx": "The service is not available right now. Try again in a few minutes.",
       "signature_replayed": "We could not verify your wallet. Try again.",
       "proof_hash_mismatch": "The receipt did not upload correctly. Try again.",
-      "deposit_in_flight": "Your digital pesos are already on their way, so the order can no longer be cancelled.",
+      "deposit_in_flight": "Your Pesos are already on their way, so the order can no longer be cancelled.",
       "integrator_limit_exceeded": "The service reached its limit for today. Try again later.",
       "pay_limit_exceeded": "This payment is over the limit allowed right now. Try a smaller amount or try again later.",
       "client_limit_exceeded": "This operation goes over the limits of your level.",
@@ -4117,14 +4113,14 @@
       "order_not_open": "This order no longer accepts deposits, so nothing was sent."
     },
     "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} digital pesos",
+    "amountDigitalPesos": "{{amount}} Pesos",
     "editCta": "Edit",
     "balanceErrors": {
-      "insufficientBalance": "You don't have enough digital pesos. Your balance is {{balance}} digital pesos.",
+      "insufficientBalance": "You don't have enough Pesos. Your balance is {{balance}} Pesos.",
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "depositSubmittedBody": "Your digital pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
+    "depositSubmittedBody": "Your Pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
@@ -4137,7 +4133,7 @@
     "uploadingProof": "Uploading your receipt...",
     "retryUploadCta": "Upload again",
     "verifyingHeading": "Verifying your transfer",
-    "verifyingBody": "An operator is checking your payment. Once it is confirmed, we send the digital pesos to your wallet.",
+    "verifyingBody": "An operator is checking your payment. Once it is confirmed, we send the Pesos to your wallet.",
     "documentHint": {
       "CC": "Between 1 and 10 digits",
       "CE": "Between 1 and 10 digits",
@@ -4256,8 +4252,8 @@
     },
     "status": {
       "offramp": {
-        "AWAITING_DEPOSIT": "Waiting for your digital pesos",
-        "DEPOSIT_CONFIRMED": "Digital pesos received",
+        "AWAITING_DEPOSIT": "Waiting for your Pesos",
+        "DEPOSIT_CONFIRMED": "Pesos received",
         "PROCESSING": "Paying",
         "COMPLETED": "Paid",
         "REFUND_OWED": "Refund on its way",
@@ -4280,13 +4276,13 @@
     },
     "body": {
       "offramp": {
-        "AWAITING_DEPOSIT": "Send the exact amount of digital pesos before the order expires.",
-        "DEPOSIT_CONFIRMED": "We received your digital pesos. An operator will send the pesos to your account.",
+        "AWAITING_DEPOSIT": "Send the exact amount of Pesos before the order expires.",
+        "DEPOSIT_CONFIRMED": "We received your Pesos. An operator will send the pesos to your account.",
         "PROCESSING": "An operator is sending the pesos to your account.",
         "COMPLETED": "The pesos were sent to your account.",
-        "REFUND_OWED": "The payment could not be completed. We will return your digital pesos.",
-        "REFUNDED": "Your digital pesos were returned to your wallet.",
-        "CANCELLED": "Nothing is owed. If you sent digital pesos after cancelling, support will apply them.",
+        "REFUND_OWED": "The payment could not be completed. We will return your Pesos.",
+        "REFUNDED": "Your Pesos were returned to your wallet.",
+        "CANCELLED": "Nothing is owed. If you sent Pesos after cancelling, support will apply them.",
         "EXPIRED": "Your Pesos did not arrive in time. If you already sent them, do not send them again: we review them and you see the result here. If not, start a new sale."
       },
       "onramp": {
@@ -4294,8 +4290,8 @@
         "PROOF_REJECTED": "Your receipt was not accepted. You already paid: do not pay again. Upload a new receipt with the button below.",
         "AWAITING_REVIEW": "We got your receipt. An operator will review it.",
         "VERIFYING": "An operator is checking your payment.",
-        "COMPLETED": "Your digital pesos were sent to your wallet.",
-        "REJECTED": "The payment did not arrive, so no digital pesos were sent.",
+        "COMPLETED": "Your Pesos were sent to your wallet.",
+        "REJECTED": "The payment did not arrive, so no Pesos were sent.",
         "REFUND_OWED": "Your pesos arrived but the order cannot be completed. We will return them to your account.",
         "REFUNDED": "Your pesos were returned to your account.",
         "CANCELLED": "Nothing is owed.",
@@ -4329,7 +4325,7 @@
   "usdcRamp": {
     "source": {
       "label": "Currency",
-      "copm": "Digital pesos",
+      "copm": "Pesos",
       "usdc": "Dollars"
     },
     "offramp": {
@@ -4365,11 +4361,11 @@
   "rampProviders": {
     "offramp": {
       "title": "Withdraw funds",
-      "subtitle": "Choose how to turn your digital pesos into pesos in your account."
+      "subtitle": "Choose how to move your Pesos to your bank account."
     },
     "onramp": {
-      "title": "Add digital pesos",
-      "subtitle": "Choose how to turn the pesos in your account into digital pesos."
+      "title": "Top up",
+      "subtitle": "Choose how to move pesos from your bank account to your Pesos."
     },
     "noneAvailable": "There are no buy or sell options available right now.",
     "retry": "Retry",
@@ -4385,13 +4381,13 @@
       "timing": "Up to 24 hours",
       "cost": "You see the fee before you confirm",
       "offramp": {
-        "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key.",
-        "taglineBankOnly": "You send your digital pesos and TuCOP pays your bank account."
+        "tagline": "You send your Pesos and TuCOP pays your bank account or Bre-B key.",
+        "taglineBankOnly": "You send your Pesos and TuCOP pays your bank account."
       },
       "onramp": {
-        "tagline": "You transfer via Bre-B and TuCOP sends your digital pesos."
+        "tagline": "You transfer via Bre-B and TuCOP sends your Pesos."
       },
-      "assets": "Digital pesos",
+      "assets": "Pesos",
       "rows": {
         "buy": "You transfer to TuCOP's Bre-B key and upload the receipt.",
         "sell": "TuCOP transfers to your Bre-B key or bank account.",
@@ -4407,11 +4403,11 @@
         "tagline": "Withdraw from your Pesos or your Dollars and get pesos on your Bre-B key within minutes."
       },
       "onramp": {
-        "tagline": "You transfer via Bre-B and receive digital pesos within minutes."
+        "tagline": "You transfer via Bre-B and receive Pesos within minutes."
       },
       "unreachable": "We could not check availability. Retry or use P2P TuCOP.",
       "unreachableNoAlternative": "We could not check availability.",
-      "assets": "Digital pesos or dollars",
+      "assets": "Pesos or Dollars",
       "rows": {
         "buy": "You pay over Bre-B to your personal deposit key.",
         "sell": "You get pesos on a Bre-B key in your name.",
@@ -4507,14 +4503,14 @@
   "bridgeramp": {
     "offramp": {
       "quoteIn": "You send",
-      "quoteOut": "Digital dollars to liquidate"
+      "quoteOut": "Dollars to withdraw"
     },
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
     "rateLabel": "Conversion rate",
     "quoteNote": "Conversion rate right now. It does not include the payout rate or TuCOP's fee.",
     "continueCta": "Continue",
-    "insufficientBalance": "You do not have enough digital pesos. Your balance is {{balance}}.",
+    "insufficientBalance": "You do not have enough Pesos. Your balance is {{balance}}.",
     "retry": "Retry",
     "party": {
       "openKyc": "Continue verification",
@@ -4608,7 +4604,7 @@
       }
     },
     "review": {
-      "badDeposit": "The account TuCOP returned is not valid for digital dollars. We stopped before moving anything.",
+      "badDeposit": "The account TuCOP returned is not valid for Dollars. We stopped before moving anything.",
       "rateMoved": "The rate moved and this amount no longer reaches the minimum payout of {{min}} pesos. Start over with a larger amount.",
       "startOver": "Start over",
       "notEnoughForGas": "You do not have enough balance to pay the network fee.",
@@ -4681,13 +4677,13 @@
       "keyCopied": "Key copied",
       "holder": "Account holder",
       "bank": "Bank",
-      "keepUsdc": "Keep as digital dollars",
+      "keepUsdc": "Keep as Dollars",
       "wrongWallet": "This deposit account is not yours. Do not use it and write to support@tucop.org.",
       "pausedUntil": "Paused until {{time}}. Do not send money to this account.",
       "paused": "This account is paused for now. Do not send money to it."
     },
     "units": {
-      "digitalPesos": "{{amount}} digital pesos",
+      "digitalPesos": "{{amount}} Pesos",
       "pesos": "{{amount}} pesos",
       "dollars": "{{amount}} dollars",
       "pesosWord": "pesos",
