@@ -54,7 +54,10 @@ function renderInvest({
 }
 
 describe('TabInvest', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+  })
 
   it('shows the gold and investments values and asks for the gold price', () => {
     const { getByTestId, store } = renderInvest({ goldLocal: new BigNumber(80000) })
@@ -93,11 +96,44 @@ describe('TabInvest', () => {
   })
 
   it('skips the intro, which invites to buy, when buying gold is off', () => {
-    jest.mocked(getFeatureGate).mockReturnValueOnce(false).mockReturnValueOnce(false)
+    jest.mocked(getFeatureGate).mockReturnValue(false)
     const { getByTestId } = renderInvest()
     expect(getFeatureGate).toHaveBeenCalledWith(StatsigFeatureGates.SHOW_GOLD)
     fireEvent.press(getByTestId('TabInvest/Gold'))
     expect(navigate).toHaveBeenCalledWith(Screens.GoldHome)
+  })
+
+  it('only promises what is on', () => {
+    const texts = (...off: StatsigFeatureGates[]) => {
+      jest.mocked(getFeatureGate).mockImplementation((gate) => !off.includes(gate))
+      const { queryByText, unmount } = renderInvest()
+      const shown = [
+        'tabInvest.gold.subtitle',
+        'tabInvest.gold.subtitleSellOnly',
+        'tabInvest.investments.subtitle',
+        'tabInvest.investments.subtitlePesosOnly',
+        'tabInvest.investments.subtitleDollarsOnly',
+        'tabInvest.investments.subtitleNone',
+      ].filter((key) => queryByText(key))
+      unmount()
+      return shown
+    }
+    expect(texts()).toEqual(['tabInvest.gold.subtitle', 'tabInvest.investments.subtitle'])
+    expect(texts(StatsigFeatureGates.SHOW_GOLD)).toEqual([
+      'tabInvest.gold.subtitleSellOnly',
+      'tabInvest.investments.subtitle',
+    ])
+    expect(texts(StatsigFeatureGates.SHOW_DOLLAR_FUNDS)).toEqual([
+      'tabInvest.gold.subtitle',
+      'tabInvest.investments.subtitlePesosOnly',
+    ])
+    expect(texts(StatsigFeatureGates.SHOW_NEERU_VAULTS)).toEqual([
+      'tabInvest.gold.subtitle',
+      'tabInvest.investments.subtitleDollarsOnly',
+    ])
+    expect(
+      texts(StatsigFeatureGates.SHOW_NEERU_VAULTS, StatsigFeatureGates.SHOW_DOLLAR_FUNDS)
+    ).toEqual(['tabInvest.gold.subtitle', 'tabInvest.investments.subtitleNone'])
   })
 
   it('opens investments', () => {
