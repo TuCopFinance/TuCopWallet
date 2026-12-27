@@ -5,8 +5,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import { usdLabel } from 'src/bridgeramp/display'
-import OptionRow from 'src/earn/components/OptionRow'
 import { rewardsUsd } from 'src/earn/investments'
+import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import { useDollarFunds } from 'src/earn/useInvestments'
 import Trophy from 'src/icons/features/Trophy'
 import Exit from 'src/icons/navigation/Exit'
@@ -61,11 +61,11 @@ export default function EarnWithdrawChooseScreen({ navigation, route }: Props) {
           {t('earnFlow.withdrawStep.whatSub', { amount: totalLabel })}
         </Text>
       </View>
-      <View>
-        <OptionRow
+      <View style={styles.options}>
+        <ChooserRow
           icon={<QuickActionsWithdraw color={Colors.primary} />}
-          title={t('earnFlow.withdrawStep.part')}
-          subtitle={t('earnFlow.withdrawStep.partSub')}
+          headline={t('earnFlow.withdrawStep.part')}
+          body={t('earnFlow.withdrawStep.partSub')}
           onPress={() => {
             track('withdraw')
             navigate(Screens.EarnEnterAmount, {
@@ -77,10 +77,10 @@ export default function EarnWithdrawChooseScreen({ navigation, route }: Props) {
           testID="EarnWithdrawChoose/Part"
         />
         {canClaim && earningsUsd.gt(0) && (
-          <OptionRow
+          <ChooserRow
             icon={<Trophy color={Colors.primary} />}
-            title={t('earnFlow.withdrawStep.earnings')}
-            subtitle={t('earnFlow.withdrawStep.earningsSub', { amount: usdLabel(earningsUsd) })}
+            headline={t('earnFlow.withdrawStep.earnings')}
+            body={t('earnFlow.withdrawStep.earningsSub', { amount: usdLabel(earningsUsd) })}
             onPress={() => {
               track('claim-rewards')
               navigate(Screens.EarnConfirmationScreen, {
@@ -92,10 +92,10 @@ export default function EarnWithdrawChooseScreen({ navigation, route }: Props) {
             testID="EarnWithdrawChoose/Earnings"
           />
         )}
-        <OptionRow
+        <ChooserRow
           icon={<Exit color={Colors.primary} />}
-          title={t('earnFlow.withdrawStep.all')}
-          subtitle={t('earnFlow.withdrawStep.allSub', { amount: totalLabel })}
+          headline={t('earnFlow.withdrawStep.all')}
+          body={t('earnFlow.withdrawStep.allSub', { amount: totalLabel })}
           onPress={() => {
             track('exit')
             navigate(Screens.EarnConfirmationScreen, { pool, mode: 'exit', useMax: true })
@@ -110,5 +110,6 @@ export default function EarnWithdrawChooseScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   content: { padding: Spacing.Regular16, gap: Spacing.Thick24, backgroundColor: Colors.white },
   heading: { ...typeScale.titleSmall, color: Colors.black },
+  options: { gap: Spacing.Small12 },
   subheading: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
 })

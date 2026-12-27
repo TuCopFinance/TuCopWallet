@@ -580,12 +580,13 @@ function EarnEnterAmount({ route }: Props) {
             hasError={isOverBalance}
             availableLabel={availableLabel}
             showSoftInputOnFocus={false}
+            compact={small}
             onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
             showExchangeAmount={!isPesos}
           />
         </View>
 
-        <AmountLineView line={line} />
+        {!small && <AmountLineView line={line} />}
       </ScrollView>
       <View style={styles.spacer} />
       {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
@@ -597,6 +598,8 @@ function EarnEnterAmount({ route }: Props) {
           { paddingBottom: Spacing.Regular16 },
         ]}
       >
+        {/* Small phones: the quote or the error stays above the keypad. */}
+        {small && <AmountLineView compact line={line} />}
         {!small && (
           <EnterAmountOptions
             inline
@@ -647,10 +650,11 @@ function EarnEnterAmount({ route }: Props) {
   )
 }
 
-function AmountLineView({ line }: { line: AmountLine }) {
+function AmountLineView({ line, compact = false }: { line: AmountLine; compact?: boolean }) {
+  const lineStyle = compact ? [styles.line, styles.lineCompact] : styles.line
   if (line.kind === 'error') {
     return (
-      <View style={styles.line} testID="EarnEnterAmount/Line">
+      <View style={lineStyle} testID="EarnEnterAmount/Line">
         <View style={styles.errorText}>
           <Warning color={Colors.errorDark} size={16} />
           <Text style={styles.lineError} testID="EarnEnterAmount/LineError">
@@ -688,7 +692,7 @@ function AmountLineView({ line }: { line: AmountLine }) {
 
   return (
     <>
-      <View style={styles.line} testID="EarnEnterAmount/Line">
+      <View style={lineStyle} testID="EarnEnterAmount/Line">
         <Text style={styles.lineInfo} testID="EarnEnterAmount/LineInfo">
           {leftContent}
         </Text>
@@ -735,6 +739,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.Smallest8,
     minHeight: 44,
+  },
+  lineCompact: {
+    minHeight: 20,
   },
   errorText: {
     flex: 1,

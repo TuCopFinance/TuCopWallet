@@ -378,13 +378,14 @@ export default function SwapEnterAmount({ route }: Props) {
                 amount: exchangeAmountLabel(amountToken, amountToken.balance),
               })}
               showSoftInputOnFocus={false}
+              compact={small}
               onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
               showExchangeAmount={!isPesosToken(amountToken.tokenId)}
             />
           </View>
         )}
 
-        <AmountLineView line={line} testID="SwapEnterAmount" />
+        {!small && <AmountLineView line={line} testID="SwapEnterAmount" />}
       </ScrollView>
       <View style={styles.spacer} />
       {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
@@ -396,6 +397,8 @@ export default function SwapEnterAmount({ route }: Props) {
           { paddingBottom: Spacing.Regular16 },
         ]}
       >
+        {/* Small phones: the quote or the error stays above the keypad. */}
+        {small && <AmountLineView compact line={line} testID="SwapEnterAmount" />}
         {!small && (
           <EnterAmountOptions
             inline

@@ -295,6 +295,7 @@ export default function TokenEnterAmount({
   showExchangeAmount = true,
   tokenName,
   onPressMax,
+  compact = false,
 }: {
   token?: TokenBalance
   inputValue: string
@@ -325,6 +326,8 @@ export default function TokenEnterAmount({
   tokenName?: string
   // Small Max beside the balance, for screens that hide the percentage row.
   onPressMax?(): void
+  // Small phones: tighter rows so the amount fits above a fixed keypad.
+  compact?: boolean
 }) {
   const { t } = useTranslation()
   // the startPosition and inputRef variables exist to ensure TextInput
@@ -371,6 +374,7 @@ export default function TokenEnterAmount({
         <View
           style={[
             styles.rowContainer,
+            compact && styles.rowCompact,
             {
               borderBottomLeftRadius: token ? 0 : BORDER_RADIUS,
               borderBottomRightRadius: token ? 0 : BORDER_RADIUS,
@@ -383,9 +387,17 @@ export default function TokenEnterAmount({
                 <TokenIcon token={token} size={IconSize.MEDIUM} />
 
                 <View style={styles.tokenNameAndAvailable}>
-                  <Text style={styles.tokenName} testID={`${testID}/TokenName`}>
-                    {tokenName ?? getTokenDisplayName(token.symbol)}
-                  </Text>
+                  <View style={styles.balanceRow}>
+                    <Text
+                      style={[styles.tokenName, styles.balanceText]}
+                      testID={`${testID}/TokenName`}
+                    >
+                      {tokenName ?? getTokenDisplayName(token.symbol)}
+                    </Text>
+                    {onPressMax && (
+                      <MaxAmountButton onPress={onPressMax} testID={`${testID}/Max`} />
+                    )}
+                  </View>
                   <View style={styles.balanceRow}>
                     <Text
                       style={[styles.tokenBalance, styles.balanceText]}
@@ -401,9 +413,6 @@ export default function TokenEnterAmount({
                         </Trans>
                       )}
                     </Text>
-                    {onPressMax && (
-                      <MaxAmountButton onPress={onPressMax} testID={`${testID}/Max`} />
-                    )}
                   </View>
                 </View>
               </>
@@ -419,6 +428,7 @@ export default function TokenEnterAmount({
         <View
           style={[
             styles.rowContainer,
+            compact && styles.rowCompact,
             { borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopWidth: 0 },
           ]}
         >
@@ -511,6 +521,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.Tiny4,
+  },
+  rowCompact: {
+    paddingVertical: Spacing.Smallest8,
   },
   tokenInfoContainer: {
     flexDirection: 'row',
