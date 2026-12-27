@@ -74,6 +74,8 @@ function TermsLink({
 export class RegulatoryTerms extends React.Component<Props> {
   static navigationOptions = {
     ...nuxNavigationOptions,
+    // Takes its own space so the page title starts below it.
+    headerTransparent: false,
     headerTitle: () => <HeaderTitleWithSubtitle title={i18n.t('terms.v5.header')} />,
     ...Platform.select({
       ios: { animation: 'slide_from_bottom' },

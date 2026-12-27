@@ -1,5 +1,4 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { useHeaderHeight } from '@react-navigation/elements'
 import React, { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -21,6 +20,7 @@ import { StackParamList } from 'src/navigator/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldInfoScreen>
 
@@ -56,7 +56,7 @@ function DetailsItem({
 export default function GoldInfoScreen({ route }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
   const { bottom } = useSafeAreaInsets()
   const insetsStyle = {
     paddingBottom: Math.max(bottom, Spacing.Regular16),

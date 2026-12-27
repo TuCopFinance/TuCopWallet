@@ -344,6 +344,7 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
+          destination: { ownership: 'own' as const },
         },
         'idem-abc'
       )
@@ -362,9 +363,11 @@ describe('tucopramp/api', () => {
           'bank_code',
           'cedula',
           'consent_accepted',
+          'destination',
           'email',
           'full_name',
           'gross_amount_cop',
+          'origin',
           'payout_method',
         ].sort()
       )
@@ -402,6 +405,7 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
+          destination: { ownership: 'own' as const },
         },
         'idem-pas'
       )
@@ -441,11 +445,15 @@ describe('tucopramp/api', () => {
           bank_account_type: 'savings',
           bank_account_number: '111',
           consent_accepted: true,
+          destination: { ownership: 'own' as const },
         },
         'idem-default'
       )
       const sentBody = JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string)
       expect(sentBody.document_type).toBeUndefined()
+      // The sale leaves the signing wallet, so its origin is always own.
+      expect(sentBody.origin).toEqual({ ownership: 'own' })
+      expect(sentBody.destination).toEqual({ ownership: 'own' })
     })
 
     it('surfaces idempotency_conflict (409) on same key with different body', async () => {
@@ -463,6 +471,7 @@ describe('tucopramp/api', () => {
             email: 'x@x.x',
             payout_method: 'bank_account',
             consent_accepted: true,
+            destination: { ownership: 'own' as const },
           },
           'reused-key'
         )
@@ -499,7 +508,7 @@ describe('tucopramp/api', () => {
   })
 
   describe('createOnrampOrder', () => {
-    it('never sends another wallet or a destination, whatever the caller passes', async () => {
+    it('never sends another wallet or a third-party destination, whatever the caller passes', async () => {
       mockFetch.mockResponseOnce(JSON.stringify({ order_id: 'o-2' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -520,7 +529,8 @@ describe('tucopramp/api', () => {
       await createOnrampOrder(makeAuth(), smuggled as any, 'idem-own')
       const body = JSON.parse((mockFetch.mock.calls[0][1] as RequestInit).body as string)
       expect(body.wallet_address).toBe(getAddress(TEST_WALLET))
-      expect(body).not.toHaveProperty('destination')
+      // The purchase always lands in the signing wallet, so its destination is always own.
+      expect(body.destination).toEqual({ ownership: 'own' })
       // origin is the paying bank account, not the destination: it passes through.
       expect(body.origin).toEqual({ ownership: 'own' })
       expect(body.full_name).toBe('Ana Perez')
@@ -554,6 +564,7 @@ describe('tucopramp/api', () => {
           full_name: 'Ana Perez',
           email: 'ana@example.com',
           consent_accepted: true,
+          origin: { ownership: 'own' as const },
         },
         'idem-wallet'
       )
@@ -585,6 +596,7 @@ describe('tucopramp/api', () => {
             // The openapi types `consent_accepted` as a plain boolean, so no
             // ts-expect-error is needed; the server enforces `true`.
             consent_accepted: false,
+            origin: { ownership: 'own' as const },
           },
           'idem-xyz'
         )

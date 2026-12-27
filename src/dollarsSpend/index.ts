@@ -9,4 +9,3 @@ export { executeMultiSwap, MULTI_SWAP_SLIPPAGE_PERCENTAGE } from 'src/dollarsSpe
 export { multiSwapCleared } from 'src/dollarsSpend/slice'
 export { useDollarBalanceSnapshots } from 'src/dollarsSpend/useDollarBalanceSnapshots'
 export { buildDolaresVirtualToken } from 'src/dollarsSpend/dolaresVirtualToken'
-export { default as DolaresMultiStepSummary } from 'src/dollarsSpend/DolaresMultiStepSummary'

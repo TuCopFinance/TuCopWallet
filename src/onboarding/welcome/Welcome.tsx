@@ -150,7 +150,7 @@ export default function Welcome() {
 
 Welcome.navigationOptions = {
   ...nuxNavigationOptions,
-  headerRight: () => <LanguageButton />,
+  headerRight: () => <LanguageButton color={colors.white} />,
 }
 
 const styles = StyleSheet.create({

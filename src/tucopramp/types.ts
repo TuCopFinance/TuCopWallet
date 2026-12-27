@@ -30,6 +30,25 @@ export type OnrampQuoteRequest = Schemas['P2POnrampQuoteRequest']
 export type OnrampOrderRequest = Schemas['P2POnrampOrderRequest']
 export type OnrampOrderResponse = Schemas['P2POnrampOrderResponse']
 
+// Whose account each side of a P2P order is (required on every create since 2026-12-26).
+// The wallet side is always the signer's own: the app sets it in api.ts.
+export type HolderDocumentType = 'CC' | 'CE'
+export interface P2POrderSideHolder {
+  full_name: string
+  document_type: HolderDocumentType
+  document_number: string
+  reason: string
+}
+export type P2POrderSideRequest =
+  | { ownership: 'own' }
+  | { ownership: 'third_party'; holder: P2POrderSideHolder }
+// Buy: origin is the bank account that pays the pesos.
+export type OnrampOrderCreateBody = Omit<OnrampOrderRequest, 'wallet_address'> & {
+  origin: P2POrderSideRequest
+}
+// Sell: destination is the account or key that receives the pesos.
+export type OfframpOrderCreateBody = OfframpOrderRequest & { destination: P2POrderSideRequest }
+
 export type OrderSummary = Schemas['P2POrderSummary']
 export type OrdersListResponse = Schemas['P2POrdersListResponse']
 export type OrderDetail = Schemas['P2POrderDetail']

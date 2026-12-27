@@ -7,6 +7,7 @@ import { resultMessageKeyForErrorKind } from 'src/components/TransactionResultSh
 import { LegStatus } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
 import { classifyError } from 'src/lib/errors'
+import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -72,7 +73,7 @@ function LegRow({
   const [copied, setCopied] = useState(false)
 
   const isExpandable = legState.status === 'failed' && !!legState.errorMessage
-  const amountUsdText = `$${new BigNumber(step.amountUsd).toFormat(2)}`
+  const amountUsdText = `${LocalCurrencySymbol.USD}${new BigNumber(step.amountUsd).toFormat(2)}`
 
   const handleCopy = () => {
     if (!legState.errorMessage) return

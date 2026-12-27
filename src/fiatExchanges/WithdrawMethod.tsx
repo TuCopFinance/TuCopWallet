@@ -51,6 +51,7 @@ import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.WithdrawMethod>
 
@@ -228,7 +229,7 @@ export default function WithdrawMethod({ route }: Props) {
       : !direct && !directSetup
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
         : bridgeOffHours
-          ? t('rampProviders.bridgeramp.outsideHoursNoAlternative')
+          ? pesosUnavailableText(t, 'offramp')
           : bridgeError
             ? t('rampProviders.unreachableShort')
             : outsideServiceLimits(
@@ -319,7 +320,12 @@ export default function WithdrawMethod({ route }: Props) {
       }
     />
   ) : null
-  const rows = lastUsed === 'direct' ? [directRow, p2pRow] : [p2pRow, directRow]
+  // With one service unavailable the usable one goes first; otherwise the last used leads.
+  const p2pUsable = p2pShown && !p2pReason
+  const directUsable = bridgeShown && !directReason
+  const directFirst =
+    p2pShown && bridgeShown && p2pUsable !== directUsable ? directUsable : lastUsed === 'direct'
+  const rows = directFirst ? [directRow, p2pRow] : [p2pRow, directRow]
 
   return (
     <Screen edges={['bottom']} padding={0}>

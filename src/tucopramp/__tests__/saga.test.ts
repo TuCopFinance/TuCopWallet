@@ -21,8 +21,8 @@ import {
   onrampQuoting,
 } from 'src/tucopramp/slice'
 import type {
-  OfframpOrderRequest,
-  OnrampOrderRequest,
+  OfframpOrderCreateBody,
+  OnrampOrderCreateBody,
   QuoteResponse,
   TucopRampLimits,
 } from 'src/tucopramp/types'
@@ -163,7 +163,7 @@ function expiredQuote(): QuoteResponse {
 describe('submitOfframpOrderSaga body', () => {
   ;(getKeychainAccounts as jest.Mock).mockResolvedValue(mockKeychainAccounts)
 
-  const baseBody: OfframpOrderRequest = {
+  const baseBody: OfframpOrderCreateBody = {
     gross_amount_cop: 100_000,
     cedula: '1234567',
     full_name: 'Test User',
@@ -173,6 +173,7 @@ describe('submitOfframpOrderSaga body', () => {
     bank_account_type: 'savings',
     bank_account_number: '12345678',
     consent_accepted: true,
+    destination: { ownership: 'own' },
   }
 
   const orderResponse = {
@@ -217,6 +218,35 @@ describe('submitOfframpOrderSaga body', () => {
     expect(createOrderEffect?.payload.args[1]).not.toHaveProperty('quote_id')
     expect(createOrderEffect?.payload.args[2]).toBe('idem-1')
   })
+
+  it("saves another person's payout account without their name or document", async () => {
+    const thirdParty: OfframpOrderCreateBody = {
+      ...baseBody,
+      destination: {
+        ownership: 'third_party',
+        holder: {
+          full_name: 'Rosa Gomez',
+          document_type: 'CC',
+          document_number: '52123456',
+          reason: 'es mi mama',
+        },
+      },
+    }
+    const { effects } = await expectSaga(submitOfframpOrderSaga, {
+      type: 'x',
+      payload: { body: thirdParty, idempotencyKey: 'idem-3p' },
+    })
+      .withState(buildState({}))
+      .provide([[matchers.call.fn(api.createOfframpOrder), orderResponse]])
+      .put(offrampOrderCreated(orderResponse))
+      .run()
+    const saved = (effects.put ?? [])
+      .map((e: any) => e.payload.action)
+      .find((a: any) => a.type === 'tucopramp/offrampSavePayoutProfile')
+    expect(saved?.payload).toEqual(expect.objectContaining({ full_name: '', cedula: '' }))
+    expect(JSON.stringify(saved)).not.toContain('Rosa')
+    expect(JSON.stringify(saved)).not.toContain('52123456')
+  })
 })
 
 describe('submitOnrampOrderSaga body', () => {
@@ -224,12 +254,13 @@ describe('submitOnrampOrderSaga body', () => {
 
   // The screen-facing payload: wallet_address is injected by the api layer
   // from the signing wallet, so the body built in the UI never carries it.
-  const baseBody: Omit<OnrampOrderRequest, 'wallet_address'> = {
+  const baseBody: OnrampOrderCreateBody = {
     gross_amount_cop: 100_000,
     cedula: '1234567',
     full_name: 'Test User',
     email: 'test@example.com',
     consent_accepted: true,
+    origin: { ownership: 'own' },
   }
 
   const orderResponse = {
@@ -327,7 +358,7 @@ describe('submitCedulaUpdateSaga', () => {
 describe('submitOfframpOrderSaga idempotency persist', () => {
   ;(getKeychainAccounts as jest.Mock).mockResolvedValue(mockKeychainAccounts)
 
-  const baseBody: OfframpOrderRequest = {
+  const baseBody: OfframpOrderCreateBody = {
     gross_amount_cop: 100_000,
     cedula: '1234567',
     full_name: 'Test User',
@@ -337,6 +368,7 @@ describe('submitOfframpOrderSaga idempotency persist', () => {
     bank_account_type: 'savings',
     bank_account_number: '12345678',
     consent_accepted: true,
+    destination: { ownership: 'own' },
   }
   const orderResponse = {
     order_id: 'o-1',

@@ -12,6 +12,7 @@ import { createMockStore } from 'test/utils'
 
 jest.mock('src/statsig')
 jest.mock('src/swap/SwapScreen', () => () => null)
+jest.mock('src/home/TabActivity', () => ({ __esModule: true, default: () => null }))
 
 describe('TabNavigator', () => {
   beforeEach(() => {
@@ -36,6 +37,42 @@ describe('TabNavigator', () => {
       getByText('bottomTabsNavigator.activity.tabName')
     )
     expect(queryByText('bottomTabsNavigator.wallet.tabName')).toBeNull()
+  })
+
+  it('shows the logo header only on Inicio', () => {
+    const store = createMockStore({})
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <MockedNavigator component={TabNavigator} />
+      </Provider>
+    )
+    expect(getByTestId('StackHeader/TabHome')).toContainElement(getByTestId('TabHeader/Logo'))
+  })
+
+  it('shows a centered title and no logo on Movimientos', () => {
+    const store = createMockStore({})
+    const { getByTestId, queryByTestId } = render(
+      <Provider store={store}>
+        <MockedNavigator component={TabNavigator} params={{ initialScreen: Screens.TabActivity }} />
+      </Provider>
+    )
+    const header = getByTestId('StackHeader/TabActivity')
+    expect(header).toHaveTextContent('bottomTabsNavigator.activity.tabName')
+    expect(queryByTestId('TabHeader/Logo')).toBeNull()
+  })
+
+  it('keeps a small space under the labels when the phone has no bottom inset', () => {
+    const store = createMockStore({})
+    const { UNSAFE_root } = render(
+      <Provider store={store}>
+        <MockedNavigator component={TabNavigator} />
+      </Provider>
+    )
+    const bars = UNSAFE_root.findAll((node) => {
+      const style = typeof node.type === 'string' ? StyleSheet.flatten(node.props.style) : null
+      return !!style && style.height === 68 && style.paddingBottom === 8
+    })
+    expect(bars.length).toBeGreaterThan(0)
   })
 
   it('hides Cambiar when its switch is off, and opens Inicio if it was asked for', () => {
