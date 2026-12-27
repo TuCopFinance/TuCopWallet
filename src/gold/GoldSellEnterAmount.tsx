@@ -22,7 +22,7 @@ import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/T
 import { ouncesLabel } from 'src/gold/ounces'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { lastSellReceiveSelector } from 'src/gold/selectors'
-import { useGoldSellToken } from 'src/gold/goldSellPrice'
+import { useGoldSellPriceIsOld, useGoldSellToken } from 'src/gold/goldSellPrice'
 import { XAUT0_DECIMALS } from 'src/gold/types'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
@@ -59,6 +59,7 @@ export default function GoldSellEnterAmount(_props: Props) {
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
 
   const sellToken = useGoldSellToken()
+  const priceIsOld = useGoldSellPriceIsOld()
   const goldToken = useMemo(() => ({ ...sellToken, balance }), [sellToken, balance])
 
   const {
@@ -78,8 +79,11 @@ export default function GoldSellEnterAmount(_props: Props) {
     AppAnalytics.track(GoldEvents.gold_sell_start)
   }, [])
 
+  // A price that arrives after the screen opened moves the entry to pesos only
+  // while nothing is typed, so a typed amount never changes meaning.
   useEffect(() => {
     if (!hasPrice && amountType === 'local') handleToggleAmountType()
+    if (hasPrice && amountType === 'token' && !amount) handleToggleAmountType()
   }, [hasPrice])
 
   const ounces = useMemo(() => {
@@ -245,6 +249,7 @@ export default function GoldSellEnterAmount(_props: Props) {
             showSoftInputOnFocus={false}
             compact={small}
             onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
+            noPriceText={priceIsOld ? t('tokenEnterAmount.fiatPriceOutdated') : undefined}
           />
         </View>
 

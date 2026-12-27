@@ -3558,7 +3558,8 @@
   "tokenEnterAmount": {
     "availableBalance": "Available: <0></0>",
     "selectToken": "Select token",
-    "fiatPriceUnavailable": "Price unavailable"
+    "fiatPriceUnavailable": "Price unavailable",
+    "fiatPriceOutdated": "Price out of date"
   },
   "ubiNotBeneficiary": "You are not eligible to receive the ReFi Colombia subsidy",
   "ubiAlreadyClaimed": "You have already claimed your UBI subsidy this week",
@@ -3702,8 +3703,8 @@
       "currentPrice": "Current Gold Price",
       "yourHoldings": "Your Holdings",
       "last24h": "last 24h",
-      "buy": "Buy Gold",
-      "sell": "Sell Gold",
+      "buy": "Buy",
+      "sell": "Sell",
       "priceAlerts": "Price Alerts",
       "yourGold": "Your gold",
       "ounces": "{{amount}} ounces",

@@ -38,6 +38,21 @@ export function pickGoldSellPriceUsd({
  * amount is entered in ounces. Steps 2 and 3 pass the price step 1 used, so all
  * three agree until the quote takes over.
  */
+// True when the last real feed price exists but is too old to convert with,
+// as opposed to no real price at all.
+export function useGoldSellPriceIsOld(): boolean {
+  const feedPriceUsd = useSelector(goldPriceUsdSelector)
+  const feedIsFallback = useSelector(goldPriceIsFallbackSelector)
+  const feedIsDegraded = useSelector(goldPriceIsDegradedSelector)
+  const feedFetchedAt = useSelector(goldPriceFetchedAtSelector)
+  const usable = pickGoldSellPriceUsd({
+    feedPriceUsd,
+    feedIsFallback: feedIsFallback || feedIsDegraded,
+    feedFetchedAt,
+  })
+  return !usable && !!feedPriceUsd && feedPriceUsd > 0 && !feedIsFallback
+}
+
 export function useGoldSellToken(stepOnePriceUsd?: string): TokenBalance {
   const xaut0Token = useSelector(xaut0TokenSelector)
   const feedPriceUsd = useSelector(goldPriceUsdSelector)

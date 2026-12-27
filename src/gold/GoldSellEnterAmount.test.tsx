@@ -20,6 +20,7 @@ const BALANCE = new BigNumber('0.123456')
 
 let mockFeedPrice: number | null = FEED_PRICE_USD
 let mockFeedIsFallback = false
+let mockFeedFetchedAt: number | null = null
 let mockTokenListPrice: number | null = TOKEN_LIST_PRICE_USD
 
 jest.mock('src/gold/selectors', () => {
@@ -29,7 +30,7 @@ jest.mock('src/gold/selectors', () => {
     ...jest.requireActual('src/gold/selectors'),
     goldPriceUsdSelector: () => mockFeedPrice,
     goldPriceIsFallbackSelector: () => mockFeedIsFallback,
-    goldPriceFetchedAtSelector: () => Date.now(),
+    goldPriceFetchedAtSelector: () => mockFeedFetchedAt ?? Date.now(),
     xaut0TokenSelector: () => ({
       tokenId: config.xaut0TokenId,
       networkId: 'celo-mainnet',
@@ -115,8 +116,25 @@ describe('GoldSellEnterAmount', () => {
       typeDigits(getByTestId, '0.01')
       expect(lastQuotedOunces()).toBe('0.01')
       expect(getByText(/swapFlow\.amount\.available/)).toHaveTextContent(/goldFlow\.home\.ounces/)
+      expect(getByTestId('GoldSellEnterAmount/NoPrice')).toHaveTextContent(
+        'tokenEnterAmount.fiatPriceUnavailable'
+      )
     }
   )
+
+  it('says the price is out of date, not missing, when the last real price is old', () => {
+    mockFeedFetchedAt = Date.now() - 20 * 60 * 1000
+    try {
+      const { getByTestId } = renderScreen()
+      typeDigits(getByTestId, '0.01')
+      expect(lastQuotedOunces()).toBe('0.01')
+      expect(getByTestId('GoldSellEnterAmount/NoPrice')).toHaveTextContent(
+        'tokenEnterAmount.fiatPriceOutdated'
+      )
+    } finally {
+      mockFeedFetchedAt = null
+    }
+  })
 
   it('is entered in ounces when the dollar rate is missing', () => {
     const store = createMockStore({

@@ -3504,7 +3504,8 @@
   "tokenEnterAmount": {
     "availableBalance": "Disponible: <0></0>",
     "selectToken": "Selecciona un token",
-    "fiatPriceUnavailable": "Precio no disponible"
+    "fiatPriceUnavailable": "Precio no disponible",
+    "fiatPriceOutdated": "Precio desactualizado"
   },
   "celoDollarAmount": "<0></0> Dólar",
   "celoDollarAmount_plural": "<0></0> Dólares",
@@ -3762,8 +3763,8 @@
       "currentPrice": "Precio del oro hoy",
       "yourHoldings": "Tu saldo",
       "last24h": "24h",
-      "buy": "Comprar Oro",
-      "sell": "Vender Oro",
+      "buy": "Comprar",
+      "sell": "Vender",
       "priceAlerts": "Alertas de precio",
       "yourGold": "Tu oro",
       "ounces": "{{amount}} onzas",
