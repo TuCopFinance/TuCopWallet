@@ -27,6 +27,25 @@ Rules every change that touches money must keep. If a change breaks one, it need
 - Every approval is bounded by the sell amount the user confirmed.
 - A guard failure (`isSwapQuoteGuardError`) is shown as "not available". It is never retried with a looser check.
 
+## 2b. Price limit
+
+No quote that loses more than the allowed limit is signed, in any flow (Cambiar, Oro, Dolares, pay and withdraw with Pesos, Recargar with Pesos). The limits live in one place, `SWAP_PRICE_LIMITS` (`src/swap/priceLimits.ts`), and `assertSwapQuoteSafe` checks them on every quote that will be signed (`checkPriceLoss` in `src/swap/quoteGuards.ts`).
+
+| Limit                                                                                               | Value                 |
+| --------------------------------------------------------------------------------------------------- | --------------------- |
+| Price loss, any pair with Pesos or Oro (`maxImpactPercent`)                                         | 5%, on top of our fee |
+| Price loss between two Dolares tokens (`maxDollarToDollarPercent`)                                  | 1%, on top of our fee |
+| Slippage asked for and accepted (`maxSlippagePercent`)                                              | 1%                    |
+| Slippage for each leg of the multi-coin Dolares swap (`maxMultiLegSlippagePercent`)                 | 1.5%                  |
+| Rounding allowed over the slippage cap when checking, never when asking (`slippageRoundingPercent`) | 0.05 points           |
+
+- How the loss is measured: when the app has a USD price for both tokens, the quoted amounts at those prices. Otherwise the quote's own price impact. Pesos are always checked by the quote's price impact, because the listed Pesos price is the oracle rate and not the pool price. Oro uses the gold feed price only when it is 15 minutes old or less.
+- Slippage: the gap between the quoted amount and the least the route guarantees (`guaranteedBuyAmount`), or the most it may sell (`worstCaseSellAmount`), must stay within the slippage cap. The remote swap config can ask for less slippage, never for more (`cappedSlippagePercentage`).
+- Refuse when the check can't be done: an exact-in quote with no guaranteed amount, or a quote with neither both prices nor a price impact, fails as `price_unverifiable` and is not signed.
+- A price refusal (`price_too_far`, `slippage_too_wide`, `price_unverifiable`, or the backend's `price_impact_too_high`, see `isPriceRefusal`) never falls to another path that lacks the same check. For Pesos it ends as "not available with Pesos right now" (`NoFairCopmPriceError`); the wallet's own Mento quote is not tried.
+- When the backend sends an estimate of the most that can be swapped at a fair price, the screen may suggest that smaller amount, rounded down. A new quote still decides.
+- The review screen warns from a price impact of 4% (`priceImpactWarningThreshold`, default in `src/swap/slice.ts`, remote config can change it). The warning is not the limit: the limit above still refuses.
+
 ## 3. Signing and the PIN
 
 - The wallet unlock lasts `UNLOCK_DURATION` (600 s, `src/web3/consts.ts`) for the whole app. The PIN is asked only when the wallet is locked.
