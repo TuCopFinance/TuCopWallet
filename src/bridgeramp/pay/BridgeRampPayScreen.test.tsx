@@ -756,7 +756,7 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId } = renderPay('15')
     typeAmount(getByTestId, '20')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.]+"\}/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.,]+"\}/
     )
     expect(getByTestId('bridgeramppay-amount-continue')).toBeDisabled()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))

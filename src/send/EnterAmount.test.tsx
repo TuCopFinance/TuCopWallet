@@ -184,7 +184,7 @@ describe('EnterAmount', () => {
   it('types with the keypad and refreshes the prepared transaction', () => {
     jest.useFakeTimers()
     const { getByTestId } = renderAmount()
-    typeDigits(getByTestId, '1.5')
+    typeDigits(getByTestId, '1,5')
     expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('1,5')
     void act(() => {
       jest.runOnlyPendingTimers()

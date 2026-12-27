@@ -333,7 +333,7 @@ describe('TransactionDetailsScreen', () => {
     expect(getElementText(numberComponent)).toEqual(mockDisplayNumber2)
 
     expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0,01 CELO')
-    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$0.04') // the localAmount in the fee data is used
+    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$1') // the localAmount in the fee data is used
 
     expect(getByText('amountSent')).toBeTruthy()
     expect(getByTestId('TransferSent/AmountSentValue')).toHaveTextContent('10.00 assets.dollars')

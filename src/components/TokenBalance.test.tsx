@@ -275,7 +275,7 @@ describe('AssetsTokenBalance', () => {
       </Provider>
     )
 
-    expect(getElementText(tree.getByTestId('TotalTokenBalance'))).toEqual('XX.XX')
+    expect(getElementText(tree.getByTestId('TotalTokenBalance'))).toEqual('XX,XX')
     expect(tree.getByTestId('HideBalanceButton')).toBeTruthy()
     fireEvent.press(tree.getByTestId('HideBalanceButton'))
     expect(AppAnalytics.track).toHaveBeenCalledTimes(1)

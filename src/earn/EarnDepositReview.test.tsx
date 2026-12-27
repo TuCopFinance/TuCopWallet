@@ -185,7 +185,7 @@ describe('EarnDepositReview', () => {
     expect(getByText('earnFlow.review.titleInvest')).toBeTruthy()
     expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$100.000')
     expect(getByTestId('EarnDepositReview/GetApprox/value')).toHaveTextContent(
-      /COP\$10[0-9],[0-9]{3}/
+      /COP\$10[0-9]\.[0-9]{3}/
     )
     expect(getByTestId('EarnDepositReview/FreeWithdraw/value')).toHaveTextContent(
       /earnFlow.review.freeWithdrawValue.*"days":7/
