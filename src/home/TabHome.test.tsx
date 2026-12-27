@@ -177,6 +177,8 @@ describe('TabHome', () => {
     }
     const { getByTestId, queryByTestId } = renderScreen(empty)
     expect(getByTestId('TabHome/EmptyRecharge')).toBeTruthy()
+    fireEvent.press(getByTestId('TabHome/EmptyReceive'))
+    expect(navigate).toHaveBeenCalledWith('QRNavigator', { screen: 'QRCode' })
     expect(queryByTestId('TabHome/MyMoney')).toBeNull()
     expect(getByTestId('AlianzasRow')).toBeTruthy()
   })

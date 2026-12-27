@@ -16,7 +16,7 @@ import { StackParamList } from 'src/navigator/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import SwapScreen from 'src/swap/SwapScreen'
-import HomeIcon from './HomeIcon.svg'
+import HomeTab from 'src/icons/HomeTab'
 
 const Tab = createBottomTabNavigator()
 
@@ -55,7 +55,7 @@ export default function TabNavigator({ route }: Props) {
         headerShadowVisible: false,
         headerTitleAllowFontScaling: false,
         tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: Colors.primary80,
+        tabBarInactiveTintColor: Colors.gray3,
         tabBarItemStyle: styles.tabBarItem,
         tabBarAllowFontScaling: false,
         tabBarIcon: () => null,
@@ -90,7 +90,7 @@ export default function TabNavigator({ route }: Props) {
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.home.tabName')}
-              icon={<HomeIcon width={28} height={28} />}
+              icon={<HomeTab size={24} color={color} />}
               color={color}
             />
           ),
@@ -105,7 +105,7 @@ export default function TabNavigator({ route }: Props) {
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.swap.tabName')}
-              icon={<SwapIcon size={24} />}
+              icon={<SwapIcon size={24} color={color} />}
               color={color}
             />
           ),
@@ -119,7 +119,7 @@ export default function TabNavigator({ route }: Props) {
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.invest.tabName')}
-              icon={<Grow size={24} />}
+              icon={<Grow size={24} color={color} />}
               color={color}
             />
           ),
@@ -133,7 +133,7 @@ export default function TabNavigator({ route }: Props) {
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.activity.tabName')}
-              icon={<Activity />}
+              icon={<Activity color={color} />}
               color={color}
             />
           ),
