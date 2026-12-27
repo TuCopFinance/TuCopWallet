@@ -16,10 +16,6 @@ import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { navigateToDeposit, navigateToWithdraw } from 'src/fiatExchanges/rampEntry'
 import { useMoneyFormat } from 'src/home/useMoneyFormat'
 import SwapArrows from 'src/icons/actions/SwapArrows'
-import QuickActionsAdd from 'src/icons/quick-actions/Add'
-import QuickActionsReceive from 'src/icons/quick-actions/Receive'
-import QuickActionsSend from 'src/icons/quick-actions/Send'
-import QuickActionsWithdraw from 'src/icons/quick-actions/Withdraw'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -35,20 +31,16 @@ import { TokenBalance } from 'src/tokens/slice'
 import { TokenActionName } from 'src/tokens/types'
 import { getTokenAnalyticsProps } from 'src/tokens/utils'
 import FeedItem from 'src/transactions/feed/FeedItem'
+import { MoneyActionId, moneyActionIcon } from 'src/components/moneyActionIcons'
 import { transactionTokenIds, useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import networkConfig from 'src/web3/networkConfig'
 
 const LAST_MOVEMENTS = 3
 
-type Action = Omit<BalanceBlockAction, 'icon'> & {
+type Action = Omit<BalanceBlockAction, 'icon' | 'id'> & {
+  id: MoneyActionId
   name: TokenActionName
-  Icon: React.ComponentType<{ color: Colors }>
 }
-
-const ICON_COLOR = {
-  brand: Colors.primary,
-  dollars: Colors.balanceCardGreenStart,
-} as const
 
 function Block({
   name,
@@ -73,9 +65,9 @@ function Block({
       secondary={secondary}
       tone={tone}
       testID="TokenDetails/AssetValue"
-      actions={actions.map(({ name: actionName, Icon, onPress, ...action }) => ({
+      actions={actions.map(({ name: actionName, onPress, ...action }) => ({
         ...action,
-        icon: <Icon color={ICON_COLOR[tone]} />,
+        icon: moneyActionIcon(action.id),
         testID: `TokenDetails/Action/${actionName}`,
         onPress: () => {
           AppAnalytics.track(AssetsEvents.tap_token_details_action, {
@@ -149,21 +141,18 @@ function useBankActions(): { recharge: Action; withdraw: Action; receive: Action
       id: 'recharge',
       name: TokenActionName.Add,
       label: t('tokenDetails.actions.recharge'),
-      Icon: QuickActionsAdd,
       onPress: () => navigateToDeposit(),
     },
     withdraw: {
       id: 'withdraw',
       name: TokenActionName.Withdraw,
       label: t('tokenDetails.actions.withdraw'),
-      Icon: QuickActionsWithdraw,
       onPress: () => navigateToWithdraw(),
     },
     receive: {
       id: 'receive',
       name: TokenActionName.Receive,
       label: t('tokenDetails.actions.receive'),
-      Icon: QuickActionsReceive,
       onPress: () => navigate(Screens.QRNavigator, { screen: Screens.QRCode }),
     },
   }
@@ -182,7 +171,6 @@ export function PesosDetails({ token }: { token: TokenBalance }) {
     id: 'send',
     name: TokenActionName.Send,
     label: t('tokenDetails.actions.send'),
-    Icon: QuickActionsSend,
     onPress: () => navigate(Screens.SendSelectRecipient, { defaultTokenIdOverride: token.tokenId }),
   }
 
@@ -241,7 +229,6 @@ export function DollarsDetails() {
     id: 'send',
     name: TokenActionName.Send,
     label: t('tokenDetails.actions.send'),
-    Icon: QuickActionsSend,
     onPress: () => {
       if (firstDollarToken) {
         navigate(Screens.SendSelectRecipient, { defaultTokenIdOverride: firstDollarToken.tokenId })

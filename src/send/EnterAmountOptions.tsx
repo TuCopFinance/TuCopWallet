@@ -126,8 +126,28 @@ export default function EnterAmountOptions({
 
   if (inline) {
     return (
-      <View style={[styles.contentContainer, styles.inlineContainer]} testID={testID}>
-        {chips}
+      <View style={styles.inlineContainer} testID={testID}>
+        {amountOptions.map(({ amount, label }) => {
+          const selected = selectedAmount === amount
+          return (
+            <View key={label} style={styles.inlineCell}>
+              <Touchable
+                borderRadius={10}
+                onPress={() => onPressAmount(amount)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                // 36 pt chip, 44 pt touch area.
+                hitSlop={{ top: 4, bottom: 4 }}
+              >
+                <View style={[styles.inlineChip, selected && styles.inlineChipSelected]}>
+                  <Text style={[styles.inlineChipText, selected && styles.inlineChipTextSelected]}>
+                    {label}
+                  </Text>
+                </View>
+              </Touchable>
+            </View>
+          )
+        })}
       </View>
     )
   }
@@ -185,11 +205,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.Regular16,
   },
   inlineContainer: {
-    paddingHorizontal: 0,
+    flexDirection: 'row',
+    width: '100%',
+    gap: Spacing.Smallest8,
+  },
+  inlineCell: {
+    flex: 1,
   },
   inlineChip: {
-    minHeight: 44,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: Colors.primary10,
+  },
+  inlineChipSelected: {
+    backgroundColor: Colors.primary,
+  },
+  inlineChipText: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
+  },
+  inlineChipTextSelected: {
+    color: Colors.white,
   },
   chipText: {
     ...typeScale.labelSemiBoldXSmall,

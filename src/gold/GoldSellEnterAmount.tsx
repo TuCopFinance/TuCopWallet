@@ -19,6 +19,7 @@ import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import Screen from 'src/components/Screen'
 import StepProgress from 'src/components/StepProgress'
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
+import { ouncesLabel } from 'src/gold/ounces'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { lastSellReceiveSelector, xaut0TokenSelector } from 'src/gold/selectors'
 import { XAUT0_DECIMALS } from 'src/gold/types'
@@ -211,7 +212,11 @@ export default function GoldSellEnterAmount(_props: Props) {
             token={goldToken}
             inputValue={amount}
             inputRef={inputRef}
-            tokenAmount={processedAmounts.token.displayAmount}
+            tokenAmount={
+              processedAmounts.token.bignum && !processedAmounts.token.bignum.isZero()
+                ? t('goldFlow.home.ounces', { amount: ouncesLabel(processedAmounts.token.bignum) })
+                : ''
+            }
             localAmount={processedAmounts.local.displayAmount}
             onInputChange={(value) => {
               setSelectedPercentage(null)

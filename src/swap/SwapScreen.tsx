@@ -18,7 +18,7 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
 import { copFxWeekendPauseEndsAt, isCopFxWeekendPause } from 'src/dollarsSpend/fxMarket'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
-import ArrowDown from 'src/icons/navigation/ArrowDown'
+import SwapArrows from 'src/icons/actions/SwapArrows'
 import CircledIcon from 'src/icons/ui/CircledIcon'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -230,21 +230,20 @@ export default function SwapScreen({ route }: Props) {
 
         <View style={styles.flipRow}>
           <Text style={styles.label}>{t('transactionSuccess.to')}</Text>
-          <Touchable
-            onPress={flip}
-            style={styles.flip}
-            accessibilityRole="button"
-            accessibilityLabel={t('swapFlow.pair.flipA11y', { from: fromName, to: toName })}
-            testID="SwapScreen/Flip"
-          >
-            <>
+          {/* Centred on the row whatever the width of the label on the left. */}
+          <View style={styles.flipCenter} pointerEvents="box-none">
+            <Touchable
+              onPress={flip}
+              style={styles.flip}
+              accessibilityRole="button"
+              accessibilityLabel={t('swapFlow.pair.flipA11y', { from: fromName, to: toName })}
+              testID="SwapScreen/Flip"
+            >
               <CircledIcon radius={Spacing.Large32} backgroundColor={Colors.black}>
-                <ArrowDown color={Colors.white} />
+                <SwapArrows color={Colors.white} size={20} />
               </CircledIcon>
-              <Text style={styles.flipText}>{t('swapFlow.pair.flip')}</Text>
-            </>
-          </Touchable>
-          <View style={styles.flipSpacer} />
+            </Touchable>
+          </View>
         </View>
 
         {toToken && (
@@ -325,18 +324,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 44,
   },
-  flip: {
-    flexDirection: 'row',
+  flipCenter: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
-    gap: Spacing.Smallest8,
+    justifyContent: 'center',
+  },
+  flip: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 44,
     minHeight: 44,
-  },
-  flipText: {
-    ...typeScale.labelSemiBoldSmall,
-    color: Colors.primary,
-  },
-  flipSpacer: {
-    minWidth: 24,
   },
   summary: {
     ...typeScale.bodyMedium,
