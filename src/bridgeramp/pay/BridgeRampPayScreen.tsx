@@ -1228,12 +1228,15 @@ function ReviewRow({
   muted,
   onInfo,
   infoLabel,
+  valueFirst,
   testID,
 }: {
   label: string
   value: string
   detail?: string | null
   muted?: boolean
+  // The value keeps its one line and the label wraps first.
+  valueFirst?: boolean
   onInfo?: () => void
   infoLabel?: string
   testID: string
@@ -1254,9 +1257,9 @@ function ReviewRow({
           </View>
         </Touchable>
       ) : (
-        <Text style={styles.reviewLabel}>{label}</Text>
+        <Text style={[styles.reviewLabel, valueFirst && styles.reviewLabelShrink]}>{label}</Text>
       )}
-      <View style={styles.reviewValue}>
+      <View style={valueFirst ? styles.reviewValueFirst : styles.reviewValue}>
         <Text style={[styles.reviewValueText, muted && styles.muted]}>{value}</Text>
         {!!detail && <Text style={styles.reviewDetail}>{detail}</Text>}
       </View>
@@ -1322,6 +1325,15 @@ function ReviewStep() {
     />
   )
 
+  const costRow = pay.funding === 'copm' && showsPriceCost(pay.copmPriceCost) && (
+    <ReviewRow
+      label={t('swapFlow.review.priceCost')}
+      value={rampPriceCostLabel(t, pay.copmPriceCost)}
+      valueFirst
+      testID="bridgeramppay-review-price-cost"
+    />
+  )
+
   return (
     <View style={styles.reviewStep} testID="bridgeramppay-review">
       {/* Pagar stays in a fixed footer; the details scroll above it on small phones. */}
@@ -1356,14 +1368,10 @@ function ReviewStep() {
               testID="bridgeramppay-review-fee"
             />
           )}
+          {/* On small phones the cost goes above the longer Pesos row so it shows without scrolling. */}
+          {small && costRow}
           {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
-          {pay.funding === 'copm' && showsPriceCost(pay.copmPriceCost) && (
-            <ReviewRow
-              label={t('swapFlow.review.priceCost')}
-              value={rampPriceCostLabel(t, pay.copmPriceCost)}
-              testID="bridgeramppay-review-price-cost"
-            />
-          )}
+          {!small && costRow}
           <ReviewRow
             label={t('bridgeRampPay.review.recipient')}
             value={destination.holder?.name ?? destination.owner_name ?? '-'}
@@ -1898,6 +1906,8 @@ const styles = StyleSheet.create({
   reviewLabel: { ...typeScale.bodyMedium, color: Colors.gray4 },
   reviewLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Tiny4 },
   reviewValue: { flex: 1, alignItems: 'flex-end' },
+  reviewLabelShrink: { flex: 1 },
+  reviewValueFirst: { flexShrink: 0, alignItems: 'flex-end' },
   reviewValueText: { ...typeScale.labelSemiBoldMedium, color: Colors.black, textAlign: 'right' },
   reviewDetail: { ...typeScale.bodySmall, color: Colors.gray4, textAlign: 'right' },
   muted: { color: Colors.gray4 },

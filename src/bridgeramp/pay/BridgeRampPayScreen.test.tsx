@@ -872,6 +872,34 @@ describe('BridgeRampPayScreen review step', () => {
     expect(queryByTestId('bridgeramppay-review-price-cost')).toBeNull()
   })
 
+  it('puts the Pesos cost above the Pesos row on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    updatePayState({
+      step: 'review',
+      destination: HOLDER,
+      quote: quote(),
+      usdc: '20',
+      funding: 'copm',
+      copmPriceCost: {
+        percent: '1.8',
+        limitPercent: '1.3',
+        measured: false,
+        side: 'sell',
+        amount: '3600',
+      },
+    })
+    const { getByTestId, toJSON } = renderPay('0')
+    expect(getByTestId('bridgeramppay-review-price-cost')).toBeTruthy()
+    const tree = JSON.stringify(toJSON())
+    const cost = tree.indexOf('bridgeramppay-review-price-cost')
+    const payWith = tree.indexOf('bridgeramppay-review-paywith')
+    expect(payWith).toBeGreaterThan(-1)
+    expect(cost).toBeLessThan(payWith)
+    dimensions.mockRestore()
+  })
+
   it('keeps what they receive above Pagar on short phones', () => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
