@@ -684,6 +684,36 @@ describe('checkActiveOfframpOrderSaga after an app kill mid-deposit', () => {
     expect(storeState.tucopramp.offramp.currentOrder).not.toBeNull()
   })
 
+  it('drops a sale whose Pesos left once the server lists it as finished', async () => {
+    const { storeState } = await expectSaga(checkActiveOfframpOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.offramp.currentOrder = offrampOrder
+          s.offramp.status = 'processing'
+          s.offramp.depositTxHash = '0xsent'
+          s.offramp.depositTxStatus = 'submitted'
+        })
+      )
+      .provide([
+        [
+          matchers.call.fn(api.listOrders),
+          {
+            orders: [{ ...makeDetail({ id: offrampOrder.order_id, status: 'COMPLETED' }) }],
+            next_cursor: null,
+          },
+        ],
+        [
+          matchers.call.fn(api.getOrder),
+          makeDetail({ id: offrampOrder.order_id, status: 'COMPLETED' }),
+        ],
+      ])
+      .put.like({ action: { type: offrampNoActiveFound.type } })
+      .run()
+    expect(storeState.tucopramp.offramp.status).toBe('idle')
+    expect(storeState.tucopramp.offramp.currentOrder).toBeNull()
+  })
+
   it('closes a finished sale when the server has no open order and nothing was sent', async () => {
     const { storeState } = await expectSaga(checkActiveOfframpOrderSaga)
       .withReducer(

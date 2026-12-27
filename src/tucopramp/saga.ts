@@ -804,11 +804,13 @@ export function* checkActiveOfframpOrderSaga() {
         Logger.warn(TAG, 'lastCompleted detail fetch failed', err)
       }
     }
-    // The deposit of a kept order already left this wallet: the server may not list the order
-    // yet, so the order is kept and resumed (the poller corrects it) instead of dropped.
+    // The deposit of a kept order already left this wallet and the server does not list the
+    // order yet: it is kept and resumed (the poller corrects it) instead of dropped. Once the
+    // server lists it, it is not active, so it ended and is dropped.
     const kept = yield* select((s: RootState) => s.tucopramp.offramp)
     const keptSent =
       !!kept.currentOrder &&
+      !summaries.some((o) => o.id === kept.currentOrder!.order_id) &&
       (kept.depositTxStatus === 'submitting' ||
         kept.depositTxStatus === 'submitted' ||
         !!(yield* select(
