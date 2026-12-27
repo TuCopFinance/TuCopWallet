@@ -552,7 +552,11 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         <RampStepBadge
           action="buy"
           label={t('rampProviders.tucopramp.name')}
-          step={p2pBuyStep(status, buyStep === 'amount')}
+          step={
+            formStepsOpen && buyStep === 'amount' && bounds.blocked
+              ? null
+              : p2pBuyStep(status, buyStep === 'amount')
+          }
         />
 
         {status === 'idle' && activeCheckStatus === 'checking' && (

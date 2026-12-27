@@ -40,7 +40,7 @@ import {
   OwnerChoiceStep,
 } from 'src/tucopramp/AccountOwnerSteps'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
-import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
+import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
@@ -91,7 +91,7 @@ import {
   sanitizeDigits,
   sanitizeFullName,
 } from 'src/tucopramp/validation'
-import { useStepBack } from 'src/tucopramp/formSteps'
+import { p2pAmountBounds, useStepBack } from 'src/tucopramp/formSteps'
 import {
   cancelOfframpOrder,
   checkActiveOfframpOrder,
@@ -281,6 +281,14 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const errorRetryAfterSeconds = useSelector(offrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(offrampErrorRequestIdSelector)
   const limits = useSelector(effectiveLimitsSelector)
+  // Same check as the buy: a blocked level is caught on the amount step. Loading or a
+  // failed read is null, which never blocks.
+  const clientLimits = useClientLimits('p2p')
+  const levelBlocked = p2pAmountBounds(
+    limits,
+    clientLimits,
+    clientLimits?.services.p2p_offramp
+  ).blocked
   // Payout to a Bre-B key is off unless its gate is on: the form then asks
   // for a bank account only.
   const breBKeyPayoutEnabled = isBreBKeyPayoutEnabled()
@@ -1102,6 +1110,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   )
 
   const formOpen = sellEnabled && status === 'idle' && activeCheckStatus !== 'checking'
+  const amountBlocked = formOpen && currentSellStep === 'amount' && levelBlocked
+  const amountFits = formOpen && currentSellStep === 'amount' && !levelBlocked
   useStepBack(
     formOpen && stepHistory.length > 0
       ? onStepBack
@@ -1118,7 +1128,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView
         // On the amount step the amount follows the content; the extra room goes above the keypad.
-        style={formOpen && currentSellStep === 'amount' ? styles.scrollFit : undefined}
+        // A blocked level has no amount or keypad, so its button stays at the bottom.
+        style={amountFits ? styles.scrollFit : undefined}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -1139,7 +1150,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 ? retirarServiceStep(
                     !(status === 'idle' || status === 'quoting' || status === 'quote-ready')
                   )
-                : p2pSellStep(status, currentSellStep === 'amount')
+                : amountBlocked
+                  ? null
+                  : p2pSellStep(status, currentSellStep === 'amount')
             }
           />
         )}
@@ -1329,7 +1342,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
         {formOpen && currentSellStep === 'amount' && (
           <View testID="tucopramp-offramp-step-amount">
-            <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
+            {levelBlocked ? (
+              <InLineNotification
+                variant={NotificationVariant.Warning}
+                description={t('clientLimits.blocked')}
+                style={styles.amountAlert}
+                testID="tucopramp-offramp-level-blocked"
+              />
+            ) : (
+              <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
+            )}
 
             <Text
               style={styles.consentLink}
@@ -2119,7 +2141,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           />
         </StickyCtaBottom>
       )}
-      {formOpen && currentSellStep === 'amount' && (
+      {amountBlocked && (
+        <StickyCtaBottom>
+          {/* Nothing to type at a blocked level: the way out is support. */}
+          <Button
+            text={t('contactSupport')}
+            onPress={() => navigate(Screens.SupportContact)}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            testID="tucopramp-offramp-blocked-support"
+          />
+        </StickyCtaBottom>
+      )}
+      {amountFits && (
         <View style={styles.amountFooter} testID="tucopramp-offramp-amount-footer">
           {/* Its own height, so the keypad never sits on the amount or a two-line error. */}
           <View style={styles.amountArea}>
