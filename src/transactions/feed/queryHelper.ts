@@ -129,6 +129,10 @@ export function useAllowedNetworkIdsForTransfers() {
   }, [allowedNetworkIdsString])
 }
 
+function getStoredTransactions() {
+  return transactionsSelector(store.getState())
+}
+
 export function useFetchTransactions(): QueryHookResult {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -137,16 +141,6 @@ export function useFetchTransactions(): QueryHookResult {
   const pendingTxHashesByNetwork = useSelector(pendingTxHashesByNetworkIdSelector)
   const completedTxHashesByNetwork = useSelector(completedTxHashesByNetworkIdSelector)
   const cachedTransactions = useSelector(transactionsSelector)
-  // Read at backfill time without re-creating the backfill callback.
-  const cachedTransactionsRef = useRef(cachedTransactions)
-  cachedTransactionsRef.current = cachedTransactions
-  const storedHashesWithoutLocalValue = useMemo(
-    () =>
-      new Set(
-        cachedTransactions.filter((tx) => !hasStoredLocalValue(tx)).map((tx) => tx.transactionHash)
-      ),
-    [cachedTransactions]
-  )
   const pendingStandbyTxHashesByNetwork = useSelector(pendingStandbyTxHashesByNetworkIdSelector)
   const allowedNetworkIds = useAllowedNetworkIdsForTransfers()
 
@@ -267,7 +261,7 @@ export function useFetchTransactions(): QueryHookResult {
           updateTransactions({
             networkId,
             transactions: deduplicateTransactions(
-              cachedTransactionsRef.current.filter((tx) => tx.networkId === networkId),
+              getStoredTransactions().filter((tx) => tx.networkId === networkId),
               nonClobberingBlockscoutTxs
             ),
           })
@@ -352,8 +346,7 @@ export function useFetchTransactions(): QueryHookResult {
           completedTxHashesByNetwork,
           pendingTxHashesByNetwork,
           pendingStandbyTxHashesByNetwork,
-          storedHashesWithoutLocalValue,
-          storedTransactions: cachedTransactions,
+          getStoredTransactions,
           dispatch,
         }),
         setActiveRequests: setActivePollingRequests,
@@ -479,8 +472,7 @@ export function handlePollResponse({
   completedTxHashesByNetwork,
   pendingTxHashesByNetwork,
   pendingStandbyTxHashesByNetwork,
-  storedHashesWithoutLocalValue,
-  storedTransactions = [],
+  getStoredTransactions = () => [],
   dispatch,
 }: {
   pageInfo: { [key in NetworkId]?: PageInfo | null }
@@ -494,8 +486,8 @@ export function handlePollResponse({
   completedTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   pendingTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   pendingStandbyTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
-  storedHashesWithoutLocalValue?: Set<string>
-  storedTransactions?: TokenTransaction[]
+  // Read when the answer arrives: the backfill may have saved rows meanwhile.
+  getStoredTransactions?: () => TokenTransaction[]
   dispatch: AppDispatch
 }) {
   return function (networkId: NetworkId, result: QueryResponse | null) {
@@ -528,12 +520,16 @@ export function handlePollResponse({
       const pendingStandbyTransactionHashes = pendingStandbyTxHashesByNetwork[networkId]
       let shouldUpdateCachedTransactions = false
       let hasNewCompletedTransaction = false
+      const storedTransactions = getStoredTransactions().filter((tx) => tx.networkId === networkId)
+      const storedHashesWithoutLocalValue = new Set(
+        storedTransactions.filter((tx) => !hasStoredLocalValue(tx)).map((tx) => tx.transactionHash)
+      )
 
       // Compare the new tx hashes with the ones we already have in redux
       for (const tx of nonEmptyTransactions) {
         // A stored copy without the value (from the backfill) gets the
         // backend record on this fetch, no migration needed.
-        if (storedHashesWithoutLocalValue?.has(tx.transactionHash) && hasStoredLocalValue(tx)) {
+        if (storedHashesWithoutLocalValue.has(tx.transactionHash) && hasStoredLocalValue(tx)) {
           shouldUpdateCachedTransactions = true
         }
         if (tx.status === TransactionStatus.Complete) {
@@ -553,6 +549,10 @@ export function handlePollResponse({
           ) {
             trackCrossChainSwapSuccess(tx)
           }
+        } else if (tx.status === TransactionStatus.Failed) {
+          if (knownPendingTransactionHashes?.has(tx.transactionHash)) {
+            shouldUpdateCachedTransactions = true
+          }
         } else if (tx.status === TransactionStatus.Pending) {
           if (
             !knownPendingTransactionHashes ||
@@ -569,10 +569,7 @@ export function handlePollResponse({
         dispatch(
           updateTransactions({
             networkId,
-            transactions: deduplicateTransactions(
-              storedTransactions.filter((tx) => tx.networkId === networkId),
-              nonEmptyTransactions
-            ),
+            transactions: deduplicateTransactions(storedTransactions, nonEmptyTransactions),
           })
         )
       }
