@@ -48,6 +48,7 @@ import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
+import { p2pFeeSplit } from 'src/tucopramp/fee'
 import { formatCop } from 'src/tucopramp/format'
 import { copBalanceLabel } from 'src/bridgeramp/display'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
@@ -1693,12 +1694,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             <IdentityLimitNotice group="p2p" style={styles.identityNotice} />
 
             {(() => {
-              // TuCOP absorbs the fee whenever the net amount the user receives is greater than
-              // (gross - fee): the part it covers is shown under the commission.
-              const coveredByTuCop = Math.max(
-                0,
-                quote.net_amount_to_user_cop - (amountNum - quote.fee_amount_cop)
-              )
+              const feeSplit = p2pFeeSplit(quote)
               const pesos = (value: number) =>
                 t('tucopramp.amountPesos', { amount: formatCop(value) })
               return (
@@ -1730,14 +1726,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   {quote.fee_amount_cop > 0 && (
                     <ReviewRow
                       label={t('rampCommon.fee')}
-                      value={t('rampCommon.feeForYou', {
-                        amount: pesos(Math.max(0, quote.fee_amount_cop - coveredByTuCop)),
-                      })}
+                      value={t('rampCommon.feeForYou', { amount: pesos(feeSplit.user) })}
                       sub={
-                        coveredByTuCop > 0
-                          ? t('rampCommon.feeTucopPays', { amount: pesos(coveredByTuCop) })
+                        feeSplit.tucop > 0
+                          ? t('rampCommon.feeTucopPays', { amount: pesos(feeSplit.tucop) })
                           : undefined
                       }
+                      testID="tucopramp-offramp-review-fee"
                     />
                   )}
                   {/* Always shown once the fee is known: in Pesos when it can be, else only

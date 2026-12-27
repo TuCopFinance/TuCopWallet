@@ -55,6 +55,7 @@ import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
+import { p2pFeeSplit } from 'src/tucopramp/fee'
 import { formatCop } from 'src/tucopramp/format'
 import { LATE_PROOF_WINDOW_MS, rejectedReasonText } from 'src/tucopramp/orderStatus'
 import {
@@ -788,7 +789,20 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               {quote.fee_amount_cop > 0 && (
                 <ReviewRow
                   label={t('rampCommon.fee')}
-                  value={t('tucopramp.amountPesos', { amount: formatCop(quote.fee_amount_cop) })}
+                  value={t('rampCommon.feeForYou', {
+                    amount: t('tucopramp.amountPesos', {
+                      amount: formatCop(p2pFeeSplit(quote).user),
+                    }),
+                  })}
+                  sub={
+                    p2pFeeSplit(quote).tucop > 0
+                      ? t('rampCommon.feeTucopPays', {
+                          amount: t('tucopramp.amountPesos', {
+                            amount: formatCop(p2pFeeSplit(quote).tucop),
+                          }),
+                        })
+                      : undefined
+                  }
                   testID="tucopramp-onramp-quote-fee"
                 />
               )}
