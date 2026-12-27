@@ -4373,6 +4373,11 @@
     "noneAvailable": "There are no buy or sell options available right now.",
     "retry": "Retry",
     "comingSoon": "Coming soon",
+    "resumeOnramp": {
+      "title": "You have a purchase in progress",
+      "description": "See how it is going or continue where you left off.",
+      "cta": "See my purchase"
+    },
     "resumeOfframp": {
       "title": "You have a sale in progress",
       "description": "Check how it is going or pick up where you left off.",

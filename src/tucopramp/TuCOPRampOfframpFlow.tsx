@@ -1116,7 +1116,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const stepsOpen = formOpen && !sellBlocked
   const amountFits = stepsOpen && currentSellStep === 'amount'
   useStepBack(
-    formOpen && stepHistory.length > 0
+    stepsOpen && stepHistory.length > 0
       ? onStepBack
       : status === 'quote-ready'
         ? onEditRequest

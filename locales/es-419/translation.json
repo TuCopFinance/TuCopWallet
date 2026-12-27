@@ -4405,6 +4405,11 @@
     "noneAvailable": "Por ahora no hay opciones de compra o venta disponibles.",
     "retry": "Reintentar",
     "comingSoon": "Próximamente",
+    "resumeOnramp": {
+      "title": "Tienes una compra en curso",
+      "description": "Revisa cómo va o continúa donde lo dejaste.",
+      "cta": "Ver mi compra"
+    },
     "resumeOfframp": {
       "title": "Tienes una venta en curso",
       "description": "Revisa cómo va o continúa donde lo dejaste.",
