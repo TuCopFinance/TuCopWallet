@@ -6166,11 +6166,13 @@
     "title": "Invest",
     "gold": {
       "label": "Gold",
-      "subtitle": "Buy or sell whenever you want"
+      "subtitle": "Buy or sell whenever you want",
+      "subtitleSellOnly": "Sell whenever you want"
     },
     "investments": {
       "label": "Investments",
-      "subtitle": "Grow your money in Pesos or Dollars"
+      "subtitle": "Grow your money in Pesos or Dollars",
+      "subtitlePesosOnly": "Grow your money in Pesos"
     }
   },
   "numberKeypad": {

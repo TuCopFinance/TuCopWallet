@@ -49,6 +49,10 @@ describe('Sessions', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRScanner })
   })
 
+  it('has a title', () => {
+    expect(Sessions.navigationOptions().headerTitle).toBe('settingsMenu.connectedApps')
+  })
+
   it('lists the apps and opens the detail', () => {
     const { getByText, getByTestId } = renderSessions([session])
     expect(getByText('Some Dapp')).toBeTruthy()
