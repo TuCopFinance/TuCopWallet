@@ -6248,11 +6248,15 @@
     "title": "Invertir",
     "gold": {
       "label": "Oro",
-      "subtitle": "Compra o vende cuando quieras"
+      "subtitle": "Compra o vende cuando quieras",
+      "subtitleSellOnly": "Vende cuando quieras"
     },
     "investments": {
       "label": "Inversiones",
-      "subtitle": "Haz crecer tu plata en Pesos o en Dólares"
+      "subtitle": "Haz crecer tu plata en Pesos o en Dólares",
+      "subtitlePesosOnly": "Haz crecer tu plata en Pesos",
+      "subtitleDollarsOnly": "Haz crecer tu plata en Dólares",
+      "subtitleNone": "Mira tus inversiones"
     }
   },
   "numberKeypad": {

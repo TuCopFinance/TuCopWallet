@@ -7,7 +7,7 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import TopBarTextButtonOnboarding from 'src/onboarding/TopBarTextButtonOnboarding'
 
-export default function LanguageButton() {
+export default function LanguageButton({ color }: { color?: string }) {
   const { t, i18n } = useTranslation()
   const route = useRoute<RouteProp<StackParamList, keyof StackParamList>>()
   const currentLanguage = locales[i18n.language]
@@ -19,6 +19,7 @@ export default function LanguageButton() {
   return (
     <TopBarTextButtonOnboarding
       title={currentLanguage?.name ?? t('unknown')}
+      titleStyle={color ? { color } : undefined}
       testID="LanguageButton"
       onPress={onPress}
     />

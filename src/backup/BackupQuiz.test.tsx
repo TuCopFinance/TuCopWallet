@@ -199,18 +199,21 @@ describe('BackupQuiz', () => {
 
   it('keeps the cancel header outside onboarding', () => {
     const store = createMockStore()
-    const { getByTestId, getByText } = render(
+    const { getAllByTestId, getByText } = render(
       <Provider store={store}>
         <MockedNavigator component={BackupQuiz} options={navOptionsForQuiz} />
       </Provider>
     )
-    fireEvent.press(getByTestId('CancelButton'))
+    // The native header config also mounts the hidden native copy of headerLeft;
+    // the visible one is drawn by StackHeader, after it.
+    const cancelButtons = getAllByTestId('CancelButton')
+    fireEvent.press(cancelButtons[cancelButtons.length - 1])
     expect(getByText('backupFlow.leave.title')).toBeTruthy()
   })
 
   it('cancel in account removal goes back to security settings', () => {
     const store = createMockStore()
-    const { getByTestId } = render(
+    const { getAllByTestId } = render(
       <Provider store={store}>
         <MockedNavigator
           component={BackupQuiz}
@@ -219,7 +222,10 @@ describe('BackupQuiz', () => {
         />
       </Provider>
     )
-    fireEvent.press(getByTestId('CancelButton'))
+    // The native header config also mounts the hidden native copy of headerLeft;
+    // the visible one is drawn by StackHeader, after it.
+    const cancelButtons = getAllByTestId('CancelButton')
+    fireEvent.press(cancelButtons[cancelButtons.length - 1])
     expect(navigate).toHaveBeenCalledWith(Screens.SecuritySubmenu)
   })
 })

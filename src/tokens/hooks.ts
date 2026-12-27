@@ -2,7 +2,6 @@ import BigNumber from 'bignumber.js'
 import { STABLE_TRANSACTION_MIN_AMOUNT, TIME_UNTIL_TOKEN_INFO_BECOMES_STALE } from 'src/config'
 import { DOLLAR_TOKEN_IDS, sortDollarTokensForPicker } from 'src/tokens/dollarGroup'
 import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
-import { totalPositionsBalanceUsdSelector } from 'src/positions/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate, getMultichainFeatures } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -69,45 +68,6 @@ export function useTokensWithUsdValue(networkIds: NetworkId[]) {
 export function useTotalTokenBalance() {
   const supportedNetworkIds = getSupportedNetworkIdsForTokenBalances()
   return useSelector((state) => totalTokenBalanceSelector(state, supportedNetworkIds))
-}
-
-/**
- * Returns balances split into "available" (cash-like tokens) and
- * "investments" (gold + earn positions like Allbridge / Marranitos),
- * plus the legacy combined total.
- *
- * Single source of truth for the home-screen balance display.
- */
-export function useTotalBalanceWithInvestments(goldBalance: BigNumber) {
-  const totalTokenBalance = useTotalTokenBalance()
-  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
-  const positionsBalanceUsd = useSelector(totalPositionsBalanceUsdSelector)
-
-  const goldPriceUsd = useSelector(
-    (state: { gold: { goldPriceUsd: number | null } }) => state.gold.goldPriceUsd
-  )
-
-  const goldLocalValue =
-    goldPriceUsd && usdToLocalRate && !goldBalance.isZero()
-      ? new BigNumber(goldPriceUsd).multipliedBy(usdToLocalRate).multipliedBy(goldBalance)
-      : new BigNumber(0)
-
-  const positionsLocalValue =
-    positionsBalanceUsd && usdToLocalRate
-      ? positionsBalanceUsd.multipliedBy(usdToLocalRate)
-      : new BigNumber(0)
-
-  const availableBalance = totalTokenBalance ?? new BigNumber(0)
-  const investmentsBalance = goldLocalValue.plus(positionsLocalValue)
-
-  return {
-    availableBalance,
-    investmentsBalance,
-    goldLocalValue,
-    positionsLocalValue,
-    // Legacy: tokens + gold (kept for callers that haven't migrated)
-    totalBalance: availableBalance.plus(goldLocalValue),
-  }
 }
 
 export function useTokensWithTokenBalance() {

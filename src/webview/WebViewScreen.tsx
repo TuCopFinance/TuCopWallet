@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -48,6 +47,7 @@ import useBackHandler from 'src/utils/useBackHandler'
 import { isWalletConnectDeepLink } from 'src/walletConnect/walletConnect'
 import { WebViewAndroidBottomSheet } from 'src/webview/WebViewAndroidBottomSheet'
 import { parse } from 'url'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 type RouteProps = NativeStackScreenProps<StackParamList, Screens.WebViewScreen>
 type Props = RouteProps
@@ -57,7 +57,7 @@ function WebViewScreen({ route, navigation }: Props) {
 
   const dispatch = useDispatch()
   const { t } = useTranslation()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
   const activeDapp = useSelector(activeDappSelector)
 
   const disabledMediaPlaybackRequiresUserActionOrigins = getDynamicConfigParams(

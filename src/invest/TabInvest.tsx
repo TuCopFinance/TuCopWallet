@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
 import MoneyTile from 'src/components/MoneyTile'
@@ -16,7 +16,6 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
-import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
 import { Spacing } from 'src/styles/styles'
 
@@ -32,6 +31,16 @@ function TabInvest() {
   }, [dispatch])
 
   const canBuyGold = useFeatureGate(StatsigFeatureGates.SHOW_GOLD)
+  const showDollarFunds = useFeatureGate(StatsigFeatureGates.SHOW_DOLLAR_FUNDS)
+  const showPesosTerms = useFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
+  const investmentsSubtitle =
+    showPesosTerms && showDollarFunds
+      ? 'tabInvest.investments.subtitle'
+      : showPesosTerms
+        ? 'tabInvest.investments.subtitlePesosOnly'
+        : showDollarFunds
+          ? 'tabInvest.investments.subtitleDollarsOnly'
+          : 'tabInvest.investments.subtitleNone'
 
   const openGold = () => {
     AppAnalytics.track(GoldEvents.gold_entrypoint_press)
@@ -46,16 +55,13 @@ function TabInvest() {
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} testID="TabInvest">
-      <Text style={styles.title} accessibilityRole="header">
-        {t('tabInvest.title')}
-      </Text>
       <View style={styles.tiles}>
         <MoneyTile
           full
           kind="gold"
           label={t('tabInvest.gold.label')}
           value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
-          subtitle={t('tabInvest.gold.subtitle')}
+          subtitle={t(canBuyGold ? 'tabInvest.gold.subtitle' : 'tabInvest.gold.subtitleSellOnly')}
           icon={<GoldIconSelector size={32} />}
           onPress={openGold}
           testID="TabInvest/Gold"
@@ -65,7 +71,7 @@ function TabInvest() {
           kind="investments"
           label={t('tabInvest.investments.label')}
           value={money.local(buckets.investedLocal)}
-          subtitle={t('tabInvest.investments.subtitle')}
+          subtitle={t(investmentsSubtitle)}
           icon={
             <View style={styles.growIcon}>
               <Grow />
@@ -87,10 +93,6 @@ const styles = StyleSheet.create({
   content: {
     padding: Layout.screenMargin,
     gap: Spacing.Small12,
-  },
-  title: {
-    ...typeScale.titleLarge,
-    color: Colors.black,
   },
   tiles: {
     gap: Spacing.Small12,
