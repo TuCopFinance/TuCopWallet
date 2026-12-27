@@ -29,6 +29,8 @@ jest.mock('src/subsidies/ReFiColombiaSubsidiesContract', () => ({
 jest.mock('src/tucopramp/unlock', () => ({ unlockWallet: jest.fn() }))
 jest.mock('src/utils/useBackHandler')
 jest.mock('src/fiatExchanges/rampEntry', () => ({ navigateToDeposit: jest.fn() }))
+let mockRechargeGates = true
+jest.mock('src/statsig/hooks', () => ({ useFeatureGate: () => mockRechargeGates }))
 jest.mock('src/earn/resultNavigation', () => ({
   ...jest.requireActual('src/earn/resultNavigation'),
   goToActivity: jest.fn(),
@@ -166,6 +168,16 @@ describe('ReFiColombiaSubsidiesScreen', () => {
     fireEvent.press(utils.getByTestId('ReFiColombiaSubsidies/NoFeeBalance/tabHome.receiveMoney'))
     expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
     expect(mockClaim).not.toHaveBeenCalled()
+  })
+
+  it('offers only Recibir when both deposit services are off', async () => {
+    mockRechargeGates = false
+    mockFeeCurrencies = [{ ...copmFee, balance: new BigNumber(0) }]
+    const utils = await renderReady()
+    expect(utils.queryByTestId('ReFiColombiaSubsidies/NoFeeBalance/tabHome.addCOPm')).toBeNull()
+    fireEvent.press(utils.getByTestId('ReFiColombiaSubsidies/NoFeeBalance/tabHome.receiveMoney'))
+    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
+    mockRechargeGates = true
   })
 
   it('a cancelled PIN stays on the review without an error', async () => {

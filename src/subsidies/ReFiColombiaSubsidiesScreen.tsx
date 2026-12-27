@@ -27,6 +27,8 @@ import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
+import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { isClaimBlocked } from 'src/subsidies/claimBlocked'
 import ReFiColombiaSubsidiesContract, {
@@ -159,9 +161,15 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
   }, [walletAddress, canClaim, feeCurrenciesKey])
 
   const fee = feeLabels(prepared, copm)
+  // With both deposit services off, Recargar would ask for the PIN and then say not available.
+  const pesosRechargeOn = useFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP)
+  const dollarsRechargeOn = useFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP)
+  const canRecharge = pesosRechargeOn || dollarsRechargeOn
   const noFeeBalance =
     prepared?.type === 'not-enough-balance-for-gas' ||
     (feeCurrencies.length > 0 && feeCurrencies.every((token) => !token.balance.gt(0)))
+
+  const openReceive = () => navigate(Screens.QRNavigator, { screen: Screens.QRCode })
 
   const claim = async () => {
     if (!walletAddress || busy.current) return
@@ -522,10 +530,10 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
             variant={NotificationVariant.Warning}
             description={t('earnFlow.amountStep.noFeeBalance')}
             // Without a way out this is a dead end for the people with the least money.
-            ctaLabel={t('tabHome.addCOPm')}
-            onPressCta={navigateToDeposit}
-            ctaLabel2={t('tabHome.receiveMoney')}
-            onPressCta2={() => navigate(Screens.QRNavigator, { screen: Screens.QRCode })}
+            ctaLabel={canRecharge ? t('tabHome.addCOPm') : t('tabHome.receiveMoney')}
+            onPressCta={canRecharge ? navigateToDeposit : openReceive}
+            ctaLabel2={canRecharge ? t('tabHome.receiveMoney') : null}
+            onPressCta2={canRecharge ? openReceive : undefined}
             testID="ReFiColombiaSubsidies/NoFeeBalance"
           />
         )}
