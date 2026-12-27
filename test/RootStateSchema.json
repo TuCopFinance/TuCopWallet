@@ -3671,7 +3671,10 @@
             "additionalProperties": false,
             "properties": {
                 "accruedInterest": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "amount": {
                     "type": "string"
@@ -3883,19 +3886,31 @@
                     "type": "string"
                 },
                 "interest": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "interestAfterPenalty": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "isEarly": {
                     "type": "boolean"
                 },
                 "penaltyBps": {
-                    "type": "number"
+                    "type": [
+                        "null",
+                        "number"
+                    ]
                 },
                 "total": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 }
             },
             "required": [

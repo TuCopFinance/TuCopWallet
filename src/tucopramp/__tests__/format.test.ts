@@ -40,3 +40,12 @@ describe('isRateLimitedCode', () => {
     expect(isRateLimitedCode(null)).toBe(false)
   })
 })
+
+describe('identity_rate_limited copy', () => {
+  it('uses the shared copy and is not a countdown code', () => {
+    expect(errorMessageKey('identity_rate_limited')).toBe(
+      'rampCommon.serviceErrors.identityLimited'
+    )
+    expect(isRateLimitedCode('identity_rate_limited')).toBe(false)
+  })
+})

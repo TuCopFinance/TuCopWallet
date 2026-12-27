@@ -21,6 +21,7 @@ import {
   describeFeeCandidates,
   feeCurrencyOfTransaction,
   hashOfSignedTransaction,
+  isFeeCurrencyRefusalError,
   isInsufficientFundsError,
   lookupBroadcastTransaction,
   pickFeeCurrencyForSend,
@@ -198,6 +199,13 @@ export function* sendWithFeeCurrencyFallback({
         : ('unknown' as const)
       const insufficientFunds = !isGasSubsidized && isInsufficientFundsError(error)
       const used = feeCurrencyOfTransaction(tx, feeCurrencies)
+      const refused =
+        !isGasSubsidized &&
+        !insufficientFunds &&
+        !!used &&
+        !used.isNative &&
+        lookup === 'not-found' &&
+        isFeeCurrencyRefusalError(error)
       if (insufficientFunds && lookup !== 'found') {
         captureBusinessError(error, {
           feature: options.feature ?? 'transactions',
@@ -226,7 +234,7 @@ export function* sendWithFeeCurrencyFallback({
         )
         return { hash, tx }
       }
-      if (!insufficientFunds || attempt + 1 >= maxAttempts) {
+      if ((!insufficientFunds && !refused) || attempt + 1 >= maxAttempts) {
         throw error
       }
       if (used) tried.push(used.tokenId)
@@ -252,7 +260,9 @@ export function* sendWithFeeCurrencyFallback({
       }
       Logger.warn(
         `${TAG}/sendTransactionsSaga`,
-        `Retrying send with fee currency ${next.feeCurrency.symbol} after insufficient funds`
+        `Retrying send with fee currency ${next.feeCurrency.symbol} after ${
+          refused ? 'fee currency refusal' : 'insufficient funds'
+        }`
       )
       tx = next.tx
     }

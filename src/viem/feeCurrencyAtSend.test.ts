@@ -5,6 +5,7 @@ import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { TokenBalance } from 'src/tokens/slice'
 import { Network, NetworkId } from 'src/transactions/types'
 import {
+  isFeeCurrencyRefusalError,
   isInsufficientFundsError,
   lookupBroadcastTransaction,
   readLiveFeeCurrencyBalances,
@@ -207,6 +208,29 @@ describe('isInsufficientFundsError', () => {
   })
 })
 
+describe('isFeeCurrencyRefusalError', () => {
+  it('matches a fee currency refusal anywhere in the cause chain', () => {
+    const error = new Error('send failed', {
+      cause: { details: 'fee currency not whitelisted' },
+    } as any)
+    expect(isFeeCurrencyRefusalError(error)).toBe(true)
+    expect(isFeeCurrencyRefusalError(new Error('could not get exchange rate'))).toBe(true)
+  })
+
+  it('matches the node texts for a refused fee currency', () => {
+    expect(isFeeCurrencyRefusalError(new Error('non-whitelisted fee currency address'))).toBe(true)
+    expect(isFeeCurrencyRefusalError(new Error('unregistered fee-currency address'))).toBe(true)
+    expect(isFeeCurrencyRefusalError(new Error('fee currency not allowlisted'))).toBe(true)
+  })
+
+  it('ignores other errors', () => {
+    expect(isFeeCurrencyRefusalError(new Error('exchange rate service unavailable'))).toBe(false)
+    expect(isFeeCurrencyRefusalError(new Error('fee currency balance read failed'))).toBe(false)
+    expect(isFeeCurrencyRefusalError(new Error('nonce too low'))).toBe(false)
+    expect(isFeeCurrencyRefusalError(undefined)).toBe(false)
+  })
+})
+
 describe('lookupBroadcastTransaction', () => {
   const hash = `0x${'ab'.repeat(32)}` as const
   beforeEach(() => jest.clearAllMocks())
@@ -378,6 +402,38 @@ describe('sendWithLiveFeeCurrency', () => {
 
   it('returns the hash as pending when the node cannot be asked', async () => {
     wallet.sendRawTransaction.mockRejectedValueOnce(new Error('socket hang up'))
+    mockGetTransaction.mockRejectedValue(new Error('timeout'))
+    const result = await sendWithLiveFeeCurrency({
+      wallet,
+      network: Network.Celo,
+      tx: baseTx,
+      feeCurrencies: [celo, copm, usdm],
+      report: { feature: 'reficolombia', provider: 'refi-colombia' },
+    })
+    expect(signed).toHaveLength(1)
+    expect(result.hash).toBe(keccak256('0x01'))
+  })
+
+  it('retries with the next fee currency when the node refuses the fee currency', async () => {
+    wallet.sendRawTransaction
+      .mockRejectedValueOnce(new Error('fee currency not whitelisted'))
+      .mockResolvedValueOnce(`0x${'ef'.repeat(32)}`)
+    mockGetTransaction.mockRejectedValue(new TransactionNotFoundError({ hash: '0x00' }))
+    const result = await sendWithLiveFeeCurrency({
+      wallet,
+      network: Network.Celo,
+      tx: baseTx,
+      feeCurrencies: [celo, copm, usdm],
+      report: { feature: 'dollars_spend', provider: 'internal' },
+    })
+    expect(result.feeCurrency?.symbol).toBe('USDm')
+    expect(signed.map((tx) => tx.nonce)).toEqual([7, 7])
+    expect(signed.map((tx) => tx.feeCurrency)).toEqual([COPM, USDM])
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('does not sign again after a fee currency refusal when the node cannot be asked', async () => {
+    wallet.sendRawTransaction.mockRejectedValueOnce(new Error('fee currency not whitelisted'))
     mockGetTransaction.mockRejectedValue(new Error('timeout'))
     const result = await sendWithLiveFeeCurrency({
       wallet,

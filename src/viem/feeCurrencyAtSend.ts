@@ -268,6 +268,22 @@ export async function withLiveSpendBalances({
   return { spendToken: liveSpendToken ?? spendToken, feeCurrencies: liveFeeCurrencies }
 }
 
+// The node refuses a non-native fee currency it cannot price or does not
+// accept. Nothing was broadcast, so another fee currency can be tried.
+const FEE_CURRENCY_REFUSAL =
+  /non-whitelisted fee[ -]currency|unregistered fee[ -]currency|fee[ -]currency (?:address )?(?:is )?not (?:whitelisted|allowlisted|allowed|registered|supported)|(?:could not get|cannot get|unable to get|failed to get|no|missing) (?:the )?exchange rate/i
+export function isFeeCurrencyRefusalError(error: unknown): boolean {
+  let current: any = error
+  for (let depth = 0; current && depth < 6; depth++) {
+    const text = [current.message, current.details, current.shortMessage]
+      .filter((part) => typeof part === 'string')
+      .join(' ')
+    if (FEE_CURRENCY_REFUSAL.test(text)) return true
+    current = current.cause
+  }
+  return false
+}
+
 export function isInsufficientFundsError(error: unknown): boolean {
   let current: any = error
   for (let depth = 0; current && depth < 6; depth++) {
@@ -401,6 +417,12 @@ export async function sendWithLiveFeeCurrency({
       const lookup = hash ? await lookupBroadcastTransaction(network, hash) : ('unknown' as const)
       const insufficientFunds = isInsufficientFundsError(error)
       const used = feeCurrencyOfTransaction(tx, feeCurrencies)
+      const refused =
+        !insufficientFunds &&
+        !!used &&
+        !used.isNative &&
+        lookup === 'not-found' &&
+        isFeeCurrencyRefusalError(error)
       if (insufficientFunds && lookup !== 'found') {
         captureBusinessError(error, {
           feature: report.feature,
@@ -428,7 +450,7 @@ export async function sendWithLiveFeeCurrency({
         )
         return { hash, tx, feeCurrency: used, attempts: attempt + 1 }
       }
-      if (!insufficientFunds || attempt + 1 >= maxAttempts) {
+      if ((!insufficientFunds && !refused) || attempt + 1 >= maxAttempts) {
         throw error
       }
       if (used) tried.push(used.tokenId)
@@ -454,7 +476,9 @@ export async function sendWithLiveFeeCurrency({
       }
       Logger.warn(
         TAG,
-        `Retrying send with fee currency ${next.feeCurrency.symbol} after insufficient funds`
+        `Retrying send with fee currency ${next.feeCurrency.symbol} after ${
+          refused ? 'fee currency refusal' : 'insufficient funds'
+        }`
       )
       tx = next.tx
     }

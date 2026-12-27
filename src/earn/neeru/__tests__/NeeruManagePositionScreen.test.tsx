@@ -96,6 +96,25 @@ describe('NeeruManagePositionScreen', () => {
     )
   })
 
+  it('offers a plain withdraw, never COP$0, when the payout total is missing', () => {
+    const p = position({
+      endTs: NOW_SECONDS - 86400,
+      currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: false, total: null },
+    })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Withdraw')).toHaveTextContent(
+      'earnFlow.holding.withdraw'
+    )
+  })
+
+  it('shows -- for the value and the interest when the earned interest is unknown', () => {
+    const { getByTestId } = renderScreen(position({ accruedInterest: null }))
+    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('--')
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
+      'earnFlow.plazo.earned, {"amount":"--"}'
+    )
+  })
+
   it('draws a long window as one segment', () => {
     const p = position({ freeUntilTs: NOW_SECONDS + 40 * 86400 })
     const { getByTestId, queryByTestId } = renderScreen(p)

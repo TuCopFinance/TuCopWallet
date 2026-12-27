@@ -366,6 +366,39 @@ describe('sendPreparedTransactions fee currency at send time', () => {
     expect(captureBusinessError).not.toHaveBeenCalled()
   })
 
+  it('retries with the next fee currency when the node refuses Pesos as fee', async () => {
+    const live = feeCurrencies({ CELO: 0, COPm: 100, USDm: 100 })
+    liveReads = [live, live]
+    sendResults = [new Error('fee currency not whitelisted')]
+    lookups = ['not-found']
+
+    const result = await run([swapTx])
+
+    expect(signed.map((tx) => tx.feeCurrency)).toEqual([COPM, USDM])
+    expect(new Set(signed.map((tx) => tx.nonce))).toEqual(new Set([7]))
+    expect(result.returnValue).toEqual([keccak256('0x0002')])
+  })
+
+  it('keeps a refused send as pending when the node cannot say whether it has it', async () => {
+    liveReads = [feeCurrencies({ CELO: 0, COPm: 100, USDm: 100 })]
+    sendResults = [new Error('fee currency not whitelisted')]
+    lookups = ['unknown']
+
+    const result = await run([swapTx])
+
+    expect(signed.map((tx) => tx.feeCurrency)).toEqual([COPM])
+    expect(result.returnValue).toEqual([keccak256('0x0001')])
+  })
+
+  it('does not retry a fee currency refusal when paying with CELO', async () => {
+    liveReads = [feeCurrencies({ CELO: 1, COPm: 100 })]
+    sendResults = [new Error('fee currency not whitelisted')]
+    lookups = ['not-found']
+
+    await expect(run([swapTx])).rejects.toThrow('fee currency not whitelisted')
+    expect(signed).toHaveLength(1)
+  })
+
   it('stops when no fee currency is left', async () => {
     liveReads = [feeCurrencies({ CELO: 1 }), feeCurrencies({ CELO: 1 })]
     sendResults = [insufficientFunds()]

@@ -35,6 +35,7 @@ import { typeScale } from 'src/styles/fonts'
 import { vibrateInformative } from 'src/styles/hapticFeedback'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
+import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { navigateToURI } from 'src/utils/linking'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -123,6 +124,7 @@ function DepositKeyBody({
   const dispatch = useDispatch()
   const deposit = useSelector(bridgeRampDepositSelector)
   const pause = useDepositPause(deposit.account)
+  const retryLocked = useIdentityLimitLock('direct')
   const pesos = receive === 'pesos'
   const total = skippedChoice ? BRIDGE_BUY_STEPS - 1 : BRIDGE_BUY_STEPS
   const keyStep: RampStep = { step: total - 1, total }
@@ -161,7 +163,7 @@ function DepositKeyBody({
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
           <StateCard
-            variant="error"
+            variant={isIdentityRateLimited(deposit.errorCode) ? 'warning' : 'error'}
             title={
               unavailable
                 ? t('bridgeramp.v5.key.unavailableTitle')
@@ -200,6 +202,7 @@ function DepositKeyBody({
             <Button
               text={t('common.retry')}
               onPress={() => dispatch(startBridgeRampDeposit())}
+              disabled={retryLocked}
               type={BtnTypes.PRIMARY}
               size={BtnSizes.FULL}
               testID="deposit-key-error/Retry"

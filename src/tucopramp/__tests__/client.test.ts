@@ -5,6 +5,7 @@ import { FetchImpl, signTucopRampRequest, tucopRampFetch } from 'src/tucopramp/c
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { TucopRampError } from 'src/tucopramp/types'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
+import { forgetIdentityLimit, isIdentityLimitLocked } from 'src/tucopramp/identityLimit'
 
 jest.mock('src/sentry/captureBusinessError', () => ({
   captureBusinessError: jest.fn(),
@@ -720,6 +721,33 @@ describe('503 person_check_unavailable on an order create', () => {
     await expect(run).rejects.toMatchObject({ code: 'person_limit_exceeded', httpStatus: 409 })
     expect(sentKeys()).toEqual(['key-1'])
   })
+
+  it.each(['/p2p/onramp/orders', '/p2p/offramp/orders'])(
+    'answers 429 identity_rate_limited on %s at once, without a retry',
+    async (path) => {
+      const refusal = new Response(
+        JSON.stringify({ code: 'identity_rate_limited', status: 429, request_id: 'req_i' }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '1' } }
+      )
+      forgetIdentityLimit()
+      const { run, sentKeys } = create(path, [refusal, created()])
+      await expect(run).rejects.toMatchObject({
+        code: 'identity_rate_limited',
+        httpStatus: 429,
+        retryAfterSeconds: 1,
+      })
+      expect(sentKeys()).toEqual(['key-1'])
+      // Only the P2P orders wait: Pagar, Recargar, Retirar and onboarding still go out.
+      expect(isIdentityLimitLocked('p2p')).toBe(true)
+      expect(isIdentityLimitLocked('direct')).toBe(false)
+      expect(isIdentityLimitLocked('party')).toBe(false)
+      // Until Retry-After passes the next create goes nowhere.
+      const again = create(path, [created()])
+      await expect(again.run).rejects.toMatchObject({ code: 'identity_rate_limited' })
+      expect(again.sentKeys()).toEqual([])
+      forgetIdentityLimit()
+    }
+  )
 })
 
 describe('parseCacheControlMaxAgeMs', () => {

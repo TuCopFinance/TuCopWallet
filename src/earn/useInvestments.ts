@@ -49,8 +49,8 @@ export interface PesosTerm {
   label: string
   rate: number | null
   positions: NeeruIndividualPosition[]
-  total: BigNumber
-  earned: BigNumber
+  total: BigNumber | null
+  earned: BigNumber | null
 }
 
 export interface DollarFund {
@@ -241,15 +241,19 @@ export function investmentTotals({
   const heldTerms = pesosTerms.filter((term) => term.positions.length > 0)
   const heldFunds = dollarFunds.filter((fund) => fund.balanceUsd.gt(0))
   const dollars = dollarsInPesos(heldFunds, copm)
-  const pesosTotal = heldTerms.reduce((acc, term) => acc.plus(term.total), new BigNumber(0))
-  const pesosEarned = heldTerms.reduce((acc, term) => acc.plus(term.earned), new BigNumber(0))
+  const pesosKnown = heldTerms.every((term) => term.total !== null && term.earned !== null)
+  const pesosTotal = heldTerms.reduce((acc, term) => acc.plus(term.total ?? 0), new BigNumber(0))
+  const pesosEarned = heldTerms.reduce((acc, term) => acc.plus(term.earned ?? 0), new BigNumber(0))
   const stakesTotal = stakes.reduce(
     (acc, stake) => acc.plus(formatEther(stake.amount)),
     new BigNumber(0)
   )
   return {
-    total: dollars && stakesKnown ? pesosTotal.plus(dollars.balance).plus(stakesTotal) : null,
-    earned: dollars ? pesosEarned.plus(dollars.earned) : null,
+    total:
+      dollars && stakesKnown && pesosKnown
+        ? pesosTotal.plus(dollars.balance).plus(stakesTotal)
+        : null,
+    earned: dollars && pesosKnown ? pesosEarned.plus(dollars.earned) : null,
   }
 }
 

@@ -12,6 +12,12 @@ import { getPassword } from 'src/pincode/authentication'
 import { checksumAddressFields } from 'src/tucopramp/checksumAddresses'
 import { UNLOCK_DURATION } from 'src/web3/consts'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
+import {
+  identityLimitGroup,
+  isIdentityLimitLocked,
+  localIdentityRefusal,
+  rememberIdentityLimit,
+} from 'src/tucopramp/identityLimit'
 import { reportServiceError } from 'src/tucopramp/serviceErrors'
 import { ErrorEnvelope, TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -297,6 +303,8 @@ async function tucopRampFetchAttempt<T>(
 ): Promise<{ data: T; meta: ResponseMeta }> {
   assertUpstreamPath(args.upstreamPath)
   if (args.requestPath !== undefined) assertUpstreamPath(args.requestPath)
+  const limitGroup = identityLimitGroup(args.method, args.upstreamPath)
+  if (limitGroup && isIdentityLimitLocked(limitGroup)) throw localIdentityRefusal(limitGroup)
   const baseUrl = args.baseUrl ?? TUCOPRAMP_API_BASE_URL
   const doFetch: FetchImpl =
     args.fetchImpl ?? ((url, init) => fetchWithTimeout(url, init ?? null, REQUEST_TIMEOUT_MS))
@@ -398,6 +406,11 @@ async function tucopRampFetchAttempt<T>(
     retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
     envelope,
   })
+  rememberIdentityLimit(
+    error.code,
+    error.retryAfterSeconds,
+    identityLimitGroup(args.method, args.upstreamPath)
+  )
   reportServiceError(error, { api: 'p2p', method: args.method })
   throw error
 }

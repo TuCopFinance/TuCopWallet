@@ -11,6 +11,7 @@ import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
+import { forgetIdentityLimit, rememberIdentityLimit } from 'src/tucopramp/identityLimit'
 import { navigateToURI } from 'src/utils/linking'
 import { createMockStore, getMockStackScreenProps, RecursivePartial } from 'test/utils'
 
@@ -231,6 +232,35 @@ describe('DepositKey', () => {
     )
     fireEvent.press(getByTestId('deposit-key-error/Cancel'))
     expect(navigation.goBack).toHaveBeenCalled()
+  })
+
+  it('keeps retry disabled on identity_rate_limited until Retry-After, with no time shown', () => {
+    forgetIdentityLimit()
+    rememberIdentityLimit('identity_rate_limited', 60, 'direct')
+    const { getByTestId, store } = renderKey(
+      'pesos',
+      depositState({
+        status: 'failed',
+        account: null,
+        errorCode: 'identity_rate_limited',
+        errorRequestId: null,
+      })
+    )
+    expect(getByTestId('deposit-key-error')).toHaveTextContent(
+      'rampCommon.serviceErrors.identityLimited'
+    )
+    const before = typesOf(store).filter((type) => type === startBridgeRampDeposit.type).length
+    fireEvent.press(getByTestId('deposit-key-error/Retry'))
+    expect(typesOf(store).filter((type) => type === startBridgeRampDeposit.type)).toHaveLength(
+      before
+    )
+    void act(() => {
+      jest.advanceTimersByTime(60_000)
+    })
+    fireEvent.press(getByTestId('deposit-key-error/Retry'))
+    expect(typesOf(store).filter((type) => type === startBridgeRampDeposit.type)).toHaveLength(
+      before + 1
+    )
   })
 
   it('says top-up is not available right now, with no retry', () => {

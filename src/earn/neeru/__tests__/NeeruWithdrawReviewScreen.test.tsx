@@ -154,6 +154,62 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(navigateBack).toHaveBeenCalled()
   })
 
+  it('shows no percentage when the penalty rate is missing', () => {
+    const p = position({
+      currentPayoutIfClosed: {
+        ...position().currentPayoutIfClosed,
+        isEarly: true,
+        penaltyBps: null,
+      },
+    })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruWithdrawReview/EarlyCharge/value')).toHaveTextContent('-COP$17')
+    expect(getByTestId('NeeruWithdrawReview/EarlyCharge')).not.toHaveTextContent(/earlyChargeSub/)
+  })
+
+  it('holds the withdraw and refetches while the payout figures are missing', () => {
+    const p = position({
+      currentPayoutIfClosed: {
+        ...position().currentPayoutIfClosed,
+        isEarly: true,
+        penaltyBps: null,
+        interestAfterPenalty: null,
+        total: null,
+      },
+    })
+    const { getByTestId, store } = renderScreen(p)
+    expect(getByTestId('NeeruWithdrawReview/PayoutUpdating')).toBeTruthy()
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('--')
+    expect(getByTestId('NeeruWithdrawReview/EarlyCharge/value')).toHaveTextContent('--')
+    expect(getByTestId('NeeruWithdrawReview/Confirm')).toHaveTextContent(
+      'earnFlow.holding.withdraw'
+    )
+    expect(store.getActions()).toEqual([fetchPositionsStart()])
+    fireEvent.press(getByTestId('NeeruWithdrawReview/Confirm'))
+    expect(store.getActions()).toEqual([fetchPositionsStart()])
+  })
+
+  it('holds the withdraw when the position interest is unknown', () => {
+    const { getByTestId } = renderScreen(position({ accruedInterest: null }))
+    expect(getByTestId('NeeruWithdrawReview/PayoutUpdating')).toBeTruthy()
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('--')
+  })
+
+  it('shows -- for what is lost on the deposit-only withdraw when the interest is unknown', () => {
+    const { getByTestId } = renderScreen(position({ accruedInterest: null }), {}, true)
+    expect(getByTestId('NeeruWithdrawReview/Lose/value')).toHaveTextContent('--')
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.000')
+  })
+
+  it('holds a matured withdraw when the earned interest is missing', () => {
+    const p = position({
+      currentPayoutIfClosed: { ...position().currentPayoutIfClosed, interest: null, total: null },
+    })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruWithdrawReview/Earned/value')).toHaveTextContent('--')
+    expect(getByTestId('NeeruWithdrawReview/PayoutUpdating')).toBeTruthy()
+  })
+
   it('shows how long is left before a free withdraw on an early withdraw', () => {
     const p = position({
       currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: true },
@@ -341,6 +397,6 @@ describe('NeeruWithdrawReviewScreen', () => {
     })
     const { getByTestId } = renderScreen(position(), { positions: [fresh] })
     expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.100')
-    expect(new BigNumber(fresh.currentPayoutIfClosed.total).toNumber()).toBe(10100)
+    expect(new BigNumber(fresh.currentPayoutIfClosed.total ?? NaN).toNumber()).toBe(10100)
   })
 })

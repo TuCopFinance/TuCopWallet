@@ -7,6 +7,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { isRateLimitedCode } from 'src/tucopramp/errorCopy'
+import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 
 // Platform-native monospace stack. iOS ships Menlo; Android ships monospace
 // (Droid Sans Mono under the hood). Falling back to whatever the OS considers
@@ -66,7 +67,9 @@ export default function TucopRampErrorFooter({
     return () => clearInterval(id)
   }, [showCountdown, retryAfterSeconds])
 
-  const canRetry = !showCountdown || remaining === 0
+  // identity_rate_limited shows no countdown: its wait only disables the button.
+  const identityLocked = useIdentityLimitLock('p2p') && isIdentityRateLimited(errorCode)
+  const canRetry = (!showCountdown || remaining === 0) && !identityLocked
 
   const onCopyRequestId = () => {
     if (!requestId) return
