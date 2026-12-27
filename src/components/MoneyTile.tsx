@@ -146,10 +146,6 @@ const styles = StyleSheet.create({
   wrap: {
     flex: 1,
     borderRadius: Layout.tileRadius,
-    shadowColor: Colors.black,
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
   },
   wrapFull: {
     flexGrow: 0,

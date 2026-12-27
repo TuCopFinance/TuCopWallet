@@ -84,6 +84,16 @@ describe('redesign shared pieces', () => {
     fireEvent.press(getByTestId('MoneyTile/gold'))
     expect(onPress).toHaveBeenCalledTimes(1)
   })
+
+  it('MoneyTile is flat: no shadow or elevation anywhere in the tile', () => {
+    const tree = render(
+      <MoneyTileGrid>
+        <MoneyTile kind="pesos" label="Pesos" value="COP$1.00" onPress={jest.fn()} />
+        <MoneyTile kind="gold" label="Oro" value="COP$2.00" onPress={jest.fn()} full />
+      </MoneyTileGrid>
+    ).toJSON()
+    expect(JSON.stringify(tree)).not.toMatch(/shadow|elevation/i)
+  })
 })
 
 describe('fitValueSize', () => {
