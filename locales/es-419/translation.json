@@ -5845,7 +5845,7 @@
     "activation": {
       "notice": "Para hacer el cambio en un solo paso, activamos una función de tu billetera. Solo tu billetera puede usarla.",
       "failedPending": "Tienes otro movimiento en curso. Espera a que termine y vuelve a intentar.",
-      "failedWallet": "Con esta billetera no podemos hacer este cambio en un solo paso. Prueba con otro monto.",
+      "failedWallet": "Con tu billetera no podemos hacer este cambio en un solo paso. Prueba con otro monto.",
       "failedRelay": "No pudimos hacer el cambio ahora. Tu plata no se movió. Vuelve a intentar o prueba con otro monto.",
       "feeLater": "Se calcula al confirmar"
     }
