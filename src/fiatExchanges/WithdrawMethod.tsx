@@ -45,7 +45,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { useTokenInfo } from 'src/tokens/hooks'
-import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { levelRefusalShort, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
@@ -215,17 +215,20 @@ export default function WithdrawMethod({ route }: Props) {
     )
   }
 
+  const p2pLevelRefusal = levelRefusalShort(t, p2pLimits.limits, 'p2p_offramp')
   const p2pReason = p2pActive
     ? t('rampWithdraw.method.p2pActive')
     : draft.currency === 'dollars'
       ? t('rampWithdraw.method.p2pNoDollars')
-      : destination.kind !== 'p2p_account' && !isBreBKeyPayoutEnabled()
-        ? t('rampWithdraw.method.p2pBankOnly')
-        : !p2p
-          ? t('rampWithdraw.method.p2pNeedsFullKey')
-          : outsideServiceLimits(amount, draft.currency, p2pLimits.limits?.services.p2p_offramp)
-            ? t('rampWithdraw.method.outOfLimits')
-            : null
+      : p2pLevelRefusal
+        ? p2pLevelRefusal
+        : destination.kind !== 'p2p_account' && !isBreBKeyPayoutEnabled()
+          ? t('rampWithdraw.method.p2pBankOnly')
+          : !p2p
+            ? t('rampWithdraw.method.p2pNeedsFullKey')
+            : outsideServiceLimits(amount, draft.currency, p2pLimits.limits?.services.p2p_offramp)
+              ? t('rampWithdraw.method.outOfLimits')
+              : null
   const directReason =
     destination.kind === 'p2p_account'
       ? t('rampWithdraw.method.directKeysOnly')

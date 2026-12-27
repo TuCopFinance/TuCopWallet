@@ -22,4 +22,14 @@ describe('AccountNumber', () => {
     fireEvent.press(getByTestId('CopyAddressToClipboard'))
     expect(Clipboard.setString).toHaveBeenCalledWith(mockAccount)
   })
+
+  it('shows the whole address on one line and still copies it', async () => {
+    const { getByTestId } = render(<AccountNumber address={mockAccount} oneLine />)
+
+    const text = getByTestId('AccountNumber')
+    expect(text.props.numberOfLines).toBe(1)
+    expect(text).toHaveTextContent(mockAccount)
+    fireEvent.press(getByTestId('CopyAddressToClipboard'))
+    expect(Clipboard.setString).toHaveBeenCalledWith(mockAccount)
+  })
 })

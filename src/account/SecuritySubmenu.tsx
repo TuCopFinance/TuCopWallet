@@ -2,6 +2,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text } from 'react-native'
+import * as Keychain from 'react-native-keychain'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { clearStoredAccount, setPincodeSuccess } from 'src/account/actions'
 import { PincodeType } from 'src/account/reducer'
@@ -32,7 +33,11 @@ import Toast from 'src/components/Toast'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
 import Lock from 'src/icons/auth/Lock'
+import Face from 'src/icons/biometry/Face'
+import FaceID from 'src/icons/biometry/FaceID'
 import Fingerprint from 'src/icons/biometry/Fingerprint'
+import Iris from 'src/icons/biometry/Iris'
+import TouchID from 'src/icons/biometry/TouchID'
 import LoadingSpinner from 'src/icons/loading/LoadingSpinner'
 import {
   deleteKeylessBackupStatusSelector,
@@ -371,7 +376,7 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         />
         {supportedBiometryType && (
           <SettingsItemSwitch
-            icon={<Fingerprint />}
+            icon={biometryRowIcon(supportedBiometryType)}
             title={t(`securitySettings.biometryRow.${supportedBiometryType}`)}
             details={t('securitySettings.biometryDetails')}
             value={pincodeType === PincodeType.PhoneAuth}
@@ -394,14 +399,14 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         />
         <SettingsExpandedItem
           title={t('removeAccountTitle')}
-          details={t('securitySettings.removeDetails')}
+          details={t('securitySettings.resetDetails')}
           onPress={onRemoveAccountPress}
           testID="ResetAccount"
           danger
         />
         <SettingsExpandedItem
           title={t('deleteAccountTitle')}
-          details={t('securitySettings.removeDetails')}
+          details={t('securitySettings.deleteDetails')}
           onPress={onDeleteAccountPress}
           testID="DeleteAccount"
           danger
@@ -434,6 +439,22 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
   )
 }
 
+function biometryRowIcon(type: Keychain.BIOMETRY_TYPE) {
+  switch (type) {
+    case Keychain.BIOMETRY_TYPE.FACE_ID:
+      return <FaceID color={colors.black} />
+    case Keychain.BIOMETRY_TYPE.TOUCH_ID:
+      return <TouchID color={colors.black} />
+    case Keychain.BIOMETRY_TYPE.FACE:
+      return <Face color={colors.black} />
+    case Keychain.BIOMETRY_TYPE.IRIS:
+    case Keychain.BIOMETRY_TYPE.OPTIC_ID:
+      return <Iris color={colors.black} />
+    default:
+      return <Fingerprint color={colors.black} />
+  }
+}
+
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: variables.contentPadding,
@@ -441,7 +462,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  // InLineNotification is width 100%; with side margins it ran past the right edge.
   notice: {
+    width: 'auto',
     marginHorizontal: Spacing.Regular16,
     marginVertical: Spacing.Smallest8,
   },

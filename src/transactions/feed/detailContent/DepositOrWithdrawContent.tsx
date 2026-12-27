@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import RowDivider from 'src/components/RowDivider'
-import TokenDisplay from 'src/components/TokenDisplay'
+import TokenDisplay, { getTokenSymbol } from 'src/components/TokenDisplay'
 import ArrowRightThick from 'src/icons/navigation/ArrowRightThick'
 import { NETWORK_NAMES } from 'src/shared/conts'
 import Colors from 'src/styles/colors'
@@ -24,7 +24,7 @@ export function DepositOrWithdrawContent({ transaction }: DepositOrWithdrawConte
       ? transaction.outAmount.tokenId
       : transaction.inAmount.tokenId
   )
-  const tokenSymbol = tokenInfo?.symbol ?? ''
+  const tokenSymbol = getTokenSymbol(t, tokenInfo?.symbol, tokenInfo?.tokenId) ?? ''
 
   const isDeposit = transaction.type === TokenTransactionTypeV2.Deposit
   const amount = isDeposit ? transaction.outAmount : transaction.inAmount

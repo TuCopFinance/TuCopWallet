@@ -216,7 +216,9 @@ const styles = StyleSheet.create({
     ...typeScale.bodyMedium,
     color: Colors.gray4,
   },
+  // InLineNotification is width 100%; with side margins it ran past the right edge.
   notice: {
+    width: 'auto',
     marginHorizontal: Spacing.Regular16,
     marginBottom: Spacing.Smallest8,
   },

@@ -13,7 +13,7 @@ interface Props {
   testID: string
 }
 
-// A one-line notice that opens what it is about ("Tienes un retiro en curso · Ver"), so it
+// A one-line notice that opens what it is about ("Tienes un retiro en curso  Ver"), so it
 // does not push the step's own question down.
 export default function RampNoticeRow({ title, cta, onPress, testID }: Props) {
   return (
@@ -25,10 +25,12 @@ export default function RampNoticeRow({ title, cta, onPress, testID }: Props) {
       testID={testID}
     >
       <View style={styles.row}>
-        <Text style={styles.text} numberOfLines={2}>
-          <Text style={styles.title}>{title}</Text>
-          {' · '}
-          <Text style={styles.cta}>{cta}</Text>
+        <Text style={styles.title} numberOfLines={2}>
+          {title}
+        </Text>
+        {/* The link never breaks: on a narrow screen the title wraps instead. */}
+        <Text style={styles.cta} numberOfLines={1}>
+          {cta}
         </Text>
         <ForwardChevron height={12} color={Colors.primary} />
       </View>
@@ -47,17 +49,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary10,
     gap: Spacing.Smallest8,
   },
-  text: {
-    ...typeScale.bodySmall,
-    color: Colors.black,
-    flex: 1,
-  },
   title: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.black,
+    flex: 1,
   },
   cta: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.primary,
+    flexShrink: 0,
   },
 })

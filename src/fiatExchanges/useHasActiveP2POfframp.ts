@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native'
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { checkActiveOfframpOrder } from 'src/tucopramp/saga'
@@ -25,9 +26,11 @@ export function useHasActiveP2POfframp(enabled = true) {
   const activeOrderId = useSelector(offrampActiveOrderIdSelector)
   const offrampStatus = useSelector(offrampStatusSelector)
 
+  // Asked again on each return to the screen: the order can open or end meanwhile.
+  const focused = useIsFocused()
   useEffect(() => {
-    if (enabled) dispatch(checkActiveOfframpOrder())
-  }, [enabled])
+    if (enabled && focused) dispatch(checkActiveOfframpOrder())
+  }, [enabled, focused])
 
   return (
     (activeCheckStatus === 'done' && !!activeOrderId) ||
