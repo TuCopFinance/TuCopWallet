@@ -4959,7 +4959,10 @@
       "swap_no_route": "We cannot change your Pesos to dollars right now. Try again in a few minutes. Nothing was moved.",
       "swap_failed": "We could not change your Pesos to dollars, so the payment was not sent. Check your balance and try again.",
       "swap_pending": "Your Pesos to dollars change is still in progress. Leave Pay and come back in a few minutes to finish the payment. You will not be charged twice.",
-      "swap_done_send_failed": "Your Pesos were changed to dollars and are in your wallet, but we could not send the payment. Try again: it will use those dollars."
+      "swap_done_send_failed": "Your Pesos were changed to dollars and are in your wallet, but we could not send the payment. Try again: it will use those dollars.",
+      "copm_too_large": "This amount is too large to swap right now. Try another amount.",
+      "copm_loss_too_large": "We don't allow swaps with such a large loss. Try another amount.",
+      "copm_no_good_price": "There is no good price for that amount right now. Try another amount."
     },
     "shareReceipt": "Share receipt",
     "receipt": "TuCOP payment: {{amount}} to {{name}} ({{key}}). Operation {{id}}.",

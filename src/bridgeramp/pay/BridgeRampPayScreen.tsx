@@ -346,6 +346,13 @@ export function dollarsOnlyMaxCop(
   return cop.div(effectiveRate).lt(range.min) ? null : cop
 }
 
+// Refused for the price of the Pesos: what the Dolares held can pay is offered too.
+const PRICE_REFUSAL_PAY_CODES: readonly string[] = [
+  'copm_too_large',
+  'copm_loss_too_large',
+  'copm_no_good_price',
+]
+
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
   const { t } = useTranslation()
   const { error, effectiveRate } = usePayState()
@@ -353,7 +360,7 @@ function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   if (!error || !scopes.includes(error.scope)) return null
   const dollarsMax =
-    error.code === 'copm_unavailable'
+    error.code === 'copm_unavailable' || PRICE_REFUSAL_PAY_CODES.includes(error.code)
       ? dollarsOnlyMaxCop(usdcToken?.balance ?? new BigNumber(0), effectiveRate, range)
       : null
   const message = payErrorMessage(t, error, range)

@@ -70,6 +70,7 @@ import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
+import { rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
@@ -332,6 +333,24 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           style={styles.notice}
         />
       )}
+      {quoteState.state === 'price-refused' && (
+        <InLineNotification
+          variant={NotificationVariant.Warning}
+          description={rampPriceRefusalText(t, quoteState.refusal, {
+            hasTryUpTo: !!quoteState.maxAmount,
+          })}
+          ctaLabel={
+            quoteState.maxAmount
+              ? t('swapFlow.amount.tryUpTo', { amount: copLabel(quoteState.maxAmount) })
+              : undefined
+          }
+          onPressCta={
+            quoteState.maxAmount ? () => setAmountCop(quoteState.maxAmount!.toFixed(0)) : undefined
+          }
+          style={styles.notice}
+          testID="bridgeramp-price-refused"
+        />
+      )}
       {withdraw.status === 'start_failed' && (
         <InLineNotification
           variant={
@@ -428,6 +447,7 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
   const pesosUnpriced =
     quoteState.state === 'error' ||
     quoteState.state === 'oracle-unavailable' ||
+    quoteState.state === 'price-refused' ||
     (marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading')
   const outOfRange = usdcMinOutWhole !== null && !usdcInRange(usdcMinOutWhole, range)
   const exceedsBalance = !!copmTokenInfo && copmTokenInfo.balance.isLessThan(amountNum)
@@ -482,9 +502,11 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
                 minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
                 maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
               })
-            : marketBlocked && staleMessage
-              ? staleMessage
-              : pesosUnavailableText(t, 'offramp')
+            : quoteState.state === 'price-refused'
+              ? rampPriceRefusalText(t, quoteState.refusal)
+              : marketBlocked && staleMessage
+                ? staleMessage
+                : pesosUnavailableText(t, 'offramp')
     const retryQuote =
       withdraw.status !== 'start_failed' && !exceedsBalance && !outOfRange && pesosUnpriced
     return (

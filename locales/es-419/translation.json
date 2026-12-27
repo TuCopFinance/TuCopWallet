@@ -5089,7 +5089,10 @@
       "swap_no_route": "Ahora no podemos cambiar tus Pesos a Dólares. Inténtalo en unos minutos. No se movió nada.",
       "swap_failed": "No pudimos cambiar tus Pesos a Dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
       "swap_pending": "Tu cambio de Pesos a Dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
-      "swap_done_send_failed": "Tus Pesos se cambiaron a Dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos Dólares."
+      "swap_done_send_failed": "Tus Pesos se cambiaron a Dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos Dólares.",
+      "copm_too_large": "Este monto es muy grande para cambiarlo ahora. Prueba con otro monto.",
+      "copm_loss_too_large": "No permitimos cambios con una pérdida tan grande. Prueba con otro monto.",
+      "copm_no_good_price": "No hay un buen precio para ese monto ahora. Prueba con otro monto."
     },
     "shareReceipt": "Compartir comprobante",
     "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}.",
