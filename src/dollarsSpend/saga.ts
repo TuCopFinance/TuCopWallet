@@ -307,14 +307,16 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
       }
 
       // Not moved to the target (dapp use, pending tx, relay refusal): a wallet
-      // still on our previous executor keeps the one-transaction batch, so a
-      // change of several coins never ends halfway.
+      // on our previous executor, or one moved just after the last check,
+      // keeps the one-transaction batch, so a change of several coins never
+      // ends halfway.
       if (
         !isOurDelegation &&
         (check === 'activate' || check === 'wallet_connect' || check === 'pending_tx')
       ) {
         try {
-          isOurDelegation = (yield* call(readWalletCode, walletAddress)) === 'previous'
+          const kind = yield* call(readWalletCode, walletAddress)
+          isOurDelegation = kind === 'previous' || kind === 'target'
         } catch (err) {
           Logger.warn(TAG, `wallet code unreadable: ${errorNameOnly(err)}`)
           preflightError = new Error('Wallet check unavailable')

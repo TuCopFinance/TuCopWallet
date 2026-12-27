@@ -232,6 +232,23 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
       .silentRun()
   })
 
+  it('keeps the batch when the move landed just after the relay gave up', async () => {
+    await expectSaga(
+      executeMultiSwapSaga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.call.fn(getFeatureGate), true],
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(checkActivation), 'activate'],
+        [matchers.call.fn(readWalletCode), 'target'],
+        [matchers.call.fn(executeDollarsSpend7702Saga), undefined],
+      ])
+      .call.fn(executeDollarsSpend7702Saga)
+      .not.put(multiSwapStarted({ steps: [stepUsat], destinationLabel: 'Pesos' }))
+      .silentRun()
+  })
+
   it('sends nothing and shows the failure when the wallet check cannot be read', async () => {
     jest.useRealTimers()
     try {
