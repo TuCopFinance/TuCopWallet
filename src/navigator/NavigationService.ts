@@ -52,7 +52,7 @@ async function ensureNavigator() {
 }
 
 export const popToScreen: SafeNavigate = (...args) => {
-  const [routeName] = args
+  const [routeName, params] = args
   ensureNavigator()
     .then(() => {
       Logger.debug(`${TAG}@popToScreen`, `Dispatch ${routeName}`)
@@ -61,6 +61,10 @@ export const popToScreen: SafeNavigate = (...args) => {
         navigationRef.current?.getCurrentRoute()?.name !== routeName
       ) {
         navigationRef.current?.dispatch(StackActions.pop())
+      }
+      // The screen gone back to gets the params, e.g. the account just added in Retirar.
+      if (params && navigationRef.current?.getCurrentRoute()?.name === routeName) {
+        navigationRef.current?.dispatch(CommonActions.setParams(params as object))
       }
     })
     .catch((reason) => {

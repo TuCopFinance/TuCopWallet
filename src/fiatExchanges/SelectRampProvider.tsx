@@ -24,7 +24,15 @@ function SelectRampProvider({ route, navigation }: Props) {
       headerRight: () => <RampOrdersHeaderButton />,
     })
   }, [navigation, direction])
-  return direction === 'onramp' ? <OnrampChooser /> : <WithdrawChooser />
+  return direction === 'onramp' ? (
+    <OnrampChooser />
+  ) : (
+    <WithdrawChooser
+      useDollarsAt={route.params?.useDollars}
+      // Params stay on this screen, so a used switch is cleared or a new amount step would repeat it.
+      onUsedDollars={() => navigation.setParams({ useDollars: undefined })}
+    />
+  )
 }
 
 export default SelectRampProvider

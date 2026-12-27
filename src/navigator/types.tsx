@@ -381,7 +381,7 @@ export type StackParamList = {
     tokenBalance: string
     walletAddress: string
   }
-  [Screens.SelectRampProvider]: { direction: RampDirection }
+  [Screens.SelectRampProvider]: { direction: RampDirection; useDollars?: number }
   [Screens.BridgeRampFlow]: { direction: RampDirection; prefill?: DirectWithdrawPrefill }
   [Screens.DepositArrived]: undefined
   [Screens.DepositKey]: { receive: 'pesos' | 'dollars'; skippedChoice?: boolean }
