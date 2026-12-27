@@ -40,6 +40,8 @@ export default function UserSection({
     ? getDisplayNumberInternational(recipient.e164PhoneNumber)
     : undefined
   const address = recipient.address || ''
+  // With no saved name or number the address is all there is, so it is shown whole.
+  const addressOnly = !recipient.name && !recipientHasNumber(recipient) && !!address
 
   const sectionLabel = {
     received: t('receivedFrom'),
@@ -52,26 +54,41 @@ export default function UserSection({
       <View style={styles.header}>
         <View style={styles.userContainer}>
           <Text style={styles.sectionLabel}>{sectionLabel}</Text>
-          <Touchable onPress={toggleExpanded} disabled={!expandable}>
+          {addressOnly ? (
             <>
-              <Expandable isExpandable={expandable && !displayNumber} isExpanded={expanded}>
-                <Text style={styles.username} testID={`${testID}/name`}>
-                  {displayName}
+              {addressHasChanged && (
+                <Text style={styles.addressHasChanged} testID={'transferAddressChanged'}>
+                  {t('transferAddressChanged')}
                 </Text>
-              </Expandable>
-              {!!displayNumber && (
-                <Expandable isExpandable={expandable && !!displayNumber} isExpanded={expanded}>
-                  <Text style={styles.phoneNumber} testID={`${testID}/number`}>
-                    {displayNumber}
+              )}
+              <AccountNumber
+                address={address}
+                location={Screens.TransactionDetailsScreen}
+                oneLine
+              />
+            </>
+          ) : (
+            <Touchable onPress={toggleExpanded} disabled={!expandable}>
+              <>
+                <Expandable isExpandable={expandable && !displayNumber} isExpanded={expanded}>
+                  <Text style={styles.username} testID={`${testID}/name`}>
+                    {displayName}
                   </Text>
                 </Expandable>
-              )}
-            </>
-          </Touchable>
+                {!!displayNumber && (
+                  <Expandable isExpandable={expandable && !!displayNumber} isExpanded={expanded}>
+                    <Text style={styles.phoneNumber} testID={`${testID}/number`}>
+                      {displayNumber}
+                    </Text>
+                  </Expandable>
+                )}
+              </>
+            </Touchable>
+          )}
         </View>
         <View style={styles.avatarContainer}>{avatar}</View>
       </View>
-      {expanded && (
+      {expanded && !addressOnly && (
         <View style={styles.expandedContainer}>
           {addressHasChanged && (
             <Text style={styles.addressHasChanged} testID={'transferAddressChanged'}>

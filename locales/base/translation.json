@@ -4125,11 +4125,11 @@
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "depositSubmittedBody": "Arrives in up to 24 hours.",
+    "depositSubmittedBody": "You can see its status in My orders.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
-      "body": "Up to 24 hours.",
+      "body": "Tap Refresh to see its status.",
       "refreshCta": "Refresh"
     },
     "rejected": "Payment rejected",

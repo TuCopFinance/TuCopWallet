@@ -41,7 +41,7 @@ export default function AccountNumber({ address, touchDisabled, location, oneLin
   const addressChunks = getAddressChunks(address)
   const addressString = '0x ' + addressChunks.join(' ')
   const addressText = oneLine ? (
-    <FullAddress address={address} emphasizeEnds testID="AccountNumber" />
+    <FullAddress address={address} emphasizeEnds selectable={false} testID="AccountNumber" />
   ) : (
     <Text testID="AccountNumber" style={styles.text}>
       {addressString}

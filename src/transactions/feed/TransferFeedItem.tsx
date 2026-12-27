@@ -69,7 +69,13 @@ function TransferFeedItem({ transfer }: Props) {
           </View>
           {/* Row 2: Subtitle + Token Amount */}
           <View style={styles.row}>
-            <Text style={styles.subtitle} testID={'TransferFeedItem/subtitle'} numberOfLines={1}>
+            <Text
+              style={styles.subtitle}
+              testID={'TransferFeedItem/subtitle'}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {subtitle}
             </Text>
             <TokenDisplay

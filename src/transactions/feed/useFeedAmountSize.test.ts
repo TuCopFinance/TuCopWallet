@@ -1,11 +1,10 @@
 import { renderHook } from '@testing-library/react-native'
-import * as ReactNative from 'react-native'
 import { typeScale } from 'src/styles/fonts'
 import { useFeedAmountSize } from 'src/transactions/feed/useFeedAmountSize'
 
 function atWidth(width: number) {
   jest
-    .spyOn(ReactNative, 'useWindowDimensions')
+    .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width, height: 568, scale: 2, fontScale: 1 })
   return renderHook(() => useFeedAmountSize()).result.current
 }

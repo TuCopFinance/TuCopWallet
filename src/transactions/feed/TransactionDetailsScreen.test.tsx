@@ -96,6 +96,7 @@ describe('TransactionDetailsScreen', () => {
 
     return {
       store,
+      navigation: mockScreenProps.navigation,
       ...tree,
     }
   }
@@ -678,7 +679,9 @@ describe('TransactionDetailsScreen', () => {
       })
 
       expect(
-        getByText('transactionDetails.depositSubtitle, {"txAppName":"Aave","tokenSymbol":"assets.dollars"}')
+        getByText(
+          'transactionDetails.depositSubtitle, {"txAppName":"Aave","tokenSymbol":"assets.dollars"}'
+        )
       ).toBeTruthy()
     })
 
@@ -918,7 +921,7 @@ describe('TransactionDetailsScreen', () => {
   })
 
   it(`renders the correct details for a ${TokenTransactionTypeV2.CrossChainSwapTransaction} transacton`, () => {
-    const { getByText, getByTestId } = renderScreen({
+    const { getByText, getByTestId, navigation } = renderScreen({
       transaction: crossChainSwapTransaction({ status: TransactionStatus.Complete }),
       storeOverrides: {
         tokens: {
@@ -927,7 +930,7 @@ describe('TransactionDetailsScreen', () => {
       },
     })
 
-    expect(getByText('swapScreen.title')).toBeTruthy()
+    expect(navigation.setOptions).toHaveBeenCalledWith({ headerTitle: 'swapScreen.title' })
     expect(getByText('transactionFeed.crossChainSwapTransactionLabel')).toBeTruthy()
     expect(getByText('transactionStatus.transactionIsCompleted')).toBeTruthy()
 

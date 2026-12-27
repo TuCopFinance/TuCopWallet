@@ -286,7 +286,7 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
         ? () => navigate(Screens.BridgeRampPay)
         : undefined
   const amount = item.amountCop
-    ? t('bridgeramp.units.pesos', { amount: formatCopGrouped(Number(item.amountCop), 0) })
+    ? t('tucopramp.amountPesos', { amount: formatCopGrouped(Number(item.amountCop), 0) })
     : item.amountUsd
       ? dollarsLabel(t, item.amountUsd)
       : null
@@ -301,7 +301,13 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
         <Bank size={20} />
       </View>
       <View style={styles.rowMain}>
-        <Text style={styles.rowTitle} numberOfLines={1} testID={`ramp-order-tag-${item.ramp}`}>
+        <Text
+          style={styles.rowTitle}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          testID={`ramp-order-tag-${item.ramp}`}
+        >
           {t('rampOrders.rowTitle', {
             kind: t(`rampOrders.kind.${item.kind}`),
             service: t(`rampOrders.ramp.${item.ramp}`),
@@ -375,7 +381,7 @@ const styles = StyleSheet.create({
   rowPayBy: { ...typeScale.labelSemiBoldXSmall, color: Colors.warningDark, marginTop: 2 },
   rowDate: { ...typeScale.bodyXSmall, color: Colors.gray4, marginTop: 2 },
   rowStatus: { flexDirection: 'row', marginTop: Spacing.Tiny4 },
-  rowAmount: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
+  rowAmount: { ...typeScale.labelSemiBoldMedium, color: Colors.black, flexShrink: 0 },
   footer: { marginVertical: Spacing.Regular16 },
 })
 

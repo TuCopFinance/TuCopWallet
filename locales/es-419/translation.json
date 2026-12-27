@@ -4157,11 +4157,11 @@
       "needDecreaseForGas": "Tu saldo no alcanza para el monto más la comisión de red. Reduce el monto e intenta de nuevo.",
       "notEnoughForGas": "No tienes saldo suficiente para pagar la comisión de red."
     },
-    "depositSubmittedBody": "Llega en hasta 24 horas.",
+    "depositSubmittedBody": "Puedes ver su estado en Mis órdenes.",
     "retryDepositCta": "Intentar de nuevo",
     "pollTimeout": {
       "heading": "Tu orden sigue en proceso",
-      "body": "Hasta 24 horas.",
+      "body": "Toca Actualizar para ver su estado.",
       "refreshCta": "Actualizar"
     },
     "rejected": "Pago rechazado",
