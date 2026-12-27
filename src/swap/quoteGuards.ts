@@ -1030,6 +1030,44 @@ export function swapPriceCost(
   }
 }
 
+// One cost for a swap paid in several legs (Dolares from several coins). Null
+// when any leg cannot tell its cost or the legs count it on different sides:
+// never a made-up figure. The percent is weighted by each leg's dollar value.
+export function combinePriceCosts(
+  legs: { cost: SwapPriceCost | null | undefined; weightUsd: BigNumber.Value }[]
+): SwapPriceCost | null {
+  if (!legs.length) return null
+  const side = legs[0].cost?.side
+  let weight = new BigNumber(0)
+  let percent = new BigNumber(0)
+  let limit = new BigNumber(0)
+  let amount = new BigNumber(0)
+  for (const { cost, weightUsd } of legs) {
+    const w = new BigNumber(weightUsd)
+    if (!cost || cost.side !== side || !w.isFinite() || !w.gt(0)) return null
+    const legPercent = new BigNumber(cost.percent)
+    const legLimit = new BigNumber(cost.limitPercent)
+    const legAmount = new BigNumber(cost.amount)
+    if (!legPercent.isFinite() || !legLimit.isFinite() || !legAmount.isFinite()) return null
+    weight = weight.plus(w)
+    percent = percent.plus(legPercent.times(w))
+    limit = limit.plus(legLimit.times(w))
+    amount = amount.plus(legAmount)
+  }
+  if (!side) return null
+  return {
+    percent: percent.div(weight).decimalPlaces(8).decimalPlaces(1, BigNumber.ROUND_UP).toFixed(1),
+    limitPercent: limit
+      .div(weight)
+      .decimalPlaces(8)
+      .decimalPlaces(1, BigNumber.ROUND_UP)
+      .toFixed(1),
+    measured: legs.every(({ cost }) => cost?.measured),
+    side,
+    amount: amount.toFixed(),
+  }
+}
+
 // Every swap with a price shows what it costs (user, 2026-12-27).
 export function showsPriceCost(cost: SwapPriceCost | null | undefined): cost is SwapPriceCost {
   return !!cost && new BigNumber(cost.percent).gt(0)

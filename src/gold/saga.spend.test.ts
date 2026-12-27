@@ -15,6 +15,7 @@ import { extractRevertReason } from 'src/viem/extractRevertSelector'
 import { SpendBalanceShortError } from 'src/viem/feeCurrencyAtSend'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
+import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { createMockStore } from 'test/utils'
 import {
   mockAccount,
@@ -85,6 +86,54 @@ function trackedProps(event: string) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+})
+
+describe('buyGoldSaga retry after a send error', () => {
+  it("quotes again under the review's rule and with the loss the person accepted", async () => {
+    const rawTx = {
+      from: mockAccount,
+      to: mockCeurAddress as Address,
+      value: BigInt(0),
+      data: '0x0' as const,
+      gas: BigInt(300_000),
+      maxFeePerGas: BigInt(12_000_000_000),
+      _baseFeePerGas: BigInt(6_000_000_000),
+    }
+    let sends = 0
+    let refetchArgs: any
+    const accepted: PayloadAction<GoldBuyInfo> = {
+      ...buyAction,
+      payload: {
+        ...buyAction.payload,
+        quote: { ...buyAction.payload.quote, acceptedLossBps: 700 },
+      },
+    }
+    await expectSaga(buyGoldSaga, accepted)
+      .withState(store.getState())
+      .provide([
+        [
+          matchers.call.fn(sendPreparedTransactions),
+          dynamic(() => {
+            sends += 1
+            if (sends === 1) throw new Error('Missing or invalid parameters')
+            return [swapHash]
+          }),
+        ],
+        [
+          matchers.call.fn(fetchSwapQuoteForExecution),
+          dynamic(({ args }: { args: any[] }) => {
+            refetchArgs = args[0]
+            return { preparedTransactions: { type: 'possible', transactions: [rawTx] } }
+          }),
+        ],
+        [matchers.call.fn(publicClient[Network.Celo].waitForTransactionReceipt), success],
+      ] as any)
+      .run()
+    expect(sends).toBe(2)
+    expect(refetchArgs).toEqual(
+      expect.objectContaining({ shownCostDecides: true, acceptedLossBps: 700, feature: 'gold' })
+    )
+  })
 })
 
 describe('buyGoldSaga spend check', () => {
