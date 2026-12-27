@@ -5544,6 +5544,7 @@
       "preparing": "Preparing your withdrawal…",
       "preparingBody": "We are working out how much you receive. Your money has not moved.",
       "failedTitle": "We could not open your withdrawal",
+      "lossTitle": "Check the loss on your withdrawal",
       "withP2P": "Withdraw with P2P TuCOP",
       "keyTitle": "Verify your key",
       "keyChosen": "The key you chose in Withdraw",

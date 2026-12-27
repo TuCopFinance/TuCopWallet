@@ -958,6 +958,8 @@ describe('BridgeRampPayScreen review step', () => {
       expect(getByTestId('bridgeramppay-loss/Check').props.accessibilityState).toEqual({
         checked: true,
       })
+      // The ticked box never stands without the cost it accepts.
+      expect(getByTestId('bridgeramppay-review-price-cost')).toHaveTextContent(/"percent":"6,9"/)
       fireEvent.press(getByTestId('bridgeramppay-loss/Check'))
       expect(getPayState()).toMatchObject({ step: 'amount', copmAcceptedLoss: null, quote: null })
     })
