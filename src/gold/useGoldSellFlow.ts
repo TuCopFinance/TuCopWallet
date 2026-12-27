@@ -16,7 +16,7 @@ import { SwapFeeAmount } from 'src/swap/types'
 import {
   FETCH_UPDATED_QUOTE_DEBOUNCE_TIME,
   SwapAmountIssue,
-  unverifiedPesosHint,
+  pesosUnavailableHint,
 } from 'src/swap/useSwapFlow'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -152,7 +152,7 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
     if (quoteError) {
       return {
         kind: 'noPrice',
-        pesos: unverifiedPesosHint(quoteError, networkConfig.xaut0TokenId, toTokenId),
+        pesos: pesosUnavailableHint(networkConfig.xaut0TokenId, toTokenId),
       }
     }
     if (!receiveAmount) return { kind: 'noPrice' }

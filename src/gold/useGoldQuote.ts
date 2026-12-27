@@ -11,7 +11,7 @@ import {
   throwTransientError,
 } from 'src/swap/useSwapQuote'
 import { guardSwapQuote, isSwapQuoteGuardError, swapPriceCheck } from 'src/swap/quoteGuards'
-import { fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
+import { fetchSwapQuoteAtomic, SWAP_QUOTE_TIMEOUT_MS } from 'src/swap/swapQuoteRequest'
 import {
   FetchQuoteResponse,
   SwapTransaction,
@@ -63,8 +63,7 @@ function getTokenAddress(token: TokenBalance): string | null {
   return null
 }
 
-// Timeout for API requests (15 seconds)
-const API_TIMEOUT_MS = 15000
+const API_TIMEOUT_MS = SWAP_QUOTE_TIMEOUT_MS
 
 /**
  * Fetch with timeout wrapper

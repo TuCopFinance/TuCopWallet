@@ -9,7 +9,6 @@ import {
   useDollarBalanceSnapshots,
   useMultiSwapQuote,
 } from 'src/dollarsSpend'
-import { copFxWeekendPauseEndsAt } from 'src/dollarsSpend/fxMarket'
 import { MIN_AMOUNT_USD, MIN_COPM_AMOUNT } from 'src/gold/consts'
 import { xaut0TokenSelector } from 'src/gold/selectors'
 import { XAUT0_DECIMALS } from 'src/gold/types'
@@ -29,7 +28,7 @@ import {
   FETCH_UPDATED_QUOTE_DEBOUNCE_TIME,
   SwapAmountIssue,
   suggestedSmallerAmount,
-  unverifiedPesosHint,
+  pesosUnavailableHint,
 } from 'src/swap/useSwapFlow'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -215,9 +214,6 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
     : parsedAmount.lt(MIN_COPM_AMOUNT)
 
   const issue: SwapAmountIssue | null = (() => {
-    if (isVirtualDolares && multiSwapQuote.marketPaused) {
-      return { kind: 'paused', endsAt: copFxWeekendPauseEndsAt() }
-    }
     if (!parsedAmount.gt(0)) return null
     const overBalance = isVirtualDolares
       ? !!multiSwapPlan && multiSwapPlan.shortfall.gt(0)
@@ -242,13 +238,15 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
     if (isNoGoodPriceError(quoteError)) {
       return {
         kind: 'noGoodPrice',
-        maxAmount: isVirtualDolares ? null : suggestedSmallerAmount(quoteError, fromToken),
+        maxAmount: isVirtualDolares
+          ? null
+          : suggestedSmallerAmount(quoteError, fromToken, parsedAmount),
       }
     }
     if (quoteError) {
       return {
         kind: 'noPrice',
-        pesos: unverifiedPesosHint(quoteError, fromToken?.tokenId, networkConfig.xaut0TokenId),
+        pesos: pesosUnavailableHint(fromToken?.tokenId, networkConfig.xaut0TokenId),
       }
     }
     if (isVirtualDolares && multiSwapPlan?.steps.length && !multiSwapQuote.perStepQuotes.length) {

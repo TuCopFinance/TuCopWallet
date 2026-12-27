@@ -140,6 +140,61 @@ describe('createBaseSwapTransactions', () => {
 })
 
 describe('parseSquidEnvelope', () => {
+  it('ends a quote request that never answers, so the screen can offer Reintentar', async () => {
+    jest.useFakeTimers()
+    const fetchSpy = jest.spyOn(global, 'fetch')
+    try {
+      fetchSpy.mockImplementation(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+            )
+          })
+      )
+      const pending = __TESTING__.fetchSwapQuoteWithBackoff('https://quote.test/never')
+      const caught = pending.catch((error: Error) => error)
+      await jest.advanceTimersByTimeAsync(15_000)
+      expect((await caught) as Error).toEqual(new Error('Swap quote timed out after 15000ms'))
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      jest.useRealTimers()
+      fetchSpy.mockRestore()
+    }
+  })
+
+  it('counts the 15 s for the whole search, the 502 retry included', async () => {
+    jest.useFakeTimers()
+    const fetchSpy = jest.spyOn(global, 'fetch')
+    try {
+      fetchSpy
+        .mockImplementationOnce(async () => new Response('{}', { status: 502 }))
+        .mockImplementation(
+          (_url, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+              )
+            })
+        )
+      let settled = false
+      const caught = __TESTING__
+        .fetchSwapQuoteWithBackoff('https://quote.test/502-then-never')
+        .catch((error: Error) => error)
+        .finally(() => {
+          settled = true
+        })
+      await jest.advanceTimersByTimeAsync(14_990)
+      expect(settled).toBe(false)
+      expect(fetchSpy).toHaveBeenCalledTimes(2)
+      await jest.advanceTimersByTimeAsync(10)
+      expect((await caught) as Error).toEqual(new Error('Swap quote timed out after 15000ms'))
+    } finally {
+      jest.useRealTimers()
+      fetchSpy.mockRestore()
+    }
+  })
+
   it('parses the enriched squid_unavailable envelope', () => {
     const body = JSON.stringify({
       error: 'squid_unavailable',

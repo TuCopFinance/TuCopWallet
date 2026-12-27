@@ -83,6 +83,40 @@ function newSwapId(index: number) {
   return `multi-${Date.now()}-${index}-${Math.floor(Math.random() * 1e6)}`
 }
 
+// Every part's fresh quote, checked before the first part is sent: one part
+// without a fair price must not leave the person with only the other part
+// changed. Each leg still asks again when it runs. Returns the first failure.
+function* checkEveryLegQuote(steps: SpendStep[], toTokenId: string) {
+  const walletAddress = yield* select(walletAddressSelector)
+  const tokensById = yield* select(tokensByIdSelector, getSupportedNetworkIdsForSwap())
+  const referencePrices = yield* select(swapReferencePricesSelector)
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index]
+    const fromToken = tokensById[step.tokenId]
+    if (!walletAddress || !fromToken) {
+      return { index, error: new Error(`Leg ${index} (${step.symbol}) cannot be quoted`) }
+    }
+    const feeCurrencies = yield* select(feeCurrenciesSelector, fromToken.networkId as NetworkId)
+    try {
+      yield* call(fetchSwapQuoteForExecution, {
+        fromTokenId: step.tokenId,
+        toTokenId,
+        amount: step.amountTokenWhole.shiftedBy(step.decimals).toFixed(0, BigNumber.ROUND_DOWN),
+        walletAddress,
+        fromToken,
+        toToken: tokensById[toTokenId],
+        referencePrices,
+        maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
+        feeCurrencies,
+        slippagePercentage: MULTI_SWAP_SLIPPAGE_PERCENTAGE,
+      })
+    } catch (err) {
+      return { index, error: err instanceof Error ? err : new Error(String(err)) }
+    }
+  }
+  return null
+}
+
 export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayload>) {
   const { steps, toTokenId } = action.payload
 
@@ -313,6 +347,24 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
   // spending fees on the remaining legs.
   const MAX_FAILED_LEGS = 2
   let failedLegs = 0
+
+  const legQuoteFailure = yield* call(checkEveryLegQuote, steps, toTokenId)
+  if (legQuoteFailure) {
+    const { index, error } = legQuoteFailure
+    Logger.warn(TAG, `Nothing sent: leg ${index} has no fresh quote: ${error.message}`)
+    yield* put(
+      // Index 0: nothing was changed, so every part is still to do.
+      multiSwapStepFailed({
+        index: 0,
+        errorMessage: error.message,
+        errorEnvelope: extractSquidEnvelope(error),
+      })
+    )
+    yield* put(inFlightFail({ flowId, errorClass: classifyError(error) }))
+    yield* delay(50)
+    yield* put(multiSwapTransitionComplete())
+    return
+  }
 
   for (let index = 0; index < steps.length; index++) {
     const step = steps[index]
@@ -700,13 +752,10 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
         TAG,
         `step ${index} (${step.symbol}) exhausted ${MAX_LEG_ATTEMPTS} attempts; continuing to next leg`
       )
-      // The weekend pause of the COP FX rail is an expected state, not a
-      // defect: every attempt fails with squid_unavailable while Mento rests
-      // (Sat/Sun UTC). Give it its own fingerprint so the weekend noise does
-      // not pollute the real step_failed issue (TUCOPWALLET-1H), and so a
-      // spike of step_failed on a weekday still pages as itself. The UI is
-      // proactively closed during the window (fxMarket.ts); this only fires
-      // on the edge hours around the boundary.
+      // Every attempt failing with squid_unavailable means the route is not
+      // available upstream right now, not a defect in the leg: give it its own
+      // fingerprint so it does not pollute the real step_failed issue
+      // (TUCOPWALLET-1H).
       const allAttemptsMarketPaused =
         attemptFailures.length > 0 &&
         attemptFailures.every((f) => String(f.reason).includes('squid_unavailable'))

@@ -81,7 +81,7 @@ export function noGoodPriceMaxSellAmount(error: unknown): string | null {
 }
 
 // No route gives a fair price for this amount right now (our own check or
-// the backend's): a smaller amount may still work.
+// the backend's): another amount may still work.
 export function isNoGoodPriceError(error: unknown): boolean {
   if (isSwapQuoteGuardError(error)) {
     return error.reason === 'price_too_far' || error.reason === 'slippage_too_wide'

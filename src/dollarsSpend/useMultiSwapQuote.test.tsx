@@ -3,6 +3,7 @@ import BigNumber from 'bignumber.js'
 import React from 'react'
 import { Provider } from 'react-redux'
 import { useMultiSwapQuote } from 'src/dollarsSpend/useMultiSwapQuote'
+import { isNoGoodPriceError } from 'src/swap/quoteGuards'
 import { SpendStep } from 'src/dollarsSpend/types'
 import { createMockStore } from 'test/utils'
 
@@ -11,15 +12,7 @@ jest.mock('src/swap/useSwapQuote', () => ({
   fetchSwapQuote: jest.fn(),
 }))
 
-// Calendar-proof: the hook short-circuits on the real weekend (fxMarket.ts),
-// so without this mock the whole suite would change behavior when CI runs on
-// a Saturday. Default open; the weekend tests flip it.
-jest.mock('src/dollarsSpend/fxMarket', () => ({
-  isCopFxWeekendPause: jest.fn(() => false),
-}))
-
 const { fetchSwapQuote } = jest.requireMock('src/swap/useSwapQuote')
-const { isCopFxWeekendPause } = jest.requireMock('src/dollarsSpend/fxMarket')
 
 const stepUsat: SpendStep = {
   tokenId: 'celo-mainnet:usat',
@@ -51,32 +44,25 @@ const renderWithStore = <T,>(hook: () => T) => {
 describe('useMultiSwapQuote', () => {
   beforeEach(() => {
     fetchSwapQuote.mockReset()
-    isCopFxWeekendPause.mockReset()
-    isCopFxWeekendPause.mockReturnValue(false)
   })
 
-  it('does not fetch and reports marketPaused during the weekend pause', async () => {
-    isCopFxWeekendPause.mockReturnValue(true)
-    const { result } = renderWithStore(() =>
-      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
-    )
-    await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.marketPaused).toBe(true)
-    expect(fetchSwapQuote).not.toHaveBeenCalled()
-    expect(result.current.perStepQuotes).toEqual([])
-    expect(result.current.totalOutToken.isZero()).toBe(true)
-    // Every planned dollar counts as unquoted: nothing can be delivered.
-    expect(result.current.unquotedUsd.toNumber()).toBe(80)
-    expect(result.current.error).toBeUndefined()
-  })
-
-  it('reports marketPaused=false on weekdays', async () => {
-    fetchSwapQuote.mockImplementation(async () => ({
-      swapAmount: { TO: new BigNumber(0) },
-    }))
-    const { result } = renderWithStore(() => useMultiSwapQuote([stepUsat], 'celo-mainnet:copm', 0))
-    await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.marketPaused).toBe(false)
+  it('asks for every quote on a Saturday too', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-26T15:00:00Z'), advanceTimers: true })
+    try {
+      fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => ({
+        fromTokenId: args.fromTokenId,
+        swapAmount: { FROM: new BigNumber(30), TO: new BigNumber(120_000) },
+        price: '4000',
+      }))
+      const { result } = renderWithStore(() =>
+        useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+      )
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      expect(fetchSwapQuote).toHaveBeenCalledTimes(2)
+      expect(result.current.perStepQuotes).toHaveLength(2)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('returns loading=true while quotes are fetching', () => {
@@ -108,9 +94,7 @@ describe('useMultiSwapQuote', () => {
     expect(result.current.error).toBeUndefined()
   })
 
-  it('reports partial coverage when some steps fail to quote', async () => {
-    // One step succeeds, one throws. Aggregator should expose the missing
-    // USD via `unquotedUsd` but keep `error` undefined (recoverable state).
+  it('fails the whole plan when one part has no quote (no partial total)', async () => {
     fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
       if (args.fromTokenId.includes('usdm')) {
         throw new Error('Squid 500')
@@ -125,10 +109,59 @@ describe('useMultiSwapQuote', () => {
       useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
     )
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.perStepQuotes).toHaveLength(1)
-    expect(result.current.totalOutToken.toString()).toBe('122400')
+    expect(result.current.perStepQuotes).toHaveLength(0)
+    expect(result.current.totalOutToken.toString()).toBe('0')
     expect(result.current.unquotedUsd.toString()).toBe(stepUsdm.amountUsd.toString())
-    expect(result.current.error).toBeUndefined()
+    expect(result.current.error?.message).toContain('Squid 500')
+  })
+
+  it.each([
+    ['times out', new Error('Swap quote timed out after 15000ms')],
+    [
+      'is aborted without the screen asking',
+      Object.assign(new Error('Aborted'), { name: 'AbortError' }),
+    ],
+  ])('fails the whole plan when one part %s and the other is fine', async (_, partError) => {
+    fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
+      if (args.fromTokenId.includes('usat')) throw partError
+      return {
+        fromTokenId: args.fromTokenId,
+        swapAmount: { FROM: new BigNumber(50), TO: new BigNumber(73_201) },
+      }
+    })
+
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.perStepQuotes).toHaveLength(0)
+    expect(result.current.totalOutToken.toString()).toBe('0')
+    expect(result.current.unquotedUsd.toString()).toBe(stepUsat.amountUsd.toString())
+    expect(result.current.error).toBeInstanceOf(Error)
+  })
+
+  it.each([
+    ['Cambiar to Pesos', 'celo-mainnet:copm'],
+    ['Comprar oro', 'celo-mainnet:xaut0'],
+  ])('%s: one part refused for price, the other fine, says no good price', async (_, toId) => {
+    const refusal = new Error(
+      'SWAP_UPSTREAM_TRANSIENT:502:{"code":"swap_unavailable","reason":"price_impact_too_high"}'
+    )
+    fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
+      if (args.fromTokenId.includes('usat')) throw refusal
+      return {
+        fromTokenId: args.fromTokenId,
+        swapAmount: { FROM: new BigNumber(50), TO: new BigNumber(73_201) },
+      }
+    })
+
+    const { result } = renderWithStore(() => useMultiSwapQuote([stepUsat, stepUsdm], toId, 0))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.perStepQuotes).toHaveLength(0)
+    expect(result.current.totalOutToken.toString()).toBe('0')
+    expect(result.current.unquotedUsd.toString()).toBe(stepUsat.amountUsd.toString())
+    expect(result.current.error).toBe(refusal)
+    expect(isNoGoodPriceError(result.current.error)).toBe(true)
   })
 
   it('surfaces the error only when all quote fetches fail', async () => {

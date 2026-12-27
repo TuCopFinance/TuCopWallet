@@ -1736,10 +1736,6 @@
   },
   "dappNotListed": "This app is not listed in {{appName}}. apps are third party applications. Use at your own risk.",
   "swapScreen": {
-    "copFxWeekendPause": {
-      "title": "Exchange paused for the weekend",
-      "body": "Dollar to peso exchanges rest on Saturdays and Sundays. Come back Monday through Friday."
-    },
     "title": "Swap",
     "balance": "Balance",
     "review": "Review",
@@ -3764,8 +3760,6 @@
       "pendingTitle": "Your purchase is still in progress",
       "pendingBody": "We sent it but have no confirmation yet. Check Activity before trying again.",
       "payWithTitle": "What do you want to pay with?",
-      "pauseTitle": "Dollars paused",
-      "pauseBody": "Paying with Dollars is paused until {{day}} at {{time}}. You can buy with Pesos now.",
       "emptyTitle": "You don't have money to buy gold yet",
       "emptyBody": "Top up your wallet and come back to buy.",
       "amountTitle": "How much do you want to buy?",
@@ -5674,10 +5668,6 @@
       "more": "See other currencies",
       "moreTitle": "Other currencies"
     },
-    "pause": {
-      "title": "Swap paused",
-      "body": "Swapping {{from}} to {{to}} is paused until {{day}} at {{time}}."
-    },
     "empty": {
       "title": "You have no money to swap yet",
       "body": "Top up Pesos from your bank and swap them whenever you want."
@@ -5697,7 +5687,7 @@
       "useMin": "Use minimum",
       "feeShort": "For the network fee you need {{amount}} more in {{token}}.",
       "noPrice": "We could not load the price. Your money did not move.",
-      "noGoodPrice": "There is no good price for that amount right now. Try a smaller amount.",
+      "noGoodPrice": "There is no good price for that amount right now. Try another amount.",
       "tooLargeNow": "That amount is too large to change at a good price right now.",
       "tryUpTo": "Try up to {{amount}}",
       "offline": "No connection. Check your internet and try again.",
