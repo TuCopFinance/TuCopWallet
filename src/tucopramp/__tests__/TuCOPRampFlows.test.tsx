@@ -396,7 +396,9 @@ describe('TuCOPRampOfframpFlow', () => {
       undefined,
       { prefill: { amountCop: '150000', payout: { method: 'bre_b_key', breBKey: '@rosagomez' } } }
     )
-    expect(getByTestId('tucopramp-offramp-step-owner')).toBeTruthy()
+    // The saved data may be another person's, so the user's own name comes first.
+    expect(getByTestId('tucopramp-offramp-step-name')).toBeTruthy()
+    expect(getByTestId('tucopramp-offramp-fullname').props.value).toBe('')
     expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
   })
 
@@ -472,22 +474,61 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(store.getActions().map((a) => a.type)).toContain('tucopramp/requestOfframpQuote')
     })
 
-    it("takes another person's saved data back out of the client's fields once /me shows it", () => {
-      const { getByTestId, queryByTestId, swapState } = renderSwappable(
+    it("asks the user's own name and document while /me is not known, never the saved person's", () => {
+      const { getByTestId, store } = renderSwappable(
         withState(() => undefined),
         aMi
       )
-      // Without the last 4 digits the saved data fills the client's fields, and the owner is asked.
-      expect(getByTestId('tucopramp-offramp-step-owner')).toBeTruthy()
-      swapState(withState((s) => (s.userProfile = profile)))
+      // The saved data is not the client's until /me says so.
+      expect(getByTestId('tucopramp-offramp-fullname').props.value).toBe('')
+      fireEvent.changeText(getByTestId('tucopramp-offramp-fullname'), 'Ana Perez')
+      fireEvent.press(getByTestId('tucopramp-offramp-name-continue'))
       expect(getByTestId('tucopramp-offramp-cedula').props.value).toBe('')
       fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
       fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      fireEvent.press(getByTestId('tucopramp-offramp-get-quote'))
+      fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
+      const quoteCall = store.getActions().find((a) => a.type === 'tucopramp/requestOfframpQuote')
+      expect(quoteCall?.payload).toEqual(expect.objectContaining({ cedula: '1012345678' }))
+    })
+
+    it('keeps what the user typed and lets Continuar go on when /me arrives after the answer', () => {
+      const { getByTestId, swapState } = renderSwappable(
+        withState(() => undefined),
+        aMi
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-fullname'), 'Ana Perez')
+      fireEvent.press(getByTestId('tucopramp-offramp-name-continue'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+      fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-email'), 'ana@correo.com')
+      fireEvent.press(getByTestId('tucopramp-offramp-get-quote'))
       fireEvent.press(getByTestId('tucopramp-offramp-step-owner/third_party'))
-      expect(getByTestId('tucopramp-offramp-step-holder/name').props.value).toBe('Rosa Gomez')
-      expect(getByTestId('tucopramp-offramp-step-holder/document').props.value).toBe('52123456')
-      // The client's document is the user's own again, so the holder is not taken for the client.
-      expect(queryByTestId('tucopramp-offramp-step-holder/is-client')).toBeNull()
+      fireEvent.changeText(getByTestId('tucopramp-offramp-step-holder/name'), 'Rosa Gomez')
+      fireEvent.changeText(getByTestId('tucopramp-offramp-step-holder/document'), '52123456')
+      fireEvent.press(getByTestId('tucopramp-offramp-step-holder/continue'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-step-holder-reason/reason'), 'es mi mama')
+      const store = swapState(withState((s) => (s.userProfile = profile)))
+      expect(getByTestId('tucopramp-offramp-step-holder-reason/reason').props.value).toBe(
+        'es mi mama'
+      )
+      fireEvent.press(getByTestId('tucopramp-offramp-step-holder-reason/continue'))
+      const quoteCall = store.getActions().find((a) => a.type === 'tucopramp/requestOfframpQuote')
+      expect(quoteCall?.payload).toEqual(expect.objectContaining({ cedula: '1012345678' }))
+    })
+
+    it("does not carry a saved person's data to the holder of another key", () => {
+      const { getByTestId } = renderSwappable(withState((s) => (s.userProfile = profile)))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+      fireEvent.press(getByTestId('tucopramp-offramp-payout-breb'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-brebkey'), '@rosagomez')
+      fireEvent.changeText(getByTestId('tucopramp-offramp-brebkey'), '@otra')
+      fireEvent.press(getByTestId('tucopramp-offramp-details-continue'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+      fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      fireEvent.press(getByTestId('tucopramp-offramp-step-owner/third_party'))
+      expect(getByTestId('tucopramp-offramp-step-holder/name').props.value).toBe('')
+      expect(getByTestId('tucopramp-offramp-step-holder/document').props.value).toBe('')
     })
 
     it('asks again when the user goes back and changes the account or key', async () => {

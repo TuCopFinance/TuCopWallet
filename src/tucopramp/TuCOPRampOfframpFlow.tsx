@@ -442,12 +442,15 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const ownerAnsweredFor = useRef<string | null>(null)
   const filledFrom = useRef<{ key: string; fullName: string; cedula: string } | null>(null)
 
-  // A new account or key needs a new answer.
+  // A new account or key needs a new answer, and never keeps the last one's holder.
+  const lastDestinationKey = useRef(destinationKey)
   useEffect(() => {
-    if (ownerAnsweredFor.current === null || ownerAnsweredFor.current === destinationKey) return
+    if (lastDestinationKey.current === destinationKey) return
+    lastDestinationKey.current = destinationKey
+    setDestHolder(EMPTY_HOLDER)
+    if (ownerAnsweredFor.current === null) return
     ownerAnsweredFor.current = null
     setDestOwner(null)
-    setDestHolder(EMPTY_HOLDER)
   }, [destinationKey])
 
   useEffect(() => {
@@ -480,6 +483,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       if (askOwner) setDestOwner(null)
       else if (prefill) setDestOwner('own')
     }
+    if (
+      match.method === 'bank_account' &&
+      match.bank_account_type &&
+      match.bank_account_type !== bankAccountType
+    ) {
+      setBankAccountType(match.bank_account_type as BankAccountType)
+    }
+    // Until /me tells whose the saved data is, none of it goes into the client's fields: the
+    // user types their own name and document, and the saved data is used once /me arrives.
+    if (ownerUnknown) return
     if (savedForAnotherPerson) {
       if (!answered) {
         setDestHolder((h) => ({
@@ -499,20 +512,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       filledFrom.current = { key: destinationKey, fullName: '', cedula: '' }
     } else if (!savedAsThirdParty && firstForDestination) {
       const name = match.full_name ? normalizeFullName(match.full_name) : ''
-      if (name) setFullName(name)
-      if (match.cedula) setCedula(match.cedula)
+      // Once the user answered, what they typed stays.
+      if (!answered) {
+        if (name) setFullName(name)
+        if (match.cedula) setCedula(match.cedula)
+      }
       filledFrom.current = { key: destinationKey, fullName: name, cedula: match.cedula }
     }
     if (!firstForDestination) return
     if (savedAsThirdParty) filledFrom.current = { key: destinationKey, fullName: '', cedula: '' }
-    if (match.email) setEmail(match.email)
-    if (
-      match.method === 'bank_account' &&
-      match.bank_account_type &&
-      match.bank_account_type !== bankAccountType
-    ) {
-      setBankAccountType(match.bank_account_type as BankAccountType)
-    }
+    if (match.email && !answered) setEmail(match.email)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destinationKey, savedPayoutProfiles, ownLast4, sharedWallet])
 
@@ -897,8 +906,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     const step = currentSellStep
     if (!step) return
     if (step === 'email') setEmailAnswered(true)
-    const next = nextStepAfter(step)
-    if (next) {
+    // A field behind this step can turn invalid while the user is here (a late /me): Continuar
+    // then goes back to that step instead of doing nothing.
+    const next = nextStepAfter(step) ?? (formValid ? null : nextStepAfter(null))
+    if (next && next !== step) {
       setStepHistory((h) => [...h, step])
       setSellStep(next)
     } else {
