@@ -4223,7 +4223,9 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío."
-    }
+    },
+    "orderCheckFailedTitle": "No pudimos cargar tu orden",
+    "orderCheckFailedBody": "Revisa tu internet e intenta de nuevo."
   },
   "p2pOrders": {
     "entry": "Ver mis órdenes de P2P TuCOP",

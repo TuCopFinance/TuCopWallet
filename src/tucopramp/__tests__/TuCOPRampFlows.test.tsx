@@ -15,7 +15,12 @@ import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
 import { getProofFile } from 'src/tucopramp/api'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
 import { clearClientLimitErrors, rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
-import { checkActiveOnrampOrder, stopOfframpPolling, stopOnrampPolling } from 'src/tucopramp/saga'
+import {
+  checkActiveOfframpOrder,
+  checkActiveOnrampOrder,
+  stopOfframpPolling,
+  stopOnrampPolling,
+} from 'src/tucopramp/saga'
 import reducer, { State, offrampReset, onrampReset } from 'src/tucopramp/slice'
 import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tucopramp/types'
 import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
@@ -1054,30 +1059,94 @@ describe('TuCOPRampOnrampFlow with the P2P purchase gate off', () => {
     expect(getByTestId('tucopramp-onramp-upload-proof')).toBeTruthy()
   })
 
+  it('keeps the screen with a retry when the requested order could not be read', () => {
+    const { getByTestId, queryByTestId, store } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.activeCheckStatus = 'failed'
+      }),
+      { orderId: 'ord_1' }
+    )
+    expect(navigateBack).not.toHaveBeenCalled()
+    expect(queryByTestId('tucopramp-onramp-step-amount')).toBeNull()
+    store.clearActions()
+    fireEvent.press(getByTestId('tucopramp-onramp-check-failed/Retry'))
+    expect(store.getActions()).toEqual([checkActiveOnrampOrder({ orderId: 'ord_1' })])
+  })
+
+  it('does not close when the check goes from running to failed', () => {
+    const { rerender } = render(onrampScreen('checking'))
+    rerender(onrampScreen('failed'))
+    expect(navigateBack).not.toHaveBeenCalled()
+  })
+
   it('closes instead of offering a new purchase once no order is left', () => {
-    const screen = (state: State) => (
+    const { rerender } = render(onrampScreen('checking'))
+    expect(navigateBack).not.toHaveBeenCalled()
+    rerender(onrampScreen('done'))
+    expect(navigateBack).toHaveBeenCalledTimes(1)
+  })
+
+  function onrampScreen(check: State['onramp']['activeCheckStatus']) {
+    const state = tucopramp((s) => {
+      s.onramp.activeCheckStatus = check
+    })
+    return (
       <Provider store={makeStore(state)}>
         <TuCOPRampOnrampFlow
           {...getMockStackScreenProps(Screens.TuCOPRampOnrampFlow, { orderId: 'ord_1' })}
         />
       </Provider>
     )
-    const { rerender } = render(
-      screen(
-        tucopramp((s) => {
-          s.onramp.activeCheckStatus = 'checking'
-        })
-      )
+  }
+})
+
+describe('TuCOPRampOfframpFlow with the P2P withdrawal gate off', () => {
+  beforeEach(() => jest.mocked(getFeatureGate).mockReturnValue(false))
+
+  function offrampScreen(check: State['offramp']['activeCheckStatus']) {
+    const state = tucopramp((s) => {
+      s.offramp.activeCheckStatus = check
+    })
+    return (
+      <Provider store={makeStore(state)}>
+        <TuCOPRampOfframpFlow {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow)} />
+      </Provider>
+    )
+  }
+
+  it('closes without showing the form when there is no order left', () => {
+    const { rerender, queryByTestId } = render(offrampScreen('checking'))
+    expect(navigateBack).not.toHaveBeenCalled()
+    rerender(offrampScreen('done'))
+    expect(queryByTestId('tucopramp-offramp-amount')).toBeNull()
+    expect(navigateBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers a retry when the order could not be read', () => {
+    const { getByTestId, queryByTestId, store } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.activeCheckStatus = 'failed'
+      })
     )
     expect(navigateBack).not.toHaveBeenCalled()
-    rerender(
-      screen(
-        tucopramp((s) => {
-          s.onramp.activeCheckStatus = 'done'
-        })
-      )
+    expect(queryByTestId('tucopramp-offramp-amount')).toBeNull()
+    store.clearActions()
+    fireEvent.press(getByTestId('tucopramp-offramp-check-failed/Retry'))
+    expect(store.getActions()).toEqual([checkActiveOfframpOrder()])
+  })
+
+  it('keeps a refunded order on screen without offering a new one', () => {
+    const { getByTestId, queryByTestId } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.status = 'refunded'
+        s.offramp.activeCheckStatus = 'done'
+        s.offramp.currentOrder = offrampOrder
+      })
     )
-    expect(navigateBack).toHaveBeenCalledTimes(1)
+    expect(getByTestId('tucopramp-offramp-terminal')).toBeTruthy()
+    expect(getByTestId('tucopramp-offramp-close')).toBeTruthy()
+    expect(queryByTestId('tucopramp-offramp-retry')).toBeNull()
+    expect(navigateBack).not.toHaveBeenCalled()
   })
 })
 

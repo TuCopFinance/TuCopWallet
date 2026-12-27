@@ -49,6 +49,7 @@ import {
   isValidDocument,
   sanitizeDocument,
 } from 'src/tucopramp/limits'
+import OrderCheckFailed from 'src/tucopramp/OrderCheckFailed'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { prefillProfile, savedDocumentFor } from 'src/tucopramp/profile'
@@ -243,8 +244,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
   // With the gate off this screen only follows an order. Without one (none open, or the
   // user is done with it) it would offer the form of a new purchase, so it closes.
-  const onlyNewPurchaseLeft =
-    status === 'idle' && (activeCheckStatus === 'done' || activeCheckStatus === 'failed')
+  // A failed check proves nothing about the order, so it offers a retry instead.
+  const onlyNewPurchaseLeft = status === 'idle' && activeCheckStatus === 'done'
+  const orderCheckFailed = !buyEnabled && status === 'idle' && activeCheckStatus === 'failed'
   const mounted = useRef(false)
   useEffect(() => {
     // On mount the check has not run yet: what the store says is from an earlier visit.
@@ -445,7 +447,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     setBuyStep(savedDataComplete ? 'saved' : 'document')
   }
 
-  const formStepsOpen = status === 'idle' && activeCheckStatus !== 'checking'
+  const formStepsOpen = buyEnabled && status === 'idle' && activeCheckStatus !== 'checking'
   useStepBack(
     formStepsOpen && buyStep !== 'amount'
       ? () => setBuyStep(PREVIOUS_BUY_STEP[buyStep as Exclude<BuyStep, 'amount'>])
@@ -514,6 +516,13 @@ function TuCOPRampOnrampFlow({ route }: Props) {
             <ActivityIndicator />
             <Text style={styles.helper}>{t('tucopramp.checkingActiveOrder')}</Text>
           </View>
+        )}
+
+        {orderCheckFailed && (
+          <OrderCheckFailed
+            onRetry={() => dispatch(checkActiveOnrampOrder(requestedOrder))}
+            testID="tucopramp-onramp-check-failed"
+          />
         )}
 
         {formStepsOpen && buyStep === 'amount' && (

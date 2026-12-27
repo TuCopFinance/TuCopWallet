@@ -4191,7 +4191,9 @@
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
       "emailOptional": "Optional: you can leave it empty."
-    }
+    },
+    "orderCheckFailedTitle": "We could not load your order",
+    "orderCheckFailedBody": "Check your internet and try again."
   },
   "p2pOrders": {
     "entry": "View my P2P TuCOP orders",
