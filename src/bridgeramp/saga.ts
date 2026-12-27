@@ -1244,6 +1244,8 @@ function* readUsdcBalance(): Generator<unknown, bigint | null, any> {
 // and records the USDC balance the arrival check compares against.
 // Deposit error code for a PIN the user closed while asking for the key.
 export const DEPOSIT_PIN_CANCELLED = 'pin_cancelled'
+// Top-up is not open for this wallet right now: asking again at once gets the same answer.
+export const DEPOSIT_UNAVAILABLE_CODES = ['deposit_use_required']
 
 export function* startDepositSaga() {
   yield* put(depositCreating())
@@ -1267,16 +1269,27 @@ export function* startDepositSaga() {
       })
     )
   } catch (err) {
-    Logger.warn(TAG, 'deposit account failed', err)
     const code = errorCodeOf(err, 'create_failed')
     yield* put(depositFailed({ code, requestId: requestIdOf(err) }))
-    if (!isReportedRefusal(err)) {
-      captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
+    if (DEPOSIT_UNAVAILABLE_CODES.includes(code)) {
+      // An expected refusal: only the code goes out, never the server's text.
+      Logger.warn(TAG, 'deposit account unavailable', code)
+      captureBusinessError(new Error(code), {
         feature: 'bridgeramp',
         provider: 'bridge',
         action: 'deposit_account_failed',
         errorCode: code,
       })
+    } else {
+      Logger.warn(TAG, 'deposit account failed', err)
+      if (!isReportedRefusal(err)) {
+        captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
+          feature: 'bridgeramp',
+          provider: 'bridge',
+          action: 'deposit_account_failed',
+          errorCode: code,
+        })
+      }
     }
   }
 }

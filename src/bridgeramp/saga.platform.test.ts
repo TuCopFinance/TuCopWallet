@@ -79,6 +79,7 @@ import {
   executeBridgeRampSwap,
   withdrawQuoteCop,
 } from 'src/bridgeramp/saga'
+import Logger from 'src/utils/Logger'
 
 jest.mock('src/utils/Logger')
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
@@ -1069,6 +1070,34 @@ describe('deposit sagas', () => {
       status: 'failed',
       errorCode: 'product_not_enabled',
     })
+  })
+
+  it('reports a top-up that is not open now with its code only', async () => {
+    const { captureBusinessError } = jest.requireMock('src/sentry/captureBusinessError')
+    jest.mocked(captureBusinessError).mockClear()
+    jest.mocked(Logger.warn).mockClear()
+    mockedApi.createDepositAccount.mockRejectedValue(
+      new TucopRampError({
+        httpStatus: 409,
+        code: 'deposit_use_required',
+        message: 'server detail text',
+        envelope: { code: 'deposit_use_required' },
+      })
+    )
+    const { storeState } = await expectSaga(startDepositSaga)
+      .withReducer(rootReducer, root(withSession()))
+      .provide([wallet, usdcOnChain('0')])
+      .run()
+    expect(storeState.bridgeramp.deposit).toMatchObject({
+      status: 'failed',
+      errorCode: 'deposit_use_required',
+    })
+    expect(captureBusinessError).toHaveBeenCalledTimes(1)
+    const [error, context] = jest.mocked(captureBusinessError).mock.calls[0]
+    expect((error as Error).message).toBe('deposit_use_required')
+    expect(context).toMatchObject({ errorCode: 'deposit_use_required' })
+    expect(JSON.stringify(jest.mocked(Logger.warn).mock.calls)).not.toContain('server detail text')
+    expect(mockedApi.createDepositAccount).toHaveBeenCalledTimes(1)
   })
 
   it('reads the USDC balance on-chain, not from the token store', async () => {

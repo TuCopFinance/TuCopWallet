@@ -11,6 +11,7 @@ import { DepositPause, useDepositPause } from 'src/bridgeramp/DepositPausedNotic
 import { ClientLimitsContext } from 'src/bridgeramp/limits'
 import {
   DEPOSIT_PIN_CANCELLED,
+  DEPOSIT_UNAVAILABLE_CODES,
   checkBridgeRampDeposit,
   startBridgeRampDeposit,
 } from 'src/bridgeramp/saga'
@@ -149,16 +150,23 @@ function DepositKeyBody({
     // TuCOP turned the account off: only support turns it back on, so a retry
     // would get the same answer.
     const lockedByTucop = deposit.errorCode === DEPOSIT_LOCKED_BY_ADMIN
+    const unavailable = !!deposit.errorCode && DEPOSIT_UNAVAILABLE_CODES.includes(deposit.errorCode)
     const limitCopy = lockedByTucop
       ? t('bridgeramp.v5.key.lockedByTucop')
-      : (clientLimitCopyForCode(t, deposit.errorCode, 'deposit') ??
-        serviceErrorCopy(t, deposit.errorCode))
+      : unavailable
+        ? t('bridgeramp.v5.key.unavailableBody')
+        : (clientLimitCopyForCode(t, deposit.errorCode, 'deposit') ??
+          serviceErrorCopy(t, deposit.errorCode))
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
           <StateCard
             variant="error"
-            title={t('bridgeramp.v5.key.errorTitle')}
+            title={
+              unavailable
+                ? t('bridgeramp.v5.key.unavailableTitle')
+                : t('bridgeramp.v5.key.errorTitle')
+            }
             subtitle={limitCopy ?? t('rampCommon.moneyNotMoved')}
             testID="deposit-key-error"
           />
@@ -172,7 +180,15 @@ function DepositKeyBody({
           )}
         </View>
         <StickyCtaBottom>
-          {lockedByTucop ? (
+          {unavailable ? (
+            <Button
+              text={t('goBack')}
+              onPress={onBack}
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="deposit-key-error/Back"
+            />
+          ) : lockedByTucop ? (
             <Button
               text={t('contactSupport')}
               onPress={() => navigateToURI(SUPPORT_MAIL)}
@@ -189,14 +205,16 @@ function DepositKeyBody({
               testID="deposit-key-error/Retry"
             />
           )}
-          <Button
-            text={t('cancel')}
-            onPress={onBack}
-            type={BtnTypes.SECONDARY}
-            size={BtnSizes.FULL}
-            style={styles.secondary}
-            testID="deposit-key-error/Cancel"
-          />
+          {!unavailable && (
+            <Button
+              text={t('cancel')}
+              onPress={onBack}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              style={styles.secondary}
+              testID="deposit-key-error/Cancel"
+            />
+          )}
         </StickyCtaBottom>
       </Screen>
     )

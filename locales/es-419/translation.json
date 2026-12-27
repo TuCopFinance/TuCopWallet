@@ -4706,7 +4706,9 @@
         "pinTitle": "Necesitamos tu PIN",
         "pinBody": "Necesitamos tu PIN para mostrar tu llave de recarga.",
         "pausedTitle": "Tus recargas están en pausa",
-        "wrongWalletTitle": "No uses esta llave"
+        "wrongWalletTitle": "No uses esta llave",
+        "unavailableTitle": "Recargar no está disponible por ahora",
+        "unavailableBody": "Inténtalo más tarde. Tu plata no se movió."
       },
       "supportCodeLabel": "Código para soporte",
       "supportCodeCopied": "Código copiado",
