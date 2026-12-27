@@ -437,12 +437,29 @@ describe('prepareTransactions module', () => {
         expect(AppAnalytics.track).not.toHaveBeenCalled()
       })
 
-      it('reports missing gas when the next fee currency answers but is short', async () => {
+      it('rethrows the skipped error when the next fee currency returns nothing', async () => {
         mocked(estimateFeesPerGas).mockImplementation(async (_client, feeCurrency) => {
           if (feeCurrency === mockErc20FeeCurrency.address) throw new Error('gas price failed')
           return fees
         })
         mocked(estimateGas).mockRejectedValue(mockInsufficientFundsError)
+
+        await expect(
+          prepareTransactions({
+            feeCurrencies: [mockErc20FeeCurrency, mockNativeFeeCurrency],
+            decreasedAmountGasFeeMultiplier: 1,
+            baseTransactions,
+            origin: 'send',
+          })
+        ).rejects.toThrow('gas price failed')
+      })
+
+      it('reports missing gas when the next fee currency estimates but is short', async () => {
+        mocked(estimateFeesPerGas).mockImplementation(async (_client, feeCurrency) => {
+          if (feeCurrency === mockErc20FeeCurrency.address) throw new Error('gas price failed')
+          return fees
+        })
+        mocked(estimateGas).mockResolvedValue(BigInt(1_000_000))
         const feeCurrencies = [mockErc20FeeCurrency, mockNativeFeeCurrency]
 
         const result = await prepareTransactions({
