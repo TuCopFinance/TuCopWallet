@@ -20,6 +20,7 @@ import Screen from 'src/components/Screen'
 import StepProgress from 'src/components/StepProgress'
 import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
+import { ouncesLabel } from 'src/gold/ounces'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
 import { isCopFxWeekendPause } from 'src/dollarsSpend/fxMarket'
@@ -316,7 +317,13 @@ export default function GoldBuyEnterAmount({ route }: Props) {
               token={amountToken}
               inputValue={amount}
               inputRef={inputRef}
-              tokenAmount={processedAmounts.token.displayAmount}
+              tokenAmount={
+                processedAmounts.token.bignum && !processedAmounts.token.bignum.isZero()
+                  ? t('goldFlow.home.ounces', {
+                      amount: ouncesLabel(processedAmounts.token.bignum),
+                    })
+                  : ''
+              }
               localAmount={processedAmounts.local.displayAmount}
               onInputChange={(value) => {
                 setSelectedPercentage(null)
