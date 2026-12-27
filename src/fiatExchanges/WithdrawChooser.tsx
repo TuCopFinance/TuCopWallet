@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     color: Colors.black,
   },
   body: {
-    ...typeScale.bodyMedium,
+    ...typeScale.bodyXSmall,
     color: Colors.gray4,
   },
   rows: {
