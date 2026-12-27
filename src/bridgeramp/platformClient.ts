@@ -17,7 +17,12 @@ import {
 } from 'src/tucopramp/client'
 import { checksumAddressFields } from 'src/tucopramp/checksumAddresses'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
-import { rememberIdentityLimit } from 'src/tucopramp/identityLimit'
+import {
+  identityLimitGroup,
+  isIdentityLimitLocked,
+  localIdentityRefusal,
+  rememberIdentityLimit,
+} from 'src/tucopramp/identityLimit'
 import { reportServiceError } from 'src/tucopramp/serviceErrors'
 import { ErrorEnvelope, TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -106,6 +111,12 @@ export interface PlatformFetchArgs {
 }
 
 export function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
+  // Before the unsettled-key bookkeeping: a write refused here leaves an
+  // earlier unsettled key in place for the next try.
+  const limitGroup = identityLimitGroup(args.method, args.path)
+  if (limitGroup && isIdentityLimitLocked(limitGroup)) {
+    return Promise.reject(localIdentityRefusal(limitGroup))
+  }
   if (args.method === 'GET' || !args.idempotencyKey) {
     return platformFetchAttempt<T>(args, false, 0)
   }
@@ -272,7 +283,11 @@ async function platformFetchAttempt<T>(
     retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
     envelope,
   })
-  rememberIdentityLimit(error.code, error.retryAfterSeconds)
+  rememberIdentityLimit(
+    error.code,
+    error.retryAfterSeconds,
+    identityLimitGroup(args.method, args.path)
+  )
   reportServiceError(error, { api: 'direct', method: args.method })
   reportProviderRejection(error, envelope, args.method)
   throw error

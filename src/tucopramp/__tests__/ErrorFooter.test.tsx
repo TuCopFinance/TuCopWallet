@@ -97,7 +97,7 @@ describe('ErrorFooter', () => {
     beforeEach(() => forgetIdentityLimit())
 
     it('shows no time of its own and keeps retry disabled until Retry-After passes', () => {
-      rememberIdentityLimit('identity_rate_limited', 90)
+      rememberIdentityLimit('identity_rate_limited', 90, 'p2p')
       const onRetry = jest.fn()
       const { getByTestId, queryByTestId } = renderFooter({
         errorCode: 'identity_rate_limited',
@@ -119,7 +119,7 @@ describe('ErrorFooter', () => {
     })
 
     it('leaves retry enabled when the server sent no Retry-After', () => {
-      rememberIdentityLimit('identity_rate_limited', undefined)
+      rememberIdentityLimit('identity_rate_limited', undefined, 'p2p')
       const { getByTestId } = renderFooter({
         errorCode: 'identity_rate_limited',
         onRetry: jest.fn(),

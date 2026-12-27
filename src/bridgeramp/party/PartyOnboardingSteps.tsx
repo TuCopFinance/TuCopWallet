@@ -22,6 +22,7 @@ import {
 } from 'src/tucopramp/limits'
 import { userProfileSelector } from 'src/tucopramp/selectors'
 import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
+import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { BRIDGE_RAMP_KYC_REDIRECT_URL } from 'src/web3/networkConfig'
 
@@ -115,7 +116,7 @@ export default function PartyOnboardingSteps() {
   }
 
   const errorCode = party.onboarding.status === 'error' ? party.onboarding.errorCode : null
-  const submitLocked = useIdentityLimitLock(errorCode)
+  const submitLocked = useIdentityLimitLock('party')
 
   return (
     <View style={styles.container} testID="bridgeramp-party-onboarding">
@@ -287,6 +288,11 @@ export default function PartyOnboardingSteps() {
                 testID="bridgeramp-onboarding-error"
               />
             )}
+            <IdentityLimitNotice
+              group="party"
+              hidden={isIdentityRateLimited(errorCode)}
+              style={styles.notice}
+            />
           </View>
         )}
       </View>
