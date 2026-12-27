@@ -383,7 +383,9 @@ function EarnEnterAmount({ route }: Props) {
           rate: termRate !== null ? `${formatRate(termRate)}%` : '--',
         }),
         right: minDeposit
-          ? t('earnFlow.amountStep.minLine', { amount: copLabel(minDeposit) })
+          ? t('earnFlow.amountStep.minLine', {
+              amount: copLabel(minDeposit.integerValue(BigNumber.ROUND_UP)),
+            })
           : undefined,
       }
     }
@@ -455,7 +457,9 @@ function EarnEnterAmount({ route }: Props) {
     if (isBelowMin && minDeposit) {
       return {
         kind: 'error',
-        text: t('earnFlow.amountStep.belowMin', { amount: copLabel(minDeposit) }),
+        text: t('earnFlow.amountStep.belowMin', {
+          amount: copLabel(minDeposit.integerValue(BigNumber.ROUND_UP)),
+        }),
       }
     }
     if (prepareTransactionError) {
@@ -468,7 +472,9 @@ function EarnEnterAmount({ route }: Props) {
       if (backendMin) {
         return {
           kind: 'error',
-          text: t('earnFlow.amountStep.belowMin', { amount: copLabel(backendMin) }),
+          text: t('earnFlow.amountStep.belowMin', {
+            amount: copLabel(backendMin.integerValue(BigNumber.ROUND_UP)),
+          }),
         }
       }
       return {
