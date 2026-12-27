@@ -203,6 +203,20 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     expect(queryByTestId('bridgeramppay-pesos-estimate')).toBeNull()
   })
 
+  it('hides the pesos line next to a price refusal', () => {
+    updatePayState({
+      step: 'amount',
+      destination: HOLDER,
+      funding: 'copm',
+      usdc: '50',
+      effectiveRate: '4000',
+      error: { scope: 'quote', code: 'copm_loss_too_large' },
+    })
+    const { getByTestId, queryByTestId } = renderPay('20', '500000')
+    expect(getByTestId('bridgeramppay-error-copm_loss_too_large')).toBeTruthy()
+    expect(queryByTestId('bridgeramppay-pesos-estimate')).toBeNull()
+  })
+
   it('leaves out the Dolares line when they do not reach the minimum', () => {
     updatePayState({
       step: 'amount',

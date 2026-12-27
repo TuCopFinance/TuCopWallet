@@ -1,5 +1,6 @@
 import { call, put, select, take } from 'typed-redux-saga'
 import { removeStoredItem, retrieveStoredItem, storeItem } from 'src/storage/keychain'
+import { forgetIdentityLimit } from 'src/tucopramp/identityLimit'
 import { offrampSavedPayoutProfilesSelector, userProfileSelector } from 'src/tucopramp/selectors'
 import { privateDataRestored, SavedPayoutProfile } from 'src/tucopramp/slice'
 import { setTucoprampPrivateDataInKeychain } from 'src/tucopramp/privateDataTransform'
@@ -20,6 +21,8 @@ const isTucoprampAction = (action: { type?: unknown }) =>
 // Wallet removal step. Safe to run again: removing a missing item is a no-op.
 export function* clearTucoprampPrivateData() {
   privateDataCleared = true
+  // A wallet set up next on this phone must not wait out the removed one's limit.
+  forgetIdentityLimit()
   // Stays true: the flush that follows removal must not write the profiles,
   // whatever order the state reset runs in.
   setTucoprampPrivateDataInKeychain(true)

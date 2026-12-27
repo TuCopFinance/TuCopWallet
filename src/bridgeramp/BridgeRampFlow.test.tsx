@@ -476,6 +476,23 @@ describe('BridgeRampFlow', () => {
       })
     })
 
+    it.each([false, true])(
+      'offers Cambiar monto, not Reintentar, when the amount itself was refused (P2P shown: %s)',
+      (p2p) => {
+        jest.mocked(getFeatureGate).mockReturnValue(p2p)
+        const { getByTestId, queryByTestId } = render(
+          <Provider store={createMockStore()}>
+            <RetirarStartFailed reason="too large" amountRefused />
+          </Provider>
+        )
+        expect(queryByTestId('withdraw-start-failed-retry')).toBeNull()
+        fireEvent.press(getByTestId('withdraw-start-failed-amount'))
+        expect(popToScreen).toHaveBeenCalledWith(Screens.SelectRampProvider, {
+          direction: 'offramp',
+        })
+      }
+    )
+
     it('offers the amount as the way out when P2P TuCOP is off', () => {
       jest.mocked(getFeatureGate).mockReturnValue(false)
       const { getByTestId, queryByTestId } = renderFlow(
@@ -1407,6 +1424,28 @@ describe('BridgeRampFlow', () => {
       })
       await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
       expect(mockQuote).toHaveBeenCalledTimes(2)
+    })
+
+    it('says why the review price was refused and offers to start over', async () => {
+      mockBackend.mockRejectedValue(
+        new Error('{"code":"swap_unavailable","reason_detail":"loss_too_large"}')
+      )
+      mockQuote.mockResolvedValue(withdrawQuote)
+      const { getByTestId, queryByTestId, store } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-review-price-refused')).toHaveTextContent(
+          /swapFlow\.amount\.lossTooLarge/
+        )
+      )
+      expect(queryByTestId('bridgeramp-review-market-closed')).toBeNull()
+      expect(mockQuote).not.toHaveBeenCalled()
+      expect(mockPrepare).not.toHaveBeenCalled()
+      expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
+      fireEvent.press(getByTestId('bridgeramp-review-price-refused/bridgeramp.review.startOver'))
+      expect(store.getActions()).toContainEqual(withdrawReset())
     })
 
     it('shows a retry when pricing the transaction fails', async () => {

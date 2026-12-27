@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, within } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
@@ -83,6 +83,11 @@ function renderScreen(
   )
 }
 
+function openRow(getByTestId: (id: string) => any, id: string) {
+  fireEvent.press(getByTestId(`NeeruManagePosition/${id}/Toggle`))
+  return getByTestId(`NeeruManagePosition/${id}/Body`)
+}
+
 beforeEach(() => {
   jest.clearAllMocks()
   jest.mocked(getFeatureGate).mockReturnValue(true)
@@ -92,9 +97,24 @@ describe('NeeruManagePositionScreen', () => {
   it('drops the figure when the own window is not whole days', () => {
     const p = position({ freeUntilTs: NOW_SECONDS + 10 * 86400 + 3600 })
     const { getByTestId } = renderScreen(p)
-    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      'earnFlow.plazo.noteRunningNoDays'
+    expect(openRow(getByTestId, 'Renewal')).toHaveTextContent(/earnFlow\.rules\.freeWindowNoDays/)
+  })
+
+  it('offers a plain withdraw, never COP$0, when the payout total is missing', () => {
+    const p = position({
+      endTs: NOW_SECONDS - 86400,
+      currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: false, total: null },
+    })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Withdraw')).toHaveTextContent(
+      'earnFlow.holding.withdraw'
     )
+  })
+
+  it('shows -- for the value and the interest when the earned interest is unknown', () => {
+    const { getByTestId } = renderScreen(position({ accruedInterest: null }))
+    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('--')
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(/^--$/)
   })
 
   it('draws a long window as one segment', () => {
@@ -107,8 +127,8 @@ describe('NeeruManagePositionScreen', () => {
   it('uses the own free window of the position in the running note', () => {
     const p = position({ freeUntilTs: NOW_SECONDS + 13 * 86400 })
     const { getByTestId } = renderScreen(p)
-    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.noteRunning, .*"days":3/
+    expect(openRow(getByTestId, 'Renewal')).toHaveTextContent(
+      /earnFlow\.rules\.freeWindow, \{"days":3\}/
     )
   })
 
@@ -120,9 +140,18 @@ describe('NeeruManagePositionScreen', () => {
     expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
       /earnFlow\.plazo\.daysLeft, \{"count":10\}/
     )
-    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.noteRunning, .*"days":7/
+    expect(getByTestId('NeeruManagePosition/DateLine')).toHaveTextContent(
+      'earnFlow.intro.byProvider, {"provider":"Neeru Finance"}'
     )
+    expect(openRow(getByTestId, 'Penalty')).toHaveTextContent(
+      /earnFlow\.plazo\.penaltyToday, \{"penalty":"COP\$\d+","percentage":"20"\}.*earnFlow\.plazo\.freeFromDate/
+    )
+    const renewal = openRow(getByTestId, 'Renewal')
+    expect(renewal).toHaveTextContent(/earnFlow\.rules\.freeWindow, \{"days":7\}/)
+    expect(renewal).toHaveTextContent(/earnFlow\.rules\.noInterestInWindow/)
+    expect(renewal).toHaveTextContent(/earnFlow\.intro\.renewalRenews/)
+    expect(openRow(getByTestId, 'Conditions')).toHaveTextContent(/earnFlow\.intro\.conditionsWhole/)
+    expect(getByTestId('NeeruManagePosition/Links')).toBeTruthy()
     expect(getByTestId('NeeruManagePosition/Bar/squares').children).toHaveLength(7)
     expect(getByTestId('NeeruManagePosition/CardRate')).toBeTruthy()
     expect(queryByTestId('NeeruManagePosition/Renewed')).toBeNull()
@@ -152,10 +181,9 @@ describe('NeeruManagePositionScreen', () => {
       currentPayoutIfClosed: { ...position().currentPayoutIfClosed, isEarly: false },
     })
     const { getByTestId, queryByTestId } = renderScreen(p)
-    expect(getByTestId('NeeruManagePosition/DateLine')).toHaveTextContent(
-      /earnFlow\.holding\.maturedOn/
-    )
     expect(getByTestId('NeeruManagePosition/Phase/free')).toBeTruthy()
+    expect(queryByTestId('NeeruManagePosition/Penalty')).toBeNull()
+    expect(openRow(getByTestId, 'Renewal')).toHaveTextContent(/earnFlow\.plazo\.renewsBefore/)
     expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
       /earnFlow\.plazo\.renewsIn, \{"count":6\}/
     )
@@ -193,9 +221,7 @@ describe('NeeruManagePositionScreen', () => {
     expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
       /earnFlow\.plazo\.renewing/
     )
-    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.renewingSub/
-    )
+    expect(openRow(getByTestId, 'Renewal')).toHaveTextContent(/earnFlow\.plazo\.renewingSub/)
     expect(getByTestId('NeeruManagePosition/Withdraw')).toHaveTextContent(
       /earnFlow\.review\.ctaWithdraw/
     )
@@ -208,13 +234,42 @@ describe('NeeruManagePositionScreen', () => {
       previousAmount: '9000',
       renewalInterestAdded: '450',
     })
-    const { getByTestId } = renderScreen(p)
+    const { getByTestId, queryByTestId } = renderScreen(p)
     expect(getByTestId('NeeruManagePosition/Renewed')).toBeTruthy()
-    expect(getByTestId('NeeruManagePosition/DateLine')).toHaveTextContent(
-      /earnFlow\.plazo\.renewedOn/
+    expect(openRow(getByTestId, 'Renewal')).toHaveTextContent(
+      /earnFlow\.plazo\.renewedLine, \{"previous":"COP\$9\.000","earned":"COP\$450"/
     )
-    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.noteRenewed, \{"previous":"COP\$9\.000","earned":"COP\$450"/
+    expect(getByTestId('NeeruManagePosition/Invested')).toHaveTextContent(
+      'earnFlow.holding.renewedHad, {"amount":"COP$10.000"}'
+    )
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
+      'earnFlow.plazo.earnedThisTerm, {"amount":"COP$83"}'
+    )
+    expect(queryByTestId('NeeruManagePosition/Capitalized')).toBeNull()
+  })
+
+  it('shows the original amount and all the capitalized interest of a renewal chain', () => {
+    const { getByTestId } = renderScreen(
+      position({
+        renewedFromPositionId: 'pos-0',
+        previousAmount: '9000',
+        renewalInterestAdded: '450',
+        originalAmount: '8000',
+        capitalizedInterestTotal: '2000',
+        renewalCount: 3,
+      })
+    )
+    expect(getByTestId('NeeruManagePosition/Invested')).toHaveTextContent(
+      'earnFlow.holding.investedAmount, {"amount":"COP$8.000"}'
+    )
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
+      'earnFlow.plazo.earned, {"amount":"COP$2.083"}'
+    )
+    expect(getByTestId('NeeruManagePosition/Capitalized')).toHaveTextContent(
+      'earnFlow.plazo.capitalizedPrior, {"amount":"COP$2.000"}'
+    )
+    expect(openRow(getByTestId, 'Penalty')).toHaveTextContent(
+      /earnFlow\.plazo\.penaltyTodayThisTerm, .*"percentage":"20"/
     )
   })
 
@@ -230,6 +285,78 @@ describe('NeeruManagePositionScreen', () => {
       'earnFlow.review.rateEa, {"rate":"9,52"}'
     )
     expect(queryByTestId('NeeruManagePosition/Bar')).toBeNull()
+    expect(queryByTestId('NeeruManagePosition/Penalty')).toBeNull()
+    expect(queryByTestId('NeeruManagePosition/Renewal')).toBeNull()
+    expect(getByTestId('NeeruManagePosition/Conditions')).toBeTruthy()
+  })
+
+  it('shows what an early withdraw today pays, and nothing when the backend has no figure', () => {
+    const early = { ...position().currentPayoutIfClosed, isEarly: true }
+    const { getByTestId, queryByTestId, unmount } = renderScreen(
+      position({ currentPayoutIfClosed: early })
+    )
+    expect(getByTestId('NeeruManagePosition/IfWithdrawToday')).toHaveTextContent(
+      'earnFlow.plazo.ifWithdrawToday, {"amount":"COP$10.066"}'
+    )
+    expect(queryByTestId('NeeruManagePosition/Capitalized')).toBeNull()
+    unmount()
+    const missing = renderScreen(
+      position({
+        currentPayoutIfClosed: {
+          ...early,
+          interestAfterPenalty: null as any,
+          total: null as any,
+        },
+      })
+    )
+    expect(missing.queryByTestId('NeeruManagePosition/IfWithdrawToday')).toBeNull()
+    const penaltyBody = openRow(missing.getByTestId, 'Penalty')
+    expect(within(penaltyBody).queryByText(/penaltyToday/)).toBeNull()
+    expect(penaltyBody).toHaveTextContent(/earnFlow\.plazo\.penaltyPartToday/)
+  })
+
+  it('leaves the percentage out when the penalty rate is missing', () => {
+    const p = position({
+      currentPayoutIfClosed: { ...position().currentPayoutIfClosed, penaltyBps: NaN },
+    })
+    const { getByTestId } = renderScreen(p)
+    const body = openRow(getByTestId, 'Penalty')
+    expect(body).toHaveTextContent(/earnFlow\.plazo\.penaltyTodayNoPct/)
+    expect(body).not.toHaveTextContent(/percentage/)
+  })
+
+  it('fetches the positions once when the clock passes the end of a running term', async () => {
+    jest.useFakeTimers()
+    try {
+      const now = Math.floor(Date.now() / 1000)
+      const p = position({ status: 'active', endTs: now + 30 })
+      const store = createMockStore({
+        tokens: { tokenBalances: mockTokenBalances },
+        neeru: { ...initialNeeruState, positions: [] },
+        neeruConfig: { catalogue },
+      } as any)
+      render(
+        <Provider store={store}>
+          <NeeruManagePositionScreen
+            route={{ params: { position: p, pool } } as any}
+            navigation={{} as any}
+          />
+        </Provider>
+      )
+      const fetches = () =>
+        store.getActions().filter((a) => a.type === fetchPositionsStart.type).length
+      expect(fetches()).toBe(0)
+      await act(async () => {
+        jest.advanceTimersByTime(60_000)
+      })
+      expect(fetches()).toBe(1)
+      await act(async () => {
+        jest.advanceTimersByTime(60_000)
+      })
+      expect(fetches()).toBe(1)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('uses the latest fetched values for the position', () => {

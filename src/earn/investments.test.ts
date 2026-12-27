@@ -5,6 +5,7 @@ import {
   formatRate,
   isPesosTermPool,
   nextExit,
+  positionBreakdown,
   positionValue,
   sumPositions,
   termLabel,
@@ -46,10 +47,10 @@ describe('investments', () => {
   })
 
   it('values positions as amount plus interest', () => {
-    expect(positionValue(p({})).toString()).toBe('105')
+    expect(positionValue(p({}))?.toString()).toBe('105')
     const { total, earned } = sumPositions([p({}), p({ amount: '50', accruedInterest: '' })])
-    expect(total.toString()).toBe('155')
-    expect(earned.toString()).toBe('5')
+    expect(total?.toString()).toBe('155')
+    expect(earned?.toString()).toBe('5')
   })
 
   it('finds the next fixed-term exit after now', () => {
@@ -86,5 +87,52 @@ describe('investments', () => {
   it('counts whole days left, never negative', () => {
     expect(daysUntil(86400 + 1, 0)).toBe(2)
     expect(daysUntil(0, 100)).toBe(0)
+  })
+})
+
+describe('positionValue and sumPositions with unknown interest', () => {
+  const base = {
+    positionId: 'p',
+    category: 1,
+    amount: '10000',
+    accruedInterest: '50',
+  } as any
+  it('is null when the interest is unknown', () => {
+    expect(positionValue({ ...base, accruedInterest: null })).toBeNull()
+    expect(positionValue(base)?.toFixed()).toBe('10050')
+    expect(sumPositions([base, { ...base, accruedInterest: null }])).toEqual({
+      total: null,
+      earned: null,
+    })
+    expect(sumPositions([base, base]).total?.toFixed()).toBe('20100')
+  })
+})
+
+describe('positionBreakdown', () => {
+  const base = {
+    positionId: 'p',
+    category: 1,
+    amount: '516560',
+    accruedInterest: '377',
+    renewedFromPositionId: 'p0',
+  } as any
+  it('splits a renewal chain into what was put in and all the interest', () => {
+    const b = positionBreakdown({ ...base, originalAmount: '500000' })
+    expect(b.kind).toBe('original')
+    expect(b.base.toFixed()).toBe('500000')
+    expect(b.prior?.toFixed()).toBe('16560')
+    expect(b.interest?.toFixed()).toBe('16937')
+    expect(b.base.plus(b.interest!).toFixed()).toBe(positionValue(base)?.toFixed())
+    expect(sumPositions([{ ...base, originalAmount: '500000' }]).earned?.toFixed()).toBe('16937')
+  })
+  it('without the original amount a renewed position only has this term', () => {
+    const b = positionBreakdown(base)
+    expect(b.kind).toBe('renewedTerm')
+    expect(b.base.toFixed()).toBe('516560')
+    expect(b.interest?.toFixed()).toBe('377')
+    expect(positionBreakdown({ ...base, renewedFromPositionId: null }).kind).toBe('new')
+  })
+  it('ignores an original amount above the current amount', () => {
+    expect(positionBreakdown({ ...base, originalAmount: '600000' }).kind).toBe('renewedTerm')
   })
 })

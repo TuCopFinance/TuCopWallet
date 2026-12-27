@@ -35,10 +35,10 @@ const NEERU_CONFIG_FETCH_TIMEOUT_MS = 5_000
 
 interface RawPayout {
   amount: string
-  interest: string
-  penaltyBps: number
-  interestAfterPenalty: string
-  total: string
+  interest: string | null
+  penaltyBps: number | null
+  interestAfterPenalty: string | null
+  total: string | null
   isEarly: boolean
 }
 
@@ -47,7 +47,10 @@ interface RawPosition {
   category: NeeruCategoryId
   categoryLabel: string
   amount: string
-  accruedInterest: string
+  accruedInterest: string | null
+  originalAmount?: string | null
+  capitalizedInterestTotal?: string | null
+  renewalCount?: number | null
   rateValue: string
   monthlyRatePercentage: number
   startTs: number
@@ -87,10 +90,10 @@ function adaptOptionalAmount(raw: string | null | undefined): string | null | un
 function adaptPayout(raw: RawPayout): NeeruPositionPayout {
   return {
     amount: new BigNumber(raw.amount).toFixed(),
-    interest: raw.interest,
-    penaltyBps: raw.penaltyBps,
-    interestAfterPenalty: raw.interestAfterPenalty,
-    total: raw.total,
+    interest: raw.interest ?? null,
+    penaltyBps: typeof raw.penaltyBps === 'number' ? raw.penaltyBps : null,
+    interestAfterPenalty: raw.interestAfterPenalty ?? null,
+    total: raw.total ?? null,
     isEarly: raw.isEarly,
   }
 }
@@ -104,7 +107,10 @@ export function adaptNeeruPosition(raw: RawPosition): NeeruIndividualPosition {
     category: raw.category,
     categoryLabel: String(raw.categoryLabel),
     amount: new BigNumber(raw.amount).toFixed(),
-    accruedInterest: raw.accruedInterest,
+    accruedInterest: raw.accruedInterest ?? null,
+    originalAmount: raw.originalAmount ?? null,
+    capitalizedInterestTotal: raw.capitalizedInterestTotal ?? null,
+    renewalCount: typeof raw.renewalCount === 'number' ? raw.renewalCount : null,
     rateValue: raw.rateValue,
     monthlyRatePercentage: raw.monthlyRatePercentage,
     startTs: raw.startTs,

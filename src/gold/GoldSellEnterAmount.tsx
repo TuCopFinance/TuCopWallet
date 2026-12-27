@@ -37,6 +37,7 @@ import EnterAmountOptions from 'src/send/EnterAmountOptions'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { lossAmountLabel, lossPercentLabel } from 'src/swap/LossAcceptance'
 import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import { localAmountLabel, localBalanceLabel } from 'src/swap/exchangeFormat'
 import networkConfig from 'src/web3/networkConfig'
@@ -173,6 +174,15 @@ export default function GoldSellEnterAmount(_props: Props) {
           }
         case 'noGoodPrice':
           return { kind: 'error', text: noGoodPriceText(t, issue), action: retryAction }
+        case 'acceptLoss':
+          return {
+            kind: 'error',
+            tone: 'warning',
+            text: t('swapFlow.loss.amountLine', {
+              amount: lossAmountLabel(issue.offer, flow.xaut0Token, flow.toToken),
+              percent: lossPercentLabel(issue.offer),
+            }),
+          }
         case 'noPrice':
           return {
             kind: 'error',
@@ -199,7 +209,7 @@ export default function GoldSellEnterAmount(_props: Props) {
   })()
 
   const onPressContinue = () => {
-    if (!flow.canContinue) return
+    if (!flow.canReview) return
     AppAnalytics.track(GoldEvents.gold_sell_enter_amount, { amount: ounces.toString() })
     navigate(Screens.GoldSellReceive, {
       xautAmount: ounces.toString(),
@@ -314,7 +324,7 @@ export default function GoldSellEnterAmount(_props: Props) {
           onPress={onPressContinue}
           text={t('continue')}
           size={BtnSizes.FULL}
-          disabled={!flow.canContinue}
+          disabled={!flow.canReview}
           testID="GoldSellEnterAmount/Continue"
         />
       </View>

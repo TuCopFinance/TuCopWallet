@@ -70,6 +70,7 @@ import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
+import { rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
@@ -83,6 +84,7 @@ import { PreparedTransactionsResult, getFeeCurrencyAndAmounts } from 'src/viem/p
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
+import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -238,9 +240,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
     (verifiedDestinations.length === 1 ? verifiedDestinations[0] : undefined)
 
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
-  const startLocked = useIdentityLimitLock(
-    withdraw.status === 'start_failed' ? withdraw.errorCode : null
-  )
+  const startLocked = useIdentityLimitLock('direct')
   const canContinue =
     partyReady &&
     !!selectedDestination &&
@@ -265,7 +265,10 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
   }
 
   const showMarketClosed =
-    marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading'
+    marketBlocked &&
+    quoteState.state !== 'idle' &&
+    quoteState.state !== 'loading' &&
+    quoteState.state !== 'price-refused'
 
   return (
     <View>
@@ -332,6 +335,26 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           style={styles.notice}
         />
       )}
+      {quoteState.state === 'price-refused' && (
+        <InLineNotification
+          variant={NotificationVariant.Warning}
+          description={rampPriceRefusalText(t, quoteState.refusal, {
+            hasTryUpTo: !!quoteState.maxAmount,
+          })}
+          ctaLabel={
+            quoteState.maxAmount
+              ? t('swapFlow.amount.tryUpTo', { amount: copLabel(quoteState.maxAmount) })
+              : undefined
+          }
+          onPressCta={
+            quoteState.maxAmount
+              ? () => setAmountCop(quoteState.maxAmount!.toFixed(0, BigNumber.ROUND_DOWN))
+              : undefined
+          }
+          style={styles.notice}
+          testID="bridgeramp-price-refused"
+        />
+      )}
       {withdraw.status === 'start_failed' && (
         <InLineNotification
           variant={
@@ -348,6 +371,11 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           testID="bridgeramp-start-failed"
         />
       )}
+      <IdentityLimitNotice
+        group="direct"
+        hidden={withdraw.status === 'start_failed' && isIdentityRateLimited(withdraw.errorCode)}
+        style={styles.noticeTop}
+      />
 
       <Button
         text={t('bridgeramp.continueCta')}
@@ -428,6 +456,7 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
   const pesosUnpriced =
     quoteState.state === 'error' ||
     quoteState.state === 'oracle-unavailable' ||
+    quoteState.state === 'price-refused' ||
     (marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading')
   const outOfRange = usdcMinOutWhole !== null && !usdcInRange(usdcMinOutWhole, range)
   const exceedsBalance = !!copmTokenInfo && copmTokenInfo.balance.isLessThan(amountNum)
@@ -482,16 +511,24 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
                 minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
                 maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
               })
-            : marketBlocked && staleMessage
-              ? staleMessage
-              : pesosUnavailableText(t, 'offramp')
+            : quoteState.state === 'price-refused'
+              ? rampPriceRefusalText(t, quoteState.refusal)
+              : marketBlocked && staleMessage
+                ? staleMessage
+                : pesosUnavailableText(t, 'offramp')
+    const amountRefused = withdraw.status !== 'start_failed' && quoteState.state === 'price-refused'
     const retryQuote =
-      withdraw.status !== 'start_failed' && !exceedsBalance && !outOfRange && pesosUnpriced
+      withdraw.status !== 'start_failed' &&
+      !exceedsBalance &&
+      !outOfRange &&
+      pesosUnpriced &&
+      !amountRefused
     return (
       <RetirarStartFailed
         reason={reason}
         requestId={withdraw.status === 'start_failed' ? withdraw.errorRequestId : null}
         onRetry={retryQuote ? () => setRetryKey((k) => k + 1) : undefined}
+        amountRefused={amountRefused}
       />
     )
   }
@@ -536,10 +573,13 @@ export function RetirarStartFailed({
   reason,
   requestId,
   onRetry,
+  amountRefused = false,
 }: {
   reason: string
   requestId?: string | null
   onRetry?: () => void
+  // The amount itself was refused: the same amount would be refused again.
+  amountRefused?: boolean
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -581,6 +621,16 @@ export function RetirarStartFailed({
           size={BtnSizes.FULL}
           style={p2pShown ? styles.secondaryCta : styles.cta}
           testID="withdraw-start-failed-retry"
+        />
+      )}
+      {amountRefused && p2pShown && (
+        <Button
+          text={t('rampWithdraw.method.changeAmount')}
+          onPress={changeAmount}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondaryCta}
+          testID="withdraw-start-failed-amount"
         />
       )}
       {!p2pShown &&
@@ -991,9 +1041,16 @@ function ReviewStep({
     )
   }
 
+  const startOver = () => {
+    dispatch(withdrawReset())
+    // From the home card there is no draft: a new withdrawal starts at Retirar.
+    if (prefill) popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })
+    else replace(Screens.SelectRampProvider, { direction: 'offramp' })
+  }
+
   return (
     <View testID="bridgeramp-review">
-      {marketBlocked && quoteState.state !== 'loading' && (
+      {marketBlocked && quoteState.state !== 'loading' && quoteState.state !== 'price-refused' && (
         <MarketClosedNotice message={staleMessage} />
       )}
       <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
@@ -1072,6 +1129,16 @@ function ReviewStep({
           testID="bridgeramp-review-market-closed"
         />
       )}
+      {quoteState.state === 'price-refused' && !receiptUnknown && (
+        <InLineNotification
+          variant={NotificationVariant.Warning}
+          description={rampPriceRefusalText(t, quoteState.refusal)}
+          ctaLabel={t('bridgeramp.review.startOver')}
+          onPressCta={startOver}
+          style={styles.noticeTop}
+          testID="bridgeramp-review-price-refused"
+        />
+      )}
       {quoteState.state === 'error' && !receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Error}
@@ -1112,16 +1179,7 @@ function ReviewStep({
                 })
           }
           ctaLabel={receiptUnknown ? undefined : t('bridgeramp.review.startOver')}
-          onPressCta={
-            receiptUnknown
-              ? undefined
-              : () => {
-                  dispatch(withdrawReset())
-                  // From the home card there is no draft: a new withdrawal starts at Retirar.
-                  if (prefill) popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })
-                  else replace(Screens.SelectRampProvider, { direction: 'offramp' })
-                }
-          }
+          onPressCta={receiptUnknown ? undefined : startOver}
           style={styles.noticeTop}
           testID="bridgeramp-rate-moved"
         />

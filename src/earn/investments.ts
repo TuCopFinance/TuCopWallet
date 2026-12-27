@@ -39,19 +39,65 @@ export function formatRate(rate: number) {
 }
 
 // What a position is worth today: what was put in plus what it has earned.
-// The list, the detail and the totals all use this so they add up.
-export function positionValue(position: NeeruIndividualPosition) {
+// The list, the detail and the totals all use this so they add up. Null when
+// the backend could not read the interest: "--" rather than principal only.
+export function positionValue(position: NeeruIndividualPosition): BigNumber | null {
+  if (position.accruedInterest == null) return null
   return new BigNumber(position.amount || 0).plus(position.accruedInterest || 0)
 }
 
-export function sumPositions(positions: NeeruIndividualPosition[]) {
-  return positions.reduce(
+// After a renewal `amount` already holds the interest that was added, so it
+// is only what was put in for a position never renewed. With originalAmount the
+// interest is everything above it; without it a renewed position can only say
+// what it started this term with and this term's interest. The parts always add
+// up to positionValue.
+export type PositionBreakdown = {
+  kind: 'new' | 'original' | 'renewedTerm'
+  base: BigNumber
+  prior: BigNumber | null
+  interest: BigNumber | null
+}
+
+export function positionBreakdown(position: NeeruIndividualPosition): PositionBreakdown {
+  const amount = new BigNumber(position.amount || 0)
+  const accrued =
+    position.accruedInterest != null ? new BigNumber(position.accruedInterest || 0) : null
+  const original = position.originalAmount != null ? new BigNumber(position.originalAmount) : null
+  if (original?.isFinite() && original.gt(0) && original.lte(amount)) {
+    const prior = amount.minus(original)
+    return {
+      kind: 'original',
+      base: original,
+      prior: prior.gt(0) ? prior : null,
+      interest: accrued ? accrued.plus(prior) : null,
+    }
+  }
+  const renewed = !!position.renewedFromPositionId || (position.renewalCount ?? 0) > 0
+  return { kind: renewed ? 'renewedTerm' : 'new', base: amount, prior: null, interest: accrued }
+}
+
+// The penalty only takes this term's interest, so the texts say so once
+// there is interest from an earlier term.
+export function hasEarlierTerms(breakdown: PositionBreakdown) {
+  return breakdown.kind === 'renewedTerm' || !!breakdown.prior
+}
+
+export function sumPositions(positions: NeeruIndividualPosition[]): {
+  total: BigNumber | null
+  earned: BigNumber | null
+} {
+  if (positions.some((p) => p.accruedInterest == null)) return { total: null, earned: null }
+  return positions.reduce<{ total: BigNumber; earned: BigNumber }>(
     (acc, p) => ({
-      total: acc.total.plus(positionValue(p)),
-      earned: acc.earned.plus(p.accruedInterest || 0),
+      total: acc.total.plus(positionValue(p) ?? 0),
+      earned: acc.earned.plus(positionBreakdown(p).interest ?? 0),
     }),
     { total: new BigNumber(0), earned: new BigNumber(0) }
   )
+}
+
+export function copOrDash(value: BigNumber | null, label: (v: BigNumber) => string) {
+  return value && value.isFinite() ? label(value) : '--'
 }
 
 // Next fixed-term position to reach its exit date, after now.

@@ -1,11 +1,13 @@
 import { NeeruCategoryId } from 'src/earn/neeru/constants'
 
+// The backend sends null when it could not read the figure from the contract.
+// Nothing here is filled in on the device.
 export interface NeeruPositionPayout {
   amount: string
-  interest: string
-  penaltyBps: number
-  interestAfterPenalty: string
-  total: string
+  interest: string | null
+  penaltyBps: number | null
+  interestAfterPenalty: string | null
+  total: string | null
   isEarly: boolean
 }
 
@@ -16,7 +18,12 @@ export interface NeeruIndividualPosition {
   category: NeeruCategoryId
   categoryLabel: string
   amount: string
-  accruedInterest: string
+  // null when the backend could not read the interest earned.
+  accruedInterest: string | null
+  // Whole renewal chain; null together when the backend cannot resolve it.
+  originalAmount?: string | null
+  capitalizedInterestTotal?: string | null
+  renewalCount?: number | null
   rateValue: string
   monthlyRatePercentage: number
   startTs: number

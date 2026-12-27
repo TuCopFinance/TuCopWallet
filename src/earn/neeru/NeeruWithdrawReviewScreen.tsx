@@ -15,7 +15,12 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import { feeLabels } from 'src/earn/feeLabels'
-import { FLEXIBLE_CATEGORY } from 'src/earn/investments'
+import {
+  FLEXIBLE_CATEGORY,
+  hasEarlierTerms,
+  positionBreakdown,
+  termLabel,
+} from 'src/earn/investments'
 import {
   NEERU_ALREADY_CLOSED_ERROR,
   NEERU_LOW_POOL_ERROR,
@@ -40,6 +45,7 @@ import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruCloseFee } from 'src/earn/neeru/useCloseFee'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
+import { investmentProvider } from 'src/earn/providers'
 import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
@@ -53,6 +59,7 @@ import { Spacing } from 'src/styles/styles'
 import { useCOPm } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { NetworkId } from 'src/transactions/types'
+import { formatPercent } from 'src/tucopramp/format'
 import { formatDayMonthYear, formatRelativeToNow } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.NeeruWithdrawReview>
@@ -129,12 +136,42 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     ? Math.max(1, Math.ceil((DAY_SECONDS - elapsedSecs) / 3600))
     : 0
 
+  // A null figure means the backend could not read it: the withdraw waits for
+  // a list with real figures.
+  const payoutUnknown =
+    !amountOnly &&
+    (payout.total == null ||
+      payout.interest == null ||
+      position.accruedInterest == null ||
+      (isEarly && payout.interestAfterPenalty == null))
+  const [payoutCheck, setPayoutCheck] = useState<'idle' | 'loading'>('idle')
+  const refreshPayout = () => {
+    dispatch(fetchPositionsStart())
+    setPayoutCheck('loading')
+  }
+  useEffect(() => {
+    if (payoutUnknown) refreshPayout()
+  }, [])
+  useEffect(() => {
+    if (payoutCheck === 'loading' && fetchStatus !== 'loading') setPayoutCheck('idle')
+  }, [payoutCheck, fetchStatus])
+
   const receiveAmount = amountOnly
     ? new BigNumber(position.amount || 0)
-    : new BigNumber(payout.total)
-  const receiveLabel = copLabel(receiveAmount)
-  const earlyCharge = new BigNumber(payout.interest).minus(payout.interestAfterPenalty)
-  const lostEarnings = new BigNumber(position.accruedInterest || 0)
+    : payout.total != null
+      ? new BigNumber(payout.total)
+      : null
+  const receiveLabel = receiveAmount && !payoutUnknown ? copLabel(receiveAmount) : '--'
+  const earlyCharge =
+    payout.interest != null && payout.interestAfterPenalty != null
+      ? new BigNumber(payout.interest).minus(payout.interestAfterPenalty)
+      : null
+  const penaltyPercent =
+    payout.penaltyBps !== null && Number.isFinite(payout.penaltyBps) && payout.penaltyBps > 0
+      ? formatPercent(payout.penaltyBps / 100)
+      : null
+  const lostEarnings =
+    position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
 
   const otherCloseRunning = !started && closeStatus === 'loading' && closingPositionId !== null
 
@@ -276,6 +313,13 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     )
   }
 
+  const provider = investmentProvider(route.params.pool)
+  const withdrawSub = provider
+    ? t('earnFlow.review.withdrawSubProvider', {
+        term: termLabel(t, position.category, route.params.pool),
+        provider: t('earnFlow.intro.byProvider', { provider: provider.name }),
+      })
+    : null
   let heading: string
   let subtitle: string
   if (amountOnly) {
@@ -283,9 +327,11 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     subtitle = t('neeruVaults.emergencyCloseSheet.subtitle')
   } else if (isEarly) {
     heading = t('earnFlow.review.titleWithdrawEarly')
-    subtitle = t('earnFlow.review.earlySub', {
-      date: formatDayMonthYear(Date.now(), i18n),
-    })
+    subtitle =
+      withdrawSub ??
+      t('earnFlow.review.earlySub', {
+        date: formatDayMonthYear(Date.now(), i18n),
+      })
   } else if (isFlexUnder24h) {
     heading = t('earnFlow.review.titleWithdraw')
     subtitle = t('earnFlow.review.openedWhen', {
@@ -293,28 +339,48 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     })
   } else {
     heading = t('earnFlow.review.titleWithdraw')
-    subtitle = t('earnFlow.review.withdrawWholeSub')
+    subtitle = withdrawSub ?? t('earnFlow.review.withdrawWholeSub')
   }
 
+  // Same parts as the position card, so Invertiste + Intereses - Penalidad
+  // reads as Recibes.
+  const breakdown = positionBreakdown(position)
+  const shownInterest =
+    payout.interest != null ? new BigNumber(payout.interest).plus(breakdown.prior ?? 0) : null
+  const earlier = hasEarlierTerms(breakdown)
+  // The deposit-only withdraw gives back the whole current amount, interest of
+  // earlier terms included, so its first row is that amount.
   const rows: ReviewBoxRow[] = [
-    {
-      label: t('earnFlow.holding.invested'),
-      value: copLabel(new BigNumber(position.amount || 0)),
-      testID: 'NeeruWithdrawReview/Invested',
-    },
+    amountOnly
+      ? {
+          label: earlier ? t('earnFlow.review.renewedHad') : t('earnFlow.holding.invested'),
+          value: copLabel(new BigNumber(position.amount || 0)),
+          testID: 'NeeruWithdrawReview/Invested',
+        }
+      : {
+          label:
+            breakdown.kind === 'renewedTerm'
+              ? t('earnFlow.review.renewedHad')
+              : t('earnFlow.holding.invested'),
+          value: copLabel(breakdown.base),
+          testID: 'NeeruWithdrawReview/Invested',
+        },
   ]
   if (amountOnly) {
     rows.push({
       label: t('earnFlow.review.youLose'),
-      value: `-${copLabel(lostEarnings)}`,
+      value: lostEarnings ? `-${copLabel(lostEarnings)}` : '--',
       valueColor: Colors.errorDark,
       sub: t('earnFlow.review.yourEarnings'),
       testID: 'NeeruWithdrawReview/Lose',
     })
   } else {
     rows.push({
-      label: t('earnFlow.holding.earned'),
-      value: copLabel(new BigNumber(payout.interest)),
+      label:
+        breakdown.kind === 'renewedTerm'
+          ? t('earnFlow.review.earnedThisTerm')
+          : t('earnFlow.holding.earned'),
+      value: shownInterest ? copLabel(shownInterest) : '--',
       valueColor: Colors.successDark,
       sub: isFlexUnder24h ? t('earnFlow.review.notYet24h') : undefined,
       testID: 'NeeruWithdrawReview/Earned',
@@ -322,9 +388,14 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     if (isEarly) {
       rows.push({
         label: t('earnFlow.review.earlyCharge'),
-        value: `-${copLabel(earlyCharge)}`,
+        value: earlyCharge ? `-${copLabel(earlyCharge)}` : '--',
         valueColor: Colors.errorDark,
-        sub: t('earnFlow.review.earlyChargeSub', { percentage: payout.penaltyBps / 100 }),
+        sub: penaltyPercent
+          ? t(
+              earlier ? 'earnFlow.review.earlyChargeSubThisTerm' : 'earnFlow.review.earlyChargeSub',
+              { percentage: penaltyPercent }
+            )
+          : undefined,
         testID: 'NeeruWithdrawReview/EarlyCharge',
       })
     }
@@ -350,11 +421,14 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     otherCloseRunning ||
     renewalChecking ||
     renewedAlready ||
-    renewalCheckFailed
+    renewalCheckFailed ||
+    payoutUnknown
   const dangerCta = amountOnly || isEarly
   const ctaText = amountOnly
     ? t('neeruVaults.emergencyCloseSheet.secondaryCta', { amount: receiveLabel })
-    : t('earnFlow.review.ctaWithdraw', { amount: receiveLabel })
+    : payoutUnknown
+      ? t('earnFlow.holding.withdraw')
+      : t('earnFlow.review.ctaWithdraw', { amount: receiveLabel })
 
   return (
     <Screen padding={0}>
@@ -412,8 +486,21 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
         {amountOnly && (
           <InLineNotification
             variant={NotificationVariant.Error}
-            description={t('earnFlow.review.loseWarning', { amount: copLabel(lostEarnings) })}
+            description={
+              lostEarnings
+                ? t('earnFlow.review.loseWarning', { amount: copLabel(lostEarnings) })
+                : t('earnFlow.review.loseWarningNoAmount')
+            }
             testID="NeeruWithdrawReview/LoseWarning"
+          />
+        )}
+        {payoutUnknown && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            description={t('earnFlow.review.payoutUpdating')}
+            ctaLabel={payoutCheck === 'idle' ? t('earnFlow.plazo.retry') : undefined}
+            onPressCta={payoutCheck === 'idle' ? refreshPayout : undefined}
+            testID="NeeruWithdrawReview/PayoutUpdating"
           />
         )}
         {renewedAlready && (

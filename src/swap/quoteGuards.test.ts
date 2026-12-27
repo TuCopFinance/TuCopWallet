@@ -10,6 +10,7 @@ import {
   noGoodPriceMaxSellAmount,
   normalizeSwapProvider,
   swapPriceCheck,
+  swapPriceCost,
 } from 'src/swap/quoteGuards'
 import {
   MENTO_BIPOOL_MANAGER,
@@ -814,6 +815,92 @@ describe('price check', () => {
       // 5,2% x the minimum is 6,15%, 5,65% less the fee; 4,2% gives 4,66%.
       expect(reason(() => assertSwapQuoteSafe(q(520), priced()))).toBe('price_too_far')
       expect(reason(() => assertSwapQuoteSafe(q(420), priced()))).toBe(undefined)
+    })
+  })
+
+  describe('an accepted loss', () => {
+    const buy = usdtFor(0)
+    const q = (impact: Record<string, unknown> | null) =>
+      quote({
+        tx: { buyAmount: buy },
+        details: { guaranteedBuyAmount: buy, price_impact: impact as any },
+      })
+    const accepting = (bps: number) => ({ ...priced(), acceptedLossBps: bps })
+
+    it('signs a measured total up to the loss accepted', () => {
+      const measured = q({ total_loss_bps: 880, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(measured, accepting(900)))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(measured, priced()))).toBe('price_too_far')
+    })
+
+    it('refuses a total over the loss accepted', () => {
+      const worse = q({ total_loss_bps: 950, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(worse, accepting(900)))).toBe('price_too_far')
+    })
+
+    it('never signs past 15%, whatever was accepted', () => {
+      const huge = q({ total_loss_bps: 1510, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(huge, accepting(2000)))).toBe('price_too_far')
+      const atStop = q({ total_loss_bps: 1500, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(atStop, accepting(1500)))).toBe(undefined)
+    })
+
+    it('refuses an accepted loss the backend did not measure', () => {
+      expect(reason(() => assertSwapQuoteSafe(q(null), accepting(900)))).toBe('price_unverifiable')
+      expect(
+        reason(() =>
+          assertSwapQuoteSafe(q({ total_loss_bps: null, reference: null }), accepting(900))
+        )
+      ).toBe('price_unverifiable')
+      expect(
+        reason(() =>
+          assertSwapQuoteSafe(q({ total_loss_bps: 700, reference: 'none' }), accepting(900))
+        )
+      ).toBe('price_unverifiable')
+    })
+
+    it('serves a measured 4,8% with 1% slippage: the stop is the backend total', () => {
+      const served = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 480, reference: 'oracle' },
+        },
+      })
+      expect(reason(() => assertSwapQuoteSafe(served, priced()))).toBe(undefined)
+      // The row shows the minimum: 1 - 0.952 x 0.99 = 5.75%, so 5.8.
+      expect(swapPriceCost(served, priced())?.percent).toBe('5.8')
+      const over = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 501, reference: 'oracle' },
+        },
+      })
+      expect(reason(() => assertSwapQuoteSafe(over, priced()))).toBe('price_too_far')
+    })
+
+    it('never signs a shown cost over 15%, even within the slippage gap', () => {
+      const near = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 1450, reference: 'oracle' },
+        },
+      })
+      // 1 - 0.855 x 0.99 = 15.36%: the total fits 15%, the row does not.
+      expect(reason(() => assertSwapQuoteSafe(near, accepting(1500)))).toBe('price_too_far')
+    })
+
+    it('keeps the slippage checks with a loss accepted', () => {
+      const wide = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.9)}`,
+          price_impact: { total_loss_bps: 700, reference: 'oracle' },
+        },
+      })
+      expect(reason(() => assertSwapQuoteSafe(wide, accepting(900)))).toBe('slippage_too_wide')
     })
   })
 

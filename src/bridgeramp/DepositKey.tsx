@@ -124,7 +124,7 @@ function DepositKeyBody({
   const dispatch = useDispatch()
   const deposit = useSelector(bridgeRampDepositSelector)
   const pause = useDepositPause(deposit.account)
-  const retryLocked = useIdentityLimitLock(deposit.status === 'failed' ? deposit.errorCode : null)
+  const retryLocked = useIdentityLimitLock('direct')
   const pesos = receive === 'pesos'
   const total = skippedChoice ? BRIDGE_BUY_STEPS - 1 : BRIDGE_BUY_STEPS
   const keyStep: RampStep = { step: total - 1, total }

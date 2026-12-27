@@ -87,6 +87,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
+import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -346,6 +347,13 @@ export function dollarsOnlyMaxCop(
   return cop.div(effectiveRate).lt(range.min) ? null : cop
 }
 
+// Refused for the price of the Pesos: what the Dolares held can pay is offered too.
+const PRICE_REFUSAL_PAY_CODES: readonly string[] = [
+  'copm_too_large',
+  'copm_loss_too_large',
+  'copm_no_good_price',
+]
+
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
   const { t } = useTranslation()
   const { error, effectiveRate } = usePayState()
@@ -353,7 +361,7 @@ function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   if (!error || !scopes.includes(error.scope)) return null
   const dollarsMax =
-    error.code === 'copm_unavailable'
+    error.code === 'copm_unavailable' || PRICE_REFUSAL_PAY_CODES.includes(error.code)
       ? dollarsOnlyMaxCop(usdcToken?.balance ?? new BigNumber(0), effectiveRate, range)
       : null
   const message = payErrorMessage(t, error, range)
@@ -1010,12 +1018,14 @@ function AmountStep() {
       : null
   const name = firstName(pay)
   const limit = limitLine(t, pay.error, rangeError, range)
-  const pesosUnavailable = pay.error?.code === 'copm_unavailable'
+  const pesosUnavailable =
+    pay.error?.code === 'copm_unavailable' ||
+    (!!pay.error && PRICE_REFUSAL_PAY_CODES.includes(pay.error.code))
   // "Ver limites" only with client levels active and a limit line or level refusal shown.
   const clientLimits = useContext(ClientLimitsContext)
   const [showLevel, setShowLevel] = useState(false)
   const canViewLimits = !!clientLimits && (!!limit || pay.error?.code === CLIENT_LIMIT_EXCEEDED)
-  const reviewLocked = useIdentityLimitLock(pay.error?.code)
+  const reviewLocked = useIdentityLimitLock('direct')
   const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy && !reviewLocked
   // Small phones: the amount and its error stay visible above the keypad and Revisar.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
@@ -1138,6 +1148,11 @@ function AmountStep() {
           </View>
         )}
         {!limit && <ErrorNotice scopes={['estimate', 'quote', 'payment', 'send']} />}
+        <IdentityLimitNotice
+          group="direct"
+          hidden={!limit && isIdentityRateLimited(pay.error?.code)}
+          style={styles.notice}
+        />
         {(!!limit?.fix || canViewLimits) && (
           <View style={styles.limitActions}>
             {!!limit?.fix && (
@@ -1272,6 +1287,7 @@ function ReviewStep() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const pay = usePayState()
+  const sendLocked = useIdentityLimitLock('direct')
   const quote = pay.quote!
   const destination = pay.destination!
   // Counted on this device from the quote's arrival with the server's TTL, so a phone clock
@@ -1310,6 +1326,12 @@ function ReviewStep() {
       <ScrollView style={styles.reviewScroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.stepTitle}>{t('bridgeRampPay.review.title')}</Text>
         <Text style={styles.body}>{t('sendFlow.review.irreversible')}</Text>
+        {/* Above the details, so the fixed footer does not grow on small phones. */}
+        <IdentityLimitNotice
+          group="direct"
+          hidden={isIdentityRateLimited(pay.error?.code)}
+          style={styles.notice}
+        />
         {expired && (
           <InLineNotification
             variant={NotificationVariant.Warning}
@@ -1387,7 +1409,7 @@ function ReviewStep() {
           <Button
             text={t('bridgeRampPay.review.cta', { amount: usdLabel(toSend) })}
             onPress={() => dispatch(paySend({ idempotencyKey: uuidv4() }))}
-            disabled={pay.busy}
+            disabled={pay.busy || sendLocked}
             showLoading={pay.busy}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}

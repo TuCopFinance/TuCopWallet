@@ -67,6 +67,7 @@ describe('GoldSellReceive', () => {
     jest.mocked(useGoldSellFlow).mockReturnValue({
       loading: false,
       canContinue: true,
+      canReview: true,
       receiveAmount: new BigNumber(400),
     } as unknown as ReturnType<typeof useGoldSellFlow>)
   })

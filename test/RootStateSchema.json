@@ -3671,10 +3671,19 @@
             "additionalProperties": false,
             "properties": {
                 "accruedInterest": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "amount": {
                     "type": "string"
+                },
+                "capitalizedInterestTotal": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "category": {
                     "type": "number"
@@ -3703,6 +3712,12 @@
                 "optimistic": {
                     "type": "boolean"
                 },
+                "originalAmount": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "positionId": {
                     "type": "string"
                 },
@@ -3714,6 +3729,12 @@
                 },
                 "rateValue": {
                     "type": "string"
+                },
+                "renewalCount": {
+                    "type": [
+                        "null",
+                        "number"
+                    ]
                 },
                 "renewalInterestAdded": {
                     "type": [
@@ -3883,19 +3904,31 @@
                     "type": "string"
                 },
                 "interest": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "interestAfterPenalty": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "isEarly": {
                     "type": "boolean"
                 },
                 "penaltyBps": {
-                    "type": "number"
+                    "type": [
+                        "null",
+                        "number"
+                    ]
                 },
                 "total": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 }
             },
             "required": [

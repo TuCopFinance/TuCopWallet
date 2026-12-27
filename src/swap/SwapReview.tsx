@@ -12,6 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -33,7 +34,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
-import { showsPriceCost } from 'src/swap/quoteGuards'
+import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
 import { currentSwapSelector, priceImpactWarningThresholdSelector } from 'src/swap/selectors'
@@ -58,7 +59,7 @@ type Phase = 'review' | 'confirming' | 'expired'
 // Review step of Cambiar (s4-09 family). Re-quotes on mount and again on the
 // CTA; when the value the user saw moved, it shows "Este valor venció"
 // instead of sending the old quote.
-export default function SwapReview({ route }: Props) {
+export default function SwapReview({ route, navigation }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const { fromTokenId, toTokenId, amount, origin, totalSteps = 3 } = route.params
@@ -267,7 +268,7 @@ export default function SwapReview({ route }: Props) {
   // Reintentar beside it: below the summary it fell under the buttons on a
   // 320 pt phone.
   const reviewNotice: { text: string; retry: boolean; testID: string } | null =
-    flow.issue && !flow.loading && true
+    flow.issue && !flow.loading && flow.issue.kind !== 'acceptLoss'
       ? {
           text:
             flow.issue.kind === 'offline'
@@ -460,6 +461,15 @@ export default function SwapReview({ route }: Props) {
             testID={reviewNotice.testID}
           />
         )}
+        {!!flow.lossToAccept && !isExpired && (
+          <LossNotice
+            offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
+            changed={flow.issue?.kind === 'acceptLoss' && flow.issue.changed}
+            sellToken={flow.fromToken}
+            buyToken={flow.quoteToToken}
+            testID="SwapReview/Loss"
+          />
+        )}
         {isExpired && (
           <InLineNotification
             variant={NotificationVariant.Warning}
@@ -575,6 +585,32 @@ export default function SwapReview({ route }: Props) {
         )}
       </ScrollView>
       <StickyCtaBottom>
+        {!!flow.lossToAccept && !isExpired && (
+          <LossCheck
+            offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
+            accepted={flow.lossAccepted}
+            sellToken={flow.fromToken}
+            buyToken={flow.quoteToToken}
+            pesos={flow.issue?.kind === 'acceptLoss' ? flow.issue.pesos : undefined}
+            tryUpTo={
+              flow.issue?.kind === 'acceptLoss' && flow.issue.maxAmount
+                ? {
+                    label: t('swapFlow.amount.tryUpTo', {
+                      amount: exchangeAmountLabel(flow.fromToken, flow.issue.maxAmount),
+                    }),
+                    onPress: () => {
+                      const maxAmount =
+                        flow.issue?.kind === 'acceptLoss' ? flow.issue.maxAmount : null
+                      if (maxAmount) navigation.setParams({ amount: maxAmount.toString() })
+                    },
+                  }
+                : undefined
+            }
+            onAccept={flow.acceptLoss}
+            onUnaccept={flow.unacceptLoss}
+            testID="SwapReview/LossCheck"
+          />
+        )}
         <Button
           text={
             isExpired

@@ -1,8 +1,8 @@
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Trans, useTranslation } from 'react-i18next'
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
@@ -12,6 +12,7 @@ import BackButton from 'src/components/BackButton'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import { LabelValueRow } from 'src/components/Row'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -36,12 +37,14 @@ import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
 import { extractNeeruErrorCode, mapNeeruErrorToI18nKey } from 'src/earn/neeru/errorMapping'
 import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
+import { investmentProvider } from 'src/earn/providers'
 import { depositStatusSelector } from 'src/earn/selectors'
 import { depositCancel, depositStart } from 'src/earn/slice'
 import { getSwapToAmountInDecimals, getTotalYieldRate } from 'src/earn/utils'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
 import InfoIcon from 'src/icons/status/InfoIcon'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { hooksApiUrlSelector } from 'src/positions/selectors'
@@ -54,7 +57,7 @@ import { useCOPm, useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { getTokenDisplayName } from 'src/tokens/utils'
 import Logger from 'src/utils/Logger'
-import { formatDayMonthYear } from 'src/utils/time'
+import { formatDayMonthYear, formatShortDayMonth } from 'src/utils/time'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -103,6 +106,9 @@ export default function EarnDepositReview({
   const terms = useNeeruTerms(categoryId)
   const isFlexible = categoryId === FLEXIBLE_CATEGORY
   const isPesosPool = categoryId !== null
+  const provider = isPesosPool ? investmentProvider(pool) : null
+  // Under 740 pt the footer shrinks (cancel as a link) so the rows above stay visible.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
 
   const {
     prepareTransactionsResult: { prepareTransactionsResult, swapTransaction } = {},
@@ -305,12 +311,6 @@ export default function EarnDepositReview({
   } else if (isFlexible) {
     rows.push({ label: t('earnFlow.review.term'), value: termName })
     rows.push({ label: t('earnFlow.review.withdraws'), value: t('earnFlow.holding.anytime') })
-    rows.push({
-      label: t('earnFlow.intro.rateLabel'),
-      value: rateValue,
-      testID: 'EarnDepositReview/Rate',
-    })
-    rows.push({ label: t('earnFlow.review.startsEarning'), value: t('earnFlow.review.in24h') })
   } else {
     if (mode === 'deposit' && days !== null) {
       const earned = estimateEarnings(depositAmount, pesosRate, days)
@@ -323,16 +323,17 @@ export default function EarnDepositReview({
       }
     }
     if (days !== null) {
+      const endTs = Date.now() + days * 86400 * 1000
       rows.push({
         label: t('earnFlow.review.freeWithdraw'),
         value:
           terms.freeDays !== null
             ? t('earnFlow.review.freeWithdrawValue', {
-                days: terms.freeDays,
-                date: formatDayMonthYear(Date.now() + days * 86400 * 1000, i18n),
+                start: formatShortDayMonth(endTs, i18n),
+                end: formatDayMonthYear(endTs + terms.freeDays * 86400 * 1000, i18n),
               })
             : t('earnFlow.review.freeWithdrawValueNoDays', {
-                date: formatDayMonthYear(Date.now() + days * 86400 * 1000, i18n),
+                date: formatDayMonthYear(endTs, i18n),
               }),
         testID: 'EarnDepositReview/FreeWithdraw',
       })
@@ -345,14 +346,9 @@ export default function EarnDepositReview({
       label: t('earnFlow.review.ifEarly'),
       value:
         terms.percentage !== null
-          ? t('earnFlow.review.earlyCost', { percentage: terms.percentage })
-          : t('earnFlow.review.earlyCostNoFigure'),
+          ? t('earnFlow.review.penaltyPercent', { percentage: terms.percentage })
+          : t('earnFlow.review.hasPenalty'),
       testID: 'EarnDepositReview/EarlyCost',
-    })
-    rows.push({
-      label: t('earnFlow.intro.rateLabel'),
-      value: rateValue,
-      testID: 'EarnDepositReview/Rate',
     })
   }
 
@@ -397,6 +393,16 @@ export default function EarnDepositReview({
       ...commonAnalyticsProperties,
     })
     pool.dataProps.termsUrl && dispatch(openUrl(pool.dataProps.termsUrl, true))
+  }
+
+  const providerTermsUrl = provider?.termsUrl ?? null
+  const onPressProviderTerms = () => {
+    if (!providerTermsUrl) return
+    AppAnalytics.track(EarnEvents.earn_deposit_terms_and_conditions_press, {
+      type: 'providerTermsAndConditions',
+      ...commonAnalyticsProperties,
+    })
+    navigate(Screens.WebViewScreen, { uri: providerTermsUrl })
   }
 
   const onPressDone = useResultBackGuard({
@@ -531,21 +537,25 @@ export default function EarnDepositReview({
         left={<BackButton />}
         title={t('review')}
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, small && styles.contentSmall]}>
         <StepProgress
           step={step.current}
           totalSteps={step.total}
           testID="EarnDepositReview/StepProgress"
         />
         <Text style={styles.title}>{t('earnFlow.review.titleInvest')}</Text>
-        <Text style={styles.subtitle}>{t('reviewStep.cannotUndo')}</Text>
+        <Text style={styles.subtitle} testID="EarnDepositReview/Subtitle">
+          {provider
+            ? t('earnFlow.review.subtitleProvider', { term: termName, provider: provider.name })
+            : t('reviewStep.cannotUndo')}
+        </Text>
         <ReviewBox rows={rows} testID="EarnDepositReview/Box" />
         {isPreparingTransactions && (
           <Text style={styles.preparing} testID="EarnDepositReview/Preparing">
             {t('earnFlow.review.preparing')}
           </Text>
         )}
-        {!!pool.dataProps.termsUrl && (
+        {!isPesosPool && !!pool.dataProps.termsUrl && (
           <View style={styles.terms}>
             <TextButton onPress={onPressTerms} testID="EarnDepositReview/Terms">
               {t('earnFlow.review.terms')}
@@ -573,6 +583,24 @@ export default function EarnDepositReview({
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
+          {provider && !!providerTermsUrl && (
+            <Text
+              style={[styles.accept, small && styles.acceptSmall]}
+              testID="EarnDepositReview/AcceptConditions"
+            >
+              <Trans
+                i18nKey="earnFlow.review.acceptConditions"
+                tOptions={{ provider: provider.name }}
+              >
+                <Text
+                  style={styles.acceptLink}
+                  onPress={onPressProviderTerms}
+                  accessibilityRole="link"
+                  testID="EarnDepositReview/ProviderTerms"
+                />
+              </Trans>
+            </Text>
+          )}
           <Button
             text={t('earnFlow.review.ctaInvest', { amount: inputLabel })}
             onPress={onPressInvest}
@@ -581,14 +609,25 @@ export default function EarnDepositReview({
             showLoading={isPreparingTransactions}
             testID="EarnDepositReview/Invest/CTA"
           />
-          <Button
-            text={t('cancel')}
-            onPress={onPressCancel}
-            type={BtnTypes.TERTIARY}
-            size={BtnSizes.FULL}
-            style={styles.secondButton}
-            testID="EarnDepositReview/Cancel"
-          />
+          {small ? (
+            <TextButton
+              onPress={onPressCancel}
+              style={styles.cancelLink}
+              containerStyle={styles.cancelLinkContainer}
+              testID="EarnDepositReview/Cancel"
+            >
+              {t('cancel')}
+            </TextButton>
+          ) : (
+            <Button
+              text={t('cancel')}
+              onPress={onPressCancel}
+              type={BtnTypes.TERTIARY}
+              size={BtnSizes.FULL}
+              style={styles.secondButton}
+              testID="EarnDepositReview/Cancel"
+            />
+          )}
         </StickyCtaBottom>
       </View>
       <BottomSheet
@@ -664,8 +703,34 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
   },
+  contentSmall: {
+    gap: Spacing.Small12,
+  },
   secondButton: {
     marginTop: Spacing.Smallest8,
+  },
+  cancelLink: {
+    textAlign: 'center',
+  },
+  cancelLinkContainer: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.Smallest8,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  accept: {
+    ...typeScale.bodySmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Small12,
+  },
+  acceptSmall: {
+    marginBottom: Spacing.Smallest8,
+  },
+  acceptLink: {
+    ...typeScale.bodySmall,
+    color: Colors.primary,
+    textDecorationLine: 'underline',
   },
   sheet: {
     gap: Spacing.Regular16,

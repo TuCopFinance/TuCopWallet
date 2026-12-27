@@ -13,6 +13,7 @@ import { lastSellReceiveSelector } from 'src/gold/selectors'
 import { GoldSellReceive as ReceiveOption, setLastSellReceive } from 'src/gold/slice'
 import { useDolaresPayToken } from 'src/gold/useGoldBuyFlow'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
+import { lossAmountLabel, lossPercentLabel } from 'src/swap/LossAcceptance'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -53,16 +54,23 @@ function ReceiveRow({
     immediate: true,
   })
   if (!displayToken) return null
-  const failed = !flow.loading && !flow.canContinue
+  const failed = !flow.loading && !flow.canReview
+  const loss = flow.issue?.kind === 'acceptLoss' ? flow.issue.offer : null
   const sub = flow.loading
     ? t('swapFlow.amount.quoting')
     : failed
       ? t('swapFlow.amount.noPrice')
-      : t('goldFlow.sell.receiveApprox')
+      : loss
+        ? t('swapFlow.loss.amountLine', {
+            amount: lossAmountLabel(loss, flow.xaut0Token, flow.toToken),
+            percent: lossPercentLabel(loss),
+          })
+        : t('goldFlow.sell.receiveApprox')
+  const receive = flow.receiveAmount ?? (loss?.receive ? new BigNumber(loss.receive) : null)
   return (
     <ExchangeTokenRow
       boxed
-      token={{ ...displayToken, balance: flow.receiveAmount ?? new BigNumber(0) }}
+      token={{ ...displayToken, balance: receive ?? new BigNumber(0) }}
       sub={sub}
       disabled={flow.loading || failed}
       onPress={() => onPick(option)}

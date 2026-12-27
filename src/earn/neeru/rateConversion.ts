@@ -37,17 +37,24 @@ export function computePayout({
 }: {
   amount: string
   accruedInterest: string
-  penaltyBps: number
+  penaltyBps: number | null
   isEarly: boolean
 }) {
   const p = new BigNumber(amount)
   const i = new BigNumber(accruedInterest)
-  const ip = isEarly ? i.multipliedBy(10000 - penaltyBps).dividedBy(10000) : i
+  // With no interest there is nothing to charge; otherwise an unknown rate
+  // leaves the figures unknown instead of guessing one.
+  const ip =
+    !isEarly || i.isZero()
+      ? i
+      : penaltyBps === null
+        ? null
+        : i.multipliedBy(10000 - penaltyBps).dividedBy(10000)
   return {
     amount: p.toFixed(),
     interest: i.toFixed(),
-    interestAfterPenalty: ip.toFixed(),
-    total: p.plus(ip).toFixed(),
+    interestAfterPenalty: ip ? ip.toFixed() : null,
+    total: ip ? p.plus(ip).toFixed() : null,
     penaltyBps,
     isEarly,
   }
