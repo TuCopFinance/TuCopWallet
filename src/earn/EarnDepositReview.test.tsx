@@ -241,6 +241,18 @@ describe('EarnDepositReview', () => {
     expect(queryByTestId('EarnDepositReview/FreeWithdraw')).toBeNull()
   })
 
+  it('keeps cancel as a text link on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
+    const { getByTestId } = render(tree(pesosParams(1), storeWith('idle')))
+    expect(getByTestId('EarnDepositReview/Cancel')).toHaveTextContent('cancel')
+    expect(getByTestId('EarnDepositReview/Fee')).toBeTruthy()
+    expect(getByTestId('EarnDepositReview/Invest/CTA')).toBeTruthy()
+    dimensions.mockRestore()
+  })
+
   it('opens the provider conditions inside the app from the line over the button', () => {
     prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
     const { getByTestId, queryByTestId } = render(tree(pesosParams(1), storeWith('idle')))

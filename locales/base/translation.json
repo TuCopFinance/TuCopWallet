@@ -3253,10 +3253,10 @@
       "toDollars": "To your Dollars",
       "remaining": "Still invested",
       "preparingWithdraw": "Preparing your withdrawal...",
-      "hasPenalty": "Penalty on interest",
+      "hasPenalty": "Part of the interest",
       "subtitleProvider": "{{term}} · By: {{provider}}",
       "acceptConditions": "By investing you accept the <0>conditions of {{provider}}</0>.",
-      "penaltyPercent": "{{percentage}}% penalty on interest",
+      "penaltyPercent": "{{percentage}}% of interest",
       "payoutUpdating": "We're updating how much you get. Wait a moment."
     },
     "result": {
