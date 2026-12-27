@@ -105,6 +105,10 @@ export default function GoldSellEnterAmount(_props: Props) {
     usdToLocalRate,
   })
 
+  const balanceLabel = balanceLocal
+    ? localAmountLabel(localCurrencySymbol, balanceLocal)
+    : t('goldFlow.home.ounces', { amount: ouncesLabel(balance) })
+
   const onSelectPercentageAmount = (percentage: number) => {
     handleSelectPercentageAmount(percentage)
     setSelectedPercentage(percentage)
@@ -114,7 +118,8 @@ export default function GoldSellEnterAmount(_props: Props) {
     setSelectedPercentage(null)
     if (next !== '') {
       const [, decimals] = next.split('.')
-      if (decimals !== undefined && decimals.length > 2) return
+      const maxDecimals = amountType === 'token' ? XAUT0_DECIMALS : 2
+      if (decimals !== undefined && decimals.length > maxDecimals) return
     }
     handleAmountInputChange(next === '' ? '' : formatNumber(next))
   }
@@ -133,7 +138,7 @@ export default function GoldSellEnterAmount(_props: Props) {
           return {
             kind: 'error',
             text: t('swapFlow.amount.notEnough', {
-              amount: balanceLocal ? localAmountLabel(localCurrencySymbol, balanceLocal) : '',
+              amount: balanceLabel,
               token: t('goldFlow.gold'),
             }),
             action: {
@@ -235,7 +240,7 @@ export default function GoldSellEnterAmount(_props: Props) {
             amountType={amountType}
             hasError={flow.issue?.kind === 'overBalance'}
             availableLabel={t('swapFlow.amount.available', {
-              amount: balanceLocal ? localAmountLabel(localCurrencySymbol, balanceLocal) : '',
+              amount: balanceLabel,
             })}
             showSoftInputOnFocus={false}
             compact={small}

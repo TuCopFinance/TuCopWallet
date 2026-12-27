@@ -2,6 +2,7 @@ import BigNumber from 'bignumber.js'
 import { useMemo } from 'react'
 import {
   goldPriceFetchedAtSelector,
+  goldPriceIsDegradedSelector,
   goldPriceIsFallbackSelector,
   goldPriceUsdSelector,
   xaut0TokenSelector,
@@ -45,6 +46,7 @@ export function useGoldSellToken(stepOnePriceUsd?: string): TokenBalance {
   const xaut0Token = useSelector(xaut0TokenSelector)
   const feedPriceUsd = useSelector(goldPriceUsdSelector)
   const feedIsFallback = useSelector(goldPriceIsFallbackSelector)
+  const feedIsDegraded = useSelector(goldPriceIsDegradedSelector)
   const feedFetchedAt = useSelector(goldPriceFetchedAtSelector)
 
   return useMemo(() => {
@@ -52,10 +54,10 @@ export function useGoldSellToken(stepOnePriceUsd?: string): TokenBalance {
       ? new BigNumber(stepOnePriceUsd)
       : pickGoldSellPriceUsd({
           feedPriceUsd,
-          feedIsFallback,
+          feedIsFallback: feedIsFallback || feedIsDegraded,
           feedFetchedAt,
           tokenListPriceUsd: xaut0Token.priceUsd,
         })
     return { ...xaut0Token, priceUsd, lastKnownPriceUsd: priceUsd }
-  }, [xaut0Token, feedPriceUsd, feedIsFallback, feedFetchedAt, stepOnePriceUsd])
+  }, [xaut0Token, feedPriceUsd, feedIsFallback, feedIsDegraded, feedFetchedAt, stepOnePriceUsd])
 }

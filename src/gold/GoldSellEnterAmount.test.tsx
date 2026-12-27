@@ -20,6 +20,7 @@ const BALANCE = new BigNumber('0.123456')
 
 let mockFeedPrice: number | null = FEED_PRICE_USD
 let mockFeedIsFallback = false
+let mockTokenListPrice: number | null = TOKEN_LIST_PRICE_USD
 
 jest.mock('src/gold/selectors', () => {
   const { default: BN } = jest.requireActual('bignumber.js')
@@ -37,8 +38,8 @@ jest.mock('src/gold/selectors', () => {
       name: 'XAUt0',
       decimals: 6,
       balance: new BN(0),
-      priceUsd: new BN(3900),
-      lastKnownPriceUsd: new BN(3900),
+      priceUsd: mockTokenListPrice === null ? null : new BN(mockTokenListPrice),
+      lastKnownPriceUsd: mockTokenListPrice === null ? null : new BN(mockTokenListPrice),
       priceFetchedAt: Date.now(),
     }),
   }
@@ -76,6 +77,7 @@ describe('GoldSellEnterAmount', () => {
     jest.clearAllMocks()
     mockFeedPrice = FEED_PRICE_USD
     mockFeedIsFallback = false
+    mockTokenListPrice = TOKEN_LIST_PRICE_USD
     jest.mocked(useXaut0Balance).mockReturnValue({
       balance: BALANCE,
     } as unknown as ReturnType<typeof useXaut0Balance>)
@@ -143,5 +145,14 @@ describe('GoldSellEnterAmount', () => {
     typeDigits(getByTestId, balanceLocal.integerValue(BigNumber.ROUND_DOWN).toFixed(0))
 
     expect(new BigNumber(lastQuotedOunces()).lte(BALANCE)).toBe(true)
+  })
+
+  it('with no price at all sells in ounces, down to the token decimals', () => {
+    mockFeedPrice = null
+    mockTokenListPrice = null
+    const { getByTestId, getByText } = renderScreen()
+    typeDigits(getByTestId, '0.005')
+    expect(lastQuotedOunces()).toBe('0.005')
+    expect(getByText(/swapFlow\.amount\.available/)).toHaveTextContent(/goldFlow\.home\.ounces/)
   })
 })
