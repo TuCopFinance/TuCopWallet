@@ -349,7 +349,7 @@ export default function EarnDepositReview({
     rows.push({
       label: t('reviewStep.networkFee'),
       value: t('reviewStep.feeApprox', { amount: fee.estimated }),
-      icon: <InfoIcon size={14} color={Colors.gray4} />,
+      icon: <InfoIcon size={16} color={Colors.gray4} />,
       onPress: () => feeSheetRef.current?.snapToIndex(0),
       testID: 'EarnDepositReview/Fee',
     })

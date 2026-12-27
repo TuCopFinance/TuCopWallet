@@ -36,7 +36,7 @@ export default function PartialSuccessSheet({ onRetry, onCancel }: Props) {
     // Pick the body variant from the enriched envelope (backend PR #228)
     // OR from a heuristic on the raw error message when no envelope was
     // carried. Precedence:
-    //   1. fallback_hint === "USDT"  -> "prueba con USDT" copy (most actionable)
+    //   1. fallback_hint === "USDT"  -> route-unavailable retry copy
     //   2. squid_rate_limited        -> "servicio saturado" (+ retry countdown
     //      when the backend forwarded a Retry-After header, otherwise no
     //      countdown - avoids showing a false "0 segundos" placeholder)

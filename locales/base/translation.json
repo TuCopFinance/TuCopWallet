@@ -3045,7 +3045,7 @@
       "questionSub": "Estimated yearly return (E.A.).",
       "sectionPesos": "In Pesos",
       "sectionDollars": "In Dollars",
-      "rule": "Flexible: withdraw anytime, free. With a term: if you withdraw early, you lose 20% of what you earned.",
+      "rule": "Flexible: withdraw anytime, free. With a term: if you withdraw early, you lose part of what you earned.",
       "youHave": "You have",
       "howItWorks": "How do investments work?",
       "emptyWalletTitle": "Your wallet is empty",
@@ -3071,7 +3071,7 @@
       "learn": {
         "step1": "Choose Flexible or a term. The longer the term, the higher the return.",
         "step2": "Your money earns every day. The return is estimated and can change.",
-        "step3": "You withdraw to your wallet: Flexible whenever you want; a term free of charge during the 7 days after the exit date.",
+        "step3": "You withdraw to your wallet: Flexible whenever you want; a term free of charge once the exit date comes.",
         "step4": "There is no bank in between. Sometimes the fund cannot pay the earnings for a while: you can wait or take out only what you invested.",
         "disclaimer": "Investing is your decision. Only put in money you won't need before the exit date."
       }
@@ -3101,8 +3101,8 @@
       "questionTerm": "Do you want to invest for {{term}}?",
       "rateLabel": "Estimated return",
       "exampleTerm": "If you put in {{amount}} today, on {{date}} you get about {{total}}.",
-      "ruleTermWindow": "From {{date}} you have 7 days to withdraw everything at no cost. Otherwise it renews for another {{term}}.",
-      "ruleTermEarly": "Before {{date}} you lose 20% of what you earned, never what you invested.",
+      "ruleTermWindow": "From {{date}} you can withdraw everything at no cost before it renews for another {{term}}.",
+      "ruleTermEarly": "Before {{date}} you lose part of what you earned, never what you invested.",
       "ruleEstimated": "Starts earning 24 hours later. The return is estimated, not guaranteed.",
       "ctaTerm": "Invest for {{term}}",
       "seeRules": "See all the rules",
@@ -3120,9 +3120,9 @@
     "rules": {
       "titleTerm": "Rules of the {{term}} term",
       "term1": "Your Pesos stay saved for {{term}}. Earnings add up every day.",
-      "term2": "When the {{term}} are up you have 7 days to withdraw everything at no cost. During those 7 days it no longer earns.",
-      "term3": "If you don't withdraw in those 7 days, it renews by itself for another {{term}}, earnings included.",
-      "term4": "If you withdraw before day {{days}}, 20% of the earnings is charged. What you invested is never touched.",
+      "term2": "When the {{term}} are up you have some time to withdraw everything at no cost. During that time it no longer earns.",
+      "term3": "If you don't withdraw in that time, it renews by itself for another {{term}}, earnings included.",
+      "term4": "If you withdraw before day {{days}}, you lose part of the earnings. What you invested is never touched.",
       "term5": "The return is estimated. Sometimes the fund can't pay the earnings for a while: you can wait or take out only what you invested.",
       "flexTitle": "Flexible rules",
       "flex1": "Withdraw everything whenever you want, at no cost.",
@@ -3205,7 +3205,7 @@
       "ifNotWithdrawn": "If you don't withdraw",
       "renews": "Renews {{term}}",
       "ifEarly": "If you withdraw early",
-      "earlyCost": "You lose 20% of the earnings",
+      "earlyCost": "You lose part of the earnings",
       "rateEa": "{{rate}}% E.A.",
       "ctaInvest": "Invest {{amount}}",
       "term": "Term",
@@ -3632,21 +3632,21 @@
     "confirmAggregate": "Vas a cambiar {{usdAmount}} en Dolares a {{toLabel}}",
     "expandedDetailHeader": "Detalle por token",
     "stepCount": "{{steps}} pasos",
-    "stepProgress": "Paso {{index}} de {{total}}: convirtiendo {{symbol}}",
+    "stepProgress": "Step {{index}} of {{total}}: swapping {{symbol}}",
     "atomicProgress": "Changing your Dollars to {{destination}}...",
     "transitioning": "Finishing your operation...",
     "partialSuccess": {
-      "title": "Completaste {{completed}} de {{total}} pasos",
-      "remaining": "Te quedan {{remainingUsd}} por convertir",
-      "retry": "Reintentar restante",
-      "cancel": "Dejar pendiente"
+      "title": "You finished {{completed}} of {{total}} steps",
+      "remaining": "You have {{remainingUsd}} left to swap",
+      "retry": "Retry the rest",
+      "cancel": "Leave it pending"
     },
     "atomicFailure": {
       "title": "Couldn't complete the exchange",
       "body": "The provider service is unavailable right now. Try again in a few minutes.",
       "bodyRateLimited": "The provider is temporarily overloaded. Try again in a few seconds.",
       "bodyRateLimitedWithCountdown": "The provider is temporarily overloaded. Try again in {{seconds}} seconds.",
-      "bodyFallbackUsdt": "This route is unavailable right now. Try again using USDT.",
+      "bodyFallbackUsdt": "This route is unavailable right now. Try again in a few minutes.",
       "bodyPriceMoved": "Prices changed while preparing the exchange. Try again, or use a smaller amount.",
       "retry": "Retry",
       "cancel": "Cancel"
@@ -3656,8 +3656,8 @@
       "body": "Your total Dollars balance is {{availableUsd}}. Add money or lower the amount."
     },
     "legList": {
-      "toggleDetail": "Ver detalles",
-      "retryBadge": "Intento {{attempt}}",
+      "toggleDetail": "See details",
+      "retryBadge": "Attempt {{attempt}}",
       "skipped": "Not attempted"
     },
     "pending": {
@@ -3729,7 +3729,7 @@
       "noTokensForGold": "You need Pesos or Dollars to buy gold. Add funds to your wallet to continue.",
       "continue": "Continue",
       "quoteErrorTitle": "No swap route available",
-      "quoteErrorDescription": "This token cannot be swapped directly for gold. Try using USDT instead.",
+      "quoteErrorDescription": "We can't swap this balance for gold right now. Try paying with Dollars.",
       "minimumAmountTitle": "Minimum amount required",
       "minimumAmountDescription": "The minimum amount to buy gold is {{minAmount}}.",
       "confirmTitle": "Confirm Purchase",
@@ -3847,7 +3847,8 @@
     "pin": {
       "buyPurpose": "You are buying {{amount}} of gold",
       "sellPurpose": "You are selling {{amount}} of gold"
-    }
+    },
+    "routeTryDollars": "This route is not available right now. Try with Dollars."
   },
   "preflight": {
     "advisory": "We're about to start your {{noun}}. Don't close the app and make sure you have good connection."

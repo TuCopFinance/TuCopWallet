@@ -9,9 +9,8 @@ import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 // existed (see Sentry TUCOPWALLET-E, 2026-08-22, where the JSON body was
 // rendered inside an InLineNotification).
 //
-// Envelope-aware branches mirror the SwapScreen banner variants so gold
-// users see the same "Servicio saturado" / "Ruta no disponible: prueba
-// USDT" copy as swap users when the underlying cause is identical.
+// Envelope-aware branches mirror the SwapScreen banner variants. The route
+// fallback names Dólares, not the coin the backend hints at.
 export function describeGoldQuoteError(
   err: unknown,
   t: TFunction,
@@ -39,7 +38,7 @@ export function describeGoldQuoteError(
   if (envelope?.error === 'squid_unavailable' && envelope.fallback_hint === 'USDT') {
     return {
       title: t('swapScreen.errorUnavailableFallbackUsdt.title'),
-      body: t('swapScreen.errorUnavailableFallbackUsdt.body'),
+      body: t('goldFlow.routeTryDollars'),
     }
   }
   // Any other case (unknown envelope, plain HTTP error, timeout): show the
