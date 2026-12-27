@@ -124,7 +124,7 @@ export default function RampLevelScreen({ navigation }: Props) {
   }
 
   return (
-    <Screen edges={['bottom']} padding="Thick24" scroll testID="RampLevelScreen">
+    <Screen edges={['bottom']} padding="Regular16" scroll testID="RampLevelScreen">
       {!unlocked ? (
         <View
           accessible
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.gray1,
     borderRadius: Spacing.Small12,
-    padding: Spacing.Small12,
+    padding: Spacing.Regular16,
     gap: Spacing.Tiny4,
   },
   cardTitle: {

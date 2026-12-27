@@ -146,7 +146,7 @@ describe('OnrampChooser', () => {
     })
   })
 
-  it('shows the first-time rows, the exchange row and no pay row', async () => {
+  it('shows the first-time bank rows, with no exchange or pay row', async () => {
     enableGates([...ONRAMP_GATES, StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP])
 
     const { getByTestId, getByText, queryByTestId, queryByText } = renderChooser()
@@ -159,7 +159,7 @@ describe('OnrampChooser', () => {
     expect(getByTestId('ramp-provider-tucopramp')).toHaveTextContent(
       'rampProviders.tucopramp.namerampProviders.v5.p2p.line'
     )
-    expect(getByTestId('ramp-provider-exchange')).toBeTruthy()
+    expect(queryByTestId('ramp-provider-exchange')).toBeNull()
     expect(queryByTestId('ramp-provider-pay')).toBeNull()
     expect(queryByTestId('ramp-provider-bridgeramp-pill')).toBeNull()
     expect(queryByText(/Bridge|Mento|TuCOP Solutions/)).toBeNull()
@@ -215,12 +215,6 @@ describe('OnrampChooser', () => {
     fireEvent.press(getByTestId('ramp-provider-tucopramp'))
     await flush()
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
-    fireEvent.press(getByTestId('ramp-provider-exchange'))
-    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
-    expect(AppAnalytics.track).toHaveBeenCalledWith(FiatExchangeEvents.ramp_chooser_select, {
-      ramp: 'exchange',
-      direction: 'onramp',
-    })
   })
 
   it('marks TuCOP Ramp unavailable when it cannot be checked and retries it', async () => {
@@ -251,24 +245,25 @@ describe('OnrampChooser', () => {
     jest.mocked(getCopmOracleStatus).mockRejectedValue(new Error('rpc down'))
     jest.mocked(useClientLimitsState).mockReturnValue({ limits: null, status: 'unreachable' })
 
-    const { getByTestId } = renderChooser()
+    const { getByTestId, queryByTestId } = renderChooser()
 
     await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
-    fireEvent.press(getByTestId('ramp-provider-none/Receive'))
-    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
+    expect(queryByTestId('ramp-provider-none/Receive')).toBeNull()
+    expect(queryByTestId('ramp-provider-none/Home')).toBeNull()
+    expect(getByTestId('ramp-provider-none/Retry')).toBeTruthy()
   })
 
-  it('still offers the exchange row when both services are off', async () => {
+  it('shows the no-options state with a way home when both services are off', async () => {
     enableGates([])
 
     const { getByTestId, queryByTestId } = renderChooser()
-    await flush()
+    await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
 
-    expect(queryByTestId('ramp-provider-none')).toBeNull()
-    expect(queryByTestId('ramp-provider-bridgeramp')).toBeNull()
-    expect(queryByTestId('ramp-provider-tucopramp')).toBeNull()
-    fireEvent.press(getByTestId('ramp-provider-exchange'))
-    expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
+    expect(getByTestId('ramp-provider-none')).toHaveTextContent(/rampProviders\.v5\.none\.body$/)
+    expect(queryByTestId('ramp-provider-exchange')).toBeNull()
+    expect(queryByTestId('ramp-provider-none/Retry')).toBeNull()
+    fireEvent.press(getByTestId('ramp-provider-none/Home'))
+    expect(navigateHome).toHaveBeenCalled()
     expect(getCopmOracleStatus).not.toHaveBeenCalled()
   })
 
@@ -340,6 +335,7 @@ describe('OnrampChooser', () => {
       /rampProviders\.v5\.none\.bodyOffHours$/
     )
     expect(queryByTestId('ramp-provider-none/Retry')).toBeNull()
+    expect(getByTestId('ramp-provider-none/Home')).toBeTruthy()
   })
 
   it('says the services are not responding when both fail', async () => {

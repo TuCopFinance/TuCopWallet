@@ -172,7 +172,7 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   return (
     <Screen
       edges={['bottom']}
-      padding="Thick24"
+      padding="Regular16"
       keyboardAware
       contentContainerStyle={styles.content}
     >
