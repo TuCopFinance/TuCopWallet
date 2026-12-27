@@ -215,9 +215,18 @@ describe('SwapReview', () => {
     )
   })
 
-  it('hides the price cost at 2% or less', () => {
-    const priceCost = { percent: '2.0', measured: false, side: 'sell', amount: '4000' }
+  it('shows the cost on every priced swap, also at 2% or less', () => {
+    const priceCost = { percent: '0.6', measured: true, side: 'sell', amount: '1200' }
     mockFlow({ quote: { ...quote(1), priceCost } })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
+      'swapFlow.review.priceCostValue',
+      { normalizeWhitespace: true }
+    )
+  })
+
+  it('leaves the cost row out when nothing could be measured', () => {
+    mockFlow({ quote: { ...quote(1), priceCost: null } })
     const { queryByTestId } = renderScreen()
     expect(queryByTestId('LineItemRow/SwapReview/PriceCost')).toBeNull()
   })

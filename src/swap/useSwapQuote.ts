@@ -31,6 +31,7 @@ import { walletAddressSelector } from 'src/web3/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import {
   guardSwapQuote,
+  quoteTotalLossBps,
   reportQuoteRefusal,
   SwapPriceCost,
   swapPriceCost,
@@ -427,6 +428,9 @@ interface BaseQuoteResult {
   batchCalls?: UniswapV4BatchCall[]
   // What the price costs; set on Pesos and Oro pairs when it can be told.
   priceCost?: SwapPriceCost | null
+  // The loss accepted when this quote was asked, and the backend's measure.
+  acceptedLossBps?: number
+  totalLossBps?: number | null
 }
 
 interface SameChainQuoteResult extends BaseQuoteResult {
@@ -591,7 +595,9 @@ function useSwapQuote({
       fromToken: TokenBalance,
       toToken: TokenBalance,
       swapAmount: ParsedSwapAmount,
-      updatedField: Field
+      updatedField: Field,
+      // Sent only after the person accepts the loss on the review.
+      acceptedLossBps?: number
     ): Promise<QuoteResult | null> => {
       if (!walletAddress) {
         // should never happen
@@ -621,6 +627,7 @@ function useSwapQuote({
         userAddress: walletAddress ?? '',
         slippagePercentage,
         ...(enableAppFee === true && { enableAppFee: enableAppFee.toString() }),
+        ...(acceptedLossBps !== undefined && { acceptedImpactBps: String(acceptedLossBps) }),
       }
       // Cambiar runs any batchCalls through one BatchExecutor.execute (uniswapV4Saga).
       const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url), {
@@ -660,6 +667,7 @@ function useSwapQuote({
             : undefined,
         sellIsNative: !!fromToken.isNative,
         priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+        acceptedLossBps,
       }
       guardSwapQuote(quote, guardRequest, 'swap')
       const priceCost = swapPriceCost(quote, guardRequest)
@@ -696,6 +704,8 @@ function useSwapQuote({
         permit2: quote.details.permit2,
         batchCalls: quote.details.batchCalls,
         priceCost,
+        acceptedLossBps,
+        totalLossBps: quoteTotalLossBps(quote),
       }
 
       if (quote.unvalidatedSwapTransaction.swapType === 'cross-chain') {

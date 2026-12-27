@@ -31,6 +31,7 @@ import EnterAmountOptions from 'src/send/EnterAmountOptions'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { lossAmountLabel, lossPercentLabel } from 'src/swap/LossAcceptance'
 import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import ExchangeTokenSheet from 'src/swap/ExchangeTokenSheet'
 import { Field } from 'src/swap/types'
@@ -282,6 +283,30 @@ export default function SwapEnterAmount({ route }: Props) {
       }
       case 'noPrice':
         return { kind: 'error', text: noPriceText(t, issue), action: retryAction }
+      case 'acceptLoss': {
+        const maxAmount = issue.maxAmount
+        return {
+          kind: 'error',
+          tone: 'warning',
+          text: t('swapFlow.loss.amountLine', {
+            amount: lossAmountLabel(issue.offer, flow.fromToken, flow.quoteToToken),
+            percent: lossPercentLabel(issue.offer),
+          }),
+          action: maxAmount
+            ? {
+                label: t('swapFlow.amount.tryUpTo', {
+                  amount: exchangeAmountLabel(amountToken, maxAmount),
+                }),
+                onPress: () => {
+                  setSelectedPercentage(null)
+                  replaceAmount(maxAmount.toString())
+                },
+                testID: 'SwapEnterAmount/TryUpTo',
+                below: true,
+              }
+            : undefined,
+        }
+      }
     }
   }
 
@@ -321,7 +346,7 @@ export default function SwapEnterAmount({ route }: Props) {
   })()
 
   const onPressContinue = () => {
-    if (!flow.canContinue || !fromTokenId || !toTokenId) return
+    if (!flow.canReview || !fromTokenId || !toTokenId) return
     navigate(Screens.SwapReview, {
       fromTokenId,
       toTokenId,
@@ -443,7 +468,7 @@ export default function SwapEnterAmount({ route }: Props) {
           onPress={onPressContinue}
           text={t('continue')}
           size={BtnSizes.FULL}
-          disabled={!flow.canContinue}
+          disabled={!flow.canReview}
           testID="SwapEnterAmount/Continue"
         />
       </View>

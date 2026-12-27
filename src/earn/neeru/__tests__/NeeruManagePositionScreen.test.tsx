@@ -65,11 +65,12 @@ const position = (overrides: Partial<NeeruIndividualPosition> = {}): NeeruIndivi
 function renderScreen(
   p: NeeruIndividualPosition,
   positions: NeeruIndividualPosition[] = [],
-  closedPositionIds: string[] = []
+  closedPositionIds: string[] = [],
+  lastSyncedAt: string | null = null
 ) {
   const store = createMockStore({
     tokens: { tokenBalances: mockTokenBalances },
-    neeru: { ...initialNeeruState, positions, closedPositionIds },
+    neeru: { ...initialNeeruState, positions, closedPositionIds, lastSyncedAt },
     neeruConfig: { catalogue },
   } as any)
   return render(
@@ -374,6 +375,42 @@ describe('NeeruManagePositionScreen on a position already closed', () => {
     fireEvent.press(getByTestId('NeeruManagePosition/Back'))
     expect(navigateBack).toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('says the list is updating but keeps withdraw open', () => {
+    const { getByTestId } = renderScreen(position(), [], [], '2000-01-01T00:00:00.000Z')
+    expect(getByTestId('NeeruManagePosition/ListBehind')).toBeTruthy()
+    expect(getByTestId('NeeruManagePosition/Withdraw')).toBeTruthy()
+  })
+
+  it('shows no updating note on a fresh list', () => {
+    const { queryByTestId } = renderScreen(position(), [], [], new Date().toISOString())
+    expect(queryByTestId('NeeruManagePosition/ListBehind')).toBeNull()
+  })
+
+  it('asks for a fresh list when it is far behind, and again each minute', async () => {
+    jest.useFakeTimers()
+    const store = createMockStore({
+      tokens: { tokenBalances: mockTokenBalances },
+      neeru: { ...initialNeeruState, lastSyncedAt: '2000-01-01T00:00:00.000Z' },
+      neeruConfig: { catalogue },
+    } as any)
+    render(
+      <Provider store={store}>
+        <NeeruManagePositionScreen
+          route={{ params: { position: position(), pool } } as any}
+          navigation={{} as any}
+        />
+      </Provider>
+    )
+    const asks = () =>
+      store.getActions().filter((a: any) => a.type === fetchPositionsStart.type).length
+    expect(asks()).toBe(1)
+    await act(async () => {
+      jest.advanceTimersByTime(60_000)
+    })
+    expect(asks()).toBe(2)
+    jest.useRealTimers()
   })
 
   it('still offers withdraw for a position not known to be closed', () => {

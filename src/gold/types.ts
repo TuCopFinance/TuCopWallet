@@ -77,6 +77,9 @@ export interface GoldSwapQuote {
   appFeePercentageIncludedInPrice?: string
   // What the price costs, when it can be told (see swapPriceCost).
   priceCost?: SwapPriceCost | null
+  // The loss accepted when this quote was asked, and the backend's measure.
+  acceptedLossBps?: number
+  totalLossBps?: number | null
 }
 
 export interface GoldBuyInfo {
