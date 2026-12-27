@@ -1514,6 +1514,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
                       value={`\u2248 ${pesos(networkFeeCop)}`}
+                      sub={t('rampWithdraw.review.feeApart')}
+                      testID="tucopramp-offramp-review-network-fee"
                     />
                   )}
                   <ReviewDivider />
