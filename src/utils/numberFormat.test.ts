@@ -132,7 +132,7 @@ describe.each([
     expect(typed('0.125', '')).toBe('0.125')
     expect(typed('0.125', '0')).toBe('0.125')
     expect(typed('1500', '')).toBe('1500')
-    // Pesos: a pasted dot is always thousands
+    // Pesos: a pasted dot is thousands; only two digits after it are cents ("50000.00")
     expect(typed('1.5', '', false)).toBe('15')
     expect(typed('50.000', '', false)).toBe('50000')
   })
