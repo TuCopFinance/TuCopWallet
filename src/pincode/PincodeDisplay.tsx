@@ -1,13 +1,6 @@
 import React, { useEffect, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
-import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
+import { StyleSheet, Text, View } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 
@@ -43,20 +36,18 @@ function PinDot({ isEntered, char, revealIndex, index }: PinDotProps) {
   const showChar = index === revealIndex && char
 
   return (
-    <Animated.View style={styles.inputContainer} layout={LinearTransition.duration(150)}>
+    // No reanimated layout animations (layout/entering/exiting) here: the lock unmounts right
+    // after the last digit, and a removed subtree with a running layout animation stayed drawn
+    // on top of the app.
+    <View style={styles.inputContainer}>
       {showChar ? (
-        <Animated.Text
-          entering={FadeIn.duration(100)}
-          exiting={FadeOut.duration(100)}
-          allowFontScaling={false}
-          style={styles.char}
-        >
+        <Text allowFontScaling={false} style={styles.char}>
           {char}
-        </Animated.Text>
+        </Text>
       ) : (
         <Animated.View style={[styles.dot, animatedDotStyle]} />
       )}
-    </Animated.View>
+    </View>
   )
 }
 
