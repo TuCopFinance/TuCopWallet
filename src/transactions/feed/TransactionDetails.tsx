@@ -79,7 +79,7 @@ function TransactionDetails({ transaction, title, subtitle, children, retryHandl
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <SafeAreaView edges={['bottom']}>
-        <Text style={styles.title}>{title}</Text>
+        {!!title && <Text style={styles.title}>{title}</Text>}
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
         <Text style={styles.subtitle}>{dateTime}</Text>
         <View style={styles.status}>

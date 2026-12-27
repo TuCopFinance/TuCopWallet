@@ -161,4 +161,29 @@ describe('GoldSellConfirmation', () => {
     expect(getByTestId('GoldSellConfirmation/Confirm')).toBeDisabled()
     expect(getByTestId('GoldSellConfirmation/Issue')).toBeTruthy()
   })
+
+  it('never sells while the quote has not arrived', () => {
+    mockFlow({ quote: null, quoteStamp: null, receiveAmount: null, canContinue: false })
+    const { getByTestId, store } = renderScreen()
+    expect(getByTestId('GoldSellConfirmation/Confirm')).toBeDisabled()
+    fireEvent.press(getByTestId('GoldSellConfirmation/Confirm'))
+    expect(store.getActions().filter((a) => a.type === sellGoldStart.type)).toHaveLength(0)
+  })
+
+  it('names the amount in ounces when there is no gold price', () => {
+    const noPrice = { ...xaut0, priceUsd: null, lastKnownPriceUsd: null }
+    mockFlow({ xaut0Token: noPrice })
+    const store = createMockStore({ gold: { goldPriceUsd: null } } as never)
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <GoldSellConfirmation
+          {...getMockStackScreenProps(Screens.GoldSellConfirmation, {
+            toTokenId: pesos.tokenId,
+            xautAmount: '0.1',
+          })}
+        />
+      </Provider>
+    )
+    expect(getByTestId('GoldSellConfirmation/Confirm')).toHaveTextContent(/goldFlow\.home\.ounces/)
+  })
 })

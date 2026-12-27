@@ -105,13 +105,16 @@ function englishToColombian(text: string, allowDecimals: boolean) {
 // A pasted text read by its shape, or null to read it like typing.
 function readPastedShape(next: string, previous: string, allowDecimals: boolean) {
   const english = englishToColombian(next, allowDecimals)
-  if (english !== null) return english
+  if (english !== null) return allowDecimals ? english : english.split(DECIMAL_SEPARATOR)[0]
   if (!allowDecimals) {
-    // Pesos cents ("50000.00", "50.000,00") are dropped, never read as more digits.
-    const englishCents = /^(\d+)\.\d{2}$/.exec(next)
+    // Pesos cents ("50000.00", "50000.5", "50.000,00") are dropped, never read as more digits.
+    // One digit counts as cents only after 4 or more digits.
+    const englishCents = /^(\d+)\.\d{2}$/.exec(next) ?? /^(\d{4,})\.\d$/.exec(next)
     if (englishCents) return englishCents[1]
     const colombianCents = /^(\d{1,3}(?:\.\d{3})+|\d+),\d{1,2}$/.exec(next)
     if (colombianCents) return colombianCents[1]
+    // Any other dot that is not thousands ("1.5", "100.5", "50000.123") has no safe reading.
+    if (next.includes(GROUPING_SEPARATOR) && !/^\d{1,3}(\.\d{3})+$/.test(next)) return previous
   }
   // "1.500.25": no reading is safe, so the paste is refused.
   if (next.split(GROUPING_SEPARATOR).length > 2 && !/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(next)) {
@@ -137,15 +140,17 @@ export function normalizeTypedDecimal(rawNext: string, rawPrevious: string, allo
     endNext--
     endPrevious--
   }
-  // Typing inserts one character or deletes; anything else (a replace, a paste) is read by shape.
-  const typing = endPrevious === start ? endNext - start <= 1 : endNext === start
+  // Typing inserts one character, deletes, or puts digits only (fast taps, typing over a
+  // selection); anything else (a paste with separators) is read by shape.
+  const inserted = next.slice(start, endNext)
+  const typing =
+    (endPrevious === start ? endNext - start <= 1 : endNext === start) || !/[.,]/.test(inserted)
   if (!typing) {
     const pasted = readPastedShape(next, previous, allowDecimals)
     if (pasted !== null) return pasted
   }
   if (!next.includes(GROUPING_SEPARATOR) || next.includes(DECIMAL_SEPARATOR)) return next
   if (!allowDecimals || isAppGrouped(next)) return next
-  const inserted = next.slice(start, endNext)
   if (!inserted.includes(GROUPING_SEPARATOR)) return next
   const interpreted =
     inserted === GROUPING_SEPARATOR ? DECIMAL_SEPARATOR : interpretPastedDots(inserted)
