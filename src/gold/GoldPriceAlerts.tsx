@@ -3,7 +3,7 @@ import BigNumber from 'bignumber.js'
 import React, { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, Keyboard, StyleSheet, Text, View } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import { formatFiatAmount, getNumberFormatSettings } from 'src/utils/numberFormat'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Screen from 'src/components/Screen'
 import Switch from 'src/components/Switch'
@@ -56,6 +56,8 @@ export default function GoldPriceAlerts({ navigation }: Props) {
   )
 
   const onPriceInputChange = (value: string) => {
+    // English system keypads type "." for the decimal point.
+    value = value.replaceAll('.', decimalSeparator)
     if (!value) {
       setPriceInput('')
     } else {
@@ -125,7 +127,7 @@ export default function GoldPriceAlerts({ navigation }: Props) {
           </Text>
           <Text style={styles.alertPrice}>
             {localCurrencySymbol}
-            {localTargetPrice.toFormat(2)} / oz
+            {formatFiatAmount(localTargetPrice, localCurrencySymbol)} / oz
           </Text>
         </View>
         <View style={styles.alertActions}>
@@ -160,7 +162,7 @@ export default function GoldPriceAlerts({ navigation }: Props) {
               <Text style={styles.currentPriceLabel}>{t('goldFlow.priceAlerts.currentPrice')}</Text>
               <Text style={styles.currentPriceValue}>
                 {localCurrencySymbol}
-                {currentLocalPrice.toFormat(2)} / oz
+                {formatFiatAmount(currentLocalPrice, localCurrencySymbol)} / oz
               </Text>
             </View>
           </View>
@@ -206,7 +208,7 @@ export default function GoldPriceAlerts({ navigation }: Props) {
             <TextInput
               value={priceInput}
               onChangeText={onPriceInputChange}
-              placeholder="0.00"
+              placeholder="0"
               keyboardType="decimal-pad"
               style={styles.priceInput}
               testID="PriceAlerts/PriceInput"

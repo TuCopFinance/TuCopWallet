@@ -389,18 +389,18 @@ describe('clientLimitErrorMessage', () => {
         resets_at: null,
       })
     ).toBe(
-      'clientLimits.errors.below_minimum{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"100,000\\"}"}'
+      'clientLimits.errors.below_minimum{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"100.000\\"}"}'
     )
     expect(clientLimitErrorMessage(t, { ...DETAIL, check: 'above_maximum', resets_at: null })).toBe(
-      'clientLimits.errors.above_maximum{"limit":"bridgeramp.units.dollars{\\"amount\\":\\"500.00\\"}"}'
+      'clientLimits.errors.above_maximum{"limit":"bridgeramp.units.dollars{\\"amount\\":\\"500,00\\"}"}'
     )
   })
 
   it('gives the limit, what is left and the local reset time for day and month', () => {
     const day = clientLimitErrorMessage(t, DETAIL)
     expect(day).toContain('clientLimits.errors.day')
-    expect(day).toContain('500.00')
-    expect(day).toContain('120.50')
+    expect(day).toContain('500,00')
+    expect(day).toContain('120,50')
     expect(day).toContain('clientLimits.errors.resetsAt{"time":"local:2026-12-11T05:00:00.000Z"}')
 
     const month = clientLimitErrorMessage(t, {
@@ -412,7 +412,7 @@ describe('clientLimitErrorMessage', () => {
       resets_at: null,
     })
     expect(month).toBe(
-      'clientLimits.errors.month{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"2,000,000\\"}","remaining":"bridgeramp.units.pesos{\\"amount\\":\\"0\\"}"}'
+      'clientLimits.errors.month{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"2.000.000\\"}","remaining":"bridgeramp.units.pesos{\\"amount\\":\\"0\\"}"}'
     )
   })
 

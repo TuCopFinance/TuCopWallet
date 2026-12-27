@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
-import { usdLabel } from 'src/bridgeramp/display'
+import { usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import { rewardsUsd } from 'src/earn/investments'
 import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import { useDollarFunds } from 'src/earn/useInvestments'
@@ -42,7 +42,7 @@ export default function EarnWithdrawChooseScreen({ navigation, route }: Props) {
   const canClaim = allPositionsWithBalance.some((position) =>
     pool.dataProps.rewardsPositionIds?.includes(position.positionId)
   )
-  const totalLabel = usdLabel(fund?.balanceUsd ?? 0)
+  const totalLabel = usdBalanceLabel(fund?.balanceUsd ?? 0)
 
   const track = (type: WithdrawType) =>
     AppAnalytics.track(EarnEvents.earn_select_withdraw_type, {

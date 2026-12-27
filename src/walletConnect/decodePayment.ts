@@ -1,6 +1,11 @@
 import BigNumber from 'bignumber.js'
 import { TFunction } from 'i18next'
-import { formatValueToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
+import {
+  formatTokenAmountToDisplay,
+  formatValueToDisplay,
+  getTokenSymbol,
+} from 'src/components/TokenDisplay'
+import { APPROX_SYMBOL } from 'src/components/TokenEnterAmount'
 import { TokenBalance, TokenBalances } from 'src/tokens/slice'
 import { getTokenId } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
@@ -68,8 +73,22 @@ export function tokenName(t: TFunction, token: TokenBalance) {
   return getTokenSymbol(t, token.symbol, token.tokenId) ?? token.symbol
 }
 
+const DOLLAR_SYMBOLS = new Set(['USDm', 'USDC', 'USDT'])
+
+// Pesos whole and Dollars with 2 decimals, both rounded up so the screen never shows less
+// than what is signed; a rounded amount carries the approximate sign.
 export function formatPaymentAmount(t: TFunction, token: TokenBalance, amount: BigNumber) {
-  return `${formatValueToDisplay(amount, token.symbol === 'XAUt0')} ${tokenName(t, token)}`
+  const decimals = token.symbol === 'COPm' ? 0 : DOLLAR_SYMBOLS.has(token.symbol) ? 2 : null
+  if (decimals === null) {
+    return `${formatValueToDisplay(amount, token.symbol === 'XAUt0')} ${tokenName(t, token)}`
+  }
+  const shown = amount.decimalPlaces(decimals, BigNumber.ROUND_UP)
+  const approx = shown.eq(amount) ? '' : `${APPROX_SYMBOL} `
+  return `${approx}${shown.toFormat(decimals)} ${tokenName(t, token)}`
+}
+
+export function formatFeeAmount(t: TFunction, token: TokenBalance, amount: BigNumber) {
+  return `${formatTokenAmountToDisplay(amount, token.symbol)} ${tokenName(t, token)}`
 }
 
 export interface AllowanceItem {

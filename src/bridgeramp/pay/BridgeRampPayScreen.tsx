@@ -16,7 +16,7 @@ import {
 import { v4 as uuidv4 } from 'uuid'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { PartySection, Row, withSupportCode } from 'src/bridgeramp/BridgeRampWithdraw'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import { ClientLimitsContext, UsdcRange, usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { PayQuote, paymentOutcome, quoteUsdcToSend } from 'src/bridgeramp/pay/api'
 import {
@@ -1015,9 +1015,9 @@ function AmountStep() {
   // the user's whole Dolares.
   const availableText = withPesos
     ? small
-      ? t('bridgeRampPay.amount.availableWithPesosShort', { amount: usdLabel(balance) })
-      : t('bridgeRampPay.amount.availableWithPesos', { amount: usdLabel(balance) })
-    : t('bridgeRampPay.amount.available', { amount: usdLabel(balance) })
+      ? t('bridgeRampPay.amount.availableWithPesosShort', { amount: usdBalanceLabel(balance) })
+      : t('bridgeRampPay.amount.availableWithPesos', { amount: usdBalanceLabel(balance) })
+    : t('bridgeRampPay.amount.available', { amount: usdBalanceLabel(balance) })
 
   const changeAmount = (next: string) => {
     setAmount(next)
@@ -1105,8 +1105,10 @@ function AmountStep() {
           <View style={styles.errorLine} testID="bridgeramppay-exceeds-balance">
             <Text style={[styles.fieldError, styles.errorLineText]}>
               {withPesos
-                ? t('bridgeRampPay.amount.overBalanceWithPesos', { amount: usdLabel(balance) })
-                : t('bridgeRampPay.amount.overBalance', { amount: usdLabel(balance) })}
+                ? t('bridgeRampPay.amount.overBalanceWithPesos', {
+                    amount: usdBalanceLabel(balance),
+                  })
+                : t('bridgeRampPay.amount.overBalance', { amount: usdBalanceLabel(balance) })}
             </Text>
             <Text
               style={[styles.link, styles.noShrink]}

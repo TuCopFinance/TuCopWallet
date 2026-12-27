@@ -2336,7 +2336,7 @@
       "pesos": "Pesos",
       "dollars": "Dólares",
       "gold": "Oro",
-      "goldOz": "{{amount}} oz",
+      "goldOz": "{{amount}} onzas",
       "more": "Ver otras monedas",
       "sheetTitle": "Elige la moneda",
       "dollarsOf": "Dólares {{symbol}}",
@@ -3965,7 +3965,7 @@
     "receivingAccountLabel": "Cuenta destino (Bre-B)",
     "getQuoteCta": "Ver cotización",
     "quoteReceivedLabel": "Recibirás",
-    "quoteFee": "Comisión: {{fee}} pesos",
+    "quoteFee": "Comisión: COP${{fee}}",
     "confirmCreateOrderCta": "Confirmar",
     "creatingOrder": "Preparando tu orden...",
     "awaitingProofHeading": "Transfiere tus pesos por Bre-B",
@@ -4115,8 +4115,8 @@
     },
     "proofRejectedForRetryTitle": "Comprobante rechazado",
     "proofRejectedForRetryBody": "El operador no pudo verificar tu comprobante. Sube uno nuevo con la transferencia clara y completa.",
-    "amountBelowMin": "El monto mínimo es {{min}} pesos.",
-    "amountAboveMax": "El monto máximo es {{max}} pesos.",
+    "amountBelowMin": "El monto mínimo es COP${{min}}.",
+    "amountAboveMax": "El monto máximo es COP${{max}}.",
     "breakdown": {
       "offrampCommission": "Comisión de retiro ({{percent}}%)"
     },
@@ -4147,8 +4147,8 @@
       "order_check_failed": "No pudimos confirmar que la orden siga esperando tu depósito. No enviamos nada. Intenta de nuevo o cancela la orden.",
       "order_not_open": "Esta orden ya no recibe depósitos, así que no enviamos nada."
     },
-    "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} Pesos",
+    "amountPesos": "COP${{amount}}",
+    "amountDigitalPesos": "COP${{amount}}",
     "editCta": "Editar",
     "balanceErrors": {
       "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
@@ -4177,7 +4177,7 @@
       "PAS": "Entre 5 y 20 letras o números",
       "PPT": "Entre 6 y 10 dígitos"
     },
-    "orderLimitsSummary": "Cada orden debe estar entre {{min}} y {{max}} pesos.",
+    "orderLimitsSummary": "Cada orden debe estar entre COP${{min}} y COP${{max}}.",
     "depositDetailsMissing": "No pudimos cargar a dónde enviar tus Pesos, así que no se envió nada. Intenta de nuevo.",
     "paymentDetailsMissing": "No pudimos cargar los datos de pago. Intenta de nuevo.",
     "retryLoadDetailsCta": "Intentar de nuevo",
@@ -4199,8 +4199,8 @@
     "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
     "updateDocumentLink": "¿Cambió tu documento? Actualízalo",
     "steps": {
-      "buyAmountTitle": "¿Cuántos Pesos quieres comprar?",
-      "amountAboveRemaining": "Hoy te quedan {{left}}. Escribe un monto menor.",
+      "buyAmountTitle": "¿Cuánto compras?",
+      "amountAboveRemaining": "Hoy te quedan COP${{left}}. Escribe un monto menor.",
       "buyDocumentTitle": "¿Con qué documento compras?",
       "adultsOnly": "Solo personas mayores de edad.",
       "nameTitle": "¿Cuál es tu nombre completo?",
@@ -4228,7 +4228,7 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío.",
-      "sellAmountTitle": "¿Cuántos Pesos quieres retirar?"
+      "sellAmountTitle": "¿Cuánto retiras?"
     },
     "accountOwner": {
       "own": "Mía",

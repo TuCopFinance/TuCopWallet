@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import { i18n as i18nType } from 'i18next'
@@ -666,11 +667,11 @@ describe('TuCOPRampOfframpFlow', () => {
     const { getByTestId } = renderOfframp(tucopramp((s) => (s.offramp.activeCheckStatus = 'done')))
     const input = getByTestId('tucopramp-offramp-amount')
     fireEvent.changeText(input, '100.000')
-    expect(input.props.value).toBe('100.000')
+    expect(input.props.value).toBe('COP$100.000')
     fireEvent.changeText(input, '1500000')
-    expect(input.props.value).toBe('1.500.000')
+    expect(input.props.value).toBe('COP$1.500.000')
     fireEvent.changeText(input, '100,000')
-    expect(input.props.value).toBe('100.000')
+    expect(input.props.value).toBe('COP$100.000')
   })
 
   it('does not preselect a bank', () => {
@@ -875,8 +876,8 @@ describe('TuCOPRampOfframpFlow', () => {
     )
     const body = getByTestId('tucopramp-offramp-error-body')
     expect(body).toHaveTextContent(/clientLimits.errors.day/)
-    expect(body).toHaveTextContent(/1,000,000/)
-    expect(body).toHaveTextContent(/200,000/)
+    expect(body).toHaveTextContent(/1\.000\.000/)
+    expect(body).toHaveTextContent(/200\.000/)
     expect(body).toHaveTextContent(/clientLimits.errors.resetsAt/)
   })
 
@@ -2002,6 +2003,29 @@ describe('TuCOPRampOnrampFlow', () => {
       }
     })
 
+    it('keeps Continuar at the bottom for a blocked level, with no amount or keypad', () => {
+      jest.mocked(useClientLimits).mockReturnValue({
+        level: 1,
+        level_name: 'nuevo',
+        manual: false,
+        blocked: true,
+        next_level: null,
+        services: {},
+      })
+      try {
+        const { getByTestId, queryByTestId } = renderOnramp(
+          tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
+        )
+        expect(queryByTestId('tucopramp-onramp-amount')).toBeNull()
+        expect(queryByTestId('tucopramp-onramp-keypad')).toBeNull()
+        expect(
+          StyleSheet.flatten(getByTestId('tucopramp-onramp-amount-footer').props.style)
+        ).not.toHaveProperty('flexGrow')
+      } finally {
+        jest.mocked(useClientLimits).mockReturnValue(null)
+      }
+    })
+
     it('asks document, full name and email one per screen, then the quote', () => {
       const { getByTestId, queryByTestId, store } = renderOnramp(
         tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
@@ -2384,6 +2408,14 @@ describe('P2P refusals by the new client limit checks', () => {
 })
 
 describe('P2P TuCOP amounts on the app keypad', () => {
+  it('leaves the title to the header on the buy amount step', () => {
+    const { queryByTestId, getByTestId } = renderOnramp(
+      tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
+    )
+    expect(queryByTestId('ramp-title')).toBeNull()
+    expect(getByTestId('ramp-step-badge-step')).toBeTruthy()
+  })
+
   it('types the buy amount on the keypad, with Continuar in the footer', () => {
     const { getByTestId } = renderOnramp(tucopramp((s) => (s.onramp.activeCheckStatus = 'done')))
     expect(getByTestId('tucopramp-onramp-amount').props.showSoftInputOnFocus).toBe(false)
@@ -2393,9 +2425,9 @@ describe('P2P TuCOP amounts on the app keypad', () => {
       getByTestId('tucopramp-onramp-amount')
     )
     for (const d of ['2', '0', '0', '0', '0', '0']) fireEvent.press(getByTestId(`digit${d}`))
-    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('200.000')
+    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('COP$200.000')
     fireEvent.press(getByTestId('Backspace'))
-    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('20.000')
+    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('COP$20.000')
     expect(getByTestId('tucopramp-onramp-amount-footer')).toContainElement(
       getByTestId('tucopramp-onramp-amount-continue')
     )
@@ -2408,7 +2440,7 @@ describe('P2P TuCOP amounts on the app keypad', () => {
     expect(queryByTestId('tucopramp-offramp-step-details')).toBeNull()
     expect(getByTestId('tucopramp-offramp-amount-continue')).toBeDisabled()
     for (const d of ['1', '5', '0', '0', '0', '0']) fireEvent.press(getByTestId(`digit${d}`))
-    expect(getByTestId('tucopramp-offramp-amount').props.value).toBe('150.000')
+    expect(getByTestId('tucopramp-offramp-amount').props.value).toBe('COP$150.000')
     fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
     expect(getByTestId('tucopramp-offramp-step-details')).toBeTruthy()
     expect(queryByTestId('tucopramp-offramp-keypad')).toBeNull()

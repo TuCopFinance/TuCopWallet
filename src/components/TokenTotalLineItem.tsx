@@ -3,7 +3,7 @@ import * as React from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { StyleSheet, Text } from 'react-native'
 import LineItemRow from 'src/components/LineItemRow'
-import TokenDisplay, { formatValueToDisplay } from 'src/components/TokenDisplay'
+import TokenDisplay, { formatLocalValueToDisplay } from 'src/components/TokenDisplay'
 import { LocalCurrencyCode, LocalCurrencySymbol } from 'src/localCurrency/consts'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -65,7 +65,10 @@ export default function TokenTotalLineItem({
               {localAmount?.exchangeRate ? (
                 `${
                   LocalCurrencySymbol[localAmount.currencyCode as LocalCurrencyCode]
-                }${formatValueToDisplay(new BigNumber(localAmount.exchangeRate))}`
+                }${formatLocalValueToDisplay(
+                  new BigNumber(localAmount.exchangeRate),
+                  LocalCurrencySymbol[localAmount.currencyCode as LocalCurrencyCode]
+                )}`
               ) : (
                 <TokenDisplay amount={new BigNumber(1)} tokenId={tokenId} showLocalAmount={true} />
               )}
