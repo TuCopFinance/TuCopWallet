@@ -29,13 +29,24 @@ export interface PrepareBridgeRampCallsArgs {
   spendToken: TokenBalance
   spendTokenAmount: bigint
   feeCurrencies: TokenBalance[]
+  // The route's own gas for the swap (a backend quote); the Mento figures otherwise.
+  swapGas?: bigint
+  swapEstimatedGasUse?: bigint
 }
 
 // Turns the [approve, swap] pair from swapCalls into fee-priced transactions
 // the wallet can sign. The approve is estimated normally; the swap carries a
 // fixed gas limit for the reason above.
 export async function prepareBridgeRampCalls(
-  { calls, from, spendToken, spendTokenAmount, feeCurrencies }: PrepareBridgeRampCallsArgs,
+  {
+    calls,
+    from,
+    spendToken,
+    spendTokenAmount,
+    feeCurrencies,
+    swapGas,
+    swapEstimatedGasUse,
+  }: PrepareBridgeRampCallsArgs,
   prepareTxs = prepareTransactions // for unit testing
 ): Promise<PreparedTransactionsResult> {
   if (calls.length !== 2) {
@@ -49,8 +60,8 @@ export async function prepareBridgeRampCalls(
       to: swap.to,
       data: swap.data,
       value: swap.value,
-      gas: BRIDGE_RAMP_SWAP_GAS_LIMIT,
-      _estimatedGasUse: BRIDGE_RAMP_SWAP_ESTIMATED_GAS_USE,
+      gas: swapGas ?? BRIDGE_RAMP_SWAP_GAS_LIMIT,
+      _estimatedGasUse: swapEstimatedGasUse ?? BRIDGE_RAMP_SWAP_ESTIMATED_GAS_USE,
     },
   ]
   return prepareTxs({

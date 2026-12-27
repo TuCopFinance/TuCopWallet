@@ -1,3 +1,4 @@
+import { fiatDisplayDecimals } from 'src/utils/numberFormat'
 import BigNumber from 'bignumber.js'
 import { LocalCurrencyCode, LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { CURRENCIES, Currency } from 'src/utils/currencies'
@@ -79,7 +80,8 @@ export const getLocalCurrencyDisplayValue = (
   roundingTolerance: number = 1
 ): string => {
   const symbol = LocalCurrencySymbol[currency]
-  const formattedValue = roundDown(value, 2, roundingTolerance).toFormat(2)
+  const decimals = fiatDisplayDecimals(symbol)
+  const formattedValue = roundDown(value, decimals, roundingTolerance).toFormat(decimals)
   return includeSymbol ? symbol + formattedValue : formattedValue
 }
 

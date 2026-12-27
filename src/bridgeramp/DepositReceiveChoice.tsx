@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
-import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
+import { DEPOSIT_PROBE_USDC, useDepositRoute } from 'src/bridgeramp/depositRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -13,6 +13,7 @@ import TokenIcon, { IconSize } from 'src/components/TokenIcon'
 import Touchable from 'src/components/Touchable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { BRIDGE_BUY_STEPS } from 'src/fiatExchanges/rampSteps'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 import { navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -20,7 +21,9 @@ import { getFeatureGate } from 'src/statsig'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { useSelector } from 'src/redux/hooks'
 import { useTokenInfo } from 'src/tokens/hooks'
+import { walletAddressSelector } from 'src/web3/selectors'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import networkConfig from 'src/web3/networkConfig'
 
@@ -28,16 +31,19 @@ export type DepositReceive = 'pesos' | 'dollars'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.DepositReceiveChoice>
 
-// Recargar con Rampa Externa, step 1 of 3: what the deposit turns into. Pesos needs the
-// conversion leg (Mento oracle fresh); Dolares keeps the ramp's USDC. With Pesos as the
+// Recargar con Rampa Externa, step 1 of 3: what the deposit turns into. Pesos needs a
+// route that prices the conversion now (a test quote that signs nothing); Dolares keeps
+// the ramp's USDC. With Pesos as the
 // only option the step is skipped and the key screen counts from 1.
 export default function DepositReceiveChoice({ navigation }: Props) {
   const { t } = useTranslation()
   const dollarsShown = getFeatureGate(USDC_RAMP_GATES.onramp)
   const [attempt, setAttempt] = useState(0)
-  const availability = useBridgeRampAvailability(true, attempt)
-  const pesosClosed = availability.state === 'unavailable' || availability.state === 'error'
-  const onlyPesos = !dollarsShown && availability.state === 'available'
+  const walletAddress = useSelector(walletAddressSelector)
+  const probe = useDepositRoute(walletAddress, DEPOSIT_PROBE_USDC, undefined, attempt)
+  const pesosClosed = probe.state === 'unavailable' || probe.state === 'error'
+  const checking = probe.state === 'idle' || probe.state === 'loading'
+  const onlyPesos = !dollarsShown && probe.state === 'ready'
   const [picked, setPicked] = useState<DepositReceive | null>(null)
   const selected: DepositReceive | null =
     picked === 'pesos' && pesosClosed
@@ -54,7 +60,7 @@ export default function DepositReceiveChoice({ navigation }: Props) {
     navigation.replace(Screens.DepositKey, { receive: 'pesos', skippedChoice: true })
   }, [onlyPesos])
 
-  if (!dollarsShown && (availability.state === 'checking' || onlyPesos)) {
+  if (!dollarsShown && (checking || onlyPesos)) {
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
@@ -69,9 +75,9 @@ export default function DepositReceiveChoice({ navigation }: Props) {
   }
 
   if (pesosClosed && !dollarsShown) {
-    // A price we could not read is a network problem worth retrying; a stale one
-    // means banking hours, where a retry gets the same answer.
-    const unreachable = availability.state === 'error'
+    // A quote we could not get is a network problem worth retrying; no route at all
+    // gets the same answer for a while.
+    const unreachable = probe.state === 'error'
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
@@ -85,7 +91,7 @@ export default function DepositReceiveChoice({ navigation }: Props) {
             subtitle={
               unreachable
                 ? t('bridgeramp.v5.receive.priceErrorBody')
-                : t('bridgeramp.v5.receive.pesosClosed')
+                : pesosUnavailableText(t, 'onramp')
             }
             testID="deposit-receive-closed"
           />
@@ -134,7 +140,7 @@ export default function DepositReceiveChoice({ navigation }: Props) {
             label={t('assets.pesos')}
             body={
               pesosClosed
-                ? t('bridgeramp.v5.receive.pesosClosed')
+                ? t('pesosUnavailable.receiveDollars')
                 : t('bridgeramp.v5.receive.pesosBody')
             }
             icon={copm ? <TokenIcon token={copm} size={IconSize.MEDIUM} /> : null}
@@ -204,7 +210,7 @@ function ReceiveOption({
       <View style={styles.optionRow}>
         {icon}
         <View style={styles.optionTexts}>
-          <View style={styles.optionLabelRow}>
+          <View style={styles.optionLabelRow} testID={`${testID}-labelRow`}>
             <Text style={[styles.optionLabel, disabled && styles.optionDisabled]}>{label}</Text>
             {pill ? (
               <View style={styles.pill}>
@@ -241,7 +247,14 @@ const styles = StyleSheet.create({
   optionSelected: { borderColor: Colors.primary },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Small12 },
   optionTexts: { flex: 1 },
-  optionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Smallest8 },
+  // Wraps so a long pill drops under the label instead of reaching the radio at 320.
+  optionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: Spacing.Smallest8,
+    rowGap: Spacing.Tiny4,
+  },
   optionLabel: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   optionDisabled: { color: Colors.gray4 },
   optionBody: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },

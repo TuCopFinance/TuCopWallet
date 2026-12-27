@@ -201,7 +201,7 @@ describe('BridgeRampPayScreen payment status', () => {
     const { getByTestId, queryByTestId } = renderPay()
     expect(queryByTestId('StepProgress')).toBeNull()
     expect(getByTestId('bridgeramppay-status-completed')).toHaveTextContent(
-      /bridgeRampPay\.status\.completed\.title, \{"amount":"US\$20\.00"\}/
+      /bridgeRampPay\.status\.completed\.title, \{"amount":"US\$20,00"\}/
     )
     expect(queryByTestId('bridgeramppay-share')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-view-order'))
@@ -756,11 +756,11 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId } = renderPay('15')
     typeAmount(getByTestId, '20')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.]+"\}/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.,]+"\}/
     )
     expect(getByTestId('bridgeramppay-amount-continue')).toBeDisabled()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))
-    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15,00')
   })
 
   it('offers Max beside the balance on short phones, where the amount row is hidden', () => {
@@ -771,7 +771,7 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId, queryByTestId } = renderPay('15')
     expect(queryByTestId('bridgeramppay-amount-options')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-max'))
-    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15,00')
     dimensions.mockRestore()
   })
 
@@ -783,11 +783,11 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId, queryByTestId } = renderPay('15')
     typeAmount(getByTestId, '20')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$15\.00"\}/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$15,00"\}/
     )
     expect(queryByTestId('bridgeramppay-estimate')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))
-    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15,00')
     dimensions.mockRestore()
   })
 
@@ -807,7 +807,7 @@ describe('BridgeRampPayScreen amount step', () => {
     })
     const { getByTestId } = renderPay('60')
     expect(getByTestId('bridgeramppay-limit')).toHaveTextContent(
-      /bridgeRampPay\.limit\.min, \{"amount":"US\$5\.00"\}/
+      /bridgeRampPay\.limit\.min, \{"amount":"US\$5,00"\}/
     )
   })
 
@@ -832,16 +832,42 @@ describe('BridgeRampPayScreen review step', () => {
     expect(getByTestId('StepProgress')).toHaveTextContent(
       'registrationSteps, {"step":6,"totalSteps":6}'
     )
-    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20\.00/)
-    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(
-      /bridgeRampPay\.review\.feeIncluded/
+    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20,00/)
+    expect(getByTestId('bridgeramppay-review-fee')).toHaveTextContent(
+      /bridgeRampPay\.review\.feeRow/
+    )
+    expect(getByTestId('bridgeramppay-review-arrives')).toHaveTextContent(
+      /bridgeRampPay\.review\.arrives.*bridgeRampPay\.review\.windowShort/
     )
     expect(getByTestId('bridgeramppay-review-recipient')).toHaveTextContent(
       /Rosa Elena Martinez.*@tienda\.rosa/
     )
     expect(getByTestId('bridgeramppay-send')).toHaveTextContent(
-      /bridgeRampPay\.review\.cta, \{"amount":"US\$20\.00"\}/
+      /bridgeRampPay\.review\.cta, \{"amount":"US\$20,00"\}/
     )
+  })
+
+  it('keeps what they receive above Pagar on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    updatePayState({ step: 'review', destination: HOLDER, quote: quote(), usdc: '20' })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    expect(getByTestId('bridgeramppay-footer-receive')).toHaveTextContent(/80/)
+    expect(queryByTestId('bridgeramppay-review-receive')).toBeNull()
+    expect(getByTestId('bridgeramppay-review-cancel')).toHaveTextContent('cancel')
+    dimensions.mockRestore()
+  })
+
+  it('leaves out the arrival row when the quote has no time window', () => {
+    updatePayState({
+      step: 'review',
+      destination: HOLDER,
+      quote: quote({ settlement_time: undefined }),
+      usdc: '20',
+    })
+    const { queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-review-arrives')).toBeNull()
   })
 
   it('never shows the pay button with an expired quote', () => {

@@ -1,3 +1,4 @@
+import Clipboard from '@react-native-clipboard/clipboard'
 import type { TFunction } from 'i18next'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useState } from 'react'
@@ -11,7 +12,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import Toast from 'react-native-simple-toast'
+import { getNumberFormatSettings } from 'src/utils/numberFormat'
 import { formatCop as formatCopGrouped } from 'src/tucopramp/format'
 import Screen from 'src/components/Screen'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -22,9 +24,12 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import CopyIcon from 'src/icons/actions/CopyIcon'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { vibrateInformative } from 'src/styles/hapticFeedback'
 import { Spacing } from 'src/styles/styles'
+import variables from 'src/styles/variables'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
 import { OrderStatusChip, toneColors } from 'src/tucopramp/OrderStatusChip'
 import {
@@ -37,10 +42,11 @@ import {
   orderTxHash,
 } from 'src/tucopramp/orderStatus'
 import ProofViewer from 'src/tucopramp/proof/ProofViewer'
-import { fetchBanks } from 'src/tucopramp/saga'
+import { fetchBanks, offrampDepositFlowId } from 'src/tucopramp/saga'
 import { banksSelector } from 'src/tucopramp/selectors'
 import { useP2POrder } from 'src/tucopramp/useP2POrders'
 import Logger from 'src/utils/Logger'
+import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
 
 // A missing amount shows a dash instead of "NaN pesos".
 function copText(t: TFunction, unit: 'pesos' | 'digitalPesos', value: unknown): string {
@@ -370,9 +376,15 @@ function Links({ order }: { order: P2POrderDetail }) {
   const { t } = useTranslation()
   const receipt = availableReceipt(order)
   const txHash = orderTxHash(order)
+  // The send of the Pesos, from this wallet's own record: there even before the ramp sees it.
+  const sentHash = useSelector((state) =>
+    order.order_type === 'offramp'
+      ? (findRecordByIndexSelector(state, offrampDepositFlowId(order.id), 0)?.hash ?? null)
+      : null
+  )
   const [viewing, setViewing] = useState(false)
 
-  if (!receipt && !txHash) return null
+  if (!receipt && !txHash && !sentHash) return null
   return (
     <View style={styles.section}>
       {receipt && (
@@ -400,6 +412,42 @@ function Links({ order }: { order: P2POrderDetail }) {
           <Text style={styles.link}>{t('tucopramp.viewOnCeloscan')}</Text>
         </TouchableOpacity>
       )}
+      {!!sentHash && <SentHashRow hash={sentHash} />}
+    </View>
+  )
+}
+
+function splitHash(hash: string): string {
+  const half = Math.ceil(hash.length / 2)
+  return `${hash.slice(0, half)}\n${hash.slice(half)}`
+}
+
+function SentHashRow({ hash }: { hash: string }) {
+  const { t } = useTranslation()
+  const copy = () => {
+    Clipboard.setString(hash)
+    vibrateInformative()
+    Toast.showWithGravity(t('p2pOrders.sentHashCopied'), Toast.SHORT, Toast.BOTTOM)
+  }
+  return (
+    <View testID="p2p-order-sent-hash">
+      <Text style={styles.hashLabel}>{t('p2pOrders.sentHash')}</Text>
+      <View style={styles.hashRow}>
+        {/* Whole, never cut: two halves at a readable size (one line would shrink to 7 px at
+            320). The split is for display only; copy and the label give the full hash. */}
+        <Text style={styles.hashValue} accessibilityLabel={hash} testID="p2p-order-sent-hash/Value">
+          {splitHash(hash)}
+        </Text>
+        <TouchableOpacity
+          onPress={copy}
+          hitSlop={variables.iconHitslop}
+          accessibilityRole="button"
+          accessibilityLabel={t('copy') ?? undefined}
+          testID="p2p-order-sent-hash/Copy"
+        >
+          <CopyIcon color={Colors.gray4} />
+        </TouchableOpacity>
+      </View>
     </View>
   )
 }
@@ -438,6 +486,9 @@ const styles = StyleSheet.create({
   detailLabel: { ...typeScale.bodyMedium, color: Colors.gray4, flexShrink: 1 },
   detailValue: { ...typeScale.labelSemiBoldMedium, color: Colors.black, textAlign: 'right' },
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
+  hashLabel: { ...typeScale.bodyXSmall, color: Colors.gray4 },
+  hashRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Smallest8 },
+  hashValue: { ...typeScale.bodyXSmall, color: Colors.black, flex: 1 },
   helpContainer: {
     alignSelf: 'center',
     minHeight: 44,

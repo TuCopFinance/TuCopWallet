@@ -36,6 +36,7 @@ import ExchangeTokenSheet from 'src/swap/ExchangeTokenSheet'
 import { Field } from 'src/swap/types'
 import {
   exchangeAmountLabel,
+  exchangeBalanceLabel,
   exchangeInputDecimals,
   localAmountLabel,
 } from 'src/swap/exchangeFormat'
@@ -45,6 +46,7 @@ import {
   SwapAmountIssue,
   useSwapFlowQuote,
   useSwapTokens,
+  noPriceText,
 } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { getTokenDisplayName } from 'src/tokens/utils'
@@ -192,7 +194,7 @@ export default function SwapEnterAmount({ route }: Props) {
         return {
           kind: 'error',
           text: t('swapFlow.amount.notEnough', {
-            amount: exchangeAmountLabel(flow.fromToken, issue.balance),
+            amount: exchangeBalanceLabel(flow.fromToken, issue.balance),
             token: fromName,
           }),
           action: useMaxAction,
@@ -256,8 +258,29 @@ export default function SwapEnterAmount({ route }: Props) {
           kind: 'error',
           text: t('swapFlow.amount.rateLimited', { seconds: issue.seconds }),
         }
+      case 'noGoodPrice': {
+        const maxAmount = issue.maxAmount
+        if (!maxAmount) {
+          return { kind: 'error', text: t('swapFlow.amount.noGoodPrice'), action: retryAction }
+        }
+        return {
+          kind: 'error',
+          text: t('swapFlow.amount.tooLargeNow'),
+          action: {
+            label: t('swapFlow.amount.tryUpTo', {
+              amount: exchangeAmountLabel(amountToken, maxAmount),
+            }),
+            onPress: () => {
+              setSelectedPercentage(null)
+              replaceAmount(maxAmount.toString())
+            },
+            testID: 'SwapEnterAmount/TryUpTo',
+            below: true,
+          },
+        }
+      }
       case 'noPrice':
-        return { kind: 'error', text: t('swapFlow.amount.noPrice'), action: retryAction }
+        return { kind: 'error', text: noPriceText(t, issue), action: retryAction }
     }
   }
 
@@ -362,7 +385,7 @@ export default function SwapEnterAmount({ route }: Props) {
               onOpenTokenPicker={() => pickerRef.current?.snapToIndex(0)}
               hasError={flow.issue?.kind === 'overBalance'}
               availableLabel={t('swapFlow.amount.available', {
-                amount: exchangeAmountLabel(amountToken, amountToken.balance),
+                amount: exchangeBalanceLabel(amountToken, amountToken.balance),
               })}
               showSoftInputOnFocus={false}
               compact={small}

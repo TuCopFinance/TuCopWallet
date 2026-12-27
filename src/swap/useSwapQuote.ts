@@ -29,9 +29,10 @@ import {
 import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
-import { guardSwapQuote } from 'src/swap/quoteGuards'
+import { guardSwapQuote, swapPriceCheck } from 'src/swap/quoteGuards'
 import { fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
+import { SwapReferencePrices, swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 // Apply a multiplier for the decreased swap amount to account for the
 // varying gas fees of different swap providers (or even the same swap)
@@ -543,6 +544,7 @@ function useSwapQuote({
 }) {
   const walletAddress = useSelector(walletAddressSelector)
   const feeCurrencies = useSelector((state) => feeCurrenciesSelector(state, networkId))
+  const referencePrices = useSelector(swapReferencePricesSelector)
 
   const refreshQuote = useAsyncCallback(
     async (
@@ -618,6 +620,7 @@ function useSwapQuote({
               ? swapAmountInWei.toFixed(0, BigNumber.ROUND_DOWN)
               : undefined,
           sellIsNative: !!fromToken.isNative,
+          priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
         },
         'swap'
       )
@@ -690,6 +693,11 @@ function useSwapQuote({
 
 export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   fromToken: TokenBalance
+  // Its USD price backs the value check; without it the quote's own
+  // price impact decides.
+  toToken?: TokenBalance
+  referencePrices?: SwapReferencePrices
+  maxSlippagePercent?: number
   feeCurrencies: TokenBalance[]
   /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
   atomicBatch?: boolean
@@ -723,6 +731,10 @@ export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
    * BatchExecutor.execute() for one atomic tx. No signature involved.
    */
   batchCalls?: UniswapV4BatchCall[]
+  // Least buy token the route pays after slippage, when the backend sends it.
+  guaranteedBuyAmount?: string
+  // The swap exactly as quoted, for callers that build their own approve.
+  swapCall: { from: string; to: string; data: string; value: string; gas: string }
 }
 
 // Heavy variant: fetches a quote AND builds approve + swap transactions.
@@ -738,6 +750,9 @@ export async function fetchSwapQuoteForExecution(
     walletAddress,
     slippagePercentage = '0.5',
     fromToken,
+    toToken,
+    referencePrices,
+    maxSlippagePercent,
     feeCurrencies,
     atomicBatch = false,
     feature = 'swap',
@@ -776,7 +791,14 @@ export async function fetchSwapQuoteForExecution(
   tagSwapSource(quote)
   guardSwapQuote(
     quote,
-    { walletAddress, sellToken: fromAddress, buyToken: toAddress, sellAmount: amount },
+    {
+      walletAddress,
+      sellToken: fromAddress,
+      buyToken: toAddress,
+      sellAmount: amount,
+      priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+      maxSlippagePercent,
+    },
     feature
   )
 
@@ -829,6 +851,8 @@ export async function fetchSwapQuoteForExecution(
     buyTokenAddress: tx.buyTokenAddress,
     permit2: quote.details.permit2,
     batchCalls: quote.details.batchCalls,
+    guaranteedBuyAmount: quote.details.guaranteedBuyAmount ?? undefined,
+    swapCall: { from: tx.from, to: tx.to, data: tx.data, value: tx.value, gas: tx.gas },
   }
 }
 

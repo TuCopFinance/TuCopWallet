@@ -33,6 +33,13 @@ import {
 import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
+import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
+import {
+  isNoGoodPriceError,
+  isPriceUnverifiableError,
+  noGoodPriceMaxSellAmount,
+} from 'src/swap/quoteGuards'
+import type { TFunction } from 'i18next'
 
 const TAG = 'swap/useSwapFlow'
 
@@ -49,8 +56,68 @@ export const MIN_SWAP_USD = 0.5
 const NETWORK_FEE_USD_PER_STEP_ESTIMATE = new BigNumber(0.02)
 const NETWORK_FEE_MAX_MULTIPLIER = 1.5
 
+// The remote swap config may ask for more slippage than the quote guard
+// accepts; the request never goes past the guard's cap.
+export function cappedSlippagePercentage(configured: string | undefined): string {
+  const value = Number(configured)
+  if (!Number.isFinite(value) || value <= 0) return String(SWAP_PRICE_LIMITS.maxSlippagePercent)
+  return String(Math.min(value, SWAP_PRICE_LIMITS.maxSlippagePercent))
+}
+
 export function isPesosToken(tokenId: string | undefined) {
   return tokenId === networkConfig.copmTokenId
+}
+
+// The backend's "try up to" amount in whole units of `token`, rounded down
+// (pesos to the thousand, dollars to the unit) so the person sees a round
+// number. A new quote still decides whether it works.
+export function suggestedSmallerAmount(
+  error: unknown,
+  token: { tokenId: string; decimals: number } | undefined
+): BigNumber | null {
+  const raw = noGoodPriceMaxSellAmount(error)
+  if (!raw || !token) return null
+  const whole = new BigNumber(raw).shiftedBy(-token.decimals)
+  const step = isPesosToken(token.tokenId) ? (whole.gte(1000) ? 1000 : 1) : whole.gte(10) ? 1 : 0.01
+  const rounded = whole.div(step).integerValue(BigNumber.ROUND_DOWN).times(step)
+  return rounded.gt(0) ? rounded : null
+}
+
+// What else to offer when a swap with Pesos could not be priced: Dólares
+// only where this same screen can use them instead.
+export type PesosUnavailableHint = 'none' | 'tryDollars' | 'receiveDollars'
+
+export function pesosUnavailableHint(
+  sellTokenId: string | undefined,
+  buyTokenId: string | undefined
+): PesosUnavailableHint | undefined {
+  const sellsPesos = isPesosToken(sellTokenId)
+  const buysPesos = isPesosToken(buyTokenId)
+  if (!sellsPesos && !buysPesos) return undefined
+  if (sellsPesos && !isDollarsToken(buyTokenId)) return 'tryDollars'
+  if (buysPesos && !isDollarsToken(sellTokenId)) return 'receiveDollars'
+  return 'none'
+}
+
+export function unverifiedPesosHint(
+  error: unknown,
+  sellTokenId: string | undefined,
+  buyTokenId: string | undefined
+): PesosUnavailableHint | undefined {
+  return isPriceUnverifiableError(error) ? pesosUnavailableHint(sellTokenId, buyTokenId) : undefined
+}
+
+export function noPriceText(
+  t: TFunction,
+  issue: SwapAmountIssue,
+  noPriceKey: 'swapFlow.amount.noPrice' | 'goldFlow.sell.noPrice' = 'swapFlow.amount.noPrice'
+): string {
+  const hint = issue.kind === 'noPrice' ? issue.pesos : undefined
+  if (!hint) return t(noPriceKey)
+  if (hint === 'none') return t('pesosUnavailable.plain')
+  return `${t('pesosUnavailable.plain')} ${t(
+    hint === 'tryDollars' ? 'pesosUnavailable.tryDollars' : 'pesosUnavailable.receiveDollars'
+  )}`
 }
 
 export function isDollarsToken(tokenId: string | undefined) {
@@ -126,7 +193,8 @@ export type SwapAmountIssue =
   | { kind: 'feeMissing'; feeTokens: string[] }
   | { kind: 'offline' }
   | { kind: 'rateLimited'; seconds: number }
-  | { kind: 'noPrice' }
+  | { kind: 'noGoodPrice'; maxAmount: BigNumber | null }
+  | { kind: 'noPrice'; pesos?: PesosUnavailableHint }
 
 interface Args {
   fromTokenId: string | undefined
@@ -139,9 +207,10 @@ interface Args {
 // toToken. Used by the amount step and the review step so both show the same
 // numbers from the same sources.
 export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
-  const { maxSlippagePercentage, enableAppFee } = getDynamicConfigParams(
+  const { maxSlippagePercentage: configSlippage, enableAppFee } = getDynamicConfigParams(
     DynamicConfigs[StatsigDynamicConfigs.SWAP_CONFIG]
   )
+  const maxSlippagePercentage = cappedSlippagePercentage(configSlippage)
   const { pickerFromTokens, pickerToTokens, swappableToTokens, dollarSnapshots } = useSwapTokens()
   const tokensById = useSelector((state) =>
     tokensByIdSelector(state, getSupportedNetworkIdsForSwap())
@@ -384,12 +453,27 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     if (loading) return null
     if (isVirtualDolares) {
       const hasPlan = !!multiSwapPlan && multiSwapPlan.steps.length > 0
+      if (isNoGoodPriceError(multiSwapQuote.error)) return { kind: 'noGoodPrice', maxAmount: null }
       if (multiSwapQuote.error || (hasPlan && multiSwapQuote.perStepQuotes.length === 0)) {
-        return { kind: 'noPrice' }
+        return {
+          kind: 'noPrice',
+          pesos: unverifiedPesosHint(multiSwapQuote.error, fromToken?.tokenId, toToken?.tokenId),
+        }
       }
       return null
     }
-    if (fetchSwapQuoteError) return { kind: 'noPrice' }
+    if (isNoGoodPriceError(fetchSwapQuoteError)) {
+      return {
+        kind: 'noGoodPrice',
+        maxAmount: suggestedSmallerAmount(fetchSwapQuoteError, fromToken),
+      }
+    }
+    if (fetchSwapQuoteError) {
+      return {
+        kind: 'noPrice',
+        pesos: unverifiedPesosHint(fetchSwapQuoteError, fromToken?.tokenId, toToken?.tokenId),
+      }
+    }
     return null
   })()
 

@@ -14,6 +14,7 @@ import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { BusinessFeature } from 'src/sentry/captureBusinessError'
 import { TokenBalance } from 'src/tokens/slice'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
+import { SwapReferencePrices } from 'src/swap/referencePrices'
 
 // COPm -> an exact amount of USDC delivered to the user's own wallet, priced
 // and built by our backend (/api/swap/quote, our integrator id). Shared by
@@ -73,6 +74,7 @@ export interface QuoteCopmForExactUsdcArgs {
   copmToken: TokenBalance
   usdcToken: TokenBalance
   feeCurrencies: TokenBalance[]
+  referencePrices?: SwapReferencePrices
   slippagePercentage?: string
   // Sentry feature for quote guard refusals. Defaults to swap.
   feature?: BusinessFeature
@@ -105,15 +107,22 @@ export function nextCopmIn(current: bigint, minOut: bigint, needed: bigint, cap:
 }
 
 // The calls must be what the quote says and nothing else: an optional
-// approve of exactly copmIn to the quote's router, then one call to that
-// router from the user's wallet carrying no CELO.
+// approve of at most copmIn (exactly, with exactApprove) of the sold token to
+// the quote's router, then one call to that router from the user's wallet
+// carrying no CELO.
 export function assertCopmSwapTransactions(
   transactions: TransactionRequest[],
-  expected: { walletAddress: string; copmAddress: string; allowanceTarget: string; copmIn: bigint }
+  expected: {
+    walletAddress: string
+    sellTokenAddress: string
+    allowanceTarget: string
+    copmIn: bigint
+    exactApprove?: boolean
+  }
 ) {
   const wallet = expected.walletAddress.toLowerCase()
   const router = expected.allowanceTarget.toLowerCase()
-  if (transactions.length < 1 || transactions.length > 2) {
+  if (transactions.length < (expected.exactApprove ? 2 : 1) || transactions.length > 2) {
     throw new CopmSwapError('invalid_quote', `unexpected call count ${transactions.length}`)
   }
   const swap = transactions[transactions.length - 1]
@@ -131,8 +140,8 @@ export function assertCopmSwapTransactions(
   }
   if (transactions.length === 2) {
     const approve = transactions[0]
-    if (approve.to?.toLowerCase() !== expected.copmAddress.toLowerCase()) {
-      throw new CopmSwapError('invalid_quote', 'approve is not on COPm')
+    if (approve.to?.toLowerCase() !== expected.sellTokenAddress.toLowerCase()) {
+      throw new CopmSwapError('invalid_quote', 'approve is not on the sold token')
     }
     if (approve.value && BigInt(approve.value) !== BigInt(0)) {
       throw new CopmSwapError('invalid_quote', 'approve carries value')
@@ -151,7 +160,10 @@ export function assertCopmSwapTransactions(
       throw new CopmSwapError('invalid_quote', 'approve spender is not the quote router')
     }
     if (amount > expected.copmIn) {
-      throw new CopmSwapError('invalid_quote', 'approve above the COPm sold')
+      throw new CopmSwapError('invalid_quote', 'approve above the amount sold')
+    }
+    if (expected.exactApprove && amount !== expected.copmIn) {
+      throw new CopmSwapError('invalid_quote', 'approve is not the amount sold')
     }
   }
 }
@@ -213,6 +225,8 @@ export async function quoteCopmForExactUsdc(
       walletAddress,
       slippagePercentage,
       fromToken: copmToken,
+      toToken: usdcToken,
+      referencePrices: args.referencePrices,
       feeCurrencies,
       feature: args.feature,
     })
@@ -231,7 +245,7 @@ export async function quoteCopmForExactUsdc(
       const allowanceTarget = getAddress(quote.allowanceTarget)
       assertCopmSwapTransactions(prepared.transactions, {
         walletAddress,
-        copmAddress: copmToken.address,
+        sellTokenAddress: copmToken.address,
         allowanceTarget,
         copmIn,
       })
@@ -259,6 +273,7 @@ export interface QuoteCopmToUsdcExactInArgs {
   copmToken: TokenBalance
   usdcToken: TokenBalance
   feeCurrencies: TokenBalance[]
+  referencePrices?: SwapReferencePrices
   slippagePercentage?: string
   // Sentry feature for quote guard refusals. Defaults to the withdraw.
   feature?: BusinessFeature
@@ -286,6 +301,8 @@ export async function quoteCopmToUsdcExactIn(
     walletAddress,
     slippagePercentage: args.slippagePercentage ?? COPM_TO_USDC_SLIPPAGE_PERCENTAGE,
     fromToken: copmToken,
+    toToken: usdcToken,
+    referencePrices: args.referencePrices,
     feeCurrencies,
     feature: args.feature ?? 'bridgeramp',
   })
@@ -311,7 +328,7 @@ export async function quoteCopmToUsdcExactIn(
   const allowanceTarget = getAddress(quote.allowanceTarget)
   assertCopmSwapTransactions(prepared.transactions, {
     walletAddress,
-    copmAddress: copmToken.address,
+    sellTokenAddress: copmToken.address,
     allowanceTarget,
     copmIn,
   })

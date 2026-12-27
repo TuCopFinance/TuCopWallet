@@ -10,7 +10,7 @@ import FeeSummary, { FeeComponent } from 'src/components/FeeSummary'
 import { LabelWithInfo } from 'src/components/LabelWithInfo'
 import RowDivider from 'src/components/RowDivider'
 import TokenAmountWithBrand from 'src/components/TokenAmountWithBrand'
-import { formatValueToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
+import { formatTokenAmountToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
 import Touchable from 'src/components/Touchable'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -443,8 +443,9 @@ export default function SwapContent({ transaction }: Props) {
         <View style={styles.row}>
           <Text style={styles.metaLabel}>{t('swapTransactionDetailPage.rate')}</Text>
           <Text testID="SwapContent/rate" style={styles.metaValue}>
-            {`1 ${getTokenSymbol(t, fromToken.symbol, fromToken.tokenId)} ≈ ${formatValueToDisplay(
-              new BigNumber(transaction.inAmount.value).dividedBy(transaction.outAmount.value)
+            {`1 ${getTokenSymbol(t, fromToken.symbol, fromToken.tokenId)} ≈ ${formatTokenAmountToDisplay(
+              new BigNumber(transaction.inAmount.value).dividedBy(transaction.outAmount.value),
+              toToken.symbol
             )} ${getTokenSymbol(t, toToken.symbol, toToken.tokenId)}`}
           </Text>
         </View>

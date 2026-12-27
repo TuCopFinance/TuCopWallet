@@ -48,6 +48,9 @@ import {
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
+jest.mock('src/swap/referencePrices', () => ({
+  swapReferencePricesSelector: () => ({ goldPriceUsd: null, goldPriceFetchedAt: null }),
+}))
 jest.mock('src/utils/Logger')
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
 
@@ -671,7 +674,7 @@ describe('assertBackendRampTransactions', () => {
     ).toThrow('swap is not from the wallet')
     expect(() =>
       assertBackendRampTransactions(squidTxs, { ...expected, amountIn: SQUID_COPM_IN - BigInt(1) })
-    ).toThrow('approve above the COPm sold')
+    ).toThrow('approve above the amount sold')
     expect(() =>
       assertBackendRampTransactions(
         [squidTxs[0], { ...squidTxs[1], to: MENTO_ROUTER_ADDRESS_CELO }],
@@ -855,7 +858,7 @@ describe('PIN subtitles', () => {
           serializablePreparedTransactions: [],
         } as any)
       )
-    ).toBe('pinReason.withdraw, {"amount":"COP$150,000"}')
+    ).toBe('pinReason.withdraw, {"amount":"COP$150.000"}')
   })
 
   it('shows nothing for a check that signs nothing', () => {
@@ -875,7 +878,7 @@ describe('PIN subtitles', () => {
 
   it('says how many dollars the dollars withdraw sends', () => {
     expect(usdcSendPinReason(sendUsdcToBridgeWithdrawal({ amount: '60500000' }))).toBe(
-      'pinReason.withdraw, {"amount":"US$60.50"}'
+      'pinReason.withdraw, {"amount":"US$60,50"}'
     )
   })
 })

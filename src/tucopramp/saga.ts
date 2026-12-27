@@ -90,10 +90,10 @@ import { BaseStandbyTransaction } from 'src/transactions/slice'
 import { NetworkId, TokenTransactionTypeV2, newTransactionContext } from 'src/transactions/types'
 import { networkIdToNetwork, COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import {
-  OfframpOrderRequest,
+  OfframpOrderCreateBody,
   OfframpOrderStatus,
   OfframpQuoteRequest,
-  OnrampOrderRequest,
+  OnrampOrderCreateBody,
   OnrampOrderResponse,
   OnrampOrderStatus,
   OnrampQuoteRequest,
@@ -162,7 +162,7 @@ export const requestOfframpQuote = createAction<OfframpQuoteRequest>(
   'tucopramp/requestOfframpQuote'
 )
 export const submitOfframpOrder = createAction<{
-  body: OfframpOrderRequest
+  body: OfframpOrderCreateBody
   idempotencyKey?: string
 }>('tucopramp/submitOfframpOrder')
 export const pollOfframpOrder = createAction<{ orderId: string }>('tucopramp/pollOfframpOrder')
@@ -193,7 +193,7 @@ export const submitOnrampOrder = createAction<{
   // wallet_address is deliberately NOT part of the payload: the api layer
   // injects the signing wallet as the destination, so no screen can name a
   // different one.
-  body: Omit<OnrampOrderRequest, 'wallet_address'>
+  body: OnrampOrderCreateBody
   idempotencyKey?: string
 }>('tucopramp/submitOnrampOrder')
 export const uploadOnrampProof = createAction<{ orderId: string; file: ProofFile }>(
@@ -249,7 +249,7 @@ function isOnrampLocallySettled(status: OnrampFlowStatus): boolean {
 // a retry of the pending request (reuse its Idempotency-Key) or a new one.
 // Two 32-bit string hashes, so no personal data is persisted.
 export function orderRequestFingerprint(
-  body: OfframpOrderRequest | Omit<OnrampOrderRequest, 'wallet_address'>
+  body: OfframpOrderCreateBody | OnrampOrderCreateBody
 ): string {
   const rest = body as Record<string, unknown>
   const canonical = JSON.stringify(
@@ -442,7 +442,7 @@ export function* requestOfframpQuoteSaga(action: PayloadAction<OfframpQuoteReque
 }
 
 export function* submitOfframpOrderSaga(
-  action: PayloadAction<{ body: OfframpOrderRequest; idempotencyKey?: string }>
+  action: PayloadAction<{ body: OfframpOrderCreateBody; idempotencyKey?: string }>
 ) {
   const auth = yield* call(resolveAuth)
   if (!auth) {
@@ -489,8 +489,10 @@ export function* submitOfframpOrderSaga(
           body.payout_method === 'bank_account' ? (body.bank_account_type ?? null) : null,
         bank_account_number:
           body.payout_method === 'bank_account' ? (body.bank_account_number ?? null) : null,
-        full_name: body.full_name,
-        cedula: body.cedula,
+        // Another person's account is saved without any name or document: the holder's data
+        // is never stored, and the empty document tells the form to ask again next time.
+        full_name: body.destination.ownership === 'third_party' ? '' : body.full_name,
+        cedula: body.destination.ownership === 'third_party' ? '' : body.cedula,
         email: body.email ?? '',
         lastUsedAt: Date.now(),
       })
@@ -802,6 +804,24 @@ export function* checkActiveOfframpOrderSaga() {
         Logger.warn(TAG, 'lastCompleted detail fetch failed', err)
       }
     }
+    // The deposit of a kept order already left this wallet and the server does not list the
+    // order yet: it is kept and resumed (the poller corrects it) instead of dropped. Once the
+    // server lists it, it is not active, so it ended and is dropped.
+    const kept = yield* select((s: RootState) => s.tucopramp.offramp)
+    const keptSent =
+      !!kept.currentOrder &&
+      !summaries.some((o) => o.id === kept.currentOrder!.order_id) &&
+      (kept.depositTxStatus === 'submitting' ||
+        kept.depositTxStatus === 'submitted' ||
+        !!(yield* select(
+          findRecordByIndexSelector,
+          offrampDepositFlowId(kept.currentOrder.order_id),
+          0
+        )))
+    if (keptSent) {
+      yield* put(offrampActiveCheckFailed())
+      return
+    }
     yield* put(offrampNoActiveFound({ lastPayout }))
   } catch (err) {
     Logger.warn(TAG, 'checkActiveOfframpOrder failed', err)
@@ -903,7 +923,7 @@ export function* requestOnrampQuoteSaga(action: PayloadAction<OnrampQuoteRequest
 
 export function* submitOnrampOrderSaga(
   action: PayloadAction<{
-    body: Omit<OnrampOrderRequest, 'wallet_address'>
+    body: OnrampOrderCreateBody
     idempotencyKey?: string
   }>
 ) {

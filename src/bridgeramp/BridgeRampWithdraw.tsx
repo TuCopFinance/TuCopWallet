@@ -17,10 +17,11 @@ import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
   copLabel,
   digitalPesosLabel,
-  usdLabel,
   dollarsLabel,
   feeUnitLabel,
   formatCop,
+  formatCopBalance,
+  usdLabel,
 } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -53,6 +54,7 @@ import {
   useWithdrawRouteTokens,
 } from 'src/bridgeramp/withdrawRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import TextButton from 'src/components/TextButton'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import {
   formatSecondsLeft,
@@ -67,6 +69,7 @@ import { Screens } from 'src/navigator/Screens'
 import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
@@ -82,6 +85,7 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { formatPesos } from 'src/utils/numberFormat'
 
 const TAG = 'bridgeramp/BridgeRampWithdraw'
 
@@ -293,7 +297,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
       {exceedsBalance && (
         <Text style={styles.helperError} testID="bridgeramp-insufficient">
           {t('bridgeramp.insufficientBalance', {
-            balance: formatCop(copmTokenInfo?.balance ?? 0),
+            balance: formatCopBalance(copmTokenInfo?.balance ?? 0),
           })}
         </Text>
       )}
@@ -311,7 +315,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           />
           <Row
             label={t('bridgeramp.rateLabel')}
-            value={t('bridgeramp.units.rate', { rate: quoteState.quote.copPerUsd.toFormat(2) })}
+            value={t('bridgeramp.units.rate', { rate: formatPesos(quoteState.quote.copPerUsd) })}
           />
           <Text style={styles.quoteNote}>{t('bridgeramp.quoteNote')}</Text>
         </View>
@@ -319,7 +323,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
       {quoteState.state === 'error' && (
         <InLineNotification
           variant={NotificationVariant.Error}
-          description={t('bridgeramp.quoteError')}
+          description={pesosUnavailableText(t, 'offramp')}
           style={styles.notice}
         />
       )}
@@ -403,13 +407,19 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
     [amountNum]
   )
   const routeTokens = useWithdrawRouteTokens()
-  const quoteState = useWithdrawRoute(walletAddress, amountIn, routeTokens)
+  const [retryKey, setRetryKey] = useState(0)
+  const quoteState = useWithdrawRoute(walletAddress, amountIn, routeTokens, undefined, retryKey)
   const usdcMinOutWhole =
     quoteState.state === 'ready'
       ? new BigNumber(quoteState.quote.minOut.toString()).shiftedBy(-USDC_DECIMALS)
       : null
   const marketBlocked =
     oracleStale && (quoteState.state !== 'ready' || quoteState.quote.route === 'mento')
+  // No route priced these Pesos: the user's rule is the same text whatever the reason.
+  const pesosUnpriced =
+    quoteState.state === 'error' ||
+    quoteState.state === 'oracle-unavailable' ||
+    (marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading')
   const outOfRange = usdcMinOutWhole !== null && !usdcInRange(usdcMinOutWhole, range)
   const exceedsBalance = !!copmTokenInfo && copmTokenInfo.balance.isLessThan(amountNum)
 
@@ -425,11 +435,7 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const destinationsLoading = destinations.status === 'idle' || destinations.status === 'loading'
 
-  const blocked =
-    quoteState.state === 'error' ||
-    (marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading') ||
-    outOfRange ||
-    exceedsBalance
+  const blocked = pesosUnpriced || outOfRange || exceedsBalance
   const canStart =
     partyReady &&
     !!destination &&
@@ -458,7 +464,7 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
         ? startErrorCopy(t, withdraw, range)
         : exceedsBalance
           ? t('bridgeramp.insufficientBalance', {
-              balance: formatCop(copmTokenInfo?.balance ?? 0),
+              balance: formatCopBalance(copmTokenInfo?.balance ?? 0),
             })
           : outOfRange && quoteState.state === 'ready'
             ? t('bridgeramp.amountOutOfRangeUsd', {
@@ -467,13 +473,16 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
                 minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
                 maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
               })
-            : marketBlocked
-              ? (staleMessage ?? t('bridgeramp.review.marketClosed'))
-              : t('bridgeramp.quoteError')
+            : marketBlocked && staleMessage
+              ? staleMessage
+              : pesosUnavailableText(t, 'offramp')
+    const retryQuote =
+      withdraw.status !== 'start_failed' && !exceedsBalance && !outOfRange && pesosUnpriced
     return (
       <RetirarStartFailed
         reason={reason}
         requestId={withdraw.status === 'start_failed' ? withdraw.errorRequestId : null}
+        onRetry={retryQuote ? () => setRetryKey((k) => k + 1) : undefined}
       />
     )
   }
@@ -517,9 +526,11 @@ export function RetirarPreparing() {
 export function RetirarStartFailed({
   reason,
   requestId,
+  onRetry,
 }: {
   reason: string
   requestId?: string | null
+  onRetry?: () => void
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -528,6 +539,8 @@ export function RetirarStartFailed({
     dispatch(withdrawReset())
     go()
   }
+  const changeAmount = () =>
+    leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
   return (
     <View testID="withdraw-start-failed">
       <Text style={styles.stepTitle}>{t('rampWithdraw.start.failedTitle')}</Text>
@@ -549,16 +562,38 @@ export function RetirarStartFailed({
           testID="withdraw-start-failed-p2p"
         />
       )}
-      <Button
-        text={t('rampWithdraw.method.changeAmount')}
-        onPress={() =>
-          leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
-        }
-        type={p2pShown ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
-        size={BtnSizes.FULL}
-        style={p2pShown ? styles.secondaryCta : styles.cta}
-        testID="withdraw-start-failed-amount"
-      />
+      {/* Two actions at most. The main one is the one that works: P2P TuCOP, else Reintentar.
+          With P2P TuCOP shown, back already changes the amount. */}
+      {!!onRetry && (
+        <Button
+          text={t('bridgeramp.retry')}
+          onPress={onRetry}
+          type={p2pShown ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={p2pShown ? styles.secondaryCta : styles.cta}
+          testID="withdraw-start-failed-retry"
+        />
+      )}
+      {!p2pShown &&
+        (onRetry ? (
+          <TextButton
+            onPress={changeAmount}
+            style={styles.link}
+            containerStyle={styles.linkContainer}
+            testID="withdraw-start-failed-amount"
+          >
+            {t('rampWithdraw.method.changeAmount')}
+          </TextButton>
+        ) : (
+          <Button
+            text={t('rampWithdraw.method.changeAmount')}
+            onPress={changeAmount}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            style={styles.cta}
+            testID="withdraw-start-failed-amount"
+          />
+        ))}
     </View>
   )
 }
@@ -1021,7 +1056,7 @@ function ReviewStep({
       {quoteState.state === 'oracle-unavailable' && (
         <InLineNotification
           variant={NotificationVariant.Warning}
-          description={t('bridgeramp.review.marketClosed')}
+          description={pesosUnavailableText(t, 'offramp')}
           ctaLabel={t('bridgeramp.retry')}
           onPressCta={retry}
           style={styles.noticeTop}
@@ -1192,7 +1227,7 @@ export function networkFeeLabel(
     const cop = amount.times(feeCurrency.priceUsd).dividedBy(copmPriceUsd)
     return copLabel(BigNumber.max(cop.integerValue(BigNumber.ROUND_CEIL), 1))
   }
-  return `${amount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`
+  return `${feeCurrency.symbol === 'COPm' ? amount.toFormat(0, BigNumber.ROUND_CEIL) : amount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`
 }
 
 export function costsLabel(
@@ -1268,6 +1303,13 @@ const styles = StyleSheet.create({
   countdown: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
   secondaryCta: { marginTop: Spacing.Small12 },
+  link: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
+  linkContainer: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+    marginTop: Spacing.Small12,
+  },
 })
 
 export default BridgeRampWithdraw

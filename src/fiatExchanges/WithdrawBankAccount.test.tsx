@@ -95,6 +95,7 @@ describe('WithdrawBankAccount', () => {
     expect(queryByTestId('WithdrawBankAccount/NumberError')).toBeNull()
     fireEvent.press(getByTestId('WithdrawBankAccount/Save'))
     expect(popToScreen).toHaveBeenCalledWith(Screens.WithdrawDestination, {
+      addNew: false,
       draft,
       added: {
         kind: 'p2p_account',

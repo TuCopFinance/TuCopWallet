@@ -4,7 +4,13 @@ import { encodeAbiParameters, encodeEventTopics, erc20Abi } from 'viem'
 import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import * as payApi from 'src/bridgeramp/pay/api'
 import { Payment, PayQuote } from 'src/bridgeramp/pay/api'
-import { paySend, resumePaymentSaga, sendSaga } from 'src/bridgeramp/pay/saga'
+import {
+  payRequestQuote,
+  paySend,
+  requestQuoteSaga,
+  resumePaymentSaga,
+  sendSaga,
+} from 'src/bridgeramp/pay/saga'
 import { getPayState, resetPayState, updatePayState } from 'src/bridgeramp/pay/store'
 import { ensurePartySession } from 'src/bridgeramp/saga'
 import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
@@ -22,6 +28,9 @@ import {
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
+jest.mock('src/swap/referencePrices', () => ({
+  swapReferencePricesSelector: () => ({ goldPriceUsd: null, goldPriceFetchedAt: null }),
+}))
 jest.mock('src/utils/Logger')
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
 jest.mock('src/swap/copmToExactUsdc', () => ({
@@ -289,9 +298,131 @@ describe('paying with pesos', () => {
     expect(sentFlows()).toEqual([PAY_FLOW])
   })
 
-  it('sends nothing and cancels the payment when there is no route for the pesos', async () => {
+  it('asks for the pesos route at the review and shows no review without one', async () => {
+    updatePayState({
+      step: 'amount',
+      funding: 'copm',
+      destination: { id: 'dest_1', key_masked: '@ro***' } as any,
+      effectiveRate: '4000',
+    })
+    quoteCopm.mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
+    api.createPayQuote.mockResolvedValue(reviewQuote())
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 0 }))
+      .run()
+    expect(quoteCopm).toHaveBeenCalledTimes(1)
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState()).toMatchObject({
+      step: 'amount',
+      quote: null,
+      busy: false,
+      error: { scope: 'quote', code: 'copm_unavailable' },
+    })
+  })
+
+  it('goes back to the amount when a requote from the review finds no pesos route', async () => {
+    updatePayState({
+      step: 'review',
+      quote: { ...reviewQuote(), expires_at: new Date(Date.now() - 60_000).toISOString() } as any,
+      funding: 'copm',
+      usdc: '50',
+      destination: { id: 'dest_1', key_masked: '@ro***' } as any,
+      effectiveRate: '4000',
+    })
+    quoteCopm.mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
+    api.createPayQuote.mockResolvedValue(reviewQuote())
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k2' }))
+      .provide(providers({ usdcBefore: 0 }))
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState()).toMatchObject({
+      step: 'amount',
+      quote: null,
+      busy: false,
+      error: { scope: 'quote', code: 'copm_unavailable' },
+    })
+  })
+
+  it('creates no payment when the pesos route is gone at confirm', async () => {
     review('copm')
     quoteCopm.mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 0 }))
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(sentFlows()).toEqual([])
+    expect(getPayState()).toMatchObject({
+      step: 'amount',
+      quote: null,
+      error: { scope: 'send', code: 'copm_unavailable' },
+    })
+  })
+
+  it('creates no payment when the new quote needs more pesos than the person has', async () => {
+    review('copm')
+    quoteCopm.mockRejectedValue(new CopmSwapError('insufficient_copm', 'not enough COPm'))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 0 }))
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState()).toMatchObject({
+      step: 'amount',
+      error: { scope: 'send', code: 'insufficient_copm' },
+    })
+  })
+
+  it('pays with the dollars held and asks no pesos quote, even with no pesos route', async () => {
+    review('copm')
+    quoteCopm.mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment
+      .mockResolvedValueOnce(payment())
+      .mockResolvedValueOnce(payment({ status: 'completed' }))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 80 }))
+      .run()
+    expect(quoteCopm).not.toHaveBeenCalled()
+    expect(sentFlows()).toEqual([PAY_FLOW])
+    expect(getPayState().step).toBe('done')
+  })
+
+  it('when the cancel fails after the route went away, the next visit neither swaps nor pays', async () => {
+    review('copm')
+    quoteCopm
+      .mockResolvedValueOnce(plan as any)
+      .mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment.mockResolvedValueOnce(payment())
+    api.cancelPayment.mockRejectedValue(new Error('network'))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 0 }))
+      .put(payPendingCleared({ paymentId: 'pay_1' }))
+      .put(payRecordDropped({ paymentId: 'pay_1' }))
+      .run()
+    expect(sentFlows()).toEqual([])
+    // The unfunded payment is left to expire at the ramp; nothing is kept to fund it later.
+    resetPayState()
+    updatePayState({ step: 'recipient' })
+    const base = providers({ usdcBefore: 0 })
+    await expectSaga(resumePaymentSaga)
+      .provide({
+        ...base,
+        select(effect: any, next: () => any) {
+          if (effect.selector === bridgeRampPendingPaymentSelector) return null
+          return base.select(effect, next)
+        },
+      })
+      .run()
+    expect(quoteCopm).toHaveBeenCalledTimes(2)
+    expect(sentFlows()).toEqual([])
+    expect(api.createPayment).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing and cancels the payment when the pesos route goes away after it is created', async () => {
+    review('copm')
+    quoteCopm
+      .mockResolvedValueOnce(plan as any)
+      .mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
     api.createPayment.mockResolvedValue(payment())
     api.getPayment.mockResolvedValueOnce(payment())
     await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))

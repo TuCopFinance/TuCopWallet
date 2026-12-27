@@ -137,7 +137,7 @@ describe('NeeruVaultDetailScreen', () => {
     const p1 = position('1')
     const p2 = position('2', { amount: '20000', accruedInterest: '0' })
     const { getByTestId, queryByTestId, navigation } = renderScreen({ positions: [p1, p2] })
-    expect(within(getByTestId('NeeruVaultDetail/Total')).getByText(/30[.,]083/)).toBeTruthy()
+    expect(within(getByTestId('NeeruVaultDetail/Total')).getByText(/30[.,]082/)).toBeTruthy()
     expect(getByTestId('NeeruVaultDetail/Position/1')).toBeTruthy()
     expect(getByTestId('NeeruVaultDetail/Position/2')).toBeTruthy()
     expect(queryByTestId('NeeruVaultDetail/Withdraw')).toBeNull()

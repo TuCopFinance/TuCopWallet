@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { Address } from 'viem'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { refreshDirectOpLimits } from 'src/bridgeramp/directOpLimits'
 import { bridgeRampSessionSelector } from 'src/bridgeramp/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -147,6 +148,8 @@ export interface ClientLimitsState {
 
 // Same fetch as useClientLimits, with its status. `enabled` false holds the
 // signed p2p request until the wallet is unlocked; a new `attempt` fetches again.
+export const CLIENT_LIMITS_QUIET_RETRY_MS = 5000
+
 export function useClientLimitsState(
   half: ClientLimitsHalfName,
   enabled = true,
@@ -160,6 +163,9 @@ export function useClientLimitsState(
   const requested = useRef(false)
   const requestedAttempt = useRef(attempt)
   const mounted = useRef(true)
+  // Only the latest request may write: a retry must not be overwritten by an
+  // older one still in its quiet wait.
+  const latestRun = useRef(0)
 
   useEffect(
     () => () => {
@@ -167,6 +173,12 @@ export function useClientLimitsState(
     },
     []
   )
+
+  // The dollar screens that read the person's level also refresh the tier's
+  // per-operation amounts with the same session.
+  useEffect(() => {
+    if (partySession) refreshDirectOpLimits(partySession).catch(() => undefined)
+  }, [partySession])
 
   useEffect(() => {
     if (requestedAttempt.current !== attempt) {
@@ -177,14 +189,25 @@ export function useClientLimitsState(
     if (half === 'p2p' && !walletAddress) return
     if (half === 'direct' && !partySession) return
     requested.current = true
+    const run = ++latestRun.current
+    const current = () => mounted.current && latestRun.current === run
     setState({ limits: null, status: 'loading' })
-    loadClientLimitsHalf(half, walletAddress as Address | null, partySession)
+    const load = () => loadClientLimitsHalf(half, walletAddress as Address | null, partySession)
+    load()
+      .catch(async (err) => {
+        if (isExpectedClientLimitsError(err)) throw err
+        // A backend restart drops every request for about 15 s, longer than the
+        // client's own retries; one more try later saves a false "not available".
+        await new Promise((resolve) => setTimeout(resolve, CLIENT_LIMITS_QUIET_RETRY_MS))
+        if (!current()) throw err
+        return load()
+      })
       .then((result) => {
-        if (mounted.current) setState({ limits: result, status: 'loaded' })
+        if (current()) setState({ limits: result, status: 'loaded' })
       })
       .catch((err) => {
         const expected = reportClientLimitsFetchError(err)
-        if (mounted.current) {
+        if (current()) {
           setState({ limits: null, status: expected ? 'loaded' : 'unreachable' })
         }
       })
@@ -208,16 +231,18 @@ async function loadClientLimitsHalf(
 }
 
 // True when the failure is expected (the card just stays hidden).
-function reportClientLimitsFetchError(err: unknown): boolean {
-  Logger.warn(TAG, 'client limits fetch failed', err)
-  // 4xx (credentials, expired session) and the backend saying it cannot check
-  // are expected: the card just stays hidden.
-  if (
+// 4xx (credentials, expired session) and the backend saying it cannot check
+// are expected: the card just stays hidden.
+function isExpectedClientLimitsError(err: unknown): boolean {
+  return (
     err instanceof TucopRampError &&
     (err.httpStatus < 500 || err.code === CLIENT_LIMITS_UNAVAILABLE)
-  ) {
-    return true
-  }
+  )
+}
+
+function reportClientLimitsFetchError(err: unknown): boolean {
+  Logger.warn(TAG, 'client limits fetch failed', err)
+  if (isExpectedClientLimitsError(err)) return true
   captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
     feature: 'tucopramp',
     provider: 'internal',
@@ -236,6 +261,19 @@ const LEVEL_NAMES: ReadonlySet<string> = new Set([
   'frecuente',
   'comercio',
 ])
+
+// Why the level refuses a service outright, as a short reason for a chooser row. Unknown limits
+// (loading, failed, flag off) never refuse.
+export function levelRefusalShort(
+  t: TFunction,
+  half: ClientLimitsHalf | null | undefined,
+  service: ClientLimitService
+): string | null {
+  if (!half) return null
+  if (half.blocked) return t('clientLimits.blockedShort')
+  if (half.services[service]?.available === false) return t('clientLimits.notAvailableShort')
+  return null
+}
 
 export function levelLabel(t: TFunction, levelName: string, level: number): string {
   return LEVEL_NAMES.has(levelName)

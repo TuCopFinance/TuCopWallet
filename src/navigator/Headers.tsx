@@ -12,6 +12,7 @@ import SettingsGearButton from 'src/components/SettingsGearButton'
 import TokenDisplay from 'src/components/TokenDisplay'
 import i18n from 'src/i18n'
 import Logo from 'src/images/Logo'
+import StackHeader from 'src/navigator/StackHeader'
 import DisconnectBanner from 'src/shared/DisconnectBanner'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -63,7 +64,12 @@ export const styles = StyleSheet.create({
   },
 })
 
+const renderStackHeader: NativeStackNavigationOptions['header'] = (props) => (
+  <StackHeader {...props} />
+)
+
 export const nuxNavigationOptions: NativeStackNavigationOptions = {
+  header: renderStackHeader,
   headerShown: true,
   headerTransparent: true,
   // Prevents double back button on Android
@@ -87,6 +93,7 @@ export const nuxNavigationOptionsNoBackButton: NativeStackNavigationOptions = {
 }
 
 export const emptyHeader: NativeStackNavigationOptions = {
+  header: renderStackHeader,
   headerTitle: '',
   headerShown: true,
   // Prevents double back button on Android
@@ -100,6 +107,7 @@ export const emptyHeader: NativeStackNavigationOptions = {
 }
 
 export const customEmptyHeader: NativeStackNavigationOptions = {
+  header: renderStackHeader,
   headerTitle: '',
   headerShown: true,
   // Prevents double back button on Android
@@ -199,6 +207,7 @@ export function HeaderTitleWithTokenBalance({
   const subTitle = tokenInfo ? (
     <Trans i18nKey="balanceAvailable">
       <TokenDisplay
+        balance
         amount={tokenInfo.balance}
         tokenId={tokenInfo.tokenId}
         showLocalAmount={showLocalAmount}
@@ -251,7 +260,7 @@ export const tabHeader: NativeStackNavigationOptions = {
   ...emptyHeader,
   headerRight: () => {
     return (
-      <View style={[styles.topElementsContainer, { marginRight: Spacing.Tiny4 }]}>
+      <View style={styles.topElementsContainer}>
         <QrScanButton testID="TabHeader/QRScanButton" />
         <SettingsGearButton testID="TabHeader/SettingsGearButton" />
       </View>
@@ -260,7 +269,7 @@ export const tabHeader: NativeStackNavigationOptions = {
   // Enviar / Recibir / Recargar / Retirar live under the balance cards now
   // (HeaderQuickActions), so the header only carries the logo.
   headerLeft: () => (
-    <View style={[styles.topElementsContainer, { marginLeft: Spacing.Regular16 }]}>
+    <View style={styles.topElementsContainer}>
       <Logo testID="TabHeader/Logo" />
     </View>
   ),
@@ -286,9 +295,7 @@ export const customTabHeader = {
 export const headerWithCloseButton: NativeStackNavigationOptions = {
   ...emptyHeader,
   headerLeft: () => (
-    // The negative margin is to fix an issue with margin added via the stack navigator
-    // https://github.com/react-navigation/react-navigation/issues/11295
-    <View style={[styles.topElementsContainer, { marginLeft: -Spacing.Small12 }]}>
+    <View style={styles.topElementsContainer}>
       <CloseButton testID="CloseButton" />
     </View>
   ),

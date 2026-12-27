@@ -21,6 +21,7 @@ import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
 import { goldErrorSelector, goldSellStatusSelector } from 'src/gold/selectors'
 import { resetGoldFlow, sellGoldStart } from 'src/gold/slice'
 import { useGoldSellToken } from 'src/gold/goldSellPrice'
+import { ouncesLabel } from 'src/gold/ounces'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
 import InfoIcon from 'src/icons/status/InfoIcon'
@@ -98,7 +99,9 @@ export default function GoldSellConfirmation({ route }: Props) {
       }),
     [usdToLocalRate, sellToken, flow.parsedOunces]
   )
-  const sellLabel = sellLocal ? localAmountLabel(localCurrencySymbol, sellLocal) : ''
+  const sellLabel = sellLocal
+    ? localAmountLabel(localCurrencySymbol, sellLocal)
+    : t('goldFlow.home.ounces', { amount: ouncesLabel(flow.parsedOunces) })
 
   const receiveLocal = useMemo(
     () =>

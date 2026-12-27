@@ -23,6 +23,7 @@ import RampNoticeRow from 'src/fiatExchanges/RampNoticeRow'
 import RampWhichOneSheet from 'src/fiatExchanges/RampWhichOneSheet'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { useHasActiveP2POfframp } from 'src/fiatExchanges/useHasActiveP2POfframp'
+import { useHasActiveP2POnramp } from 'src/fiatExchanges/useHasActiveP2POnramp'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import Help from 'src/icons/settings/Help'
@@ -36,9 +37,10 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { levelRefusalShort, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { useP2POrderList } from 'src/tucopramp/useP2POrders'
+import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 // Remounting (new key) restarts the availability check right away: that is the retry.
@@ -71,6 +73,9 @@ export default function OnrampChooser() {
 
   const bridgeShown = getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP)
   const p2pShown = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP)
+  // Recargar en Dolares keeps the ramp's USDC, so it needs no pesos price: with it on, only
+  // the Pesos choice inside the flow closes (DepositReceiveChoice).
+  const dollarsShown = getFeatureGate(USDC_RAMP_GATES.onramp)
   // The deposit account is persisted and only exists once the party could transact. The
   // party itself is not persisted: when this run already loaded it, it must still be able to
   // transact. TuCOP Ramp's own flow checks the party again before showing the key.
@@ -80,6 +85,7 @@ export default function OnrampChooser() {
   const p2pOrders = useP2POrderList(p2pShown ? (unlocked ? true : null) : false)
   const directHistory = useDirectHistory(bridgeShown && returning, unlocked ? true : null)
   const hasActiveP2POfframp = useHasActiveP2POfframp(unlocked)
+  const hasActiveP2POnramp = useHasActiveP2POnramp(unlocked && p2pShown)
 
   useEffect(() => {
     if (unlocked) AppAnalytics.track(FiatExchangeEvents.ramp_chooser_open, { direction: 'onramp' })
@@ -144,13 +150,14 @@ export default function OnrampChooser() {
   }
 
   const p2pUnreachable = p2pLimits.status === 'unreachable'
+  const p2pLevelRefusal = levelRefusalShort(t, p2pLimits.limits, 'p2p_onramp')
 
   return (
     <BridgeAvailability key={availabilityAttempt} enabled={bridgeShown && unlocked}>
       {(availability) => {
         // 'unavailable' is the pesos price closed outside banking hours: retrying does not help.
-        const bridgeOffHours = availability.state === 'unavailable'
-        const bridgeError = availability.state === 'error'
+        const bridgeOffHours = availability.state === 'unavailable' && !dollarsShown
+        const bridgeError = availability.state === 'error' && !dollarsShown
         const bridgeUnreachable = bridgeOffHours || bridgeError
         const loading =
           !unlocked ||
@@ -213,10 +220,93 @@ export default function OnrampChooser() {
           )
         }
 
+        const bridgeRow = bridgeShown ? (
+          <ChooserRow
+            key="bridge"
+            testID="ramp-provider-bridgeramp"
+            icon={<User color={Colors.primary} size={20} />}
+            serviceName={t('rampProviders.bridgeramp.name')}
+            pill={lastBuy?.ramp === 'direct' ? t('rampProviders.v5.lastUsed') : null}
+            body=""
+            summary={
+              returning
+                ? t('rampProviders.v5.direct.lineReturning')
+                : t('rampProviders.v5.direct.line')
+            }
+            disabledPill={t('rampProviders.v5.unavailable')}
+            disabledReason={
+              bridgeOffHours
+                ? t('rampProviders.v5.pesosNotNow')
+                : bridgeError
+                  ? t('rampProviders.v5.notResponding')
+                  : null
+            }
+            onPress={openBridge}
+            footer={
+              bridgeError ? (
+                <TextButton
+                  onPress={() => setAvailabilityAttempt((value) => value + 1)}
+                  style={styles.link}
+                  containerStyle={styles.linkContainer}
+                  testID="ramp-provider-bridgeramp-retry"
+                >
+                  {t('rampProviders.retry')}
+                </TextButton>
+              ) : null
+            }
+          />
+        ) : null
+        const p2pRow = p2pShown ? (
+          <ChooserRow
+            key="p2p"
+            testID="ramp-provider-tucopramp"
+            icon={<Clipboard color={Colors.primary} size={20} />}
+            serviceName={t('rampProviders.tucopramp.name')}
+            pill={lastBuy?.ramp === 'p2p' ? t('rampProviders.v5.lastUsed') : null}
+            body=""
+            summary={t('rampProviders.v5.p2p.line')}
+            disabledPill={t('rampProviders.v5.unavailable')}
+            disabledReason={p2pUnreachable ? t('rampProviders.v5.notResponding') : p2pLevelRefusal}
+            onPress={openP2P}
+            footer={
+              p2pUnreachable ? (
+                <TextButton
+                  onPress={() => setP2pAttempt((value) => value + 1)}
+                  style={styles.link}
+                  containerStyle={styles.linkContainer}
+                  testID="ramp-provider-tucopramp-retry"
+                >
+                  {t('rampProviders.retry')}
+                </TextButton>
+              ) : null
+            }
+          />
+        ) : null
+        // With one service unavailable the usable one goes first; otherwise today's order.
+        const p2pFirst =
+          bridgeShown && p2pShown && bridgeUnreachable && !p2pUnreachable && !p2pLevelRefusal
+        const rows = p2pFirst ? [p2pRow, bridgeRow] : [bridgeRow, p2pRow]
+
         return (
           <Screen edges={['bottom']} padding={0}>
             <View style={styles.content}>
               <Text style={styles.title}>{t('rampProviders.chooser.onramp.title')}</Text>
+
+              {/* The way back into an open purchase (the proof still to send), whatever the
+                  level says now: the P2P row can be closed. */}
+              {hasActiveP2POnramp ? (
+                <RampNoticeRow
+                  title={t('rampProviders.resumeOnramp.title')}
+                  cta={t('rampProviders.resumeOnramp.cta')}
+                  onPress={() =>
+                    openAfterPin(
+                      () => navigate(Screens.TuCOPRampOnrampFlow),
+                      t('rampProviders.tucopramp.name')
+                    )
+                  }
+                  testID="ramp-resume-onramp"
+                />
+              ) : null}
 
               {hasActiveP2POfframp ? (
                 <RampNoticeRow
@@ -250,68 +340,7 @@ export default function OnrampChooser() {
                   <Text style={styles.loadingText}>{t('rampProviders.v5.loading')}</Text>
                 </View>
               ) : (
-                <View style={styles.rows}>
-                  {bridgeShown ? (
-                    <ChooserRow
-                      testID="ramp-provider-bridgeramp"
-                      icon={<User color={Colors.primary} size={20} />}
-                      serviceName={t('rampProviders.bridgeramp.name')}
-                      pill={lastBuy?.ramp === 'direct' ? t('rampProviders.v5.lastUsed') : null}
-                      body=""
-                      summary={
-                        returning
-                          ? t('rampProviders.v5.direct.lineReturning')
-                          : t('rampProviders.v5.direct.line')
-                      }
-                      disabledPill={t('rampProviders.v5.unavailable')}
-                      disabledReason={
-                        bridgeOffHours
-                          ? t('rampProviders.v5.opensInBankingHours')
-                          : bridgeError
-                            ? t('rampProviders.v5.notResponding')
-                            : null
-                      }
-                      onPress={openBridge}
-                      footer={
-                        bridgeError ? (
-                          <TextButton
-                            onPress={() => setAvailabilityAttempt((value) => value + 1)}
-                            style={styles.link}
-                            containerStyle={styles.linkContainer}
-                            testID="ramp-provider-bridgeramp-retry"
-                          >
-                            {t('rampProviders.retry')}
-                          </TextButton>
-                        ) : null
-                      }
-                    />
-                  ) : null}
-                  {p2pShown ? (
-                    <ChooserRow
-                      testID="ramp-provider-tucopramp"
-                      icon={<Clipboard color={Colors.primary} size={20} />}
-                      serviceName={t('rampProviders.tucopramp.name')}
-                      pill={lastBuy?.ramp === 'p2p' ? t('rampProviders.v5.lastUsed') : null}
-                      body=""
-                      summary={t('rampProviders.v5.p2p.line')}
-                      disabledPill={t('rampProviders.v5.unavailable')}
-                      disabledReason={p2pUnreachable ? t('rampProviders.v5.notResponding') : null}
-                      onPress={openP2P}
-                      footer={
-                        p2pUnreachable ? (
-                          <TextButton
-                            onPress={() => setP2pAttempt((value) => value + 1)}
-                            style={styles.link}
-                            containerStyle={styles.linkContainer}
-                            testID="ramp-provider-tucopramp-retry"
-                          >
-                            {t('rampProviders.retry')}
-                          </TextButton>
-                        ) : null
-                      }
-                    />
-                  ) : null}
-                </View>
+                <View style={styles.rows}>{rows}</View>
               )}
 
               <Touchable

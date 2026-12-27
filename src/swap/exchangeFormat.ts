@@ -1,9 +1,10 @@
 import BigNumber from 'bignumber.js'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { isDollarsToken, isPesosToken } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { getDisplayDecimalsForToken } from 'src/utils/formatting'
+import { formatFiatAmount, formatFiatBalance } from 'src/utils/numberFormat'
 
 // COP$100.000 for Pesos, US$24,21 for any dollar, "0,001 EURm" otherwise.
 export function exchangeAmountLabel(
@@ -16,10 +17,26 @@ export function exchangeAmountLabel(
   return `${new BigNumber(amount).toFormat(decimals, BigNumber.ROUND_DOWN)} ${token?.symbol ?? ''}`
 }
 
+// A balance: like exchangeAmountLabel, rounded down so it never shows more than is held.
+export function exchangeBalanceLabel(
+  token: Pick<TokenBalance, 'tokenId' | 'symbol'> | undefined,
+  amount: BigNumber.Value
+) {
+  if (isPesosToken(token?.tokenId)) return copBalanceLabel(amount)
+  if (isDollarsToken(token?.tokenId)) return usdBalanceLabel(amount)
+  return exchangeAmountLabel(token, amount)
+}
+
+// A balance already converted to the user's local currency, rounded down.
+export function localBalanceLabel(symbol: LocalCurrencySymbol | null, amount: BigNumber.Value) {
+  if (!symbol || symbol === LocalCurrencySymbol.COP) return copBalanceLabel(amount)
+  return `${symbol}${formatFiatBalance(amount, symbol)}`
+}
+
 // An amount already converted to the user's local currency.
 export function localAmountLabel(symbol: LocalCurrencySymbol | null, amount: BigNumber.Value) {
   if (!symbol || symbol === LocalCurrencySymbol.COP) return copLabel(amount)
-  return `${symbol}${new BigNumber(amount).toFormat(2)}`
+  return `${symbol}${formatFiatAmount(amount, symbol)}`
 }
 
 // Digits the amount keypad allows for a token: none for Pesos, 2 for

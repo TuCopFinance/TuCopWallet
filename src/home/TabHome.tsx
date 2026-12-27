@@ -1,9 +1,11 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { PostHogMaskView } from 'posthog-react-native'
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   RefreshControl,
   ScrollView,
@@ -11,7 +13,6 @@ import {
   Text,
   View,
 } from 'react-native'
-import { Shadow } from 'react-native-shadow-2'
 import { backupCompletedSelector } from 'src/account/selectors'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TabHomeEvents } from 'src/analytics/Events'
@@ -203,6 +204,16 @@ function TabHome({ route, navigation }: Props) {
         })
       : undefined
 
+  // The header shows its hairline only once the content scrolls under it.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    navigation.setOptions({ headerShadowVisible: scrolled })
+  }, [navigation, scrolled])
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = event.nativeEvent.contentOffset.y > 0
+    if (next !== scrolled) setScrolled(next)
+  }
+
   return (
     <View testID="TabHome" style={styles.container}>
       <SystemNotices notice={homeNotice} onDismissNotice={dismissHomeNotice} />
@@ -211,6 +222,9 @@ function TabHome({ route, navigation }: Props) {
         style={styles.scrollStyle}
         contentContainerStyle={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        testID="TabHome/Scroll"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -231,9 +245,11 @@ function TabHome({ route, navigation }: Props) {
             secondary={
               showEmpty
                 ? undefined
-                : buckets.goldPriceMissing
-                  ? t('tabHome.totalWithoutGold')
-                  : totalUsd
+                : buckets.dollarsRateMissing
+                  ? t('tabHome.totalWithoutDollars')
+                  : buckets.goldPriceMissing
+                    ? t('tabHome.totalWithoutGold')
+                    : totalUsd
             }
             actions={actions}
             empty={
@@ -368,14 +384,12 @@ export function FlatCard({
 
   const flatStyle = card_styles[type || 'default']
   return type !== 'scrollmenu' ? (
-    <Shadow style={styles.shadow} offset={[0, 4]} startColor="rgba(190, 201, 255, 0.28)">
-      <Touchable borderRadius={Spacing.Small12} style={flatStyle} testID={testID} onPress={onPress}>
-        <>
-          {type === 'primary' && <RadialGradientBackground style={styles.grandient} />}
-          {children}
-        </>
-      </Touchable>
-    </Shadow>
+    <Touchable borderRadius={Spacing.Small12} style={flatStyle} testID={testID} onPress={onPress}>
+      <>
+        {type === 'primary' && <RadialGradientBackground style={styles.grandient} />}
+        {children}
+      </>
+    </Touchable>
   ) : (
     <Touchable borderRadius={Spacing.Small12} style={flatStyle} testID={testID} onPress={onPress}>
       <>{children}</>
@@ -428,6 +442,8 @@ const styles = StyleSheet.create({
   },
   flatCard: {
     backgroundColor: 'white',
+    borderWidth: 1.5,
+    borderColor: Colors.primary10,
     padding: Platform.select({ ios: 16, android: 13 }),
     width: '100%',
     borderRadius: Spacing.Small12,
@@ -455,10 +471,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 124,
     width: 124,
-  },
-  shadow: {
-    width: '100%',
-    borderRadius: 15,
   },
   cardRow: {
     flexDirection: 'row',

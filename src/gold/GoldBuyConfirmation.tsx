@@ -38,7 +38,7 @@ import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
 import { finishExchange } from 'src/swap/finishExchange'
 import { AppFeeAmount } from 'src/swap/types'
-import { exchangeTokenName, isDollarsToken } from 'src/swap/useSwapFlow'
+import { exchangeTokenName, isDollarsToken, noPriceText } from 'src/swap/useSwapFlow'
 import networkConfig from 'src/web3/networkConfig'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldBuyConfirmation>
@@ -415,7 +415,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
         )}
         {flow.issue &&
           !flow.loading &&
-          ['offline', 'rateLimited', 'noPrice'].includes(flow.issue.kind) && (
+          ['offline', 'rateLimited', 'noGoodPrice', 'noPrice'].includes(flow.issue.kind) && (
             <InLineNotification
               variant={NotificationVariant.Error}
               description={
@@ -423,7 +423,9 @@ export default function GoldBuyConfirmation({ route }: Props) {
                   ? t('swapFlow.amount.offline')
                   : flow.issue.kind === 'rateLimited'
                     ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
-                    : t('swapFlow.amount.noPrice')
+                    : flow.issue.kind === 'noGoodPrice'
+                      ? t('swapFlow.amount.noGoodPrice')
+                      : noPriceText(t, flow.issue)
               }
               testID="GoldBuyConfirmation/Issue"
             />

@@ -51,9 +51,8 @@ export const formatFeedSectionTitle = (timestamp: number, i18next: i18nType) => 
 }
 
 export const getDatetimeDisplayString = (timestamp: number, i18next: i18nType) => {
-  const timeFormatted = formatFeedTime(timestamp, i18next)
-  const dateFormatted = formatFeedDate(timestamp, i18next)
-  return `${dateFormatted} ${i18n.t('at')} ${timeFormatted}`
+  // "27 dic 2026, 4:29 a. m."
+  return quickFormat(timestamp, i18next, 'd MMM yyyy, h:mm a')
 }
 
 export const formatDistanceToNow = (

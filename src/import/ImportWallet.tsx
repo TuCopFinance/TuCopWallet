@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,14 +22,15 @@ import StepProgress from 'src/components/StepProgress'
 import { importPhraseCheck } from 'src/import/actions'
 import { pendingImport } from 'src/import/pendingImport'
 import { importStatusSelector } from 'src/import/selectors'
-import { nuxNavigationOptions } from 'src/navigator/Headers'
+import { HeaderTitleWithSubtitle, nuxNavigationOptions } from 'src/navigator/Headers'
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import TopBarTextButtonOnboarding from 'src/onboarding/TopBarTextButtonOnboarding'
+import CancelButton from 'src/components/CancelButton'
 import { getRegistrationStep, onboardingPropsSelector } from 'src/onboarding/steps'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { isAppConnected } from 'src/redux/selectors'
+import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
@@ -39,6 +39,7 @@ import { normalizeMnemonic } from 'src/utils/account'
 import useBackHandler from 'src/utils/useBackHandler'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
 import { ToggleableOnboardingFeatures } from 'src/onboarding/types'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.ImportWallet>
 
@@ -49,7 +50,7 @@ type Props = NativeStackScreenProps<StackParamList, Screens.ImportWallet>
 function ImportWallet({ navigation, route }: Props) {
   const [backupPhrase, setBackupPhrase] = useState('')
   const [keyboardVisible, setKeyboardVisible] = useState(false)
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
   const insets = useSafeAreaInsets()
   const insetsStyle = {
     paddingBottom: Math.max(0, 40 - insets.bottom),
@@ -107,9 +108,8 @@ function ImportWallet({ navigation, route }: Props) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerLeft: () => (
-        <TopBarTextButtonOnboarding title={t('cancel')} onPress={handleNavigateBack} />
-      ),
+      headerTitle: () => <HeaderTitleWithSubtitle title={t('restore')} />,
+      headerLeft: () => <CancelButton buttonType="icon" onCancel={handleNavigateBack} />,
       headerStyle: {
         backgroundColor: 'transparent',
       },
@@ -248,9 +248,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.Regular16,
   },
   title: {
-    textAlign: 'center',
+    ...typeScale.titleSmall,
+    color: Colors.black,
     paddingBottom: Spacing.Thick24,
-    ...typeScale.labelSemiBoldLarge,
   },
   description: {
     paddingTop: Spacing.Thick24,

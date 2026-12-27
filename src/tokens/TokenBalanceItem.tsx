@@ -70,6 +70,7 @@ export const TokenBalanceItem = ({
             <>
               <TokenDisplay
                 style={styles.amount}
+                balance
                 amount={token.balance}
                 tokenId={token.tokenId}
                 showSymbol={true}
@@ -79,6 +80,7 @@ export const TokenBalanceItem = ({
               />
               <TokenDisplay
                 style={styles.subAmount}
+                balance
                 amount={token.balance}
                 tokenId={token.tokenId}
                 showSymbol={false}

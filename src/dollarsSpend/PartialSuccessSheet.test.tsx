@@ -51,7 +51,7 @@ describe('PartialSuccessSheet', () => {
     expect(getByText('dollarsSpend.partialSuccess.title, {"completed":1,"total":2}')).toBeTruthy()
     // remaining = stepUsdm.amountUsd ($50) since failedAtIndex=1
     expect(
-      getByText('dollarsSpend.partialSuccess.remaining, {"remainingUsd":"$50.00"}')
+      getByText('dollarsSpend.partialSuccess.remaining, {"remainingUsd":"US$50,00"}')
     ).toBeTruthy()
   })
 

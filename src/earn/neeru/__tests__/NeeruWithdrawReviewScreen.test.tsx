@@ -134,7 +134,7 @@ describe('NeeruWithdrawReviewScreen', () => {
   it('reviews a matured withdraw and starts it', () => {
     const { getByText, getByTestId, store } = renderScreen(position())
     expect(getByText('earnFlow.review.titleWithdraw')).toBeTruthy()
-    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10,066')
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.066')
     expect(getByTestId('NeeruWithdrawReview/Fee/value')).toHaveTextContent(
       'reviewStep.feeApprox, {"amount":"COP$12"}'
     )
@@ -323,7 +323,7 @@ describe('NeeruWithdrawReviewScreen', () => {
     const idleStore = rerenderWith({ closeStatus: 'idle', lastError: NEERU_LOW_POOL_ERROR })
     expect(getByText('neeruVaults.emergencyCloseSheet.title')).toBeTruthy()
     expect(getByTestId('NeeruWithdrawReview/Lose/value')).toHaveTextContent('-COP$83')
-    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10,000')
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.000')
     fireEvent.press(getByTestId('NeeruWithdrawReview/Confirm'))
     expect(idleStore.getActions()).toEqual([emergencyCloseStart({ positionId: 'pos-1' })])
   })
@@ -340,7 +340,7 @@ describe('NeeruWithdrawReviewScreen', () => {
       currentPayoutIfClosed: { ...position().currentPayoutIfClosed, total: '10100' },
     })
     const { getByTestId } = renderScreen(position(), { positions: [fresh] })
-    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10,100')
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.100')
     expect(new BigNumber(fresh.currentPayoutIfClosed.total).toNumber()).toBe(10100)
   })
 })

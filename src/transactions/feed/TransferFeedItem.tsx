@@ -17,6 +17,7 @@ import TransactionFeedItemImage from 'src/transactions/feed/TransactionFeedItemI
 import { useTransferFeedDetails } from 'src/transactions/transferFeedUtils'
 import { TokenTransfer } from 'src/transactions/types'
 import { formatFeedTime } from 'src/utils/time'
+import { useFeedAmountSize } from 'src/transactions/feed/useFeedAmountSize'
 interface Props {
   transfer: TokenTransfer
 }
@@ -39,6 +40,7 @@ function TransferFeedItem({ transfer }: Props) {
   const { title, subtitle, recipient, customLocalAmount } = useTransferFeedDetails(transfer)
 
   const colorStyle = new BigNumber(amount.value).isPositive() ? { color: colors.accent } : {}
+  const amountSize = useFeedAmountSize()
 
   return (
     <Touchable testID="TransferFeedItem" onPress={openTransferDetails}>
@@ -61,13 +63,19 @@ function TransferFeedItem({ transfer }: Props) {
               localAmount={customLocalAmount ?? amount.localAmount}
               showExplicitPositiveSign={true}
               showLocalAmount={!showTokenAmount}
-              style={[styles.amount, colorStyle]}
+              style={[styles.amount, amountSize, colorStyle]}
               testID={'TransferFeedItem/amount'}
             />
           </View>
           {/* Row 2: Subtitle + Token Amount */}
           <View style={styles.row}>
-            <Text style={styles.subtitle} testID={'TransferFeedItem/subtitle'} numberOfLines={1}>
+            <Text
+              style={styles.subtitle}
+              testID={'TransferFeedItem/subtitle'}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {subtitle}
             </Text>
             <TokenDisplay

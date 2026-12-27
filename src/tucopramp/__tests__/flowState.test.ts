@@ -46,7 +46,7 @@ import reducer, {
   State,
 } from 'src/tucopramp/slice'
 import {
-  OfframpOrderRequest,
+  OfframpOrderCreateBody,
   OfframpOrderResponse,
   OnrampOrderResponse,
   OrderDetail,
@@ -313,6 +313,39 @@ describe('offrampActiveResumed / offrampNoActiveFound', () => {
     expect(next.offramp.currentOrder).toBeNull()
     expect(next.offramp.depositTxHash).toBeNull()
   })
+
+  it('closes a sale that ended while away, so its notice goes away', () => {
+    const state = baseSliceState()
+    state.offramp.currentOrder = offrampOrder
+    state.offramp.status = 'processing'
+    const next = reducer(state, offrampNoActiveFound({ lastPayout: null }))
+    expect(next.offramp.status).toBe('idle')
+  })
+
+  it('leaves a sale that is not open as it is', () => {
+    const state = baseSliceState()
+    state.offramp.status = 'quote-ready'
+    expect(reducer(state, offrampNoActiveFound({ lastPayout: null })).offramp.status).toBe(
+      'quote-ready'
+    )
+  })
+})
+
+describe('onrampNoActiveFound', () => {
+  it('closes a purchase in review that ended while away, so its notice goes away', () => {
+    const state = baseSliceState()
+    state.onramp.currentOrder = onrampOrder
+    state.onramp.status = 'awaiting-review'
+    const next = reducer(state, onrampNoActiveFound())
+    expect(next.onramp.status).toBe('idle')
+    expect(next.onramp.currentOrder).toBeNull()
+  })
+
+  it('leaves a purchase that is not open as it is', () => {
+    const state = baseSliceState()
+    state.onramp.status = 'quote-ready'
+    expect(reducer(state, onrampNoActiveFound()).onramp.status).toBe('quote-ready')
+  })
 })
 
 describe('active check failure', () => {
@@ -358,7 +391,7 @@ describe('onrampReset', () => {
 })
 
 describe('orderRequestFingerprint', () => {
-  const body: OfframpOrderRequest = {
+  const body: OfframpOrderCreateBody = {
     gross_amount_cop: 150_000,
     cedula: '1017123456',
     full_name: 'Ana Perez',
@@ -366,6 +399,7 @@ describe('orderRequestFingerprint', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
+    destination: { ownership: 'own' },
   }
 
   it('ignores key order', () => {
@@ -380,10 +414,28 @@ describe('orderRequestFingerprint', () => {
       orderRequestFingerprint(body)
     )
   })
+
+  it('changes when the receiving account changes owner', () => {
+    const thirdParty: OfframpOrderCreateBody = {
+      ...body,
+      destination: {
+        ownership: 'third_party',
+        holder: {
+          full_name: 'Rosa Gomez',
+          document_type: 'CC',
+          document_number: '52123456',
+          reason: 'es mi mama',
+        },
+      },
+    }
+    expect(orderRequestFingerprint(thirdParty)).not.toBe(orderRequestFingerprint(body))
+    // The holder is not kept in clear inside the fingerprint.
+    expect(orderRequestFingerprint(thirdParty)).not.toContain('Rosa')
+  })
 })
 
 describe('submitOfframpOrderSaga idempotency', () => {
-  const body: OfframpOrderRequest = {
+  const body: OfframpOrderCreateBody = {
     gross_amount_cop: 150_000,
     cedula: '1017123456',
     full_name: 'Ana Perez',
@@ -391,6 +443,7 @@ describe('submitOfframpOrderSaga idempotency', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
+    destination: { ownership: 'own' },
   }
 
   async function submittedKey(state: ReturnType<typeof rootState>) {
@@ -607,6 +660,72 @@ describe('checkActiveOfframpOrderSaga after an app kill mid-deposit', () => {
       depositTxHash: '0xsent',
       depositTxStatus: 'submitted',
     })
+  })
+
+  it('keeps a sale whose Pesos already left when the server does not list it yet', async () => {
+    const { storeState } = await expectSaga(checkActiveOfframpOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.offramp.currentOrder = offrampOrder
+          s.offramp.status = 'awaiting-deposit'
+          s.offramp.depositTxHash = '0xsent'
+          s.offramp.depositTxStatus = 'submitted'
+        })
+      )
+      .provide([[matchers.call.fn(api.listOrders), { orders: [], next_cursor: null }]])
+      .not.put(offrampNoActiveFound({ lastPayout: null }))
+      .put(offrampActiveCheckFailed())
+      .run()
+    expect(storeState.tucopramp.offramp).toMatchObject({
+      status: 'awaiting-deposit',
+      depositTxHash: '0xsent',
+    })
+    expect(storeState.tucopramp.offramp.currentOrder).not.toBeNull()
+  })
+
+  it('drops a sale whose Pesos left once the server lists it as finished', async () => {
+    const { storeState } = await expectSaga(checkActiveOfframpOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.offramp.currentOrder = offrampOrder
+          s.offramp.status = 'processing'
+          s.offramp.depositTxHash = '0xsent'
+          s.offramp.depositTxStatus = 'submitted'
+        })
+      )
+      .provide([
+        [
+          matchers.call.fn(api.listOrders),
+          {
+            orders: [{ ...makeDetail({ id: offrampOrder.order_id, status: 'COMPLETED' }) }],
+            next_cursor: null,
+          },
+        ],
+        [
+          matchers.call.fn(api.getOrder),
+          makeDetail({ id: offrampOrder.order_id, status: 'COMPLETED' }),
+        ],
+      ])
+      .put.like({ action: { type: offrampNoActiveFound.type } })
+      .run()
+    expect(storeState.tucopramp.offramp.status).toBe('idle')
+    expect(storeState.tucopramp.offramp.currentOrder).toBeNull()
+  })
+
+  it('closes a finished sale when the server has no open order and nothing was sent', async () => {
+    const { storeState } = await expectSaga(checkActiveOfframpOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.offramp.status = 'processing'
+        })
+      )
+      .provide([[matchers.call.fn(api.listOrders), { orders: [], next_cursor: null }]])
+      .put(offrampNoActiveFound({ lastPayout: null }))
+      .run()
+    expect(storeState.tucopramp.offramp.status).toBe('idle')
   })
 
   it('drops the pending idempotency key when the server has no open order', async () => {
@@ -1045,6 +1164,30 @@ describe('checkActiveOnrampOrderSaga', () => {
     })
   })
 
+  it('closes a purchase in review that completed while away', async () => {
+    const { storeState } = await expectSaga(checkActiveOnrampOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.onramp.status = 'awaiting-review'
+          s.onramp.currentOrder = onrampOrder
+        })
+      )
+      .provide([
+        [
+          matchers.call.fn(api.listOrders),
+          {
+            orders: [{ ...makeDetail({ status: 'COMPLETED' }), order_type: 'onramp' }],
+            next_cursor: null,
+          },
+        ],
+      ])
+      .put(onrampNoActiveFound())
+      .run()
+    expect(storeState.tucopramp.onramp.status).toBe('idle')
+    expect(storeState.tucopramp.onramp.currentOrder).toBeNull()
+  })
+
   it('reports no open order', async () => {
     await expectSaga(checkActiveOnrampOrderSaga)
       .withState(rootState())
@@ -1349,6 +1492,7 @@ describe('error reporting', () => {
           payout_method: 'bre_b_key',
           bre_b_key: '@a',
           consent_accepted: true,
+          destination: { ownership: 'own' },
         },
       },
     })

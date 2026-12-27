@@ -3,6 +3,7 @@ import BigNumber from 'bignumber.js'
 import { Address, Hex, decodeFunctionData, erc20Abi } from 'viem'
 import { v4 as uuidv4 } from 'uuid'
 import {
+  COPM_ADDRESS_CELO,
   COPM_DECIMALS,
   MENTO_ROUTER_ABI,
   MENTO_ROUTER_ADDRESS_CELO,
@@ -11,11 +12,11 @@ import {
   USDC_ADDRESS_CELO,
   USDC_DECIMALS,
   inputTokenFor,
-  quoteMentoSwap,
 } from 'src/bridgeramp/mentoRouter'
 import { Actions as AccountActions } from 'src/account/actions'
 import { openUrl } from 'src/app/actions'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
+import { DepositRouteTokens, quoteDepositConversionRoute } from 'src/bridgeramp/depositRoute'
 import { UsdcRange, usdcInRange, usdcTierRange } from 'src/bridgeramp/limits'
 import {
   CreatePartyRequest,
@@ -85,10 +86,7 @@ import {
   withdrawPayoutUpdated,
   payoutOutcome,
 } from 'src/bridgeramp/slice'
-import {
-  BRIDGE_RAMP_QUOTE_TTL_SECONDS,
-  buildBridgeDepositConversionCalls,
-} from 'src/bridgeramp/swapCalls'
+import { BRIDGE_RAMP_QUOTE_TTL_SECONDS } from 'src/bridgeramp/swapCalls'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
   assertCopmSwapTransactions,
@@ -109,7 +107,6 @@ import Logger from 'src/utils/Logger'
 import { sleep } from 'src/utils/sleep'
 import { publicClient } from 'src/viem'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
-import { TokenBalance } from 'src/tokens/slice'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
 import {
   SerializableTransactionRequest,
@@ -138,6 +135,7 @@ import {
   takeLatest,
   takeLeading,
 } from 'typed-redux-saga'
+import { swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 const TAG = 'bridgeramp/saga'
 
@@ -162,6 +160,9 @@ export interface ExecuteBridgeRampSwapPayload {
   // to `recipient` (the user's wallet), send exactly this much on to the
   // withdrawal address. Only signing callers pass it.
   transferUsdc?: string
+  // Deposit conversion on the backend route: the COPm (base units) the swap
+  // guarantees to `recipient`; a receipt paying less is reported.
+  minReceived?: string
   // Only check a swap that was already broadcast (receipt unknown, or the
   // app restarted while waiting): wait for the logged transaction, or for
   // `swapTxHash` when the log no longer has it. Never signs.
@@ -238,7 +239,7 @@ export function assertRampTransactions(
 // (the user's wallet) for `amountIn` COPm.
 export function assertBackendRampTransactions(
   txs: SerializableTransactionRequest[],
-  expected: { amountIn: bigint; recipient: Address; provider: string }
+  expected: { amountIn: bigint; recipient: Address; provider: string; direction?: MentoDirection }
 ) {
   const router = txs[txs.length - 1]?.to ?? ''
   if (!isAllowedCopmSwapRouter(expected.provider, router)) {
@@ -247,9 +248,11 @@ export function assertBackendRampTransactions(
   try {
     assertCopmSwapTransactions(txs as unknown as TransactionRequest[], {
       walletAddress: expected.recipient,
-      copmAddress: inputTokenFor('copmToUsdc'),
+      sellTokenAddress: inputTokenFor(expected.direction ?? 'copmToUsdc'),
       allowanceTarget: router,
       copmIn: expected.amountIn,
+      // The deposit builds its own approve: always there, exactly the USDC converted.
+      exactApprove: expected.direction === 'usdcToCopm',
     })
   } catch (err) {
     throw new RampTransactionGuardError(err instanceof Error ? err.message : String(err))
@@ -300,6 +303,7 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
     route = 'mento',
     provider,
     transferUsdc,
+    minReceived,
   } = action.payload
   const logFlowId = sentLogFlowId(flowId)
   yield* put(swapSubmitting({ flowId, direction, amountIn, quotedAmountOut, recipient }))
@@ -353,6 +357,7 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
           amountIn: BigInt(amountIn),
           recipient,
           provider: provider ?? '',
+          direction,
         })
       } else {
         assertRampTransactions(serializablePreparedTransactions, {
@@ -470,6 +475,18 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
         'swap_output_short'
       )
       return
+    }
+    if (
+      minReceived &&
+      usdcReceivedInReceipt(receipt, COPM_ADDRESS_CELO, recipient) < BigInt(minReceived)
+    ) {
+      // Mined and final: the COPm that did arrive is the user's. Only reported.
+      captureBusinessError(new Error(`swap ${swapHash} paid less COPm than guaranteed`), {
+        feature: 'bridgeramp',
+        provider: provider === 'squid' ? 'squid' : 'internal',
+        action: 'deposit_conversion_output_short',
+        extra: { route, swapProvider: provider },
+      })
     }
     yield* put(swapConfirmed({ confirmedAt: Math.floor(Date.now() / 1000) }))
     Logger.info(TAG, `swap ${flowId} confirmed`, swapHash)
@@ -1045,31 +1062,43 @@ export const convertBridgeDeposit = createAction<{
 // worth a swap.
 const MIN_DEPOSIT_USDC_BASE_UNITS = BigInt(10_000)
 
-// Quotes USDC -> COPm for `amountIn` and prices approve + swap back into the
-// wallet.
+// Quotes USDC -> COPm for `amountIn` (our backend's route first, Mento's
+// contracts last) and prices approve + swap back into the wallet.
 function* quoteAndPrepareConversion(
   amountIn: bigint,
   walletAddress: Address,
-  usdcToken: TokenBalance,
-  feeCurrencies: TokenBalance[]
+  tokens: DepositRouteTokens
 ) {
-  // typed-redux-saga cannot type the optional `now` parameter; wrap it.
-  const quote = yield* call(() => quoteMentoSwap('usdcToCopm', amountIn))
-  const calls = buildBridgeDepositConversionCalls({ quote, user: walletAddress })
+  const quote = yield* call(quoteDepositConversionRoute, walletAddress, amountIn, tokens)
   const prepared = yield* call(prepareBridgeRampCalls, {
-    calls,
+    calls: quote.calls,
     from: walletAddress,
-    spendToken: usdcToken,
+    spendToken: tokens.usdcToken,
     spendTokenAmount: quote.amountIn,
-    feeCurrencies,
+    feeCurrencies: tokens.feeCurrencies,
+    swapGas: quote.swapGas,
+    swapEstimatedGasUse: quote.swapEstimatedGasUse,
   })
   return { quote, prepared }
 }
 
+export async function fetchUsdcAllowanceOnChain(owner: Address, spender: Address): Promise<bigint> {
+  return publicClient[networkIdToNetwork[NetworkId['celo-mainnet']]].readContract({
+    address: USDC_ADDRESS_CELO,
+    abi: erc20Abi,
+    functionName: 'allowance',
+    args: [owner, spender],
+  })
+}
+
 // Bridge pays the on-ramp in USDC to the user's own wallet; the user wanted
-// COPm. This quotes USDC -> COPm on Mento, prices approve + swap back into the
-// same wallet and hands them to executeBridgeRampSwapSaga. Everything that
-// can fail before signing fails closed with the USDC untouched.
+// COPm. This quotes USDC -> COPm (backend route, then Mento), prices approve +
+// swap back into the same wallet and hands them to executeBridgeRampSwapSaga.
+// Everything that can fail before signing fails closed with the USDC untouched.
+//
+// Only the deposit is converted: the USDC balance is read again right before
+// signing and the amount never goes past balance minus the pre-deposit
+// baseline, so USDC the user already had is not touched.
 //
 // When USDC is the only fee currency the wallet can use, converting the
 // whole deposit leaves nothing for gas: prepareTransactions then proposes a
@@ -1083,9 +1112,10 @@ export function* convertBridgeDepositSaga(
     yield* put(swapFailed({ code: 'broadcast_failed', flowId }))
     return
   }
+  const logFlowId = sentLogFlowId(flowId)
   // The conversion was already broadcast (receipt unknown, or the app closed
   // while waiting): only wait for it, whatever the market does now.
-  const alreadySent = yield* select(findRecordByIndexSelector, sentLogFlowId(flowId), SWAP_TX_INDEX)
+  const alreadySent = yield* select(findRecordByIndexSelector, logFlowId, SWAP_TX_INDEX)
   if (alreadySent && alreadySent.status !== 'failed') {
     const swap = yield* select(bridgeRampSwapSelector)
     yield* call(
@@ -1105,24 +1135,45 @@ export function* convertBridgeDepositSaga(
   const networkId = NetworkId['celo-mainnet']
   const tokensById = yield* select(tokensByIdSelector, [networkId])
   const usdcToken = tokensById[networkConfig.usdcTokenId]
+  const copmToken = tokensById[networkConfig.copmTokenId]
   const feeCurrencies = yield* select(feeCurrenciesSelector, networkId)
-  if (!usdcToken) {
+  if (!usdcToken || !copmToken) {
     yield* put(swapFailed({ code: 'broadcast_failed', flowId }))
-    captureBusinessError(new Error('USDC token info missing for deposit conversion'), {
+    captureBusinessError(new Error('token info missing for deposit conversion'), {
       feature: 'bridgeramp',
-      provider: 'mento',
+      provider: 'internal',
       action: 'deposit_conversion_no_token',
     })
     return
   }
+  const referencePrices = yield* select(swapReferencePricesSelector)
+  const tokens: DepositRouteTokens = { usdcToken, copmToken, feeCurrencies, referencePrices }
+  let route: 'backend' | 'mento' | undefined
+  let provider: string | undefined
   try {
-    const requested = BigInt(usdcAmount)
+    const balance = yield* readUsdcBalance()
+    if (balance === null) {
+      Logger.warn(TAG, 'deposit conversion: USDC balance unknown, nothing signed')
+      yield* put(swapFailed({ code: 'broadcast_failed', flowId }))
+      return
+    }
+    const deposit = yield* select(bridgeRampDepositSelector)
+    const baseline = BigInt(deposit.usdcBaseline ?? '0')
+    const fromDeposit = balance > baseline ? balance - baseline : BigInt(0)
+    const requested = BigInt(usdcAmount) < fromDeposit ? BigInt(usdcAmount) : fromDeposit
+    if (requested < MIN_DEPOSIT_USDC_BASE_UNITS) {
+      Logger.warn(TAG, `deposit conversion: only ${fromDeposit} of the deposit is left`)
+      yield* put(swapFailed({ code: 'broadcast_failed', flowId }))
+      return
+    }
+    if (requested < BigInt(usdcAmount)) {
+      yield* put(depositConvertAmountAdjusted({ flowId, usdcAmount: requested.toString() }))
+    }
     let { quote, prepared } = yield* call(
       quoteAndPrepareConversion,
       requested,
       walletAddress as Address,
-      usdcToken,
-      feeCurrencies
+      tokens
     )
     if (prepared.type === 'need-decrease-spend-amount-for-gas') {
       // decreasedSpendAmount is whole USDC: the balance less the fee.
@@ -1139,18 +1190,33 @@ export function* convertBridgeDepositSaga(
           quoteAndPrepareConversion,
           reduced,
           walletAddress as Address,
-          usdcToken,
-          feeCurrencies
+          tokens
         ))
         if (prepared.type === 'possible') {
           yield* put(depositConvertAmountAdjusted({ flowId, usdcAmount: reduced.toString() }))
         }
       }
     }
+    route = quote.route
+    provider = quote.provider
     if (prepared.type !== 'possible') {
       Logger.warn(TAG, `deposit conversion cannot pay gas: ${prepared.type}`)
       yield* put(swapFailed({ code: 'insufficient_gas', flowId }))
       return
+    }
+    // An approve from an earlier try (the app closed before the swap went
+    // out) is reused only when it still covers this quote's router; for
+    // another router or amount the log is cleared and a new one is signed.
+    const approveRecord = yield* select(findRecordByIndexSelector, logFlowId, 0)
+    if (approveRecord) {
+      const allowance = yield* call(
+        fetchUsdcAllowanceOnChain,
+        walletAddress as Address,
+        quote.router
+      )
+      if (allowance < quote.amountIn || approveRecord.status === 'failed') {
+        yield* put(clearFlow({ flowId: logFlowId }))
+      }
     }
     yield* call(
       executeBridgeRampSwapSaga,
@@ -1164,13 +1230,16 @@ export function* convertBridgeDepositSaga(
         serializablePreparedTransactions: getSerializablePreparedTransactions(
           prepared.transactions
         ),
+        route: quote.route,
+        provider: quote.provider,
+        minReceived: quote.route === 'backend' ? quote.minOut.toString() : undefined,
       })
     )
   } catch (err) {
     if (err instanceof MentoOracleUnavailableError) {
-      // Outside market hours Mento cannot price COPm. The USDC stays in the
-      // wallet and `pending` stays set; checkDepositSaga tries again.
-      Logger.info(TAG, 'deposit conversion waiting for the COPm oracle')
+      // Neither route can price COPm now. The USDC stays in the wallet and
+      // `pending` stays set; the user can retry or keep the Dolares.
+      Logger.info(TAG, 'deposit conversion: no route prices COPm now')
       yield* put(swapFailed({ code: 'market_closed', flowId }))
       return
     }
@@ -1178,8 +1247,9 @@ export function* convertBridgeDepositSaga(
     yield* put(swapFailed({ code: 'broadcast_failed', flowId }))
     captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
       feature: 'bridgeramp',
-      provider: 'mento',
+      provider: route === 'mento' ? 'mento' : provider === 'squid' ? 'squid' : 'internal',
       action: 'deposit_conversion_prepare_failed',
+      extra: { route, swapProvider: provider },
     })
   }
 }

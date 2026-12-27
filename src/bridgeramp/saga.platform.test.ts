@@ -17,6 +17,7 @@ import {
   checkDepositSaga,
   keepDepositInUsdcSaga,
   keepBridgeRampDepositInUsdc,
+  fetchUsdcAllowanceOnChain,
   fetchUsdcBalanceOnChain,
   retryBridgeRampDepositConversion,
   convertBridgeDeposit,
@@ -81,6 +82,9 @@ import {
 } from 'src/bridgeramp/saga'
 import Logger from 'src/utils/Logger'
 
+jest.mock('src/swap/referencePrices', () => ({
+  swapReferencePricesSelector: () => ({ goldPriceUsd: null, goldPriceFetchedAt: null }),
+}))
 jest.mock('src/utils/Logger')
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
 jest.mock('src/bridgeramp/api')
@@ -94,6 +98,11 @@ jest.mock('src/bridgeramp/prepare', () => ({
   prepareBridgeRampCalls: jest.fn(),
 }))
 jest.mock('src/web3/contracts', () => ({ getKeychainAccounts: jest.fn() }))
+// No backend in these tests unless one says so: the deposit falls back to Mento.
+jest.mock('src/swap/useSwapQuote', () => ({
+  ...jest.requireActual('src/swap/useSwapQuote'),
+  fetchSwapQuoteForExecution: jest.fn(() => Promise.reject(new Error('no backend in tests'))),
+}))
 
 const mockedApi = api as jest.Mocked<typeof api>
 const mockedOpenSession = openWalletPartySession as jest.MockedFunction<
@@ -797,10 +806,15 @@ describe('convertBridgeDepositSaga', () => {
     ] as any[],
     feeCurrency: mockCeloTokenBalance,
   }
+  const copmToken = { ...mockCusdTokenBalance, tokenId: networkConfig.copmTokenId }
   const providers = [
     [matchers.select(walletAddressSelector), USER],
-    [matchers.select.selector(tokensByIdSelector), { [networkConfig.usdcTokenId]: usdcToken }],
+    [
+      matchers.select.selector(tokensByIdSelector),
+      { [networkConfig.usdcTokenId]: usdcToken, [networkConfig.copmTokenId]: copmToken },
+    ],
     [matchers.select.selector(feeCurrenciesSelector), [mockCeloTokenBalance]],
+    [matchers.call.fn(fetchUsdcBalanceOnChain), BigInt(100_000_000)],
   ] as any[]
 
   it('quotes, prices and executes the swap back into the wallet', async () => {
@@ -836,8 +850,95 @@ describe('convertBridgeDepositSaga', () => {
         quotedAt: NOW,
         recipient: USER,
         serializablePreparedTransactions: expect.any(Array),
+        route: 'mento',
+        provider: undefined,
+        minReceived: undefined,
       })
     )
+  })
+
+  it('converts only the deposit, never USDC the user already had', async () => {
+    jest
+      .mocked(quoteMentoSwap)
+      .mockImplementation(async (_d, amountIn) => ({ ...depositQuote, amountIn }))
+    jest.mocked(prepareBridgeRampCalls).mockResolvedValue(prepared)
+    const executed = jest.fn()
+    await expectSaga(
+      convertBridgeDepositSaga,
+      convertBridgeDeposit({ usdcAmount: '100000000', flowId: 'dep_1' })
+    )
+      .withReducer(rootReducer, {
+        ...root(initialState),
+        bridgeramp: {
+          ...initialState,
+          deposit: {
+            ...initialState.deposit,
+            usdcBaseline: '30000000',
+            pending: { usdcAmount: '100000000', flowId: 'dep_1' },
+          },
+        },
+      })
+      .provide([
+        [matchers.call.fn(fetchUsdcBalanceOnChain), BigInt(110_000_000)],
+        ...providers,
+        [
+          matchers.call.fn(executeBridgeRampSwapSaga),
+          dynamic(({ args }: { args: any[] }) => {
+            executed(args[0])
+          }),
+        ],
+      ])
+      .run()
+    // 110 on chain, 30 were there before: 80 of the deposit are left.
+    expect(jest.mocked(quoteMentoSwap)).toHaveBeenCalledWith('usdcToCopm', BigInt(80_000_000))
+    expect(executed.mock.calls[0][0].payload.amountIn).toBe('80000000')
+  })
+
+  it('signs nothing when the USDC balance cannot be read', async () => {
+    await expectSaga(
+      convertBridgeDepositSaga,
+      convertBridgeDeposit({ usdcAmount: '100000000', flowId: 'dep_1' })
+    )
+      .withReducer(rootReducer, root(initialState))
+      .provide([[matchers.call.fn(fetchUsdcBalanceOnChain), null], ...providers])
+      .put(swapFailed({ code: 'broadcast_failed', flowId: 'dep_1' }))
+      .not.call.fn(executeBridgeRampSwapSaga)
+      .run()
+    expect(jest.mocked(quoteMentoSwap)).not.toHaveBeenCalled()
+  })
+
+  it('clears an earlier approve that does not cover the new router', async () => {
+    jest.mocked(quoteMentoSwap).mockResolvedValue(depositQuote)
+    jest.mocked(prepareBridgeRampCalls).mockResolvedValue(prepared)
+    const approveOnly = {
+      byFlow: {
+        'bridgeramp-dep_1': [
+          {
+            flowId: 'bridgeramp-dep_1',
+            index: 0,
+            nonce: 3,
+            hash: '0xa',
+            status: 'confirmed' as const,
+          },
+        ],
+      },
+    }
+    const run = (allowance: bigint) =>
+      expectSaga(
+        convertBridgeDepositSaga,
+        convertBridgeDeposit({ usdcAmount: '100000000', flowId: 'dep_1' })
+      )
+        .withReducer(rootReducer, { ...root(initialState), sentTransactionLog: approveOnly })
+        .provide([
+          ...providers,
+          [matchers.call.fn(fetchUsdcAllowanceOnChain), allowance],
+          [matchers.call.fn(executeBridgeRampSwapSaga), undefined],
+        ])
+        .run()
+    const reused = await run(BigInt(100_000_000))
+    expect(reused.storeState.sentTransactionLog.byFlow['bridgeramp-dep_1']).toHaveLength(1)
+    const cleared = await run(BigInt(0))
+    expect(cleared.storeState.sentTransactionLog.byFlow['bridgeramp-dep_1']).toBeUndefined()
   })
 
   it('fails closed when gas cannot be paid', async () => {
@@ -1404,7 +1505,7 @@ describe('deposit sagas', () => {
     const cancelled = await expectSaga(depositWorkerSaga, retryBridgeRampDepositConversion())
       .withReducer(rootReducer, pending)
       .provide([wallet, [matchers.call.fn(unlockWallet), false]])
-      .call(unlockWallet, USER, 'pinReason.convert, {"amount":"US$100.00"}')
+      .call(unlockWallet, USER, 'pinReason.convert, {"amount":"US$100,00"}')
       .not.call.fn(convertBridgeDepositSaga)
       .run()
     expect(cancelled.storeState.bridgeramp.deposit.pending?.flowId).toBe(flowId)

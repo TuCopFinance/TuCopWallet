@@ -96,10 +96,10 @@ describe('MarranitoWithdrawReviewScreen', () => {
   it('reviews an ended Marranito with its earnings after the fee', async () => {
     const { getByTestId, getByText, queryByTestId } = await renderReady()
     expect(getByText('earnFlow.marranito.reviewTitle')).toBeTruthy()
-    expect(getByTestId('MarranitoWithdrawReview/Saved')).toHaveTextContent('COP$50,000')
-    expect(getByTestId('MarranitoWithdrawReview/Earned')).toHaveTextContent(/COP\$1,000/)
+    expect(getByTestId('MarranitoWithdrawReview/Saved')).toHaveTextContent('COP$50.000')
+    expect(getByTestId('MarranitoWithdrawReview/Earned')).toHaveTextContent(/COP\$1\.000/)
     expect(getByTestId('MarranitoWithdrawReview/Earned')).toHaveTextContent(/"percent":5/)
-    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$51,000/)
+    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$51\.000/)
     expect(getByText('earnFlow.marranito.started')).toBeTruthy()
     expect(getByText('earnFlow.marranito.ended')).toBeTruthy()
     expect(queryByTestId('MarranitoWithdrawReview/Locked')).toBeNull()
@@ -109,7 +109,7 @@ describe('MarranitoWithdrawReviewScreen', () => {
     mockPayout.mockRejectedValue(new Error('rpc down'))
     const { getByTestId, queryByTestId } = await renderReady()
     expect(queryByTestId('MarranitoWithdrawReview/Earned')).toBeNull()
-    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$50,000/)
+    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$50\.000/)
     expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(
       /earnFlow.marranito.plusEarningsSub/
     )
@@ -149,7 +149,7 @@ describe('MarranitoWithdrawReviewScreen', () => {
       fireEvent.press(getByTestId('MarranitoWithdrawReview/CTA'))
     })
     expect(mockWithdrawStake).toHaveBeenCalledWith(2, expect.any(String))
-    expect(getByTestId('MarranitoWithdrawReview/Success')).toHaveTextContent(/COP\$51,000/)
+    expect(getByTestId('MarranitoWithdrawReview/Success')).toHaveTextContent(/COP\$51\.000/)
     expect(getByTestId('MarranitoWithdrawReview/Success')).toHaveTextContent(
       /earnFlow.marranito.doneBody/
     )

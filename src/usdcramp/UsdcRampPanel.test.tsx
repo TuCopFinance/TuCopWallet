@@ -186,7 +186,28 @@ describe('UsdcRampPanel', () => {
   it('fills the whole balance with Max', () => {
     const { getByTestId } = renderFlow('offramp', readyState())
     fireEvent.press(getByTestId('usdcramp-max'))
-    expect(getByTestId('usdcramp-amount-input').props.value).toBe('2500')
+    expect(getByTestId('usdcramp-amount-input').props.value).toBe('2.500')
+  })
+
+  it.each([
+    ['1.500', '1.500', '1500'],
+    ['1.500,25', '1.500,25', '1500.25'],
+    ['60,5', '60,5', '60.5'],
+    ['60.', '60,', '60'],
+    ['US$1.500', '1.500', '1500'],
+    ['1.500 ', '1.500', '1500'],
+    ['1,500.25', '1.500,25', '1500.25'],
+  ])('reads %s in Colombian format', (typed, shown, usdcMinOut) => {
+    const { store, getByTestId } = renderFlow('offramp', readyState())
+    fireEvent.changeText(getByTestId('usdcramp-amount-input'), typed)
+    expect(getByTestId('usdcramp-amount-input').props.value).toBe(shown)
+    fireEvent.press(getByTestId('usdcramp-continue'))
+    expect(store.getActions()).toContainEqual(
+      expect.objectContaining({
+        type: startBridgeRampWithdraw.type,
+        payload: expect.objectContaining({ usdcMinOut }),
+      })
+    )
   })
 
   it('reviews and sends the USDC to the withdrawal address', () => {

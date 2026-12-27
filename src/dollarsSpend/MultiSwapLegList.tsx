@@ -7,9 +7,11 @@ import { resultMessageKeyForErrorKind } from 'src/components/TransactionResultSh
 import { LegStatus } from 'src/dollarsSpend/slice'
 import { SpendStep } from 'src/dollarsSpend/types'
 import { classifyError } from 'src/lib/errors'
+import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { getTokenDisplayName } from 'src/tokens/utils'
 
 interface Props {
   plannedSteps: SpendStep[]
@@ -72,7 +74,7 @@ function LegRow({
   const [copied, setCopied] = useState(false)
 
   const isExpandable = legState.status === 'failed' && !!legState.errorMessage
-  const amountUsdText = `$${new BigNumber(step.amountUsd).toFormat(2)}`
+  const amountUsdText = `${LocalCurrencySymbol.USD}${new BigNumber(step.amountUsd).toFormat(2)}`
 
   const handleCopy = () => {
     if (!legState.errorMessage) return
@@ -90,7 +92,7 @@ function LegRow({
         <StatusIcon status={legState.status} />
         <View style={styles.headerText}>
           <Text style={styles.symbolLine}>
-            <Text style={styles.symbol}>{step.symbol}</Text>
+            <Text style={styles.symbol}>{getTokenDisplayName(step.symbol)}</Text>
             {destinationLabel ? (
               <Text style={styles.arrow}>{` -> ${destinationLabel}`}</Text>
             ) : null}

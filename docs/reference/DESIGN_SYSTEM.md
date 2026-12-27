@@ -1,10 +1,159 @@
 # Design System
 
-Conventions for shared UI components in TuCop Wallet. Authoritative source for "how should this screen look?" decisions on standard patterns.
+The only design source for TuCop Wallet screens. If a screen and this file disagree, the screen changes.
+Every piece below is a real component in `src/`. Do not create a new component for a job listed here.
+Measured in points at 402, 360 and 320 wide. Basis: redesign B (approved December 2026).
 
-## State screens: `<StateCard>` + `<StickyCtaBottom>`
+Sources, in order of weight: product decisions, then research on other wallets, then team judgement (marked "(team)").
 
-Any screen whose primary purpose is to communicate a single state - success, error, warning, loading, empty - and (optionally) offer one or two follow-up actions, must be built with `<StateCard>` and `<StickyCtaBottom>` instead of inline JSX.
+## 0. Words and numbers
+
+- Currencies are always named "Pesos", "Dólares" and "Oro". No tickers (COPm, USDC, USDT, XAUt0) and no "dinero digital" in screens.
+- Service names: "P2P TuCOP" and "Rampa Externa". Never name an outside provider in a screen.
+- Amounts: `COP$948.500` (Pesos, no decimals) and `US$85,20` (Dólares, 2 decimals), Colombian separators whatever the phone language. Never a bare `$`. Signed or sent amounts are never rounded.
+- One word per idea, the whole app (team):
+  - "Comisión de red" for the network fee. Not "Tarifa de red", "Tarifa" or "Fee".
+  - "Comisión" for any other charge. Not "Tarifa".
+  - "No disponible por ahora" for a service that cannot be used right now.
+- No times, schedules, limits or fees written as fixed text: they come from the live service or are not shown.
+- Wallet addresses: complete, on one line, with `FullAddress`. Never cut in the middle or split in chunks (`AccountNumber` chunking is only for bank account numbers).
+- Phone numbers are not shown anywhere.
+
+## 1. Type and weight (`typeScale`, `src/styles/fonts.tsx`)
+
+| Use                                                      | Style                                  | Size    |
+| -------------------------------------------------------- | -------------------------------------- | ------- |
+| Tab screen title (only when the tab has no header title) | `titleLarge`                           | 32      |
+| Step question ("¿Cuánto quieres retirar?")               | `titleMedium`                          | 24      |
+| State title inside `StateCard`                           | as the component sets                  | -       |
+| Row title                                                | `labelMedium`                          | 16      |
+| Body                                                     | `bodyMedium` / `bodySmall`             | 16 / 14 |
+| Secondary line: help, time, fee, limit, note             | `bodyXSmall`, `Colors.gray4`           | 12      |
+| Text link                                                | `labelSemiBoldSmall`, `Colors.primary` | 14      |
+| Tab bar label                                            | `labelSemiBoldXSmall`                  | 12      |
+
+- Nothing under 12 pt, except a full address that needs it to fit on one line.
+- One main thing per screen (the amount, the choice or the status). It is the only text above 16 pt besides the header.
+- Colors only from `src/styles/colors`. `gray4` for secondary text (`gray3` never on `gray1`). Error text `errorDark`.
+
+## 2. Spacing (`Spacing`, `src/styles/styles.ts`; `Layout`, `src/styles/layout.ts`)
+
+- One side margin: 16 (`Layout.screenMargin`). Never 24 or 30 at the screen edge.
+- Content inside a card: 16 from the card edge (32 from the screen). With a 1-1.5 border, subtract it (tile: 14.5).
+- 8 between cards that belong together (`Layout.cardGap`), 24 between sections (`Layout.sectionGap`).
+- Right-aligned things (amounts, "Ver todos", chevrons, header buttons) end on the same edge as their block: 16 or 32.
+- Exception: movement rows on Inicio and the Pesos/Dólares detail have the icon at 16 and the title at 72, with no card. In Movimientos they stay inside their card.
+
+## 3. Headers
+
+- `CustomHeader` on every screen with back: chevron at x=17, title centered exactly, `headerTitle` in primary blue, one line, no subtitle.
+- Inicio: TuCOP logo at 16, scan + settings ending at 16.
+- Cambiar, Invertir, Movimientos: the same centered title as inner screens. No back, no logo.
+- Screens that close (sheets, Recibir): X where the chevron would be.
+- Steps: `StepProgress` (bar + "Paso X de Y") under the header, 16 margins, in every multi-step flow. `RampStepBadge` draws it in ramp flows. `StepLabel` no longer exists.
+
+## 4. Buttons
+
+- Main action: `Button` (`BtnTypes.PRIMARY`, `BtnSizes.FULL`) inside `StickyCtaBottom`, fixed at the bottom, always visible. One per screen.
+- Second action: `BtnTypes.SECONDARY` below the main one (8 apart), or a `TextButton`. Never above the main one.
+- At most two actions for one problem: the one that works (main) and one way out (secondary or text link). A third action goes away or becomes a text link (team, from research).
+- Text links: `TextButton` or link text, primary blue, not underlined except inside a paragraph.
+- Destructive: `BtnTypes.DANGER`, only with a `ConfirmationSheet` or `Dialog` before it.
+
+## 5. Option cards and rows
+
+- `ChooserRow` (`src/fiatExchanges/ChooserRow.tsx`): the screen asks "which way?" and each card leads to a different flow (Recargar, Retirar method and recipient, Enviar step 1, Importar billetera, Retirar de Invertir). Card with border 1, radius 12, icon in a 40x40 light square, chevron, 12 between cards.
+  - Subtitle: what it costs and how long it takes, nothing else ("Gratis, en minutos"), `bodyXSmall` gray4. What the service is goes behind the screen's question link (section 8).
+- `OptionRow` (`src/components/OptionRow.tsx`): lists of things of the same kind (saved keys, Alianzas programs, settings, details). `plain` with no border, `card` for the Alianzas row.
+- Currency rows (`ExchangeTokenRow`, `TokenBalanceItem`): only for picking which currency to pay or send with.
+- Do not use `src/earn/components/OptionRow` (duplicate name). Do not use `SelectRecipientButton` for choosing a path.
+- Feed rows: `FeedItem` family, avatar 40.
+
+## 6. Notices and states
+
+| Case                                                         | Component                                  | Notes                                                          |
+| ------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------- |
+| The whole screen is one state (success, failure, waiting)    | `StateCard` + `StickyCtaBottom`            | `compact` under 740 pt tall or when the card shares the screen |
+| A list or tab with nothing in it yet                         | `EmptyState`                               | see the Empty line below                                       |
+| A problem or warning inside a flow, the screen keeps working | `InLineNotification`                       | `NotificationVariant` by severity; one CTA at most             |
+| Short confirmation after an action                           | `Toast` / `showToast`                      | never for errors that need a decision                          |
+| Must confirm something that cannot be undone                 | `ConfirmationSheet` or `Dialog`            |                                                                |
+| Loading a known layout                                       | `SkeletonPlaceholder` with the final shape | no full-screen spinner                                         |
+| Offline                                                      | `OfflineState` / `OfflineBar`              |                                                                |
+
+- Every error says what happened, what to do, and offers one button. Never "Algo salió mal" alone. If the money did not move, say "Tu plata no se movió."
+- Empty: inside the same block, one sentence and one action (Inicio with no balance: a white "Recargar").
+- Empty list or tab (Cambiar, Movimientos and its filters, Invertir, Mis órdenes, Alianzas): `EmptyState` (`src/components/EmptyState.tsx`). The section's own icon in primary blue (tab icon, about 32), a title in `labelSemiBoldMedium` black, at most one line in `bodySmall` gray4, centered, no card, no border, no colored circle. A button only when there is something to do (Cambiar with no balance: "Recargar" in `StickyCtaBottom`); a link to another list (Mis órdenes, "Ver todos") goes as a `TextButton` child. Never the info icon (it means "more information") and never the celebration image.
+- When `EmptyState` may show: only after every source of the list answered and the real amounts are zero (a value of 0 in Pesos can mean no rate yet). While loading, show only the spinner (`BalancesLoading` for balances); if a source failed, say it is an error (with retry) and never "no tienes". With a filter on and other items in the list, say there are none of that type. The block sits at the top of the content (32 above it), never centered in the screen; buttons, if any, stay at the bottom in `StickyCtaBottom`. A list that failed to load uses the same layout with the error icon (`src/icons/status/Error`, `errorDark`) and keeps its retry when it has one.
+
+## 7. Amounts and keypad
+
+- Amount step: `TokenEnterAmount` for the value and `AmountKeypad` (built on `NumberKeypad`) for input. Always the in-app flat keypad, never the system keyboard. No decimal key for Pesos.
+- Under `SMALL_SCREEN_HEIGHT` (740) the keypad uses `compact` and the 25/50/75/Máx row is hidden.
+- Main balance: 34 (28 under 360 wide). Balance in a tile: 17, shrinks to fit, never cut.
+- Tiles: `MoneyTile` / `MoneyTileGrid`; main block: `BalanceBlock`.
+
+## 8. Secondary information (more info, one tap away)
+
+Rule: the screen shows its one main thing. Anything that explains, details or lists goes one tap away, using one of three existing patterns. The same case always uses the same pattern.
+
+**Never hidden** (stay visible, small, right above the main button, before confirming): the total cost, what arrives, a wait of hours or days, and anything that cannot be undone. Use up to three `LineItemRow`s, label left and value right, no sentences ("Comisión de red / COP$1.200", "Llega / Hasta 24 horas").
+
+### 8.1 Question link: explains the screen or the choice
+
+- When: the person may ask "which one should I pick?" or "how does this work?" about the whole screen.
+- Look: `Help` icon 16 primary + link text, `labelSemiBoldSmall` primary, under the options. Text is a question: "¿Cuál me conviene?", "¿Cómo funciona?".
+- Opens: a `BottomSheet` with title, short content and at most one `TextButton` (model: `RampWhichOneSheet`).
+- One per screen. Never a sheet inside a sheet.
+- Current uses: Recargar (`OnrampChooser`), Retirar method (`WithdrawMethod`).
+
+### 8.2 Info icon: explains one row or term
+
+- When: one label needs a definition (Comisión de red, Tasa, Mínimo que recibes, Desliz).
+- Look: `LineItemRow` with `titleIcon` = `InfoIcon` 16 `Colors.gray4`, wrapped in `Touchable` with hitSlop 12 and an accessibility label (model: `GoldBuyConfirmation`, `GoldSellConfirmation`).
+- Opens: `InfoBottomSheet` (title + one paragraph + close). Use a custom `BottomSheet` only when the content has more than one part (model: `FeeInfoBottomSheet`).
+- Not for warnings: a warning is an `InLineNotification`.
+- Replace: the local `LabelWithInfo` inside `swap/SwapTransactionDetails.tsx` and the `gray3` icon of `components/LabelWithInfo.tsx` move to this pattern.
+
+### 8.3 Expand: shows the parts of a value already on screen
+
+- When: a total is shown and the parts are only for those who want them (fee breakdown, legs of a swap, a long reference).
+- Look: `Expandable` (chevron, same row grows in place). Collapsed by default.
+- Not for: explanations (8.1/8.2) or anything from the "never hidden" list.
+- Current uses: `UserSection` (movement detail), `MultiSwapLegList`.
+
+### 8.4 Where other secondary information goes
+
+| Information                        | Where                                                                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Time a service takes               | `ChooserRow` subtitle (short) and the review step                                                                                       |
+| Fee                                | review step `LineItemRow`; the breakdown in 8.3                                                                                         |
+| Limits                             | not shown until the amount breaks one; then one `bodyXSmall` line under the amount with the live value. Full list in Ajustes > Tu nivel |
+| How a service works, what it is    | 8.1 sheet                                                                                                                               |
+| Reference, dates, account, address | the detail screen ("Ver detalle"), not the status screen                                                                                |
+| After confirming                   | status large (`StateCard`), expected time one line below, "Ver detalle" for the rest                                                    |
+
+## 9. Unavailable services
+
+- The option stays in its place, disabled (`ChooserRow` `disabledPill`/`disabledReason`), with one short reason. The pill says "No disponible"; the reason line says why or what to do, never the same words again.
+- The usable option goes first. If another way works, it is the main button.
+- Say it when the person chooses, not at the last step, whenever it is already known.
+- Pesos quote fails with Rampa Externa: "No disponible con Pesos por ahora." plus only what is switched on: "Si tienes Dólares, puedes intentarlo con ellos." / "También puedes usar P2P TuCOP." (helper `pesosUnavailableText`).
+- A service switched off: its entry points disappear or show "No disponible por ahora"; nothing promises it in other texts (tiles, subtitles).
+- Never mention banking hours or a schedule.
+
+## 10. Short screens
+
+- No scroll at 402x874 for the main decision. At 320x568 the content may scroll but the main button stays fixed.
+- One question per step.
+
+## 11. Switch
+
+- Only `src/components/Switch`, native size, margins only. Row label toggles it too.
+
+## 12. State screens: `<StateCard>` + `<StickyCtaBottom>`
+
+Any screen whose primary purpose is to communicate a single state - success, error, warning, loading - and (optionally) offer one or two follow-up actions, must be built with `<StateCard>` and `<StickyCtaBottom>` instead of inline JSX.
 
 ### When to use
 
@@ -47,13 +196,13 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 
 ### Variants
 
-| variant   | default icon          | use for                                                 |
-| --------- | --------------------- | ------------------------------------------------------- |
-| `success` | `<Celebration>`       | Action succeeded, eligibility confirmed, claim received |
-| `error`   | `<ErrorIcon>`         | Action failed, data unavailable, terminal denial        |
-| `warning` | `<Warning>`           | Recoverable failure, expired session, soft block        |
-| `info`    | `<InfoIcon>`          | Informational state with no urgency                     |
-| `loading` | `<ActivityIndicator>` | Async wait state                                        |
+| variant   | default icon                             | use for                                                 |
+| --------- | ---------------------------------------- | ------------------------------------------------------- |
+| `success` | `<Celebration>`                          | Action succeeded, eligibility confirmed, claim received |
+| `error`   | `<ErrorIcon>` (`src/icons/status/Error`) | Action failed, data unavailable, terminal denial        |
+| `warning` | `<Warning>`                              | Recoverable failure, expired session, soft block        |
+| `info`    | `<InfoIcon>`                             | Informational state with no urgency                     |
+| `loading` | `<ActivityIndicator>`                    | Async wait state                                        |
 
 The default icon ships with a colored circular background (120x120) sized to the variant's semantic color (`successLight`, `errorLight`, `warningLight`, `infoLight`, `gray1`).
 

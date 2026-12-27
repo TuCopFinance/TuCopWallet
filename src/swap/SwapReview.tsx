@@ -43,6 +43,7 @@ import {
   isPesosToken,
   useSwapFlowQuote,
   useSwapTokens,
+  noPriceText,
 } from 'src/swap/useSwapFlow'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { v4 as uuidv4 } from 'uuid'
@@ -513,7 +514,9 @@ export default function SwapReview({ route }: Props) {
                 ? t('swapFlow.amount.offline')
                 : flow.issue.kind === 'rateLimited'
                   ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
-                  : t('swapFlow.amount.noPrice')
+                  : flow.issue.kind === 'noGoodPrice'
+                    ? t('swapFlow.amount.noGoodPrice')
+                    : noPriceText(t, flow.issue)
             }
             testID="SwapReview/Issue"
           />

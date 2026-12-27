@@ -109,6 +109,16 @@ export class MentoOracleUnavailableError extends Error {
   }
 }
 
+// Our route refused the swap for its price (or could not check it). The
+// wallet's own Mento quote has no such check, so it is not tried; callers
+// treat this like the oracle being out: no Pesos right now.
+export class NoFairCopmPriceError extends MentoOracleUnavailableError {
+  constructor() {
+    super()
+    this.name = 'NoFairCopmPriceError'
+  }
+}
+
 function decimalsFor(direction: MentoDirection): { inDecimals: number; outDecimals: number } {
   return direction === 'copmToUsdc'
     ? { inDecimals: COPM_DECIMALS, outDecimals: USDC_DECIMALS }

@@ -36,6 +36,7 @@ import FeedItem from 'src/transactions/feed/FeedItem'
 import { MoneyActionId, moneyActionIcon } from 'src/components/moneyActionIcons'
 import { transactionTokenIds, useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import networkConfig from 'src/web3/networkConfig'
+import { formatFiatAmount } from 'src/utils/numberFormat'
 
 const LAST_MOVEMENTS = 3
 
@@ -128,7 +129,7 @@ function LastMovements({ tokenIds, tokenName }: { tokenIds: Set<string>; tokenNa
 function Screen({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <CustomHeader left={<BackButton />} title={title} />
+      <CustomHeader style={styles.header} left={<BackButton />} title={title} />
       <ScrollView testID="TokenDetailsScrollView" contentContainerStyle={styles.content}>
         {children}
       </ScrollView>
@@ -277,7 +278,7 @@ export function DollarsDetails() {
           <Text style={styles.priceValue}>
             {usdToLocalRate
               ? t('tokenDetails.dollarPrice.value', {
-                  localAmount: `${localCurrencySymbol}${new BigNumber(usdToLocalRate).toFormat(2)}`,
+                  localAmount: `${localCurrencySymbol}${formatFiatAmount(usdToLocalRate, localCurrencySymbol)}`,
                 })
               : t('tokenDetails.priceUnavailable')}
           </Text>
@@ -298,6 +299,9 @@ export function DollarsDetails() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  header: {
+    paddingHorizontal: Layout.screenMargin,
   },
   content: {
     paddingHorizontal: Layout.screenMargin,

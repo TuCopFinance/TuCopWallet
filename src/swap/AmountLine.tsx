@@ -11,6 +11,9 @@ export interface LineAction {
   label: string
   onPress(): void
   testID: string
+  // Under the text instead of beside it: for a long label, which would
+  // squeeze the text into a thin column on a narrow phone.
+  below?: boolean
 }
 
 export type AmountLine =
@@ -47,9 +50,14 @@ export default function AmountLineView({
     )
   }
   if (line.kind === 'error') {
+    const below = !!line.action?.below
     return (
-      <View style={lineStyle} testID={`${testID}/Line`} accessibilityLiveRegion="polite">
-        <View style={styles.errorText}>
+      <View
+        style={below ? [lineStyle, styles.lineStacked] : lineStyle}
+        testID={`${testID}/Line`}
+        accessibilityLiveRegion="polite"
+      >
+        <View style={below ? [styles.errorText, styles.errorTextStacked] : styles.errorText}>
           <Warning color={Colors.errorDark} size={16} />
           <Text style={styles.lineError} testID={`${testID}/LineError`}>
             {line.text}
@@ -58,7 +66,7 @@ export default function AmountLineView({
         {line.action && (
           <Touchable
             onPress={line.action.onPress}
-            style={styles.lineAction}
+            style={below ? [styles.lineAction, styles.lineActionBelow] : styles.lineAction}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             testID={line.action.testID}
             accessibilityRole="button"
@@ -110,9 +118,24 @@ const styles = StyleSheet.create({
     color: Colors.errorDark,
     flexShrink: 1,
   },
+  lineStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    justifyContent: 'center',
+    gap: Spacing.Tiny4,
+  },
+  errorTextStacked: {
+    flex: 0,
+  },
   lineAction: {
     minHeight: 44,
     justifyContent: 'center',
+  },
+  // Lines up with the text after the 16 pt icon and its 4 pt gap.
+  lineActionBelow: {
+    alignSelf: 'flex-start',
+    marginLeft: 20,
+    minHeight: 32,
   },
   lineActionText: {
     ...typeScale.labelSemiBoldSmall,

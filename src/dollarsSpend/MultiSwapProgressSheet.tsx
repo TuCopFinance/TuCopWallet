@@ -7,6 +7,7 @@ import { inFlightSelector } from 'src/dollarsSpend/selectors'
 import { useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { Spacing } from 'src/styles/styles'
+import { getTokenDisplayName } from 'src/tokens/utils'
 
 // Standardized progress sheet for both the legacy multi-step Dolares -> Pesos
 // path (shows "Paso X de N: convirtiendo SYMBOL") and the atomic 7702 path
@@ -53,7 +54,7 @@ export default function MultiSwapProgressSheet() {
         title={t('dollarsSpend.stepProgress', {
           index: currentIndex + 1,
           total,
-          symbol: currentStep.symbol,
+          symbol: getTokenDisplayName(currentStep.symbol),
         })}
       />
       <MultiSwapLegList

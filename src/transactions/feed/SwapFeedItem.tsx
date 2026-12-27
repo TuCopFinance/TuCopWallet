@@ -17,6 +17,7 @@ import TransactionFeedItemImage from 'src/transactions/feed/TransactionFeedItemI
 import { TokenExchange, TokenTransactionTypeV2, TransactionStatus } from 'src/transactions/types'
 import { formatFeedTime } from 'src/utils/time'
 import networkConfig from 'src/web3/networkConfig'
+import { useFeedAmountSize } from 'src/transactions/feed/useFeedAmountSize'
 
 interface Props {
   transaction: TokenExchange
@@ -24,6 +25,7 @@ interface Props {
 
 function SwapFeedItem({ transaction }: Props) {
   const { t, i18n } = useTranslation()
+  const amountSize = useFeedAmountSize()
   const incomingTokenInfo = useTokenInfo(transaction.inAmount.tokenId)
   const outgoingTokenInfo = useTokenInfo(transaction.outAmount.tokenId)
   const formattedTime = formatFeedTime(transaction.timestamp, i18n)
@@ -156,7 +158,7 @@ function SwapFeedItem({ transaction }: Props) {
                 showSymbol={true}
                 showExplicitPositiveSign={true}
                 hideSign={false}
-                style={[styles.amount, isFailed && { color: colors.gray3 }]}
+                style={[styles.amount, amountSize, isFailed && { color: colors.gray3 }]}
                 testID={'SwapFeedItem/incomingAmount'}
               />
             )}
@@ -194,7 +196,7 @@ function SwapFeedItem({ transaction }: Props) {
             </Text>
             {isMultiDollarSwap && multiDollarOutgoingTotal ? (
               <Text style={styles.tokenAmount} testID={'SwapFeedItem/outgoingAmount'}>
-                {`-${new BigNumber(multiDollarOutgoingTotal).toFixed(2)} ${t('assets.dollars')}`}
+                {`-${new BigNumber(multiDollarOutgoingTotal).toFormat(2)} ${t('assets.dollars')}`}
               </Text>
             ) : (
               <TokenDisplay
