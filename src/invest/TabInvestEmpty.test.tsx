@@ -35,6 +35,7 @@ function renderInvest({
     dollarsLocal: zero,
     goldLocal: zero,
     goldPriceMissing: false,
+    goldPriceOld: false,
     dollarsRateMissing: false,
     investedLocal: zero,
     totalLocal: zero,

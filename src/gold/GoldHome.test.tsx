@@ -98,6 +98,26 @@ describe('GoldHome', () => {
       expect(navigate).toHaveBeenCalledWith(Screens.GoldSellEnterAmount)
     })
 
+    it('also marks the kept price as old when the last refresh failed', () => {
+      const { getByTestId } = renderGold(1, { priceFetchStatus: 'error' })
+      expect(getByTestId('GoldHome/Price')).not.toHaveTextContent('--')
+      expect(getByTestId('GoldHome/StalePrice')).toBeTruthy()
+    })
+
+    it('hides the change for today when the price is old', () => {
+      const { queryByText, getByTestId } = renderGold(1, {
+        goldPrice24hChange: 1.2,
+        priceFetchStatus: 'error',
+      })
+      expect(getByTestId('GoldHome/StalePrice')).toBeTruthy()
+      expect(queryByText(/goldFlow.home.changeToday/)).toBeNull()
+    })
+
+    it('shows no change for today when nobody knows it', () => {
+      const { queryByText } = renderGold(1, { goldPrice24hChange: null })
+      expect(queryByText(/goldFlow.home.changeToday/)).toBeNull()
+    })
+
     it('puts the old-price notice in the price row', () => {
       const { getByTestId } = renderGold(1, { goldPriceProviderSource: 'hardcoded' })
       expect(getByTestId('GoldHome/StalePrice')).toBeTruthy()
