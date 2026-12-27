@@ -15,7 +15,7 @@ import {
   withSupportCode,
 } from 'src/bridgeramp/BridgeRampWithdraw'
 import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
-import { copLabel, dollarsBalanceLabel, dollarsLabel, usdLabel } from 'src/bridgeramp/display'
+import { copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import {
@@ -167,8 +167,8 @@ function usdcStartErrorCopy(
       defaultValue: t('usdcRamp.startErrors.generic', {
         code: withdraw.errorCode ?? 'unknown',
       }),
-      minUsd: dollarsLabel(t, range.min),
-      maxUsd: dollarsLabel(t, range.max),
+      minUsd: usdLabel(range.min),
+      maxUsd: usdLabel(range.max),
     })
   )
 }
@@ -221,8 +221,8 @@ function UsdcRetirarStart() {
         : exceedsBalance
           ? t('usdcRamp.exceedsBalance')
           : t('usdcRamp.outOfRange', {
-              min: dollarsLabel(t, range.min),
-              max: dollarsLabel(t, range.max),
+              min: usdLabel(range.min),
+              max: usdLabel(range.max),
             })
     return (
       <RetirarStartFailed
@@ -311,14 +311,12 @@ function UsdcAmountStep() {
           <Text style={styles.link}>{t('usdcRamp.max')}</Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.hint}>
-        {t('usdcRamp.balance', { amount: dollarsBalanceLabel(t, balance) })}
-      </Text>
+      <Text style={styles.hint}>{t('usdcRamp.balance', { amount: usdBalanceLabel(balance) })}</Text>
       {outOfRange && (
         <Text style={styles.error} testID="usdcramp-out-of-range">
           {t('usdcRamp.outOfRange', {
-            min: dollarsLabel(t, range.min),
-            max: dollarsLabel(t, range.max),
+            min: usdLabel(range.min),
+            max: usdLabel(range.max),
           })}
         </Text>
       )}

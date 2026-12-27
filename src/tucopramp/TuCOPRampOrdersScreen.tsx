@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { dollarsLabel } from 'src/bridgeramp/display'
+import { usdLabel } from 'src/bridgeramp/display'
 import { hasUsedBridgeRampSelector } from 'src/bridgeramp/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import EmptyState from 'src/components/EmptyState'
@@ -302,7 +302,7 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
   const amount = item.amountCop
     ? t('tucopramp.amountPesos', { amount: formatCopGrouped(Number(item.amountCop), 0) })
     : item.amountUsd
-      ? dollarsLabel(t, item.amountUsd)
+      ? usdLabel(item.amountUsd)
       : null
   return (
     <TouchableOpacity

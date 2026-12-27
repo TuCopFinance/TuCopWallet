@@ -388,11 +388,9 @@ describe('clientLimitErrorMessage', () => {
         limit: '100000',
         resets_at: null,
       })
-    ).toBe(
-      'clientLimits.errors.below_minimum{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"100.000\\"}"}'
-    )
+    ).toBe('clientLimits.errors.below_minimum{"limit":"COP$100.000"}')
     expect(clientLimitErrorMessage(t, { ...DETAIL, check: 'above_maximum', resets_at: null })).toBe(
-      'clientLimits.errors.above_maximum{"limit":"bridgeramp.units.dollars{\\"amount\\":\\"500,00\\"}"}'
+      'clientLimits.errors.above_maximum{"limit":"US$500,00"}'
     )
   })
 
@@ -411,9 +409,7 @@ describe('clientLimitErrorMessage', () => {
       remaining: '0',
       resets_at: null,
     })
-    expect(month).toBe(
-      'clientLimits.errors.month{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"2.000.000\\"}","remaining":"bridgeramp.units.pesos{\\"amount\\":\\"0\\"}"}'
-    )
+    expect(month).toBe('clientLimits.errors.month{"limit":"COP$2.000.000","remaining":"COP$0"}')
   })
 
   it('counts open operations', () => {

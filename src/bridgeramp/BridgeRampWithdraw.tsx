@@ -14,15 +14,7 @@ import {
 import { v4 as uuidv4 } from 'uuid'
 import { Address } from 'viem'
 import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
-import {
-  copLabel,
-  digitalPesosLabel,
-  dollarsLabel,
-  feeUnitLabel,
-  formatCop,
-  formatCopBalance,
-  usdLabel,
-} from 'src/bridgeramp/display'
+import { copLabel, feeUnitLabel, formatCopBalance, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
@@ -78,7 +70,7 @@ import {
   unacceptRampLoss,
   useRampAcceptedLoss,
 } from 'src/bridgeramp/lossAcceptance'
-import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
 import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { getFeatureGate } from 'src/statsig'
@@ -315,10 +307,14 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
       {outOfRange && quoteState.state === 'ready' && (
         <Text style={styles.helperError} testID="bridgeramp-out-of-range">
           {t('bridgeramp.amountOutOfRangeUsd', {
-            min: dollarsLabel(t, range.min),
-            max: dollarsLabel(t, range.max),
-            minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
-            maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
+            min: usdLabel(range.min),
+            max: usdLabel(range.max),
+            minCop: copLabel(
+              quoteState.quote.copPerUsd.times(range.min).integerValue(BigNumber.ROUND_CEIL)
+            ),
+            maxCop: copLabel(
+              quoteState.quote.copPerUsd.times(range.max).integerValue(BigNumber.ROUND_FLOOR)
+            ),
           })}
         </Text>
       )}
@@ -335,11 +331,11 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
         <View style={styles.quoteBox} testID="bridgeramp-quote">
           <Row
             label={t('bridgeramp.offramp.quoteIn')}
-            value={digitalPesosLabel(t, quoteState.quote.amountInWhole)}
+            value={copLabel(quoteState.quote.amountInWhole)}
           />
           <Row
             label={t('bridgeramp.offramp.quoteOut')}
-            value={dollarsLabel(t, quoteState.quote.amountOutWhole)}
+            value={usdLabel(quoteState.quote.amountOutWhole)}
           />
           <Row
             label={t('bridgeramp.rateLabel')}
@@ -429,14 +425,18 @@ function startErrorCopy(
     serviceErrorCopy(t, withdraw.errorCode) ??
     (withdraw.errorCode === 'amount_below_minimum' && withdraw.errorMinimumUsd
       ? t('bridgeramp.withdraw.startError.amount_below_minimum_usd', {
-          minUsd: dollarsLabel(t, withdraw.errorMinimumUsd),
+          minUsd: usdLabel(withdraw.errorMinimumUsd),
         })
       : null) ??
     t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
       defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
-      min: formatCop(withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0),
-      minUsd: dollarsLabel(t, range.min),
-      maxUsd: dollarsLabel(t, range.max),
+      min: copLabel(
+        new BigNumber(
+          withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0
+        ).integerValue(BigNumber.ROUND_CEIL)
+      ),
+      minUsd: usdLabel(range.min),
+      maxUsd: usdLabel(range.max),
     })
   )
 }
@@ -540,10 +540,14 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
             })
           : outOfRange && quoteState.state === 'ready'
             ? t('bridgeramp.amountOutOfRangeUsd', {
-                min: dollarsLabel(t, range.min),
-                max: dollarsLabel(t, range.max),
-                minCop: formatCop(quoteState.quote.copPerUsd.times(range.min)),
-                maxCop: formatCop(quoteState.quote.copPerUsd.times(range.max)),
+                min: usdLabel(range.min),
+                max: usdLabel(range.max),
+                minCop: copLabel(
+                  quoteState.quote.copPerUsd.times(range.min).integerValue(BigNumber.ROUND_CEIL)
+                ),
+                maxCop: copLabel(
+                  quoteState.quote.copPerUsd.times(range.max).integerValue(BigNumber.ROUND_FLOOR)
+                ),
               })
             : quoteState.state === 'price-refused'
               ? rampPriceRefusalText(t, quoteState.refusal)
@@ -711,7 +715,9 @@ export function RetirarStartFailed({
     leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
   return (
     <View testID="withdraw-start-failed">
-      <Text style={styles.stepTitle}>{t('rampWithdraw.start.failedTitle')}</Text>
+      <Text style={styles.stepTitle}>
+        {t(loss ? 'rampWithdraw.start.lossTitle' : 'rampWithdraw.start.failedTitle')}
+      </Text>
       {loss ?? (
         <Text style={styles.body} testID="withdraw-start-failed-reason">
           {reason}
@@ -975,6 +981,7 @@ function ReviewStep({
   const swap = useSelector(bridgeRampSwapSelector)
   const walletAddress = useSelector(walletAddressSelector)
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
+  const usdcTokenInfo = useTokenInfo(networkConfig.usdcTokenId)
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
@@ -1027,6 +1034,15 @@ function ReviewStep({
           withdrawal.fee_bps ?? 0
         )
       : null
+  // A loss still to accept has no quote behind it: the rows come from the offer, so the
+  // person sees what they withdraw, what it costs and about what arrives before deciding.
+  const shownOffer = quoteState.state === 'price-refused' ? quoteState.offer : null
+  const rowsCop =
+    quoteState.state === 'ready'
+      ? estimatedCop
+      : shownOffer?.receive && quote
+        ? estimateWithdrawCop(shownOffer.receive, quote.rate.value, withdrawal.fee_bps ?? 0)
+        : null
   const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
   const minCop = floorAmount ? new BigNumber(floorAmount) : null
   const belowFloor = estimatedCop !== null && minCop !== null && estimatedCop.isLessThan(minCop)
@@ -1210,11 +1226,15 @@ function ReviewStep({
         />
       )}
       {quoteState.state === 'loading' && <ActivityIndicator style={styles.spinner} />}
-      {quoteState.state === 'ready' && quote && (
+      {(quoteState.state === 'ready' || (!!shownOffer && !receiptUnknown)) && quote && (
         <ReviewCard testID="bridgeramp-review-rows">
           <ReviewRow
             label={t('rampWithdraw.youWithdraw')}
-            value={copLabel(quoteState.quote.amountInWhole)}
+            value={copLabel(
+              quoteState.state === 'ready'
+                ? quoteState.quote.amountInWhole
+                : new BigNumber(withdraw.copmAmountIn ?? 0).shiftedBy(-COPM_DECIMALS)
+            )}
             muted={expired}
           />
           {!!destination && (
@@ -1225,10 +1245,19 @@ function ReviewStep({
               testID="bridgeramp-review-destination"
             />
           )}
-          {showsPriceCost(quoteState.quote.priceCost) && (
+          {quoteState.state === 'ready' && showsPriceCost(quoteState.quote.priceCost) && (
             <ReviewRow
               label={t('swapFlow.review.priceCost')}
               value={rampPriceCostLabel(t, quoteState.quote.priceCost)}
+              muted={expired}
+              wrap
+              testID="bridgeramp-review-price-cost"
+            />
+          )}
+          {!!shownOffer && (
+            <ReviewRow
+              label={t('swapFlow.review.priceCost')}
+              value={offerCostLabel(t, shownOffer, copmTokenInfo, usdcTokenInfo)}
               muted={expired}
               wrap
               testID="bridgeramp-review-price-cost"
@@ -1242,25 +1271,27 @@ function ReviewStep({
               testID="bridgeramp-review-costs"
             />
           )}
-          <ReviewDivider />
-          <ReviewRow
-            label={t('rampWithdraw.review.receiveApprox')}
-            value={copLabel(estimatedCop ?? 0)}
-            sub={
-              withdrawal.settlement_time
-                ? t('rampWithdraw.review.window', {
-                    min: withdrawal.settlement_time.min_minutes,
-                    max: withdrawal.settlement_time.max_minutes,
-                  })
-                : null
-            }
-            emphasis
-            muted={expired}
-            testID="bridgeramp-review-receive"
-          />
+          {rowsCop !== null && <ReviewDivider />}
+          {rowsCop !== null && (
+            <ReviewRow
+              label={t('rampWithdraw.review.receiveApprox')}
+              value={copLabel(rowsCop)}
+              sub={
+                withdrawal.settlement_time
+                  ? t('rampWithdraw.review.window', {
+                      min: withdrawal.settlement_time.min_minutes,
+                      max: withdrawal.settlement_time.max_minutes,
+                    })
+                  : null
+              }
+              emphasis
+              muted={expired}
+              testID="bridgeramp-review-receive"
+            />
+          )}
         </ReviewCard>
       )}
-      {quoteState.state === 'ready' && quote && (
+      {(quoteState.state === 'ready' || (!!shownOffer && !receiptUnknown)) && quote && (
         <Text style={styles.quoteNote} testID="bridgeramp-review-rate">
           {t('rampWithdraw.review.rateLine', { cop: copLabel(quote.rate.value) })}
         </Text>
@@ -1320,10 +1351,12 @@ function ReviewStep({
           variant={NotificationVariant.Warning}
           description={
             belowFloor && minCop
-              ? t('bridgeramp.review.rateMoved', { min: formatCop(minCop) })
+              ? t('bridgeramp.review.rateMoved', {
+                  min: copLabel(new BigNumber(minCop).integerValue(BigNumber.ROUND_CEIL)),
+                })
               : t('bridgeramp.review.rateMovedUsd', {
-                  min: dollarsLabel(t, range.min),
-                  max: dollarsLabel(t, range.max),
+                  min: usdLabel(range.min),
+                  max: usdLabel(range.max),
                 })
           }
           ctaLabel={receiptUnknown ? undefined : t('bridgeramp.review.startOver')}

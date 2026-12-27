@@ -3019,7 +3019,6 @@
       "success": "Éxito",
       "successMessage": "Tu ahorro fue retirado",
       "earlyWithdrawTitle": "Confirmación de Retiro Anticipado",
-      "earlyWithdrawConfirmation": "Estás retirando {{amount}} Pesos antes del final del período de ahorro ({{days}} días restantes). Se aplicará una penalización del 20% de {{penalty}} Pesos. Recibirás {{finalAmount}} Pesos. ¿Deseas continuar?",
       "connectRequired": "Se Requiere Conexión de Billetera",
       "connectToStake": "Necesitas conectar una billetera para ahorrar.",
       "withdrawSuccess": "Retiro Exitoso",
@@ -3389,7 +3388,6 @@
     },
     "detail": {
       "header": "Tus depósitos {{categoryLabel}}",
-      "aggregateBalance": "Total en {{categoryLabel}}: {{amount}} Pesos",
       "monthlyRate": "{{rate, number(maximumFractionDigits: 2)}}% mensual",
       "depositCta": "Depositar",
       "descriptionByCategory": {
@@ -3412,8 +3410,6 @@
       }
     },
     "positionRow": {
-      "amount": "Depositado: {{amount}} Pesos",
-      "interest": "Ganado: {{amount}} Pesos",
       "availableAt": "Disponible el {{date}}",
       "flexible": "Sin tiempo mínimo",
       "depositedAt": "Depositado el {{date}}",
@@ -3426,7 +3422,6 @@
     "positionCard": {
       "capital": "Capital",
       "interestEarned": "Interés ganado",
-      "pesosAmount": "{{amount}} Pesos",
       "rate": "Tasa",
       "annualRate": "{{percentage}}% E.A.",
       "monthlyRate": "Equivale a {{percentage}}% M.V.",
@@ -3460,7 +3455,6 @@
     "emergencyCloseSheet": {
       "title": "Ahora solo sale lo que invertiste",
       "subtitle": "En este momento el fondo no puede pagar lo ganado.",
-      "explanation": "Puedes recuperar tu depósito de {{amount}} Pesos ahora, pero perderás los {{interest}} Pesos de interés que generaste. Esta acción no se puede revertir.",
       "alternative": "Si puedes esperar, el fondo se recupera generalmente en unas horas.",
       "primaryCta": "Esperar e intentar después",
       "secondaryCta": "Retirar solo {{amount}}",
@@ -4359,7 +4353,7 @@
     "reference": "Orden {{id}}",
     "uploadNewProofCta": "Subir comprobante nuevo",
     "continuePayCta": "Pagar y subir comprobante",
-    "feeLabel": "Comisión ({{percent}} %)",
+    "feeLabel": "Comisión ({{percent}}%)",
     "sentHash": "Envío de tus Pesos",
     "sentHashCopied": "Copiado"
   },
@@ -4633,7 +4627,7 @@
         "provider_rejected": "No pudimos procesar la solicitud. Intenta de nuevo y, si sigue pasando, escríbenos a support@tucop.org.",
         "quote_expired": "La cotización venció. Intenta de nuevo para pedir una nueva.",
         "quote_failed": "No pudimos consultar la tasa. Intenta de nuevo en unos minutos.",
-        "amount_below_minimum": "Con la tasa actual ese monto no alcanza el pago mínimo de {{min}} pesos. Prueba con un monto mayor.",
+        "amount_below_minimum": "Con la tasa actual ese monto no alcanza el pago mínimo de {{min}}. Prueba con un monto mayor.",
         "amount_below_minimum_usd": "Cada retiro debe ser de al menos {{minUsd}}. Prueba con un monto mayor.",
         "rate_limited_consumer": "Hay mucho tráfico en este momento. Espera un minuto e intenta de nuevo.",
         "rate_unavailable": "No pudimos consultar la tasa en este momento. Intenta de nuevo en unos minutos.",
@@ -4650,7 +4644,7 @@
     },
     "review": {
       "badDeposit": "No pudimos preparar este retiro y no se movió nada. Intenta de nuevo o escribe a soporte.",
-      "rateMoved": "La tasa cambió y con este monto ya no alcanzas el pago mínimo de {{min}} pesos. Vuelve a empezar con un monto mayor.",
+      "rateMoved": "La tasa cambió y con este monto ya no alcanzas el pago mínimo de {{min}}. Vuelve a empezar con un monto mayor.",
       "startOver": "Volver a empezar",
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
       "confirmCta": "Confirmar y vender",
@@ -4674,7 +4668,7 @@
       "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
     "progress": {
-      "completedBody": "Se pagaron {{amount}} pesos a tu llave Bre-B.",
+      "completedBody": "Se pagaron {{amount}} a tu llave Bre-B.",
       "operationId": "Operación",
       "pollTimeout": "Seguimos esperando la confirmación del pago. Puedes refrescar o volver más tarde.",
       "refresh": "Refrescar",
@@ -4728,15 +4722,12 @@
       "paused": "Esta cuenta está en pausa por ahora. No envíes dinero a ella."
     },
     "units": {
-      "digitalPesos": "{{amount}} Pesos",
-      "pesos": "{{amount}} pesos",
-      "dollars": "{{amount}} dólares",
       "pesosWord": "pesos",
       "dollarsWord": "dólares",
       "rate": "{{rate}} pesos por dólar"
     },
     "supportCode": "Código para soporte: {{requestId}}",
-    "amountOutOfRangeUsd": "Cada retiro debe estar entre {{min}} y {{max}} (cerca de {{minCop}} a {{maxCop}} pesos).",
+    "amountOutOfRangeUsd": "Cada retiro debe estar entre {{min}} y {{max}} (cerca de {{minCop}} a {{maxCop}}).",
     "v5": {
       "receive": {
         "title": "¿Qué quieres recibir?",
@@ -4941,7 +4932,6 @@
       "title": "¿Cuánto le pagas a {{name}}?",
       "label": "Monto en dólares",
       "balance": "Tienes {{amount}}",
-      "limits": "Puedes pagar entre {{min}} y {{max}} dólares por pago.",
       "exceedsBalance": "No tienes suficientes dólares.",
       "estimate": "Recibe aproximadamente",
       "estimateNote": "Es un estimado. Verás el valor exacto antes de confirmar.",
@@ -5059,7 +5049,7 @@
       "provider_unavailable": "El servicio de pagos no está disponible. Inténtalo más tarde.",
       "quote_failed": "No pudimos calcular el valor. Inténtalo de nuevo.",
       "quote_expired": "El valor venció. Calcúlalo de nuevo para continuar.",
-      "out_of_range": "Puedes pagar entre {{min}} y {{max}} dólares por pago.",
+      "out_of_range": "Puedes pagar entre {{min}} y {{max}} por pago.",
       "pay_limit_exceeded": "Este monto supera el límite de pagos.",
       "amount_below_minimum": "El monto es menor al mínimo permitido.",
       "open_payment": "Ya tienes un pago en curso. Espera a que termine (o a que se cancele) antes de hacer otro.",
@@ -5666,6 +5656,7 @@
       "preparing": "Preparando tu retiro…",
       "preparingBody": "Calculamos cuánto recibes. Tu plata no se movió.",
       "failedTitle": "No pudimos abrir tu retiro",
+      "lossTitle": "Revisa la pérdida de tu retiro",
       "withP2P": "Retirar con P2P TuCOP",
       "keyTitle": "Verifica tu llave",
       "keyChosen": "La llave que elegiste en Retirar",

@@ -1467,6 +1467,26 @@ describe('BridgeRampFlow', () => {
       expect(store.getActions()).toContainEqual(withdrawReset())
     })
 
+    it('hides the receive row when the offer has no guaranteed amount', async () => {
+      const offer = {
+        totalBps: 720,
+        percent: '7.2',
+        side: 'sell' as const,
+        amount: '57600',
+        receive: null,
+      }
+      mockBackend.mockRejectedValue(new SwapLossNeedsAcceptanceError(offer, 'squid', 'cost 7.2%'))
+      mockQuote.mockResolvedValue(withdrawQuote)
+      const { getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
+      expect(getByTestId('bridgeramp-review-price-cost')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-review-receive')).toBeNull()
+      expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
+    })
+
     it('lets the person accept a loss over 5% on the review and signs only that quote', async () => {
       const offer = {
         totalBps: 720,
@@ -1496,6 +1516,12 @@ describe('BridgeRampFlow', () => {
         jest.advanceTimersByTime(500)
       })
       await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
+      // Before deciding, the person sees what they withdraw, what it costs and about what arrives.
+      expect(getByTestId('bridgeramp-review-price-cost')).toHaveTextContent(
+        /swapFlow\.review\.priceCostValue.*"percent":"7,2"/
+      )
+      expect(getByTestId('bridgeramp-review-receive')).not.toHaveTextContent(/COP\$0$/)
+      expect(getByTestId('bridgeramp-review-rows')).toHaveTextContent(/rampWithdraw\.youWithdraw/)
       // The generic refusal and the on-chain market are not shown or asked.
       expect(queryByTestId('bridgeramp-review-price-refused')).toBeNull()
       expect(mockQuote).not.toHaveBeenCalled()
@@ -1592,7 +1618,7 @@ describe('BridgeRampFlow', () => {
         jest.advanceTimersByTime(500)
       })
       await waitFor(() => expect(getByTestId('bridgeramp-rate-moved')).toBeTruthy())
-      expect(getByTestId('bridgeramp-rate-moved')).toHaveTextContent(/"min":"4\.000"/)
+      expect(getByTestId('bridgeramp-rate-moved')).toHaveTextContent(/"min":"COP\$4\.000"/)
       expect(mockPrepare).not.toHaveBeenCalled()
       expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
     })

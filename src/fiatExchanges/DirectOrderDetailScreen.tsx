@@ -2,7 +2,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
-import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import TextButton from 'src/components/TextButton'
@@ -21,6 +21,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { OrderStatusChip } from 'src/tucopramp/OrderStatusChip'
+import i18n from 'src/i18n'
+import { getDatetimeDisplayString } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.DirectOrderDetailScreen>
 
@@ -37,10 +39,7 @@ function dateLabel(iso: string | null | undefined): string | null {
   if (!iso) return null
   const date = new Date(iso)
   if (!Number.isFinite(date.getTime())) return null
-  return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  })}`
+  return getDatetimeDisplayString(date.getTime(), i18n)
 }
 
 function DirectOrderDetailScreen({ route }: Props) {
@@ -109,12 +108,12 @@ function DirectOrderDetailScreen({ route }: Props) {
       },
       {
         label: t('rampOrders.detail.youSent'),
-        value: usd ? dollarsLabel(t, usd) : null,
+        value: usd ? usdLabel(usd) : null,
         testID: 'direct-order-sent',
       },
       {
         label: t('rampOrders.detail.recipientGets'),
-        value: cop ? pesosLabel(t, cop) : null,
+        value: cop ? copLabel(cop) : null,
         testID: 'direct-order-received',
       },
       {
@@ -136,12 +135,12 @@ function DirectOrderDetailScreen({ route }: Props) {
     rows = [
       {
         label: t('rampOrders.detail.youSent'),
-        value: usd ? dollarsLabel(t, usd) : null,
+        value: usd ? usdLabel(usd) : null,
         testID: 'direct-order-sent',
       },
       {
         label: t('rampOrders.detail.youReceive'),
-        value: cop ? pesosLabel(t, cop) : null,
+        value: cop ? copLabel(cop) : null,
         testID: 'direct-order-received',
       },
       {
@@ -164,7 +163,7 @@ function DirectOrderDetailScreen({ route }: Props) {
     rows = [
       {
         label: t('rampOrders.detail.amount'),
-        value: cop ? pesosLabel(t, cop) : usd ? dollarsLabel(t, usd) : null,
+        value: cop ? copLabel(cop) : usd ? usdLabel(usd) : null,
         testID: 'direct-order-amount',
       },
       {

@@ -263,6 +263,10 @@ export async function quoteCopmForExactUsdc(
           return null
         }
       }
+      // Even every Peso held would not pay: say so first, not a loss to accept.
+      if (guaranteed !== null && guaranteed < usdcOut && asked >= cap) {
+        throw new CopmSwapError('insufficient_copm', 'COPm balance does not cover the USDC')
+      }
       throw error
     })
     if (!quote) {

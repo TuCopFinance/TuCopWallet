@@ -144,6 +144,14 @@ describe('quoteCopmForExactUsdc', () => {
       expect(error.offer.totalBps).toBeGreaterThan(800)
     })
 
+    it('says the Pesos are not enough before offering a loss on all of them', async () => {
+      fetchQuote.mockImplementation(guarded)
+      const poor = { ...copmToken, balance: new BigNumber(210_000) } as TokenBalance
+      const error = await quoteCopmForExactUsdc({ ...args, copmToken: poor }).catch((e) => e)
+      expect(error).toBeInstanceOf(CopmSwapError)
+      expect(error.code).toBe('insufficient_copm')
+    })
+
     it('signs on that figure once accepted, without asking again', async () => {
       fetchQuote.mockImplementation(guarded)
       const error = await quoteCopmForExactUsdc(args).catch((e) => e)

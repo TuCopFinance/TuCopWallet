@@ -462,14 +462,12 @@ describe('TuCOPRampOrderDetailScreen', () => {
     const missingRow = await missing.findByTestId('p2p-order-net-short')
     expect(missingRow).toHaveTextContent('-')
     expect(missingRow).not.toHaveTextContent('NaN')
-    expect(missingRow).not.toHaveTextContent('bridgeramp.units')
+    expect(missingRow).not.toHaveTextContent('COP$')
     missing.unmount()
 
     jest.mocked(getOrder).mockResolvedValue(detail({ net_amount_to_user_cop: 0 }))
     const zero = renderDetail()
-    expect(await zero.findByTestId('p2p-order-net-short')).toHaveTextContent(
-      'bridgeramp.units.pesos, {"amount":"0"}'
-    )
+    expect(await zero.findByTestId('p2p-order-net-short')).toHaveTextContent('COP$0')
   })
 
   it('shows why a refund is owed', async () => {
