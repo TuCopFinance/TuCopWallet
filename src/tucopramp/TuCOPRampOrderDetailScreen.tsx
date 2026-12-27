@@ -1,13 +1,10 @@
 import Clipboard from '@react-native-clipboard/clipboard'
-import type { TFunction } from 'i18next'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import Toast from 'react-native-simple-toast'
-import { getNumberFormatSettings } from 'src/utils/numberFormat'
 import { p2pFeeSplit } from 'src/tucopramp/fee'
-import { formatCop as formatCopGrouped } from 'src/tucopramp/format'
 import Screen from 'src/components/Screen'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Dialog from 'src/components/Dialog'
@@ -41,14 +38,17 @@ import { banksSelector } from 'src/tucopramp/selectors'
 import { useP2POrder } from 'src/tucopramp/useP2POrders'
 import Logger from 'src/utils/Logger'
 import { findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
+import { copLabel } from 'src/bridgeramp/display'
+import i18n from 'src/i18n'
+import { getDatetimeDisplayString } from 'src/utils/time'
 
-// A missing amount shows a dash instead of "NaN pesos".
-function copText(t: TFunction, unit: 'pesos' | 'digitalPesos', value: unknown): string {
+// A missing amount shows a dash instead of "COP$NaN".
+function copText(value: unknown): string {
   const amount = Number(value)
   if (value === null || value === undefined || value === '' || !Number.isFinite(amount)) {
     return '-'
   }
-  return t(`bridgeramp.units.${unit}`, { amount: formatCopGrouped(amount, 0) })
+  return copLabel(amount)
 }
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrderDetailScreen>
@@ -231,7 +231,7 @@ function proofRejected(order: P2POrderDetail): boolean {
 
 // The ramp sends the fee percent as a plain number ("1.5"): shown with the local separator.
 export function feePercentLabel(percent: string | number): string {
-  return String(percent).replace('.', getNumberFormatSettings().decimalSeparator)
+  return String(percent).replace('.', ',')
 }
 
 function StatusCard({ order }: { order: P2POrderDetail }) {
@@ -296,18 +296,14 @@ function Amounts({ order }: { order: P2POrderDetail }) {
     <View style={styles.section}>
       <DetailRow
         label={t(offramp ? 'p2pOrders.youSend' : 'p2pOrders.youPay')}
-        value={
-          offramp
-            ? copText(t, 'digitalPesos', order.gross_amount_copm)
-            : copText(t, 'pesos', order.gross_amount_cop)
-        }
+        value={offramp ? copText(order.gross_amount_copm) : copText(order.gross_amount_cop)}
       />
       <DetailRow
         label={t('p2pOrders.feeLabel', { percent: feePercentLabel(order.fee_percent) })}
-        value={t('rampCommon.feeForYou', { amount: copText(t, 'pesos', feeSplit.user) })}
+        value={t('rampCommon.feeForYou', { amount: copText(feeSplit.user) })}
         sub={
           feeSplit.tucop > 0
-            ? t('rampCommon.feeTucopPays', { amount: copText(t, 'pesos', feeSplit.tucop) })
+            ? t('rampCommon.feeTucopPays', { amount: copText(feeSplit.tucop) })
             : undefined
         }
         testID="p2p-order-fee"
@@ -315,9 +311,7 @@ function Amounts({ order }: { order: P2POrderDetail }) {
       <DetailRow
         label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
         value={
-          offramp
-            ? copText(t, 'pesos', order.net_amount_to_user_cop)
-            : copText(t, 'digitalPesos', order.net_amount_to_user_cop)
+          offramp ? copText(order.net_amount_to_user_cop) : copText(order.net_amount_to_user_cop)
         }
         testID="p2p-order-net"
       />
@@ -334,9 +328,7 @@ function NetAmount({ order }: { order: P2POrderDetail }) {
       <DetailRow
         label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
         value={
-          offramp
-            ? copText(t, 'pesos', order.net_amount_to_user_cop)
-            : copText(t, 'digitalPesos', order.net_amount_to_user_cop)
+          offramp ? copText(order.net_amount_to_user_cop) : copText(order.net_amount_to_user_cop)
         }
         testID="p2p-order-net-short"
       />
@@ -372,11 +364,7 @@ function Payout({ order }: { order: P2POrderDetail }) {
 
 // Date and hour, no seconds.
 export function dateTimeLabel(iso: string): string {
-  const date = new Date(iso)
-  return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  })}`
+  return getDatetimeDisplayString(new Date(iso).getTime(), i18n)
 }
 
 function Dates({ order }: { order: P2POrderDetail }) {

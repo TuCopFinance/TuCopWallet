@@ -1592,7 +1592,7 @@ describe('BridgeRampFlow', () => {
         jest.advanceTimersByTime(500)
       })
       await waitFor(() => expect(getByTestId('bridgeramp-rate-moved')).toBeTruthy())
-      expect(getByTestId('bridgeramp-rate-moved')).toHaveTextContent(/"min":"4\.000"/)
+      expect(getByTestId('bridgeramp-rate-moved')).toHaveTextContent(/"min":"COP\$4\.000"/)
       expect(mockPrepare).not.toHaveBeenCalled()
       expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
     })

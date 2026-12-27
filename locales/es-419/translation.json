@@ -4359,7 +4359,7 @@
     "reference": "Orden {{id}}",
     "uploadNewProofCta": "Subir comprobante nuevo",
     "continuePayCta": "Pagar y subir comprobante",
-    "feeLabel": "Comisión ({{percent}} %)",
+    "feeLabel": "Comisión ({{percent}}%)",
     "sentHash": "Envío de tus Pesos",
     "sentHashCopied": "Copiado"
   },
@@ -4650,7 +4650,7 @@
     },
     "review": {
       "badDeposit": "No pudimos preparar este retiro y no se movió nada. Intenta de nuevo o escribe a soporte.",
-      "rateMoved": "La tasa cambió y con este monto ya no alcanzas el pago mínimo de {{min}} pesos. Vuelve a empezar con un monto mayor.",
+      "rateMoved": "La tasa cambió y con este monto ya no alcanzas el pago mínimo de {{min}}. Vuelve a empezar con un monto mayor.",
       "startOver": "Volver a empezar",
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
       "confirmCta": "Confirmar y vender",
@@ -4674,7 +4674,7 @@
       "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
     "progress": {
-      "completedBody": "Se pagaron {{amount}} pesos a tu llave Bre-B.",
+      "completedBody": "Se pagaron {{amount}} a tu llave Bre-B.",
       "operationId": "Operación",
       "pollTimeout": "Seguimos esperando la confirmación del pago. Puedes refrescar o volver más tarde.",
       "refresh": "Refrescar",
@@ -4736,7 +4736,7 @@
       "rate": "{{rate}} pesos por dólar"
     },
     "supportCode": "Código para soporte: {{requestId}}",
-    "amountOutOfRangeUsd": "Cada retiro debe estar entre {{min}} y {{max}} (cerca de {{minCop}} a {{maxCop}} pesos).",
+    "amountOutOfRangeUsd": "Cada retiro debe estar entre {{min}} y {{max}} (cerca de {{minCop}} a {{maxCop}}).",
     "v5": {
       "receive": {
         "title": "¿Qué quieres recibir?",
