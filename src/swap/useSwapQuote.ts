@@ -382,12 +382,14 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     buyToken: toAddress,
     sellAmount: amount,
     executable: false,
+    // The preview stops on the same figure as the signing quote.
+    ...(priceCheck && { priceCheck }),
   }
   guardSwapQuote(quote, previewRequest, 'swap')
 
   const tx = quote.unvalidatedSwapTransaction
   return {
-    ...(priceCheck && { priceCost: swapPriceCost(quote, { ...previewRequest, priceCheck }) }),
+    ...(priceCheck && { priceCost: swapPriceCost(quote, previewRequest) }),
     fromTokenId,
     toTokenId,
     swapAmount: {

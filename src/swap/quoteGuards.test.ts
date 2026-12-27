@@ -837,6 +837,29 @@ describe('price check', () => {
       expect(reason(() => assertSwapQuoteSafe(q(600, 'mento'), priced()))).toBe('price_too_far')
     })
 
+    it('never shows cost_bps under the route impact when Pesos have no price', () => {
+      // 4,8% impact on the 99% minimum keeps 94,248%: 5,752% lost. cost_bps
+      // 200 alone would show 2,5% without the fee.
+      const buy = usdtFor(0)
+      const q = quote({
+        tx: { buyAmount: buy, estimatedPriceImpact: '4.8' },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: {
+            total_loss_bps: null,
+            reference: null,
+            cost_bps: 200,
+            cost_reference: 'market',
+          },
+        },
+      })
+      expect(swapPriceCost(q, unpriced)).toMatchObject({ measured: true, limitPercent: '5.8' })
+      expect(reason(() => assertSwapQuoteSafe(q, unpriced))).toBe('price_too_far')
+      expect(reason(() => assertSwapQuoteSafe(q, { ...unpriced, shownCostDecides: true }))).toBe(
+        'price_too_far'
+      )
+    })
+
     it('shows and decides on the higher of the total and cost_bps', () => {
       const buy = usdtFor(0)
       const q = quote({

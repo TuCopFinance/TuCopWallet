@@ -1016,6 +1016,15 @@ export function swapPriceCost(
           return sellUsd.minus(guaranteedUsd).div(sellUsd).times(100).minus(fee)
         })()
       : null
+  const impactFigure = (() => {
+    const rawImpact = tx.estimatedPriceImpact
+    if (rawImpact === null || rawImpact === undefined || rawImpact === '') return null
+    const routeImpact = new BigNumber(rawImpact).abs()
+    if (!routeImpact.isFinite()) return null
+    const kept = guaranteed.times(new BigNumber(1).minus(routeImpact.div(100))).div(quotedBuy)
+    return new BigNumber(1).minus(kept).times(100)
+  })()
+  const walletFigure = ownFigure ?? impactFigure
   const cost = displayCostOf(impact)
   if (total && hasMarketReference(impact?.reference)) {
     // The higher backend figure is shown, and it is the one that decides.
@@ -1024,17 +1033,12 @@ export function swapPriceCost(
   } else if (cost) {
     // Without a total the backend cannot hold a swap on its cost: the app
     // shows it and decides on it, never under its own figure.
-    percent = ownFigure ? BigNumber.max(onMinimum(cost), ownFigure) : onMinimum(cost)
+    percent = walletFigure ? BigNumber.max(onMinimum(cost), walletFigure) : onMinimum(cost)
     measured = true
-  } else if (ownFigure) {
-    percent = ownFigure
+  } else if (walletFigure) {
+    percent = walletFigure
   } else {
-    const rawImpact = tx.estimatedPriceImpact
-    if (rawImpact === null || rawImpact === undefined || rawImpact === '') return null
-    const impact = new BigNumber(rawImpact).abs()
-    if (!impact.isFinite()) return null
-    const kept = guaranteed.times(new BigNumber(1).minus(impact.div(100))).div(quotedBuy)
-    percent = new BigNumber(1).minus(kept).times(100)
+    return null
   }
   if (!percent.isFinite() || percent.gte(100)) return null
   // What the person bears: the price and our fee. Never less than the fee.
