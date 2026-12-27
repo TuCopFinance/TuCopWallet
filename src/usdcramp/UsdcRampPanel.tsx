@@ -49,6 +49,9 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
+import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
+import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
+import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { sendUsdcToBridgeWithdrawal, usdcToBaseUnits } from 'src/usdcramp/saga'
@@ -159,6 +162,7 @@ function usdcStartErrorCopy(
 ) {
   return (
     clientLimitCopyForCode(t, withdraw.errorCode, 'withdraw') ??
+    serviceErrorCopy(t, withdraw.errorCode) ??
     t(`usdcRamp.startErrors.${withdraw.errorCode}`, {
       defaultValue: t('usdcRamp.startErrors.generic', {
         code: withdraw.errorCode ?? 'unknown',
@@ -258,7 +262,9 @@ function UsdcAmountStep() {
   const outOfRange =
     !!baseUnits && !usdcInRange(new BigNumber(baseUnits).shiftedBy(-USDC_DECIMALS), range)
   const creating = withdraw.status === 'creating'
-  const canContinue = !!selected && !!baseUnits && !outOfRange && !exceedsBalance && !creating
+  const startLocked = useIdentityLimitLock()
+  const canContinue =
+    !!selected && !!baseUnits && !outOfRange && !exceedsBalance && !creating && !startLocked
 
   const onContinue = () => {
     if (!canContinue || !selected || !baseUnits) return
@@ -323,7 +329,11 @@ function UsdcAmountStep() {
       )}
       {withdraw.status === 'start_failed' && (
         <InLineNotification
-          variant={NotificationVariant.Error}
+          variant={
+            isIdentityRateLimited(withdraw.errorCode)
+              ? NotificationVariant.Warning
+              : NotificationVariant.Error
+          }
           description={withSupportCode(
             t,
             usdcStartErrorCopy(t, withdraw, range),
@@ -333,6 +343,10 @@ function UsdcAmountStep() {
           testID="usdcramp-start-error"
         />
       )}
+      <IdentityLimitNotice
+        hidden={withdraw.status === 'start_failed' && isIdentityRateLimited(withdraw.errorCode)}
+        style={styles.notice}
+      />
       <Button
         text={t('usdcRamp.continue')}
         onPress={onContinue}

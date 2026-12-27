@@ -17,7 +17,12 @@ import {
 } from 'src/tucopramp/client'
 import { checksumAddressFields } from 'src/tucopramp/checksumAddresses'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
-import { rememberIdentityLimit } from 'src/tucopramp/identityLimit'
+import {
+  isIdentityLimitLocked,
+  isIdentityLimitedWrite,
+  localIdentityRefusal,
+  rememberIdentityLimit,
+} from 'src/tucopramp/identityLimit'
 import { reportServiceError } from 'src/tucopramp/serviceErrors'
 import { ErrorEnvelope, TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -106,6 +111,11 @@ export interface PlatformFetchArgs {
 }
 
 export function platformFetch<T>(args: PlatformFetchArgs): Promise<T> {
+  // Before the unsettled-key bookkeeping: a write refused here leaves an
+  // earlier unsettled key in place for the next try.
+  if (isIdentityLimitedWrite(args.method, args.path) && isIdentityLimitLocked()) {
+    return Promise.reject(localIdentityRefusal())
+  }
   if (args.method === 'GET' || !args.idempotencyKey) {
     return platformFetchAttempt<T>(args, false, 0)
   }

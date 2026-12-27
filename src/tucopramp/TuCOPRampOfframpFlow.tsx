@@ -45,6 +45,8 @@ import {
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
+import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
+import { useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
 import { copBalanceLabel } from 'src/bridgeramp/display'
@@ -959,6 +961,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     }
   }
 
+  const orderLocked = useIdentityLimitLock()
   const onSubmitOrder = () => {
     if (!quote || !consentAccepted || !destOwner) return
     // An expired value is refreshed on screen first: the user confirms what they will receive.
@@ -2322,6 +2325,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   </Text>
                 </TouchableOpacity>
               )}
+              <IdentityLimitNotice />
               {quoteExpired ? (
                 <Button
                   text={t('bridgeRampPay.review.requote')}
@@ -2339,7 +2343,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   onPress={onSubmitOrder}
                   size={BtnSizes.FULL}
                   type={BtnTypes.PRIMARY}
-                  disabled={!consentAccepted || !!quoteBalanceIssue || !destOwner}
+                  disabled={!consentAccepted || !!quoteBalanceIssue || !destOwner || orderLocked}
                   testID="tucopramp-offramp-confirm"
                   style={styles.confirmCta}
                 />

@@ -83,6 +83,7 @@ import { PreparedTransactionsResult, getFeeCurrencyAndAmounts } from 'src/viem/p
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
+import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
@@ -238,9 +239,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
     (verifiedDestinations.length === 1 ? verifiedDestinations[0] : undefined)
 
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
-  const startLocked = useIdentityLimitLock(
-    withdraw.status === 'start_failed' ? withdraw.errorCode : null
-  )
+  const startLocked = useIdentityLimitLock()
   const canContinue =
     partyReady &&
     !!selectedDestination &&
@@ -348,6 +347,10 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           testID="bridgeramp-start-failed"
         />
       )}
+      <IdentityLimitNotice
+        hidden={withdraw.status === 'start_failed' && isIdentityRateLimited(withdraw.errorCode)}
+        style={styles.noticeTop}
+      />
 
       <Button
         text={t('bridgeramp.continueCta')}

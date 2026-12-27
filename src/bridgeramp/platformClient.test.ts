@@ -14,6 +14,7 @@ import {
   revokePartySession,
 } from 'src/bridgeramp/platformClient'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { forgetIdentityLimit, rememberIdentityLimit } from 'src/tucopramp/identityLimit'
 import { TucopRampError } from 'src/tucopramp/types'
 import { sleep } from 'src/utils/sleep'
 
@@ -516,7 +517,9 @@ describe('429 identity_rate_limited', () => {
     jest.mocked(sleep).mockClear()
     jest.mocked(captureBusinessError).mockClear()
     forgetUnsettledWrites()
+    forgetIdentityLimit()
   })
+  afterAll(() => forgetIdentityLimit())
 
   it.each(['/parties', '/deposits', '/withdrawals', '/payments'])(
     'POST %s is sent once and a new tap goes out with its own key',
@@ -542,10 +545,64 @@ describe('429 identity_rate_limited', () => {
       })
       expect(fetchImpl).toHaveBeenCalledTimes(1)
       expect(sleep).not.toHaveBeenCalled()
-      await send('idem-2')
-      expect(fetchImpl.mock.calls[1][1].headers['Idempotency-Key']).toBe('idem-2')
+      // While the wait lasts the next tap is refused here, without a request.
+      await expect(send('idem-2')).rejects.toMatchObject({ code: 'identity_rate_limited' })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+      forgetIdentityLimit()
+      await send('idem-3')
+      expect(fetchImpl.mock.calls[1][1].headers['Idempotency-Key']).toBe('idem-3')
     }
   )
+
+  it('still sends reads, cancels and other writes during the wait', async () => {
+    rememberIdentityLimit('identity_rate_limited', 120)
+    const fetchImpl = jest.fn(() => Promise.resolve(response(200, { ok: true })))
+    const call = (method: 'GET' | 'POST', path: string) =>
+      platformFetch({
+        method,
+        path,
+        partySession: 'tps_1',
+        idempotencyKey: method === 'POST' ? 'k' : undefined,
+        baseUrl: BASE,
+        fetchImpl,
+      })
+    await call('GET', '/payments/pay_1')
+    await call('POST', '/payments/pay_1/cancel')
+    await call('POST', '/quotes')
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+    await expect(call('POST', '/deposits')).rejects.toMatchObject({
+      httpStatus: 429,
+      code: 'identity_rate_limited',
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+    expect(captureBusinessError).not.toHaveBeenCalled()
+  })
+
+  it('keeps an earlier unsettled key for the try after the wait', async () => {
+    const fetchImpl = jest
+      .fn()
+      .mockResolvedValueOnce(response(502, { status: 502, code: 'provider_unavailable' }))
+      .mockResolvedValueOnce(response(502, { status: 502, code: 'provider_unavailable' }))
+      .mockResolvedValueOnce(response(502, { status: 502, code: 'provider_unavailable' }))
+      .mockResolvedValueOnce(response(502, { status: 502, code: 'provider_unavailable' }))
+      .mockResolvedValueOnce(response(201, { id: 'pay_1' }))
+    const send = (idempotencyKey: string) =>
+      platformFetch({
+        method: 'POST',
+        path: '/payments',
+        body: { quote_id: 'q' },
+        partySession: 'tps_1',
+        idempotencyKey,
+        baseUrl: BASE,
+        fetchImpl,
+      })
+    await expect(send('first')).rejects.toMatchObject({ code: 'provider_unavailable' })
+    rememberIdentityLimit('identity_rate_limited', 60)
+    await expect(send('second')).rejects.toMatchObject({ code: 'identity_rate_limited' })
+    forgetIdentityLimit()
+    await send('third')
+    expect(fetchImpl.mock.calls[4][1].headers['Idempotency-Key']).toBe('first')
+  })
 
   it('reports it once as its own action', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(limited({}))

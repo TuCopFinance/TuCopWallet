@@ -5,6 +5,7 @@ import { FetchImpl, signTucopRampRequest, tucopRampFetch } from 'src/tucopramp/c
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { TucopRampError } from 'src/tucopramp/types'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
+import { forgetIdentityLimit } from 'src/tucopramp/identityLimit'
 
 jest.mock('src/sentry/captureBusinessError', () => ({
   captureBusinessError: jest.fn(),
@@ -728,6 +729,7 @@ describe('503 person_check_unavailable on an order create', () => {
         JSON.stringify({ code: 'identity_rate_limited', status: 429, request_id: 'req_i' }),
         { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '1' } }
       )
+      forgetIdentityLimit()
       const { run, sentKeys } = create(path, [refusal, created()])
       await expect(run).rejects.toMatchObject({
         code: 'identity_rate_limited',
@@ -735,6 +737,11 @@ describe('503 person_check_unavailable on an order create', () => {
         retryAfterSeconds: 1,
       })
       expect(sentKeys()).toEqual(['key-1'])
+      // Until Retry-After passes the next create goes nowhere.
+      const again = create(path, [created()])
+      await expect(again.run).rejects.toMatchObject({ code: 'identity_rate_limited' })
+      expect(again.sentKeys()).toEqual([])
+      forgetIdentityLimit()
     }
   )
 })
