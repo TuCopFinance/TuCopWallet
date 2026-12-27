@@ -19,6 +19,7 @@ import {
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
+import { canSendAcceptedLoss } from 'src/swap/swapQuoteRequest'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
 import {
@@ -437,6 +438,11 @@ interface BaseQuoteResult {
   // The loss accepted when this quote was asked, and the backend's measure.
   acceptedLossBps?: number
   totalLossBps?: number | null
+  // Base units of the buy token the route guarantees, after slippage.
+  guaranteedBuyAmount?: string
+  // Nothing from this quote is signed: the wallet is activated first, then
+  // quoted again (swap/activation).
+  needsActivation?: boolean
 }
 
 interface SameChainQuoteResult extends BaseQuoteResult {
@@ -587,10 +593,13 @@ function useSwapQuote({
   networkId,
   slippagePercentage,
   enableAppFee,
+  offerActivation = false,
 }: {
   networkId: NetworkId
   slippagePercentage: string
   enableAppFee: boolean
+  // May ask a one-transaction quote that needs the wallet activated first.
+  offerActivation?: boolean
 }) {
   const walletAddress = useSelector(walletAddressSelector)
   const feeCurrencies = useSelector((state) => feeCurrenciesSelector(state, networkId))
@@ -634,6 +643,10 @@ function useSwapQuote({
         slippagePercentage,
         ...(enableAppFee === true && { enableAppFee: enableAppFee.toString() }),
         ...(acceptedLossBps !== undefined && { acceptedImpactBps: String(acceptedLossBps) }),
+        // Only the VPS backend knows it; Railway answers 400 to the parameter.
+        ...(offerActivation &&
+          updatedField === Field.FROM &&
+          canSendAcceptedLoss() && { activateFirst: 'true' }),
       }
       // Cambiar runs any batchCalls through one BatchExecutor.execute (uniswapV4Saga).
       const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url), {
@@ -685,14 +698,20 @@ function useSwapQuote({
           ? swapPrice
           : new BigNumber(1).div(new BigNumber(swapPrice)).toFixed()
       const estimatedPriceImpact = quote.unvalidatedSwapTransaction.estimatedPriceImpact
-      const preparedTransactions = await prepareSwapTransactions(
-        fromToken,
-        updatedField,
-        quote.unvalidatedSwapTransaction,
-        feeCurrencies,
-        walletAddress,
-        quote.details.worstCaseSellAmount
-      )
+      const needsActivation = quote.details.needsActivation === true
+      // Before activation the batch can't be estimated (the account has no
+      // code yet) and is never sent: the quote after activation prepares it.
+      const preparedTransactions: PreparedTransactionsResult =
+        needsActivation && feeCurrencies[0]
+          ? { type: 'possible', transactions: [], feeCurrency: feeCurrencies[0] }
+          : await prepareSwapTransactions(
+              fromToken,
+              updatedField,
+              quote.unvalidatedSwapTransaction,
+              feeCurrencies,
+              walletAddress,
+              quote.details.worstCaseSellAmount
+            )
 
       const baseQuoteResult: BaseQuoteResult = {
         swapType: quote.unvalidatedSwapTransaction.swapType,
@@ -713,6 +732,8 @@ function useSwapQuote({
         priceCost,
         acceptedLossBps,
         totalLossBps: quoteTotalLossBps(quote),
+        guaranteedBuyAmount: quote.details.guaranteedBuyAmount ?? undefined,
+        needsActivation,
       }
 
       if (quote.unvalidatedSwapTransaction.swapType === 'cross-chain') {

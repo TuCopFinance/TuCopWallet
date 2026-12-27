@@ -46,6 +46,7 @@ import { addStandbyTransaction } from 'src/transactions/slice'
 import { newTransactionContext, TokenTransactionTypeV2 } from 'src/transactions/types'
 import { Network, NetworkId } from 'src/transactions/types'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
+import { delegateRelayHeaders } from 'src/wri/relayHeaders'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
@@ -164,7 +165,8 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
       // Any failure (rate limit, hot wallet down, signing issue) silently
       // falls through to the legacy multi-step path so the user always
       // gets a working flow.
-      if (!isOurDelegation) {
+      // No new delegations without an approved target: the legacy loop runs.
+      if (!isOurDelegation && networkConfig.activationTargetCelo) {
         try {
           const wallet = yield* call(getViemWallet, networkConfig.viemChain[Network.Celo])
           if (wallet.account) {
@@ -176,7 +178,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
             const auth = yield* call(() =>
               wallet.signAuthorization({
                 account: wallet.account!,
-                contractAddress: networkConfig.batchExecutorAddressCelo,
+                contractAddress: networkConfig.activationTargetCelo!,
               })
             )
             // viem's authorization object uses bigint fields; serialize for JSON.
@@ -184,7 +186,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
               userAddress: walletAddress,
               signedAuthorization: {
                 chainId: `0x${auth.chainId.toString(16)}`,
-                address: networkConfig.batchExecutorAddressCelo,
+                address: networkConfig.activationTargetCelo!,
                 nonce: `0x${auth.nonce.toString(16)}`,
                 yParity: auth.yParity === 0 ? '0x0' : '0x1',
                 r: auth.r,
@@ -205,6 +207,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
             //     since the delegation tx may have mined despite the relay's
             //     verification step failing
             //   - 503/400: do not retry; fall through to legacy
+            const relayHeaders = yield* call(delegateRelayHeaders, walletAddress)
             let attempt = 0
             while (attempt < RELAY_MAX_ATTEMPTS && !isOurDelegation) {
               const res = yield* call(
@@ -212,7 +215,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
                 networkConfig.wriDelegateRelayUrl,
                 {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: relayHeaders,
                   body: JSON.stringify(relayBody),
                 },
                 RELAY_TIMEOUT_MS

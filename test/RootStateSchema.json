@@ -8123,6 +8123,9 @@
                         "$ref": "#/definitions/SessionTypes.Struct"
                     },
                     "type": "array"
+                },
+                "lastUsedAt": {
+                    "type": "number"
                 }
             },
             "required": [
@@ -8450,9 +8453,20 @@
                 "priceImpactWarningThreshold": {
                     "description": "In percentage, between 0 and 100",
                     "type": "number"
+                },
+                "activation": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/WalletActivation"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
                 }
             },
             "required": [
+                "activation",
                 "currentSwap",
                 "feeMetadataByTxHash",
                 "lastPair",
@@ -11289,6 +11303,41 @@
                     "type": "object"
                 }
             },
+            "type": "object"
+        },
+        "ActivationFailure": {
+            "enum": [
+                "cancelled",
+                "no_account",
+                "other_code",
+                "pending_tx",
+                "relay",
+                "wallet_connect"
+            ],
+            "type": "string"
+        },
+        "WalletActivation": {
+            "additionalProperties": false,
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "$ref": "#/definitions/ActivationFailure"
+                },
+                "status": {
+                    "enum": [
+                        "done",
+                        "failed",
+                        "started"
+                    ],
+                    "type": "string"
+                }
+            },
+            "required": [
+                "id",
+                "status"
+            ],
             "type": "object"
         }
     },

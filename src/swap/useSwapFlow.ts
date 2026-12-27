@@ -1,3 +1,4 @@
+import { canOfferActivation } from 'src/swap/activation/eligibility'
 import BigNumber from 'bignumber.js'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -320,10 +321,12 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     return value.isFinite() && value.gt(0) ? value : new BigNumber(0)
   }, [amount])
 
+  const offerActivation = useSelector(canOfferActivation)
   const { quote, refreshQuote, fetchSwapQuoteError, fetchingSwapQuote } = useSwapQuote({
     networkId: fromToken?.networkId || networkConfig.defaultNetworkId,
     slippagePercentage: maxSlippagePercentage,
     enableAppFee,
+    offerActivation,
   })
 
   const offer =
@@ -424,7 +427,8 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
         maxAmount: amountInToken.multipliedBy(NETWORK_FEE_MAX_MULTIPLIER),
       }
     }
-    if (!singleQuote) return undefined
+    // Known only once the wallet is activated and the batch is prepared.
+    if (!singleQuote || singleQuote.needsActivation) return undefined
     const { feeCurrency, maxFeeAmount, estimatedFeeAmount } = getFeeCurrencyAndAmounts(
       singleQuote.preparedTransactions
     )

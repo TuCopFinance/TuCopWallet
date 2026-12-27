@@ -4145,6 +4145,18 @@ export const v264Schema = {
   },
 }
 
+export const v265Schema = {
+  ...v264Schema,
+  _persist: {
+    ...v264Schema._persist,
+    version: 265,
+  },
+  swap: {
+    ...v264Schema.swap,
+    activation: null,
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v264Schema as Partial<RootState>
+  return v265Schema as Partial<RootState>
 }

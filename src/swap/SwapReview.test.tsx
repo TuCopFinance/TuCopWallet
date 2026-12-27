@@ -5,7 +5,7 @@ import { Provider } from 'react-redux'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { finishExchange } from 'src/swap/finishExchange'
 import SwapReview from 'src/swap/SwapReview'
-import { swapStart } from 'src/swap/slice'
+import { swapStart, walletActivationStart } from 'src/swap/slice'
 import { useSwapFlowQuote, useSwapTokens } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
@@ -14,6 +14,7 @@ import { Screens } from 'src/navigator/Screens'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/statsig')
+jest.mock('uuid', () => ({ v4: () => 'act-1' }))
 jest.mock('src/swap/finishExchange')
 jest.mock('src/swap/useSwapFlow', () => ({
   ...jest.requireActual('src/swap/useSwapFlow'),
@@ -281,6 +282,87 @@ describe('SwapReview', () => {
     expect(getByTestId('SwapReview/Confirm')).toBeDisabled()
     fireEvent.press(getByTestId('SwapReview/Retry'))
     expect(mockRefresh).toHaveBeenCalled()
+  })
+
+  describe('when the wallet must be activated first', () => {
+    const GUARANTEED = '170000000000000000000000'
+    const activating = (activation: Record<string, unknown> | null) =>
+      createMockStore({ swap: { activation } } as any)
+    const needsActivation = (extra: Record<string, unknown> = {}) => ({
+      ...quote(1),
+      provider: 'uniswap-v4',
+      needsActivation: true,
+      guaranteedBuyAmount: GUARANTEED,
+      ...extra,
+    })
+    const rerenderWith = (rerender: any, store: any) =>
+      rerender(
+        <Provider store={store}>
+          <SwapReview {...getMockStackScreenProps(Screens.SwapReview, reviewParams)} />
+        </Provider>
+      )
+
+    it('says so on the review and does it all on the one press', () => {
+      mockFlow({ quote: needsActivation() })
+      const first = activating(null)
+      const { getByTestId, getByText, rerender } = renderScreen(first)
+      expect(getByTestId('SwapReview/ActivationNotice')).toBeTruthy()
+      expect(getByText('swapFlow.activation.feeLater')).toBeTruthy()
+
+      fireEvent.press(getByTestId('SwapReview/Confirm'))
+      expect(first.getActions()).toEqual([walletActivationStart({ id: 'act-1' })])
+      expect(mockRefresh).not.toHaveBeenCalled()
+
+      // Activated: asks the price again by itself.
+      const done = activating({ id: 'act-1', status: 'done' })
+      rerenderWith(rerender, done)
+      expect(mockRefresh).toHaveBeenCalledTimes(1)
+
+      // Same guaranteed amount, now runnable: sent with no second press.
+      mockFlow({ quote: { ...needsActivation({ needsActivation: false }), receivedAt: 2 } })
+      rerenderWith(rerender, done)
+      expect(done.getActions().filter((a) => a.type === swapStart.type)).toHaveLength(1)
+    })
+
+    it('signs nothing and asks again when the guaranteed amount went down', () => {
+      mockFlow({ quote: needsActivation() })
+      const { getByTestId, rerender } = renderScreen(activating(null))
+      fireEvent.press(getByTestId('SwapReview/Confirm'))
+      const done = activating({ id: 'act-1', status: 'done' })
+      rerenderWith(rerender, done)
+      mockFlow({
+        quote: {
+          ...needsActivation({
+            needsActivation: false,
+            guaranteedBuyAmount: '169000000000000000000000',
+          }),
+          receivedAt: 2,
+        },
+      })
+      rerenderWith(rerender, done)
+      expect(done.getActions().filter((a) => a.type === swapStart.type)).toHaveLength(0)
+      expect(getByTestId('SwapReview/Expired')).toBeTruthy()
+    })
+
+    it('shows a refusal and moves nothing when the activation fails', () => {
+      mockFlow({ quote: needsActivation() })
+      const { getByTestId, rerender } = renderScreen(activating(null))
+      fireEvent.press(getByTestId('SwapReview/Confirm'))
+      const failed = activating({ id: 'act-1', status: 'failed', reason: 'relay' })
+      rerenderWith(rerender, failed)
+      expect(getByTestId('SwapReview/ActivationFailed/LineError')).toBeTruthy()
+      expect(mockRefresh).not.toHaveBeenCalled()
+      expect(failed.getActions().filter((a) => a.type === swapStart.type)).toHaveLength(0)
+    })
+
+    it('goes quietly back to the review when the PIN is not given', () => {
+      mockFlow({ quote: needsActivation() })
+      const { getByTestId, queryByTestId, rerender } = renderScreen(activating(null))
+      fireEvent.press(getByTestId('SwapReview/Confirm'))
+      rerenderWith(rerender, activating({ id: 'act-1', status: 'failed', reason: 'cancelled' }))
+      expect(queryByTestId('SwapReview/ActivationFailed/LineError')).toBeNull()
+      expect(getByTestId('SwapReview/ActivationNotice')).toBeTruthy()
+    })
   })
 
   it('Cancelar goes back to where the flow started', () => {

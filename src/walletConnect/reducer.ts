@@ -6,6 +6,8 @@ interface State {
   pendingActions: WalletKitTypes.EventArguments['session_request'][]
   sessions: SessionTypes.Struct[]
   pendingSessions: WalletKitTypes.EventArguments['session_proposal'][]
+  // Last time a dapp session was created or sent a request (ms).
+  lastUsedAt?: number
 }
 
 const initialState: State = {
@@ -27,6 +29,7 @@ export const reducer = (
     case Actions.SESSION_CREATED:
       return {
         ...state,
+        lastUsedAt: Date.now(),
         sessions: [...state.sessions, action.session],
       }
     case Actions.ACCEPT_SESSION:
@@ -64,6 +67,7 @@ export const reducer = (
     case Actions.SESSION_PAYLOAD:
       return {
         ...state,
+        lastUsedAt: Date.now(),
         pendingActions: [...state.pendingActions, action.request],
       }
     case Actions.ACCEPT_REQUEST:

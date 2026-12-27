@@ -262,6 +262,8 @@ export interface FetchQuoteResponse {
     requestedBuyAmount?: string | null
     // Least buyToken the route pays after slippage (swap-chain contract).
     guaranteedBuyAmount?: string | null
+    // Set with activateFirst: the batch runs only once the wallet is activated.
+    needsActivation?: boolean
     // The backend's measure of the price; null when it could not measure.
     price_impact?: SwapPriceImpact | null
     /**

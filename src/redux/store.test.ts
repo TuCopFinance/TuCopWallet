@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 264,
+          "version": 265,
         },
         "account": {
           "acceptedTerms": false,
@@ -478,6 +478,7 @@ describe('store state', () => {
           "byFlow": {},
         },
         "swap": {
+          "activation": null,
           "currentSwap": null,
           "feeMetadataByTxHash": {},
           "lastPair": null,

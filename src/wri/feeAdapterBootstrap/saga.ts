@@ -9,6 +9,7 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import { feeCurrenciesWithPositiveBalancesSelector } from 'src/tokens/selectors'
 import { Network, NetworkId } from 'src/transactions/types'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
+import { delegateRelayHeaders } from 'src/wri/relayHeaders'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
 import { Actions as Web3Actions } from 'src/web3/actions'
@@ -164,6 +165,11 @@ const FORNO_PROPAGATION_RETRY_MS = 1_000
 // Exported so tests can shadow it via matchers.call.fn rather than mocking
 // every saga effect inside (viem wallet, account unlock, fetch).
 export function* signAndRelayDelegation(walletAddress: string) {
+  const target = networkConfig.activationTargetCelo
+  if (!target) {
+    Logger.warn(TAG, 'delegate-relay: no activation target; not delegating')
+    return false
+  }
   try {
     const wallet = yield* call(getViemWallet, networkConfig.viemChain[Network.Celo])
     if (!wallet.account) {
@@ -177,7 +183,7 @@ export function* signAndRelayDelegation(walletAddress: string) {
     const auth = yield* call(() =>
       wallet.signAuthorization({
         account: wallet.account!,
-        contractAddress: networkConfig.batchExecutorAddressCelo,
+        contractAddress: target,
       })
     )
 
@@ -187,7 +193,7 @@ export function* signAndRelayDelegation(walletAddress: string) {
       userAddress: walletAddress,
       signedAuthorization: {
         chainId: `0x${auth.chainId.toString(16)}`,
-        address: networkConfig.batchExecutorAddressCelo,
+        address: target,
         nonce: `0x${auth.nonce.toString(16)}`,
         yParity: auth.yParity === 0 ? '0x0' : '0x1',
         r: auth.r,
@@ -195,20 +201,27 @@ export function* signAndRelayDelegation(walletAddress: string) {
       },
     }
 
+    const headers = yield* call(delegateRelayHeaders, walletAddress)
     const res: Response = yield* call(
       fetchWithTimeout,
       networkConfig.wriDelegateRelayUrl,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(relayBody),
       },
       DELEGATE_RELAY_TIMEOUT_MS
     )
 
+    const expectedDesignator = `0xef0100${target.slice(2).toLowerCase()}`
     if (!res.ok) {
       Logger.warn(TAG, `delegate-relay returned ${res.status}; bootstrap stays blocked`)
-      return false
+      // "relay tx unconfirmed/unverified": the tx may still have mined.
+      if (res.status !== 502) return false
+      const code = yield* call(() =>
+        publicClient[Network.Celo].getCode({ address: walletAddress as Address })
+      )
+      return (code ?? '').toLowerCase() === expectedDesignator
     }
 
     const body = (yield* call(() => res.json())) as { status?: string }
@@ -223,9 +236,6 @@ export function* signAndRelayDelegation(walletAddress: string) {
 
     // Defensive belt-and-suspenders: re-check on-chain in case the relay
     // gave a non-standard 200 body but the tx actually mined.
-    const expectedDesignator = `0xef0100${networkConfig.batchExecutorAddressCelo
-      .slice(2)
-      .toLowerCase()}`
     const code = yield* call(() =>
       publicClient[Network.Celo].getCode({ address: walletAddress as Address })
     )

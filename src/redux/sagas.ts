@@ -45,6 +45,7 @@ import { sentrySaga } from 'src/sentry/saga'
 import { dollarsSpendSaga } from 'src/dollarsSpend/saga'
 import { donationSaga } from 'src/donation/earthquake/saga'
 import { swapSaga } from 'src/swap/saga'
+import { walletActivationSaga } from 'src/swap/activation/saga'
 import { uniswapV4SwapSaga } from 'src/swap/uniswapV4Saga'
 import { tokensSaga } from 'src/tokens/saga'
 import { setTokenBalances } from 'src/tokens/slice'
@@ -144,6 +145,7 @@ export function* rootSaga() {
     yield* spawn(dappsSaga)
     yield* spawn(swapSaga)
     yield* spawn(uniswapV4SwapSaga)
+    yield* spawn(walletActivationSaga)
     yield* spawn(donationSaga)
     yield* spawn(dollarsSpendSaga)
     yield* spawn(keylessBackupSaga)
