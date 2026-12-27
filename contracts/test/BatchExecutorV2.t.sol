@@ -2,6 +2,7 @@
 pragma solidity 0.8.26;
 
 import {Test} from "forge-std/Test.sol";
+import {Vm} from "forge-std/Vm.sol";
 import {ERC721} from "openzeppelin-contracts/contracts/token/ERC721/ERC721.sol";
 import {ERC1155} from "openzeppelin-contracts/contracts/token/ERC1155/ERC1155.sol";
 import {IERC1271} from "openzeppelin-contracts/contracts/interfaces/IERC1271.sol";
@@ -24,6 +25,15 @@ contract Recorder {
 
     function fail() external pure {
         revert("nope");
+    }
+}
+
+contract SlotProbe {
+    Vm constant VM = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
+    uint256 public seen;
+
+    function look() external {
+        seen = uint256(VM.load(msg.sender, bytes32(0)));
     }
 }
 
@@ -176,10 +186,33 @@ contract BatchExecutorV2Test is Test {
         assertEq(wallet.balance, 0.02 ether);
     }
 
-    function test_fallback_runsNothing() public {
+    function test_fallback_revertsUnknownCallWithoutValue() public {
         (bool ok, bytes memory ret) = wallet.call(abi.encodeWithSignature("owner()"));
-        assertTrue(ok);
-        assertEq(ret.length, 0);
+        assertFalse(ok);
+        assertEq(bytes4(ret), BatchExecutorV2.UnknownCall.selector);
+    }
+
+    // storage: ReentrancyGuard status is the only slot used, slot 0, as in BatchExecutor
+
+    function test_storage_statusLivesInSlotZero() public {
+        SlotProbe probe = new SlotProbe();
+        assertEq(uint256(vm.load(wallet, bytes32(0))), 0);
+        vm.prank(wallet);
+        v2().execute(oneCall(address(probe), 0, abi.encodeCall(SlotProbe.look, ())));
+        assertEq(probe.seen(), 2, "ENTERED during execute");
+        assertEq(uint256(vm.load(wallet, bytes32(0))), 1, "NOT_ENTERED after execute");
+        assertEq(uint256(vm.load(wallet, bytes32(uint256(1)))), 0, "nothing else written");
+    }
+
+    function test_storage_sameSlotAsV1() public {
+        SlotProbe probe = new SlotProbe();
+        BatchExecutor v1 = new BatchExecutor();
+        delegate(address(v1));
+        BatchExecutor.Call[] memory calls = new BatchExecutor.Call[](1);
+        calls[0] = BatchExecutor.Call(address(probe), 0, abi.encodeCall(SlotProbe.look, ()));
+        vm.prank(wallet);
+        BatchExecutor(wallet).execute(calls);
+        assertEq(probe.seen(), 2, "V1 marks ENTERED in slot 0 too");
     }
 
     // receiving NFTs

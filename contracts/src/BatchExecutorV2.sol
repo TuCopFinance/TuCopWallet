@@ -25,6 +25,7 @@ contract BatchExecutorV2 is ReentrancyGuard, IERC1271, IERC721Receiver, IERC1155
     error CallFailed(uint256 index, bytes reason);
     error EmptyBatch();
     error OnlySelfDelegated();
+    error UnknownCall();
 
     modifier onlySelf() {
         if (msg.sender != address(this)) revert OnlySelfDelegated();
@@ -42,8 +43,11 @@ contract BatchExecutorV2 is ReentrancyGuard, IERC1271, IERC721Receiver, IERC1155
 
     receive() external payable {}
 
-    // Accepts value sent with unknown calldata and does nothing else.
-    fallback() external payable {}
+    // Accepts value sent with unknown calldata and does nothing else. Without value an unknown
+    // call reverts, so callers never read an empty success as an answer.
+    fallback() external payable {
+        if (msg.value == 0) revert UnknownCall();
+    }
 
     /// @dev Only the account's own key can sign for it: a signature is valid when it recovers
     ///      to address(this), which under EIP-7702 is the delegated EOA. Malleable s values and
