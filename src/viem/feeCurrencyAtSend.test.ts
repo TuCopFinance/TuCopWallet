@@ -217,7 +217,15 @@ describe('isFeeCurrencyRefusalError', () => {
     expect(isFeeCurrencyRefusalError(new Error('could not get exchange rate'))).toBe(true)
   })
 
+  it('matches the node texts for a refused fee currency', () => {
+    expect(isFeeCurrencyRefusalError(new Error('non-whitelisted fee currency address'))).toBe(true)
+    expect(isFeeCurrencyRefusalError(new Error('unregistered fee-currency address'))).toBe(true)
+    expect(isFeeCurrencyRefusalError(new Error('fee currency not allowlisted'))).toBe(true)
+  })
+
   it('ignores other errors', () => {
+    expect(isFeeCurrencyRefusalError(new Error('exchange rate service unavailable'))).toBe(false)
+    expect(isFeeCurrencyRefusalError(new Error('fee currency balance read failed'))).toBe(false)
     expect(isFeeCurrencyRefusalError(new Error('nonce too low'))).toBe(false)
     expect(isFeeCurrencyRefusalError(undefined)).toBe(false)
   })

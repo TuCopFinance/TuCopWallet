@@ -566,7 +566,7 @@ export async function prepareTransactions({
     estimatedGasFeeInDecimal: BigNumber
   }> = []
   let skippedFeeCurrencyError: unknown
-  let estimatesAnswered = 0
+  let estimatesReturned = 0
   for (const feeCurrency of feeCurrencies) {
     if (feeCurrency.balance.isLessThanOrEqualTo(0) && !isGasSubsidized) {
       // No balance, try next fee currency
@@ -587,19 +587,19 @@ export async function prepareTransactions({
       )
     } catch (error) {
       // A non-native fee currency can fail on its own (gas price or estimate
-      // in that currency); the next candidate may still work. If none of them
-      // answers, the first error is rethrown below, so a real revert is not
-      // reported as a missing network fee.
+      // in that currency); the next candidate may still work. If no candidate
+      // returns transactions, the first error is rethrown below, so a real
+      // revert is not reported as a missing network fee.
       if (feeCurrency.isNative) throw error
       Logger.warn(TAG, `Skipping fee currency ${feeCurrency.symbol}: estimate failed`, error)
       if (skippedFeeCurrencyError === undefined) skippedFeeCurrencyError = error
       continue
     }
-    estimatesAnswered += 1
     if (!estimatedTransactions) {
       // Not enough balance to pay for gas, try next fee currency
       continue
     }
+    estimatesReturned += 1
     const feeDecimals = getFeeDecimals(estimatedTransactions, feeCurrency)
     const maxGasFee = getMaxGasFee(estimatedTransactions)
     const maxGasFeeInDecimal = maxGasFee.shiftedBy(-feeDecimals)
@@ -659,7 +659,7 @@ export async function prepareTransactions({
     } satisfies PreparedTransactionsPossible
   }
 
-  if (skippedFeeCurrencyError !== undefined && estimatesAnswered === 0) {
+  if (skippedFeeCurrencyError !== undefined && estimatesReturned === 0) {
     throw skippedFeeCurrencyError
   }
 
