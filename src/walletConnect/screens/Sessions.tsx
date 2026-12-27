@@ -12,6 +12,7 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import Touchable from 'src/components/Touchable'
 import { useRouteNotice } from 'src/components/useRouteNotice'
 import ForwardChevron from 'src/icons/navigation/ForwardChevron'
+import i18n from 'src/i18n'
 import { headerWithBackButton } from 'src/navigator/Headers'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -154,6 +155,7 @@ function Sessions({ route, navigation }: Props) {
 Sessions.navigationOptions = () => {
   return {
     ...headerWithBackButton,
+    headerTitle: i18n.t('settingsMenu.connectedApps') ?? '',
     headerRight: () => <ScanToConnectButton />,
   }
 }

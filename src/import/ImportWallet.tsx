@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,6 +38,7 @@ import { normalizeMnemonic } from 'src/utils/account'
 import useBackHandler from 'src/utils/useBackHandler'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
 import { ToggleableOnboardingFeatures } from 'src/onboarding/types'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.ImportWallet>
 
@@ -49,7 +49,7 @@ type Props = NativeStackScreenProps<StackParamList, Screens.ImportWallet>
 function ImportWallet({ navigation, route }: Props) {
   const [backupPhrase, setBackupPhrase] = useState('')
   const [keyboardVisible, setKeyboardVisible] = useState(false)
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
   const insets = useSafeAreaInsets()
   const insetsStyle = {
     paddingBottom: Math.max(0, 40 - insets.bottom),

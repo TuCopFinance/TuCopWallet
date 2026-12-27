@@ -1,5 +1,4 @@
 import Clipboard from '@react-native-clipboard/clipboard'
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +35,7 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.OnboardingRecoveryPhrase>
 
@@ -50,7 +50,7 @@ function OnboardingRecoveryPhrase({ navigation, route }: Props) {
   const copySheetRef = useRef<BottomSheetModalRefType>(null)
   const dispatch = useDispatch()
   const { t } = useTranslation()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
 
   useLayoutEffect(() => {
     navigation.setOptions({

@@ -189,12 +189,12 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveStyle({ color: expect.any(String) })
   })
 
-  it('says on step 1 when Rampa Externa is outside banking hours', () => {
+  it('says on step 1 when Rampa Externa cannot price Pesos', () => {
     jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
     jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
     const { getByTestId } = renderScreen()
     expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
-      'rampWithdraw.amount.directClosed'
+      'pesosUnavailable.service'
     )
     // Only P2P TuCOP's range is left.
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(

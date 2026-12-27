@@ -11,7 +11,6 @@ import {
   Text,
   View,
 } from 'react-native'
-import { Shadow } from 'react-native-shadow-2'
 import { backupCompletedSelector } from 'src/account/selectors'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TabHomeEvents } from 'src/analytics/Events'
@@ -49,6 +48,7 @@ import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import { useCOPm } from 'src/tokens/hooks'
 import FeedItem from 'src/transactions/feed/FeedItem'
+import { fetchGoldPrice } from 'src/gold/slice'
 import { moneyActionIcon } from 'src/components/moneyActionIcons'
 import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
@@ -89,6 +89,7 @@ function TabHome({ route, navigation }: Props) {
   const onRefresh = React.useCallback(() => {
     setRefreshing(true)
     dispatch(refreshAllBalances())
+    dispatch(fetchGoldPrice())
     setRefreshing(false)
   }, [])
 
@@ -113,6 +114,9 @@ function TabHome({ route, navigation }: Props) {
   useEffect(() => {
     if (appState === AppState.Active) {
       dispatch(refreshAllBalances())
+      // Inicio shows the Oro tile from the gold price feed; without this it kept the
+      // price saved from the last session until another gold screen fetched it.
+      dispatch(fetchGoldPrice())
     }
   }, [appState])
 
@@ -223,7 +227,13 @@ function TabHome({ route, navigation }: Props) {
               <HideBalanceButton hideBalance={money.hideBalances} color={Colors.white} />
             }
             amount={buckets.loaded ? money.local(buckets.totalLocal) : '-'}
-            secondary={showEmpty ? undefined : totalUsd}
+            secondary={
+              showEmpty
+                ? undefined
+                : buckets.goldPriceMissing
+                  ? t('tabHome.totalWithoutGold')
+                  : totalUsd
+            }
             actions={actions}
             empty={
               showEmpty
@@ -294,7 +304,7 @@ function TabHome({ route, navigation }: Props) {
                 <MoneyTile
                   kind="gold"
                   label={t('tabInvest.gold.label')}
-                  value={money.local(buckets.goldLocal)}
+                  value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
                   onPress={() => navigate(Screens.GoldHome)}
                 />
                 <MoneyTile
@@ -357,14 +367,12 @@ export function FlatCard({
 
   const flatStyle = card_styles[type || 'default']
   return type !== 'scrollmenu' ? (
-    <Shadow style={styles.shadow} offset={[0, 4]} startColor="rgba(190, 201, 255, 0.28)">
-      <Touchable borderRadius={Spacing.Small12} style={flatStyle} testID={testID} onPress={onPress}>
-        <>
-          {type === 'primary' && <RadialGradientBackground style={styles.grandient} />}
-          {children}
-        </>
-      </Touchable>
-    </Shadow>
+    <Touchable borderRadius={Spacing.Small12} style={flatStyle} testID={testID} onPress={onPress}>
+      <>
+        {type === 'primary' && <RadialGradientBackground style={styles.grandient} />}
+        {children}
+      </>
+    </Touchable>
   ) : (
     <Touchable borderRadius={Spacing.Small12} style={flatStyle} testID={testID} onPress={onPress}>
       <>{children}</>
@@ -417,6 +425,8 @@ const styles = StyleSheet.create({
   },
   flatCard: {
     backgroundColor: 'white',
+    borderWidth: 1.5,
+    borderColor: Colors.primary10,
     padding: Platform.select({ ios: 16, android: 13 }),
     width: '100%',
     borderRadius: Spacing.Small12,
@@ -444,10 +454,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 124,
     width: 124,
-  },
-  shadow: {
-    width: '100%',
-    borderRadius: 15,
   },
   cardRow: {
     flexDirection: 'row',

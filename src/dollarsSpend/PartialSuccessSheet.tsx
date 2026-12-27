@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import MultiSwapLegList from 'src/dollarsSpend/MultiSwapLegList'
 import { inFlightSelector } from 'src/dollarsSpend/selectors'
+import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -108,7 +109,7 @@ export default function PartialSuccessSheet({ onRetry, onCancel }: Props) {
       </Text>
       <Text style={styles.body}>
         {t('dollarsSpend.partialSuccess.remaining', {
-          remainingUsd: `$${remainingUsd.toFormat(2)}`,
+          remainingUsd: `${LocalCurrencySymbol.USD}${remainingUsd.toFormat(2)}`,
         })}
       </Text>
       <MultiSwapLegList

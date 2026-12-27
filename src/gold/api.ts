@@ -342,6 +342,6 @@ export async function fetchGoldPriceWithFallback(): Promise<GoldPriceData> {
     // Return hardcoded fallback as last resort
     Logger.debug(TAG, 'Returning hardcoded fallback price')
     tagPriceSource('fallback_hardcoded')
-    return { ...FALLBACK_GOLD_PRICE, timestamp: Date.now() }
+    return { ...FALLBACK_GOLD_PRICE, timestamp: Date.now(), providerSource: 'hardcoded' }
   }
 }

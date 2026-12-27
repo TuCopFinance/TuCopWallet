@@ -49,6 +49,7 @@ import { parseInputAmount } from 'src/utils/parsing'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 // Same debounce as Enviar: the fee estimate follows the typing without a request per key.
 const PREPARE_DEBOUNCE_MS = 250
@@ -339,11 +340,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         {directClosed ? (
           <InLineNotification
             variant={NotificationVariant.Info}
-            description={t(
-              p2pShown
-                ? 'rampWithdraw.amount.directClosed'
-                : 'rampWithdraw.amount.directClosedNoAlternative'
-            )}
+            description={pesosUnavailableText(t, 'offramp', { service: true, p2p: true })}
             style={styles.notice}
             testID="WithdrawEnterAmount/DirectClosed"
           />

@@ -4,6 +4,7 @@ import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { getCopmOracleStatus } from 'src/bridgeramp/mentoOracle'
+import { BRIDGE_RAMP_QUIET_RETRY_MS } from 'src/bridgeramp/useBridgeRampAvailability'
 import OnrampChooser from 'src/fiatExchanges/OnrampChooser'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
@@ -81,6 +82,15 @@ async function flush() {
   }
 }
 
+// The price read gets one quiet retry before it shows as not responding.
+async function passQuietRetry() {
+  await flush()
+  await act(async () => {
+    jest.advanceTimersByTime(BRIDGE_RAMP_QUIET_RETRY_MS)
+  })
+  await flush()
+}
+
 async function rowsShown(queryByTestId: (id: string) => unknown) {
   await flush()
   expect(queryByTestId('ramp-provider-loading')).toBeNull()
@@ -94,6 +104,10 @@ describe('OnrampChooser', () => {
     jest.mocked(useClientLimitsState).mockReturnValue({ limits: null, status: 'loaded' })
     jest.mocked(useP2POrderList).mockReturnValue({ orders: [], status: 'loaded' } as any)
     jest.mocked(useDirectHistory).mockReturnValue({ items: [], status: 'loaded' } as any)
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   it('asks for the PIN with the deposit reason and shows the enter PIN state when cancelled', async () => {
@@ -217,16 +231,72 @@ describe('OnrampChooser', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOnrampFlow)
   })
 
-  it('marks TuCOP Ramp unavailable when it cannot be checked and retries it', async () => {
+  it('tries the price once more, quietly, before showing it as not responding', async () => {
+    jest.useFakeTimers()
     enableGates(ONRAMP_GATES)
-    jest.mocked(getCopmOracleStatus).mockRejectedValueOnce(new Error('rpc down'))
+    jest.mocked(getCopmOracleStatus).mockRejectedValueOnce(new Error('backend restarting'))
 
     const { getByTestId, queryByTestId } = renderChooser()
+    await flush()
+    expect(getByTestId('ramp-provider-loading')).toBeTruthy()
 
-    await waitFor(() =>
-      expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
-        'rampProviders.v5.notResponding'
-      )
+    await act(async () => {
+      jest.advanceTimersByTime(BRIDGE_RAMP_QUIET_RETRY_MS)
+    })
+    await flush()
+    expect(queryByTestId('ramp-provider-bridgeramp-note')).toBeNull()
+    expect(getByTestId('ramp-provider-bridgeramp')).not.toBeDisabled()
+    expect(getCopmOracleStatus).toHaveBeenCalledTimes(2)
+    jest.useRealTimers()
+  })
+
+  it('puts the usable service first when the other one is unavailable', async () => {
+    enableGates(ONRAMP_GATES)
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+
+    const { getAllByTestId, queryByTestId } = renderChooser()
+    await rowsShown(queryByTestId)
+
+    expect(
+      getAllByTestId(/^ramp-provider-(tucopramp|bridgeramp)$/).map((row) => row.props.testID)
+    ).toEqual(['ramp-provider-tucopramp', 'ramp-provider-bridgeramp'])
+  })
+
+  it('keeps Rampa Externa first when both services work', async () => {
+    enableGates(ONRAMP_GATES)
+
+    const { getAllByTestId, queryByTestId } = renderChooser()
+    await rowsShown(queryByTestId)
+
+    expect(
+      getAllByTestId(/^ramp-provider-(tucopramp|bridgeramp)$/).map((row) => row.props.testID)
+    ).toEqual(['ramp-provider-bridgeramp', 'ramp-provider-tucopramp'])
+  })
+
+  it('keeps Rampa Externa open on a closed pesos price when Recargar en Dolares is on', async () => {
+    enableGates([...ONRAMP_GATES, StatsigFeatureGates.SHOW_USDCRAMP_ONRAMP])
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+
+    const { getByTestId, queryByTestId } = renderChooser()
+    await rowsShown(queryByTestId)
+
+    expect(queryByTestId('ramp-provider-bridgeramp-note')).toBeNull()
+    expect(getByTestId('ramp-provider-bridgeramp')).not.toBeDisabled()
+  })
+
+  it('marks TuCOP Ramp unavailable when it cannot be checked and retries it', async () => {
+    jest.useFakeTimers()
+    enableGates(ONRAMP_GATES)
+    jest
+      .mocked(getCopmOracleStatus)
+      .mockRejectedValueOnce(new Error('rpc down'))
+      .mockRejectedValueOnce(new Error('rpc down'))
+
+    const { getByTestId, queryByTestId } = renderChooser()
+    await passQuietRetry()
+
+    expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
+      'rampProviders.v5.notResponding'
     )
     expect(getByTestId('ramp-provider-bridgeramp-pill')).toHaveTextContent(
       'rampProviders.v5.unavailable'
@@ -237,17 +307,20 @@ describe('OnrampChooser', () => {
     await act(async () => {
       fireEvent.press(getByTestId('ramp-provider-bridgeramp-retry'))
     })
-    await waitFor(() => expect(queryByTestId('ramp-provider-bridgeramp-note')).toBeNull())
+    await flush()
+    expect(queryByTestId('ramp-provider-bridgeramp-note')).toBeNull()
   })
 
   it('shows the no-options state when neither service can be used', async () => {
+    jest.useFakeTimers()
     enableGates(ONRAMP_GATES)
     jest.mocked(getCopmOracleStatus).mockRejectedValue(new Error('rpc down'))
     jest.mocked(useClientLimitsState).mockReturnValue({ limits: null, status: 'unreachable' })
 
     const { getByTestId, queryByTestId } = renderChooser()
 
-    await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
+    await passQuietRetry()
+    expect(getByTestId('ramp-provider-none')).toBeTruthy()
     expect(queryByTestId('ramp-provider-none/Receive')).toBeNull()
     expect(queryByTestId('ramp-provider-none/Home')).toBeNull()
     expect(getByTestId('ramp-provider-none/Retry')).toBeTruthy()
@@ -339,13 +412,15 @@ describe('OnrampChooser', () => {
   })
 
   it('says the services are not responding when both fail', async () => {
+    jest.useFakeTimers()
     enableGates(ONRAMP_GATES)
     jest.mocked(getCopmOracleStatus).mockRejectedValue(new Error('rpc down'))
     jest.mocked(useClientLimitsState).mockReturnValue({ limits: null, status: 'unreachable' })
 
     const { getByTestId } = renderChooser()
 
-    await waitFor(() => expect(getByTestId('ramp-provider-none')).toBeTruthy())
+    await passQuietRetry()
+    expect(getByTestId('ramp-provider-none')).toBeTruthy()
     expect(getByTestId('ramp-provider-none')).toHaveTextContent(
       /rampProviders\.v5\.none\.bodyUnreachableBoth/
     )
