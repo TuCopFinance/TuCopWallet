@@ -14,12 +14,12 @@ import {
 } from 'src/bridgeramp/saga'
 import { bridgeRampDepositSelector, bridgeRampSwapSelector } from 'src/bridgeramp/selectors'
 import { depositDoneDismissed } from 'src/bridgeramp/slice'
-import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
-import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
+import { useDepositRoute } from 'src/bridgeramp/depositRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -30,6 +30,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { transactionsSelector } from 'src/transactions/selectors'
 import { formatHourMinute, getDatetimeDisplayString } from 'src/utils/time'
+import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.DepositArrived>
 
@@ -45,7 +46,7 @@ export default function DepositArrived(_props: Props) {
   const deposit = useSelector(bridgeRampDepositSelector)
   const swap = useSelector(bridgeRampSwapSelector)
   const transactions = useSelector(transactionsSelector)
-  const availability = useBridgeRampAvailability(true)
+  const walletAddress = useSelector(walletAddressSelector)
   const leaving = useRef(false)
 
   const pending = deposit.pending
@@ -80,22 +81,22 @@ export default function DepositArrived(_props: Props) {
   const busy =
     deposit.converting ||
     (thisFlow && (swap.status === 'submitting' || swap.status === 'broadcast'))
+  const amountIn = pending ? BigInt(pending.convertAmount ?? pending.usdcAmount) : null
+  // The same price the conversion would use (no signing). Asked while nothing is under way.
+  const routeQuote = useDepositRoute(
+    walletAddress,
+    pending && !failed && !busy ? amountIn : null,
+    QUOTE_REFRESH_MS
+  )
   const marketClosed =
     !busy &&
     ((failed && swap.errorCode === 'market_closed') ||
-      (!failed && availability.state === 'unavailable'))
+      (!failed && routeQuote.state === 'unavailable'))
   // A broadcast swap may still land: keeping the dollars now would forget a conversion
   // that can still spend them.
   const mayStillLand = failed && swap.errorCode === 'receipt_unknown'
   // The network fee comes out of the same dollars: retrying now fails the same way.
   const noGas = failed && swap.errorCode === 'insufficient_gas'
-
-  const amountIn = pending ? BigInt(pending.convertAmount ?? pending.usdcAmount) : null
-  const quote = useMentoQuote(
-    'usdcToCopm',
-    pending && !failed && !marketClosed ? amountIn : null,
-    QUOTE_REFRESH_MS
-  )
 
   if (done) {
     const dollars = done.kind === 'dollars'
@@ -249,7 +250,7 @@ export default function DepositArrived(_props: Props) {
           <StateCard
             variant="warning"
             title={t('bridgeramp.v5.closed.title')}
-            subtitle={`${t('bridgeramp.v5.closed.body', { usd })}\n${t('bridgeramp.v5.receive.pesosClosed')}`}
+            subtitle={`${t('bridgeramp.v5.closed.body', { usd })}\n${pesosUnavailableText(t, 'onramp')}`}
           />
         </View>
         <StickyCtaBottom>
@@ -267,8 +268,8 @@ export default function DepositArrived(_props: Props) {
   }
 
   const approx =
-    quote.state === 'ready'
-      ? copLabel(new BigNumber(quote.quote.amountOut.toString()).shiftedBy(-COPM_DECIMALS))
+    routeQuote.state === 'ready'
+      ? copLabel(new BigNumber(routeQuote.quote.amountOut.toString()).shiftedBy(-COPM_DECIMALS))
       : null
 
   return (

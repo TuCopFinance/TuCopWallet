@@ -4702,7 +4702,6 @@
         "subtitle": "You transfer pesos from your bank.",
         "pesosBody": "When your money arrives, move it to Pesos with one tap.",
         "dollarsBody": "It stays in your Dollars.",
-        "pesosClosed": "Receiving in Pesos is not available right now.",
         "closedNow": "Not available right now",
         "priceErrorTitle": "We could not check the price",
         "priceErrorBody": "Check your connection and try again."
