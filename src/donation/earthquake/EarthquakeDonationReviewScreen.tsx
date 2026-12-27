@@ -9,6 +9,7 @@ import { EarthquakeDonationEvents } from 'src/analytics/Events'
 import { copLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import FullAddress from 'src/components/FullAddress'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StepProgress from 'src/components/StepProgress'
@@ -214,15 +215,12 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
         <View style={styles.toBox} testID="EarthquakeDonationReview/To">
           <Text style={styles.toLabel}>{t('earthquakeDonation.review.to')}</Text>
           {/* Full address on one line, never cut: the one deliberate exception to 12 px. */}
-          <Text
+          <FullAddress
+            address={config.destinationAddress}
             style={styles.address}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
+            selectable={false}
             testID="EarthquakeDonationReview/Address"
-          >
-            {config.destinationAddress}
-          </Text>
+          />
         </View>
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
