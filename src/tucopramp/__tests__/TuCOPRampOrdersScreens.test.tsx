@@ -204,16 +204,14 @@ describe('TuCOPRampOrdersScreen', () => {
 
   it('warns instead of saying there are none when P2P TuCOP fails and Rampa Externa is empty', async () => {
     mockDirect('loaded')
-    jest
-      .mocked(listOrders)
-      .mockRejectedValue(
-        new TucopRampError({
-          httpStatus: 500,
-          code: 'internal',
-          message: '',
-          envelope: { code: 'internal' },
-        })
-      )
+    jest.mocked(listOrders).mockRejectedValue(
+      new TucopRampError({
+        httpStatus: 500,
+        code: 'internal',
+        message: '',
+        envelope: { code: 'internal' },
+      })
+    )
     const { findByTestId, queryByTestId } = render(
       withStore(
         <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
