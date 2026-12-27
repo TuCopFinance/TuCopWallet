@@ -1,7 +1,4 @@
-import { Dimensions } from 'react-native'
-
 function loadWith(width: number, height: number) {
-  jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
   let mods: {
     screen: typeof import('src/styles/screenSize')
     fonts: typeof import('src/styles/fonts')
@@ -9,6 +6,9 @@ function loadWith(width: number, height: number) {
     styles: typeof import('src/styles/styles')
   } = undefined as any
   jest.isolateModules(() => {
+    // isolateModules gives a fresh react-native too, so mock the copy these modules see.
+    const { Dimensions } = require('react-native')
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
     mods = {
       screen: require('src/styles/screenSize'),
       fonts: require('src/styles/fonts'),
@@ -16,7 +16,7 @@ function loadWith(width: number, height: number) {
       styles: require('src/styles/styles'),
     }
   })
-  jest.mocked(Dimensions.get).mockRestore()
+  jest.restoreAllMocks()
   return mods
 }
 
