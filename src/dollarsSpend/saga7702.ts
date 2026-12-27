@@ -193,6 +193,7 @@ function* buildBatchInnerCalls(
         // Every leg runs inside the one execute() below, so a Mento fee
         // transfer cannot land without its swap.
         atomicBatch: true,
+        shownCostDecides: true,
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)

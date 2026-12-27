@@ -1243,7 +1243,9 @@ export function assertSwapQuoteSafe(
     fail('target_not_allowed', base, 'buildTxUrl')
   }
 
-  if (executable) checkPriceLoss(quote, request, feePercentage, base)
+  // A preview whose loss row decides (the multi-coin legs) stops on the
+  // same figures as its signing quote.
+  if (executable || request.shownCostDecides) checkPriceLoss(quote, request, feePercentage, base)
 
   return provider
 }

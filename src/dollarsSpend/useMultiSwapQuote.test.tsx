@@ -3,8 +3,9 @@ import BigNumber from 'bignumber.js'
 import React from 'react'
 import { Provider } from 'react-redux'
 import { useMultiSwapQuote } from 'src/dollarsSpend/useMultiSwapQuote'
-import { isNoGoodPriceError } from 'src/swap/quoteGuards'
+import { isNoGoodPriceError, SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
 import { SpendStep } from 'src/dollarsSpend/types'
+import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/swap/useSwapQuote', () => ({
@@ -60,6 +61,13 @@ describe('useMultiSwapQuote', () => {
       await waitFor(() => expect(result.current.loading).toBe(false))
       expect(fetchSwapQuote).toHaveBeenCalledTimes(2)
       expect(result.current.perStepQuotes).toHaveLength(2)
+      // Every leg stops on the loss it shows, measured at the signing slippage.
+      for (const [args] of fetchSwapQuote.mock.calls) {
+        expect(args.shownCostDecides).toBe(true)
+        expect(args.slippagePercentage).toBe(MULTI_SWAP_SLIPPAGE_PERCENTAGE)
+        expect(args.slippagePercentage).toBe('1.5')
+        expect(args.maxSlippagePercent).toBe(SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent)
+      }
     } finally {
       jest.useRealTimers()
     }
@@ -206,6 +214,29 @@ describe('useMultiSwapQuote', () => {
     expect(result.current.perStepQuotes).toHaveLength(0)
     expect(result.current.totalOutToken.toString()).toBe('0')
     expect(result.current.unquotedUsd.toString()).toBe(stepUsat.amountUsd.toString())
+    expect(result.current.error).toBe(refusal)
+    expect(isNoGoodPriceError(result.current.error)).toBe(true)
+  })
+
+  it('refuses the whole plan when one leg shows a loss over 5%', async () => {
+    // No checkbox in the multi-coin flow: the offer is a plain refusal.
+    const refusal = new SwapLossNeedsAcceptanceError(
+      { totalBps: 640, percent: '6.4', side: 'sell', amount: '1.92', receive: null },
+      'squid'
+    )
+    fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
+      if (args.fromTokenId.includes('usat')) throw refusal
+      return {
+        fromTokenId: args.fromTokenId,
+        swapAmount: { FROM: new BigNumber(50), TO: new BigNumber(73_201) },
+      }
+    })
+
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.perStepQuotes).toHaveLength(0)
     expect(result.current.error).toBe(refusal)
     expect(isNoGoodPriceError(result.current.error)).toBe(true)
   })
