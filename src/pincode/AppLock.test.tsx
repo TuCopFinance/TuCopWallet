@@ -6,7 +6,7 @@ import Dialog from 'src/components/Dialog'
 import { navigationRef } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { AppLockOverlay, closeIosModalScreens, HiddenWhileLocked } from 'src/pincode/AppLock'
-import { AppLockProvider } from 'src/pincode/appLockContext'
+import { AppLockProvider, useReportForceUpgrade } from 'src/pincode/appLockContext'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/pincode/PincodeLock', () => {
@@ -86,6 +86,29 @@ describe('AppLockOverlay', () => {
     expect(getByTestId('Behind', { includeHiddenElements: true }).parent?.parent?.props).toEqual(
       expect.objectContaining({ importantForAccessibility: 'no-hide-descendants' })
     )
+  })
+})
+
+describe('forced update', () => {
+  function Upgrade({ shown }: { shown: boolean }) {
+    useReportForceUpgrade(shown)
+    return null
+  }
+
+  it('hides the lock while a forced update shows and brings it back when it goes', () => {
+    const store = createMockStore({ app: { locked: true } } as any)
+    const tree = (shown: boolean) => (
+      <Provider store={store}>
+        <AppLockProvider>
+          <Upgrade shown={shown} />
+          <AppLockOverlay />
+        </AppLockProvider>
+      </Provider>
+    )
+    const { queryByTestId, rerender } = render(tree(true))
+    expect(queryByTestId('AppLockOverlay')).toBeNull()
+    rerender(tree(false))
+    expect(queryByTestId('AppLockOverlay')).toBeTruthy()
   })
 })
 

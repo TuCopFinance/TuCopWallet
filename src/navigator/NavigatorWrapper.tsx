@@ -23,6 +23,7 @@ import {
 } from 'src/navigator/NavigationService'
 import Navigator from 'src/navigator/Navigator'
 import { Screens } from 'src/navigator/Screens'
+import { useReportForceUpgrade } from 'src/pincode/appLockContext'
 import HooksPreviewModeBanner from 'src/positions/HooksPreviewModeBanner'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getDynamicConfigParams } from 'src/statsig'
@@ -124,6 +125,7 @@ export const NavigatorWrapper = () => {
     }
     return false
   }, [updateInfo, minRequiredVersion])
+  useReportForceUpgrade(shouldForceUpgrade)
 
   React.useEffect(() => {
     if (inSanctionedCountry) {
@@ -242,16 +244,6 @@ export const NavigatorWrapper = () => {
         <View style={styles.container}>
           <Navigator />
           <HooksPreviewModeBanner />
-          {shouldForceUpgrade && (
-            <View style={styles.locked}>
-              <UpgradeScreen
-                updateInfo={updateInfo || undefined}
-                onUpdate={() => {
-                  void navigateToAppStore()
-                }}
-              />
-            </View>
-          )}
           <AlertBanner />
           <DeepLinkRecovery />
           <ShakeForSupport />
@@ -267,14 +259,6 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'stretch',
     justifyContent: 'flex-start',
-  },
-  locked: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    zIndex: 10,
   },
 })
 
