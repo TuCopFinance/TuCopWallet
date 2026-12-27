@@ -1721,11 +1721,23 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       }
                     />
                   )}
-                  {networkFeeShownCop !== null && (
+                  {/* Always shown once the fee is known: in Pesos when it can be, else only
+                      where it is paid from, never a token name. */}
+                  {!!maxFeeAmount && !!feeTokenInfo && (
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
-                      value={`\u2248 ${pesos(networkFeeShownCop)}`}
-                      sub={t('rampWithdraw.review.feeApart')}
+                      value={
+                        networkFeeShownCop !== null
+                          ? `\u2248 ${pesos(networkFeeShownCop)}`
+                          : t('rampCommon.networkFeeOtherBalance')
+                      }
+                      sub={
+                        networkFeeCop !== null
+                          ? t('rampWithdraw.review.feeApart')
+                          : networkFeeShownCop !== null
+                            ? t('rampCommon.networkFeeOtherBalance')
+                            : undefined
+                      }
                       testID="tucopramp-offramp-review-network-fee"
                     />
                   )}

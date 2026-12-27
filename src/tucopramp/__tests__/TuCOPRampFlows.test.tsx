@@ -1018,6 +1018,26 @@ describe('TuCOPRampOfframpFlow', () => {
         const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
         const row = getByTestId('tucopramp-offramp-review-network-fee')
         expect(row).toHaveTextContent(/rampCommon\.networkFee/)
+        expect(row).toHaveTextContent(/rampCommon\.networkFeeOtherBalance/)
+        expect(row).not.toHaveTextContent(/CELO/)
+      } finally {
+        feeMock.mockImplementation(actual)
+      }
+    })
+
+    it('keeps the network fee row without a number when there is no price to convert it', () => {
+      const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
+      const actual = feeMock.getMockImplementation()
+      feeMock.mockReturnValue({
+        maxFeeAmount: new BigNumber('0.01'),
+        estimatedFeeAmount: new BigNumber('0.008'),
+        feeCurrency: { tokenId: 'celo-mainnet:native', symbol: 'CELO', priceUsd: null },
+      } as unknown as ReturnType<typeof getFeeCurrencyAndAmounts>)
+      try {
+        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const row = getByTestId('tucopramp-offramp-review-network-fee')
+        expect(row).toHaveTextContent(/rampCommon\.networkFeeOtherBalance/)
+        expect(row).not.toHaveTextContent(/\u2248/)
         expect(row).not.toHaveTextContent(/CELO/)
       } finally {
         feeMock.mockImplementation(actual)
