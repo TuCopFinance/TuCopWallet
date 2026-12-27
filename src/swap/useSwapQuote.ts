@@ -589,6 +589,42 @@ async function prepareSwapTransactions(
   })
 }
 
+// Gas held back for the one batch sent after activation (two pools, approves
+// and our fee), so Max and a short fee balance are caught before the wallet is
+// activated. Its transaction is never sent: the quote after activation
+// prepares the real one.
+const ACTIVATED_SWAP_GAS_RESERVE = BigInt(1_500_000)
+
+async function prepareActivatedSwapReserve(
+  fromToken: TokenBalance,
+  sellAmount: string,
+  feeCurrencies: TokenBalance[],
+  walletAddress: string
+): Promise<PreparedTransactionsResult> {
+  const live = await withLiveSpendBalances({
+    network: networkIdToNetwork[fromToken.networkId],
+    spendToken: fromToken,
+    feeCurrencies,
+    address: walletAddress as Address,
+  })
+  return prepareTransactions({
+    feeCurrencies: live.feeCurrencies,
+    spendToken: live.spendToken,
+    spendTokenAmount: new BigNumber(sellAmount),
+    decreasedAmountGasFeeMultiplier: DECREASED_SWAP_AMOUNT_GAS_FEE_MULTIPLIER,
+    baseTransactions: [
+      {
+        from: walletAddress as Address,
+        to: walletAddress as Address,
+        data: '0x',
+        gas: ACTIVATED_SWAP_GAS_RESERVE,
+      },
+    ],
+    throwOnSpendTokenAmountExceedsBalance: false,
+    origin: 'swap',
+  })
+}
+
 function useSwapQuote({
   networkId,
   slippagePercentage,
@@ -701,17 +737,21 @@ function useSwapQuote({
       const needsActivation = quote.details.needsActivation === true
       // Before activation the batch can't be estimated (the account has no
       // code yet) and is never sent: the quote after activation prepares it.
-      const preparedTransactions: PreparedTransactionsResult =
-        needsActivation && feeCurrencies[0]
-          ? { type: 'possible', transactions: [], feeCurrency: feeCurrencies[0] }
-          : await prepareSwapTransactions(
-              fromToken,
-              updatedField,
-              quote.unvalidatedSwapTransaction,
-              feeCurrencies,
-              walletAddress,
-              quote.details.worstCaseSellAmount
-            )
+      const preparedTransactions: PreparedTransactionsResult = needsActivation
+        ? await prepareActivatedSwapReserve(
+            fromToken,
+            quote.unvalidatedSwapTransaction.sellAmount,
+            feeCurrencies,
+            walletAddress
+          )
+        : await prepareSwapTransactions(
+            fromToken,
+            updatedField,
+            quote.unvalidatedSwapTransaction,
+            feeCurrencies,
+            walletAddress,
+            quote.details.worstCaseSellAmount
+          )
 
       const baseQuoteResult: BaseQuoteResult = {
         swapType: quote.unvalidatedSwapTransaction.swapType,

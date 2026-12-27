@@ -75,6 +75,7 @@ import {
   v262Schema,
   v263Schema,
   v264Schema,
+  v265Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -2024,6 +2025,23 @@ describe('Redux persist migrations', () => {
     const withIds: any = _.cloneDeep(v263Schema)
     withIds.neeru.closedPositionIds = ['12']
     expect(migrations[264](withIds).neeru.closedPositionAt).toEqual({ '12': 1_800_000_000_000 })
+    jest.restoreAllMocks()
+  })
+
+  it('works from 264 to 265: no activation yet, dapp use stamped when sessions exist', () => {
+    const oldSchema: any = _.cloneDeep(v264Schema)
+    const migratedSchema = migrations[265](oldSchema)
+    expect(migratedSchema).toStrictEqual({
+      ..._.cloneDeep(v265Schema),
+      _persist: oldSchema._persist,
+    })
+    expect(migratedSchema.swap.activation).toBeNull()
+    expect(migratedSchema.walletConnect.lastUsedAt).toBeUndefined()
+
+    jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
+    const withSession: any = _.cloneDeep(v264Schema)
+    withSession.walletConnect.sessions = [{ topic: 't' }]
+    expect(migrations[265](withSession).walletConnect.lastUsedAt).toBe(1_800_000_000_000)
     jest.restoreAllMocks()
   })
 

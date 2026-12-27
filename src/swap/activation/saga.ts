@@ -1,23 +1,19 @@
 import { PayloadAction } from '@reduxjs/toolkit'
-import { RootState } from 'src/redux/reducers'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
-import { walletCodeKind, walletConnectBlocksActivation } from 'src/swap/activation/eligibility'
+import { checkActivation } from 'src/swap/activation/check'
 import {
   ActivationFailure,
   walletActivationDone,
   walletActivationFailed,
   walletActivationStart,
 } from 'src/swap/slice'
-import { Network } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
 import { errorNameOnly } from 'src/utils/errorNameOnly'
 import { safely } from 'src/utils/safely'
-import { publicClient } from 'src/viem'
 import { signAndRelayDelegation } from 'src/wri/feeAdapterBootstrap/saga'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { call, put, select, takeLatest } from 'typed-redux-saga'
-import { Address } from 'viem'
 
 const TAG = 'swap/activation/saga'
 
@@ -44,38 +40,13 @@ export function* activateForSwap(action: PayloadAction<{ id: string }>) {
       yield* put(failed(id, 'no_account'))
       return
     }
-    const address = walletAddress as Address
-    const client = publicClient[Network.Celo]
-
-    const code = yield* call([client, client.getCode], { address })
-    const kind = walletCodeKind(code)
-    if (kind === 'target') {
+    const check = yield* call(checkActivation, walletAddress)
+    if (check === 'ready') {
       yield* put(walletActivationDone({ id }))
       return
     }
-    // Never replace a delegation to a contract that is not ours. One to our
-    // previous executor is moved to the target the same way.
-    if (kind === 'other') {
-      yield* put(failed(id, 'other_code'))
-      return
-    }
-
-    const blocked = yield* select((state: RootState) => walletConnectBlocksActivation(state))
-    if (blocked) {
-      yield* put(failed(id, 'wallet_connect'))
-      return
-    }
-
-    // The authorization is signed with the pending nonce and the relay wants
-    // the mined one: they only match with nothing pending.
-    const [pending, latest] = yield* call(() =>
-      Promise.all([
-        client.getTransactionCount({ address, blockTag: 'pending' }),
-        client.getTransactionCount({ address, blockTag: 'latest' }),
-      ])
-    )
-    if (pending !== latest) {
-      yield* put(failed(id, 'pending_tx'))
+    if (check !== 'activate') {
+      yield* put(failed(id, check === 'no_target' ? 'relay' : check))
       return
     }
 

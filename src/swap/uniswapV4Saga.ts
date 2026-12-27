@@ -18,6 +18,7 @@ import { Screens } from 'src/navigator/Screens'
 import { CANCELLED_PIN_INPUT } from 'src/pincode/authentication'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { vibrateError } from 'src/styles/hapticFeedback'
+import { walletCodeKind } from 'src/swap/activation/eligibility'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
 import {
   recordSwapFeeMetadata,
@@ -403,6 +404,12 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
     let followerBaseTxs: { from: Address; to: Address; data: Hex; value: bigint }[]
 
     if (batchCalls) {
+      // A batch sent to a wallet without our code succeeds and does nothing.
+      const code = yield* call([publicClient[network], 'getCode'], { address: userAddress })
+      const kind = walletCodeKind(code)
+      if (kind !== 'target' && kind !== 'previous') {
+        throw new Error(`batch needs an activated wallet (${kind})`)
+      }
       // Wrap the prebuilt calls in a single BatchExecutor.execute() self-call.
       // Submitting them as N separate txs would revert at eth_estimateGas on
       // the second one (UniversalRouter.execute), because Permit2's internal

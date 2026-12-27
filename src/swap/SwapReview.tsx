@@ -56,6 +56,20 @@ type Props = NativeStackScreenProps<StackParamList, Screens.SwapReview>
 
 type Phase = 'review' | 'activating' | 'confirming' | 'expired'
 
+// After activation the fresh quote is sent with no new tap only if it is not
+// worse than what the person confirmed.
+function activatedQuoteHolds(
+  confirmedGuaranteed: string | null,
+  confirmedRow: string | null,
+  quote: { guaranteedBuyAmount?: string; priceCost?: { percent: string } | null } | null
+) {
+  const guaranteed = quote?.guaranteedBuyAmount
+  const row = quote?.priceCost?.percent
+  if (!confirmedGuaranteed || !guaranteed || !confirmedRow || !row) return false
+  if (BigInt(guaranteed) < BigInt(confirmedGuaranteed)) return false
+  return new BigNumber(row).lte(new BigNumber(confirmedRow).plus(0.1))
+}
+
 // Review step of Cambiar (s4-09 family). Re-quotes on mount and again on the
 // CTA; when the value the user saw moved, it shows "Este valor venció"
 // instead of sending the old quote.
@@ -86,6 +100,7 @@ export default function SwapReview({ route, navigation }: Props) {
   const activation = useSelector((state) => state.swap.activation)
   const activationId = useRef<string | null>(null)
   const confirmedGuaranteed = useRef<string | null>(null)
+  const confirmedRow = useRef<string | null>(null)
   const [activated, setActivated] = useState(false)
   const [activationFailure, setActivationFailure] = useState<ActivationFailure | null>(null)
 
@@ -112,6 +127,7 @@ export default function SwapReview({ route, navigation }: Props) {
       setPhase('confirming')
       flow.refresh()
     } else if (activation.status === 'failed') {
+      setActivated(false)
       setActivationFailure(
         activation.reason === 'cancelled' ? null : (activation.reason ?? 'relay')
       )
@@ -122,29 +138,34 @@ export default function SwapReview({ route, navigation }: Props) {
 
   useEffect(() => {
     if (phase !== 'confirming' || flow.loading || quoteStamp === pressedStamp.current) return
+    const wasActivated = activated
+    setActivated(false)
     if (!flow.canContinue || !receiveLabel) {
       setRequoteFailed(true)
       setPhase('review')
       return
     }
-    if (activated) {
+    if (wasActivated) {
       // Still not runnable in one transaction: stop, nothing signed.
       if (flow.quote?.needsActivation) {
         setActivationFailure('relay')
         setPhase('review')
         return
       }
-      // Only a lower guaranteed amount than the one confirmed asks again.
-      const now = flow.quote?.guaranteedBuyAmount
-      const before = confirmedGuaranteed.current
-      if (!now || (before && BigInt(now) < BigInt(before))) {
+      // Sent with no new tap only when the guaranteed amount is not lower and
+      // the loss row is not more than 0.1 point higher than what was
+      // confirmed. Anything unknown asks again.
+      if (!activatedQuoteHolds(confirmedGuaranteed.current, confirmedRow.current, flow.quote)) {
         setPreviousReceiveLabel(shownReceiveLabel)
-        setActivated(false)
         setPhase('expired')
         return
       }
-      setActivated(false)
       submit()
+      setPhase('review')
+      return
+    }
+    // A quote that needs activation is never signed: show it for a press.
+    if (flow.quote?.needsActivation) {
       setPhase('review')
       return
     }
@@ -228,7 +249,15 @@ export default function SwapReview({ route, navigation }: Props) {
     const quote = flow.quote
     const fromToken = quote && flow.tokensById[quote.fromTokenId]
     const toToken = quote && flow.tokensById[quote.toTokenId]
-    if (!quote || !fromToken || !toToken || quote.preparedTransactions.type !== 'possible') return
+    if (
+      !quote ||
+      !fromToken ||
+      !toToken ||
+      quote.needsActivation ||
+      quote.preparedTransactions.type !== 'possible'
+    ) {
+      return
+    }
 
     const { estimatedPriceImpact, price, allowanceTarget, appFeePercentageIncludedInPrice } = quote
     AppAnalytics.track(SwapEvents.swap_review_submit, {
@@ -301,10 +330,12 @@ export default function SwapReview({ route, navigation }: Props) {
     }
     setRequoteFailed(false)
     setActivationFailure(null)
+    setActivated(false)
     if (flow.quote?.needsActivation) {
       const id = uuidv4()
       activationId.current = id
       confirmedGuaranteed.current = flow.quote.guaranteedBuyAmount ?? null
+      confirmedRow.current = flow.quote.priceCost?.percent ?? null
       setPhase('activating')
       dispatch(walletActivationStart({ id }))
       return
@@ -316,6 +347,7 @@ export default function SwapReview({ route, navigation }: Props) {
 
   const onRetryQuote = () => {
     setRequoteFailed(false)
+    setActivationFailure(null)
     flow.refresh()
   }
 

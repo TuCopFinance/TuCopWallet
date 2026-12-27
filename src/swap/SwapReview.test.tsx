@@ -293,8 +293,30 @@ describe('SwapReview', () => {
       provider: 'uniswap-v4',
       needsActivation: true,
       guaranteedBuyAmount: GUARANTEED,
+      priceCost: { percent: '2.0', limitPercent: '1.5', measured: true, side: 'sell', amount: '1' },
       ...extra,
     })
+    const cost = (percent: string) => ({
+      percent,
+      limitPercent: '1.5',
+      measured: true,
+      side: 'sell',
+      amount: '1',
+    })
+    // Press, activation done, then the fresh quote lands.
+    const activateThen = (fresh: Record<string, unknown>, first = needsActivation()) => {
+      mockFlow({ quote: first })
+      const { getByTestId, queryByTestId, rerender } = renderScreen(activating(null))
+      fireEvent.press(getByTestId('SwapReview/Confirm'))
+      const done = activating({ id: 'act-1', status: 'done' })
+      rerenderWith(rerender, done)
+      mockFlow({
+        quote: { ...needsActivation({ needsActivation: false, ...fresh }), receivedAt: 2 },
+      })
+      rerenderWith(rerender, done)
+      const sent = done.getActions().filter((a) => a.type === swapStart.type).length
+      return { sent, getByTestId, queryByTestId }
+    }
     const rerenderWith = (rerender: any, store: any) =>
       rerender(
         <Provider store={store}>
@@ -342,6 +364,50 @@ describe('SwapReview', () => {
       rerenderWith(rerender, done)
       expect(done.getActions().filter((a) => a.type === swapStart.type)).toHaveLength(0)
       expect(getByTestId('SwapReview/Expired')).toBeTruthy()
+    })
+
+    it('asks again when the loss row rose more than 0.1 point', () => {
+      const { sent, getByTestId } = activateThen({ priceCost: cost('2.2') })
+      expect(sent).toBe(0)
+      expect(getByTestId('SwapReview/Expired')).toBeTruthy()
+    })
+
+    it('sends when the loss row rose at most 0.1 point', () => {
+      expect(activateThen({ priceCost: cost('2.1') }).sent).toBe(1)
+    })
+
+    it('asks again when the fresh quote has no loss row', () => {
+      expect(activateThen({ priceCost: null }).sent).toBe(0)
+    })
+
+    it('asks again when the confirmed quote had no guaranteed amount', () => {
+      const { sent, getByTestId } = activateThen(
+        {},
+        needsActivation({ guaranteedBuyAmount: undefined })
+      )
+      expect(sent).toBe(0)
+      expect(getByTestId('SwapReview/Expired')).toBeTruthy()
+    })
+
+    it('never signs a fresh quote that needs activation after a normal press', () => {
+      mockFlow({ quote: { ...needsActivation({ needsActivation: false }) } })
+      const store = activating(null)
+      const { getByTestId, rerender } = renderScreen(store)
+      fireEvent.press(getByTestId('SwapReview/Confirm'))
+      mockFlow({ quote: { ...needsActivation(), receivedAt: 2 } })
+      rerenderWith(rerender, store)
+      expect(store.getActions().filter((a) => a.type === swapStart.type)).toHaveLength(0)
+      expect(getByTestId('SwapReview/ActivationNotice')).toBeTruthy()
+    })
+
+    it('Reintentar clears the activation refusal', () => {
+      mockFlow({ quote: needsActivation() })
+      const { getByTestId, queryByTestId, rerender } = renderScreen(activating(null))
+      fireEvent.press(getByTestId('SwapReview/Confirm'))
+      rerenderWith(rerender, activating({ id: 'act-1', status: 'failed', reason: 'relay' }))
+      fireEvent.press(getByTestId('SwapReview/Retry'))
+      expect(queryByTestId('SwapReview/ActivationFailed/LineError')).toBeNull()
+      expect(mockRefresh).toHaveBeenCalledTimes(1)
     })
 
     it('shows a refusal and moves nothing when the activation fails', () => {

@@ -11,10 +11,10 @@ import { Network, NetworkId } from 'src/transactions/types'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
 import { delegateRelayHeaders } from 'src/wri/relayHeaders'
 import Logger from 'src/utils/Logger'
-import { publicClient } from 'src/viem'
 import { Actions as Web3Actions } from 'src/web3/actions'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
+import { ActivationCheck, checkActivation, isOnTarget } from 'src/swap/activation/check'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
 import {
@@ -36,7 +36,6 @@ import {
   type AdapterSymbol,
   type State as BootstrapState,
 } from 'src/wri/feeAdapterBootstrap/slice'
-import type { Address } from 'viem'
 
 const TAG = 'wri/feeAdapterBootstrap/saga'
 
@@ -143,11 +142,11 @@ function* applyBootstrapResults(results: AdapterResult[]) {
   }
 }
 
-// 20s covers the relay's worst-case mining + verification (backend recommends
-// 20s in its delegate-relay spec). Failure here means the user stays
+// The relay may queue up to 15 s and wait up to 30 s for the receipt.
+// Failure here means the user stays
 // non-delegated for this attempt -- the 24h debounce in the slice prevents the
 // sheet from re-nagging on the next boot.
-const DELEGATE_RELAY_TIMEOUT_MS = 20_000
+const DELEGATE_RELAY_TIMEOUT_MS = 60_000
 
 // If the first bootstrap retry (post delegate-relay) still returns 412, wait
 // this long before trying one more time. Absorbs the rare case where Forno
@@ -170,6 +169,13 @@ export function* signAndRelayDelegation(walletAddress: string) {
     Logger.warn(TAG, 'delegate-relay: no activation target; not delegating')
     return false
   }
+  const check: ActivationCheck = yield* call(checkActivation, walletAddress)
+  if (check === 'ready') return true
+  if (check !== 'activate') {
+    Logger.warn(TAG, `delegate-relay: not activating (${check})`)
+    return false
+  }
+  let sent = false
   try {
     const wallet = yield* call(getViemWallet, networkConfig.viemChain[Network.Celo])
     if (!wallet.account) {
@@ -202,6 +208,7 @@ export function* signAndRelayDelegation(walletAddress: string) {
     }
 
     const headers = yield* call(delegateRelayHeaders, walletAddress)
+    sent = true
     const res: Response = yield* call(
       fetchWithTimeout,
       networkConfig.wriDelegateRelayUrl,
@@ -213,15 +220,11 @@ export function* signAndRelayDelegation(walletAddress: string) {
       DELEGATE_RELAY_TIMEOUT_MS
     )
 
-    const expectedDesignator = `0xef0100${target.slice(2).toLowerCase()}`
     if (!res.ok) {
       Logger.warn(TAG, `delegate-relay returned ${res.status}; bootstrap stays blocked`)
       // "relay tx unconfirmed/unverified": the tx may still have mined.
       if (res.status !== 502) return false
-      const code = yield* call(() =>
-        publicClient[Network.Celo].getCode({ address: walletAddress as Address })
-      )
-      return (code ?? '').toLowerCase() === expectedDesignator
+      return yield* call(isOnTarget, walletAddress)
     }
 
     const body = (yield* call(() => res.json())) as { status?: string }
@@ -236,13 +239,16 @@ export function* signAndRelayDelegation(walletAddress: string) {
 
     // Defensive belt-and-suspenders: re-check on-chain in case the relay
     // gave a non-standard 200 body but the tx actually mined.
-    const code = yield* call(() =>
-      publicClient[Network.Celo].getCode({ address: walletAddress as Address })
-    )
-    return (code ?? '').toLowerCase() === expectedDesignator
+    return yield* call(isOnTarget, walletAddress)
   } catch (err) {
     Logger.warn(TAG, `delegate-relay threw: ${err instanceof Error ? err.message : String(err)}`)
-    return false
+    // A timeout after the request left: the relay may still have mined it.
+    if (!sent) return false
+    try {
+      return yield* call(isOnTarget, walletAddress)
+    } catch {
+      return false
+    }
   }
 }
 
