@@ -317,6 +317,44 @@ describe('TuCOPRampOrderDetailScreen', () => {
     )
   }
 
+  it('shows a fee TuCOP pays as zero for the person in the full detail', async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'onramp',
+        status: 'COMPLETED',
+        gross_amount_cop: 500_000,
+        gross_amount_copm: 500_000,
+        fee_percent: 2,
+        fee_amount_cop: 10_000,
+        fee_absorbed_by: 'tucop',
+        net_amount_to_user_cop: 500_000,
+      })
+    )
+    const { findByTestId, getByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    const fee = getByTestId('p2p-order-fee')
+    expect(fee).toHaveTextContent(/rampCommon\.feeForYou/)
+    expect(fee).toHaveTextContent(/rampCommon\.feeTucopPays.*10.000/)
+  })
+
+  it("shows the fee as the person's own when they pay it", async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'offramp',
+        status: 'COMPLETED',
+        fee_percent: 2,
+        fee_amount_cop: 3_000,
+        fee_absorbed_by: 'user',
+        net_amount_to_user_cop: 147_000,
+      })
+    )
+    const { findByTestId, getByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    const fee = getByTestId('p2p-order-fee')
+    expect(fee).toHaveTextContent(/rampCommon\.feeForYou.*3.000/)
+    expect(fee).not.toHaveTextContent(/rampCommon\.feeTucopPays/)
+  })
+
   it('offers a late receipt on a buy expired less than 7 days ago', async () => {
     const expiredAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
     jest.mocked(getOrder).mockResolvedValue(

@@ -107,10 +107,32 @@ describe('fetchNeeruPositionsSaga', () => {
         fetchPositionsSuccess({
           positions: [],
           lastSyncedBlock: 70750000,
-          lastSyncedAt: '2026-06-26T00:00:00Z',
+          lastSyncedAt: null,
         })
       )
       .run()
+  })
+
+  it('stores the list age on the device clock, whatever the phone clock says', async () => {
+    const phoneNow = Date.parse('2026-06-26T00:30:00Z')
+    jest.spyOn(Date, 'now').mockReturnValue(phoneNow)
+    await expectSaga(fetchNeeruPositionsSaga, fetchPositionsStart())
+      .provide([
+        [matchers.select(walletAddressSelector), WALLET],
+        [
+          matchers.call.fn(fetchNeeruPositions),
+          { ...RESPONSE, serverDateMs: Date.parse('2026-06-26T00:02:00Z') },
+        ],
+      ])
+      .put(
+        fetchPositionsSuccess({
+          positions: [],
+          lastSyncedBlock: 70750000,
+          lastSyncedAt: new Date(phoneNow - 2 * 60 * 1000).toISOString(),
+        })
+      )
+      .run()
+    jest.mocked(Date.now).mockRestore()
   })
 
   it('dispatches failure on API throw', async () => {
@@ -311,7 +333,7 @@ describe('pollUntilBackendCatchesUp', () => {
         fetchPositionsSuccess({
           positions: res.positions,
           lastSyncedBlock: res.lastSyncedBlock,
-          lastSyncedAt: res.lastSyncedAt,
+          lastSyncedAt: null,
         })
       )
       .run()
@@ -343,7 +365,7 @@ describe('pollUntilBackendCatchesUp', () => {
         fetchPositionsSuccess({
           positions: res.positions,
           lastSyncedBlock: res.lastSyncedBlock,
-          lastSyncedAt: res.lastSyncedAt,
+          lastSyncedAt: null,
         })
       )
       .run()

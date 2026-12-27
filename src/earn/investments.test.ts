@@ -5,6 +5,7 @@ import {
   formatRate,
   isPesosTermPool,
   nextExit,
+  positionBreakdown,
   positionValue,
   sumPositions,
   termLabel,
@@ -104,5 +105,34 @@ describe('positionValue and sumPositions with unknown interest', () => {
       earned: null,
     })
     expect(sumPositions([base, base]).total?.toFixed()).toBe('20100')
+  })
+})
+
+describe('positionBreakdown', () => {
+  const base = {
+    positionId: 'p',
+    category: 1,
+    amount: '516560',
+    accruedInterest: '377',
+    renewedFromPositionId: 'p0',
+  } as any
+  it('splits a renewal chain into what was put in and all the interest', () => {
+    const b = positionBreakdown({ ...base, originalAmount: '500000' })
+    expect(b.kind).toBe('original')
+    expect(b.base.toFixed()).toBe('500000')
+    expect(b.prior?.toFixed()).toBe('16560')
+    expect(b.interest?.toFixed()).toBe('16937')
+    expect(b.base.plus(b.interest!).toFixed()).toBe(positionValue(base)?.toFixed())
+    expect(sumPositions([{ ...base, originalAmount: '500000' }]).earned?.toFixed()).toBe('16937')
+  })
+  it('without the original amount a renewed position only has this term', () => {
+    const b = positionBreakdown(base)
+    expect(b.kind).toBe('renewedTerm')
+    expect(b.base.toFixed()).toBe('516560')
+    expect(b.interest?.toFixed()).toBe('377')
+    expect(positionBreakdown({ ...base, renewedFromPositionId: null }).kind).toBe('new')
+  })
+  it('ignores an original amount above the current amount', () => {
+    expect(positionBreakdown({ ...base, originalAmount: '600000' }).kind).toBe('renewedTerm')
   })
 })

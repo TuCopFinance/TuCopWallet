@@ -3679,6 +3679,12 @@
                 "amount": {
                     "type": "string"
                 },
+                "capitalizedInterestTotal": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "category": {
                     "type": "number"
                 },
@@ -3706,6 +3712,12 @@
                 "optimistic": {
                     "type": "boolean"
                 },
+                "originalAmount": {
+                    "type": [
+                        "null",
+                        "string"
+                    ]
+                },
                 "positionId": {
                     "type": "string"
                 },
@@ -3717,6 +3729,12 @@
                 },
                 "rateValue": {
                     "type": "string"
+                },
+                "renewalCount": {
+                    "type": [
+                        "null",
+                        "number"
+                    ]
                 },
                 "renewalInterestAdded": {
                     "type": [

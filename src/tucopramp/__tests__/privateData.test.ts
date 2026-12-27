@@ -3,6 +3,7 @@ import { delay, fork, put } from 'typed-redux-saga'
 import * as Keychain from 'react-native-keychain'
 import { REHYDRATE } from 'redux-persist'
 import { storeItem } from 'src/storage/keychain'
+import { isIdentityLimitLocked, rememberIdentityLimit } from 'src/tucopramp/identityLimit'
 import {
   clearTucoprampPrivateData,
   TUCOPRAMP_PRIVATE_DATA_KEY,
@@ -278,6 +279,14 @@ describe('tucoprampPrivateDataSaga', () => {
       {}
     )
     expect(persisted.userProfile).toBeNull()
+  })
+
+  it('wallet removal ends any identity limit wait', async () => {
+    rememberIdentityLimit('identity_rate_limited', 3600, null)
+    await expectSaga(clearTucoprampPrivateData).run()
+    expect(isIdentityLimitLocked('direct')).toBe(false)
+    expect(isIdentityLimitLocked('p2p')).toBe(false)
+    expect(isIdentityLimitLocked('party')).toBe(false)
   })
 
   it('wallet removal can run again when there is no copy', async () => {

@@ -1184,7 +1184,12 @@ describe('TuCOPRampOfframpFlow', () => {
 
     it('shows what leaves, where it arrives and what the user receives', () => {
       const { getByTestId, getByText } = renderOfframp(
-        reviewState({ ...quote, fee_amount_cop: 2_000, net_amount_to_user_cop: 200_000 }),
+        reviewState({
+          ...quote,
+          fee_amount_cop: 2_000,
+          fee_absorbed_by: 'tucop',
+          net_amount_to_user_cop: 200_000,
+        }),
         undefined,
         keyPrefill
       )
@@ -2308,13 +2313,43 @@ describe('TuCOPRampOnrampFlow', () => {
       tucopramp((s) => {
         s.onramp.status = 'quote-ready'
         s.onramp.activeCheckStatus = 'done'
-        s.onramp.lastQuote = { ...quote, fee_amount_cop: 2_000, net_amount_to_user_cop: 198_000 }
+        s.onramp.lastQuote = {
+          ...quote,
+          fee_amount_cop: 2_000,
+          fee_absorbed_by: 'user',
+          net_amount_to_user_cop: 198_000,
+        }
       })
     )
     expect(getByTestId('tucopramp-onramp-review')).toHaveTextContent(/tucopramp.steps.youTransfer/)
-    expect(getByTestId('tucopramp-onramp-quote-fee')).toHaveTextContent(/2.000/)
+    expect(getByTestId('tucopramp-onramp-quote-fee')).toHaveTextContent(
+      /rampCommon\.feeForYou.*2.000/
+    )
+    expect(getByTestId('tucopramp-onramp-quote-fee')).not.toHaveTextContent(
+      /rampCommon\.feeTucopPays/
+    )
     expect(getByTestId('tucopramp-onramp-quote-amount')).toHaveTextContent(/198.000/)
     expect(queryByTestId('tucopramp-onramp-no-fee')).toBeNull()
+  })
+
+  it('shows a fee TuCOP pays as zero for the person on the buy review', () => {
+    const { getByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'quote-ready'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.lastQuote = {
+          ...quote,
+          gross_amount_cop: 500_000,
+          fee_amount_cop: 10_000,
+          fee_absorbed_by: 'tucop',
+          net_amount_to_user_cop: 500_000,
+        }
+      })
+    )
+    const fee = getByTestId('tucopramp-onramp-quote-fee')
+    expect(fee).toHaveTextContent(/rampCommon\.feeForYou/)
+    expect(fee).toHaveTextContent(/rampCommon\.feeTucopPays.*10.000/)
+    expect(getByTestId('tucopramp-onramp-quote-amount')).toHaveTextContent(/500.000/)
   })
 
   it('counts down the quote and swaps confirm for a refresh once it expires', async () => {

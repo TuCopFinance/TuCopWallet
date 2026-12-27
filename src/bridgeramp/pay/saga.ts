@@ -52,6 +52,7 @@ import {
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
 import { isPriceRefusal, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { RampPriceRefusal, rampPriceRefusal } from 'src/bridgeramp/priceRefusal'
 import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
@@ -707,12 +708,15 @@ export function* quoteMissingUsdc(amount: string) {
     return { plan, missing } as MissingUsdcQuote
   } catch (err) {
     const guarded = isSwapQuoteGuardError(err)
+    const refusal = rampPriceRefusal(err)
     const code =
       err instanceof CopmSwapError
         ? err.code
-        : guarded && !isPriceRefusal(err)
-          ? 'invalid_quote'
-          : 'no_route'
+        : refusal
+          ? PRICE_REFUSAL_CODES[refusal]
+          : guarded && !isPriceRefusal(err)
+            ? 'invalid_quote'
+            : 'no_route'
     Logger.warn(TAG, `pay swap quote failed: ${code}`)
     // guardSwapQuote already reported its refusal.
     if (!guarded && code !== 'insufficient_copm' && code !== 'insufficient_gas') {
@@ -721,6 +725,14 @@ export function* quoteMissingUsdc(amount: string) {
     return { error: code } as MissingUsdcQuote
   }
 }
+
+// A price refusal says why, as in Cambiar, instead of "not available".
+const PRICE_REFUSAL_CODES: Record<RampPriceRefusal, string> = {
+  too_large: 'copm_too_large',
+  loss_too_large: 'copm_loss_too_large',
+  no_good_price: 'copm_no_good_price',
+}
+const PRICE_REFUSAL_ERRORS: readonly string[] = Object.values(PRICE_REFUSAL_CODES)
 
 // Before a payment exists: can the pesos fund `usdc`? The dollars held are used first, so
 // a quote is only needed when they alone fall short: no Dolares option to offer here.
@@ -732,7 +744,9 @@ export function* copmRouteError(usdc: string, scope: 'quote' | 'send') {
   const quoted = yield* call(quoteMissingUsdc, amount)
   if (!quoted.error) return null as PayError | null
   const code =
-    quoted.error === 'insufficient_copm' || quoted.error === 'insufficient_gas'
+    quoted.error === 'insufficient_copm' ||
+    quoted.error === 'insufficient_gas' ||
+    PRICE_REFUSAL_ERRORS.includes(quoted.error)
       ? quoted.error
       : 'copm_unavailable'
   return { scope, code } as PayError | null
@@ -1051,6 +1065,9 @@ const SWAP_ERROR_COPY: Partial<Record<string, string>> = {
   insufficient_copm: 'insufficient_copm',
   insufficient_gas: 'insufficient_gas',
   no_route: 'swap_no_route',
+  copm_too_large: 'copm_too_large',
+  copm_loss_too_large: 'copm_loss_too_large',
+  copm_no_good_price: 'copm_no_good_price',
 }
 
 // Funds (pesos: swap first) and sends the exact deposit, then tracks the

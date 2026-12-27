@@ -320,6 +320,27 @@ describe('paying with pesos', () => {
     })
   })
 
+  it.each([
+    ['amount_too_large', 'copm_too_large'],
+    ['loss_too_large', 'copm_loss_too_large'],
+  ])('says why when the pesos are refused for %s', async (detail, code) => {
+    updatePayState({
+      step: 'amount',
+      funding: 'copm',
+      destination: { id: 'dest_1', key_masked: '@ro***' } as any,
+      effectiveRate: '4000',
+    })
+    quoteCopm.mockRejectedValue(
+      new Error(`{"code":"swap_unavailable","reason_detail":"${detail}"}`)
+    )
+    api.createPayQuote.mockResolvedValue(reviewQuote())
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 0 }))
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState()).toMatchObject({ step: 'amount', error: { scope: 'quote', code } })
+  })
+
   it('goes back to the amount when a requote from the review finds no pesos route', async () => {
     updatePayState({
       step: 'review',

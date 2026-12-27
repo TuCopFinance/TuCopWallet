@@ -113,7 +113,8 @@ export class MentoOracleUnavailableError extends Error {
 // wallet's own Mento quote has no such check, so it is not tried; callers
 // treat this like the oracle being out: no Pesos right now.
 export class NoFairCopmPriceError extends MentoOracleUnavailableError {
-  constructor() {
+  // The route's own refusal, so the screen can say why.
+  constructor(readonly refusal: unknown = null) {
     super()
     this.name = 'NoFairCopmPriceError'
   }

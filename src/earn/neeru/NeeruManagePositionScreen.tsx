@@ -11,23 +11,41 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
+import ExpandableRow from 'src/components/ExpandableRow'
+import ProviderLinks from 'src/earn/components/ProviderLinks'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
-import { copOrDash, formatRate, positionValue, termLabel, termRateEa } from 'src/earn/investments'
+import {
+  copOrDash,
+  formatRate,
+  hasEarlierTerms,
+  positionBreakdown,
+  positionValue,
+  termLabel,
+  termRateEa,
+} from 'src/earn/investments'
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import {
   catalogueFreeWindowSecs,
   neeruCatalogueCategoryByIdSelector,
 } from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
+import { fetchPositionsStart } from 'src/earn/neeru/slice'
 import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
-import { neeruClosedPositionIdsSelector, neeruPositionsSelector } from 'src/earn/neeru/selectors'
+import {
+  neeruClosedPositionIdsSelector,
+  neeruListBehindSelector,
+  neeruPositionsSelector,
+} from 'src/earn/neeru/selectors'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
+import { useRefreshPositionsOnReturn } from 'src/earn/neeru/useRefreshPositionsOnReturn'
+import { investmentProvider } from 'src/earn/providers'
 import { isPoolOffered } from 'src/earn/useInvestments'
+import { formatPercent } from 'src/tucopramp/format'
 import i18n from 'src/i18n'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { useSelector } from 'src/redux/hooks'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -68,8 +86,20 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const alreadyClosed = useSelector(neeruClosedPositionIdsSelector).includes(position.positionId)
 
   const nowSeconds = useNowSeconds(navigation)
+  const listBehind = useSelector((s) => neeruListBehindSelector(s, nowSeconds * 1000))
+  const dispatch = useDispatch()
+  React.useEffect(() => {
+    if (listBehind) dispatch(fetchPositionsStart())
+  }, [listBehind, nowSeconds, dispatch])
   const state = plazoState(position, nowSeconds, catalogueWindowSecs)
   const { phase } = state
+  // The saved status only moves after a fetch, so the clock crossing the end of
+  // the term or of the free window is what asks for one.
+  useRefreshPositionsOnReturn(
+    `${phase}:${nowSeconds >= position.endTs ? 1 : 0}${
+      position.freeUntilTs !== undefined && nowSeconds >= position.freeUntilTs ? 1 : 0
+    }`
+  )
   const isFlexible = phase === 'flexible'
   const matured = phase === 'free' || phase === 'renewing'
   const termName = termLabel(t, position.category, pool)
@@ -77,11 +107,19 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const rateText = rate !== null ? t('earnFlow.review.rateEa', { rate: formatRate(rate) }) : null
   const date = (secs: number) => formatDayMonthYear(secs * 1000, i18n)
   const time = (secs: number) => formatHourMinute(secs * 1000, i18n)
-  const earned = position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
-  const payoutTotal =
-    position.currentPayoutIfClosed.total != null
-      ? new BigNumber(position.currentPayoutIfClosed.total)
-      : null
+  const payout = position.currentPayoutIfClosed
+  // The backend sends null amounts when it could not read the contract.
+  const payoutTotal = payout.total != null ? new BigNumber(payout.total) : null
+  const provider = investmentProvider(pool)
+  const byProvider = provider ? t('earnFlow.intro.byProvider', { provider: provider.name }) : null
+
+  const breakdown = positionBreakdown(position)
+  const investedLine =
+    breakdown.kind === 'renewedTerm'
+      ? t('earnFlow.holding.renewedHad', { amount: copBalanceLabel(breakdown.base) })
+      : t('earnFlow.holding.investedAmount', { amount: copBalanceLabel(breakdown.base) })
+  const earnedKey =
+    breakdown.kind === 'renewedTerm' ? 'earnFlow.plazo.earnedThisTerm' : 'earnFlow.plazo.earned'
 
   const title = isFlexible
     ? t('earnFlow.holding.positionTitleFlex')
@@ -93,6 +131,72 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
     dateLine = t('earnFlow.plazo.renewedOn', { date: date(position.startTs) })
   } else {
     dateLine = t('earnFlow.holding.openedOn', { date: date(position.startTs) })
+  }
+
+  // The charge is the backend's own two figures; nothing else is worked out here.
+  const penalty =
+    payout.interest != null && payout.interestAfterPenalty != null
+      ? new BigNumber(payout.interest).minus(payout.interestAfterPenalty)
+      : null
+  const penaltyPct =
+    payout.penaltyBps != null && payout.penaltyBps > 0
+      ? formatPercent(payout.penaltyBps / 100)
+      : null
+  const penaltyKnown = penalty !== null && penalty.isFinite()
+  const penaltyLines = [
+    ...(!penaltyKnown
+      ? [t('earnFlow.plazo.penaltyPartToday')]
+      : penalty.gt(0)
+        ? [
+            penaltyPct !== null
+              ? t(
+                  hasEarlierTerms(breakdown)
+                    ? 'earnFlow.plazo.penaltyTodayThisTerm'
+                    : 'earnFlow.plazo.penaltyToday',
+                  { penalty: copLabel(penalty), percentage: penaltyPct }
+                )
+              : t(
+                  hasEarlierTerms(breakdown)
+                    ? 'earnFlow.plazo.penaltyTodayNoPctThisTerm'
+                    : 'earnFlow.plazo.penaltyTodayNoPct',
+                  { penalty: copLabel(penalty) }
+                ),
+          ]
+        : []),
+    t('earnFlow.plazo.freeFromDate', { date: date(position.endTs) }),
+  ]
+  const renewalLines: string[] = []
+  if (phase === 'running') {
+    if (state.renewed && state.previousAmount) {
+      renewalLines.push(
+        position.renewalInterestAdded
+          ? t('earnFlow.plazo.renewedLine', {
+              previous: copLabel(state.previousAmount),
+              earned: copLabel(new BigNumber(position.renewalInterestAdded)),
+              date: date(position.startTs),
+            })
+          : t('earnFlow.plazo.renewedLineNoEarned', {
+              previous: copLabel(state.previousAmount),
+              date: date(position.startTs),
+            })
+      )
+    }
+    renewalLines.push(
+      freeDays !== null
+        ? t('earnFlow.rules.freeWindow', { days: freeDays })
+        : t('earnFlow.rules.freeWindowNoDays'),
+      t('earnFlow.rules.noInterestInWindow'),
+      t('earnFlow.intro.renewalRenews', { term: termName })
+    )
+  } else if (phase === 'free') {
+    renewalLines.push(
+      state.freeUntilTs !== null
+        ? t('earnFlow.plazo.renewsBefore', { date: date(state.freeUntilTs), term: termName })
+        : t('earnFlow.intro.renewalRenews', { term: termName }),
+      t('earnFlow.rules.noInterestInWindow')
+    )
+  } else if (phase === 'renewing') {
+    renewalLines.push(t('earnFlow.plazo.renewingSub'))
   }
 
   const investMore = () =>
@@ -128,7 +232,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
         <View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.subtitle} testID="NeeruManagePosition/DateLine">
-            {dateLine}
+            {byProvider ?? dateLine}
           </Text>
         </View>
         <LinearGradient
@@ -148,12 +252,12 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
           </Text>
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel} testID="NeeruManagePosition/Invested">
-              {t('earnFlow.holding.investedAmount', {
-                amount: copBalanceLabel(new BigNumber(position.amount || 0)),
-              })}
+              {investedLine}
             </Text>
             <Text style={styles.cardEarned} testID="NeeruManagePosition/Earned">
-              {t('earnFlow.plazo.earned', { amount: copOrDash(earned, copLabel) })}
+              {breakdown.interest?.isFinite()
+                ? t(earnedKey, { amount: copLabel(breakdown.interest) })
+                : '--'}
             </Text>
             {!matured && !!rateText && (
               <Text style={styles.cardLabel} testID="NeeruManagePosition/CardRate">
@@ -161,6 +265,16 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
               </Text>
             )}
           </View>
+          {!!breakdown.prior && (
+            <Text style={styles.cardLabel} testID="NeeruManagePosition/Capitalized">
+              {t('earnFlow.plazo.capitalizedPrior', { amount: copLabel(breakdown.prior) })}
+            </Text>
+          )}
+          {!isFlexible && payout.isEarly && !!payoutTotal?.isFinite() && (
+            <Text style={styles.cardLabel} testID="NeeruManagePosition/IfWithdrawToday">
+              {t('earnFlow.plazo.ifWithdrawToday', { amount: copLabel(payoutTotal) })}
+            </Text>
+          )}
         </LinearGradient>
 
         {isFlexible ? (
@@ -190,31 +304,39 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
                 />
               )}
             </View>
-            <Text style={styles.note} testID="NeeruManagePosition/Note">
-              {phase === 'running' && state.renewed && state.previousAmount
-                ? position.renewalInterestAdded
-                  ? t('earnFlow.plazo.noteRenewed', {
-                      previous: copLabel(state.previousAmount),
-                      earned: copLabel(new BigNumber(position.renewalInterestAdded)),
-                      date: date(position.startTs),
-                    })
-                  : t('earnFlow.plazo.noteRenewedNoEarned', {
-                      previous: copLabel(state.previousAmount),
-                      date: date(position.startTs),
-                    })
-                : phase === 'running'
-                  ? freeDays !== null
-                    ? t('earnFlow.plazo.noteRunning', { days: freeDays, term: termName })
-                    : t('earnFlow.plazo.noteRunningNoDays', { term: termName })
-                  : phase === 'free'
-                    ? t('earnFlow.plazo.noteFree', { term: termName })
-                    : t('earnFlow.plazo.renewingSub')}
-            </Text>
           </View>
         )}
+        <View testID="NeeruManagePosition/Rows">
+          {phase === 'running' && (
+            <ExpandableRow
+              title={t('earnFlow.intro.penaltyTitle')}
+              lines={penaltyLines}
+              testID="NeeruManagePosition/Penalty"
+            />
+          )}
+          {renewalLines.length > 0 && (
+            <ExpandableRow
+              title={t('earnFlow.intro.renewalTitle')}
+              lines={renewalLines}
+              testID="NeeruManagePosition/Renewal"
+            />
+          )}
+          <ExpandableRow
+            title={t('earnFlow.intro.conditionsTitle')}
+            lines={[t('earnFlow.intro.conditionsWhole')]}
+            testID="NeeruManagePosition/Conditions"
+          >
+            {!!provider && <ProviderLinks provider={provider} testID="NeeruManagePosition/Links" />}
+          </ExpandableRow>
+        </View>
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
+          {listBehind && !alreadyClosed && (
+            <Text style={styles.closedNote} testID="NeeruManagePosition/ListBehind">
+              {t('neeruVaults.listBehind')}
+            </Text>
+          )}
           {alreadyClosed ? (
             <>
               <Text style={styles.closedNote} testID="NeeruManagePosition/AlreadyClosed">
@@ -250,7 +372,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
             <>
               <Button
                 text={
-                  isFlexible
+                  isFlexible || !payoutTotal?.isFinite()
                     ? t('earnFlow.holding.withdraw')
                     : payoutTotal?.isFinite()
                       ? t('earnFlow.review.ctaWithdraw', { amount: copLabel(payoutTotal) })
@@ -462,10 +584,6 @@ const styles = StyleSheet.create({
   },
   dateValue: {
     ...typeScale.labelSemiBoldXSmall,
-    color: Colors.black,
-  },
-  note: {
-    ...typeScale.bodySmall,
     color: Colors.black,
   },
   secondButton: {

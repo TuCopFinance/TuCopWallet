@@ -31,7 +31,6 @@ export function isIdentityRateLimited(code: string | null | undefined): boolean 
   return code === IDENTITY_RATE_LIMITED
 }
 
-// Called by the ramp clients right before they throw.
 // The group the backend counts this write in: the create itself, never a
 // read, a cancel or any other call under the same prefix.
 export function identityLimitGroup(method: string, path: string): IdentityLimitGroup | null {
