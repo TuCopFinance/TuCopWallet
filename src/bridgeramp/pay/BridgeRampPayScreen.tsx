@@ -61,6 +61,7 @@ import Screen from 'src/components/Screen'
 import { showToast } from 'src/components/showToast'
 import StateCard from 'src/components/StateCard'
 import StatusTimeline from 'src/components/StatusTimeline'
+import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
 import CopyIcon from 'src/icons/actions/CopyIcon'
 import Help from 'src/icons/settings/Help'
@@ -1285,6 +1286,19 @@ function ReviewStep() {
   const keyAndBank = [destination.key_masked, destination.holder?.bank]
     .filter(Boolean)
     .join(' \u00b7 ')
+  // Under 740 pt what the person receives moves to the fixed footer, so it is never
+  // scrolled away; the rest scrolls with the page above it.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const receiveRow = (testID: string) => (
+    <ReviewRow
+      label={t('bridgeRampPay.review.theyReceive')}
+      onInfo={() => setShowRate(true)}
+      infoLabel={t('bridgeRampPay.review.rate')}
+      value={copLabel(quote.destination_amount.amount)}
+      muted={expired}
+      testID={testID}
+    />
+  )
 
   return (
     <View style={styles.reviewStep} testID="bridgeramppay-review">
@@ -1321,14 +1335,7 @@ function ReviewStep() {
             detail={keyAndBank}
             testID="bridgeramppay-review-recipient"
           />
-          <ReviewRow
-            label={t('bridgeRampPay.review.theyReceive')}
-            onInfo={() => setShowRate(true)}
-            infoLabel={t('bridgeRampPay.review.rate')}
-            value={copLabel(quote.destination_amount.amount)}
-            muted={expired}
-            testID="bridgeramppay-review-receive"
-          />
+          {!small && receiveRow('bridgeramppay-review-receive')}
           {/* No invented times: the row only shows when the quote brings the window. */}
           {window && (
             <ReviewRow
@@ -1352,6 +1359,7 @@ function ReviewStep() {
         />
       </ScrollView>
       <View style={styles.reviewFooter}>
+        {small && receiveRow('bridgeramppay-footer-receive')}
         {!expired && secondsLeft !== null && (
           <Text style={styles.countdown} testID="bridgeramppay-countdown">
             {t('bridgeRampPay.review.expiresIn', { time: formatSecondsLeft(secondsLeft) })}
@@ -1383,18 +1391,33 @@ function ReviewStep() {
             testID="bridgeramppay-send"
           />
         )}
-        <Button
-          text={t('cancel')}
-          onPress={() => {
-            dispatch(payAbandon())
-            navigateBack()
-          }}
-          disabled={pay.busy}
-          type={BtnTypes.SECONDARY}
-          size={BtnSizes.FULL}
-          style={styles.ctaSecondary}
-          testID="bridgeramppay-review-cancel"
-        />
+        {small ? (
+          <TextButton
+            onPress={() => {
+              dispatch(payAbandon())
+              navigateBack()
+            }}
+            disabled={pay.busy}
+            style={styles.cancelLink}
+            containerStyle={styles.cancelLinkContainer}
+            testID="bridgeramppay-review-cancel"
+          >
+            {t('cancel')}
+          </TextButton>
+        ) : (
+          <Button
+            text={t('cancel')}
+            onPress={() => {
+              dispatch(payAbandon())
+              navigateBack()
+            }}
+            disabled={pay.busy}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            style={styles.ctaSecondary}
+            testID="bridgeramppay-review-cancel"
+          />
+        )}
       </View>
     </View>
   )
@@ -1910,6 +1933,8 @@ const styles = StyleSheet.create({
   amountCta: { marginTop: Spacing.Small12 },
   problemCta: { marginTop: Spacing.Regular16 },
   ctaSecondary: { marginTop: Spacing.Small12 },
+  cancelLink: { textAlign: 'center' },
+  cancelLinkContainer: { alignSelf: 'center', paddingVertical: Spacing.Smallest8 },
 })
 
 export default BridgeRampPayScreen

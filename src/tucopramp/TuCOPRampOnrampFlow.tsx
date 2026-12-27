@@ -115,7 +115,7 @@ import {
   onrampRetryAfterError,
 } from 'src/tucopramp/slice'
 import Logger from 'src/utils/Logger'
-import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
+import { formatHourMinute, formatShortDayMonth, getDatetimeDisplayString } from 'src/utils/time'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -252,7 +252,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const smallScreen = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const expiresMs = Date.parse(order?.expires_at ?? '')
   const lateProofUntil = Number.isFinite(expiresMs)
-    ? formatPayBy(new Date(expiresMs + LATE_PROOF_WINDOW_MS).toISOString(), i18n)
+    ? getDatetimeDisplayString(expiresMs + LATE_PROOF_WINDOW_MS, i18n)
     : null
 
   useEffect(() => {

@@ -399,14 +399,14 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         />
         <SettingsExpandedItem
           title={t('removeAccountTitle')}
-          details={t('securitySettings.removeDetails')}
+          details={t('securitySettings.resetDetails')}
           onPress={onRemoveAccountPress}
           testID="ResetAccount"
           danger
         />
         <SettingsExpandedItem
           title={t('deleteAccountTitle')}
-          details={t('securitySettings.removeDetails')}
+          details={t('securitySettings.deleteDetails')}
           onPress={onDeleteAccountPress}
           testID="DeleteAccount"
           danger

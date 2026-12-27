@@ -1710,13 +1710,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       testID="tucopramp-offramp-review-network-fee"
                     />
                   )}
-                  <ReviewDivider />
-                  <ReviewRow
-                    label={t('rampCommon.youReceive')}
-                    value={pesos(quote.net_amount_to_user_cop)}
-                    emphasis
-                    testID="tucopramp-offramp-review-receive"
-                  />
+                  {/* Under 740 pt the total sits in the fixed footer instead, so it is never
+                      scrolled away. */}
+                  {!smallScreen && (
+                    <>
+                      <ReviewDivider />
+                      <ReviewRow
+                        label={t('rampCommon.youReceive')}
+                        value={pesos(quote.net_amount_to_user_cop)}
+                        emphasis
+                        testID="tucopramp-offramp-review-receive"
+                      />
+                    </>
+                  )}
                   {quote.fee_amount_cop === 0 && !!quote.display_text?.trim() && (
                     <Text style={styles.noFeeNote} testID="tucopramp-offramp-no-fee">
                       {quote.display_text.trim()}
@@ -2213,6 +2219,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       )}
       {status === 'quote-ready' && quote && (
         <StickyCtaBottom testID="tucopramp-offramp-review-footer">
+          {smallScreen && (
+            <ReviewRow
+              label={t('rampCommon.youReceive')}
+              value={t('tucopramp.amountPesos', {
+                amount: formatCop(quote.net_amount_to_user_cop),
+              })}
+              emphasis
+              testID="tucopramp-offramp-footer-receive"
+            />
+          )}
           {!quoteBalanceIssue && (
             <>
               {!quoteExpired && (

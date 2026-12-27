@@ -847,6 +847,18 @@ describe('BridgeRampPayScreen review step', () => {
     )
   })
 
+  it('keeps what they receive above Pagar on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    updatePayState({ step: 'review', destination: HOLDER, quote: quote(), usdc: '20' })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    expect(getByTestId('bridgeramppay-footer-receive')).toHaveTextContent(/80/)
+    expect(queryByTestId('bridgeramppay-review-receive')).toBeNull()
+    expect(getByTestId('bridgeramppay-review-cancel')).toHaveTextContent('cancel')
+    dimensions.mockRestore()
+  })
+
   it('leaves out the arrival row when the quote has no time window', () => {
     updatePayState({
       step: 'review',

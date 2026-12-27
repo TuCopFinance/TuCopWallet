@@ -24,7 +24,7 @@ import {
 } from 'src/tucopramp/saga'
 import reducer, { State, offrampReset, onrampReset } from 'src/tucopramp/slice'
 import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tucopramp/types'
-import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
+import { formatHourMinute, formatShortDayMonth, getDatetimeDisplayString } from 'src/utils/time'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { navigateToURI } from 'src/utils/linking'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
@@ -1204,11 +1204,17 @@ describe('TuCOPRampOfframpFlow', () => {
     it('keeps Editar in the footer as a text link on small phones', () => {
       mockWindowHeight = 568
       try {
-        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const { getByTestId, queryByTestId } = renderOfframp(
+          reviewState(quote),
+          undefined,
+          keyPrefill
+        )
         const footer = getByTestId('tucopramp-offramp-review-footer')
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-consent'))
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-confirm'))
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-edit'))
+        expect(footer).toContainElement(getByTestId('tucopramp-offramp-footer-receive'))
+        expect(queryByTestId('tucopramp-offramp-review-receive')).toBeNull()
         expect(getByTestId('tucopramp-offramp-edit')).toHaveTextContent('tucopramp.editCta')
         expect(getByTestId('tucopramp-offramp-edit').props.hitSlop).toEqual({
           left: 16,
@@ -1864,7 +1870,7 @@ describe('TuCOPRampOnrampFlow', () => {
       const appI18n = { language: 'en' } as unknown as i18nType
       const until = Date.parse(twoHourOrder.expires_at) + 7 * 24 * 60 * 60 * 1000
       expect(getByTestId('tucopramp-onramp-late-proof-until')).toHaveTextContent(
-        `${formatShortDayMonth(until, appI18n)}, ${formatHourMinute(until, appI18n)}`
+        getDatetimeDisplayString(until, appI18n)
       )
       expect(getByTestId('tucopramp-onramp-late-upload')).not.toBeDisabled()
       // Never the key to pay again on an expired order.
