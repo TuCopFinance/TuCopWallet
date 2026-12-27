@@ -324,7 +324,7 @@ describe('NeeruManagePositionScreen', () => {
     expect(body).not.toHaveTextContent(/percentage/)
   })
 
-  it('fetches the positions once when the clock passes the end of a running term', () => {
+  it('fetches the positions once when the clock passes the end of a running term', async () => {
     jest.useFakeTimers()
     try {
       const now = Math.floor(Date.now() / 1000)
@@ -345,11 +345,11 @@ describe('NeeruManagePositionScreen', () => {
       const fetches = () =>
         store.getActions().filter((a) => a.type === fetchPositionsStart.type).length
       expect(fetches()).toBe(0)
-      act(() => {
+      await act(async () => {
         jest.advanceTimersByTime(60_000)
       })
       expect(fetches()).toBe(1)
-      act(() => {
+      await act(async () => {
         jest.advanceTimersByTime(60_000)
       })
       expect(fetches()).toBe(1)
