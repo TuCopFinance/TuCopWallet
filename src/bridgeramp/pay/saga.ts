@@ -50,7 +50,7 @@ import {
   quoteCopmForExactUsdc,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
-import { isSwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { isNoGoodPriceError, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
 import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
@@ -74,6 +74,7 @@ import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withPin } from 'src/tucopramp/pinSaga'
 import { call, delay, put, select, takeLeading } from 'typed-redux-saga'
+import { swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 const TAG = 'bridgeramp/pay/saga'
 
@@ -707,11 +708,17 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
         copmToken: liveCopm.spendToken,
         usdcToken: liveUsdc.spendToken,
         feeCurrencies: liveCopm.feeCurrencies,
+        referencePrices: yield* select(swapReferencePricesSelector),
         feature: 'bridgeramp' as const,
       })
     } catch (err) {
       const guarded = isSwapQuoteGuardError(err)
-      const code = err instanceof CopmSwapError ? err.code : guarded ? 'invalid_quote' : 'no_route'
+      const code =
+        err instanceof CopmSwapError
+          ? err.code
+          : guarded && !isNoGoodPriceError(err)
+            ? 'invalid_quote'
+            : 'no_route'
       Logger.warn(TAG, `pay swap quote failed: ${code}`)
       // guardSwapQuote already reported its refusal.
       if (!guarded && code !== 'insufficient_copm' && code !== 'insufficient_gas') {

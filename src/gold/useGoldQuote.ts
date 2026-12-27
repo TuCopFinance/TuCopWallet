@@ -10,7 +10,7 @@ import {
   SquidDegradationErr,
   throwTransientError,
 } from 'src/swap/useSwapQuote'
-import { guardSwapQuote, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { guardSwapQuote, isSwapQuoteGuardError, swapPriceCheck } from 'src/swap/quoteGuards'
 import { fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
 import {
   FetchQuoteResponse,
@@ -36,6 +36,7 @@ import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
 import { TransactionOrigin } from 'src/analytics/types'
+import { SwapReferencePrices, swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 const TAG = 'gold/useGoldQuote'
 
@@ -127,7 +128,8 @@ async function fetchBackendQuote(
   fromToken: TokenBalance,
   toToken: TokenBalance,
   amount: BigNumber,
-  walletAddress: string
+  walletAddress: string,
+  referencePrices?: SwapReferencePrices
 ): Promise<BackendQuoteResult> {
   // Get addresses from tokens (try address property first, then extract from tokenId)
   const sellTokenAddress = getTokenAddress(fromToken)
@@ -204,6 +206,7 @@ async function fetchBackendQuote(
       buyToken: buyTokenAddress,
       sellAmount: params.sellAmount,
       sellIsNative: !!fromToken.isNative,
+      priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
     },
     'gold'
   )
@@ -232,12 +235,19 @@ async function fetchSwapQuote(
   fromToken: TokenBalance,
   toToken: TokenBalance,
   amount: BigNumber,
-  walletAddress: string
+  walletAddress: string,
+  referencePrices?: SwapReferencePrices
 ): Promise<BackendQuoteResult> {
   // Use backend API only - it handles routing through multiple sources internally
   // Direct Squid calls disabled to avoid rate limiting issues
   try {
-    const backendQuote = await fetchBackendQuote(fromToken, toToken, amount, walletAddress)
+    const backendQuote = await fetchBackendQuote(
+      fromToken,
+      toToken,
+      amount,
+      walletAddress,
+      referencePrices
+    )
     return backendQuote
   } catch (backendError: unknown) {
     // Already reported by guardSwapQuote.
@@ -381,6 +391,7 @@ export class GoldNotEnoughForFeeError extends Error {
 export function useGoldQuote() {
   const walletAddress = useSelector(walletAddressSelector)
   const goldPriceUsd = useSelector(goldPriceUsdSelector)
+  const referencePrices = useSelector(swapReferencePricesSelector)
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
@@ -425,7 +436,7 @@ export function useGoldQuote() {
           worstCaseSellAmount,
           permit2,
           batchCalls,
-        } = await fetchSwapQuote(fromToken, toToken, amount, walletAddress)
+        } = await fetchSwapQuote(fromToken, toToken, amount, walletAddress, referencePrices)
 
         // Create transactions from the quote
         const { baseTransactions, amountToApprove } = await createSwapTransactionsFromQuote(

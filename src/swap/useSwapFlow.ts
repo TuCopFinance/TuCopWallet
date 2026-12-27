@@ -34,6 +34,7 @@ import {
 import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
+import { isNoGoodPriceError, noGoodPriceMaxSellAmount } from 'src/swap/quoteGuards'
 
 const TAG = 'swap/useSwapFlow'
 
@@ -52,6 +53,21 @@ const NETWORK_FEE_MAX_MULTIPLIER = 1.5
 
 export function isPesosToken(tokenId: string | undefined) {
   return tokenId === networkConfig.copmTokenId
+}
+
+// The backend's "try up to" amount in whole units of `token`, rounded down
+// (pesos to the thousand, dollars to the unit) so the person sees a round
+// number. A new quote still decides whether it works.
+export function suggestedSmallerAmount(
+  error: unknown,
+  token: { tokenId: string; decimals: number } | undefined
+): BigNumber | null {
+  const raw = noGoodPriceMaxSellAmount(error)
+  if (!raw || !token) return null
+  const whole = new BigNumber(raw).shiftedBy(-token.decimals)
+  const step = isPesosToken(token.tokenId) ? (whole.gte(1000) ? 1000 : 1) : whole.gte(10) ? 1 : 0.01
+  const rounded = whole.div(step).integerValue(BigNumber.ROUND_DOWN).times(step)
+  return rounded.gt(0) ? rounded : null
 }
 
 export function isDollarsToken(tokenId: string | undefined) {
@@ -128,6 +144,7 @@ export type SwapAmountIssue =
   | { kind: 'feeMissing'; feeTokens: string[] }
   | { kind: 'offline' }
   | { kind: 'rateLimited'; seconds: number }
+  | { kind: 'noGoodPrice'; maxAmount: BigNumber | null }
   | { kind: 'noPrice' }
 
 interface Args {
@@ -389,10 +406,17 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     if (loading) return null
     if (isVirtualDolares) {
       const hasPlan = !!multiSwapPlan && multiSwapPlan.steps.length > 0
+      if (isNoGoodPriceError(multiSwapQuote.error)) return { kind: 'noGoodPrice', maxAmount: null }
       if (multiSwapQuote.error || (hasPlan && multiSwapQuote.perStepQuotes.length === 0)) {
         return { kind: 'noPrice' }
       }
       return null
+    }
+    if (isNoGoodPriceError(fetchSwapQuoteError)) {
+      return {
+        kind: 'noGoodPrice',
+        maxAmount: suggestedSmallerAmount(fetchSwapQuoteError, fromToken),
+      }
     }
     if (fetchSwapQuoteError) return { kind: 'noPrice' }
     return null

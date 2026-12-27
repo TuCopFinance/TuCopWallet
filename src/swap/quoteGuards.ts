@@ -22,6 +22,8 @@ import {
 import { FetchQuoteResponse } from 'src/swap/types'
 import networkConfig from 'src/web3/networkConfig'
 import { Hex, decodeFunctionData, erc20Abi, parseAbi, zeroAddress } from 'viem'
+import { SwapReferencePrices } from 'src/swap/referencePrices'
+import { isDollarTokenAddress, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 
 export type { GuardedSwapProvider } from 'src/swap/swapContracts'
 
@@ -40,6 +42,9 @@ export type SwapQuoteGuardReason =
   | 'call_not_allowed'
   | 'sell_amount_unbounded'
   | 'approve_expiration_too_long'
+  | 'price_too_far'
+  | 'price_unverifiable'
+  | 'slippage_too_wide'
 
 export class SwapQuoteGuardError extends Error {
   constructor(
@@ -56,6 +61,37 @@ export function isSwapQuoteGuardError(error: unknown): error is SwapQuoteGuardEr
   return error instanceof SwapQuoteGuardError
 }
 
+const NO_GOOD_PRICE_BACKEND_CODE =
+  /"(?:code|error|reason)"\s*:\s*"(?:price_impact_too_high|swap_unavailable)"/
+
+// The backend's estimate of the most it could swap at a fair price, in base
+// units of the sell token. Only a suggestion: a new quote always decides.
+export function noGoodPriceMaxSellAmount(error: unknown): string | null {
+  if (!(error instanceof Error) || !error.message) return null
+  const start = error.message.indexOf('{')
+  if (start < 0) return null
+  try {
+    const body = JSON.parse(error.message.slice(start))
+    const raw = body?.price_impact?.max_sell_amount_estimate
+    return typeof raw === 'string' && /^[0-9]+$/.test(raw) && raw !== '0' ? raw : null
+  } catch {
+    return null
+  }
+}
+
+// No route gives a fair price for this amount right now (our own check or
+// the backend's): a smaller amount may still work.
+export function isNoGoodPriceError(error: unknown): boolean {
+  if (isSwapQuoteGuardError(error)) {
+    return (
+      error.reason === 'price_too_far' ||
+      error.reason === 'price_unverifiable' ||
+      error.reason === 'slippage_too_wide'
+    )
+  }
+  return error instanceof Error && NO_GOOD_PRICE_BACKEND_CODE.test(error.message ?? '')
+}
+
 export interface SwapQuoteRequest {
   walletAddress: string
   sellToken: string
@@ -65,6 +101,51 @@ export interface SwapQuoteRequest {
   sellIsNative?: boolean
   // False for planning quotes that carry no tx to sign. Defaults to true.
   executable?: boolean
+  priceCheck?: SwapQuotePriceCheck
+  // Slippage the request asked for. Defaults to SWAP_PRICE_LIMITS.maxSlippagePercent.
+  maxSlippagePercent?: number
+}
+
+export interface SwapQuotePriceCheck {
+  sellPriceUsd?: BigNumber.Value | null
+  buyPriceUsd?: BigNumber.Value | null
+  sellDecimals: number
+  buyDecimals: number
+}
+
+interface PricedToken {
+  tokenId: string
+  priceUsd?: BigNumber.Value | null
+  decimals: number
+}
+
+// Same age the Vender oro screens accept for the gold feed.
+const GOLD_REFERENCE_MAX_AGE_MS = 15 * 60 * 1000
+
+function referencePriceUsd(
+  token: PricedToken,
+  ref: SwapReferencePrices | undefined
+): BigNumber.Value | null | undefined {
+  if (positivePrice(token.priceUsd) || !ref) return token.priceUsd
+  if (token.tokenId === networkConfig.xaut0TokenId) {
+    const fresh =
+      !!ref.goldPriceFetchedAt && Date.now() - ref.goldPriceFetchedAt <= GOLD_REFERENCE_MAX_AGE_MS
+    return fresh ? ref.goldPriceUsd : null
+  }
+  return token.priceUsd
+}
+
+export function swapPriceCheck(
+  sell: PricedToken,
+  buy: PricedToken | undefined,
+  referencePrices?: SwapReferencePrices
+): SwapQuotePriceCheck {
+  return {
+    sellPriceUsd: referencePriceUsd(sell, referencePrices),
+    buyPriceUsd: buy ? referencePriceUsd(buy, referencePrices) : null,
+    sellDecimals: sell.decimals,
+    buyDecimals: buy?.decimals ?? 0,
+  }
 }
 
 export interface SwapCall {
@@ -411,6 +492,81 @@ function feePercentageOf(quote: FetchQuoteResponse): BigNumber {
   return new BigNumber(raw)
 }
 
+function positivePrice(value: BigNumber.Value | null | undefined): BigNumber | null {
+  if (value === null || value === undefined || value === '') return null
+  const price = new BigNumber(value)
+  return price.isFinite() && price.gt(0) ? price : null
+}
+
+function gapPercent(expected: BigNumber, worst: BigNumber): BigNumber {
+  return expected.minus(worst).abs().div(expected).times(100)
+}
+
+// The quoted amounts at the app's own USD prices, held to the pair's limit
+// plus our fee; without both prices, the quote's own price impact is held to
+// the pair's limit. The route's slippage (guaranteed vs quoted) has its own
+// cap, so the worst case is the limit, plus the slippage cap, plus the fee.
+function checkPriceLoss(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest,
+  feePercentage: BigNumber,
+  base: { provider: string }
+) {
+  const tx = quote.unvalidatedSwapTransaction
+  const details = quote.details
+  const check = request.priceCheck
+  const pairLimit =
+    isDollarTokenAddress(request.sellToken) && isDollarTokenAddress(request.buyToken)
+      ? SWAP_PRICE_LIMITS.maxDollarToDollarPercent
+      : SWAP_PRICE_LIMITS.maxImpactPercent
+
+  const slippageCap = new BigNumber(
+    request.maxSlippagePercent ?? SWAP_PRICE_LIMITS.maxSlippagePercent
+  ).plus(SWAP_PRICE_LIMITS.slippageRoundingPercent)
+
+  const quotedBuy = new BigNumber(tx.buyAmount)
+  const quotedSell = new BigNumber(tx.sellAmount)
+  if (!quotedBuy.isFinite() || !quotedBuy.gt(0) || !quotedSell.isFinite() || !quotedSell.gt(0)) {
+    fail('price_unverifiable', base, 'amounts')
+  }
+  if (details.guaranteedBuyAmount) {
+    const guaranteed = new BigNumber(details.guaranteedBuyAmount)
+    if (!guaranteed.isFinite() || gapPercent(quotedBuy, guaranteed).gt(slippageCap)) {
+      fail('slippage_too_wide', base, 'buy')
+    }
+  }
+  if (details.worstCaseSellAmount) {
+    const worstSell = new BigNumber(details.worstCaseSellAmount)
+    if (
+      !worstSell.isFinite() ||
+      (worstSell.gt(quotedSell) && gapPercent(quotedSell, worstSell).gt(slippageCap))
+    ) {
+      fail('slippage_too_wide', base, 'sell')
+    }
+  }
+
+  const sellPrice = positivePrice(check?.sellPriceUsd)
+  const buyPrice = positivePrice(check?.buyPriceUsd)
+  if (check && sellPrice && buyPrice) {
+    const sellUsd = quotedSell.shiftedBy(-check.sellDecimals).times(sellPrice)
+    const buyUsd = quotedBuy.shiftedBy(-check.buyDecimals).times(buyPrice)
+    const loss = sellUsd.minus(buyUsd).div(sellUsd).times(100)
+    if (!loss.isFinite()) fail('price_unverifiable', base, 'amounts')
+    if (loss.gt(feePercentage.plus(pairLimit))) {
+      fail('price_too_far', base, `loss ${loss.toFixed(2)}%`)
+    }
+    return
+  }
+
+  const rawImpact = tx.estimatedPriceImpact
+  if (rawImpact === null || rawImpact === undefined || rawImpact === '') {
+    fail('price_unverifiable', base, 'no price')
+  }
+  const impact = new BigNumber(rawImpact)
+  if (!impact.isFinite()) fail('price_unverifiable', base, 'impact')
+  if (impact.abs().gt(pairLimit)) fail('price_too_far', base, `impact ${impact.toFixed(2)}%`)
+}
+
 function isOurBuildTxUrl(url: string): boolean {
   if (!url.startsWith('http://') && !url.startsWith('https://')) return true
   const base = networkConfig.tucopBackendBaseUrl.replace(/\/+$/, '')
@@ -537,6 +693,8 @@ export function assertSwapQuoteSafe(
   if (details.permit2 && !isOurBuildTxUrl(details.permit2.buildTxUrl)) {
     fail('target_not_allowed', base, 'buildTxUrl')
   }
+
+  if (executable) checkPriceLoss(quote, request, feePercentage, base)
 
   return provider
 }

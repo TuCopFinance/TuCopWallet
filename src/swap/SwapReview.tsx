@@ -520,7 +520,9 @@ export default function SwapReview({ route }: Props) {
                         to: toName,
                         ...pauseEndsParams(flow.issue.endsAt, i18n),
                       })
-                    : t('swapFlow.amount.noPrice')
+                    : flow.issue.kind === 'noGoodPrice'
+                      ? t('swapFlow.amount.noGoodPrice')
+                      : t('swapFlow.amount.noPrice')
             }
             testID="SwapReview/Issue"
           />

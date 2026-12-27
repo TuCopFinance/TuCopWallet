@@ -31,6 +31,7 @@ import { NetworkId } from 'src/transactions/types'
 import { useSelector } from 'src/redux/hooks'
 import Logger from 'src/utils/Logger'
 import networkConfig, { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
+import { SwapReferencePrices, swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 const TAG = 'bridgeramp/withdrawRoute'
 
@@ -57,6 +58,7 @@ export interface WithdrawRouteTokens {
   copmToken: TokenBalance
   usdcToken: TokenBalance
   feeCurrencies: TokenBalance[]
+  referencePrices?: SwapReferencePrices
 }
 
 function fromBackend(plan: CopmToUsdcExactInPlan, quotedAt: number): WithdrawRouteQuote {
@@ -143,8 +145,9 @@ export function useWithdrawRouteTokens(): WithdrawRouteTokens | null {
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
+  const referencePrices = useSelector(swapReferencePricesSelector)
   if (!copmToken || !usdcToken) return null
-  return { copmToken, usdcToken, feeCurrencies }
+  return { copmToken, usdcToken, feeCurrencies, referencePrices }
 }
 
 export type WithdrawRouteState =

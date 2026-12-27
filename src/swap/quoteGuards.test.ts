@@ -4,7 +4,10 @@ import {
   assertSwapQuoteSafe,
   assertUniswapV4BuildTxSafe,
   guardSwapQuote,
+  isNoGoodPriceError,
+  noGoodPriceMaxSellAmount,
   normalizeSwapProvider,
+  swapPriceCheck,
 } from 'src/swap/quoteGuards'
 import {
   MENTO_BIPOOL_MANAGER,
@@ -606,6 +609,295 @@ describe('assertSwapQuoteSafe', () => {
       expect(
         reason(() => assertSwapQuoteSafe(batch(transfer(USDM, COLLECTOR, BigInt(1))), request))
       ).toBe('token_mismatch')
+    })
+  })
+})
+
+describe('price check', () => {
+  const copm = { tokenId: networkConfig.copmTokenId, priceUsd: null, decimals: 18 }
+  const usdt = { tokenId: networkConfig.usdtTokenId, priceUsd: '1', decimals: 6 }
+  const usdm = { tokenId: networkConfig.usdmTokenId, priceUsd: '1', decimals: 18 }
+  // SELL is 37,000 COPm: US$10 at 3,700 pesos per dollar.
+  const pricedCopm = { ...copm, priceUsd: `${1 / 3700}` }
+  const priced = (buy = usdt, buyToken = USDT) => ({
+    ...request,
+    buyToken,
+    priceCheck: swapPriceCheck(pricedCopm, buy),
+  })
+  const usdtFor = (lossPercent: number) => `${Math.round((100 - lossPercent) * 100_000)}`
+  const usdmFor = (lossPercent: number) =>
+    `${Math.round((100 - lossPercent) * 1000)}${'0'.repeat(14)}`
+
+  const urExecute = { to: UNISWAP_UNIVERSAL_ROUTER, data: '0x3593564c', value: '0' }
+  const permit2Approve = {
+    to: PERMIT2,
+    data: encodeFunctionData({
+      abi: permit2Abi,
+      functionName: 'approve',
+      args: [
+        COPM as Address,
+        UNISWAP_UNIVERSAL_ROUTER as Address,
+        BigInt(SELL),
+        Math.floor(Date.now() / 1000) + 3600,
+      ],
+    }),
+    value: '0',
+  }
+  const v3Swap = encodeFunctionData({
+    abi: v3Abi,
+    functionName: 'exactInputSingle',
+    args: [
+      {
+        tokenIn: COPM as Address,
+        tokenOut: USDT as Address,
+        fee: 100,
+        recipient: WALLET as Address,
+        amountIn: BigInt(SELL),
+        amountOutMinimum: BigInt(1),
+        sqrtPriceLimitX96: BigInt(0),
+      },
+    ],
+  })
+  const brokerSwap = encodeFunctionData({
+    abi: brokerAbi,
+    functionName: 'swapIn',
+    args: [
+      MENTO_BIPOOL_MANAGER as Address,
+      '0x1c9378bd0973ff313a599d3effc654ba759f8ccca655ab6d6ce5bd39a212943b',
+      COPM as Address,
+      USDM as Address,
+      BigInt(SELL),
+      BigInt(1),
+    ],
+  })
+  const providers: [string, (loss: number) => FetchQuoteResponse, ReturnType<typeof priced>][] = [
+    ['squid', (loss) => quote({ tx: { buyAmount: usdtFor(loss) } }), priced()],
+    [
+      'uniswap-v4',
+      (loss) =>
+        quote({
+          tx: {
+            to: UNISWAP_UNIVERSAL_ROUTER,
+            allowanceTarget: PERMIT2,
+            data: '0x',
+            buyAmount: usdtFor(loss),
+          },
+          details: {
+            swapProvider: 'uniswap-v4',
+            batchCalls: [approve(COPM, PERMIT2), permit2Approve, urExecute],
+          },
+        }),
+      priced(),
+    ],
+    [
+      'uniswap-v3',
+      (loss) =>
+        quote({
+          tx: {
+            to: UNISWAP_V3_SWAP_ROUTER_02,
+            allowanceTarget: UNISWAP_V3_SWAP_ROUTER_02,
+            data: v3Swap,
+            buyAmount: usdtFor(loss),
+          },
+          details: { swapProvider: 'uniswap-v3' },
+        }),
+      priced(),
+    ],
+    [
+      'mento',
+      (loss) =>
+        quote({
+          tx: {
+            to: MENTO_BROKER,
+            allowanceTarget: MENTO_BROKER,
+            data: brokerSwap,
+            appFeePercentageIncludedInPrice: '0',
+            buyAmount: usdmFor(loss),
+          },
+          details: { swapProvider: 'mento' },
+        }),
+      priced(usdm, USDM),
+    ],
+  ]
+
+  describe.each(providers)('%s', (provider, build, req) => {
+    it('accepts a quote that loses 4.4% of the value', () => {
+      expect(assertSwapQuoteSafe(build(4.4), req)).toBe(provider)
+    })
+
+    it.each([6, 23])('refuses a quote that loses %s%% of the value', (loss) => {
+      expect(reason(() => assertSwapQuoteSafe(build(loss), req))).toBe('price_too_far')
+    })
+  })
+
+  it('adds the quote fee to the limit', () => {
+    // The Squid fixture fee is 0.5%, so the limit is 5.5%.
+    expect(
+      reason(() => assertSwapQuoteSafe(quote({ tx: { buyAmount: usdtFor(5.4) } }), priced()))
+    ).toBe(undefined)
+    expect(
+      reason(() => assertSwapQuoteSafe(quote({ tx: { buyAmount: usdtFor(5.6) } }), priced()))
+    ).toBe('price_too_far')
+  })
+
+  describe('between two dollar tokens', () => {
+    const dollars = {
+      walletAddress: WALLET,
+      sellToken: USDT,
+      buyToken: USDM,
+      sellAmount: '10000000',
+      priceCheck: swapPriceCheck(usdt, usdm),
+    }
+    const swap = (usdmOut: string) =>
+      quote({
+        tx: { sellAmount: '10000000', buyAmount: usdmOut },
+        details: { worstCaseSellAmount: '10000000' },
+      })
+
+    it('accepts 1.2% off with the 0.5% fee', () => {
+      expect(reason(() => assertSwapQuoteSafe(swap(usdmFor(1.2)), dollars))).toBe(undefined)
+    })
+
+    it('refuses 2% off', () => {
+      expect(reason(() => assertSwapQuoteSafe(swap(usdmFor(2)), dollars))).toBe('price_too_far')
+    })
+  })
+
+  describe('slippage', () => {
+    it('refuses a guaranteed amount more than 1% under the quote', () => {
+      const q = (guaranteed: number) =>
+        quote({
+          tx: { buyAmount: usdtFor(0) },
+          details: { guaranteedBuyAmount: usdtFor(guaranteed) },
+        })
+      expect(reason(() => assertSwapQuoteSafe(q(0.9), priced()))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(q(1.5), priced()))).toBe('slippage_too_wide')
+    })
+
+    it('lets a 1% request through with a rounding gap of 0.05%', () => {
+      const q = (guaranteed: number) =>
+        quote({
+          tx: { buyAmount: usdtFor(0) },
+          details: { guaranteedBuyAmount: usdtFor(guaranteed) },
+        })
+      expect(reason(() => assertSwapQuoteSafe(q(1.04), priced()))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(q(1.06), priced()))).toBe('slippage_too_wide')
+    })
+
+    it('takes 1.5% only when the request asks for it (multi-coin Dolares swap)', () => {
+      const q = (guaranteed: number) =>
+        quote({
+          tx: { buyAmount: usdtFor(0) },
+          details: { guaranteedBuyAmount: usdtFor(guaranteed) },
+        })
+      const multi = { ...priced(), maxSlippagePercent: 1.5 }
+      expect(reason(() => assertSwapQuoteSafe(q(1.5), multi))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(q(1.6), multi))).toBe('slippage_too_wide')
+      expect(reason(() => assertSwapQuoteSafe(q(1.5), priced()))).toBe('slippage_too_wide')
+    })
+
+    it('refuses an exact-out quote that may sell more than 1% over the quote', () => {
+      const q = (worst: string) =>
+        quote({ tx: { buyAmount: usdtFor(0) }, details: { worstCaseSellAmount: worst } })
+      const exactOut = { ...priced(), sellAmount: undefined }
+      expect(reason(() => assertSwapQuoteSafe(q('37300000000000000000000'), exactOut))).toBe(
+        undefined
+      )
+      expect(reason(() => assertSwapQuoteSafe(q('37800000000000000000000'), exactOut))).toBe(
+        'slippage_too_wide'
+      )
+    })
+  })
+
+  describe('without both prices', () => {
+    const noPrice = { ...request, priceCheck: swapPriceCheck(copm, usdt) }
+
+    it.each([
+      ['4.4', undefined],
+      ['-0.3', undefined],
+      ['5.1', 'price_too_far'],
+      [null, 'price_unverifiable'],
+      ['not a number', 'price_unverifiable'],
+    ])('uses the quote price impact %s', (impact, expected) => {
+      const q = quote({ tx: { estimatedPriceImpact: impact } })
+      expect(reason(() => assertSwapQuoteSafe(q, noPrice))).toBe(expected)
+    })
+
+    it('checks nothing on a planning quote', () => {
+      const q = quote({ tx: { estimatedPriceImpact: null } })
+      expect(reason(() => assertSwapQuoteSafe(q, { ...noPrice, executable: false }))).toBe(
+        undefined
+      )
+    })
+  })
+
+  describe('swapPriceCheck', () => {
+    const xaut0 = { tokenId: networkConfig.xaut0TokenId, priceUsd: null, decimals: 6 }
+    const ref = { goldPriceUsd: null, goldPriceFetchedAt: null }
+
+    it('keeps listed prices and gives COPm none', () => {
+      const check = swapPriceCheck(copm, usdt, ref)
+      expect(check.sellPriceUsd).toBeNull()
+      expect(check.buyPriceUsd).toBe('1')
+    })
+
+    it('prices gold from a fresh feed only', () => {
+      const fresh = { goldPriceUsd: 4000, goldPriceFetchedAt: Date.now() - 60_000 }
+      const old = { ...fresh, goldPriceFetchedAt: Date.now() - 20 * 60_000 }
+      expect(swapPriceCheck(usdt, xaut0, fresh).buyPriceUsd).toBe(4000)
+      expect(swapPriceCheck(usdt, xaut0, old).buyPriceUsd).toBeNull()
+    })
+  })
+
+  describe('isNoGoodPriceError', () => {
+    it.each([
+      [new SwapQuoteGuardError('price_too_far', 'squid'), true],
+      [new SwapQuoteGuardError('price_unverifiable', 'mento'), true],
+      [new SwapQuoteGuardError('slippage_too_wide', 'squid'), true],
+      [new SwapQuoteGuardError('target_not_allowed', 'squid'), false],
+      [
+        new Error(
+          'SWAP_UPSTREAM_TRANSIENT:502:{"error":"squid_unavailable","code":"swap_unavailable"}'
+        ),
+        true,
+      ],
+      [new Error('{"error":"price_impact_too_high","message":"x"}'), true],
+      [new Error('{"error":"squid_rate_limited"}'), false],
+      [
+        new Error(
+          'SWAP_UPSTREAM_TRANSIENT:502:{"reason":"price_impact_too_high","price_impact":{"max_bps":500}}'
+        ),
+        true,
+      ],
+      ['not an error', false],
+    ])('%s -> %s', (error, expected) => {
+      expect(isNoGoodPriceError(error)).toBe(expected)
+    })
+  })
+
+  describe('noGoodPriceMaxSellAmount', () => {
+    const body = (estimate: unknown) =>
+      new Error(
+        `SWAP_UPSTREAM_TRANSIENT:502:${JSON.stringify({
+          reason: 'price_impact_too_high',
+          price_impact: { max_bps: 500, rejected: [], max_sell_amount_estimate: estimate },
+        })}`
+      )
+
+    it.each([
+      ['776000', '776000'],
+      [null, null],
+      ['0', null],
+      ['-5', null],
+      ['1e21', null],
+      [776000, null],
+    ])('estimate %s -> %s', (estimate, expected) => {
+      expect(noGoodPriceMaxSellAmount(body(estimate))).toBe(expected)
+    })
+
+    it('ignores errors without a JSON body', () => {
+      expect(noGoodPriceMaxSellAmount(new Error('timeout'))).toBeNull()
+      expect(noGoodPriceMaxSellAmount('776000')).toBeNull()
     })
   })
 })

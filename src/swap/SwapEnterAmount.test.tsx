@@ -7,7 +7,7 @@ import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import SwapEnterAmount from 'src/swap/SwapEnterAmount'
-import { useSwapFlowQuote, useSwapTokens } from 'src/swap/useSwapFlow'
+import { suggestedSmallerAmount, useSwapFlowQuote, useSwapTokens } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import networkConfig from 'src/web3/networkConfig'
@@ -196,6 +196,32 @@ describe('SwapEnterAmount', () => {
     expect(mockRefresh).toHaveBeenCalled()
   })
 
+  it('asks for a smaller amount when there is no good price', () => {
+    mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'noGoodPrice', maxAmount: null } })
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent(
+      'swapFlow.amount.noGoodPrice'
+    )
+    expect(queryByTestId('SwapEnterAmount/TryUpTo')).toBeNull()
+    fireEvent.press(getByTestId('SwapEnterAmount/Retry'))
+    expect(mockRefresh).toHaveBeenCalled()
+  })
+
+  it('offers the suggested amount in one tap and quotes it again', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(900000),
+      issue: { kind: 'noGoodPrice', maxAmount: new BigNumber(776000) },
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent(
+      'swapFlow.amount.tooLargeNow'
+    )
+    fireEvent.press(getByTestId('SwapEnterAmount/TryUpTo'))
+    expect(jest.mocked(useSwapFlowQuote).mock.lastCall?.[0]).toEqual(
+      expect.objectContaining({ amount: '776000' })
+    )
+  })
+
   it('shows the offline text with the retry action', () => {
     mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'offline' } })
     const { getByTestId } = renderScreen()
@@ -276,5 +302,26 @@ describe('SwapEnterAmount', () => {
       'swapFlow.amount.notEnough'
     )
     expect(footer.getByTestId('SwapEnterAmount/UseMax')).toBeTruthy()
+  })
+})
+
+describe('suggestedSmallerAmount', () => {
+  const tooHigh = (estimate: string) =>
+    new Error(
+      `SWAP_UPSTREAM_TRANSIENT:502:{"reason":"price_impact_too_high","price_impact":{"max_sell_amount_estimate":"${estimate}"}}`
+    )
+  const usdt = { tokenId: networkConfig.usdtTokenId, decimals: 6 }
+  const copm = { tokenId: networkConfig.copmTokenId, decimals: 18 }
+
+  it.each([
+    [tooHigh('776000000'), usdt, '776'],
+    [tooHigh('149990000'), usdt, '149'],
+    [tooHigh('7760000'), usdt, '7.76'],
+    [tooHigh('5000'), usdt, null],
+    [tooHigh('548765' + '0'.repeat(18)), copm, '548000'],
+    [tooHigh('750' + '0'.repeat(18)), copm, '750'],
+    [new Error('timeout'), usdt, null],
+  ])('%s -> %s', (error, token, expected) => {
+    expect(suggestedSmallerAmount(error, token)?.toString() ?? null).toBe(expected)
   })
 })

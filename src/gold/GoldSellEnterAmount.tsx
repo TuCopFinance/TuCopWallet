@@ -156,6 +156,8 @@ export default function GoldSellEnterAmount(_props: Props) {
             kind: 'error',
             text: t('swapFlow.amount.rateLimited', { seconds: issue.seconds }),
           }
+        case 'noGoodPrice':
+          return { kind: 'error', text: t('swapFlow.amount.noGoodPrice'), action: retryAction }
         default:
           return { kind: 'error', text: t('goldFlow.sell.noPrice'), action: retryAction }
       }

@@ -25,7 +25,11 @@ import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { pickDisplayFeeCurrency } from 'src/swap/getDisplayFeeCurrency'
 import { SwapFeeAmount } from 'src/swap/types'
-import { FETCH_UPDATED_QUOTE_DEBOUNCE_TIME, SwapAmountIssue } from 'src/swap/useSwapFlow'
+import {
+  FETCH_UPDATED_QUOTE_DEBOUNCE_TIME,
+  SwapAmountIssue,
+  suggestedSmallerAmount,
+} from 'src/swap/useSwapFlow'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
@@ -33,6 +37,7 @@ import { TokenBalance } from 'src/tokens/slice'
 import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
+import { isNoGoodPriceError } from 'src/swap/quoteGuards'
 
 const TAG = 'gold/useGoldBuyFlow'
 
@@ -232,6 +237,12 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
       squidEnvelope.retry_after_seconds > 0
     ) {
       return { kind: 'rateLimited', seconds: squidEnvelope.retry_after_seconds }
+    }
+    if (isNoGoodPriceError(quoteError)) {
+      return {
+        kind: 'noGoodPrice',
+        maxAmount: isVirtualDolares ? null : suggestedSmallerAmount(quoteError, fromToken),
+      }
     }
     if (quoteError) return { kind: 'noPrice' }
     if (isVirtualDolares && multiSwapPlan?.steps.length && !multiSwapQuote.perStepQuotes.length) {

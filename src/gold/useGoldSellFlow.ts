@@ -20,6 +20,7 @@ import { feeCurrenciesWithPositiveBalancesSelector } from 'src/tokens/selectors'
 import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
+import { isNoGoodPriceError } from 'src/swap/quoteGuards'
 
 const TAG = 'gold/useGoldSellFlow'
 
@@ -143,6 +144,7 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
     ) {
       return { kind: 'rateLimited', seconds: squidEnvelope.retry_after_seconds }
     }
+    if (isNoGoodPriceError(quoteError)) return { kind: 'noGoodPrice', maxAmount: null }
     if (quoteError || !receiveAmount) return { kind: 'noPrice' }
     return null
   })()

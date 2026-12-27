@@ -423,7 +423,9 @@ export default function GoldBuyConfirmation({ route }: Props) {
         )}
         {flow.issue &&
           !flow.loading &&
-          ['offline', 'rateLimited', 'paused', 'noPrice'].includes(flow.issue.kind) && (
+          ['offline', 'rateLimited', 'paused', 'noGoodPrice', 'noPrice'].includes(
+            flow.issue.kind
+          ) && (
             <InLineNotification
               variant={NotificationVariant.Error}
               description={
@@ -433,7 +435,9 @@ export default function GoldBuyConfirmation({ route }: Props) {
                     ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
                     : flow.issue.kind === 'paused'
                       ? t('goldFlow.buy.pauseBody', pauseEndsParams(flow.issue.endsAt, i18n))
-                      : t('swapFlow.amount.noPrice')
+                      : flow.issue.kind === 'noGoodPrice'
+                        ? t('swapFlow.amount.noGoodPrice')
+                        : t('swapFlow.amount.noPrice')
               }
               testID="GoldBuyConfirmation/Issue"
             />

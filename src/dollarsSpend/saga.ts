@@ -55,6 +55,8 @@ import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { Address } from 'viem'
 import { withPin } from 'src/tucopramp/pinSaga'
+import { swapReferencePricesSelector } from 'src/swap/referencePrices'
+import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 
 const TAG = 'dollarsSpend/saga'
 
@@ -64,7 +66,7 @@ const TAG = 'dollarsSpend/saga'
 // Exported so SwapScreen can surface this exact value on the transaction
 // details panel when the virtual Dolares path is active; the Statsig
 // maxSlippagePercentage governs only the regular per-quote path.
-export const MULTI_SWAP_SLIPPAGE_PERCENTAGE = '1.5'
+export const MULTI_SWAP_SLIPPAGE_PERCENTAGE = String(SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent)
 
 export interface ExecuteMultiSwapPayload {
   steps: SpendStep[]
@@ -472,6 +474,9 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
           amount: amountInWei,
           walletAddress,
           fromToken,
+          toToken: tokensById[toTokenId],
+          referencePrices: yield* select(swapReferencePricesSelector),
+          maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
           feeCurrencies,
           // Multi-swap steps are typically small ($1-$3 per leg) and Mento's
           // fixed swap fee + Squid's routing fee eat proportionally more of
