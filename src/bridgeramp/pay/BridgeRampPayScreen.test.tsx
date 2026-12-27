@@ -743,6 +743,22 @@ describe('BridgeRampPayScreen amount step', () => {
     dimensions.mockRestore()
   })
 
+  it('drops the estimate while over balance on short phones and says just Dolares', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    updatePayState({ step: 'amount', destination: HOLDER, effectiveRate: '4000' })
+    const { getByTestId, queryByTestId } = renderPay('15')
+    typeAmount(getByTestId, '20')
+    expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
+      /"coin":"sendFlow\.token\.dollars"/
+    )
+    expect(queryByTestId('bridgeramppay-estimate')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-use-balance'))
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    dimensions.mockRestore()
+  })
+
   it('keeps the amount row and no extra Max on tall phones', () => {
     updatePayState({ step: 'amount', destination: HOLDER })
     const { getByTestId, queryByTestId } = renderPay('15')

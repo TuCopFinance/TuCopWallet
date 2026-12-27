@@ -530,6 +530,13 @@ function EarnEnterAmount({ route }: Props) {
 
   const allowDecimal = !isPesos
 
+  // Small phones: the line sits in the footer, so the end of the scroll is the amount
+  // itself and the typed digits are never cut.
+  const keepAmountInView = () =>
+    small || line.kind === 'error'
+      ? scrollRef.current?.scrollToEnd({ animated: false })
+      : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
+
   return (
     <Screen padding={0}>
       <CustomHeader
@@ -544,11 +551,8 @@ function EarnEnterAmount({ route }: Props) {
         // When the fixed footer leaves too little room for the whole top part, start the
         // view at the currency row so the amount right below it stays visible.
         // An error line can run several lines, so it wins over the currency row.
-        onContentSizeChange={() =>
-          line.kind === 'error'
-            ? scrollRef.current?.scrollToEnd({ animated: false })
-            : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
-        }
+        onContentSizeChange={keepAmountInView}
+        onLayout={keepAmountInView}
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress
@@ -580,12 +584,13 @@ function EarnEnterAmount({ route }: Props) {
             hasError={isOverBalance}
             availableLabel={availableLabel}
             showSoftInputOnFocus={false}
+            compact={small}
             onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
             showExchangeAmount={!isPesos}
           />
         </View>
 
-        <AmountLineView line={line} />
+        {!small && <AmountLineView line={line} />}
       </ScrollView>
       <View style={styles.spacer} />
       {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
@@ -597,6 +602,8 @@ function EarnEnterAmount({ route }: Props) {
           { paddingBottom: Spacing.Regular16 },
         ]}
       >
+        {/* Small phones: the quote or the error stays above the keypad. */}
+        {small && <AmountLineView compact line={line} />}
         {!small && (
           <EnterAmountOptions
             inline
@@ -647,10 +654,11 @@ function EarnEnterAmount({ route }: Props) {
   )
 }
 
-function AmountLineView({ line }: { line: AmountLine }) {
+function AmountLineView({ line, compact = false }: { line: AmountLine; compact?: boolean }) {
+  const lineStyle = compact ? [styles.line, styles.lineCompact] : styles.line
   if (line.kind === 'error') {
     return (
-      <View style={styles.line} testID="EarnEnterAmount/Line">
+      <View style={lineStyle} testID="EarnEnterAmount/Line">
         <View style={styles.errorText}>
           <Warning color={Colors.errorDark} size={16} />
           <Text style={styles.lineError} testID="EarnEnterAmount/LineError">
@@ -688,7 +696,7 @@ function AmountLineView({ line }: { line: AmountLine }) {
 
   return (
     <>
-      <View style={styles.line} testID="EarnEnterAmount/Line">
+      <View style={lineStyle} testID="EarnEnterAmount/Line">
         <Text style={styles.lineInfo} testID="EarnEnterAmount/LineInfo">
           {leftContent}
         </Text>
@@ -735,6 +743,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.Smallest8,
     minHeight: 44,
+  },
+  lineCompact: {
+    minHeight: 20,
   },
   errorText: {
     flex: 1,
