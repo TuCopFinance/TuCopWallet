@@ -7,17 +7,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 
-// Same header on both ramps: the verb as the screen title, the step bar when
-// the flow knows it, and the action or service name on its own line.
-export function RampTitle({ action, style }: { action: RampAction; style?: object }) {
-  const { t } = useTranslation()
-  return (
-    <Text style={[styles.title, style]} testID="ramp-title">
-      {t(`rampProviders.actions.${action}`)}
-    </Text>
-  )
-}
-
+// Same on both ramps: the step bar when the flow knows it, and the action or
+// service name on its own line. The verb is the header title.
 export default function RampStepBadge({
   action,
   step,
@@ -42,7 +33,6 @@ export default function RampStepBadge({
 }
 
 const styles = StyleSheet.create({
-  title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Small12 },
   container: {
     gap: Spacing.Smallest8,
     marginBottom: Spacing.Regular16,

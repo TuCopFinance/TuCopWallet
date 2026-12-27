@@ -2223,7 +2223,7 @@
     }
   },
   "sendFlow": {
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
     "retry": "Reintentar",
     "review": {
       "title": "Revisa tu envío",
@@ -2348,7 +2348,7 @@
       "titleNoName": "¿Cuánto envías?",
       "available": "Disponible: {{amount}}",
       "for": "Para {{name}}",
-      "feeApprox": "Tarifa de red ≈ {{amount}}",
+      "feeApprox": "Comisión de red ≈ {{amount}}",
       "overBalance": "No te alcanza: tienes {{amount}} en {{coin}}.",
       "useMax": "Usar máximo",
       "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
@@ -3976,7 +3976,7 @@
     "payByLabel": "Paga y sube el comprobante antes de",
     "paymentWindowClosed": "Ya pasó la hora límite para pagar. Estamos revisando el estado de tu orden; si ya pagaste, sube el comprobante.",
     "awaitingReviewHeading": "Revisando tu transferencia",
-    "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos. Puedes ver su estado en Mis órdenes.",
+    "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos.",
     "cancelOrderButton": "Cancelar orden",
     "cancelConfirmTitle": "¿Cancelar esta orden?",
     "cancelConfirmBody": "Vamos a cancelar esta orden. Después podrás crear una nueva si quieres, pero esta ya no se puede recuperar.",
@@ -5459,7 +5459,7 @@
     "useMax": "Usar máximo",
     "feeForYou": "{{amount}} para ti",
     "feeTucopPays": "TuCOP paga {{amount}}",
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
     "youReceive": "Recibes",
     "feePercent": "{{percent}}%",
     "techDetail": "Ver detalle técnico",
@@ -5595,9 +5595,9 @@
     },
     "progress": {
       "title": "Tu retiro sigue en curso",
-      "body": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Pesos vuelven a tu billetera.",
-      "bodyDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Dólares vuelven a tu billetera.",
-      "bodyPesosToDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, el dinero vuelve como Dólares.",
+      "body": "Puedes salir: queda en Mis órdenes. Si no se puede pagar, tus Pesos vuelven a tu billetera.",
+      "bodyDollars": "Puedes salir: queda en Mis órdenes. Si no se puede pagar, tus Dólares vuelven a tu billetera.",
+      "bodyPesosToDollars": "Puedes salir: queda en Mis órdenes. Si no se puede pagar, el dinero vuelve como Dólares.",
       "titleDirect": "Tu retiro va en camino"
     },
     "tl": {
@@ -5680,11 +5680,11 @@
     "useMax": "Usar máximo",
     "feeShort": "Te faltan {{amount}} para la tarifa de red.",
     "feeAdjusted": "Bajamos el monto para cubrir la tarifa de red.",
-    "networkFee": "Tarifa de red ≈ {{amount}}"
+    "networkFee": "Comisión de red ≈ {{amount}}"
   },
   "reviewStep": {
     "cannotUndo": "Esto no se puede deshacer.",
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
     "feeApprox": "≈ {{amount}}",
     "feeApart": "Aparte, de tus Pesos"
   },
@@ -5743,7 +5743,7 @@
       "available": "Disponible: {{amount}}",
       "receive": "Recibes ≈ {{amount}}",
       "receiveToken": "Recibes ≈ {{amount}} {{symbol}}",
-      "networkFee": "Tarifa de red ≈ {{amount}}",
+      "networkFee": "Comisión de red ≈ {{amount}}",
       "quoting": "Buscando el mejor precio…",
       "notEnough": "No te alcanza: tienes {{amount}} en {{token}}.",
       "useMax": "Usar máximo",
@@ -6148,7 +6148,7 @@
       "title": "{{dappName}} te pide un pago",
       "amount": "Envías",
       "to": "Para",
-      "fee": "Tarifa de red",
+      "fee": "Comisión de red",
       "total": "Total",
       "from": "Sale de tus {{tokenName}}",
       "send": "Enviar {{amount}}",

@@ -3944,7 +3944,7 @@
     "payByLabel": "Pay and upload the receipt before",
     "paymentWindowClosed": "The time to pay has passed. We are checking your order's status; if you already paid, upload the receipt.",
     "awaitingReviewHeading": "Reviewing your transfer",
-    "awaitingReviewBody": "We are confirming your transfer. Once we confirm it, we send you your Pesos. You can see its status in My orders.",
+    "awaitingReviewBody": "We are confirming your transfer. Once we confirm it, we send you your Pesos.",
     "cancelOrderButton": "Cancel order",
     "cancelConfirmTitle": "Cancel this order?",
     "cancelConfirmBody": "We will cancel this order. You can create a new one later, but this one cannot be recovered.",
@@ -5473,9 +5473,9 @@
     },
     "progress": {
       "title": "Your withdrawal is in progress",
-      "body": "You can leave: it stays in Activity. If the payment can't be made, your Pesos go back to your wallet.",
-      "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet.",
-      "bodyPesosToDollars": "You can leave: it stays in Activity. If it cannot be paid, the money comes back as Dollars.",
+      "body": "You can leave: it stays in My orders. If the payment can't be made, your Pesos go back to your wallet.",
+      "bodyDollars": "You can leave: it stays in My orders. If the payment can't be made, your Dollars go back to your wallet.",
+      "bodyPesosToDollars": "You can leave: it stays in My orders. If it cannot be paid, the money comes back as Dollars.",
       "titleDirect": "Your withdrawal is on its way"
     },
     "tl": {
