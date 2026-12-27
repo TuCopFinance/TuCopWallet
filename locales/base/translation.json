@@ -3541,6 +3541,11 @@
     "tiles": {
       "pesos": "Pesos",
       "dollars": "Dollars"
+    },
+    "earthquakeDonation": {
+      "button": "Donate to earthquake relief",
+      "subtitle": "Managed by ReFi Colombia",
+      "highlight": "0% fee"
     }
   },
   "tokenEnterAmount": {
