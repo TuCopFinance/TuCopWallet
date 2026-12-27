@@ -432,7 +432,15 @@ export default function EnterAmount({
       </View>
       {/* On small phones the list scrolls to keep the amount in view, which would
           slide the question under the step bar; it stays fixed above instead. */}
-      {small && <Text style={[styles.title, styles.titleFixed]}>{amountTitle}</Text>}
+      {small && (
+        <Text
+          style={[styles.title, styles.titleFixed]}
+          numberOfLines={2}
+          testID="SendEnterAmount/TitleFixed"
+        >
+          {amountTitle}
+        </Text>
+      )}
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}

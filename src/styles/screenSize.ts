@@ -18,6 +18,8 @@ export function compact<T>(normal: T, small: T): T {
 export const TITLE_MAX_FONT_SCALE = 1.3
 export const BODY_MAX_FONT_SCALE = 1.5
 
+// Text.defaultProps is honoured by React 18's jsx runtime; React 19 drops it for
+// function components, so replace this when upgrading.
 export function capBodyFontScale() {
   const TextWithDefaults = Text as unknown as { defaultProps?: Record<string, unknown> }
   TextWithDefaults.defaultProps = {
