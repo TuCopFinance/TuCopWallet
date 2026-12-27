@@ -13,6 +13,7 @@ import {
 import { useSelector } from 'src/redux/hooks'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { LocalAmount } from 'src/transactions/types'
+import { formatPesos } from 'src/utils/numberFormat'
 import networkConfig from 'src/web3/networkConfig'
 
 const DEFAULT_DISPLAY_DECIMALS = 2
@@ -42,6 +43,12 @@ export function formatValueToDisplay(value: BigNumber, isGold: boolean = false) 
     text = text.substring(0, text.length - 1)
   }
   return text
+}
+
+// A value already in the local currency: Pesos without decimals, any other
+// currency like formatValueToDisplay.
+export function formatLocalValueToDisplay(value: BigNumber, symbol?: string | null) {
+  return symbol === LocalCurrencySymbol.COP ? formatPesos(value) : formatValueToDisplay(value)
 }
 
 export const getTokenSymbol = (t: any, symbol: string | undefined, tokenId?: string) => {
@@ -167,6 +174,9 @@ function TokenDisplay({
     : localCurrencySymbol
 
   const amountToShow = showLocalAmount ? amountInLocalCurrency : new BigNumber(amount)
+  const isPesosAmount = showLocalAmount
+    ? fiatSymbol === LocalCurrencySymbol.COP
+    : tokenId === networkConfig.copmTokenId || tokenInfo?.symbol === 'COPm'
 
   const sign = hideSign ? '' : amountToShow.isNegative() ? '-' : showExplicitPositiveSign ? '+' : ''
   const amountFallback = '--'
@@ -182,7 +192,9 @@ function TokenDisplay({
           {showLocalAmount && fiatSymbol}
           {amountToShow.isNaN()
             ? amountFallback
-            : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken && !showLocalAmount)}
+            : isPesosAmount
+              ? formatPesos(amountToShow.absoluteValue())
+              : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken && !showLocalAmount)}
           {!showLocalAmount &&
             showSymbol &&
             ` ${getTokenSymbol(t, isVirtualDolares ? 'Dolares' : tokenInfo?.symbol, tokenId) ?? ''}`}

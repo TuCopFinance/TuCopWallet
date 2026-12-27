@@ -3,7 +3,7 @@ import React, { ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import LinearGradient from 'react-native-linear-gradient'
 import { LayoutAnimation, Platform, StyleSheet, Text, UIManager, View } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import { formatFiatBalance, getNumberFormatSettings } from 'src/utils/numberFormat'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TabHomeEvents } from 'src/analytics/Events'
 import { BalanceCardId, setBalanceCardFront } from 'src/app/actions'
@@ -133,13 +133,13 @@ export default function BalanceCard({ testID }: Props) {
     new BigNumber(0)
   )
 
-  const format = (value: BigNumber) =>
-    hideBalances ? `XX${decimalSeparator}XX` : value.toFormat(2)
+  const format = (value: BigNumber, symbol: string | null = localCurrencySymbol) =>
+    hideBalances ? `XX${decimalSeparator}XX` : formatFiatBalance(value, symbol)
 
   const renderAmount = (value: BigNumber, symbol: string | null = localCurrencySymbol) => (
     <>
       {!hideBalances && symbol}
-      {format(value)}
+      {format(value, symbol)}
     </>
   )
 
@@ -244,7 +244,7 @@ export default function BalanceCard({ testID }: Props) {
   const amountA11y = (meta: { label: string; amount: BigNumber; symbol?: string }) =>
     hideBalances
       ? t('balanceCard.hiddenA11y', { label: meta.label })
-      : `${meta.label}, ${meta.symbol ?? localCurrencySymbol ?? ''}${meta.amount.toFormat(2)}`
+      : `${meta.label}, ${meta.symbol ?? localCurrencySymbol ?? ''}${formatFiatBalance(meta.amount, meta.symbol ?? localCurrencySymbol)}`
 
   const onToggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)

@@ -10,7 +10,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import { formatFiatBalance, getNumberFormatSettings } from 'src/utils/numberFormat'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { hideAlert, showToast } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -75,7 +75,9 @@ function TokenBalance({
 
   const hideWalletBalance = useSelector(hideWalletBalancesSelector)
   const hideBalance = showBalanceToggle && hideWalletBalance
-  const balanceDisplay = hideBalance ? `XX${decimalSeparator}XX` : totalBalanceLocal?.toFormat(2)
+  const balanceDisplay = hideBalance
+    ? `XX${decimalSeparator}XX`
+    : totalBalanceLocal && formatFiatBalance(totalBalanceLocal, localCurrencySymbol)
 
   const TotalTokenBalance = ({ balanceDisplay }: { balanceDisplay: string }) => {
     return (
@@ -117,7 +119,11 @@ function TokenBalance({
       </View>
     )
   } else {
-    return <TotalTokenBalance balanceDisplay={balanceDisplay ?? new BigNumber(0).toFormat(2)} />
+    return (
+      <TotalTokenBalance
+        balanceDisplay={balanceDisplay ?? formatFiatBalance(0, localCurrencySymbol)}
+      />
+    )
   }
 }
 

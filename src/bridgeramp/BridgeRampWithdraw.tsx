@@ -82,6 +82,7 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { formatPesos } from 'src/utils/numberFormat'
 
 const TAG = 'bridgeramp/BridgeRampWithdraw'
 
@@ -311,7 +312,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           />
           <Row
             label={t('bridgeramp.rateLabel')}
-            value={t('bridgeramp.units.rate', { rate: quoteState.quote.copPerUsd.toFormat(2) })}
+            value={t('bridgeramp.units.rate', { rate: formatPesos(quoteState.quote.copPerUsd) })}
           />
           <Text style={styles.quoteNote}>{t('bridgeramp.quoteNote')}</Text>
         </View>

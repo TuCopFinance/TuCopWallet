@@ -34,6 +34,7 @@ import FeedItem from 'src/transactions/feed/FeedItem'
 import { MoneyActionId, moneyActionIcon } from 'src/components/moneyActionIcons'
 import { transactionTokenIds, useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import networkConfig from 'src/web3/networkConfig'
+import { formatFiatAmount } from 'src/utils/numberFormat'
 
 const LAST_MOVEMENTS = 3
 
@@ -273,7 +274,7 @@ export function DollarsDetails() {
           <Text style={styles.priceValue}>
             {usdToLocalRate
               ? t('tokenDetails.dollarPrice.value', {
-                  localAmount: `${localCurrencySymbol}${new BigNumber(usdToLocalRate).toFormat(2)}`,
+                  localAmount: `${localCurrencySymbol}${formatFiatAmount(usdToLocalRate, localCurrencySymbol)}`,
                 })
               : t('tokenDetails.priceUnavailable')}
           </Text>

@@ -10,7 +10,12 @@ import {
   TextStyle,
   View,
 } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import {
+  fiatDisplayDecimals,
+  formatFiatAmount,
+  getNumberFormatSettings,
+  normalizeTypedDecimal,
+} from 'src/utils/numberFormat'
 import TextInput from 'src/components/TextInput'
 import MaxAmountButton from 'src/components/MaxAmountButton'
 import TokenDisplay from 'src/components/TokenDisplay'
@@ -97,6 +102,10 @@ export function getDisplayLocalAmount(
 
   if (bignum.isLessThan(0.000001)) {
     return `<${localCurrencySymbol}0${decimalSeparator}000001`
+  }
+
+  if (localCurrencySymbol === LocalCurrencySymbol.COP) {
+    return `${localCurrencySymbol}${formatFiatAmount(bignum, localCurrencySymbol)}`
   }
 
   const roundedAmount = roundFiatValue(bignum)
@@ -217,8 +226,8 @@ export function useEnterAmount(props: {
   }
 
   function handleAmountInputChange(val: string) {
-    let value = val.startsWith(localCurrencySymbol) ? val.slice(1) : val
-    value = unformatNumberForProcessing(value)
+    let value = val.startsWith(localCurrencySymbol) ? val.slice(localCurrencySymbol.length) : val
+    value = unformatNumberForProcessing(normalizeTypedDecimal(value, formatNumber(amount)))
     value = value.startsWith('.') ? `0${value}` : value
 
     if (!value) {
@@ -341,7 +350,9 @@ export default function TokenEnterAmount({
     const { decimalSeparator } = getNumberFormatSettings()
     return {
       token: new BigNumber(0).toFormat(2),
-      local: `${localCurrencySymbol}${new BigNumber(0).toFormat(2).replaceAll('.', decimalSeparator)}`,
+      local: `${localCurrencySymbol}${new BigNumber(0)
+        .toFormat(fiatDisplayDecimals(localCurrencySymbol))
+        .replaceAll('.', decimalSeparator)}`,
     }
   }, [localCurrencySymbol])
 

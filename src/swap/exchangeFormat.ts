@@ -4,6 +4,7 @@ import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { isDollarsToken, isPesosToken } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { getDisplayDecimalsForToken } from 'src/utils/formatting'
+import { formatFiatAmount } from 'src/utils/numberFormat'
 
 // COP$100.000 for Pesos, US$24,21 for any dollar, "0,001 EURm" otherwise.
 export function exchangeAmountLabel(
@@ -19,7 +20,7 @@ export function exchangeAmountLabel(
 // An amount already converted to the user's local currency.
 export function localAmountLabel(symbol: LocalCurrencySymbol | null, amount: BigNumber.Value) {
   if (!symbol || symbol === LocalCurrencySymbol.COP) return copLabel(amount)
-  return `${symbol}${new BigNumber(amount).toFormat(2)}`
+  return `${symbol}${formatFiatAmount(amount, symbol)}`
 }
 
 // Digits the amount keypad allows for a token: none for Pesos, 2 for
