@@ -53,13 +53,16 @@ describe('useDepositArrivalCheck', () => {
     expect(store.getActions()).toEqual([])
   })
 
-  it('does nothing without a deposit account or with the ramp off', () => {
+  it('does nothing without a deposit account', () => {
     expect(renderProbe({ status: 'idle', instructionsShownAt: Date.now() }).getActions()).toEqual(
       []
     )
+  })
+
+  it('still finds pesos already sent with the deposit gate off', () => {
     jest.mocked(getFeatureGate).mockReturnValue(false)
-    expect(renderProbe({ status: 'ready', instructionsShownAt: Date.now() }).getActions()).toEqual(
-      []
-    )
+    expect(renderProbe({ status: 'ready', instructionsShownAt: Date.now() }).getActions()).toEqual([
+      checkBridgeRampDeposit(),
+    ])
   })
 })

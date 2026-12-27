@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import type { TFunction } from 'i18next'
 import * as React from 'react'
 import { Provider } from 'react-redux'
@@ -57,7 +57,8 @@ const PAUSED: ClientLimitError = {
 function renderPay(
   usdcBalance?: string,
   savedPayees: BridgeRampSavedPayee[] = [],
-  party?: RootState['bridgeramp']['party']
+  party?: RootState['bridgeramp']['party'],
+  pendingPayment: RootState['bridgeramp']['pendingPayment'] = null
 ) {
   const usdc = networkConfig.usdcTokenId
   const store = createMockStore({
@@ -81,6 +82,7 @@ function renderPay(
       : {}),
     bridgeramp: {
       ...bridgerampInitialState,
+      pendingPayment,
       savedPayees,
       party: party ?? {
         status: 'loaded',
@@ -376,6 +378,35 @@ describe('BridgeRampPayScreen with the pay gate off', () => {
     const types = store.getActions().map((action: { type: string }) => action.type)
     expect(types).not.toContain('bridgeRampPay/resume')
     expect(types).not.toContain('bridgeRampPay/poll')
+  })
+
+  it('resumes a payment already on its way', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { store, queryByTestId } = renderPay('5', [], undefined, {
+      paymentId: 'pay_1',
+      txHash: null,
+      createdAt: Date.now(),
+    })
+    expect(queryByTestId('bridgeramppay-unavailable')).toBeNull()
+    await waitFor(() =>
+      expect(store.getActions().map((a: { type: string }) => a.type)).toContain(
+        'bridgeRampPay/resume'
+      )
+    )
+  })
+
+  it('shows the status of a payment being tracked, and closes on a new one', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    updatePayState({
+      step: 'tracking',
+      payment: { id: 'pay_1', status: 'processing' } as Payment,
+    })
+    const { getByTestId } = renderPay('5')
+    await waitFor(() => expect(getByTestId('bridgeramppay-status-processing')).toBeTruthy())
+    await act(async () => {
+      updatePayState({ step: 'amount' })
+    })
+    expect(getByTestId('bridgeramppay-unavailable')).toBeTruthy()
   })
 })
 

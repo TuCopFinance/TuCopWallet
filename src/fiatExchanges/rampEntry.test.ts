@@ -48,6 +48,13 @@ describe('rampEntry', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
   })
 
+  it('opens the order a link names when P2P purchases are off', () => {
+    enableGates([])
+    expect(redirectGatedRampDeepLink(Screens.TuCOPRampOnrampFlow, { orderId: 'ord_1' })).toBe(true)
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord_1' })
+    expect(navigateHome).not.toHaveBeenCalled()
+  })
+
   it('sends a link to the recipient question home when no withdraw service is on', () => {
     enableGates([])
     expect(redirectGatedRampDeepLink(Screens.WithdrawRecipient, {})).toBe(true)

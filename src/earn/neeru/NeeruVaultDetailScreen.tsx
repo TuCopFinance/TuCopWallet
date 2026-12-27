@@ -37,6 +37,7 @@ import {
   neeruPositionsByCategorySelector,
 } from 'src/earn/neeru/selectors'
 import { fetchPositionsStart } from 'src/earn/neeru/slice'
+import { isPoolOffered } from 'src/earn/useInvestments'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -177,6 +178,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
   const exitTs = days !== null ? Date.now() + days * 86400 * 1000 : null
   const exitDate = exitTs !== null ? formatDayMonthYear(exitTs, i18n) : '--'
   const failed = fetchStatus === 'error' && !hasPositions
+  const offered = isPoolOffered(pool)
 
   const openRules = () => rulesRef.current?.snapToIndex(0)
   const refresh = () => dispatch(fetchPositionsStart())
@@ -210,7 +212,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
         />
       </>
     )
-    footer = (
+    footer = offered ? (
       <Button
         text={t('earnFlow.hub.investMore')}
         onPress={() => startDeposit({ current: 1, total: 2 }, 'detail')}
@@ -218,7 +220,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
         size={BtnSizes.FULL}
         testID="NeeruVaultDetail.DepositCta"
       />
-    )
+    ) : null
   } else if (hasPositions) {
     const { total, earned } = sumPositions(positions)
     const invested = positions.reduce((acc, p) => acc.plus(p.amount || 0), new BigNumber(0))
@@ -288,15 +290,17 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
           size={BtnSizes.FULL}
           testID="NeeruVaultDetail/Withdraw"
         />
-        <Button
-          text={t('earnFlow.hub.investMore')}
-          onPress={() => startDeposit({ current: 1, total: 2 }, 'detail')}
-          type={BtnTypes.SECONDARY}
-          size={BtnSizes.FULL}
-          testID="NeeruVaultDetail.DepositCta"
-        />
+        {offered && (
+          <Button
+            text={t('earnFlow.hub.investMore')}
+            onPress={() => startDeposit({ current: 1, total: 2 }, 'detail')}
+            type={BtnTypes.SECONDARY}
+            size={BtnSizes.FULL}
+            testID="NeeruVaultDetail.DepositCta"
+          />
+        )}
       </>
-    ) : (
+    ) : offered ? (
       <Button
         text={t('earnFlow.hub.investMore')}
         onPress={() => startDeposit({ current: 1, total: 2 }, 'detail')}
@@ -304,7 +308,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
         size={BtnSizes.FULL}
         testID="NeeruVaultDetail.DepositCta"
       />
-    )
+    ) : null
   } else {
     const estimate = days !== null ? estimateEarnings(EXAMPLE_AMOUNT, rate, days) : null
     const exampleTotal = estimate ? copLabel(estimate.plus(EXAMPLE_AMOUNT)) : null
@@ -355,15 +359,19 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     )
     footer = (
       <>
-        <Button
-          text={
-            isFlexible ? t('earnFlow.intro.ctaFlex') : t('earnFlow.intro.ctaTerm', { term: label })
-          }
-          onPress={() => startDeposit({ current: 2, total: 3 })}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          testID="NeeruVaultDetail.DepositCta"
-        />
+        {offered && (
+          <Button
+            text={
+              isFlexible
+                ? t('earnFlow.intro.ctaFlex')
+                : t('earnFlow.intro.ctaTerm', { term: label })
+            }
+            onPress={() => startDeposit({ current: 2, total: 3 })}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="NeeruVaultDetail.DepositCta"
+          />
+        )}
         <Button
           text={t('earnFlow.intro.seeRules')}
           onPress={openRules}
@@ -396,7 +404,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
       >
         {body}
       </ScrollView>
-      <StickyCtaBottom>{footer}</StickyCtaBottom>
+      {footer && <StickyCtaBottom>{footer}</StickyCtaBottom>}
       <BottomSheet
         forwardedRef={rulesRef}
         title={

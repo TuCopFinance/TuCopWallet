@@ -64,7 +64,13 @@ export default function WithdrawChooser() {
   const dollarsShown = getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
   const directWithdraw = useSelector(bridgeRampWithdrawSelector)
 
-  const hasActiveOrder = useHasActiveP2POfframp(unlocked && p2pShown)
+  // Checked with the P2P gate off too: it stops new withdrawals, never the one under way.
+  const hasActiveOrder = useHasActiveP2POfframp(unlocked)
+  // Only wait for that answer when it can change the screen; with P2P off and the other
+  // service on, the notice appears when it arrives.
+  const checkingActive =
+    (p2pShown || !bridgeShown) && (activeCheckStatus === 'idle' || activeCheckStatus === 'checking')
+  const directOnItsWay = directWithdraw.status === 'awaiting_payout'
 
   useEffect(() => {
     if (unlocked) AppAnalytics.track(FiatExchangeEvents.ramp_chooser_open, { direction: 'offramp' })
@@ -95,35 +101,16 @@ export default function WithdrawChooser() {
     )
   }
 
-  // With both services off there is nothing to withdraw to: say so before the amount step.
-  if (unlocked && !p2pShown && !bridgeShown) {
-    return (
-      <StateScreen>
-        <View style={styles.stateContent}>
-          <StateCard
-            variant="info"
-            title={t('rampWithdraw.noOptions.title')}
-            subtitle={t('rampWithdraw.noOptions.body')}
-            testID="withdraw-no-options"
-          />
-        </View>
-        <StickyCtaBottom>
-          <Button
-            text={t('rampWithdraw.noOptions.cta')}
-            onPress={() => navigateHome()}
-            type={BtnTypes.PRIMARY}
-            size={BtnSizes.FULL}
-            testID="withdraw-no-options/Home"
-          />
-        </StickyCtaBottom>
-      </StateScreen>
-    )
-  }
-
-  const checkingActive =
-    p2pShown && (activeCheckStatus === 'idle' || activeCheckStatus === 'checking')
-
   const viewActiveP2P = () => openAfterPin(() => navigate(Screens.TuCOPRampOfframpFlow))
+
+  const directNotice = directOnItsWay ? (
+    <RampNoticeRow
+      title={t('rampWithdraw.activeDirect.title')}
+      cta={t('rampWithdraw.notice.view')}
+      onPress={() => openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp' }))}
+      testID="withdraw-active-direct"
+    />
+  ) : null
 
   // An open P2P withdrawal only blocks P2P: with the other service on, Retirar goes on.
   if (unlocked && !checkingActive && hasActiveOrder && !bridgeShown) {
@@ -135,6 +122,7 @@ export default function WithdrawChooser() {
       : null
     return (
       <StateScreen>
+        {directNotice && <View style={styles.noticeTop}>{directNotice}</View>}
         <View style={styles.content}>
           <Text style={styles.title}>{t('rampWithdraw.active.title')}</Text>
           <Text style={styles.body}>{t('rampWithdraw.active.body')}</Text>
@@ -171,6 +159,32 @@ export default function WithdrawChooser() {
           >
             {t('rampWithdraw.help')}
           </TextButton>
+        </StickyCtaBottom>
+      </StateScreen>
+    )
+  }
+
+  // With both services off there is nothing to withdraw to: say so before the amount step.
+  if (unlocked && !checkingActive && !p2pShown && !bridgeShown) {
+    return (
+      <StateScreen>
+        {directNotice && <View style={styles.noticeTop}>{directNotice}</View>}
+        <View style={styles.stateContent}>
+          <StateCard
+            variant="info"
+            title={t('rampWithdraw.noOptions.title')}
+            subtitle={t('rampWithdraw.noOptions.body')}
+            testID="withdraw-no-options"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('rampWithdraw.noOptions.cta')}
+            onPress={() => navigateHome()}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="withdraw-no-options/Home"
+          />
         </StickyCtaBottom>
       </StateScreen>
     )
@@ -234,19 +248,11 @@ export default function WithdrawChooser() {
   // Retirar v5: amount, then destination, then the service (WithdrawMethod). A Rampa Externa
   // withdrawal on its way does not block a new one, and an open P2P one only blocks P2P: both
   // are pointed to above the amount.
-  const directOnItsWay = bridgeShown && directWithdraw.status === 'awaiting_payout'
   return (
     <WithdrawEnterAmount
       notice={
-        directOnItsWay ? (
-          <RampNoticeRow
-            title={t('rampWithdraw.activeDirect.title')}
-            cta={t('rampWithdraw.notice.view')}
-            onPress={() =>
-              openAfterPin(() => navigate(Screens.BridgeRampFlow, { direction: 'offramp' }))
-            }
-            testID="withdraw-active-direct"
-          />
+        directNotice ? (
+          directNotice
         ) : hasActiveOrder ? (
           <RampNoticeRow
             title={t('rampWithdraw.notice.activeP2p')}
@@ -270,6 +276,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: Spacing.Regular16,
+  },
+  noticeTop: {
+    padding: Spacing.Regular16,
+    paddingBottom: 0,
   },
   title: {
     ...typeScale.titleMedium,

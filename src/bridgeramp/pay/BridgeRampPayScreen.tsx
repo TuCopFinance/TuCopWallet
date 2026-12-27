@@ -34,6 +34,7 @@ import {
   PayError,
   PayFunding,
   PayProblem,
+  PayStep,
   resetPayState,
   updatePayState,
   usePayState,
@@ -113,10 +114,20 @@ const NO_RESPONSE_CODES = new Set([
   'destination_create_failed',
 ])
 
+// Steps before any money moved: with the pay gate off none of them opens.
+const NEW_PAYMENT_STEPS = new Set<PayStep>([
+  'recipient',
+  'name',
+  'verifying',
+  'confirm_recipient',
+  'funding',
+  'amount',
+  'review',
+])
+
 function BridgeRampPayScreen() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const enabled = getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
   const party = useSelector(bridgeRampPartySelector)
   const partyReady = party.status === 'loaded' && !!party.value && partyCanTransact(party.value)
   const pay = usePayState()
@@ -125,6 +136,13 @@ function BridgeRampPayScreen() {
     moved: pay.step === 'tracking' || pay.step === 'done',
   })
   const pending = useSelector(bridgeRampPendingPaymentSelector)
+  const started = useRef(false)
+  // The gate stops new payments only: one already made is resumed (`started` is still false
+  // then) and keeps its status on screen.
+  const enabled =
+    getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP) ||
+    !NEW_PAYMENT_STEPS.has(pay.step) ||
+    (!!pending && !started.current)
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   const copmToken = useTokenInfo(networkConfig.copmTokenId)
   // Only on a fresh start: a payment being resumed or tracked never stops here.
@@ -140,12 +158,11 @@ function BridgeRampPayScreen() {
   const { status: unlockStatus, retry: retryUnlock } = useRampUnlock('rampProviders.pinReason.pay')
   const unlocked = unlockStatus === 'unlocked'
   const clientLimits = useClientLimitsState('direct', enabled && unlocked).limits
-  const started = useRef(false)
   const unlockedRef = useRef(false)
   unlockedRef.current = unlocked
 
   useEffect(() => {
-    // With the pay gate off nothing is fetched, polled or resumed.
+    // With the pay gate off and no payment under way nothing is fetched or polled.
     if (!enabled || !unlocked || started.current) return
     started.current = true
     dispatch(fetchBridgeRampParty())

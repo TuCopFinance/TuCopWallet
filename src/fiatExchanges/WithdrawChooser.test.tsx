@@ -272,6 +272,38 @@ describe('WithdrawChooser', () => {
     expect(navigateHome).toHaveBeenCalled()
   })
 
+  it('keeps the open P2P withdrawal reachable with both services off', async () => {
+    enableGates([])
+    const { getByTestId, queryByTestId } = renderChooser(balances('100', '0'), activeP2P, {
+      bridgeramp: { withdraw: { status: 'awaiting_payout' } },
+    } as any)
+    await flush()
+    expect(queryByTestId('withdraw-no-options')).toBeNull()
+    expect(getByTestId('withdraw-active-direct')).toBeTruthy()
+    fireEvent.press(getByTestId('withdraw-active-order/View'))
+    await flush()
+    expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampOfframpFlow)
+  })
+
+  it('points to the open P2P withdrawal with only the P2P service off', async () => {
+    enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
+    const { getByTestId } = renderChooser(balances('100', '0'), activeP2P)
+    await flush()
+    expect(getByTestId('WithdrawEnterAmount/ActiveP2P')).toBeTruthy()
+  })
+
+  it('points to a Rampa Externa withdrawal on its way with both services off', async () => {
+    enableGates([])
+    const { getByTestId } = renderChooser(balances('100', '0'), checked, {
+      bridgeramp: { withdraw: { status: 'awaiting_payout' } },
+    } as any)
+    await flush()
+    expect(getByTestId('withdraw-no-options')).toBeTruthy()
+    fireEvent.press(getByTestId('withdraw-active-direct'))
+    await flush()
+    expect(navigate).toHaveBeenCalledWith(Screens.BridgeRampFlow, { direction: 'offramp' })
+  })
+
   it('points to a Rampa Externa withdrawal on its way without blocking a new one', async () => {
     enableGates(OFFRAMP_GATES)
     const { getByTestId } = renderChooser(balances('100', '0'), checked, {
