@@ -1,9 +1,9 @@
 import BigNumber from 'bignumber.js'
 import { useEffect, useState } from 'react'
-import { isCopFxWeekendPause } from 'src/dollarsSpend/fxMarket'
 import { SpendStep } from 'src/dollarsSpend/types'
 import Logger from 'src/utils/Logger'
 import { useSelector } from 'src/redux/hooks'
+import { isNoGoodPriceError } from 'src/swap/quoteGuards'
 import { FetchSwapQuoteResult, fetchSwapQuote } from 'src/swap/useSwapQuote'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -21,18 +21,14 @@ interface UseMultiSwapQuoteResult {
   totalOutToken: BigNumber
   perStepQuotes: FetchSwapQuoteResult[]
   // USD value of the planned steps that could NOT be quoted (no Squid route
-  // for that fromToken -> toToken pair, etc.). 0 when all steps resolve.
+  // for that fromToken -> toToken pair, etc.). 0 when all steps resolve; when
+  // it is not, perStepQuotes is empty and error says why.
   unquotedUsd: BigNumber
   // Sum of (step.amountUsd * stepQuote.appFeePercentageIncludedInPrice / 100)
   // across fulfilled quotes. Surfaced so the SwapScreen can show a real
   // "Tarifa de TuCop" for the aggregate Dolares -> Pesos path instead of
   // falling back to "Desconocido".
   aggregateAppFeeUsd: BigNumber
-  // The COP FX rail rests on weekends (see fxMarket.ts). When true, no quote
-  // was even requested: the screens show the weekend notice and keep the
-  // confirm button off instead of letting the user fire legs that can only
-  // fail with squid_unavailable.
-  marketPaused: boolean
   error?: Error
   // Asks for the same quotes again (Reintentar).
   refresh(): void
@@ -54,7 +50,6 @@ export function useMultiSwapQuote(
   const [totalOutToken, setTotalOutToken] = useState<BigNumber>(new BigNumber(0))
   const [unquotedUsd, setUnquotedUsd] = useState<BigNumber>(new BigNumber(0))
   const [aggregateAppFeeUsd, setAggregateAppFeeUsd] = useState<BigNumber>(new BigNumber(0))
-  const [marketPaused, setMarketPaused] = useState(false)
   const [refreshNonce, setRefreshNonce] = useState(0)
 
   const totalInUsd = steps.reduce((sum, s) => sum.plus(s.amountUsd), new BigNumber(0))
@@ -70,27 +65,9 @@ export function useMultiSwapQuote(
       setTotalOutToken(new BigNumber(0))
       setUnquotedUsd(new BigNumber(0))
       setAggregateAppFeeUsd(new BigNumber(0))
-      setMarketPaused(false)
       setError(undefined)
       return
     }
-
-    // Weekend pause: do not even ask for quotes. Every Dolares -> Pesos leg
-    // answers 502 squid_unavailable on Sat/Sun UTC, so firing N requests only
-    // burns the Squid budget and shows the user a failure they cannot act on.
-    // Evaluated per effect run (screen open / input change), which is enough:
-    // these screens are short-lived.
-    if (isCopFxWeekendPause()) {
-      setLoading(false)
-      setPerStepQuotes([])
-      setTotalOutToken(new BigNumber(0))
-      setUnquotedUsd(steps.reduce((sum, s) => sum.plus(s.amountUsd), new BigNumber(0)))
-      setAggregateAppFeeUsd(new BigNumber(0))
-      setMarketPaused(true)
-      setError(undefined)
-      return
-    }
-    setMarketPaused(false)
 
     // Mark loading while debouncing too — UI should show spinner the whole
     // time, not flicker between idle and loading on each keystroke.
@@ -134,6 +111,7 @@ export function useMultiSwapQuote(
         const fulfilled: FetchSwapQuoteResult[] = []
         let missingUsd = new BigNumber(0)
         let lastError: Error | undefined
+        let priceRefusal: Error | undefined
         settled.forEach((result, index) => {
           if (result.status === 'fulfilled') {
             fulfilled.push(result.value)
@@ -148,6 +126,7 @@ export function useMultiSwapQuote(
               return
             }
             lastError = reason
+            if (!priceRefusal && isNoGoodPriceError(reason)) priceRefusal = reason
             Logger.warn(
               TAG,
               `Quote unavailable for step ${index} (${step.symbol}, $${step.amountUsd.toFormat(2)}): ${reason.message}`
@@ -169,13 +148,20 @@ export function useMultiSwapQuote(
           if (!step) return sum
           return sum.plus(step.amountUsd.multipliedBy(pct).dividedBy(100))
         }, new BigNumber(0))
-        setPerStepQuotes(fulfilled)
-        setTotalOutToken(sumOutWhole)
+        // One part without a quote fails the whole plan: showing only the
+        // other part's Pesos for the full amount would mislead, and the saga
+        // would change only part of the Dolares. A price refusal wins so the
+        // screen says there is no good price rather than a generic failure.
+        // A part that ended in an abort we did not ask for (a shared request
+        // another caller dropped) is still a part without a quote.
+        const failed = missingUsd.gt(0)
+        setPerStepQuotes(failed ? [] : fulfilled)
+        setTotalOutToken(failed ? new BigNumber(0) : sumOutWhole)
         setUnquotedUsd(missingUsd)
-        setAggregateAppFeeUsd(sumAppFeeUsd)
-        // Only surface error when nothing could be quoted; partial success
-        // is a recoverable state for the UI.
-        setError(fulfilled.length === 0 ? lastError : undefined)
+        setAggregateAppFeeUsd(failed ? new BigNumber(0) : sumAppFeeUsd)
+        setError(
+          failed ? (priceRefusal ?? lastError ?? new Error('Swap quote interrupted')) : undefined
+        )
         setLoading(false)
       })
     }, MULTI_QUOTE_DEBOUNCE_MS)
@@ -195,7 +181,6 @@ export function useMultiSwapQuote(
     perStepQuotes,
     unquotedUsd,
     aggregateAppFeeUsd,
-    marketPaused,
     error,
     refresh: () => setRefreshNonce((n) => n + 1),
   }

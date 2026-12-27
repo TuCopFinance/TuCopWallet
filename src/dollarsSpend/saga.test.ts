@@ -5,6 +5,7 @@ import { EffectProviders, StaticProvider } from 'redux-saga-test-plan/providers'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import {
   multiSwapCompleted,
+  multiSwapLegExecuting,
   multiSwapLegSubmitted,
   multiSwapStarted,
   multiSwapLegsSkipped,
@@ -235,9 +236,40 @@ describe('executeMultiSwapSaga', () => {
     }
   })
 
+  it('sends nothing when one part has no fresh quote before the first send', async () => {
+    jest.useRealTimers()
+    jest
+      .mocked(fetchSwapQuoteForExecution)
+      .mockResolvedValueOnce(mockQuoteResult('celo-mainnet:usat') as any)
+      .mockRejectedValueOnce(
+        new Error('{"code":"swap_unavailable","reason":"price_impact_too_high"}')
+      )
+    try {
+      await expectSaga(
+        executeMultiSwapSaga,
+        executeMultiSwap({ steps: [stepUsat, stepUsdm], toTokenId: 'celo-mainnet:copm' })
+      )
+        .provide(baseProviders())
+        .put.like({ action: { type: multiSwapStepFailed.type, payload: { index: 0 } } })
+        .put.actionType(multiSwapTransitionComplete.type)
+        .not.put.actionType(multiSwapLegExecuting.type)
+        .not.put.actionType(swapStart.type)
+        .not.put.actionType(multiSwapCompleted.type)
+        .silentRun(500)
+      expect(fetchSwapQuoteForExecution).toHaveBeenCalledTimes(2)
+    } finally {
+      jest.useFakeTimers()
+    }
+  })
+
   it('stops after two failed legs instead of trying the rest', async () => {
     jest.useRealTimers()
-    jest.mocked(fetchSwapQuoteForExecution).mockRejectedValue(new Error('Squid 500'))
+    jest
+      .mocked(fetchSwapQuoteForExecution)
+      .mockResolvedValueOnce(mockQuoteResult('celo-mainnet:usat') as any)
+      .mockResolvedValueOnce(mockQuoteResult('celo-mainnet:usat') as any)
+      .mockResolvedValueOnce(mockQuoteResult('celo-mainnet:usat') as any)
+      .mockRejectedValue(new Error('Squid 500'))
     try {
       await expectSaga(
         executeMultiSwapSaga,
@@ -251,7 +283,8 @@ describe('executeMultiSwapSaga', () => {
         .put(multiSwapLegsSkipped({ fromIndex: 2 }))
         .not.put.actionType(multiSwapCompleted.type)
         .silentRun(500)
-      expect(fetchSwapQuoteForExecution).toHaveBeenCalledTimes(2)
+      // 3 checks before sending, then legs 0 and 1.
+      expect(fetchSwapQuoteForExecution).toHaveBeenCalledTimes(5)
     } finally {
       jest.useFakeTimers()
     }

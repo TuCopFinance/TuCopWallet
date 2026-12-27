@@ -213,6 +213,17 @@ describe('SwapReview', () => {
     expect(getByText('swapFlow.review.fromYour', { exact: false })).toBeTruthy()
   })
 
+  it('shows the price problem above the summary with Reintentar beside it', () => {
+    mockFlow({ issue: { kind: 'noGoodPrice', maxAmount: null }, canContinue: false })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapReview/Issue/LineError')).toHaveTextContent(
+      'swapFlow.amount.noGoodPrice'
+    )
+    expect(getByTestId('SwapReview/Confirm')).toBeDisabled()
+    fireEvent.press(getByTestId('SwapReview/Retry'))
+    expect(mockRefresh).toHaveBeenCalled()
+  })
+
   it('Cancelar goes back to where the flow started', () => {
     const { getByTestId } = renderScreen()
     fireEvent.press(getByTestId('SwapReview/Cancel'))

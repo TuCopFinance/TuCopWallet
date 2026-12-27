@@ -6,11 +6,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { GoldEvents, SwapEvents } from 'src/analytics/Events'
+import { GoldEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import AmountLineView from 'src/swap/AmountLine'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -37,7 +38,6 @@ import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
 import { finishExchange } from 'src/swap/finishExchange'
-import { pauseEndsParams } from 'src/swap/pauseCopy'
 import { AppFeeAmount } from 'src/swap/types'
 import { exchangeTokenName, isDollarsToken, noPriceText } from 'src/swap/useSwapFlow'
 import networkConfig from 'src/web3/networkConfig'
@@ -51,7 +51,7 @@ const OUNCES_DISPLAY_DECIMALS = 6
 // Comprar oro 3 de 3 (s5-09 family). Re-quotes on mount and on the CTA; a
 // moved value shows "Este valor venció" instead of buying at the old price.
 export default function GoldBuyConfirmation({ route }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const dispatch = useDispatch()
   const { fromTokenId, fromAmount } = route.params
   const flow = useGoldBuyFlow({ fromTokenId, amount: fromAmount })
@@ -109,13 +109,6 @@ export default function GoldBuyConfirmation({ route }: Props) {
   useEffect(() => {
     if (isFocused && !multiSwapInFlight) setMultiSwapPending(false)
   }, [isFocused])
-
-  const pausedTracked = useRef(false)
-  useEffect(() => {
-    if (flow.issue?.kind !== 'paused' || pausedTracked.current) return
-    pausedTracked.current = true
-    AppAnalytics.track(SwapEvents.swap_cop_fx_paused_shown, { context: 'gold_buy' })
-  }, [flow.issue?.kind])
 
   const fromName = exchangeTokenName(flow.fromToken)
   const amountLabel = exchangeAmountLabel(flow.fromToken, flow.parsedAmount)
@@ -177,6 +170,38 @@ export default function GoldBuyConfirmation({ route }: Props) {
     setPhase('confirming')
     flow.refresh()
   }
+
+  const onRetryQuote = () => {
+    setRequoteFailed(false)
+    flow.refresh()
+  }
+
+  // The price problem sits under the title, above the summary, with
+  // Reintentar beside it: below the summary it fell under the buttons on a
+  // 320 pt phone.
+  const reviewNotice: { text: string; retry: boolean; testID: string } | null =
+    flow.issue &&
+    !flow.loading &&
+    ['offline', 'rateLimited', 'noGoodPrice', 'noPrice'].includes(flow.issue.kind)
+      ? {
+          text:
+            flow.issue.kind === 'offline'
+              ? t('swapFlow.amount.offline')
+              : flow.issue.kind === 'rateLimited'
+                ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
+                : flow.issue.kind === 'noGoodPrice'
+                  ? t('swapFlow.amount.noGoodPrice')
+                  : noPriceText(t, flow.issue),
+          retry: flow.issue.kind !== 'rateLimited',
+          testID: 'GoldBuyConfirmation/Issue',
+        }
+      : requoteFailed && !flow.issue && !flow.loading
+        ? {
+            text: t('swapFlow.review.requoteFailed'),
+            retry: true,
+            testID: 'GoldBuyConfirmation/RequoteFailed',
+          }
+        : null
 
   const onCancel = () => {
     dispatch(resetGoldFlow())
@@ -324,6 +349,22 @@ export default function GoldBuyConfirmation({ route }: Props) {
           <Text style={styles.title}>{t('goldFlow.review.buyTitle')}</Text>
           {!isExpired && <Text style={styles.subtitle}>{t('swapFlow.review.irreversible')}</Text>}
         </View>
+        {reviewNotice && (
+          <AmountLineView
+            line={{
+              kind: 'error',
+              text: reviewNotice.text,
+              action: reviewNotice.retry
+                ? {
+                    label: t('swapFlow.retry'),
+                    onPress: onRetryQuote,
+                    testID: 'GoldBuyConfirmation/Retry',
+                  }
+                : undefined,
+            }}
+            testID={reviewNotice.testID}
+          />
+        )}
         {isExpired && (
           <InLineNotification
             variant={NotificationVariant.Warning}
@@ -414,34 +455,6 @@ export default function GoldBuyConfirmation({ route }: Props) {
             </>
           )}
         </View>
-        {requoteFailed && !flow.issue && !flow.loading && (
-          <InLineNotification
-            variant={NotificationVariant.Error}
-            description={t('swapFlow.review.requoteFailed')}
-            testID="GoldBuyConfirmation/RequoteFailed"
-          />
-        )}
-        {flow.issue &&
-          !flow.loading &&
-          ['offline', 'rateLimited', 'paused', 'noGoodPrice', 'noPrice'].includes(
-            flow.issue.kind
-          ) && (
-            <InLineNotification
-              variant={NotificationVariant.Error}
-              description={
-                flow.issue.kind === 'offline'
-                  ? t('swapFlow.amount.offline')
-                  : flow.issue.kind === 'rateLimited'
-                    ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
-                    : flow.issue.kind === 'paused'
-                      ? t('goldFlow.buy.pauseBody', pauseEndsParams(flow.issue.endsAt, i18n))
-                      : flow.issue.kind === 'noGoodPrice'
-                        ? t('swapFlow.amount.noGoodPrice')
-                        : noPriceText(t, flow.issue)
-              }
-              testID="GoldBuyConfirmation/Issue"
-            />
-          )}
         <View style={styles.spacer} />
       </ScrollView>
       <StickyCtaBottom>

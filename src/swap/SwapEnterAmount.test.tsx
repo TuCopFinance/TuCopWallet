@@ -204,6 +204,19 @@ describe('SwapEnterAmount', () => {
     expect(getByTestId('SwapEnterAmount/Retry')).toBeTruthy()
   })
 
+  it('offers Dolares with Retry when every provider failed for Pesos', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(1000),
+      issue: { kind: 'noPrice', pesos: 'tryDollars' },
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('pesosUnavailable.plain')
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent(
+      'pesosUnavailable.tryDollars'
+    )
+    expect(getByTestId('SwapEnterAmount/Retry')).toBeTruthy()
+  })
+
   it('retries the price from the error line', () => {
     mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'noPrice' } })
     const { getByTestId } = renderScreen()
@@ -252,21 +265,6 @@ describe('SwapEnterAmount', () => {
       'swapFlow.amount.rateLimited'
     )
     expect(queryByTestId('SwapEnterAmount/Retry')).toBeNull()
-  })
-
-  it('shows the weekend pause on the Dolares to Pesos pair', () => {
-    mockFlow({
-      fromToken: dolares,
-      toToken: pesos,
-      isVirtualDolares: true,
-      issue: { kind: 'paused', endsAt: new Date('2026-12-21T00:00:00Z') },
-    })
-    const { getByTestId } = renderScreen({
-      fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
-      toTokenId: pesos.tokenId,
-    })
-    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.pause.body')
-    expect(getByTestId('SwapEnterAmount/Continue')).toBeDisabled()
   })
 
   it('has no decimal key for Pesos and one for Dolares', () => {
@@ -365,6 +363,15 @@ describe('suggestedSmallerAmount', () => {
     [new Error('timeout'), usdt, null],
   ])('%s -> %s', (error, token, expected) => {
     expect(suggestedSmallerAmount(error, token)?.toString() ?? null).toBe(expected)
+  })
+
+  it('offers no "try up to" that is not below the amount asked (a tiny gold buy)', () => {
+    const asked = new BigNumber(500)
+    expect(suggestedSmallerAmount(tooHigh('750' + '0'.repeat(18)), copm, asked)).toBe(null)
+    expect(suggestedSmallerAmount(tooHigh('500' + '0'.repeat(18)), copm, asked)).toBe(null)
+    expect(suggestedSmallerAmount(tooHigh('300' + '0'.repeat(18)), copm, asked)?.toString()).toBe(
+      '300'
+    )
   })
 })
 
