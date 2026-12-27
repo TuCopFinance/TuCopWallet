@@ -76,7 +76,19 @@ describe('neeru slice', () => {
   it('handles fetchPositionsFailure', () => {
     const state = reducer(initialState, fetchPositionsFailure({ error: 'network' }))
     expect(state.fetchStatus).toBe('error')
-    expect(state.lastError).toBe('network')
+    expect(state.lastError).toBeNull()
+  })
+
+  it.each([
+    ['success', fetchPositionsSuccess({ positions: [], lastSyncedBlock: 1, lastSyncedAt: null })],
+    ['failure', fetchPositionsFailure({ error: 'network' })],
+  ])('keeps the withdraw result through a list refresh that ends in %s', (_name, end) => {
+    let state = reducer(initialState, closePositionStart({ positionId: '1234' }))
+    state = reducer(state, closePositionFailure({ positionId: '1234', error: 'ALREADY_CLOSED' }))
+    state = reducer(state, fetchPositionsStart())
+    state = reducer(state, end)
+    expect(state.closeStatus).toBe('error')
+    expect(state.lastError).toBe('ALREADY_CLOSED')
   })
 
   it('handles close flow lifecycle - success removes closed position from cache', () => {

@@ -54,9 +54,10 @@ const slice = createSlice({
   name: 'neeru',
   initialState,
   reducers: {
+    // lastError belongs to the withdraw result (already closed, outcome unknown,
+    // low pool); a list refresh must not erase or replace it.
     fetchPositionsStart: (state) => {
       state.fetchStatus = 'loading'
-      state.lastError = null
     },
     fetchPositionsSuccess: (
       state,
@@ -81,9 +82,8 @@ const slice = createSlice({
       state.lastSyncedBlock = action.payload.lastSyncedBlock
       state.lastSyncedAt = action.payload.lastSyncedAt
     },
-    fetchPositionsFailure: (state, action: PayloadAction<{ error: string }>) => {
+    fetchPositionsFailure: (state, _action: PayloadAction<{ error: string }>) => {
       state.fetchStatus = 'error'
-      state.lastError = action.payload.error
     },
     closePositionStart: (state, action: PayloadAction<{ positionId: string }>) => {
       state.closeStatus = 'loading'
@@ -164,8 +164,8 @@ const slice = createSlice({
       // 'loading' would keep the withdraw screen spinning forever.
       closeStatus: 'idle',
       closingPositionId: null,
-      // Judged against the device clock, so an old session's value would hold
-      // Retirar until the first refresh lands.
+      // Stored on the device clock at receipt; an old session's value would
+      // show the updating note until the first refresh lands.
       lastSyncedAt: null,
     }))
   },

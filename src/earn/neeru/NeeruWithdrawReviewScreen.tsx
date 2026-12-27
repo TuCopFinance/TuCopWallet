@@ -96,8 +96,8 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const nowSeconds = useNowSeconds(navigation)
   const listBehind = useSelector((s) => neeruListBehindSelector(s, nowSeconds * 1000))
   useEffect(() => {
-    if (listBehind) dispatch(fetchPositionsStart())
-  }, [listBehind, nowSeconds, dispatch])
+    if (listBehind && !started) dispatch(fetchPositionsStart())
+  }, [listBehind, started, nowSeconds, dispatch])
   const catalogueWindowSecs = useSelector((state) =>
     catalogueFreeWindowSecs(state.neeruConfig.catalogue, position.category)
   )
