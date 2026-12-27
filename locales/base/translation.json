@@ -3035,11 +3035,8 @@
       "tabAvailable": "Available",
       "loading": "Loading investments…",
       "question": "Where do you want to put your money?",
-      "questionSub": "Estimated yearly return (E.A.).",
       "sectionPesos": "In Pesos",
       "sectionDollars": "In Dollars",
-      "rule": "Flexible: withdraw anytime, free. With a term: if you withdraw early, you lose {{percentage}}% of what you earned.",
-      "ruleNoFigure": "Flexible: withdraw anytime, free. With a term: if you withdraw early, you lose part of what you earned, never what you invested. You see the exact amount before you withdraw.",
       "youHave": "You have",
       "howItWorks": "How do investments work?",
       "emptyWalletTitle": "Your wallet is empty",
@@ -3063,12 +3060,9 @@
       "goesToPesos": "Goes to your Pesos",
       "excludingPendingWithdraw": "Not counting the withdrawal in progress",
       "learn": {
-        "step1": "Choose Flexible or a term. The longer the term, the higher the return.",
-        "step2": "Your money earns every day. The return is estimated and can change.",
-        "step3": "You withdraw to your wallet: Flexible whenever you want; a term free of charge during the {{days}} days after the exit date.",
-        "step3NoDays": "You withdraw to your wallet: Flexible whenever you want; a term free of charge for a limited time after the exit date.",
-        "step4": "There is no bank in between. Sometimes the fund cannot pay the earnings for a while: you can wait or take out only what you invested.",
-        "disclaimer": "Investing is your decision. Only put in money you won't need before the exit date."
+        "step1": "You choose an investment and a term.",
+        "step2": "Interest is added every day.",
+        "step3": "Each investment shows who offers it and its conditions."
       }
     },
     "marranito": {
@@ -3094,40 +3088,53 @@
     "intro": {
       "title": "Invest",
       "questionTerm": "Do you want to invest for {{term}}?",
-      "rateLabel": "Estimated return",
-      "exampleTerm": "If you put in {{amount}} today, on {{date}} you get about {{total}}.",
-      "ruleTermWindow": "From {{date}} you have {{days}} days to withdraw everything at no cost. Otherwise it renews for another {{term}}.",
-      "ruleTermWindowNoDays": "From {{date}} you can withdraw everything at no cost for a limited time. Otherwise it renews for another {{term}}.",
-      "ruleTermEarly": "Before {{date}} you lose {{percentage}}% of what you earned, never what you invested.",
-      "ruleTermEarlyNoFigure": "Before {{date}} you lose part of what you earned, never what you invested. You see the exact amount before you withdraw.",
-      "ruleEstimated": "Starts earning 24 hours later. The return is estimated, not guaranteed.",
+      "rateLabel": "Rate",
       "ctaTerm": "Invest for {{term}}",
       "seeRules": "See all the rules",
       "questionFlex": "Do you want to invest in Flexible?",
-      "exampleFlex": "If you put in {{amount}} and leave it 30 days, you get about {{total}}.",
-      "ruleFlex24h": "If you withdraw before 24 hours, you get what you invested, without earnings.",
       "ctaFlex": "Invest in Flexible",
       "questionDollars": "Do you want to invest your Dollars?",
       "exampleDollars": "If you put in {{amount}} and leave it 1 year, you get about {{total}}.",
       "dollars1": "You invest your Dollars from your wallet.",
       "dollars2": "You withdraw part or all of it whenever you want.",
       "dollars3": "The return changes every day: it can go up or down.",
-      "ctaDollars": "Invest in Dollars"
+      "ctaDollars": "Invest in Dollars",
+      "byProvider": "By: {{provider}}",
+      "matures": "Ends",
+      "withdrawAnytime": "Whenever you want, free",
+      "minimum": "Minimum",
+      "penaltyTitle": "Penalty",
+      "penaltyBody": "If you withdraw before the term ends, you pay {{percentage}}% of the interest you have so far, not of what you invested.",
+      "penaltyBodyNoFigure": "If you withdraw before the term ends, you pay part of the interest you have so far, not of what you invested.",
+      "penaltyExample": "E.g.: with {{interest}} of interest, you pay {{charge}}.",
+      "renewalTitle": "Renewal",
+      "renewalRenews": "If you don't withdraw, it renews for {{term}} with your interest, at the rate of that moment.",
+      "aboutTitle": "About {{provider}}",
+      "aboutBody": "{{provider}} offers investments in Pesos. TuCOP Wallet is the way in.",
+      "aboutRate": "Your rate stays fixed until the term ends.",
+      "aboutRateFlex": "Your rate stays fixed until you withdraw.",
+      "conditionsTitle": "Conditions",
+      "conditionsWhole": "You withdraw everything at once, not in parts.",
+      "termsLink": "Terms",
+      "risksLink": "Risks"
     },
     "rules": {
       "titleTerm": "Rules of the {{term}} term",
-      "term1": "Your Pesos stay saved for {{term}}. Earnings add up every day.",
-      "term2": "When the {{term}} are up you have {{days}} days to withdraw everything at no cost. During those {{days}} days it no longer earns.",
-      "term2NoDays": "When the {{term}} are up you can withdraw everything at no cost for a limited time. During that time it no longer earns.",
-      "term3": "If you don't withdraw in those {{days}} days, it renews by itself for another {{term}}, earnings included.",
-      "term3NoDays": "If you don't withdraw in that time, it renews by itself for another {{term}}, earnings included.",
-      "term4": "If you withdraw before day {{days}}, {{percentage}}% of the earnings is charged. What you invested is never touched.",
-      "term4NoFigure": "If you withdraw before day {{days}}, part of the earnings is charged; you see the exact amount before you withdraw. What you invested is never touched.",
-      "term5": "The return is estimated. Sometimes the fund can't pay the earnings for a while: you can wait or take out only what you invested.",
+      "term1": "Your Pesos stay invested for {{term}}. Interest is added every day.",
+      "term2": "When the {{term}} end you have {{days}} days to withdraw everything without penalty. It earns no interest during those days.",
+      "term2NoDays": "When the {{term}} end you can withdraw everything without penalty for a limited time. It earns no interest during that time.",
+      "term3": "If you don't withdraw in those {{days}} days, it renews for {{term}} with your interest, at the rate of that moment.",
+      "term3NoDays": "If you don't withdraw in that time, it renews for {{term}} with your interest, at the rate of that moment.",
+      "term4": "If you withdraw before day {{days}}, you pay {{percentage}}% of the interest you have so far, not of what you invested.",
+      "term4NoFigure": "If you withdraw before day {{days}}, you pay part of the interest you have so far, not of what you invested. You see the exact amount before you withdraw.",
+      "term5": "Your rate stays fixed until the term ends. You withdraw everything at once, not in parts.",
       "flexTitle": "Flexible rules",
       "flex1": "Withdraw everything whenever you want, at no cost.",
-      "flex2": "If you withdraw before 24 hours, you get what you invested, without earnings.",
-      "flex3": "The return is estimated. Sometimes the fund can't pay the earnings for a while: you can wait or take out only what you invested."
+      "flex2": "Your rate stays fixed until you withdraw.",
+      "flex3": "You withdraw everything at once, not in parts.",
+      "freeWindow": "When it ends you have {{days}} days to withdraw without penalty.",
+      "freeWindowNoDays": "When it ends you can withdraw without penalty for a limited time.",
+      "noInterestInWindow": "It earns no interest during those days."
     },
     "holding": {
       "flexSubtitle": "Your money earns every day and you take it out whenever you want.",
@@ -3200,20 +3207,16 @@
       "titleInvest": "Review your investment",
       "youInvest": "You invest",
       "youGetApprox": "You get approx.",
-      "freeWithdraw": "Free withdrawal",
-      "freeWithdrawValue": "{{days}} days from {{date}}",
+      "freeWithdraw": "No penalty",
+      "freeWithdrawValue": "{{start}} to {{end}}",
       "freeWithdrawValueNoDays": "From {{date}}",
       "ifNotWithdrawn": "If you don't withdraw",
       "renews": "Renews {{term}}",
       "ifEarly": "If you withdraw early",
-      "earlyCost": "You lose {{percentage}}% of the earnings",
-      "earlyCostNoFigure": "You lose part of the earnings, never what you invested.",
       "rateEa": "{{rate}}% E.A.",
       "ctaInvest": "Invest {{amount}}",
       "term": "Term",
       "withdraws": "Withdraw",
-      "startsEarning": "Starts earning",
-      "in24h": "In 24 hours",
       "youSwap": "You exchange",
       "dollarPrice": "Dollar price",
       "dollarPriceValue": "US$1 = {{amount}}",
@@ -3249,15 +3252,19 @@
       "earnings": "Earnings",
       "toDollars": "To your Dollars",
       "remaining": "Still invested",
-      "preparingWithdraw": "Preparing your withdrawal..."
+      "preparingWithdraw": "Preparing your withdrawal...",
+      "hasPenalty": "Penalty on interest",
+      "subtitleProvider": "{{term}} · By: {{provider}}",
+      "acceptConditions": "By investing you accept the <0>conditions of {{provider}}</0>.",
+      "penaltyPercent": "{{percentage}}% penalty on interest"
     },
     "result": {
       "investing": "Investing {{amount}}",
       "investedTitle": "You invested {{amount}}",
-      "investedTermBody": "For {{term}}. It starts earning in 24 hours. From {{date}} you have {{days}} days to withdraw it at no cost.",
-      "investedTermBodyNoDays": "For {{term}}. It starts earning in 24 hours. From {{date}} you can withdraw it at no cost for a limited time.",
-      "investedTermBodyNoDate": "For {{term}}. It starts earning in 24 hours.",
-      "investedFlexBody": "In Flexible. It starts earning in 24 hours and you withdraw it whenever you want.",
+      "investedTermBody": "For {{term}}. From {{date}} you have {{days}} days to withdraw it without penalty.",
+      "investedTermBodyNoDays": "For {{term}}. From {{date}} you can withdraw it without penalty for a limited time.",
+      "investedTermBodyNoDate": "For {{term}}.",
+      "investedFlexBody": "In Flexible. You withdraw it whenever you want.",
       "investedDollarsBody": "In Dollars Flexible. You withdraw it whenever you want.",
       "investFailTitle": "We couldn't make your investment",
       "investFailBody": "Your money didn't move. Your {{amount}} are still in your wallet.",
@@ -3345,33 +3352,6 @@
       "oneEightyDays": "180-day deposit",
       "threeSixtyFiveDays": "365-day deposit"
     },
-    "explainer": {
-      "close": "Close",
-      "flexible": {
-        "title": "Flexible deposit",
-        "body": "Deposit and withdraw your Pesos anytime, with no lock-up and no fees. Interest is generated day by day and paid out on each withdrawal. Ideal if you want the money to stay available.\n\nNo end date, no renewal: the deposit stays active until you decide to withdraw."
-      },
-      "thirtyDays": {
-        "title": "30-day deposit",
-        "body": "Your Pesos are locked for 30 days. Interest builds up day by day during the term.\n\nOnce the 30 days are up, you have a 7-day window to withdraw your deposit + earned interest at no cost. Interest does not grow during that window.\n\nIf you do not withdraw within those 7 days, the deposit automatically renews for another 30 days. The interest earned is added to the balance so it keeps earning.\n\nIf you need to withdraw before the term ends, a 20% fee applies only to the interest earned. Your deposit is never touched."
-      },
-      "sixtyDays": {
-        "title": "60-day deposit",
-        "body": "Your Pesos are locked for 60 days. Interest builds up day by day during the term. Usually pays more than Flexible and 30 days.\n\nOnce the 60 days are up, you have a 7-day window to withdraw your deposit + earned interest at no cost. Interest does not grow during that window.\n\nIf you do not withdraw within those 7 days, the deposit automatically renews for another 60 days. The interest earned is added to the balance so it keeps earning.\n\nIf you need to withdraw before the term ends, a 20% fee applies only to the interest earned. Your deposit is never touched."
-      },
-      "ninetyDays": {
-        "title": "90-day deposit",
-        "body": "Your Pesos are locked for 90 days. Interest builds up day by day during the term.\n\nOnce the 90 days are up, you have a 7-day window to withdraw your deposit + earned interest at no cost. Interest does not grow during that window.\n\nIf you do not withdraw within those 7 days, the deposit automatically renews for another 90 days. The interest earned is added to the balance so it keeps earning.\n\nIf you need to withdraw before the term ends, a 20% fee applies only to the interest earned. Your deposit is never touched."
-      },
-      "oneEightyDays": {
-        "title": "180-day deposit",
-        "body": "Your Pesos are locked for 180 days. Interest builds up day by day during the term. Rate is higher than 30 / 60 / 90 days.\n\nOnce the 180 days are up, you have a 7-day window to withdraw your deposit + earned interest at no cost. Interest does not grow during that window.\n\nIf you do not withdraw within those 7 days, the deposit automatically renews for another 180 days. The interest earned is added to the balance so it keeps earning.\n\nIf you need to withdraw before the term ends, a 20% fee applies only to the interest earned. Your deposit is never touched."
-      },
-      "threeSixtyFiveDays": {
-        "title": "365-day deposit",
-        "body": "Your Pesos are locked for 365 days. Interest builds up day by day during the term. This is our top rate.\n\nOnce the 365 days are up, you have a 7-day window to withdraw your deposit + earned interest at no cost. Interest does not grow during that window.\n\nIf you do not withdraw within those 7 days, the deposit automatically renews for another 365 days. The interest earned is added to the balance so it keeps earning.\n\nIf you need to withdraw before the term ends, a 20% fee applies only to the interest earned. Your deposit is never touched."
-      }
-    },
     "detail": {
       "header": "Your {{categoryLabel}} positions",
       "aggregateBalance": "Total in {{categoryLabel}}: {{amount}} Pesos",
@@ -3391,7 +3371,6 @@
         "rateEquivalentMv": "Equivalent to {{percentage}}% per month",
         "howItWorksHeader": "How it works",
         "step1": "Deposit your Pesos from your wallet.",
-        "step2": "Starts earning interest 24 hours after the deposit.",
         "step3Flexible": "Withdraw everything whenever you want, at no cost.",
         "step3Fixed": "Withdraw at the end of the lock period. Early withdrawal available with a fee on the interest.",
         "trustNote": "No banks or middlemen. Only you control your deposit."

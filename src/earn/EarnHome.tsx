@@ -1,5 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
+import { TFunction } from 'i18next'
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -26,10 +27,10 @@ import {
   usdToCop,
 } from 'src/earn/investments'
 import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
+import { investmentProvider } from 'src/earn/providers'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
 import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
 import { plazoState } from 'src/earn/neeru/plazoState'
-import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { fetchPositionsStart as fetchNeeruPositionsStart } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { EarnTabType } from 'src/earn/types'
@@ -122,7 +123,6 @@ function SkeletonRows({ label }: { label: string }) {
 
 export default function EarnHome({ navigation, route }: Props) {
   const { t, i18n } = useTranslation()
-  const terms = useNeeruTerms(null)
   const dispatch = useDispatch()
 
   const activeTab = route.params?.activeEarnTab ?? EarnTabType.AllPools
@@ -315,13 +315,9 @@ export default function EarnHome({ navigation, route }: Props) {
             rules={[
               t('earnFlow.hub.learn.step1'),
               t('earnFlow.hub.learn.step2'),
-              terms.freeDays !== null
-                ? t('earnFlow.hub.learn.step3', { days: terms.freeDays })
-                : t('earnFlow.hub.learn.step3NoDays'),
-              t('earnFlow.hub.learn.step4'),
+              t('earnFlow.hub.learn.step3'),
             ]}
           />
-          <Text style={styles.sheetDisclaimer}>{t('earnFlow.hub.learn.disclaimer')}</Text>
           <Button
             text={t('earnFlow.poolInfoScreen.infoBottomSheet.gotIt')}
             onPress={() => learnMoreRef.current?.close()}
@@ -349,7 +345,6 @@ function AvailableTab({
   onPressLearnMore: () => void
 }) {
   const { t } = useTranslation()
-  const { percentage } = useNeeruTerms(null)
   const copm = useCOPm()
   if (pesosTerms.length === 0 && dollarFunds.length === 0) {
     return (
@@ -372,18 +367,10 @@ function AvailableTab({
           testID="EarnHome/EmptyWallet"
         />
       )}
-      <View>
-        <Text style={styles.heading}>{t('earnFlow.hub.question')}</Text>
-        <Text style={styles.subheading}>{t('earnFlow.hub.questionSub')}</Text>
-      </View>
+      <Text style={styles.heading}>{t('earnFlow.hub.question')}</Text>
       {pesosTerms.length > 0 && (
         <View>
           <Text style={styles.sectionLabel}>{t('earnFlow.hub.sectionPesos')}</Text>
-          <Text style={styles.rule}>
-            {percentage !== null
-              ? t('earnFlow.hub.rule', { percentage })
-              : t('earnFlow.hub.ruleNoFigure')}
-          </Text>
           {pesosTerms.map((term) => {
             const rate =
               term.rate !== null
@@ -391,6 +378,7 @@ function AvailableTab({
                 : undefined
             const holding =
               !walletEmpty && term.positions.length > 0 ? copBalanceLabel(term.total) : undefined
+            const provider = providerLabel(t, term.pool)
             return (
               <InvestmentRow
                 key={term.categoryId}
@@ -398,12 +386,14 @@ function AvailableTab({
                 icon={copm ? <TokenIcon token={copm} /> : null}
                 title={term.label}
                 rate={rate}
+                provider={provider}
                 holdingLabel={t('earnFlow.hub.youHave')}
                 holdingAmount={holding}
                 onPress={() => openPesosTerm(term)}
                 accessibilityLabel={[
                   term.label,
                   rate,
+                  provider,
                   holding && `${t('earnFlow.hub.youHave')} ${holding}`,
                 ]
                   .filter(Boolean)
@@ -421,6 +411,7 @@ function AvailableTab({
             const rate = t('earnFlow.poolCard.percentageEa', { percentage: formatRate(fund.rate) })
             const holding =
               !walletEmpty && fund.balanceUsd.gt(0) ? usdBalanceLabel(fund.balanceUsd) : undefined
+            const provider = providerLabel(t, fund.pool)
             return (
               <InvestmentRow
                 key={fund.pool.positionId}
@@ -428,12 +419,14 @@ function AvailableTab({
                 icon={<DollarIcon pool={fund.pool} />}
                 title={fund.label}
                 rate={rate}
+                provider={provider}
                 holdingLabel={t('earnFlow.hub.youHave')}
                 holdingAmount={holding}
                 onPress={() => openDollarFund(fund)}
                 accessibilityLabel={[
                   fund.label,
                   rate,
+                  provider,
                   holding && `${t('earnFlow.hub.youHave')} ${holding}`,
                 ]
                   .filter(Boolean)
@@ -449,6 +442,11 @@ function AvailableTab({
       </TextButton>
     </View>
   )
+}
+
+function providerLabel(t: TFunction, pool: EarnPosition) {
+  const provider = investmentProvider(pool)
+  return provider ? t('earnFlow.intro.byProvider', { provider: provider.name }) : undefined
 }
 
 function DollarIcon({ pool }: { pool: EarnPosition }) {
@@ -780,19 +778,9 @@ const styles = StyleSheet.create({
     ...typeScale.titleSmall,
     color: Colors.black,
   },
-  subheading: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-    marginTop: Spacing.Tiny4,
-  },
   sectionLabel: {
     ...typeScale.labelSmall,
     color: Colors.gray4,
-  },
-  rule: {
-    ...typeScale.bodySmall,
-    color: Colors.black,
-    marginTop: Spacing.Smallest8,
   },
   learnMore: {
     alignSelf: 'center',
@@ -873,9 +861,5 @@ const styles = StyleSheet.create({
   },
   sheetBody: {
     gap: Spacing.Thick24,
-  },
-  sheetDisclaimer: {
-    ...typeScale.bodySmall,
-    color: Colors.black,
   },
 })

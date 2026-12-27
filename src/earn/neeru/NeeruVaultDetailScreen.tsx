@@ -14,12 +14,13 @@ import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
 import TokenIcon from 'src/components/TokenIcon'
+import ExpandableRow from 'src/components/ExpandableRow'
 import InvestmentRow from 'src/earn/components/InvestmentRow'
+import ProviderLinks from 'src/earn/components/ProviderLinks'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import RulesSteps from 'src/earn/components/RulesSteps'
 import {
   FLEXIBLE_CATEGORY,
-  estimateEarnings,
   formatRate,
   nextExit,
   positionValue,
@@ -32,6 +33,8 @@ import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
 import {
   catalogueFreeWindowSecs,
   neeruCatalogueCategoryByIdSelector,
+  neeruCategoryMinAmountSelector,
+  neeruPenaltyPercentSelector,
 } from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
@@ -41,6 +44,7 @@ import {
   neeruPositionsByCategorySelector,
 } from 'src/earn/neeru/selectors'
 import { fetchPositionsStart } from 'src/earn/neeru/slice'
+import { investmentProvider } from 'src/earn/providers'
 import { isPoolOffered } from 'src/earn/useInvestments'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { navigate } from 'src/navigator/NavigationService'
@@ -56,8 +60,8 @@ import { formatDayMonthYear } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.NeeruVaultDetail>
 
-// Example amount of the intro ("Si pones COP$100.000 hoy..."). Copy, not a limit.
-const EXAMPLE_AMOUNT = 100000
+// Interest of the penalty example ("con COP$1.000 de intereses, pagas ..."). Copy only.
+const PENALTY_EXAMPLE_INTEREST = 1000
 // Days the Flexible example and estimate use, as the design says.
 const FLEXIBLE_EXAMPLE_DAYS = 30
 
@@ -151,6 +155,11 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     categoryId !== null ? neeruCatalogueCategoryByIdSelector(state, categoryId) : null
   )
   const terms = useNeeruTerms(categoryId)
+  const penaltyPercent = useSelector((state) => neeruPenaltyPercentSelector(state, categoryId))
+  const minAmount = useSelector((state) =>
+    categoryId !== null ? neeruCategoryMinAmountSelector(state, categoryId) : null
+  )
+  const provider = investmentProvider(pool)
   const startDeposit = useStartDeposit(pool)
   const rulesRef = useRef<BottomSheetModalRefType>(null)
 
@@ -320,85 +329,121 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
       />
     ) : null
   } else {
-    const estimate = days !== null ? estimateEarnings(EXAMPLE_AMOUNT, rate, days) : null
-    const exampleTotal = estimate ? copLabel(estimate.plus(EXAMPLE_AMOUNT)) : null
-    const rules = isFlexible
-      ? [
-          t('neeruVaults.detail.emptyState.step3Flexible'),
-          t('earnFlow.intro.ruleFlex24h'),
-          t('earnFlow.intro.ruleEstimated'),
-        ]
-      : [
-          terms.freeDays !== null
-            ? t('earnFlow.intro.ruleTermWindow', {
-                date: exitDate,
-                term: label,
-                days: terms.freeDays,
-              })
-            : t('earnFlow.intro.ruleTermWindowNoDays', { date: exitDate, term: label }),
-          terms.percentage !== null
-            ? t('earnFlow.intro.ruleTermEarly', { date: exitDate, percentage: terms.percentage })
-            : t('earnFlow.intro.ruleTermEarlyNoFigure', { date: exitDate }),
-          t('earnFlow.intro.ruleEstimated'),
-        ]
+    const rows: ReviewBoxRow[] = [
+      {
+        label: t('earnFlow.intro.rateLabel'),
+        value: rateText,
+        strong: true,
+        testID: 'NeeruVaultDetail/Rate',
+      },
+    ]
+    if (isFlexible) {
+      rows.push({
+        label: t('earnFlow.review.withdraws'),
+        value: t('earnFlow.intro.withdrawAnytime'),
+      })
+    } else {
+      rows.push(
+        { label: t('earnFlow.intro.matures'), value: exitDate, testID: 'NeeruVaultDetail/Matures' },
+        {
+          label: t('earnFlow.review.ifEarly'),
+          value:
+            terms.percentage !== null
+              ? t('earnFlow.review.penaltyPercent', { percentage: terms.percentage })
+              : t('earnFlow.review.hasPenalty'),
+          testID: 'NeeruVaultDetail/IfEarly',
+        }
+      )
+    }
+    if (minAmount !== null) {
+      rows.push({
+        label: t('earnFlow.intro.minimum'),
+        value: copLabel(minAmount),
+        testID: 'NeeruVaultDetail/Minimum',
+      })
+    }
+    const penaltyLines =
+      penaltyPercent !== null && terms.percentage !== null
+        ? [
+            t('earnFlow.intro.penaltyBody', { percentage: terms.percentage }),
+            t('earnFlow.intro.penaltyExample', {
+              interest: copLabel(PENALTY_EXAMPLE_INTEREST),
+              charge: copLabel(
+                new BigNumber(PENALTY_EXAMPLE_INTEREST).times(penaltyPercent).div(100)
+              ),
+            }),
+          ]
+        : [t('earnFlow.intro.penaltyBodyNoFigure')]
+    const renewalLines = [
+      `${
+        terms.freeDays !== null
+          ? t('earnFlow.rules.freeWindow', { days: terms.freeDays })
+          : t('earnFlow.rules.freeWindowNoDays')
+      } ${t('earnFlow.rules.noInterestInWindow')}`,
+      t('earnFlow.intro.renewalRenews', { term: label }),
+    ]
     body = (
       <View testID="NeeruVaultDetail.EmptyState" style={styles.section}>
         <StepProgress step={1} totalSteps={3} />
-        <Text style={styles.heading}>
-          {isFlexible
-            ? t('earnFlow.intro.questionFlex')
-            : t('earnFlow.intro.questionTerm', { term: label })}
-        </Text>
-        <View style={styles.rateBox}>
-          <Text style={styles.rateLabel}>{t('earnFlow.intro.rateLabel')}</Text>
-          <Text style={styles.rateValue} testID="NeeruVaultDetail/Rate">
-            {rateText}
+        <View>
+          <Text style={styles.heading}>
+            {isFlexible
+              ? t('earnFlow.intro.questionFlex')
+              : t('earnFlow.intro.questionTerm', { term: label })}
           </Text>
-          {exampleTotal !== null && (
-            <>
-              <View style={styles.divider} />
-              <Text style={styles.example} testID="NeeruVaultDetail/Example">
-                {isFlexible
-                  ? t('earnFlow.intro.exampleFlex', {
-                      amount: copLabel(EXAMPLE_AMOUNT),
-                      total: exampleTotal,
-                    })
-                  : t('earnFlow.intro.exampleTerm', {
-                      amount: copLabel(EXAMPLE_AMOUNT),
-                      date: exitDate,
-                      total: exampleTotal,
-                    })}
-              </Text>
-            </>
+          {provider && (
+            <Text style={styles.subheading} testID="NeeruVaultDetail/Provider">
+              {t('earnFlow.intro.byProvider', { provider: provider.name })}
+            </Text>
           )}
         </View>
-        <RulesSteps rules={rules} />
+        <ReviewBox rows={rows} testID="NeeruVaultDetail/Summary" />
+        <View>
+          {!isFlexible && (
+            <ExpandableRow
+              title={t('earnFlow.intro.penaltyTitle')}
+              lines={penaltyLines}
+              testID="NeeruVaultDetail/Penalty"
+            />
+          )}
+          {!isFlexible && (
+            <ExpandableRow
+              title={t('earnFlow.intro.renewalTitle')}
+              lines={renewalLines}
+              testID="NeeruVaultDetail/Renewal"
+            />
+          )}
+          {provider && (
+            <ExpandableRow
+              title={t('earnFlow.intro.aboutTitle', { provider: provider.name })}
+              lines={[
+                t('earnFlow.intro.aboutBody', { provider: provider.name }),
+                isFlexible ? t('earnFlow.intro.aboutRateFlex') : t('earnFlow.intro.aboutRate'),
+              ]}
+              testID="NeeruVaultDetail/About"
+            />
+          )}
+          <ExpandableRow
+            title={t('earnFlow.intro.conditionsTitle')}
+            lines={[t('earnFlow.intro.conditionsWhole')]}
+            testID="NeeruVaultDetail/Conditions"
+          >
+            {provider && <ProviderLinks provider={provider} testID="NeeruVaultDetail/Links" />}
+          </ExpandableRow>
+        </View>
       </View>
     )
-    footer = (
-      <>
-        {offered && (
-          <Button
-            text={
-              isFlexible
-                ? t('earnFlow.intro.ctaFlex')
-                : t('earnFlow.intro.ctaTerm', { term: label })
-            }
-            onPress={() => startDeposit({ current: 2, total: 3 })}
-            type={BtnTypes.PRIMARY}
-            size={BtnSizes.FULL}
-            testID="NeeruVaultDetail.DepositCta"
-          />
-        )}
-        <Button
-          text={t('earnFlow.intro.seeRules')}
-          onPress={openRules}
-          type={BtnTypes.TERTIARY}
-          size={BtnSizes.FULL}
-          testID="NeeruVaultDetail/Rules"
-        />
-      </>
-    )
+    footer = offered ? (
+      <Button
+        text={
+          isFlexible ? t('earnFlow.intro.ctaFlex') : t('earnFlow.intro.ctaTerm', { term: label })
+        }
+        onPress={() => startDeposit({ current: 2, total: 3 })}
+        type={BtnTypes.PRIMARY}
+        size={BtnSizes.FULL}
+        testID="NeeruVaultDetail.DepositCta"
+      />
+    ) : null
   }
 
   const termDaysCount = termDays(catalogueCategory?.secs)
@@ -461,16 +506,6 @@ const styles = StyleSheet.create({
   heading: { ...typeScale.titleSmall, color: Colors.black },
   subheading: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
   sectionLabel: { ...typeScale.labelSmall, color: Colors.gray4 },
-  rateBox: {
-    backgroundColor: Colors.gray1,
-    borderRadius: 16,
-    padding: Spacing.Regular16,
-    gap: Spacing.Tiny4,
-  },
-  rateLabel: { ...typeScale.bodySmall, color: Colors.gray4 },
-  rateValue: { ...typeScale.titleMedium, color: Colors.primary },
-  divider: { height: 1, backgroundColor: Colors.gray2, marginVertical: Spacing.Smallest8 },
-  example: { ...typeScale.bodySmall, color: Colors.black },
   textButton: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
   sheetTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
 })

@@ -194,13 +194,15 @@ describe('EarnDepositReview', () => {
     )
     expect(getByTestId('EarnDepositReview/FreeWithdraw/value')).not.toHaveTextContent(/"days"/)
     expect(getByTestId('EarnDepositReview/EarlyCost/value')).toHaveTextContent(
-      'earnFlow.review.earlyCostNoFigure'
+      'earnFlow.review.hasPenalty'
     )
   })
 
   it('shows the fixed term review with the fee in COP$', () => {
     prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
-    const { getByTestId, getByText } = render(tree(pesosParams(1), storeWith('idle')))
+    const { getByTestId, getByText, queryByTestId } = render(
+      tree(pesosParams(1), storeWith('idle'))
+    )
 
     expect(getByText('registrationSteps, {"step":3,"totalSteps":3}')).toBeTruthy()
     expect(getByText('earnFlow.review.titleInvest')).toBeTruthy()
@@ -209,12 +211,16 @@ describe('EarnDepositReview', () => {
       /COP\$10[0-9]\.[0-9]{3}/
     )
     expect(getByTestId('EarnDepositReview/FreeWithdraw/value')).toHaveTextContent(
-      /earnFlow.review.freeWithdrawValue.*"days":7/
+      /earnFlow.review.freeWithdrawValue.*"start":.*"end":/
     )
     expect(getByTestId('EarnDepositReview/EarlyCost/value')).toHaveTextContent(
-      /earnFlow.review.earlyCost.*"percentage":"20"/
+      /earnFlow.review.penaltyPercent.*"percentage":"20"/
     )
-    expect(getByTestId('EarnDepositReview/Rate/value')).toHaveTextContent(/"rate":"12.68"/)
+    expect(queryByTestId('EarnDepositReview/Rate')).toBeNull()
+    expect(getByTestId('EarnDepositReview/Subtitle')).toHaveTextContent(
+      /earnFlow.review.subtitleProvider.*"provider":"Neeru Finance"/
+    )
+    expect(getByTestId('EarnDepositReview/AcceptConditions')).toBeTruthy()
     expect(getByTestId('EarnDepositReview/Fee/value')).toHaveTextContent(
       /reviewStep.feeApprox.*COP\$/
     )
@@ -226,10 +232,23 @@ describe('EarnDepositReview', () => {
 
   it('shows the Flexible rows', () => {
     prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
-    const { getByText, queryByTestId } = render(tree(pesosParams(0), storeWith('idle')))
-    expect(getByText('earnFlow.review.startsEarning')).toBeTruthy()
-    expect(getByText('earnFlow.review.in24h')).toBeTruthy()
+    const { getByText, queryByTestId, queryByText } = render(
+      tree(pesosParams(0), storeWith('idle'))
+    )
+    expect(getByText('earnFlow.review.withdraws')).toBeTruthy()
+    expect(queryByTestId('EarnDepositReview/Rate')).toBeNull()
+    expect(queryByText(/in24h|startsEarning/)).toBeNull()
     expect(queryByTestId('EarnDepositReview/FreeWithdraw')).toBeNull()
+  })
+
+  it('opens the provider conditions inside the app from the line over the button', () => {
+    prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
+    const { getByTestId, queryByTestId } = render(tree(pesosParams(1), storeWith('idle')))
+    expect(queryByTestId('EarnDepositReview/Terms')).toBeNull()
+    fireEvent.press(getByTestId('EarnDepositReview/ProviderTerms'))
+    expect(navigate).toHaveBeenCalledWith(Screens.WebViewScreen, {
+      uri: 'https://neerufinance.xyz/terms',
+    })
   })
 
   it('shows the dollars rows with the fee in US$ when there is no Pesos price', () => {

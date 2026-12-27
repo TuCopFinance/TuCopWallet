@@ -141,12 +141,17 @@ describe('EarnHome', () => {
   })
 
   it('lists the Pesos term and the dollar fund, and opens the term detail', () => {
-    const { getByTestId, getByText, queryByTestId } = renderHome(getStore())
+    const { getByTestId, getByText, queryByTestId, queryByText } = renderHome(getStore())
     expect(getByText('earnFlow.hub.sectionPesos')).toBeTruthy()
     expect(getByText('earnFlow.hub.sectionDollars')).toBeTruthy()
     expect(getByTestId('EarnHome/Term/1')).toBeTruthy()
+    expect(getByTestId('EarnHome/Term/1/provider')).toHaveTextContent(
+      /earnFlow.intro.byProvider.*"provider":"Neeru Finance"/
+    )
+    expect(getByTestId('EarnHome/Term/1').props.accessibilityLabel).toMatch(/Neeru Finance/)
     expect(getByTestId(`EarnHome/Fund/${dollarPool.positionId}`)).toBeTruthy()
     expect(queryByTestId('EarnHome/EmptyWallet')).toBeNull()
+    expect(queryByText('earnFlow.hub.questionSub')).toBeNull()
 
     fireEvent.press(getByTestId('EarnHome/Term/1'))
     expect(AppAnalytics.track).toHaveBeenCalledWith(
@@ -208,10 +213,12 @@ describe('EarnHome', () => {
   })
 
   it('opens the how it works sheet', () => {
-    const { getByTestId } = renderHome(getStore())
+    const { getByTestId, getByText, queryByText } = renderHome(getStore())
     fireEvent.press(getByTestId('LearnMoreCta'))
     expect(AppAnalytics.track).toHaveBeenCalledWith(EarnEvents.earn_home_learn_more_press)
     expect(getByTestId('Earn/Home/LearnMoreBottomSheet')).toBeTruthy()
+    expect(getByText('earnFlow.hub.learn.step3')).toBeTruthy()
+    expect(queryByText('earnFlow.hub.learn.step4')).toBeNull()
   })
 
   it('shows the first-time state with no investments', async () => {
