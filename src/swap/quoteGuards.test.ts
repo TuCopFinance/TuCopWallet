@@ -1,9 +1,11 @@
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
+  SwapLossNeedsAcceptanceError,
   SwapQuoteGuardError,
   assertSwapQuoteSafe,
   assertUniswapV4BuildTxSafe,
   guardSwapQuote,
+  isLossNeedsAcceptanceError,
   isNoGoodPriceError,
   isPriceRefusal,
   isPriceUnverifiableError,
@@ -859,7 +861,7 @@ describe('price check', () => {
       ).toBe('price_unverifiable')
     })
 
-    it('serves a measured 4,8% with 1% slippage: the stop is the backend total', () => {
+    it('the shown figure decides: a measured 4,8% with 1% slippage needs the loss accepted', () => {
       const served = quote({
         tx: { buyAmount: buy },
         details: {
@@ -867,9 +869,22 @@ describe('price check', () => {
           price_impact: { total_loss_bps: 480, reference: 'oracle' },
         },
       })
-      expect(reason(() => assertSwapQuoteSafe(served, priced()))).toBe(undefined)
       // The row shows the minimum: 1 - 0.952 x 0.99 = 5.75%, so 5.8.
       expect(swapPriceCost(served, priced())?.percent).toBe('5.8')
+      let thrown: unknown
+      try {
+        assertSwapQuoteSafe(served, priced())
+      } catch (error) {
+        thrown = error
+      }
+      expect(isLossNeedsAcceptanceError(thrown)).toBe(true)
+      expect((thrown as SwapLossNeedsAcceptanceError).offer).toMatchObject({
+        totalBps: 480,
+        percent: '5.8',
+      })
+      expect(isNoGoodPriceError(thrown)).toBe(true)
+      // Accepted, the same quote signs.
+      expect(reason(() => assertSwapQuoteSafe(served, accepting(480)))).toBe(undefined)
       const over = quote({
         tx: { buyAmount: buy },
         details: {
@@ -878,6 +893,18 @@ describe('price check', () => {
         },
       })
       expect(reason(() => assertSwapQuoteSafe(over, priced()))).toBe('price_too_far')
+    })
+
+    it('serves a measured quote whose row stays at 5%', () => {
+      const served = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 400, reference: 'oracle' },
+        },
+      })
+      expect(swapPriceCost(served, priced())?.percent).toBe('5.0')
+      expect(reason(() => assertSwapQuoteSafe(served, priced()))).toBe(undefined)
     })
 
     it('never signs a shown cost over 15%, even within the slippage gap', () => {

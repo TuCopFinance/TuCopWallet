@@ -62,6 +62,24 @@ export function isSwapQuoteGuardError(error: unknown): error is SwapQuoteGuardEr
   return error instanceof SwapQuoteGuardError
 }
 
+// A served quote whose cost row would show more than 5%: the figure the
+// person sees decides, so it is signed only after they accept that loss.
+// No offer means the row is over the 15% stop.
+export class SwapLossNeedsAcceptanceError extends SwapQuoteGuardError {
+  constructor(
+    readonly offer: LossOffer | null,
+    provider: string,
+    detail?: string
+  ) {
+    super('price_too_far', provider, detail)
+    this.name = 'SwapLossNeedsAcceptanceError'
+  }
+}
+
+export function isLossNeedsAcceptanceError(error: unknown): error is SwapLossNeedsAcceptanceError {
+  return error instanceof SwapLossNeedsAcceptanceError
+}
+
 // Only the reason marks a price refusal: code swap_unavailable alone means
 // every provider failed, and a smaller amount would not help.
 const NO_GOOD_PRICE_BACKEND_REASON = /"reason"\s*:\s*"price_impact_too_high"/
@@ -97,6 +115,7 @@ const QUOTE_REFUSAL_DETAILS: readonly string[] = [
 ]
 
 export function quoteRefusalDetail(error: unknown): QuoteRefusalDetail | null {
+  if (isLossNeedsAcceptanceError(error)) return error.offer ? 'amount_too_large' : 'loss_too_large'
   if (!(error instanceof Error) || !error.message) return null
   const start = error.message.indexOf('{')
   if (start < 0) return null
@@ -159,6 +178,7 @@ export function lossOffer(
   if (!sellToken || !buyToken || !sellAmount.gt(0)) return null
   if (isOfferDollar(sellToken) && isOfferDollar(buyToken)) return null
   if (!canSendAcceptedLoss()) return null
+  if (isLossNeedsAcceptanceError(error)) return error.offer
   const body = refusalBody(error)
   if ((body?.reason_detail ?? body?.details?.reason_detail) !== 'amount_too_large') return null
   const impact = body?.price_impact ?? body?.details?.price_impact
@@ -819,17 +839,37 @@ function checkPriceCost(
   if (total && total.gt(SWAP_LOSS_TIERS.acceptPercent)) {
     fail('price_too_far', base, `total ${total.toFixed(2)}%`)
   }
-  // A measured quote stops on the backend's total, as its refusals do, so
-  // the checkbox shows up exactly where the stop is. The wallet's own figure
-  // stops only quotes the backend could not measure.
   const cost = swapPriceCost(quote, request)
-  if (
-    cost &&
-    !cost.measured &&
-    new BigNumber(cost.limitPercent).gt(SWAP_LOSS_TIERS.acceptPercent)
-  ) {
-    fail('price_too_far', base, `cost ${cost.percent}%`)
+  if (!cost) return
+  if (!cost.measured) {
+    // The wallet's own figure is a lower bound: over the stop, no offer.
+    if (new BigNumber(cost.limitPercent).gt(SWAP_LOSS_TIERS.acceptPercent)) {
+      fail('price_too_far', base, `cost ${cost.percent}%`)
+    }
+    return
   }
+  // Measured: the row the person sees decides both lines (coordinator,
+  // 2026-12-27): over 5% only with an accepted loss, over 15% never.
+  const shown = new BigNumber(cost.percent)
+  if (!shown.gt(SWAP_LOSS_TIERS.acceptPercent)) return
+  if (shown.gt(SWAP_LOSS_TIERS.stopPercent) || !total) {
+    throw new SwapLossNeedsAcceptanceError(null, base.provider, `cost ${cost.percent}%`)
+  }
+  const guaranteed = quote.details.guaranteedBuyAmount ?? quote.unvalidatedSwapTransaction.buyAmount
+  const receive = request.priceCheck
+    ? new BigNumber(guaranteed).shiftedBy(-request.priceCheck.buyDecimals).toFixed()
+    : null
+  throw new SwapLossNeedsAcceptanceError(
+    {
+      totalBps: Math.ceil(total.times(100).toNumber()),
+      percent: cost.percent,
+      side: cost.side,
+      amount: cost.amount,
+      receive,
+    },
+    base.provider,
+    `cost ${cost.percent}%`
+  )
 }
 
 export interface SwapPriceCost {
@@ -1091,7 +1131,8 @@ export function guardSwapQuote(
   try {
     return assertSwapQuoteSafe(quote, request)
   } catch (error) {
-    if (isSwapQuoteGuardError(error)) {
+    // An offer to accept is a normal answer, not a failure.
+    if (isSwapQuoteGuardError(error) && !(isLossNeedsAcceptanceError(error) && error.offer)) {
       captureBusinessError(error, {
         feature,
         provider: swapBusinessProvider(error.provider),
