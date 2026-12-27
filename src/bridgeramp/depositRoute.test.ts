@@ -13,7 +13,7 @@ import {
   USDC_ADDRESS_CELO,
   quoteMentoSwap,
 } from 'src/bridgeramp/mentoRouter'
-import { SwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { SwapLossNeedsAcceptanceError, SwapQuoteGuardError } from 'src/swap/quoteGuards'
 import { SQUID_ROUTER } from 'src/swap/swapContracts'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 
@@ -76,7 +76,13 @@ describe('quoteDepositConversionRoute', () => {
     const quote = await quoteDepositConversionRoute(WALLET, USDC_IN, tokens)
 
     expect(fetchSwapQuoteForExecution).toHaveBeenCalledWith(
-      expect.objectContaining({ amount: '100000000', walletAddress: WALLET, feature: 'bridgeramp' })
+      expect.objectContaining({
+        amount: '100000000',
+        walletAddress: WALLET,
+        feature: 'bridgeramp',
+        // The shown loss decides the 5% stop, as on Cambiar.
+        shownCostDecides: true,
+      })
     )
     // Never a batch: the conversion signs one call after another.
     expect(jest.mocked(fetchSwapQuoteForExecution).mock.calls[0][0].atomicBatch).toBeUndefined()
@@ -139,6 +145,15 @@ describe('quoteDepositConversionRoute', () => {
   it.each([
     ['price_too_far', new SwapQuoteGuardError('price_too_far', 'squid')],
     ['price_unverifiable', new SwapQuoteGuardError('price_unverifiable', 'uniswap-v4')],
+    // Recargar has no checkbox: a shown loss over 5% is a refusal, not an offer.
+    [
+      'a shown loss over 5%',
+      new SwapLossNeedsAcceptanceError(
+        { totalBps: 720, percent: '7.2', side: 'buy', amount: '9600', receive: null },
+        'squid'
+      ),
+    ],
+    ['a shown loss over 15%', new SwapLossNeedsAcceptanceError(null, 'squid')],
     [
       "the backend's price_impact_too_high",
       new Error('SWAP_UPSTREAM_TRANSIENT:502:{"reason":"price_impact_too_high"}'),

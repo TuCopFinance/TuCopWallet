@@ -350,6 +350,7 @@ describe('SwapReview', () => {
       const first = activating(null)
       const { getByTestId, getByText, rerender } = renderScreen(first)
       expect(getByTestId('SwapReview/ActivationNotice')).toBeTruthy()
+      fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
       expect(getByText('swapFlow.activation.feeLater')).toBeTruthy()
 
       fireEvent.press(getByTestId('SwapReview/Confirm'))

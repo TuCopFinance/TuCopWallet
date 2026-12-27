@@ -131,6 +131,9 @@ async function quoteBackendDeposit(
     referencePrices: tokens.referencePrices,
     feeCurrencies: tokens.feeCurrencies,
     feature: 'bridgeramp',
+    // The shown loss row decides the 5% stop. Recargar has no checkbox, so
+    // a row over 5% is refused like any price refusal.
+    shownCostDecides: true,
   })
   // Permit2 / batchCalls need the Uniswap V4 saga; this conversion signs one
   // call after another and never sends a batch.

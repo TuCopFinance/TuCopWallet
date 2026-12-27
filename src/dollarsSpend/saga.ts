@@ -109,6 +109,7 @@ function* checkEveryLegQuote(steps: SpendStep[], toTokenId: string) {
         maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
         feeCurrencies,
         slippagePercentage: MULTI_SWAP_SLIPPAGE_PERCENTAGE,
+        shownCostDecides: true,
       })
     } catch (err) {
       return { index, error: err instanceof Error ? err : new Error(String(err)) }
@@ -542,6 +543,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
           // reliably; the user still sees the actual received amount in the
           // success screen breakdown.
           slippagePercentage: MULTI_SWAP_SLIPPAGE_PERCENTAGE,
+          shownCostDecides: true,
         })
       } catch (err) {
         // Backend / fetch failure. Retrying within a few seconds rarely

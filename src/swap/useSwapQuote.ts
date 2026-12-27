@@ -178,6 +178,10 @@ export interface FetchSwapQuoteArgs {
   quoteOnly?: boolean
   /** Lets a preview tell what its price costs (swapPriceCost). */
   priceCheck?: SwapQuotePriceCheck
+  /** The shown loss row decides the 5% / 15% stop, as on the signing quote. */
+  shownCostDecides?: boolean
+  /** Slippage cap for the guard; pass the signing quote's so both agree. */
+  maxSlippagePercent?: number
 }
 
 export interface FetchSwapQuoteResult {
@@ -326,6 +330,8 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     signal,
     quoteOnly,
     priceCheck,
+    shownCostDecides,
+    maxSlippagePercent,
   } = args
 
   // Token IDs are in the form "networkId:0xaddress"
@@ -385,6 +391,8 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     executable: false,
     // The preview stops on the same figure as the signing quote.
     ...(priceCheck && { priceCheck }),
+    ...(shownCostDecides && { shownCostDecides }),
+    ...(maxSlippagePercent !== undefined && { maxSlippagePercent }),
   }
   guardSwapQuote(quote, previewRequest, 'swap')
 
@@ -815,7 +823,6 @@ export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   // price impact decides.
   toToken?: TokenBalance
   referencePrices?: SwapReferencePrices
-  maxSlippagePercent?: number
   feeCurrencies: TokenBalance[]
   /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
   atomicBatch?: boolean

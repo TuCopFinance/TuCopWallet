@@ -10,6 +10,7 @@ import {
   swapPriceCheck,
 } from 'src/swap/quoteGuards'
 import { swapReferencePricesSelector } from 'src/swap/referencePrices'
+import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 import { FetchSwapQuoteResult, fetchSwapQuote } from 'src/swap/useSwapQuote'
 import { tokensByIdSelector } from 'src/tokens/selectors'
 import networkConfig from 'src/web3/networkConfig'
@@ -125,6 +126,13 @@ export function useMultiSwapQuote(
             quoteOnly: true,
             ...(sellToken &&
               buyToken && { priceCheck: swapPriceCheck(sellToken, buyToken, referencePrices) }),
+            // Each leg stops on the loss it shows, so the combined row
+            // (a dollar-weighted mean of the legs) never reads over 5%.
+            shownCostDecides: true,
+            // Same slippage as the signing legs: the loss is measured on the
+            // guaranteed minimum, so a different slippage moves the figure.
+            slippagePercentage: MULTI_SWAP_SLIPPAGE_PERCENTAGE,
+            maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
           })
         })
       ).then((settled) => {

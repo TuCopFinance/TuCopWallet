@@ -26,6 +26,7 @@ import {
   UNISWAP_V3_SWAP_ROUTER_02,
 } from 'src/swap/swapContracts'
 import { FetchQuoteResponse } from 'src/swap/types'
+import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 import networkConfig from 'src/web3/networkConfig'
 import { Address, encodeFunctionData, erc20Abi, parseAbi } from 'viem'
 
@@ -794,6 +795,38 @@ describe('price check', () => {
       // 5,2% less the 0,5% fee would show 4,7%, but the whole loss is over 5%.
       expect(reason(() => assertSwapQuoteSafe(q(520), priced()))).toBe('price_too_far')
       expect(reason(() => assertSwapQuoteSafe(q(500), priced()))).toBe(undefined)
+    })
+
+    it('gives a multi-coin leg the same loss in the preview and at signing', () => {
+      // A 1,4% route minimum: inside the 1,5% multi-coin cap, over the 1% default.
+      const buy = usdtFor(0)
+      const q = quote({
+        tx: { buyAmount: buy },
+        details: { guaranteedBuyAmount: `${Math.round(Number(buy) * 0.986)}` },
+      })
+      const leg = {
+        ...priced(),
+        shownCostDecides: true,
+        maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
+      }
+      const preview = { ...leg, executable: false }
+      expect(reason(() => assertSwapQuoteSafe(q, preview))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(q, leg))).toBe(undefined)
+      expect(swapPriceCost(q, preview)?.percent).toBe(swapPriceCost(q, leg)?.percent)
+      // Without the multi-coin cap the preview refuses what signing accepts.
+      const { maxSlippagePercent: _cap, ...noCap } = preview
+      expect(reason(() => assertSwapQuoteSafe(q, noCap))).toBe('slippage_too_wide')
+    })
+
+    it('stops a multi-coin preview on the loss it shows, like its signing quote', () => {
+      const buy = usdtFor(6)
+      const q = quote({ tx: { buyAmount: buy }, details: onMinimum(buy) })
+      const preview = { ...priced(), executable: false, shownCostDecides: true }
+      expect(reason(() => assertSwapQuoteSafe(q, preview))).toBe('price_too_far')
+      // A plain preview (no loss row deciding) still only checks the route.
+      expect(reason(() => assertSwapQuoteSafe(q, { ...priced(), executable: false }))).toBe(
+        undefined
+      )
     })
 
     it('stops at a cost of 5,0% and refuses 5,1%', () => {
