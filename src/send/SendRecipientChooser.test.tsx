@@ -55,11 +55,11 @@ describe('SendRecipientChooser (phone sends off)', () => {
     jest.mocked(Clipboard.hasString).mockResolvedValue(false)
   })
 
-  it('shows the three ways to send and no phone search', () => {
+  it('shows the two ways to send, no pay row and no phone search', () => {
     const { getByTestId, queryByTestId, getByText } = renderChooser()
     expect(getByTestId('SendRecipientChooser/Paste')).toBeTruthy()
     expect(getByTestId('SendRecipientChooser/Scan')).toBeTruthy()
-    expect(getByTestId('SendRecipientChooser/Pay')).toBeTruthy()
+    expect(queryByTestId('SendRecipientChooser/Pay')).toBeNull()
     expect(getByTestId('StepProgress')).toBeTruthy()
     expect(getByText('sendFlow.recipient.title')).toBeTruthy()
     expect(queryByTestId('SendSelectRecipientSearchInput')).toBeNull()
@@ -69,12 +69,6 @@ describe('SendRecipientChooser (phone sends off)', () => {
     const { getByTestId } = renderChooser()
     expect(getByTestId('SendRecipientChooser/BankHint')).toBeTruthy()
     expect(getByTestId('SendRecipientChooser/BankHint/Withdraw')).toBeTruthy()
-  })
-
-  it('hides the pay row when the pay gate is off', () => {
-    jest.mocked(getFeatureGate).mockReturnValue(false)
-    const { queryByTestId } = renderChooser()
-    expect(queryByTestId('SendRecipientChooser/Pay')).toBeNull()
   })
 
   it('lists saved names and recents without repeating a saved address', () => {

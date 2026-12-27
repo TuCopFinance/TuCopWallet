@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     color: colors.white,
     textAlign: 'center',
     marginTop: Spacing.Thick24,
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
   },
   restoreHint: {
     ...typeScale.bodySmall,
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   buttonView: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     marginBottom: Spacing.Regular16,
   },
 })

@@ -337,7 +337,8 @@ const styles = StyleSheet.create({
   sentContainer: {
     flex: 1,
     justifyContent: 'center',
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
   title: {
     ...typeScale.titleMedium,

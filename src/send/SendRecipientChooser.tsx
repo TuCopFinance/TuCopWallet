@@ -18,7 +18,6 @@ import { navigateToDeposit, navigateToWithdraw } from 'src/fiatExchanges/rampEnt
 import i18n from 'src/i18n'
 import Paste from 'src/icons/actions/Paste'
 import QRCode from 'src/icons/features/QRCode'
-import Withdraw from 'src/icons/quick-actions/Withdraw'
 import { getLocalCurrencySymbol } from 'src/localCurrency/selectors'
 import { customTabHeader } from 'src/navigator/Headers'
 import { navigate } from 'src/navigator/NavigationService'
@@ -26,8 +25,6 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { RecipientType } from 'src/recipients/recipient'
 import { useSelector } from 'src/redux/hooks'
-import { getFeatureGate } from 'src/statsig'
-import { StatsigFeatureGates } from 'src/statsig/types'
 import RecipientRow from 'src/send/RecipientRow'
 import SaveRecipientNameSheet from 'src/send/SaveRecipientNameSheet'
 import SavedRecipientOptionsSheet from 'src/send/SavedRecipientOptionsSheet'
@@ -106,7 +103,6 @@ export default function SendRecipientChooser({ route }: Props) {
   // No balances stored yet means the first load is still running: show the
   // list meanwhile instead of the empty state.
   const balancesLoaded = useSelector((state) => Object.keys(state.tokens.tokenBalances).length > 0)
-  const payEnabled = getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
 
   const optionsSheetRef = useRef<BottomSheetModalRefType>(null)
   const renameSheetRef = useRef<BottomSheetModalRefType>(null)
@@ -219,18 +215,6 @@ export default function SendRecipientChooser({ route }: Props) {
             })
           }}
         />
-        {payEnabled && (
-          <SelectRecipientButton
-            testID="SendRecipientChooser/Pay"
-            title={t('sendFlow.recipient.pay.title')}
-            subtitle={t('sendFlow.recipient.pay.subtitle')}
-            icon={<Withdraw color={Colors.primary} />}
-            onPress={() => {
-              AppAnalytics.track(SendEvents.send_select_recipient_pay_press)
-              navigate(Screens.BridgeRampPay)
-            }}
-          />
-        )}
         <Text style={styles.bankHint} testID="SendRecipientChooser/BankHint">
           {t('sendFlow.recipient.bankHint')}{' '}
           <Text

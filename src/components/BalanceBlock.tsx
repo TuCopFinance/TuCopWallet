@@ -17,6 +17,7 @@ export interface BalanceBlockAction {
 
 interface Props {
   label: string
+  labelAccessory?: React.ReactNode
   amount: string
   secondary?: string
   tone?: 'brand' | 'dollars'
@@ -34,6 +35,7 @@ const SMALL_SCREEN_WIDTH = 360
 
 export default function BalanceBlock({
   label,
+  labelAccessory,
   amount,
   secondary,
   tone = 'brand',
@@ -52,7 +54,10 @@ export default function BalanceBlock({
     >
       <View style={styles.ringTop} pointerEvents="none" />
       <View style={styles.ringBottom} pointerEvents="none" />
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>{label}</Text>
+        {labelAccessory}
+      </View>
       <Text
         style={[styles.amount, width < SMALL_SCREEN_WIDTH && styles.amountSmall]}
         numberOfLines={1}
@@ -130,6 +135,11 @@ const styles = StyleSheet.create({
     borderRadius: 110,
     borderWidth: 28,
     borderColor: 'rgba(255,255,255,0.06)',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   label: {
     ...typeScale.labelSmall,

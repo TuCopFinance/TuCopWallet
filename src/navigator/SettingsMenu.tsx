@@ -17,10 +17,11 @@ import Clipboard from 'src/icons/ui/Clipboard'
 import Lock from 'src/icons/auth/Lock'
 import Preferences from 'src/icons/settings/Preferences'
 import Stack from 'src/icons/features/Stack'
+import Trophy from 'src/icons/features/Trophy'
 import User from 'src/icons/user/User'
 import Help from 'src/icons/navigator/Help'
 import i18n from 'src/i18n'
-import { headerWithCloseButton } from 'src/navigator/Headers'
+import { headerWithBackButton } from 'src/navigator/Headers'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useDispatch, useSelector } from 'src/redux/hooks'
@@ -29,6 +30,8 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import Logger from 'src/utils/Logger'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { selectSessions } from 'src/walletConnect/selectors'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -48,6 +51,11 @@ export default function SettingsMenu() {
   const name = useSelector(nameSelector)
   const address = useSelector(walletAddressSelector)
   const backupCompleted = useSelector(backupCompletedSelector)
+  const rampLevelShown =
+    getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP) ||
+    getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP) ||
+    getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP) ||
+    getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP)
 
   useEffect(() => {
     if (AppAnalytics.getSessionId() !== sessionId) {
@@ -113,6 +121,16 @@ export default function SettingsMenu() {
             testID="SettingsMenu/Address"
           />
         )}
+        {rampLevelShown && (
+          <SettingsItemTextValue
+            icon={<Trophy color={Colors.black} />}
+            title={t('rampLevel.title')}
+            details={t('settingsMenu.levelDetails')}
+            onPress={() => navigate(Screens.RampLevelScreen)}
+            testID="SettingsMenu/Level"
+            showChevron
+          />
+        )}
         <SettingsItemTextValue
           icon={<Preferences size={24} />}
           title={t('preferences')}
@@ -175,7 +193,7 @@ export default function SettingsMenu() {
 }
 
 SettingsMenu.navigationOptions = () => ({
-  ...headerWithCloseButton,
+  ...headerWithBackButton,
   headerTitle: i18n.t('settingsMenu.title'),
 })
 

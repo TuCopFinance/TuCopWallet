@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -224,45 +225,42 @@ function TuCOPRampUpdateCedulaScreen(_props: Props) {
             </Text>
 
             {status === 'error' && !!errorCode && (
-              <View style={styles.errorBlock}>
-                <Text style={styles.errorHeading}>
-                  {t('tucopramp.settings.updateCedula.errorHeading')}
-                </Text>
-                <Text style={styles.errorBody}>
-                  {t(errorMessageKey(errorCode), {
-                    defaultValue: t('tucopramp.errors.unknown'),
-                  })}
-                </Text>
-                <Button
-                  text={t('tucopramp.settings.updateCedula.tryAgainCta')}
-                  onPress={onEditAgain}
-                  type={BtnTypes.SECONDARY}
-                  size={BtnSizes.FULL}
-                  testID="tucopramp-update-cedula-try-again"
-                />
-              </View>
-            )}
-
-            {status === 'updating' ? (
-              <View style={styles.loadingRow}>
-                <ActivityIndicator color={Colors.primary} />
-                <Text style={styles.loadingText}>
-                  {t('tucopramp.settings.updateCedula.updating')}
-                </Text>
-              </View>
-            ) : (
-              <Button
-                text={t('tucopramp.settings.updateCedula.submitCta')}
-                onPress={onSubmit}
-                disabled={!formValid}
-                type={BtnTypes.PRIMARY}
-                size={BtnSizes.FULL}
-                testID="tucopramp-update-cedula-submit"
+              <InLineNotification
+                variant={NotificationVariant.Error}
+                title={t('tucopramp.settings.updateCedula.errorHeading')}
+                description={t(errorMessageKey(errorCode), {
+                  defaultValue: t('tucopramp.errors.unknown'),
+                })}
+                ctaLabel={t('tucopramp.settings.updateCedula.tryAgainCta')}
+                onPressCta={onEditAgain}
+                style={styles.errorBlock}
+                testID="tucopramp-update-cedula-error"
               />
             )}
           </View>
         )}
       </ScrollView>
+      {!sharedWallet && status !== 'success' && (
+        <StickyCtaBottom>
+          {status === 'updating' ? (
+            <View style={styles.loadingRow}>
+              <ActivityIndicator color={Colors.primary} />
+              <Text style={styles.loadingText}>
+                {t('tucopramp.settings.updateCedula.updating')}
+              </Text>
+            </View>
+          ) : (
+            <Button
+              text={t('tucopramp.settings.updateCedula.submitCta')}
+              onPress={onSubmit}
+              disabled={!formValid}
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="tucopramp-update-cedula-submit"
+            />
+          )}
+        </StickyCtaBottom>
+      )}
 
       <PickerModal<DocumentType>
         visible={docTypePickerOpen}
@@ -286,7 +284,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
   content: {
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Regular16,
   },
   title: {
     ...typeScale.titleMedium,
@@ -370,21 +369,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   errorBlock: {
-    backgroundColor: Colors.errorLight,
-    padding: Spacing.Regular16,
-    borderRadius: 8,
     marginTop: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
-  },
-  errorHeading: {
-    ...typeScale.labelMedium,
-    color: Colors.errorDark,
-    marginBottom: Spacing.Smallest8,
-  },
-  errorBody: {
-    ...typeScale.bodySmall,
-    color: Colors.errorDark,
-    marginBottom: Spacing.Regular16,
   },
   successHeading: {
     ...typeScale.titleSmall,
