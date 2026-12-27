@@ -85,3 +85,16 @@ describe('redesign shared pieces', () => {
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('fitValueSize', () => {
+  const { fitValueSize } = jest.requireActual('src/components/MoneyTile')
+  it('keeps the default size when the amount fits', () => {
+    expect(fitValueSize('US$49.28', 402, false)).toBe(17)
+  })
+  it('shrinks a long amount on a 320 wide phone but never below 12', () => {
+    const size = fitValueSize('COP$190,820.51', 320, false)
+    expect(size).toBeLessThan(17)
+    expect(size).toBeGreaterThanOrEqual(12)
+    expect(fitValueSize('COP$1,234,567,890.12', 320, false)).toBe(12)
+  })
+})

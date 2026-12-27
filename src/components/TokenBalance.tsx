@@ -121,7 +121,13 @@ function TokenBalance({
   }
 }
 
-export function HideBalanceButton({ hideBalance }: { hideBalance: boolean }) {
+export function HideBalanceButton({
+  hideBalance,
+  color = Colors.primary,
+}: {
+  hideBalance: boolean
+  color?: Colors
+}) {
   const dispatch = useDispatch()
   const eyeIconOnPress = () => {
     AppAnalytics.track(hideBalance ? HomeEvents.show_balances : HomeEvents.hide_balances)
@@ -134,7 +140,7 @@ export function HideBalanceButton({ hideBalance }: { hideBalance: boolean }) {
       testID={'HideBalanceButton'}
       borderRadius={30}
     >
-      {hideBalance ? <HiddenEyeIcon color={Colors.primary} /> : <EyeIcon color={Colors.primary} />}
+      {hideBalance ? <HiddenEyeIcon color={color} /> : <EyeIcon color={color} />}
     </Touchable>
   )
 }

@@ -6605,6 +6605,7 @@
             "enum": [
                 "AccountKeyEducation",
                 "AccountSetupFailureScreen",
+                "Alianzas",
                 "BackupComplete",
                 "BackupIntroduction",
                 "BackupPhrase",
@@ -9342,6 +9343,7 @@
                     "enum": [
                         "AccountKeyEducation",
                         "AccountSetupFailureScreen",
+                        "Alianzas",
                         "BackupComplete",
                         "BackupIntroduction",
                         "BackupPhrase",
