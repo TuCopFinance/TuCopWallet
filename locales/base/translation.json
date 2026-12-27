@@ -5399,7 +5399,8 @@
       "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
-      "range": "Between {{min}} and {{max}}"
+      "range": "Between {{min}} and {{max}}",
+      "useDollars": "Withdraw in Dollars"
     },
     "currencySheet": {
       "title": "Choose the currency",

@@ -202,6 +202,25 @@ describe('WithdrawEnterAmount', () => {
     )
   })
 
+  it('switches to Dolares with one tap when Rampa Externa cannot price Pesos', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen()
+    fireEvent.press(getByTestId('WithdrawEnterAmount/DirectClosed/rampWithdraw.amount.useDollars'))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
+    // In Dolares nothing needs the Pesos price, so the notice goes.
+    expect(queryByTestId('WithdrawEnterAmount/DirectClosed')).toBeNull()
+  })
+
   it('keeps Rampa Externa when the primary route prices Pesos off hours', () => {
     jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
     jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(true)

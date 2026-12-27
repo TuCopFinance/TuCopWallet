@@ -5521,7 +5521,8 @@
       "fromDollars": "Sale de tus Dólares",
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
-      "range": "Entre {{min}} y {{max}}"
+      "range": "Entre {{min}} y {{max}}",
+      "useDollars": "Retirar en Dólares"
     },
     "currencySheet": {
       "title": "Elige la moneda",

@@ -341,6 +341,9 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           <InLineNotification
             variant={NotificationVariant.Info}
             description={pesosUnavailableText(t, 'offramp', { service: true, p2p: true })}
+            // One tap to the way out, when there are Dolares to withdraw.
+            ctaLabel={dollarsShown && !dollarsEmpty ? t('rampWithdraw.amount.useDollars') : null}
+            onPressCta={() => chooseCurrency('dollars')}
             style={styles.notice}
             testID="WithdrawEnterAmount/DirectClosed"
           />
