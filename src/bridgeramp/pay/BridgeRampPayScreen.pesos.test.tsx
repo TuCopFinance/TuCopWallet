@@ -181,7 +181,7 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     const { getByTestId } = renderPay('20', '500000')
     typeAmount(getByTestId, '50')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /sendFlow\.amount\.overBalance/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.]+"\}/
     )
   })
 

@@ -2332,7 +2332,8 @@
       "useMax": "Use maximum",
       "missingFee": "For the network fee you need {{amount}} more in {{coin}}",
       "noFeeBalance": "You need a balance in {{coin}} for the network fee",
-      "useAmount": "Use {{amount}}"
+      "useAmount": "Use {{amount}}",
+      "prepareFailed": "Could not prepare the transfer."
     },
     "status": {
       "sending": "Sending {{amount}} to {{name}}",
@@ -4760,11 +4761,13 @@
       "cta": "Review",
       "estimateLine": "{{name}} gets about {{amount}}",
       "dollarsToPay": "Dollars to pay",
-      "availableWithPesos": "You have {{dollars}} in Dollars and {{pesos}} in Pesos",
+      "availableWithPesos": "With your Dollars and Pesos you can pay up to {{amount}}",
       "pesosLine": "About {{pesos}} of your Pesos will be used",
       "pesosMixedLine": "Your {{dollars}} in Dollars and about {{pesos}} of your Pesos will be used",
-      "overBalanceWithPesos": "Your Dollars and Pesos cover up to {{amount}}",
-      "range": "Between {{min}} and {{max}}"
+      "overBalanceWithPesos": "Not enough: with your Dollars and Pesos you can pay up to {{amount}}.",
+      "range": "Between {{min}} and {{max}}",
+      "available": "You can pay up to {{amount}}",
+      "overBalance": "Not enough: you can pay up to {{amount}}."
     },
     "review": {
       "title": "Review your payment",

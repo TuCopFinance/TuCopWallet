@@ -2354,7 +2354,8 @@
       "useMax": "Usar máximo",
       "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
       "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
-      "useAmount": "Usar {{amount}}"
+      "useAmount": "Usar {{amount}}",
+      "prepareFailed": "No pudimos preparar el envío."
     },
     "status": {
       "sending": "Enviando {{amount}} a {{name}}",
@@ -4890,11 +4891,13 @@
       "cta": "Ver resumen",
       "estimateLine": "{{name}} recibe aprox. {{amount}}",
       "dollarsToPay": "Dólares a pagar",
-      "availableWithPesos": "Tienes {{dollars}} en Dólares y {{pesos}} en Pesos",
+      "availableWithPesos": "Con tus Dólares y Pesos puedes pagar hasta {{amount}}",
       "pesosLine": "Usarás unos {{pesos}} de tus Pesos",
       "pesosMixedLine": "Usarás tus {{dollars}} en Dólares y unos {{pesos}} de tus Pesos",
-      "overBalanceWithPesos": "Tus Dólares y Pesos alcanzan hasta {{amount}}",
-      "range": "Entre {{min}} y {{max}}"
+      "overBalanceWithPesos": "No te alcanza: con tus Dólares y Pesos puedes pagar hasta {{amount}}.",
+      "range": "Entre {{min}} y {{max}}",
+      "available": "Puedes pagar hasta {{amount}}",
+      "overBalance": "No te alcanza: puedes pagar hasta {{amount}}."
     },
     "review": {
       "title": "Revisa tu pago",

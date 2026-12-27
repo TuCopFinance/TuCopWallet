@@ -256,6 +256,25 @@ describe('EnterAmount', () => {
     dimensions.mockRestore()
   })
 
+  it('shows a failed prepare as a footer line with retry on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    const onRefresh = jest.fn()
+    const { getByTestId } = renderAmount({
+      prepareTransactionError: new Error('boom'),
+      onRefreshPreparedTransactions: onRefresh,
+    })
+    typeDigits(getByTestId, '5')
+    expect(
+      within(getByTestId('SendEnterAmount/Footer')).getByTestId('SendEnterAmount/PrepareFailed')
+    ).toHaveTextContent('sendFlow.amount.prepareFailed')
+    onRefresh.mockClear()
+    fireEvent.press(getByTestId('SendEnterAmount/PrepareRetry'))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    dimensions.mockRestore()
+  })
+
   it('keeps the line under the amount, outside the footer, on tall phones', () => {
     const { getByTestId } = renderAmount()
     expect(
