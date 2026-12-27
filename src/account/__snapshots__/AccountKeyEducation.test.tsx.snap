@@ -24,7 +24,7 @@ exports[`AccountKeyEducation renders correctly 1`] = `
     style={
       {
         "flexDirection": "row",
-        "paddingLeft": 24,
+        "paddingLeft": 16,
         "paddingVertical": 16,
         "width": "100%",
       }
@@ -136,7 +136,7 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 resizeMode="contain"
                 source={
                   {
-                    "testUri": "../../../src/images/assets/account-key-1.png",
+                    "testUri": "../../../../TuCopWallet-redesign-b/src/images/assets/account-key-1.png",
                   }
                 }
                 style={
@@ -206,7 +206,7 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 resizeMode="contain"
                 source={
                   {
-                    "testUri": "../../../src/images/assets/account-key-2.png",
+                    "testUri": "../../../../TuCopWallet-redesign-b/src/images/assets/account-key-2.png",
                   }
                 }
                 style={
@@ -276,7 +276,7 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 resizeMode="contain"
                 source={
                   {
-                    "testUri": "../../../src/images/assets/account-key-3.png",
+                    "testUri": "../../../../TuCopWallet-redesign-b/src/images/assets/account-key-3.png",
                   }
                 }
                 style={
@@ -346,7 +346,7 @@ exports[`AccountKeyEducation renders correctly 1`] = `
                 resizeMode="contain"
                 source={
                   {
-                    "testUri": "../../../src/images/assets/account-key-4.png",
+                    "testUri": "../../../../TuCopWallet-redesign-b/src/images/assets/account-key-4.png",
                   }
                 }
                 style={
