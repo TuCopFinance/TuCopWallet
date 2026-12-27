@@ -86,6 +86,7 @@ describe('PincodeLock', () => {
       mockedGetPincodeWithBiometry.mockReturnValueOnce(new Promise(() => undefined))
       const { getByTestId } = renderComponentWithMockStore()
 
+      fireEvent.press(getByTestId('Pincode/Link'))
       expect(getByTestId('ForgotPin/Biometry')).toBeTruthy()
     })
 
@@ -247,6 +248,42 @@ describe('PincodeLock', () => {
 
       fireEvent.press(getByTestId('ForgotPin/Help'))
       expect(navigateToURI).toHaveBeenCalledWith('mailto:support@tucop.org')
+      expect(store.getActions()).toEqual([])
+    })
+
+    it('closes the forgot PIN help with Entendido and with the backdrop, and still unlocks', async () => {
+      mockedCheckPin.mockResolvedValue(true)
+      const { getByTestId, queryByTestId } = renderComponentWithMockStore()
+
+      fireEvent.press(getByTestId('Pincode/Link'))
+      fireEvent.press(getByTestId('ForgotPin/GotIt'))
+      expect(queryByTestId('PincodeLock/ForgotSheet')).toBeNull()
+
+      fireEvent.press(getByTestId('Pincode/Link'))
+      fireEvent.press(getByTestId('PincodeLock/ForgotBackdrop'))
+      expect(queryByTestId('PincodeLock/ForgotSheet')).toBeNull()
+
+      pin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+      await act(async () => {
+        jest.runOnlyPendingTimers()
+      })
+      expect(store.getActions()).toEqual([appUnlock()])
+    })
+
+    it('closes only the forgot PIN help on Android back, then back exits the app', () => {
+      const { addEventListener } = jest.requireMock('react-native/Libraries/Utilities/BackHandler')
+      const { getByTestId, queryByTestId } = renderComponentWithMockStore()
+      const lastBackHandler = () =>
+        addEventListener.mock.calls
+          .filter(([name]: [string]) => name === 'hardwareBackPress')
+          .pop()[1]
+
+      fireEvent.press(getByTestId('Pincode/Link'))
+      act(() => {
+        expect(lastBackHandler()()).toBe(true)
+      })
+      expect(queryByTestId('PincodeLock/ForgotSheet')).toBeNull()
+      expect(RNExitApp.exitApp).not.toHaveBeenCalled()
       expect(store.getActions()).toEqual([])
     })
   })
