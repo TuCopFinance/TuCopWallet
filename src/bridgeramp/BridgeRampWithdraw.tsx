@@ -75,7 +75,7 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { isCompactScreen } from 'src/styles/screenSize'
+import { compact, isCompactScreen } from 'src/styles/screenSize'
 import { Spacing } from 'src/styles/styles'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
@@ -1352,13 +1352,14 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.Smallest8,
     padding: Spacing.Small12,
   },
+  // Small phones: Agregar goes under the field instead of being pushed off the edge.
   addRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: compact('row', 'column'),
+    alignItems: compact('center', 'flex-end'),
     gap: Spacing.Smallest8,
     marginTop: Spacing.Smallest8,
   },
-  addInput: { flex: 1 },
+  addInput: compact({ flex: 1 }, { alignSelf: 'stretch' }),
   helper: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   helperError: { ...typeScale.bodySmall, color: Colors.error, marginTop: Spacing.Smallest8 },
   spinner: { marginVertical: Spacing.Regular16 },
