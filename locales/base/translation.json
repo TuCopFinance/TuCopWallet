@@ -4429,8 +4429,7 @@
       "sell": "Sale",
       "pay": "Payment",
       "step": "Step {{step}} of {{total}}",
-      "withdraw": "Withdrawal",
-      "withdrawP2p": "Withdrawal with P2P TuCOP"
+      "withdraw": "Withdrawal"
     },
     "rows": {
       "buy": "Buy",
@@ -5115,7 +5114,9 @@
       "max": "up to {{max}}",
       "day": "today {{day}}",
       "month": "this month {{month}}"
-    }
+    },
+    "blockedShort": "For now your account can't make operations",
+    "notAvailableShort": "Not available at your level"
   },
   "rampOrders": {
     "entry": "See my orders",

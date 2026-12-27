@@ -4461,8 +4461,7 @@
       "sell": "Venta",
       "pay": "Pago",
       "step": "Paso {{step}} de {{total}}",
-      "withdraw": "Retiro",
-      "withdrawP2p": "Retiro con P2P TuCOP"
+      "withdraw": "Retiro"
     },
     "rows": {
       "buy": "Compra",
@@ -5245,7 +5244,9 @@
       "max": "hasta {{max}}",
       "day": "hoy {{day}}",
       "month": "este mes {{month}}"
-    }
+    },
+    "blockedShort": "Por ahora tu cuenta no puede operar",
+    "notAvailableShort": "No disponible en tu nivel"
   },
   "rampOrders": {
     "entry": "Ver mis órdenes",

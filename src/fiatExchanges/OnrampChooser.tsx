@@ -36,7 +36,7 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { levelRefusalShort, useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { useP2POrderList } from 'src/tucopramp/useP2POrders'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
@@ -148,6 +148,7 @@ export default function OnrampChooser() {
   }
 
   const p2pUnreachable = p2pLimits.status === 'unreachable'
+  const p2pLevelRefusal = levelRefusalShort(t, p2pLimits.limits, 'p2p_onramp')
 
   return (
     <BridgeAvailability key={availabilityAttempt} enabled={bridgeShown && unlocked}>
@@ -263,7 +264,7 @@ export default function OnrampChooser() {
             body=""
             summary={t('rampProviders.v5.p2p.line')}
             disabledPill={t('rampProviders.v5.unavailable')}
-            disabledReason={p2pUnreachable ? t('rampProviders.v5.notResponding') : null}
+            disabledReason={p2pUnreachable ? t('rampProviders.v5.notResponding') : p2pLevelRefusal}
             onPress={openP2P}
             footer={
               p2pUnreachable ? (
@@ -280,7 +281,8 @@ export default function OnrampChooser() {
           />
         ) : null
         // With one service unavailable the usable one goes first; otherwise today's order.
-        const p2pFirst = bridgeShown && p2pShown && bridgeUnreachable && !p2pUnreachable
+        const p2pFirst =
+          bridgeShown && p2pShown && bridgeUnreachable && !p2pUnreachable && !p2pLevelRefusal
         const rows = p2pFirst ? [p2pRow, bridgeRow] : [bridgeRow, p2pRow]
 
         return (

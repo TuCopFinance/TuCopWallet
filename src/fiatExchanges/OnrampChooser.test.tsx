@@ -284,6 +284,34 @@ describe('OnrampChooser', () => {
     expect(getByTestId('ramp-provider-bridgeramp')).not.toBeDisabled()
   })
 
+  it('marks P2P TuCOP unavailable with its reason when the level is blocked', async () => {
+    enableGates(ONRAMP_GATES)
+    jest.mocked(useClientLimitsState).mockReturnValue({
+      status: 'loaded',
+      limits: { blocked: true, services: {} } as any,
+    })
+    const { getByTestId } = renderChooser()
+    await flush()
+    expect(getByTestId('ramp-provider-tucopramp')).toBeDisabled()
+    expect(getByTestId('ramp-provider-tucopramp-note')).toHaveTextContent(
+      'clientLimits.blockedShort'
+    )
+  })
+
+  it('marks P2P TuCOP unavailable when buying is not available at the level', async () => {
+    enableGates(ONRAMP_GATES)
+    jest.mocked(useClientLimitsState).mockReturnValue({
+      status: 'loaded',
+      limits: { blocked: false, services: { p2p_onramp: { available: false } } } as any,
+    })
+    const { getByTestId } = renderChooser()
+    await flush()
+    expect(getByTestId('ramp-provider-tucopramp')).toBeDisabled()
+    expect(getByTestId('ramp-provider-tucopramp-note')).toHaveTextContent(
+      'clientLimits.notAvailableShort'
+    )
+  })
+
   it('marks TuCOP Ramp unavailable when it cannot be checked and retries it', async () => {
     jest.useFakeTimers()
     enableGates(ONRAMP_GATES)

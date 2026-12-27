@@ -1,4 +1,3 @@
-import { StyleSheet } from 'react-native'
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import { i18n as i18nType } from 'i18next'
@@ -274,6 +273,74 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(queryByTestId('tucopramp-offramp-level-blocked')).toBeNull()
     expect(getByTestId('tucopramp-offramp-amount')).toBeTruthy()
     expect(getByTestId('tucopramp-offramp-amount-continue')).toBeTruthy()
+  })
+
+  describe('with the amount and destination set in Retirar', () => {
+    const blockedLevel = {
+      level: 1,
+      level_name: 'nuevo',
+      manual: false,
+      blocked: true,
+      next_level: null,
+      services: {},
+    }
+    const retirarParams = {
+      prefill: {
+        amountCop: '150000',
+        payout: { method: 'bre_b_key' as const, breBKey: '@juanaperez' },
+      },
+    }
+    afterEach(() => jest.mocked(useClientLimits).mockReturnValue(null))
+
+    it('stops at the first step with the notice and support, and never quotes', () => {
+      jest.mocked(useClientLimits).mockReturnValue(blockedLevel)
+      const { getByTestId, queryByTestId, store } = renderOfframp(
+        tucopramp((s) => (s.offramp.activeCheckStatus = 'done')),
+        undefined,
+        retirarParams
+      )
+      expect(getByTestId('tucopramp-offramp-level-blocked')).toBeTruthy()
+      expect(queryByTestId('tucopramp-offramp-step-name')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-prefill-summary')).toBeNull()
+      expect(queryByTestId('ramp-step-badge-step')).toBeNull()
+      expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
+      fireEvent.press(getByTestId('tucopramp-offramp-blocked-support'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SupportContact)
+    })
+
+    it('shows the notice when the level arrives late, on a later step', () => {
+      const { getByTestId, queryByTestId, store, rerender } = renderOfframp(
+        tucopramp((s) => (s.offramp.activeCheckStatus = 'done')),
+        undefined,
+        retirarParams
+      )
+      expect(getByTestId('tucopramp-offramp-step-name')).toBeTruthy()
+      jest.mocked(useClientLimits).mockReturnValue(blockedLevel)
+      rerender(
+        <Provider store={store}>
+          <TuCOPRampOfframpFlow
+            {...getMockStackScreenProps(Screens.TuCOPRampOfframpFlow, retirarParams)}
+          />
+        </Provider>
+      )
+      expect(getByTestId('tucopramp-offramp-level-blocked')).toBeTruthy()
+      expect(queryByTestId('tucopramp-offramp-step-name')).toBeNull()
+      expect(getByTestId('tucopramp-offramp-blocked-support')).toBeTruthy()
+    })
+
+    it('never covers an order that already exists', () => {
+      jest.mocked(useClientLimits).mockReturnValue(blockedLevel)
+      const { queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.status = 'cancelled'
+          s.offramp.activeCheckStatus = 'done'
+        }),
+        undefined,
+        retirarParams
+      )
+      expect(queryByTestId('tucopramp-offramp-level-blocked')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-blocked-support')).toBeNull()
+    })
   })
 
   it('does not ask again for the amount and bank account chosen in Retirar', () => {
@@ -1374,14 +1441,14 @@ describe('TuCOPRampOfframpFlow', () => {
     )
   })
 
-  it('labels the sale as a withdrawal and shows no step once it is cancelled', () => {
+  it('names the service on the sale and shows no step once it is cancelled', () => {
     const { getByText, queryByTestId } = renderOfframp(
       tucopramp((s) => {
         s.offramp.status = 'cancelled'
         s.offramp.activeCheckStatus = 'done'
       })
     )
-    expect(getByText('rampProviders.badge.withdrawP2p')).toBeTruthy()
+    expect(getByText('rampProviders.tucopramp.name')).toBeTruthy()
     expect(queryByTestId('ramp-title')).toBeNull()
     expect(queryByTestId('ramp-step-badge-step')).toBeNull()
   })
@@ -2035,9 +2102,8 @@ describe('TuCOPRampOnrampFlow', () => {
         expect(navigate).toHaveBeenCalledWith(Screens.SupportContact)
         // No step bar for a flow that cannot go on.
         expect(queryByTestId('ramp-step-badge-step')).toBeNull()
-        expect(
-          StyleSheet.flatten(getByTestId('tucopramp-onramp-amount-footer').props.style)
-        ).not.toHaveProperty('flexGrow')
+        // The support button sits on its own, not inside the amount footer's padding.
+        expect(queryByTestId('tucopramp-onramp-amount-footer')).toBeNull()
       } finally {
         jest.mocked(useClientLimits).mockReturnValue(null)
       }
