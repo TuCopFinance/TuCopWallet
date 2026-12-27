@@ -429,10 +429,12 @@ export type StackParamList = {
     appFeePercentageIncludedInPrice?: string
   }
   [Screens.GoldSellEnterAmount]: undefined
-  [Screens.GoldSellReceive]: { xautAmount: string }
+  // priceUsd: the gold price step 1 converted pesos with, so later steps show the same pesos.
+  [Screens.GoldSellReceive]: { xautAmount: string; priceUsd?: string }
   [Screens.GoldSellConfirmation]: {
     toTokenId: string
     xautAmount: string
+    priceUsd?: string
   }
   [Screens.GoldPriceAlerts]: undefined
 }

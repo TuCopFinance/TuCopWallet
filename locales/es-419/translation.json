@@ -3509,6 +3509,7 @@
   "celoDollarAmount": "<0></0> Dólar",
   "celoDollarAmount_plural": "<0></0> Dólares",
   "tabHome": {
+    "totalWithoutGold": "Sin contar tu Oro: no hay precio del oro ahora",
     "myWallet": "Mi billetera",
     "availableBalance": "Saldo disponible",
     "investmentsBalance": "En inversiones",
@@ -6253,7 +6254,9 @@
     "investments": {
       "label": "Inversiones",
       "subtitle": "Haz crecer tu plata en Pesos o en Dólares",
-      "subtitlePesosOnly": "Haz crecer tu plata en Pesos"
+      "subtitlePesosOnly": "Haz crecer tu plata en Pesos",
+      "subtitleDollarsOnly": "Haz crecer tu plata en Dólares",
+      "subtitleNone": "Mira tus inversiones"
     }
   },
   "numberKeypad": {

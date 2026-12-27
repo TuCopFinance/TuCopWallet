@@ -33,6 +33,15 @@ function TabInvest() {
 
   const canBuyGold = useFeatureGate(StatsigFeatureGates.SHOW_GOLD)
   const showDollarFunds = useFeatureGate(StatsigFeatureGates.SHOW_DOLLAR_FUNDS)
+  const showPesosTerms = useFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
+  const investmentsSubtitle =
+    showPesosTerms && showDollarFunds
+      ? 'tabInvest.investments.subtitle'
+      : showPesosTerms
+        ? 'tabInvest.investments.subtitlePesosOnly'
+        : showDollarFunds
+          ? 'tabInvest.investments.subtitleDollarsOnly'
+          : 'tabInvest.investments.subtitleNone'
 
   const openGold = () => {
     AppAnalytics.track(GoldEvents.gold_entrypoint_press)
@@ -55,7 +64,7 @@ function TabInvest() {
           full
           kind="gold"
           label={t('tabInvest.gold.label')}
-          value={money.local(buckets.goldLocal)}
+          value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
           subtitle={t(canBuyGold ? 'tabInvest.gold.subtitle' : 'tabInvest.gold.subtitleSellOnly')}
           icon={<GoldIconSelector size={32} />}
           onPress={openGold}
@@ -66,11 +75,7 @@ function TabInvest() {
           kind="investments"
           label={t('tabInvest.investments.label')}
           value={money.local(buckets.investedLocal)}
-          subtitle={t(
-            showDollarFunds
-              ? 'tabInvest.investments.subtitle'
-              : 'tabInvest.investments.subtitlePesosOnly'
-          )}
+          subtitle={t(investmentsSubtitle)}
           icon={
             <View style={styles.growIcon}>
               <Grow />

@@ -21,11 +21,13 @@ function renderInvest({
   investedLocal = new BigNumber(250000),
   hasSeenGoldInfo = false,
   hideBalances = false,
+  goldPriceMissing = false,
 }: {
   goldLocal?: BigNumber
   investedLocal?: BigNumber
   hasSeenGoldInfo?: boolean
   hideBalances?: boolean
+  goldPriceMissing?: boolean
 } = {}) {
   jest.mocked(useMoneyBuckets).mockReturnValue({
     loaded: true,
@@ -33,6 +35,7 @@ function renderInvest({
     dollarsUsd: zero,
     dollarsLocal: zero,
     goldLocal,
+    goldPriceMissing,
     investedLocal,
     totalLocal: goldLocal.plus(investedLocal),
     usdToLocalRate: new BigNumber(4000),
@@ -61,6 +64,12 @@ describe('TabInvest', () => {
     expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/\$80,000\.00/)
     expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/\$250,000\.00/)
     expect(store.getActions()).toContainEqual(fetchGoldPrice())
+  })
+
+  it('shows -- for Oro, not a zero value, when there is no gold price', () => {
+    const { getByTestId } = renderInvest({ goldLocal: new BigNumber(0), goldPriceMissing: true })
+    expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/--/)
+    expect(getByTestId('TabInvest/Gold')).not.toHaveTextContent(/\$0\.00/)
   })
 
   it('masks the values when balances are hidden', () => {
@@ -95,14 +104,16 @@ describe('TabInvest', () => {
   })
 
   it('only promises what is on', () => {
-    const texts = (off?: StatsigFeatureGates) => {
-      jest.mocked(getFeatureGate).mockImplementation((gate) => gate !== off)
+    const texts = (...off: StatsigFeatureGates[]) => {
+      jest.mocked(getFeatureGate).mockImplementation((gate) => !off.includes(gate))
       const { queryByText, unmount } = renderInvest()
       const shown = [
         'tabInvest.gold.subtitle',
         'tabInvest.gold.subtitleSellOnly',
         'tabInvest.investments.subtitle',
         'tabInvest.investments.subtitlePesosOnly',
+        'tabInvest.investments.subtitleDollarsOnly',
+        'tabInvest.investments.subtitleNone',
       ].filter((key) => queryByText(key))
       unmount()
       return shown
@@ -116,6 +127,13 @@ describe('TabInvest', () => {
       'tabInvest.gold.subtitle',
       'tabInvest.investments.subtitlePesosOnly',
     ])
+    expect(texts(StatsigFeatureGates.SHOW_NEERU_VAULTS)).toEqual([
+      'tabInvest.gold.subtitle',
+      'tabInvest.investments.subtitleDollarsOnly',
+    ])
+    expect(
+      texts(StatsigFeatureGates.SHOW_NEERU_VAULTS, StatsigFeatureGates.SHOW_DOLLAR_FUNDS)
+    ).toEqual(['tabInvest.gold.subtitle', 'tabInvest.investments.subtitleNone'])
   })
 
   it('opens investments', () => {

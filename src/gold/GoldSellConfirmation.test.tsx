@@ -65,7 +65,7 @@ function mockFlow(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useGoldSellFlow>)
 }
 
-const params = { toTokenId: pesos.tokenId, xautAmount: '0.1' }
+const params = { toTokenId: pesos.tokenId, xautAmount: '0.1', priceUsd: '4000' }
 
 function renderScreen(store = createMockStore({})) {
   const tree = render(
