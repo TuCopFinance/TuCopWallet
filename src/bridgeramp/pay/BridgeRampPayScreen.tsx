@@ -66,6 +66,7 @@ import { Screens } from 'src/navigator/Screens'
 import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { walletAddressSelector } from 'src/web3/selectors'
 import StepProgress from 'src/components/StepProgress'
+import MaxAmountButton from 'src/components/MaxAmountButton'
 import { unformatNumberForProcessing } from 'src/components/TokenEnterAmount'
 import EnterAmountOptions from 'src/send/EnterAmountOptions'
 import { ExchangeTokenRow } from 'src/swap/ExchangeTokenSheet'
@@ -950,6 +951,13 @@ function AmountStep() {
     if (pay.error) updatePayState({ error: null })
   }
 
+  const selectPercentage = (percentage: number) => {
+    setSelected(percentage)
+    changeAmount(
+      balance.times(percentage).decimalPlaces(PERCENT_DECIMALS, BigNumber.ROUND_DOWN).toFixed()
+    )
+  }
+
   const onReview = () => {
     if (!usdc) return
     if (!usdcInRange(usdc, range)) {
@@ -968,11 +976,14 @@ function AmountStep() {
       >
         <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
         {small ? (
-          <Text style={styles.helper}>
-            <Text testID="bridgeramppay-range">{rangeText}</Text>
-            {' · '}
-            <Text testID="bridgeramppay-available">{availableText}</Text>
-          </Text>
+          <View style={styles.availableRow}>
+            <Text style={[styles.helper, styles.availableText]}>
+              <Text testID="bridgeramppay-range">{rangeText}</Text>
+              {' · '}
+              <Text testID="bridgeramppay-available">{availableText}</Text>
+            </Text>
+            <MaxAmountButton onPress={() => selectPercentage(1)} testID="bridgeramppay-max" />
+          </View>
         ) : (
           <>
             <Text style={styles.helper} testID="bridgeramppay-range">
@@ -1064,15 +1075,7 @@ function AmountStep() {
       {!small && (
         <EnterAmountOptions
           inline
-          onPressAmount={(percentage) => {
-            setSelected(percentage)
-            changeAmount(
-              balance
-                .times(percentage)
-                .decimalPlaces(PERCENT_DECIMALS, BigNumber.ROUND_DOWN)
-                .toFixed()
-            )
-          }}
+          onPressAmount={selectPercentage}
           selectedAmount={selected}
           flow="pay"
           testID="bridgeramppay-amount-options"
@@ -1747,6 +1750,8 @@ const styles = StyleSheet.create({
   orderId: { ...typeScale.labelSemiBoldSmall, color: Colors.black, flex: 1 },
   copyButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   helper: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
+  availableRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.Smallest8 },
+  availableText: { flex: 1 },
   inputError: { borderColor: Colors.error },
   fieldError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   box: {
