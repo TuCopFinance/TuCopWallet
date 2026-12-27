@@ -80,7 +80,7 @@ describe('FeeInfoBottomSheet', () => {
     // format from the old Trans component.
     expect(getByText('swapScreen.transactionDetails.estimatedNetworkFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/EstimatedNetworkFee')).toHaveTextContent(
-      '0,01 assets.dollars ≈ COP$0.013'
+      '0,01 assets.dollars ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.maxNetworkFee')).toBeTruthy()

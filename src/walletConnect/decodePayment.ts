@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { TFunction } from 'i18next'
-import { formatValueToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
+import { formatTokenAmountToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
 import { TokenBalance, TokenBalances } from 'src/tokens/slice'
 import { getTokenId } from 'src/tokens/utils'
 import { NetworkId } from 'src/transactions/types'
@@ -69,7 +69,7 @@ export function tokenName(t: TFunction, token: TokenBalance) {
 }
 
 export function formatPaymentAmount(t: TFunction, token: TokenBalance, amount: BigNumber) {
-  return `${formatValueToDisplay(amount, token.symbol === 'XAUt0')} ${tokenName(t, token)}`
+  return `${formatTokenAmountToDisplay(amount, token.symbol)} ${tokenName(t, token)}`
 }
 
 export interface AllowanceItem {

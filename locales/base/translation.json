@@ -2315,7 +2315,7 @@
       "pesos": "Pesos",
       "dollars": "Dollars",
       "gold": "Gold",
-      "goldOz": "{{amount}} oz",
+      "goldOz": "{{amount}} ounces",
       "more": "See other currencies",
       "sheetTitle": "Choose the currency",
       "dollarsOf": "Dollars {{symbol}}",

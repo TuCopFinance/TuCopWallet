@@ -36,7 +36,7 @@ function PercentageIndicator({
     .multipliedBy(100)
     .minus(100)
   const comparison = percentage.comparedTo(0)
-  const percentageString = `${percentage.abs().toFixed(2)}%`
+  const percentageString = `${percentage.abs().toFormat(2)}%`
 
   let indicator: React.ReactElement | undefined
   let color: Colors

@@ -17,10 +17,11 @@ import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
 import {
   copLabel,
   digitalPesosLabel,
-  usdLabel,
   dollarsLabel,
   feeUnitLabel,
   formatCop,
+  formatCopBalance,
+  usdLabel,
 } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -294,7 +295,7 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
       {exceedsBalance && (
         <Text style={styles.helperError} testID="bridgeramp-insufficient">
           {t('bridgeramp.insufficientBalance', {
-            balance: formatCop(copmTokenInfo?.balance ?? 0),
+            balance: formatCopBalance(copmTokenInfo?.balance ?? 0),
           })}
         </Text>
       )}
@@ -459,7 +460,7 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
         ? startErrorCopy(t, withdraw, range)
         : exceedsBalance
           ? t('bridgeramp.insufficientBalance', {
-              balance: formatCop(copmTokenInfo?.balance ?? 0),
+              balance: formatCopBalance(copmTokenInfo?.balance ?? 0),
             })
           : outOfRange && quoteState.state === 'ready'
             ? t('bridgeramp.amountOutOfRangeUsd', {
@@ -1193,7 +1194,7 @@ export function networkFeeLabel(
     const cop = amount.times(feeCurrency.priceUsd).dividedBy(copmPriceUsd)
     return copLabel(BigNumber.max(cop.integerValue(BigNumber.ROUND_CEIL), 1))
   }
-  return `${amount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`
+  return `${feeCurrency.symbol === 'COPm' ? amount.toFormat(0, BigNumber.ROUND_CEIL) : amount.toFormat(4)} ${feeUnitLabel(t, feeCurrency.symbol)}`
 }
 
 export function costsLabel(

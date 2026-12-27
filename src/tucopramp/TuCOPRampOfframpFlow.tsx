@@ -33,6 +33,7 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
+import { formatCopBalance } from 'src/bridgeramp/display'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import {
   DOCUMENT_TYPES,
@@ -708,7 +709,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const depositErrorText = autoSendError
     ? isBalanceIssue(autoSendError)
       ? t(BALANCE_ISSUE_COPY[autoSendError], {
-          balance: formatCop(copmBalance?.toNumber() ?? 0),
+          balance: formatCopBalance(copmBalance?.toNumber() ?? 0),
         })
       : autoSendError === 'deposit_details_missing'
         ? t('tucopramp.depositDetailsMissing')
@@ -1204,7 +1205,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               <InLineNotification
                 variant={NotificationVariant.Error}
                 description={t('tucopramp.balanceErrors.insufficientBalance', {
-                  balance: formatCop(copmBalance.toNumber()),
+                  balance: formatCopBalance(copmBalance.toNumber()),
                 })}
                 style={styles.amountAlert}
                 testID="tucopramp-offramp-amount-above-balance"
@@ -1565,7 +1566,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               <InLineNotification
                 variant={NotificationVariant.Error}
                 description={t(BALANCE_ISSUE_COPY[quoteBalanceIssue], {
-                  balance: formatCop(copmBalance?.toNumber() ?? 0),
+                  balance: formatCopBalance(copmBalance?.toNumber() ?? 0),
                 })}
                 style={styles.amountAlert}
                 testID="tucopramp-offramp-quote-balance-error"

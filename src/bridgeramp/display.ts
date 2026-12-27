@@ -34,6 +34,19 @@ export function usdLabel(amount: BigNumber.Value): string {
   return `${LocalCurrencySymbol.USD}${new BigNumber(amount).toFormat(2)}`
 }
 
+// Balances never show more than the person holds: they round down.
+export function formatCopBalance(amount: BigNumber.Value): string {
+  return new BigNumber(amount).toFormat(0, BigNumber.ROUND_DOWN)
+}
+
+export function copBalanceLabel(amount: BigNumber.Value): string {
+  return `${LocalCurrencySymbol.COP}${formatCopBalance(amount)}`
+}
+
+export function usdBalanceLabel(amount: BigNumber.Value): string {
+  return `${LocalCurrencySymbol.USD}${new BigNumber(amount).toFormat(2, BigNumber.ROUND_DOWN)}`
+}
+
 const DOLLAR_SYMBOLS = new Set(['USDM', 'USDC', 'USDT'])
 
 // The network fee can be paid in COPm or a dollar token; name the unit the

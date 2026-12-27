@@ -14,7 +14,7 @@ import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
 import TokenIcon from 'src/components/TokenIcon'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import InvestmentRow from 'src/earn/components/InvestmentRow'
 import RulesSteps from 'src/earn/components/RulesSteps'
 import {
@@ -216,7 +216,7 @@ export default function EarnHome({ navigation, route }: Props) {
         pesosTerms={pesosTerms.filter((term) => isPoolOffered(term.pool))}
         dollarFunds={dollarFunds.filter((fund) => isPoolOffered(fund.pool))}
         walletEmpty={walletEmpty}
-        walletBalance={copLabel(
+        walletBalance={copBalanceLabel(
           new BigNumber(copm?.balance ?? 0).plus(usdToCop(dollarBalanceUsd, copm) ?? 0)
         )}
         onPressLearnMore={onPressLearnMore}
@@ -410,7 +410,7 @@ function AvailableTab({
           {dollarFunds.map((fund) => {
             const rate = t('earnFlow.poolCard.percentageEa', { percentage: formatRate(fund.rate) })
             const holding =
-              !walletEmpty && fund.balanceUsd.gt(0) ? usdLabel(fund.balanceUsd) : undefined
+              !walletEmpty && fund.balanceUsd.gt(0) ? usdBalanceLabel(fund.balanceUsd) : undefined
             return (
               <InvestmentRow
                 key={fund.pool.positionId}
@@ -456,11 +456,11 @@ function DollarHoldingRow({ fund }: { fund: DollarFund }) {
       variant="holding"
       icon={<DollarIcon pool={fund.pool} />}
       title={fund.label}
-      amount={usdLabel(fund.balanceUsd)}
+      amount={usdBalanceLabel(fund.balanceUsd)}
       detail={local ? `≈ ${copLabel(local)}` : undefined}
       earned={fund.earnedUsd?.gt(0) ? `+${usdLabel(fund.earnedUsd)}` : undefined}
       onPress={() => openDollarFund(fund)}
-      accessibilityLabel={`${fund.label}, ${usdLabel(fund.balanceUsd)}`}
+      accessibilityLabel={`${fund.label}, ${usdBalanceLabel(fund.balanceUsd)}`}
       testID={`EarnHome/Holding/Fund/${fund.pool.positionId}`}
     />
   )

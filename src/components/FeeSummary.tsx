@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native'
 import {
   formatLocalValueToDisplay,
-  formatValueToDisplay,
+  formatTokenAmountToDisplay,
   getTokenSymbol,
 } from 'src/components/TokenDisplay'
 import { getDollarTokenTicker } from 'src/tokens/dollarGroup'
@@ -131,7 +131,7 @@ function FeeSummaryLayout({
     const specificTicker = getDollarTokenTicker(c.token.tokenId)
     const symbol =
       specificTicker ?? getTokenSymbol(t, c.token.symbol, c.token.tokenId) ?? c.token.symbol ?? ''
-    return `${formatValueToDisplay(c.amount)} ${symbol}`
+    return `${formatTokenAmountToDisplay(c.amount, c.token.symbol)} ${symbol}`
   })
   const tokenString = tokenParts.join(' + ')
 

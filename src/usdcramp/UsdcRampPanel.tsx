@@ -52,9 +52,30 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { sendUsdcToBridgeWithdrawal, usdcToBaseUnits } from 'src/usdcramp/saga'
+import {
+  DECIMAL_SEPARATOR,
+  GROUPING_SEPARATOR,
+  normalizeTypedDecimal,
+} from 'src/utils/numberFormat'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+
+// The field shows Colombian format ("1.500,25"); the state keeps a plain machine
+// string ("1500.25") that usdcToBaseUnits reads.
+function amountDisplay(machine: string) {
+  if (!machine) return ''
+  const [whole, ...rest] = machine.split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, GROUPING_SEPARATOR)
+  return rest.length ? `${grouped}${DECIMAL_SEPARATOR}${rest.join('')}` : grouped
+}
+
+function amountFromDisplay(display: string) {
+  const cleaned = display.replace(new RegExp(`[^0-9${DECIMAL_SEPARATOR}]`, 'g'), '')
+  const [whole, ...rest] = cleaned.split(DECIMAL_SEPARATOR)
+  if (!rest.length) return whole
+  return `${whole || '0'}.${rest.join('').slice(0, USDC_DECIMALS)}`
+}
 
 // Withdraw dollars (USDC on Celo) with TuCOP Ramp's On/Off Ramp service, without
 // converting through Mento (deposits in dollars go through DepositKey). Same party, keys and Bre-B
@@ -265,10 +286,12 @@ function UsdcAmountStep() {
       <View style={styles.amountRow}>
         <TextInput
           style={[styles.input, styles.amountInput]}
-          value={amount}
-          onChangeText={setAmount}
+          value={amountDisplay(amount)}
+          onChangeText={(text) =>
+            setAmount(amountFromDisplay(normalizeTypedDecimal(text, amountDisplay(amount))))
+          }
           keyboardType="decimal-pad"
-          placeholder="0.00"
+          placeholder="0,00"
           placeholderTextColor={Colors.gray3}
           testID="usdcramp-amount-input"
         />

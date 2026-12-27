@@ -250,7 +250,7 @@ function TabWallet() {
               <Text style={styles.rowAmount} testID="GoldBalanceItem/Amount">
                 {hideWalletBalances
                   ? MASK
-                  : `${goldBalance.toFormat(6)} ${t('tabHome.goldOunces').toLowerCase()}`}
+                  : `${goldBalance.toFormat(6, BigNumber.ROUND_DOWN)} ${t('tabHome.goldOunces').toLowerCase()}`}
               </Text>
             </View>
           </View>

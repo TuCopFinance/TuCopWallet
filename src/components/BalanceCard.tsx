@@ -342,7 +342,9 @@ export default function BalanceCard({ testID }: Props) {
           <View style={styles.breakdownRow}>
             <Text style={rowLabelStyle}>{t('tabHome.goldOunces')}</Text>
             <Text style={rowAmountStyle} numberOfLines={1}>
-              {hideBalances ? `XX${decimalSeparator}XX` : goldBalance.toFormat(6)}
+              {hideBalances
+                ? `XX${decimalSeparator}XX`
+                : goldBalance.toFormat(6, BigNumber.ROUND_DOWN)}
             </Text>
           </View>
           <View style={styles.breakdownRow}>

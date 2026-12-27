@@ -518,8 +518,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemFcTransferWithdraw'],
       expectedSubtitleSections: ['feedItemFcTransferBankAccount'],
-      expectedAmount: `-US$${transferOutFcQuote.quote.quote.fiatAmount}.00`,
-      expectedTokenAmount: `${transferTotalCost}.00 assets.dollars`,
+      expectedAmount: `-US$${transferOutFcQuote.quote.quote.fiatAmount},00`,
+      expectedTokenAmount: `${transferTotalCost},00 assets.dollars`,
     })
   })
 })

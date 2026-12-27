@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { getNumberFormatSettings, normalizeTypedDecimal } from 'src/utils/numberFormat'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
@@ -450,14 +450,14 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
             <CurrencyRow
               token={copm}
               name={t('assets.pesos')}
-              value={copLabel(copm?.balance ?? 0)}
+              value={copBalanceLabel(copm?.balance ?? 0)}
               onPress={() => chooseCurrency('pesos')}
               testID="WithdrawEnterAmount/CurrencySheet/pesos"
             />
             <CurrencyRow
               token={usdc}
               name={t('assets.dollars')}
-              value={usdLabel(usdc?.balance ?? 0)}
+              value={usdBalanceLabel(usdc?.balance ?? 0)}
               sub={
                 dollarsEmpty
                   ? t('rampWithdraw.currencySheet.noDollars')
