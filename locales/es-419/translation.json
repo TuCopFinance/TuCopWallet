@@ -4409,6 +4409,11 @@
     "noneAvailable": "Por ahora no hay opciones de compra o venta disponibles.",
     "retry": "Reintentar",
     "comingSoon": "Próximamente",
+    "resumeOnramp": {
+      "title": "Tienes una compra en curso",
+      "description": "Revisa cómo va o continúa donde lo dejaste.",
+      "cta": "Ver mi compra"
+    },
     "resumeOfframp": {
       "title": "Tienes una venta en curso",
       "description": "Revisa cómo va o continúa donde lo dejaste.",
@@ -4465,8 +4470,7 @@
       "sell": "Venta",
       "pay": "Pago",
       "step": "Paso {{step}} de {{total}}",
-      "withdraw": "Retiro",
-      "withdrawP2p": "Retiro con P2P TuCOP"
+      "withdraw": "Retiro"
     },
     "rows": {
       "buy": "Compra",
@@ -5249,7 +5253,9 @@
       "max": "hasta {{max}}",
       "day": "hoy {{day}}",
       "month": "este mes {{month}}"
-    }
+    },
+    "blockedShort": "Por ahora tu cuenta no puede operar",
+    "notAvailableShort": "No disponible en tu nivel"
   },
   "rampOrders": {
     "entry": "Ver mis órdenes",
