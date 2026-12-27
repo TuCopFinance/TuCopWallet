@@ -255,7 +255,7 @@ describe('SwapEnterAmount', () => {
 
   it('has no decimal key for Pesos and one for Dolares', () => {
     const pesosTree = renderScreen()
-    expect(pesosTree.queryByTestId('digit.')).toBeNull()
+    expect(pesosTree.queryByTestId('digit,')).toBeNull()
     pesosTree.unmount()
 
     mockFlow({ fromToken: dolares, toToken: pesos, isVirtualDolares: true })
@@ -263,7 +263,7 @@ describe('SwapEnterAmount', () => {
       fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
       toTokenId: pesos.tokenId,
     })
-    expect(dollarsTree.getByTestId('digit.')).toBeTruthy()
+    expect(dollarsTree.getByTestId('digit,')).toBeTruthy()
   })
 
   it('types the amount with the keypad', () => {
@@ -323,5 +323,26 @@ describe('suggestedSmallerAmount', () => {
     [new Error('timeout'), usdt, null],
   ])('%s -> %s', (error, token, expected) => {
     expect(suggestedSmallerAmount(error, token)?.toString() ?? null).toBe(expected)
+  })
+})
+
+describe.each([
+  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+])('SwapEnterAmount keypad with the phone in %s', (_locale, phone) => {
+  beforeEach(() => {
+    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+  })
+
+  it.each([
+    ['1000', '1.000'],
+    ['50000', '50.000'],
+  ])('%s Pesos reach the quote unchanged', (keys, shown) => {
+    const { getByTestId } = renderScreen()
+    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+    expect(getByTestId('SwapEnterAmount/TokenAmountInput').props.value).toBe(shown)
+    expect(jest.mocked(useSwapFlowQuote).mock.lastCall?.[0]).toEqual(
+      expect.objectContaining({ amount: keys })
+    )
   })
 })

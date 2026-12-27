@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js'
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import { getDynamicConfigParams } from 'src/statsig'
 import { DynamicConfigs } from 'src/statsig/constants'
 import { StatsigDynamicConfigs } from 'src/statsig/types'
@@ -13,9 +13,9 @@ export interface UsdcRange {
   max: number
 }
 
-// Last-resort per-operation range of our integrator tier, used only when the
-// remote config is missing or invalid. The live values come from the
-// ramp_usdc_limits dynamic config so a new tier needs no store release.
+// Per-operation range of our integrator tier, in order: what the ramp answers
+// today (read through our backend with the person's session), the
+// ramp_usdc_limits dynamic config, then these last-resort values.
 const FALLBACK_RANGES: Record<UsdcService, UsdcRange> = {
   withdraw: { min: 50, max: 2_000 },
   deposit: { min: 50, max: 2_000 },
@@ -28,7 +28,33 @@ function validRange(min: unknown, max: unknown): UsdcRange | null {
   return { min, max }
 }
 
+let liveRanges: Partial<Record<UsdcService, UsdcRange>> = {}
+let liveVersion = 0
+const liveListeners = new Set<() => void>()
+
+export function setLiveUsdcRanges(ranges: Partial<Record<UsdcService, UsdcRange>>): void {
+  liveRanges = ranges
+  liveVersion++
+  liveListeners.forEach((listener) => listener())
+}
+
+function subscribeLiveRanges(listener: () => void): () => void {
+  liveListeners.add(listener)
+  return () => {
+    liveListeners.delete(listener)
+  }
+}
+
+export function parseUsdcRange(min: unknown, max: unknown): UsdcRange | null {
+  return validRange(
+    typeof min === 'string' ? Number(min) : min,
+    typeof max === 'string' ? Number(max) : max
+  )
+}
+
 export function usdcTierRange(service: UsdcService): UsdcRange {
+  const live = liveRanges[service]
+  if (live) return live
   const params = getDynamicConfigParams(DynamicConfigs[StatsigDynamicConfigs.RAMP_USDC_LIMITS]) as
     | Partial<Record<string, number>>
     | undefined
@@ -66,7 +92,13 @@ export function usdcInRange(usdc: BigNumber.Value, range: UsdcRange): boolean {
 // nested steps do not fetch (and sign) again.
 export const ClientLimitsContext = createContext<ClientLimitsHalf | null>(null)
 
+// usdcTierRange for a render: the screen updates when the live values arrive.
+export function useUsdcTierRange(service: UsdcService): UsdcRange {
+  useSyncExternalStore(subscribeLiveRanges, () => liveVersion)
+  return usdcTierRange(service)
+}
+
 export function useUsdcRange(service: UsdcService): UsdcRange {
   const limits = useContext(ClientLimitsContext)
-  return applyClientLimits(usdcTierRange(service), limits, service)
+  return applyClientLimits(useUsdcTierRange(service), limits, service)
 }

@@ -17,6 +17,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import BigNumber from 'bignumber.js'
+import { formatFiatAmount } from 'src/utils/numberFormat'
 
 const PRICE_REFRESH_INTERVAL = 60000 // 60 seconds
 
@@ -63,7 +64,7 @@ export default function GoldEntrypoint() {
   // Gold price is public market data, should NOT be hidden when user hides balances
   const priceDisplay = React.useMemo(() => {
     if (!localPrice) return '--'
-    return localPrice.toFormat(2)
+    return formatFiatAmount(localPrice, localCurrencySymbol)
   }, [localPrice])
 
   return (

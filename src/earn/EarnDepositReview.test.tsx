@@ -183,9 +183,9 @@ describe('EarnDepositReview', () => {
 
     expect(getByText('registrationSteps, {"step":3,"totalSteps":3}')).toBeTruthy()
     expect(getByText('earnFlow.review.titleInvest')).toBeTruthy()
-    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$100,000')
+    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$100.000')
     expect(getByTestId('EarnDepositReview/GetApprox/value')).toHaveTextContent(
-      /COP\$10[0-9],[0-9]{3}/
+      /COP\$10[0-9]\.[0-9]{3}/
     )
     expect(getByTestId('EarnDepositReview/FreeWithdraw/value')).toHaveTextContent(
       /earnFlow.review.freeWithdrawValue.*"days":7/
@@ -195,7 +195,7 @@ describe('EarnDepositReview', () => {
       /reviewStep.feeApprox.*COP\$/
     )
     expect(getByTestId('EarnDepositReview/Invest/CTA')).toHaveTextContent(
-      /earnFlow.review.ctaInvest.*COP\$100,000/
+      /earnFlow.review.ctaInvest.*COP\$100\.000/
     )
     expect(getByTestId('EarnDepositReview/Invest/CTA')).not.toBeDisabled()
   })
@@ -237,8 +237,8 @@ describe('EarnDepositReview', () => {
       )
     )
     expect(getByTestId('EarnDepositReview/Swap/value')).toHaveTextContent(/US\$/)
-    expect(getByTestId('EarnDepositReview/Price/value')).toHaveTextContent(/COP\$4,130/)
-    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$103,250')
+    expect(getByTestId('EarnDepositReview/Price/value')).toHaveTextContent(/COP\$4\.130/)
+    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$103.250')
   })
 
   it('dispatches the deposit with the prepared transactions', () => {
@@ -381,7 +381,7 @@ describe('EarnDepositReview', () => {
     it('offers retry on failure, which prepares again', () => {
       const { getByTestId } = submitThen('error')
       expect(getByTestId('EarnDepositReview/Error')).toHaveTextContent(
-        /earnFlow.result.investFailBody.*COP\$100,000/
+        /earnFlow.result.investFailBody.*COP\$100\.000/
       )
       mockRefresh.mockClear()
       fireEvent.press(getByTestId('EarnDepositReview/Retry'))

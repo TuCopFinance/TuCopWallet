@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
+import { getNumberFormatSettings } from 'src/utils/numberFormat'
 import { formatCop as formatCopGrouped } from 'src/tucopramp/format'
 import Screen from 'src/components/Screen'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'

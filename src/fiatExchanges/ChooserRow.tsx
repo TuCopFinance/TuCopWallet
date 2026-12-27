@@ -43,10 +43,12 @@ export default function ChooserRow({
 }: Props) {
   const disabled = !!disabledReason
   const short = !!summary
+  // The pill already says it is not available; a reason that only repeats it is dropped.
+  const reason = disabledReason && disabledReason !== disabledPill ? disabledReason : null
   const accessibilityLabel = [
     serviceName ?? headline,
     disabled ? disabledPill : pill,
-    ...(short ? [disabled ? disabledReason : summary] : [headline, body, disabledReason]),
+    ...(short ? [disabled ? reason : summary] : [headline, body, reason]),
   ]
     .filter(Boolean)
     .join('. ')
@@ -79,9 +81,14 @@ export default function ChooserRow({
               </View>
             ) : null}
             {short ? (
-              <Text style={styles.body} testID={disabled ? `${testID}-note` : `${testID}-summary`}>
-                {disabled ? disabledReason : summary}
-              </Text>
+              disabled && !reason ? null : (
+                <Text
+                  style={styles.body}
+                  testID={disabled ? `${testID}-note` : `${testID}-summary`}
+                >
+                  {disabled ? reason : summary}
+                </Text>
+              )
             ) : (
               <>
                 {headline ? (
@@ -90,9 +97,9 @@ export default function ChooserRow({
                 <Text style={styles.body}>{body}</Text>
               </>
             )}
-            {!short && disabledReason ? (
+            {!short && reason ? (
               <Text style={styles.body} testID={`${testID}-note`}>
-                {disabledReason}
+                {reason}
               </Text>
             ) : null}
           </View>
@@ -145,8 +152,9 @@ const styles = StyleSheet.create({
     ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
   },
+  // Every second line is secondary: small and grey, so the name leads.
   body: {
-    ...typeScale.bodySmall,
+    ...typeScale.bodyXSmall,
     color: Colors.gray4,
   },
   muted: {

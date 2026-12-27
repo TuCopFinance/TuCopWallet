@@ -11,7 +11,7 @@ import { useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { exchangeAmountLabel } from 'src/swap/exchangeFormat'
+import { exchangeBalanceLabel } from 'src/swap/exchangeFormat'
 import { exchangeTokenName } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 
@@ -41,7 +41,7 @@ export function ExchangeTokenRow({
       </Text>
       <View style={styles.balance}>
         <Text style={styles.amount} testID={`${testID}/Balance`}>
-          {hideBalances ? '••••••' : exchangeAmountLabel(token, token.balance)}
+          {hideBalances ? '••••••' : exchangeBalanceLabel(token, token.balance)}
         </Text>
         {!!sub && <Text style={styles.sub}>{sub}</Text>}
       </View>

@@ -87,7 +87,9 @@ export default function DepositArrived(_props: Props) {
   const routeQuote = useDepositRoute(
     walletAddress,
     pending && (!failed || closedByTap) && !busy ? amountIn : null,
-    QUOTE_REFRESH_MS
+    QUOTE_REFRESH_MS,
+    // Past the cache: an answer from before the tap would bring the convert button back at once.
+    closedByTap ? 1 : 0
   )
   const marketClosed =
     !busy &&

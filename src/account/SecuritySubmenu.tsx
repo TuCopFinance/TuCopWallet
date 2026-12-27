@@ -332,15 +332,7 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <CustomHeader
-        left={<BackButton />}
-        title={
-          <Text style={styles.title} testID="SecurityTitle">
-            {t('security')}
-          </Text>
-        }
-        style={styles.header}
-      />
+      <CustomHeader left={<BackButton />} title={t('security')} style={styles.header} />
       <ScrollView style={insetsStyle}>
         {notice && (
           <InLineNotification
@@ -448,10 +440,6 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-  },
-  title: {
-    ...typeScale.labelSemiBoldMedium,
-    margin: Spacing.Regular16,
   },
   notice: {
     marginHorizontal: Spacing.Regular16,

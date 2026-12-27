@@ -1,3 +1,4 @@
+import { normalizeTypedDecimal } from 'src/utils/numberFormat'
 // Client-side validators + sanitizers for TuCOPRamp form fields. The server
 // is always the source of truth (each POST re-validates and returns 400 with
 // a specific code); these mirror the server rules so the wallet can:
@@ -132,6 +133,12 @@ const MAX_AMOUNT_DIGITS = 12
 // "100000" instead of 100 / NaN. Leading zeros are dropped.
 export function sanitizeAmountDigits(value: string): string {
   return value.replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_AMOUNT_DIGITS)
+}
+
+// A typed or pasted Pesos amount ("50.000,00", "50,000", "COP$1.500") as digits only.
+export function readPesosAmount(text: string, previousDigits: string): string {
+  const previous = previousDigits ? formatAmountDigits(previousDigits) : ''
+  return sanitizeAmountDigits(normalizeTypedDecimal(text, previous, false).split(',')[0])
 }
 
 // Render a digits-only amount with es-CO thousands separators (dots) for the

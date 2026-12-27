@@ -42,7 +42,7 @@ describe('investments', () => {
   })
 
   it('formats rates with two decimals', () => {
-    expect(formatRate(9.5)).toBe('9.50')
+    expect(formatRate(9.5)).toBe('9,50')
   })
 
   it('values positions as amount plus interest', () => {

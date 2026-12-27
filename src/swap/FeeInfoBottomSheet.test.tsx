@@ -69,7 +69,7 @@ describe('FeeInfoBottomSheet', () => {
     expect(getByText('swapScreen.transactionDetails.feesMoreInfoLabel')).toBeTruthy()
     expect(
       getByText(
-        'swapScreen.transactionDetails.feesInfo, {"context":"crossChainWithAppFee","appFeePercentage":"0.6"}'
+        'swapScreen.transactionDetails.feesInfo, {"context":"crossChainWithAppFee","appFeePercentage":"0,6"}'
       )
     ).toBeTruthy()
 
@@ -80,27 +80,27 @@ describe('FeeInfoBottomSheet', () => {
     // format from the old Trans component.
     expect(getByText('swapScreen.transactionDetails.estimatedNetworkFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/EstimatedNetworkFee')).toHaveTextContent(
-      '0.01 assets.dollars ≈ COP$0.013'
+      '0,01 assets.dollars ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.maxNetworkFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/MaxNetworkFee')).toHaveTextContent(
-      '0.02 assets.dollars ≈ COP$0.027'
+      '0,02 assets.dollars ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.appFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/AppFee')).toHaveTextContent(
-      '0.07 CELO ≈ COP$0.047'
+      '0,07 CELO ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.estimatedCrossChainFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/EstimatedCrossChainFee')).toHaveTextContent(
-      '1.30 CELO ≈ COP$0.86'
+      '1,30 CELO ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.maxCrossChainFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/MaxCrossChainFee')).toHaveTextContent(
-      '1.70 CELO ≈ COP$1.13'
+      '1,70 CELO ≈ COP$1'
     )
   })
 
@@ -138,10 +138,10 @@ describe('FeeInfoBottomSheet', () => {
     // tail entirely (nothing to sum in local currency) but keeps the
     // token amount + symbol.
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/EstimatedNetworkFee')).toHaveTextContent(
-      '0.01 assets.dollars'
+      '0,01 assets.dollars'
     )
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/MaxNetworkFee')).toHaveTextContent(
-      '0.02 assets.dollars'
+      '0,02 assets.dollars'
     )
   })
 

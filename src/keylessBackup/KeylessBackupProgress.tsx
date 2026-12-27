@@ -157,6 +157,7 @@ function Restore() {
               {totalBalanceLocal.gt(0) ? (
                 <Trans i18nKey="keylessBackupStatus.restore.completed.bodyBalance">
                   <TokenDisplay
+                    balance
                     localAmount={{
                       value: totalBalanceLocal,
                       currencyCode: localCurrencyCode,

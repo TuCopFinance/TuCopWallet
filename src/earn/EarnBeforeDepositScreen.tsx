@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, usdBalanceLabel } from 'src/bridgeramp/display'
 import OptionRow from 'src/earn/components/OptionRow'
 import { BeforeDepositActionName } from 'src/earn/types'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
@@ -82,8 +82,8 @@ export default function EarnBeforeDepositScreen({ navigation, route }: Props) {
         </Text>
         <Text style={styles.subheading}>
           {isPesosPool
-            ? t('earnFlow.noBalance.subtitle', { amount: copLabel(copm?.balance ?? 0) })
-            : t('earnFlow.noBalance.subtitleDollars', { amount: usdLabel(dollarUsd) })}
+            ? t('earnFlow.noBalance.subtitle', { amount: copBalanceLabel(copm?.balance ?? 0) })
+            : t('earnFlow.noBalance.subtitleDollars', { amount: usdBalanceLabel(dollarUsd) })}
         </Text>
       </View>
       <View>
@@ -109,7 +109,7 @@ export default function EarnBeforeDepositScreen({ navigation, route }: Props) {
             title={t('homeActions.swap')}
             subtitle={
               isPesosPool
-                ? t('earnFlow.noBalance.swapSub', { amount: usdLabel(dollarUsd) })
+                ? t('earnFlow.noBalance.swapSub', { amount: usdBalanceLabel(dollarUsd) })
                 : t('earnFlow.noBalance.swapSubDollars')
             }
             onPress={() => {
