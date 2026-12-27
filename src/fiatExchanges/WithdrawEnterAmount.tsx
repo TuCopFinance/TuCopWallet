@@ -1,7 +1,7 @@
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
@@ -10,7 +10,8 @@ import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailabil
 import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import NumberKeypad from 'src/components/NumberKeypad'
+import MaxAmountButton from 'src/components/MaxAmountButton'
+import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import Screen from 'src/components/Screen'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
@@ -62,6 +63,21 @@ function cleanInput(text: string, currency: WithdrawCurrency, decimalSeparator: 
   return rest.length ? `${whole}${decimalSeparator}${rest.join('').slice(0, 2)}` : whole
 }
 
+// What the field shows: symbol and grouping, as on the other amount screens. cleanInput strips
+// both again, so the typed value stays plain.
+function displayInput(
+  input: string,
+  currency: WithdrawCurrency,
+  decimalSeparator: string,
+  groupingSeparator: string
+) {
+  if (!input) return ''
+  const [whole, ...rest] = input.split(decimalSeparator)
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, groupingSeparator)
+  const symbol = currency === 'pesos' ? 'COP$' : 'US$'
+  return rest.length ? `${symbol}${grouped}${decimalSeparator}${rest[0]}` : `${symbol}${grouped}`
+}
+
 function amountLabel(currency: WithdrawCurrency, amount: BigNumber.Value) {
   return currency === 'pesos' ? copLabel(amount) : usdLabel(amount)
 }
@@ -78,7 +94,14 @@ function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator:
 // unlocked on entry; the client limits read here are signed.
 export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNode } = {}) {
   const { t } = useTranslation()
-  const { decimalSeparator } = getNumberFormatSettings()
+  const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
+  // Under 740 pt the chips go and the range or error line moves into the fixed footer, so the
+  // amount and its reason stay above the keypad.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const scrollRef = useRef<ScrollView>(null)
+  const keepAmountInView = () => {
+    if (small) scrollRef.current?.scrollToEnd({ animated: false })
+  }
   const walletAddress = useSelector(walletAddressSelector)
   const copm = useTokenInfo(networkConfig.copmTokenId)
   const usdc = useTokenInfo(networkConfig.usdcTokenId)
@@ -272,6 +295,29 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
 
   const dollarsEmpty = !usdc || usdc.balance.lte(0)
 
+  const rangeLine = (
+    <View style={styles.feeRow}>
+      <Text
+        style={[styles.feeText, !!limitIssue && styles.rangeOut]}
+        accessibilityLiveRegion="polite"
+        testID="WithdrawEnterAmount/Range"
+      >
+        {range
+          ? rangeHint(t, range, currency)
+          : t(
+              currency === 'pesos'
+                ? 'rampWithdraw.amount.fromPesos'
+                : 'rampWithdraw.amount.fromDollars'
+            )}
+      </Text>
+      {feeText ? (
+        <Text style={styles.feeText} testID="WithdrawEnterAmount/Fee">
+          {t('rampCommon.networkFeeApprox', { amount: feeText })}
+        </Text>
+      ) : null}
+    </View>
+  )
+
   const typeKey = (next: string) => {
     setChip(null)
     setInput(cleanInput(next, currency, decimalSeparator))
@@ -280,6 +326,9 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
   return (
     <Screen edges={['bottom']} padding={0}>
       <ScrollView
+        ref={scrollRef}
+        onLayout={keepAmountInView}
+        onContentSizeChange={keepAmountInView}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -317,12 +366,15 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
                 {t('rampWithdraw.amount.available', { amount: amountLabel(currency, balance) })}
               </Text>
             </View>
+            {small ? (
+              <MaxAmountButton onPress={() => onChip(1)} testID="WithdrawEnterAmount/Max" />
+            ) : null}
             {dollarsShown ? <DownArrowIcon color={Colors.gray4} /> : null}
           </>
         </Touchable>
 
         <TextInput
-          value={input}
+          value={displayInput(input, currency, decimalSeparator, groupingSeparator)}
           onChangeText={(text) => {
             setChip(null)
             setInput(cleanInput(text, currency, decimalSeparator))
@@ -337,38 +389,21 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           testID="WithdrawEnterAmount/Input"
         />
 
-        <View style={styles.feeRow}>
-          <Text
-            style={[styles.feeText, !!limitIssue && styles.rangeOut]}
-            accessibilityLiveRegion="polite"
-            testID="WithdrawEnterAmount/Range"
-          >
-            {range
-              ? rangeHint(t, range, currency)
-              : t(
-                  currency === 'pesos'
-                    ? 'rampWithdraw.amount.fromPesos'
-                    : 'rampWithdraw.amount.fromDollars'
-                )}
-          </Text>
-          {feeText ? (
-            <Text style={styles.feeText} testID="WithdrawEnterAmount/Fee">
-              {t('rampCommon.networkFeeApprox', { amount: feeText })}
-            </Text>
-          ) : null}
-        </View>
-
-        {errorLine}
+        {!small && rangeLine}
+        {!small && errorLine}
       </ScrollView>
 
       <View style={styles.footer} testID="WithdrawEnterAmount/Footer">
-        <EnterAmountOptions
-          inline
-          onPressAmount={onChip}
-          selectedAmount={chip}
-          testID="WithdrawEnterAmount/AmountOptions"
-          flow="withdraw"
-        />
+        {small ? (errorLine ?? rangeLine) : null}
+        {!small && (
+          <EnterAmountOptions
+            inline
+            onPressAmount={onChip}
+            selectedAmount={chip}
+            testID="WithdrawEnterAmount/AmountOptions"
+            flow="withdraw"
+          />
+        )}
         <NumberKeypad
           testID="WithdrawEnterAmount/Keypad"
           onDigitPress={(digit) => typeKey(`${input === '0' ? '' : input}${digit}`)}

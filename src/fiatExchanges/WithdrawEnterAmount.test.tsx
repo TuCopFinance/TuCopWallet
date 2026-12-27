@@ -150,9 +150,9 @@ describe('WithdrawEnterAmount', () => {
     for (const key of ['digit1', 'digit5', 'digit0', 'digit0', 'digit0', 'digit0']) {
       fireEvent.press(getByTestId(key))
     }
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('150000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$150,000')
     fireEvent.press(getByTestId('Backspace'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('15000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$15,000')
     expect(
       within(getByTestId('WithdrawEnterAmount/Footer')).getByTestId(
         'WithdrawEnterAmount/AmountOptions'
@@ -169,7 +169,7 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Continue')).toBeDisabled()
     expect(refresh).not.toHaveBeenCalled()
     fireEvent.press(getByTestId('WithdrawEnterAmount/UseMax'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('200000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
   })
 
   it('shows the range of both services in Pesos before typing', () => {
@@ -223,12 +223,47 @@ describe('WithdrawEnterAmount', () => {
       'tucopramp.balanceErrors.needDecreaseForGas'
     )
     fireEvent.press(getByTestId('WithdrawEnterAmount/UseMax'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('199000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$199,000')
   })
 
   it('does not offer dollars when the dollar withdrawal is off', () => {
     const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('WithdrawEnterAmount/Currency')).toBeDisabled()
     expect(queryByTestId('WithdrawEnterAmount/CurrencySheet/dollars')).toBeNull()
+  })
+
+  it('takes one separator and two decimals in Dolares', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('WithdrawEnterAmount/CurrencySheet/dollars'))
+    for (const key of ['digit2', 'digit0', 'digit.', 'digit5', 'digit.', 'digit1', 'digit9']) {
+      fireEvent.press(getByTestId(key))
+    }
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('US$20.51')
+  })
+
+  it('keeps the range line above the keypad and drops the chips on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    const { getByTestId, queryByTestId } = renderScreen()
+    const footer = within(getByTestId('WithdrawEnterAmount/Footer'))
+    expect(footer.getByTestId('WithdrawEnterAmount/Range')).toBeTruthy()
+    expect(queryByTestId('WithdrawEnterAmount/AmountOptions')).toBeNull()
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '300000')
+    expect(footer.getByTestId('WithdrawEnterAmount/Error')).toHaveTextContent(
+      /rampWithdraw\.amount\.notEnough/
+    )
+    fireEvent.press(getByTestId('WithdrawEnterAmount/Max'))
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
+    dimensions.mockRestore()
   })
 })
