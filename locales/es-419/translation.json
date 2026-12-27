@@ -5494,7 +5494,8 @@
       "paused": "El servicio está en pausa por ahora. Intenta más tarde.",
       "limitReached": "Se alcanzó el límite del servicio por hoy. Intenta más tarde.",
       "tryLater": "No pudimos completar esto ahora. Intenta de nuevo más tarde.",
-      "checking": "Estamos confirmando tu operación. Espera un momento y vuelve a intentar: si ya quedó hecha, no se repite."
+      "checking": "Estamos confirmando tu operación. Espera un momento y vuelve a intentar: si ya quedó hecha, no se repite.",
+      "identityLimited": "Hiciste muchos intentos seguidos. Espera y vuelve a intentarlo más tarde."
     },
     "networkFeeOtherBalance": "Se paga aparte, con tu otro saldo"
   },

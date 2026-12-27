@@ -21,6 +21,7 @@ import {
   sanitizeDocument,
 } from 'src/tucopramp/limits'
 import { userProfileSelector } from 'src/tucopramp/selectors'
+import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { BRIDGE_RAMP_KYC_REDIRECT_URL } from 'src/web3/networkConfig'
 
@@ -114,6 +115,7 @@ export default function PartyOnboardingSteps() {
   }
 
   const errorCode = party.onboarding.status === 'error' ? party.onboarding.errorCode : null
+  const submitLocked = useIdentityLimitLock(errorCode)
 
   return (
     <View style={styles.container} testID="bridgeramp-party-onboarding">
@@ -262,7 +264,11 @@ export default function PartyOnboardingSteps() {
 
             {!!errorCode && (
               <InLineNotification
-                variant={NotificationVariant.Error}
+                variant={
+                  isIdentityRateLimited(errorCode)
+                    ? NotificationVariant.Warning
+                    : NotificationVariant.Error
+                }
                 description={withSupportCode(
                   t,
                   serviceErrorCopy(t, errorCode) ??
@@ -299,7 +305,7 @@ export default function PartyOnboardingSteps() {
           <Button
             text={t('bridgeramp.onboarding.submitCta')}
             onPress={onSubmit}
-            disabled={!canSubmit}
+            disabled={!canSubmit || submitLocked}
             showLoading={submitting}
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}

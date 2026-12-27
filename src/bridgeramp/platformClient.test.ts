@@ -507,3 +507,66 @@ describe('addresses in bodies', () => {
     expect(JSON.parse(fetchImpl.mock.calls[1][1].body).return_address).toBe(USER)
   })
 })
+
+describe('429 identity_rate_limited', () => {
+  const limited = (headers: Record<string, string> = { 'Retry-After': '120' }) =>
+    response(429, { status: 429, code: 'identity_rate_limited', request_id: 'req_i' }, headers)
+
+  beforeEach(() => {
+    jest.mocked(sleep).mockClear()
+    jest.mocked(captureBusinessError).mockClear()
+    forgetUnsettledWrites()
+  })
+
+  it.each(['/parties', '/deposits', '/withdrawals', '/payments'])(
+    'POST %s is sent once and a new tap goes out with its own key',
+    async (path) => {
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValueOnce(limited())
+        .mockResolvedValueOnce(response(201, { id: 'x_1' }))
+      const send = (idempotencyKey: string) =>
+        platformFetch({
+          method: 'POST',
+          path,
+          body: { a: 1 },
+          partySession: 'tps_1',
+          idempotencyKey,
+          baseUrl: BASE,
+          fetchImpl,
+        })
+      await expect(send('idem-1')).rejects.toMatchObject({
+        httpStatus: 429,
+        code: 'identity_rate_limited',
+        retryAfterSeconds: 120,
+      })
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+      expect(sleep).not.toHaveBeenCalled()
+      await send('idem-2')
+      expect(fetchImpl.mock.calls[1][1].headers['Idempotency-Key']).toBe('idem-2')
+    }
+  )
+
+  it('reports it once as its own action', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(limited({}))
+    await expect(
+      platformFetch({
+        method: 'POST',
+        path: '/deposits',
+        body: {},
+        partySession: 'tps_1',
+        idempotencyKey: 'idem-3',
+        baseUrl: BASE,
+        fetchImpl,
+      })
+    ).rejects.toMatchObject({ code: 'identity_rate_limited' })
+    expect(captureBusinessError).toHaveBeenCalledTimes(1)
+    expect(captureBusinessError).toHaveBeenCalledWith(
+      expect.any(TucopRampError),
+      expect.objectContaining({
+        action: 'ramp_identity_limited',
+        errorCode: 'identity_rate_limited',
+      })
+    )
+  })
+})

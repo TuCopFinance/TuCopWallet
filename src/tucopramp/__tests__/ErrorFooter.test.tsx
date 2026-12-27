@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { Provider } from 'react-redux'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
+import { forgetIdentityLimit, rememberIdentityLimit } from 'src/tucopramp/identityLimit'
 import { createMockStore } from 'test/utils'
 
 jest.mock('@react-native-clipboard/clipboard', () => ({
@@ -90,5 +91,40 @@ describe('ErrorFooter', () => {
     expect(getByTestId('tucopramp-error-request-id')).toHaveTextContent('req_deadbeef')
     fireEvent.press(getByTestId('tucopramp-error-copy-request-id'))
     expect(Clipboard.setString).toHaveBeenCalledWith('req_deadbeef')
+  })
+
+  describe('identity_rate_limited', () => {
+    beforeEach(() => forgetIdentityLimit())
+
+    it('shows no time of its own and keeps retry disabled until Retry-After passes', () => {
+      rememberIdentityLimit('identity_rate_limited', 90)
+      const onRetry = jest.fn()
+      const { getByTestId, queryByTestId } = renderFooter({
+        errorCode: 'identity_rate_limited',
+        retryAfterSeconds: 90,
+        onRetry,
+      })
+      expect(queryByTestId('tucopramp-error-retry-countdown')).toBeNull()
+      expect(getByTestId('tucopramp-error-retry')).toBeDisabled()
+      void act(() => {
+        jest.advanceTimersByTime(89_000)
+      })
+      expect(getByTestId('tucopramp-error-retry')).toBeDisabled()
+      void act(() => {
+        jest.advanceTimersByTime(1_000)
+      })
+      expect(getByTestId('tucopramp-error-retry')).toBeEnabled()
+      fireEvent.press(getByTestId('tucopramp-error-retry'))
+      expect(onRetry).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves retry enabled when the server sent no Retry-After', () => {
+      rememberIdentityLimit('identity_rate_limited', undefined)
+      const { getByTestId } = renderFooter({
+        errorCode: 'identity_rate_limited',
+        onRetry: jest.fn(),
+      })
+      expect(getByTestId('tucopramp-error-retry')).toBeEnabled()
+    })
   })
 })

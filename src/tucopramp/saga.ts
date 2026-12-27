@@ -1259,6 +1259,8 @@ const TUCOPRAMP_EXPECTED_ERROR_CODES = new Set<string>([
   'api_key_suspended',
   'integrator_limit_exceeded',
   'client_ip_required',
+  // Too many writes in a row from this person: the client already reported it.
+  'identity_rate_limited',
 ])
 function isExpectedErrorCode(code: string): boolean {
   return code.startsWith('rate_limited') || TUCOPRAMP_EXPECTED_ERROR_CODES.has(code)

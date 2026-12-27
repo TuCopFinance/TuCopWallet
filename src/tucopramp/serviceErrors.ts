@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
+import { isIdentityRateLimited } from 'src/tucopramp/identityLimit'
 import { TucopRampError } from 'src/tucopramp/types'
 
 // Refusals that come from the ramp service as a whole (a pause, our
@@ -17,6 +18,10 @@ const SERVICE_ERROR_COPY: Record<string, string> = {
   // that key (see platformClient), so the copy can say nothing runs twice.
   provider_unavailable: 'rampCommon.serviceErrors.checking',
   upstream_unavailable: 'rampCommon.serviceErrors.checking',
+  // This person sent too many ramp writes in a row (see identityLimit.ts).
+  // Not service-wide, but every screen shows the same copy and the flows do
+  // not report it again either.
+  identity_rate_limited: 'rampCommon.serviceErrors.identityLimited',
 }
 
 export function isServiceErrorCode(code: string | null | undefined): boolean {
@@ -46,7 +51,7 @@ export function reportServiceError(
   captureBusinessError(err, {
     feature: api === 'p2p' ? 'tucopramp' : 'bridgeramp',
     provider: 'internal',
-    action: 'ramp_service_refused',
+    action: isIdentityRateLimited(err.code) ? 'ramp_identity_limited' : 'ramp_service_refused',
     errorCode: err.code,
     extra: { httpStatus: err.httpStatus, method },
   })

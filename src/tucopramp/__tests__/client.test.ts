@@ -720,6 +720,23 @@ describe('503 person_check_unavailable on an order create', () => {
     await expect(run).rejects.toMatchObject({ code: 'person_limit_exceeded', httpStatus: 409 })
     expect(sentKeys()).toEqual(['key-1'])
   })
+
+  it.each(['/p2p/onramp/orders', '/p2p/offramp/orders'])(
+    'answers 429 identity_rate_limited on %s at once, without a retry',
+    async (path) => {
+      const refusal = new Response(
+        JSON.stringify({ code: 'identity_rate_limited', status: 429, request_id: 'req_i' }),
+        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '1' } }
+      )
+      const { run, sentKeys } = create(path, [refusal, created()])
+      await expect(run).rejects.toMatchObject({
+        code: 'identity_rate_limited',
+        httpStatus: 429,
+        retryAfterSeconds: 1,
+      })
+      expect(sentKeys()).toEqual(['key-1'])
+    }
+  )
 })
 
 describe('parseCacheControlMaxAgeMs', () => {

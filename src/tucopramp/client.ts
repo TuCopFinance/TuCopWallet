@@ -12,6 +12,7 @@ import { getPassword } from 'src/pincode/authentication'
 import { checksumAddressFields } from 'src/tucopramp/checksumAddresses'
 import { UNLOCK_DURATION } from 'src/web3/consts'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
+import { rememberIdentityLimit } from 'src/tucopramp/identityLimit'
 import { reportServiceError } from 'src/tucopramp/serviceErrors'
 import { ErrorEnvelope, TucopRampError } from 'src/tucopramp/types'
 import Logger from 'src/utils/Logger'
@@ -398,6 +399,7 @@ async function tucopRampFetchAttempt<T>(
     retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
     envelope,
   })
+  rememberIdentityLimit(error.code, error.retryAfterSeconds)
   reportServiceError(error, { api: 'p2p', method: args.method })
   throw error
 }
