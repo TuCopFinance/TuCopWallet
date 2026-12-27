@@ -313,6 +313,39 @@ describe('offrampActiveResumed / offrampNoActiveFound', () => {
     expect(next.offramp.currentOrder).toBeNull()
     expect(next.offramp.depositTxHash).toBeNull()
   })
+
+  it('closes a sale that ended while away, so its notice goes away', () => {
+    const state = baseSliceState()
+    state.offramp.currentOrder = offrampOrder
+    state.offramp.status = 'processing'
+    const next = reducer(state, offrampNoActiveFound({ lastPayout: null }))
+    expect(next.offramp.status).toBe('idle')
+  })
+
+  it('leaves a sale that is not open as it is', () => {
+    const state = baseSliceState()
+    state.offramp.status = 'quote-ready'
+    expect(reducer(state, offrampNoActiveFound({ lastPayout: null })).offramp.status).toBe(
+      'quote-ready'
+    )
+  })
+})
+
+describe('onrampNoActiveFound', () => {
+  it('closes a purchase in review that ended while away, so its notice goes away', () => {
+    const state = baseSliceState()
+    state.onramp.currentOrder = onrampOrder
+    state.onramp.status = 'awaiting-review'
+    const next = reducer(state, onrampNoActiveFound())
+    expect(next.onramp.status).toBe('idle')
+    expect(next.onramp.currentOrder).toBeNull()
+  })
+
+  it('leaves a purchase that is not open as it is', () => {
+    const state = baseSliceState()
+    state.onramp.status = 'quote-ready'
+    expect(reducer(state, onrampNoActiveFound()).onramp.status).toBe('quote-ready')
+  })
 })
 
 describe('active check failure', () => {
@@ -627,6 +660,42 @@ describe('checkActiveOfframpOrderSaga after an app kill mid-deposit', () => {
       depositTxHash: '0xsent',
       depositTxStatus: 'submitted',
     })
+  })
+
+  it('keeps a sale whose Pesos already left when the server does not list it yet', async () => {
+    const { storeState } = await expectSaga(checkActiveOfframpOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.offramp.currentOrder = offrampOrder
+          s.offramp.status = 'awaiting-deposit'
+          s.offramp.depositTxHash = '0xsent'
+          s.offramp.depositTxStatus = 'submitted'
+        })
+      )
+      .provide([[matchers.call.fn(api.listOrders), { orders: [], next_cursor: null }]])
+      .not.put(offrampNoActiveFound({ lastPayout: null }))
+      .put(offrampActiveCheckFailed())
+      .run()
+    expect(storeState.tucopramp.offramp).toMatchObject({
+      status: 'awaiting-deposit',
+      depositTxHash: '0xsent',
+    })
+    expect(storeState.tucopramp.offramp.currentOrder).not.toBeNull()
+  })
+
+  it('closes a finished sale when the server has no open order and nothing was sent', async () => {
+    const { storeState } = await expectSaga(checkActiveOfframpOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.offramp.status = 'processing'
+        })
+      )
+      .provide([[matchers.call.fn(api.listOrders), { orders: [], next_cursor: null }]])
+      .put(offrampNoActiveFound({ lastPayout: null }))
+      .run()
+    expect(storeState.tucopramp.offramp.status).toBe('idle')
   })
 
   it('drops the pending idempotency key when the server has no open order', async () => {
@@ -1063,6 +1132,30 @@ describe('checkActiveOnrampOrderSaga', () => {
       order_id: 'on-2',
       gross_amount_cop: other.gross_amount_cop,
     })
+  })
+
+  it('closes a purchase in review that completed while away', async () => {
+    const { storeState } = await expectSaga(checkActiveOnrampOrderSaga)
+      .withReducer(
+        (st: any, action: any) => ({ ...st, tucopramp: reducer(st.tucopramp, action) }),
+        rootState((s) => {
+          s.onramp.status = 'awaiting-review'
+          s.onramp.currentOrder = onrampOrder
+        })
+      )
+      .provide([
+        [
+          matchers.call.fn(api.listOrders),
+          {
+            orders: [{ ...makeDetail({ status: 'COMPLETED' }), order_type: 'onramp' }],
+            next_cursor: null,
+          },
+        ],
+      ])
+      .put(onrampNoActiveFound())
+      .run()
+    expect(storeState.tucopramp.onramp.status).toBe('idle')
+    expect(storeState.tucopramp.onramp.currentOrder).toBeNull()
   })
 
   it('reports no open order', async () => {
