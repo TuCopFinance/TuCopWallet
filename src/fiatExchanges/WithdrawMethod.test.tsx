@@ -448,9 +448,7 @@ describe('WithdrawMethod', () => {
     await flush()
     expect(getByTestId('WithdrawMethod/Direct')).toBeDisabled()
     expect(getByTestId('WithdrawMethod/P2P')).toBeDisabled()
-    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent('pesosUnavailable.tryDollars', {
-      exact: false,
-    })
+    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent(/pesosUnavailable\.tryDollars/)
     // Nothing to choose, so the help link gives its room to the rows.
     expect(queryByTestId('WithdrawMethod/WhichOne')).toBeNull()
     expect(queryByTestId('WithdrawMethod/ChangeAmount')).toBeNull()
@@ -470,14 +468,9 @@ describe('WithdrawMethod', () => {
       offramp: { activeCheckStatus: 'done', activeOrderId: 'ord_1' },
     })
     await flush()
-    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent('pesosUnavailable.plain', {
-      exact: false,
-    })
+    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent(/pesosUnavailable\.plain/)
     expect(getByTestId('WithdrawMethod/Direct')).not.toHaveTextContent(
-      'pesosUnavailable.tryDollars',
-      {
-        exact: false,
-      }
+      /pesosUnavailable\.tryDollars/
     )
     expect(queryByTestId('WithdrawMethod/UseDollars')).toBeNull()
     mockPrimaryRoute.mockReturnValue(null)

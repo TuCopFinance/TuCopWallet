@@ -95,8 +95,7 @@ describe('NavigationService', () => {
     fireEvent.press(getAllByText('Add New Destination').slice(-1)[0])
     await waitFor(() =>
       expect(getByTestId(`params-${Screens.WithdrawDestination}`)).toHaveTextContent(
-        '"addNew":true',
-        { exact: false } as any
+        /"addNew":true/
       )
     )
     fireEvent.press(getAllByText('Push Profile').slice(-1)[0])
