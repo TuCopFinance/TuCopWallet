@@ -1143,12 +1143,20 @@ function AmountStep() {
 
   return (
     <View style={styles.amountStep} testID="bridgeramppay-amount">
-      {/* The top part scrolls to its end on short phones, which would hide the first line
-          of the question; it stays fixed above instead. */}
+      {/* On short phones the question, balance and Max stay fixed: inside the top scroll
+          they got squeezed out of view. */}
       {small && (
         <Text style={styles.stepTitle} numberOfLines={2} testID="bridgeramppay-amount-title">
           {t('bridgeRampPay.amount.title', { name })}
         </Text>
+      )}
+      {small && (
+        <View style={styles.availableRow}>
+          <Text style={[styles.helper, styles.availableText]} testID="bridgeramppay-available">
+            {availableText}
+          </Text>
+          <MaxAmountButton onPress={() => selectPercentage(1)} testID="bridgeramppay-max" />
+        </View>
       )}
       <ScrollView
         ref={topScrollRef}
@@ -1162,14 +1170,7 @@ function AmountStep() {
         {!small && (
           <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
         )}
-        {small ? (
-          <View style={styles.availableRow}>
-            <Text style={[styles.helper, styles.availableText]} testID="bridgeramppay-available">
-              {availableText}
-            </Text>
-            <MaxAmountButton onPress={() => selectPercentage(1)} testID="bridgeramppay-max" />
-          </View>
-        ) : (
+        {!small && (
           <>
             <Text style={styles.helper} testID="bridgeramppay-available">
               {availableText}

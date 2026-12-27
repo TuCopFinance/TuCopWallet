@@ -188,7 +188,6 @@ export default function EnterAmount({
   const isPesos = token.tokenId === networkConfig.copmTokenId
 
   const inputRef = useRef<RNTextInput>(null)
-  const scrollRef = useRef<ScrollView>(null)
   const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const [sheetList, setSheetList] = useState<'groups' | 'dollars' | 'all'>('groups')
 
@@ -416,9 +415,6 @@ export default function EnterAmount({
   )
 
   const amountTitle = name ? t('sendFlow.amount.title', { name }) : t('sendFlow.amount.titleNoName')
-  const keepAmountInView = () => {
-    if (small) scrollRef.current?.scrollToEnd({ animated: false })
-  }
 
   return (
     <Screen padding={0}>
@@ -430,8 +426,7 @@ export default function EnterAmount({
       <View style={styles.stepProgress}>
         <StepProgress step={step} totalSteps={totalSteps} />
       </View>
-      {/* On small phones the list scrolls to keep the amount in view, which would
-          slide the question under the step bar; it stays fixed above instead. */}
+      {/* On small phones the question stays fixed so the card below can scroll alone. */}
       {small && (
         <Text
           style={[styles.title, styles.titleFixed]}
@@ -442,11 +437,8 @@ export default function EnterAmount({
         </Text>
       )}
       <ScrollView
-        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={[styles.contentContainer]}
-        onContentSizeChange={keepAmountInView}
-        onLayout={keepAmountInView}
         keyboardShouldPersistTaps="handled"
       >
         {!small && <Text style={styles.title}>{amountTitle}</Text>}
