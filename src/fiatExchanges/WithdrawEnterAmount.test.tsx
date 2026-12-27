@@ -79,6 +79,18 @@ function renderScreen(copm = '200000', usdc = '100') {
   )
 }
 
+function renderWith(
+  store: ReturnType<typeof createMockStore>,
+  useDollarsAt?: number,
+  onUsedDollars?: () => void
+) {
+  return (
+    <Provider store={store}>
+      <WithdrawEnterAmount useDollarsAt={useDollarsAt} onUsedDollars={onUsedDollars} />
+    </Provider>
+  )
+}
+
 const p2pLimits = {
   level: 1,
   level_name: 'nuevo',
@@ -195,15 +207,91 @@ describe('WithdrawEnterAmount', () => {
   it('says on step 1 when Rampa Externa cannot price Pesos', () => {
     jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
     jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
-    const { getByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
+    // P2P TuCOP still takes Pesos, so the line names only Rampa Externa.
     expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
-      'pesosUnavailable.service'
+      'rampWithdraw.amount.externalNoPesos'
     )
+    // No Dolares to switch to, so only the short text shows.
+    expect(queryByTestId('WithdrawEnterAmount/UseDollars')).toBeNull()
     // Only P2P TuCOP's range is left.
     fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
       'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
     )
+  })
+
+  it('says Pesos are not available when P2P TuCOP is off too', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
+      'pesosUnavailable.plain'
+    )
+    expect(getByTestId('WithdrawEnterAmount/UseDollars')).toHaveTextContent(
+      'rampWithdraw.amount.useDollars'
+    )
+  })
+
+  it('opens in Dolares when step 3 sends the user back for them', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    const store = createMockStore({
+      web3: { account: mockAccount },
+      tokens: {
+        tokenBalances: {
+          [networkConfig.copmTokenId]: token(
+            networkConfig.copmTokenId,
+            'COPm',
+            18,
+            '200000',
+            '0.00025'
+          ),
+          [networkConfig.usdcTokenId]: token(networkConfig.usdcTokenId, 'USDC', 6, '100'),
+        },
+      },
+    })
+    const { getByTestId, rerender } = render(renderWith(store))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.pesos')
+    const onUsedDollars = jest.fn()
+    rerender(renderWith(store, 1, onUsedDollars))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
+    // Cleared once used, so the amount step does not switch by itself when it opens again.
+    expect(onUsedDollars).toHaveBeenCalledTimes(1)
+  })
+
+  it('switches to Dolares with one tap when Rampa Externa cannot price Pesos', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+    jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen()
+    fireEvent.press(getByTestId('WithdrawEnterAmount/UseDollars'))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
+    // In Dolares nothing needs the Pesos price, so the notice goes.
+    expect(queryByTestId('WithdrawEnterAmount/DirectClosed')).toBeNull()
   })
 
   it('keeps Rampa Externa when the primary route prices Pesos off hours', () => {

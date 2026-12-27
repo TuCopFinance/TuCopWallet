@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
-import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
+import { applyClientLimits, useUsdcTierRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
 import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
@@ -26,7 +26,6 @@ import {
   withdrawAmountRange,
   withdrawLimitIssue,
 } from 'src/fiatExchanges/withdrawDraft'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Activity from 'src/icons/features/Activity'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { useNavigation } from '@react-navigation/native'
@@ -48,7 +47,6 @@ import { useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { parseInputAmount } from 'src/utils/parsing'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 // Same debounce as Enviar: the fee estimate follows the typing without a request per key.
 const PREPARE_DEBOUNCE_MS = 250
@@ -92,7 +90,11 @@ function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator:
 
 // Retirar v5, step 1 of 4 (s3-26 / s3-26b / s3-26c / s3-26f / s3-26g). The wallet was
 // unlocked on entry; the client limits read here are signed.
-export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNode } = {}) {
+export default function WithdrawEnterAmount({
+  notice,
+  useDollarsAt,
+  onUsedDollars,
+}: { notice?: React.ReactNode; useDollarsAt?: number; onUsedDollars?: () => void } = {}) {
   const { t } = useTranslation()
   const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
   // Under 740 pt the chips go and the range or error line moves into the fixed footer, so the
@@ -117,6 +119,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
 
   const p2pLimits = useClientLimitsState('p2p', p2pShown)
   const directLimits = useClientLimitsState('direct', bridgeShown)
+  const tierRange = useUsdcTierRange('withdraw')
 
   // Rampa Externa swaps Pesos first: outside the on-chain market's hours only the primary
   // route can price them. Said here, before the amount, instead of on step 3.
@@ -136,7 +139,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
   const directRange: DirectRangeInput | null =
     bridgeShown && !directClosed
       ? {
-          usd: applyClientLimits(usdcTierRange('withdraw'), directLimits.limits, 'withdraw'),
+          usd: applyClientLimits(tierRange, directLimits.limits, 'withdraw'),
           copPerUsd,
         }
       : null
@@ -236,6 +239,13 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
     setChip(null)
   }
 
+  // Step 3 sends the user back here in Dolares when Pesos cannot go out (a new value each time).
+  useEffect(() => {
+    if (!useDollarsAt) return
+    if (dollarsShown) chooseCurrency('dollars')
+    onUsedDollars?.()
+  }, [useDollarsAt])
+
   const onContinue = () => {
     if (!canContinue || !amount) return
     const draft: WithdrawDraft = { currency, amount: amount.toFixed() }
@@ -314,14 +324,6 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         <RampStepBadge action="withdraw" step={{ step: 1, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.amount.title')}</Text>
         {notice}
-        {directClosed ? (
-          <InLineNotification
-            variant={NotificationVariant.Info}
-            description={pesosUnavailableText(t, 'offramp', { service: true, p2p: true })}
-            style={styles.notice}
-            testID="WithdrawEnterAmount/DirectClosed"
-          />
-        ) : null}
 
         <Touchable
           onPress={dollarsShown ? () => currencySheetRef.current?.snapToIndex(0) : undefined}
@@ -346,6 +348,25 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
             {dollarsShown ? <DownArrowIcon color={Colors.gray4} /> : null}
           </>
         </Touchable>
+        {directClosed ? (
+          <View style={styles.closedRow} testID="WithdrawEnterAmount/DirectClosed">
+            <Text style={styles.closedLine}>
+              {/* With P2P TuCOP on, Pesos still go out through it: name only what is closed. */}
+              {p2pShown ? t('rampWithdraw.amount.externalNoPesos') : t('pesosUnavailable.plain')}
+            </Text>
+            {dollarsShown && !dollarsEmpty ? (
+              <Touchable
+                onPress={() => chooseCurrency('dollars')}
+                accessibilityRole="button"
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                style={styles.closedLinkTouch}
+                testID="WithdrawEnterAmount/UseDollars"
+              >
+                <Text style={styles.closedLink}>{t('rampWithdraw.amount.useDollars')}</Text>
+              </Touchable>
+            ) : null}
+          </View>
+        ) : null}
 
         <TextInput
           value={displayInput(input, currency, decimalSeparator, groupingSeparator)}
@@ -579,7 +600,16 @@ const styles = StyleSheet.create({
   },
   feeText: { ...typeScale.bodySmall, color: Colors.gray4 },
   rangeOut: { color: Colors.errorDark },
-  notice: { marginBottom: Spacing.Regular16 },
+  closedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: Spacing.Smallest8,
+    marginTop: Spacing.Smallest8,
+  },
+  closedLine: { ...typeScale.bodyXSmall, color: Colors.gray4, flexShrink: 1 },
+  closedLinkTouch: { paddingVertical: Spacing.Tiny4 },
+  closedLink: { ...typeScale.labelSemiBoldXSmall, color: Colors.accent },
   errorBlock: { marginTop: Spacing.Regular16, gap: Spacing.Smallest8 },
   errorText: { ...typeScale.bodySmall, color: Colors.errorDark },
   errorActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.Regular16 },

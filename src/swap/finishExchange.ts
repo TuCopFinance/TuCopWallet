@@ -33,8 +33,7 @@ export function finishExchange(origin: ExchangeOrigin | undefined) {
   }
 }
 
-// popToScreen only reads the route name; the screen below keeps its own
-// params, so none are passed.
+// The screen below keeps its own params: none are passed, so popToScreen sets none.
 function popBackTo(routeName: Screens.TokenDetails | Screens.EarnPoolInfoScreen) {
   popToScreen(...([routeName] as unknown as Parameters<typeof popToScreen>))
 }

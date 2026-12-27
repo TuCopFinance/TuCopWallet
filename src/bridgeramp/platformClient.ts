@@ -89,7 +89,7 @@ const PLATFORM_PATH_PREFIXES = [
 
 // Our backend's own routes: served by the proxy itself, never forwarded
 // upstream, so they carry no /direct prefix. Same party session header.
-const BACKEND_PATH_PREFIXES = ['/client-payments'] as const
+const BACKEND_PATH_PREFIXES = ['/client-payments', '/direct-op-limits'] as const
 
 export interface PlatformFetchArgs {
   method: HttpMethod

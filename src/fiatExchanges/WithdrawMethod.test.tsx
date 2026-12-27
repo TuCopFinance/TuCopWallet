@@ -6,6 +6,9 @@ import { FiatExchangeEvents } from 'src/analytics/Events'
 import { getCopmOracleStatus } from 'src/bridgeramp/mentoOracle'
 import { BRIDGE_RAMP_QUIET_RETRY_MS } from 'src/bridgeramp/useBridgeRampAvailability'
 import WithdrawMethod from 'src/fiatExchanges/WithdrawMethod'
+import { NetworkId } from 'src/transactions/types'
+import networkConfig from 'src/web3/networkConfig'
+import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { WithdrawDraftWithDestination } from 'src/fiatExchanges/withdrawDraft'
 import { navigate, navigateHome, popToScreen } from 'src/navigator/NavigationService'
@@ -120,11 +123,12 @@ function enableGates(gates: StatsigFeatureGates[]) {
 function renderScreen(
   draft: WithdrawDraftWithDestination,
   profiles: any[] = [],
-  { party = verifiedParty as any, offramp = {} as any } = {}
+  { party = verifiedParty as any, offramp = {} as any, tokens = undefined as any } = {}
 ) {
   const store = createMockStore({
     bridgeramp: { party: { value: party } },
     tucopramp: { offramp: { savedPayoutProfiles: profiles, ...offramp } },
+    ...(tokens ? { tokens } : {}),
   } as any)
   const props = getMockStackScreenProps(Screens.WithdrawMethod, { draft })
   return render(
@@ -416,6 +420,59 @@ describe('WithdrawMethod', () => {
       true,
       0,
     ])
+    mockPrimaryRoute.mockReturnValue(null)
+  })
+
+  it('offers Dolares in one tap when Pesos cannot go out and P2P cannot take it', async () => {
+    enableGates([...OFFRAMP_GATES, USDC_RAMP_GATES.offramp])
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+    mockPrimaryRoute.mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen(pesosDirectDraft, [], {
+      offramp: { activeCheckStatus: 'done', activeOrderId: 'ord_1' },
+      tokens: {
+        tokenBalances: {
+          [networkConfig.usdcTokenId]: {
+            name: 'USDC',
+            networkId: NetworkId['celo-mainnet'],
+            tokenId: networkConfig.usdcTokenId,
+            address: networkConfig.usdcTokenId.split(':')[1],
+            symbol: 'USDC',
+            decimals: 6,
+            balance: '20',
+            priceUsd: '1',
+            priceFetchedAt: Date.now(),
+          },
+        },
+      },
+    })
+    await flush()
+    expect(getByTestId('WithdrawMethod/Direct')).toBeDisabled()
+    expect(getByTestId('WithdrawMethod/P2P')).toBeDisabled()
+    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent(/pesosUnavailable\.tryDollars/)
+    // Nothing to choose, so the help link gives its room to the rows.
+    expect(queryByTestId('WithdrawMethod/WhichOne')).toBeNull()
+    expect(queryByTestId('WithdrawMethod/ChangeAmount')).toBeNull()
+    fireEvent.press(getByTestId('WithdrawMethod/UseDollars'))
+    expect(popToScreen).toHaveBeenCalledWith(Screens.SelectRampProvider, {
+      direction: 'offramp',
+      useDollars: expect.any(Number),
+    })
+    mockPrimaryRoute.mockReturnValue(null)
+  })
+
+  it('without Dolares says only that Pesos are not available, with no Dolares way out', async () => {
+    enableGates([...OFFRAMP_GATES, USDC_RAMP_GATES.offramp])
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+    mockPrimaryRoute.mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen(pesosDirectDraft, [], {
+      offramp: { activeCheckStatus: 'done', activeOrderId: 'ord_1' },
+    })
+    await flush()
+    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent(/pesosUnavailable\.plain/)
+    expect(getByTestId('WithdrawMethod/Direct')).not.toHaveTextContent(
+      /pesosUnavailable\.tryDollars/
+    )
+    expect(queryByTestId('WithdrawMethod/UseDollars')).toBeNull()
     mockPrimaryRoute.mockReturnValue(null)
   })
 

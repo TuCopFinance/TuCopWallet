@@ -210,7 +210,7 @@ function ReceiveOption({
       <View style={styles.optionRow}>
         {icon}
         <View style={styles.optionTexts}>
-          <View style={styles.optionLabelRow}>
+          <View style={styles.optionLabelRow} testID={`${testID}-labelRow`}>
             <Text style={[styles.optionLabel, disabled && styles.optionDisabled]}>{label}</Text>
             {pill ? (
               <View style={styles.pill}>
@@ -247,7 +247,14 @@ const styles = StyleSheet.create({
   optionSelected: { borderColor: Colors.primary },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Small12 },
   optionTexts: { flex: 1 },
-  optionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Smallest8 },
+  // Wraps so a long pill drops under the label instead of reaching the radio at 320.
+  optionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: Spacing.Smallest8,
+    rowGap: Spacing.Tiny4,
+  },
   optionLabel: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   optionDisabled: { color: Colors.gray4 },
   optionBody: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
