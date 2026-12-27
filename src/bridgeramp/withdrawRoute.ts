@@ -1,5 +1,7 @@
 import BigNumber from 'bignumber.js'
-import { isPriceRefusal } from 'src/swap/quoteGuards'
+import type { SwapPriceCost } from 'src/swap/quoteGuards'
+import { isRampPriceRefusal, RampPriceRefusal, rampPriceRefusal } from 'src/bridgeramp/priceRefusal'
+import { suggestedSmallerAmount } from 'src/swap/useSwapFlow'
 import { useEffect, useRef, useState } from 'react'
 import { Address, Hex } from 'viem'
 import {
@@ -54,6 +56,8 @@ export interface WithdrawRouteQuote {
   quotedAt: number
   backend?: CopmToUsdcExactInPlan
   mento?: MentoQuote
+  // What the price costs; only the backend route measures it.
+  priceCost: SwapPriceCost | null
 }
 
 export interface WithdrawRouteTokens {
@@ -76,6 +80,7 @@ function fromBackend(plan: CopmToUsdcExactInPlan, quotedAt: number): WithdrawRou
     copPerUsd: amountInWhole.dividedBy(amountOutWhole),
     quotedAt,
     backend: plan,
+    priceCost: plan.priceCost ?? null,
   }
 }
 
@@ -90,6 +95,7 @@ function fromMento(quote: MentoQuote): WithdrawRouteQuote {
     copPerUsd: quote.copPerUsd,
     quotedAt: quote.quotedAt,
     mento: quote,
+    priceCost: null,
   }
 }
 
@@ -106,7 +112,7 @@ export async function quoteWithdrawRoute(
     const quotedAt = Math.floor(Date.now() / 1000)
     return fromBackend(await quoteCopmToUsdcExactIn({ walletAddress, copmIn, ...tokens }), quotedAt)
   } catch (error) {
-    if (isPriceRefusal(error)) throw new NoFairCopmPriceError()
+    if (isRampPriceRefusal(error)) throw new NoFairCopmPriceError(error)
     Logger.warn(TAG, 'primary route unavailable, trying the fallback', error)
   }
   return fromMento(await quoteMentoSwap('copmToUsdc', copmIn))
@@ -158,6 +164,8 @@ export type WithdrawRouteState =
   | { state: 'loading' }
   | { state: 'ready'; quote: WithdrawRouteQuote }
   | { state: 'oracle-unavailable' }
+  // Refused for its price: the screen says why (too large, loss too large).
+  | { state: 'price-refused'; refusal: RampPriceRefusal; maxAmount: BigNumber | null }
   | { state: 'error' }
 
 // Live withdraw price for `amountIn` COPm, refreshed every `refreshMs` so the
@@ -193,6 +201,20 @@ export function useWithdrawRoute(
         })
         .catch((error) => {
           if (cancelled) return
+          const refusal =
+            error instanceof NoFairCopmPriceError ? rampPriceRefusal(error.refusal) : null
+          if (refusal) {
+            setRouteState({
+              state: 'price-refused',
+              refusal,
+              maxAmount: suggestedSmallerAmount(
+                (error as NoFairCopmPriceError).refusal,
+                { tokenId: networkConfig.copmTokenId, decimals: COPM_DECIMALS },
+                new BigNumber(amountKey).shiftedBy(-COPM_DECIMALS)
+              ),
+            })
+            return
+          }
           if (error instanceof MentoOracleUnavailableError) {
             setRouteState({ state: 'oracle-unavailable' })
             return

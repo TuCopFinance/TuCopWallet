@@ -149,9 +149,73 @@ describe('NeeruWithdrawReviewScreen', () => {
     const { getByText, getByTestId } = renderScreen(p)
     expect(getByText('earnFlow.review.titleWithdrawEarly')).toBeTruthy()
     expect(getByTestId('NeeruWithdrawReview/EarlyCharge/value')).toHaveTextContent('-COP$17')
+    expect(getByTestId('NeeruWithdrawReview/EarlyCharge')).toHaveTextContent(
+      /earnFlow\.review\.earlyChargeSub, \{"percentage":"20"\}/
+    )
+    expect(
+      getByText(/earnFlow\.review\.withdrawSubProvider, .*"provider":"earnFlow\.intro\.byProvider/)
+    ).toBeTruthy()
     expect(getByTestId('NeeruWithdrawReview/FreeFrom')).toBeTruthy()
     fireEvent.press(getByTestId('NeeruWithdrawReview/NotYet'))
     expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('shows a renewal chain as what was put in plus all the interest', () => {
+    const early = { ...position().currentPayoutIfClosed, isEarly: true }
+    const chain = renderScreen(
+      position({
+        renewedFromPositionId: 'pos-0',
+        originalAmount: '8000',
+        currentPayoutIfClosed: early,
+      })
+    )
+    expect(chain.getByTestId('NeeruWithdrawReview/Invested')).toHaveTextContent(
+      /earnFlow\.holding\.invested/
+    )
+    expect(chain.getByTestId('NeeruWithdrawReview/Invested/value')).toHaveTextContent('COP$8.000')
+    expect(chain.getByTestId('NeeruWithdrawReview/Earned/value')).toHaveTextContent('COP$2.083')
+    expect(chain.getByTestId('NeeruWithdrawReview/EarlyCharge')).toHaveTextContent(
+      /earnFlow\.review\.earlyChargeSubThisTerm/
+    )
+    expect(chain.getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.066')
+    chain.unmount()
+    const term = renderScreen(
+      position({ renewedFromPositionId: 'pos-0', currentPayoutIfClosed: early })
+    )
+    expect(term.getByTestId('NeeruWithdrawReview/Invested')).toHaveTextContent(
+      /earnFlow\.review\.renewedHad/
+    )
+    expect(term.getByTestId('NeeruWithdrawReview/Earned')).toHaveTextContent(
+      /earnFlow\.review\.earnedThisTerm/
+    )
+    expect(term.getByTestId('NeeruWithdrawReview/Earned/value')).toHaveTextContent('COP$83')
+  })
+
+  it('a deposit-only withdraw of a renewal chain shows the whole current amount', () => {
+    const { getByTestId } = renderScreen(
+      position({ renewedFromPositionId: 'pos-0', originalAmount: '8000' }),
+      {},
+      true
+    )
+    expect(getByTestId('NeeruWithdrawReview/Invested')).toHaveTextContent(
+      /earnFlow\.review\.renewedHad/
+    )
+    expect(getByTestId('NeeruWithdrawReview/Invested/value')).toHaveTextContent('COP$10.000')
+  })
+
+  it('a never renewed position keeps the plain penalty line', () => {
+    const early = { ...position().currentPayoutIfClosed, isEarly: true }
+    const { getByTestId } = renderScreen(
+      position({
+        originalAmount: '10000',
+        capitalizedInterestTotal: '0',
+        currentPayoutIfClosed: early,
+      })
+    )
+    expect(getByTestId('NeeruWithdrawReview/EarlyCharge')).toHaveTextContent(
+      /earnFlow\.review\.earlyChargeSub, /
+    )
+    expect(getByTestId('NeeruWithdrawReview/Invested/value')).toHaveTextContent('COP$10.000')
   })
 
   it('shows no percentage when the penalty rate is missing', () => {
@@ -198,6 +262,9 @@ describe('NeeruWithdrawReviewScreen', () => {
   it('shows -- for what is lost on the deposit-only withdraw when the interest is unknown', () => {
     const { getByTestId } = renderScreen(position({ accruedInterest: null }), {}, true)
     expect(getByTestId('NeeruWithdrawReview/Lose/value')).toHaveTextContent('--')
+    expect(getByTestId('NeeruWithdrawReview/LoseWarning')).toHaveTextContent(
+      'earnFlow.review.loseWarningNoAmount'
+    )
     expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.000')
   })
 

@@ -17,7 +17,7 @@ export default function Expandable({
   children,
   arrowColor,
 }: Props) {
-  const anim = useRef(new Animated.Value(0)).current
+  const anim = useRef(new Animated.Value(isExpanded ? 1 : 0)).current
   const firstRun = useRef(true)
 
   useEffect(() => {

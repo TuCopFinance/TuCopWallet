@@ -1,4 +1,9 @@
-import { __TESTING__, buildSwapQuoteUrl, fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
+import {
+  __TESTING__,
+  buildSwapQuoteUrl,
+  canSendAcceptedLoss,
+  fetchSwapQuoteAtomic,
+} from 'src/swap/swapQuoteRequest'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 
 const params = { sellToken: '0xa', buyToken: '0xb', sellAmount: '1' }
@@ -49,6 +54,20 @@ describe('fetchSwapQuoteAtomic', () => {
     expect(fetcher).toHaveBeenCalledTimes(3)
     expect(fetcher.mock.calls[2][0]).not.toContain('atomicBatch')
     expect(buildSwapQuoteUrl(params, true)).not.toContain('atomicBatch')
+  })
+
+  it('returns a 400 for an accepted loss as a plain refusal, with no retry', async () => {
+    const fetcher = jest.fn().mockResolvedValue(response(400, { error: 'unknown param' }))
+    const accepted = { ...params, acceptedImpactBps: '900' }
+    const result = await fetchSwapQuoteAtomic(accepted, fetcher, { atomicBatch: true })
+    expect(result.status).toBe(400)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(fetcher.mock.calls[0][0]).toContain('acceptedImpactBps=900')
+    expect(buildSwapQuoteUrl(params, true)).toContain('atomicBatch=true')
+  })
+
+  it('offers the loss acceptance only on the VPS backend', () => {
+    expect(canSendAcceptedLoss()).toBe(true)
   })
 
   it('returns any other 400 as is', async () => {

@@ -111,26 +111,70 @@ describe('NeeruVaultDetailScreen', () => {
     mockCopmBalance = new BigNumber(0)
   })
 
-  it('shows the term intro with rate, example and rules when there are no positions', () => {
-    const { getByTestId, getByText, navigation } = renderScreen()
+  it('shows the term summary with its provider and no rules button when there are no positions', () => {
+    const { getByTestId, queryByTestId, navigation } = renderScreen()
     expect(getByTestId('NeeruVaultDetail.EmptyState')).toBeTruthy()
+    expect(getByTestId('NeeruVaultDetail/Provider')).toHaveTextContent(
+      /earnFlow.intro.byProvider.*"provider":"Neeru Finance"/
+    )
     expect(getByTestId('NeeruVaultDetail/Rate')).toHaveTextContent(/12[.,]68/)
-    expect(getByTestId('NeeruVaultDetail/Example')).toBeTruthy()
-    expect(getByText('earnFlow.intro.ruleEstimated')).toBeTruthy()
+    expect(getByTestId('NeeruVaultDetail/Matures')).toBeTruthy()
+    expect(getByTestId('NeeruVaultDetail/IfEarly')).toHaveTextContent(
+      /earnFlow.review.penaltyPercent.*"percentage":"20"/
+    )
+    expect(queryByTestId('NeeruVaultDetail/Minimum')).toBeNull()
+    expect(queryByTestId('NeeruVaultDetail/Rules')).toBeNull()
     expect(navigation.setOptions).toHaveBeenCalledWith({ headerTitle: 'earnFlow.intro.title' })
   })
 
-  it('shows the real early charge and free window before investing', () => {
-    const { getByText } = renderScreen()
-    expect(getByText(/earnFlow\.intro\.ruleTermWindow, .*"days":7/)).toBeTruthy()
-    expect(getByText(/earnFlow\.intro\.ruleTermEarly, .*"percentage":"20"/)).toBeTruthy()
+  it('shows the minimum from the catalogue', () => {
+    const { getByTestId } = renderScreen({
+      catalogue: {
+        token: { decimals: 18 },
+        categories: catalogue.categories.map((c) =>
+          c.id === 1 ? { ...c, minAmount: '10000000000000000000000' } : c
+        ),
+      },
+    })
+    expect(getByTestId('NeeruVaultDetail/Minimum')).toHaveTextContent(/COP\$10\.000/)
   })
 
-  it('names the early charge without a figure when the catalogue has none', () => {
-    const { getByText, queryByText } = renderScreen({ catalogue: catalogueWithoutTerms })
-    expect(getByText(/earnFlow\.intro\.ruleTermWindowNoDays/)).toBeTruthy()
-    expect(getByText(/earnFlow\.intro\.ruleTermEarlyNoFigure/)).toBeTruthy()
-    expect(queryByText(/earnFlow\.intro\.ruleTermEarly, /)).toBeNull()
+  it('keeps the rows closed and opens them with the real penalty and free window', () => {
+    const { getByTestId, queryByTestId, getByText } = renderScreen()
+    expect(queryByTestId('NeeruVaultDetail/Penalty/Body')).toBeNull()
+    expect(queryByTestId('NeeruVaultDetail/Renewal/Body')).toBeNull()
+    fireEvent.press(getByTestId('NeeruVaultDetail/Penalty/Toggle'))
+    expect(getByText(/earnFlow\.intro\.penaltyBody, .*"percentage":"20"/)).toBeTruthy()
+    expect(getByText(/earnFlow\.intro\.penaltyExample, .*"charge":"COP\$200"/)).toBeTruthy()
+    fireEvent.press(getByTestId('NeeruVaultDetail/Renewal/Toggle'))
+    expect(getByText(/earnFlow\.rules\.freeWindow, .*"days":7.*noInterestInWindow/)).toBeTruthy()
+    fireEvent.press(getByTestId('NeeruVaultDetail/Penalty/Toggle'))
+    expect(queryByTestId('NeeruVaultDetail/Penalty/Body')).toBeNull()
+  })
+
+  it('names the penalty without a figure when the catalogue has none', () => {
+    const { getByTestId, getByText, queryByText } = renderScreen({
+      catalogue: catalogueWithoutTerms,
+    })
+    expect(getByTestId('NeeruVaultDetail/IfEarly')).toHaveTextContent('earnFlow.review.hasPenalty')
+    fireEvent.press(getByTestId('NeeruVaultDetail/Penalty/Toggle'))
+    fireEvent.press(getByTestId('NeeruVaultDetail/Renewal/Toggle'))
+    expect(getByText('earnFlow.intro.penaltyBodyNoFigure')).toBeTruthy()
+    expect(queryByText(/penaltyExample/)).toBeNull()
+    expect(getByText(/earnFlow\.rules\.freeWindowNoDays/)).toBeTruthy()
+  })
+
+  it('opens the provider terms and risks inside the app', () => {
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('NeeruVaultDetail/Conditions/Toggle'))
+    fireEvent.press(getByTestId('NeeruVaultDetail/Links/Terms'))
+    expect(navigate).toHaveBeenCalledWith(Screens.WebViewScreen, {
+      uri: 'https://neerufinance.xyz/terms',
+    })
+    fireEvent.press(getByTestId('NeeruVaultDetail/Links/Risks'))
+    expect(navigate).toHaveBeenCalledWith(Screens.WebViewScreen, {
+      uri: 'https://neerufinance.xyz/risks',
+    })
   })
 
   it('opens the amount step 2 of 3 when the user has Pesos', () => {
@@ -150,11 +194,15 @@ describe('NeeruVaultDetailScreen', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.EarnBeforeDeposit, { pool: termPool })
   })
 
-  it('shows the Flexible intro rules', () => {
-    const { getByText } = renderScreen({ pool: flexPool })
+  it('shows Flexible without penalty or renewal rows', () => {
+    const { getByText, getByTestId, queryByTestId } = renderScreen({ pool: flexPool })
     expect(getByText('earnFlow.intro.questionFlex')).toBeTruthy()
-    expect(getByText('neeruVaults.detail.emptyState.step3Flexible')).toBeTruthy()
-    expect(getByText('earnFlow.intro.ruleFlex24h')).toBeTruthy()
+    expect(getByText('earnFlow.intro.withdrawAnytime')).toBeTruthy()
+    expect(queryByTestId('NeeruVaultDetail/Matures')).toBeNull()
+    expect(queryByTestId('NeeruVaultDetail/Penalty')).toBeNull()
+    expect(queryByTestId('NeeruVaultDetail/Renewal')).toBeNull()
+    fireEvent.press(getByTestId('NeeruVaultDetail/About/Toggle'))
+    expect(getByText('earnFlow.intro.aboutRateFlex')).toBeTruthy()
   })
 
   it('shows the holdings and opens a position from its row', () => {
@@ -173,6 +221,25 @@ describe('NeeruVaultDetailScreen', () => {
       position: p1,
       pool: termPool,
     })
+  })
+
+  it('adds up a renewal chain: what was put in plus all the interest', () => {
+    const p = position('1', {
+      amount: '516560',
+      accruedInterest: '377',
+      renewedFromPositionId: '0',
+      originalAmount: '500000',
+      capitalizedInterestTotal: '16560',
+    })
+    const { getByTestId } = renderScreen({ positions: [p] })
+    expect(getByTestId('NeeruVaultDetail/Total')).toHaveTextContent('COP$516.937')
+    expect(getByTestId('NeeruVaultDetail/Invested/value')).toHaveTextContent('COP$500.000')
+    expect(getByTestId('NeeruVaultDetail/Position/1')).toHaveTextContent(
+      /earnFlow\.plazo\.earned, \{"amount":"COP\$16\.937"\}/
+    )
+    expect(getByTestId('NeeruVaultDetail/Position/1')).toHaveTextContent(
+      /earnFlow\.holding\.investedAmount, \{"amount":"COP\$500\.000"\}/
+    )
   })
 
   it('invests more from step 1 of 2', () => {

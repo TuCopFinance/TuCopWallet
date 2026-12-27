@@ -19,7 +19,8 @@ export interface LineAction {
 export type AmountLine =
   | { kind: 'info'; left: string; right?: string }
   | { kind: 'quoting' }
-  | { kind: 'error'; text: string; action?: LineAction }
+  // tone warning: a loss the person may still accept, not a stop.
+  | { kind: 'error'; text: string; action?: LineAction; tone?: 'warning' }
   | { kind: 'empty' }
 
 // The one line under an amount (Cambiar and Oro amount steps): what you get
@@ -58,8 +59,16 @@ export default function AmountLineView({
         accessibilityLiveRegion="polite"
       >
         <View style={below ? [styles.errorText, styles.errorTextStacked] : styles.errorText}>
-          <Warning color={Colors.errorDark} size={16} />
-          <Text style={styles.lineError} testID={`${testID}/LineError`}>
+          <Warning
+            color={line.tone === 'warning' ? Colors.warningDark : Colors.errorDark}
+            size={16}
+          />
+          <Text
+            style={
+              line.tone === 'warning' ? [styles.lineError, styles.lineWarning] : styles.lineError
+            }
+            testID={`${testID}/LineError`}
+          >
             {line.text}
           </Text>
         </View>
@@ -117,6 +126,9 @@ const styles = StyleSheet.create({
     ...typeScale.bodyXSmall,
     color: Colors.errorDark,
     flexShrink: 1,
+  },
+  lineWarning: {
+    color: Colors.warningDark,
   },
   lineStacked: {
     flexDirection: 'column',

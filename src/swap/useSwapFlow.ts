@@ -36,9 +36,12 @@ import networkConfig from 'src/web3/networkConfig'
 import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 import {
   isNoGoodPriceError,
+  LossOffer,
+  lossOffer,
   noGoodPriceMaxSellAmount,
   quoteRefusalDetail,
 } from 'src/swap/quoteGuards'
+import { useLossAcceptance } from 'src/swap/useLossAcceptance'
 import type { TFunction } from 'i18next'
 
 const TAG = 'swap/useSwapFlow'
@@ -130,6 +133,19 @@ export function refusalIssue(
   }
   if (detail === 'no_price') return { kind: 'noPrice', detail: 'noPrice' }
   return { kind: 'noPrice', detail: 'providerFailure', pesos }
+}
+
+// What a flow hands its screens about the loss to accept: the offer while
+// it is not accepted, the accepted one while its quote is still over 5%.
+export function lossToAccept(
+  issue: SwapAmountIssue | null,
+  accepted: LossOffer | null,
+  quoteTotalBps: number | null | undefined
+): LossOffer | null {
+  if (issue?.kind === 'acceptLoss') return issue.offer
+  if (!accepted) return null
+  if (typeof quoteTotalBps === 'number' && quoteTotalBps <= 500) return null
+  return accepted
 }
 
 // The no-good-price line. With a real "try up to" amount the screens show
@@ -246,6 +262,15 @@ export type SwapAmountIssue =
     }
   // detail: the backend said there is no price, or every provider failed.
   | { kind: 'noPrice'; pesos?: PesosUnavailableHint; detail?: 'noPrice' | 'providerFailure' }
+  // Over the 5% stop and under 15%: the person may accept the loss on the
+  // review. changed: it is worse than the one accepted before.
+  | {
+      kind: 'acceptLoss'
+      offer: LossOffer
+      maxAmount: BigNumber | null
+      pesos?: PesosUnavailableHint
+      changed: boolean
+    }
 
 interface Args {
   fromTokenId: string | undefined
@@ -297,13 +322,25 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     enableAppFee,
   })
 
+  const offer =
+    isVirtualDolares || fetchingSwapQuote
+      ? null
+      : lossOffer(fetchSwapQuoteError, fromToken, quoteToToken, parsedAmount, maxSlippagePercentage)
+  const acceptance = useLossAcceptance(
+    `${fromTokenId}|${toTokenId}|${parsedAmount.toString()}`,
+    offer,
+    fetchSwapQuoteError
+  )
+  const acceptedBps = acceptance.accepted?.totalBps
+
   const quoteMatches =
     !!quote &&
     !!fromToken &&
     !!quoteToToken &&
     quote.fromTokenId === fromToken.tokenId &&
     quote.toTokenId === quoteToToken.tokenId &&
-    quote.swapAmount.eq(parsedAmount)
+    quote.swapAmount.eq(parsedAmount) &&
+    quote.acceptedLossBps === acceptedBps
 
   const fetchQuote = () => {
     if (isVirtualDolares || !fromToken || !quoteToToken || !parsedAmount.gt(0)) return
@@ -311,7 +348,8 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
       fromToken,
       quoteToToken,
       { [Field.FROM]: parsedAmount, [Field.TO]: new BigNumber(0) },
-      Field.FROM
+      Field.FROM,
+      acceptedBps
     ).catch((error) => {
       Logger.warn(TAG, 'Swap quote refresh failed', error)
     })
@@ -322,7 +360,13 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     const timer = setTimeout(fetchQuote, FETCH_UPDATED_QUOTE_DEBOUNCE_TIME)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromToken?.tokenId, quoteToToken?.tokenId, parsedAmount.toString(), quoteMatches])
+  }, [
+    fromToken?.tokenId,
+    quoteToToken?.tokenId,
+    parsedAmount.toString(),
+    quoteMatches,
+    acceptedBps,
+  ])
 
   const multiSwapPlan = useMemo(() => {
     if (!isVirtualDolares || parsedAmount.lte(0)) return null
@@ -515,6 +559,15 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
       }
       return null
     }
+    if (offer) {
+      return {
+        kind: 'acceptLoss',
+        offer,
+        maxAmount: suggestedSmallerAmount(fetchSwapQuoteError, fromToken, parsedAmount),
+        pesos: pesosUnavailableHint(fromToken?.tokenId, toToken?.tokenId),
+        changed: acceptance.changed,
+      }
+    }
     const refusal = refusalIssue(fetchSwapQuoteError, fromToken, toToken?.tokenId, parsedAmount)
     if (refusal) return refusal
     if (isNoGoodPriceError(fetchSwapQuoteError)) {
@@ -569,6 +622,12 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     slippagePercentage,
     issue,
     canContinue,
+    // The amount step may go on to the review, where the loss is accepted.
+    canReview: canContinue || issue?.kind === 'acceptLoss',
+    lossToAccept: lossToAccept(issue, acceptance.accepted, singleQuote?.totalLossBps),
+    lossAccepted: !!acceptance.accepted,
+    acceptLoss: acceptance.accept,
+    unacceptLoss: acceptance.unaccept,
     refresh,
     tokensById,
   }
