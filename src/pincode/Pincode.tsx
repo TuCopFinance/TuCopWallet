@@ -183,6 +183,10 @@ function Pincode({
           <Touchable onPress={onPressLink} style={styles.link} testID="Pincode/Link">
             <Text style={styles.linkText}>{linkLabel}</Text>
           </Touchable>
+        ) : onPressLink ? (
+          // Same height as the link, so the keypad does not jump between
+          // steps of one flow when only some steps show the link.
+          <View style={styles.link} testID="Pincode/LinkSpace" />
         ) : null}
       </ScrollView>
     </View>

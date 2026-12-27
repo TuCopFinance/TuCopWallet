@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +35,7 @@ import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { ensureError } from 'src/utils/ensureError'
 import { settingsPath } from 'src/utils/settingsPath'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 const TAG = 'EnableBiometry'
 
@@ -64,7 +64,7 @@ export default function EnableBiometry({ navigation }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const [biometryError, setBiometryError] = useState(false)
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
 
   // This screen would not be displayed if supportedBiometryType were null
   const supportedBiometryType = useSelector(supportedBiometryTypeSelector)

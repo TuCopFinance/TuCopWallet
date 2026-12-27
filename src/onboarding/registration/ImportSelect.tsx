@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,13 +19,14 @@ import { useDispatch } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 // import EnvelopeIcon from './envelope.svg' // hidden with keyless backup option
 
 type Props = NativeStackScreenProps<StackParamList, Screens.ImportSelect>
 
 export default function ImportSelect({ navigation }: Props) {
   const dispatch = useDispatch()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
   const { t } = useTranslation()
 
   const handleNavigateBack = () => {

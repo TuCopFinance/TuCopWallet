@@ -2,9 +2,19 @@ import { NativeStackHeaderProps } from '@react-navigation/native-stack'
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import CustomHeader from 'src/components/header/CustomHeader'
+import CustomHeader, { CUSTOM_HEADER_HEIGHT } from 'src/components/header/CustomHeader'
 import Colors from 'src/styles/colors'
 import { Layout } from 'src/styles/layout'
+
+// Height of the header StackHeader draws on a card screen. useHeaderHeight is
+// not usable with a custom header: native-stack also listens to the hidden
+// native header's height event, which reports 0 on iOS after the JS header
+// was measured, so screens under a transparent header ended up under the
+// status bar.
+export function useStackHeaderHeight() {
+  const insets = useSafeAreaInsets()
+  return insets.top + CUSTOM_HEADER_HEIGHT
+}
 
 // iOS 26 draws native stack header buttons inside a glass bubble with its own
 // shadow and uses the system title weight, so screens with a native header

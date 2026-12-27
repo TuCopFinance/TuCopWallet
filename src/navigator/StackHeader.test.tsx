@@ -1,8 +1,15 @@
-import { render } from '@testing-library/react-native'
+import { render, renderHook } from '@testing-library/react-native'
 import React from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { emptyHeader, headerWithBackButton } from 'src/navigator/Headers'
-import StackHeader from 'src/navigator/StackHeader'
+import { CUSTOM_HEADER_HEIGHT } from 'src/components/header/CustomHeader'
+import StackHeader, { useStackHeaderHeight } from 'src/navigator/StackHeader'
+
+let mockInsets = { top: 0, right: 0, bottom: 0, left: 0 }
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => mockInsets,
+}))
 
 function renderHeader(options: Record<string, unknown>, canGoBack = true) {
   const props = {
@@ -57,5 +64,11 @@ describe('StackHeader', () => {
     const style = StyleSheet.flatten(floating.getByTestId('StackHeader/TestScreen').props.style)
     expect(style.position).toBeUndefined()
     expect(style.backgroundColor).toBe('transparent')
+  })
+
+  it('gives screens the status bar plus the header row as header height, without native measuring', () => {
+    mockInsets = { top: 62, right: 0, bottom: 34, left: 0 }
+    const { result } = renderHook(() => useStackHeaderHeight())
+    expect(result.current).toBe(62 + CUSTOM_HEADER_HEIGHT)
   })
 })
