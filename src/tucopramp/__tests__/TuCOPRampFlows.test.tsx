@@ -670,7 +670,7 @@ describe('TuCOPRampOfframpFlow', () => {
     fireEvent.changeText(input, '1500000')
     expect(input.props.value).toBe('COP$1.500.000')
     fireEvent.changeText(input, '100,000')
-    expect(input.props.value).toBe('100.000')
+    expect(input.props.value).toBe('COP$100.000')
   })
 
   it('does not preselect a bank', () => {
