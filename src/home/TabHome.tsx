@@ -245,9 +245,11 @@ function TabHome({ route, navigation }: Props) {
             secondary={
               showEmpty
                 ? undefined
-                : buckets.goldPriceMissing
-                  ? t('tabHome.totalWithoutGold')
-                  : totalUsd
+                : buckets.dollarsRateMissing
+                  ? t('tabHome.totalWithoutDollars')
+                  : buckets.goldPriceMissing
+                    ? t('tabHome.totalWithoutGold')
+                    : totalUsd
             }
             actions={actions}
             empty={

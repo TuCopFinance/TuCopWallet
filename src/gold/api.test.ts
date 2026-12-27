@@ -281,6 +281,8 @@ describe('gold/api', () => {
 
       expect(result.isStale).toBe(true)
       expect(result.staleAgeSeconds).toBe(342)
+      expect(Date.now() - result.timestamp).toBeGreaterThanOrEqual(342 * 1000)
+      expect(Date.now() - result.timestamp).toBeLessThan(352 * 1000)
     })
 
     it('leaves isStale unset when backend returns a fresh response (no X-Stale header)', async () => {

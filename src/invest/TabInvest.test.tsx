@@ -36,6 +36,7 @@ function renderInvest({
     dollarsLocal: zero,
     goldLocal,
     goldPriceMissing,
+    dollarsRateMissing: false,
     investedLocal,
     totalLocal: goldLocal.plus(investedLocal),
     usdToLocalRate: new BigNumber(4000),

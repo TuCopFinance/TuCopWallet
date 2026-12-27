@@ -44,7 +44,7 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
-import { formatCopBalance } from 'src/bridgeramp/display'
+import { copBalanceLabel } from 'src/bridgeramp/display'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import {
   DOCUMENT_TYPES,
@@ -844,7 +844,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const depositErrorText = autoSendError
     ? isBalanceIssue(autoSendError)
       ? t(BALANCE_ISSUE_COPY[autoSendError], {
-          balance: formatCopBalance(copmBalance?.toNumber() ?? 0),
+          balance: copBalanceLabel(copmBalance?.toNumber() ?? 0),
         })
       : autoSendError === 'deposit_details_missing'
         ? t('tucopramp.depositDetailsMissing')
@@ -1116,7 +1116,12 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        // On the amount step the amount follows the content; the extra room goes above the keypad.
+        style={formOpen && currentSellStep === 'amount' ? styles.scrollFit : undefined}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Hide the outer page title when the missing-multisig block is on,
             since that block already owns the H1. Prevents the double-title
             stack. */}
@@ -1729,7 +1734,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               <InLineNotification
                 variant={NotificationVariant.Error}
                 description={t(BALANCE_ISSUE_COPY[quoteBalanceIssue], {
-                  balance: formatCopBalance(copmBalance?.toNumber() ?? 0),
+                  balance: copBalanceLabel(copmBalance?.toNumber() ?? 0),
                 })}
                 style={styles.amountAlert}
                 testID="tucopramp-offramp-quote-balance-error"
@@ -2148,7 +2153,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             ) : amountAboveBalance && copmBalance ? (
               <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-balance">
                 {t('tucopramp.balanceErrors.insufficientBalance', {
-                  balance: formatCopBalance(copmBalance.toNumber()),
+                  balance: copBalanceLabel(copmBalance.toNumber()),
                 })}
               </Text>
             ) : null}
@@ -2471,7 +2476,13 @@ const styles = StyleSheet.create({
   },
   amountArea: { minHeight: AMOUNT_AREA_HEIGHT },
   amountError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
-  amountFooter: { paddingHorizontal: Spacing.Regular16, gap: Spacing.Smallest8 },
+  amountFooter: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  scrollFit: { flexGrow: 0 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   prefillSummary: {
