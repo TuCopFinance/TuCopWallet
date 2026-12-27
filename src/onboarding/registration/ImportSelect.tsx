@@ -37,7 +37,7 @@ export default function ImportSelect({ navigation }: Props) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerTitle: () => <HeaderTitleWithSubtitle title={t('importExistingKey.header')} />,
+      headerTitle: () => <HeaderTitleWithSubtitle title={t('restore')} />,
       headerLeft: () => <CancelButton buttonType="icon" onCancel={handleNavigateBack} />,
       headerStyle: {
         backgroundColor: 'transparent',

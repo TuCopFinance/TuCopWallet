@@ -1015,7 +1015,6 @@
   },
   "importExistingKey": {
     "keyPlaceholder": "caballo leopardo perro mono...",
-    "header": "Restaurar billetera",
     "title": "Ingresa tu frase de recuperación",
     "description": "Usa la frase de 12 ó 24 palabras que guardaste cuando configuraste tu billetera para restaurarla.",
     "descriptionV1_90": "Tu frase de recuperación es la frase de 12 o 24 palabras que escribiste y guardaste cuando configuraste tu billetera. Ingrésala aquí para recuperarla.",
