@@ -385,6 +385,6 @@ describe('NeeruWithdrawReviewScreen', () => {
     })
     const { getByTestId } = renderScreen(position(), { positions: [fresh] })
     expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.100')
-    expect(new BigNumber(fresh.currentPayoutIfClosed.total).toNumber()).toBe(10100)
+    expect(new BigNumber(fresh.currentPayoutIfClosed.total ?? NaN).toNumber()).toBe(10100)
   })
 })
