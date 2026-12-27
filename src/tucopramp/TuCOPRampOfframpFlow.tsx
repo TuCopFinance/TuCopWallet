@@ -26,6 +26,8 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
@@ -56,6 +58,7 @@ import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimelin
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
+import OrderCheckFailed from 'src/tucopramp/OrderCheckFailed'
 import { PickerModal } from 'src/tucopramp/PickerModal'
 import ProofViewer from 'src/tucopramp/proof/ProofViewer'
 import {
@@ -316,6 +319,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // With the gate off this screen only follows an order the user already has. Without one it
+  // would offer the form of a new withdrawal, so it closes. A failed check proves nothing
+  // about the order, so it offers a retry instead.
+  const sellEnabled = getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
+  const onlyNewSaleLeft = status === 'idle' && activeCheckStatus === 'done'
+  const orderCheckFailed = !sellEnabled && status === 'idle' && activeCheckStatus === 'failed'
+  const mounted = useRef(false)
+  useEffect(() => {
+    // On mount the check has not run yet: what the store says is from an earlier visit.
+    if (mounted.current && !sellEnabled && onlyNewSaleLeft) navigateBack()
+    mounted.current = true
+  }, [sellEnabled, onlyNewSaleLeft])
 
   // Prefill payout section from the most recent completed order. Only runs
   // when the user has not typed anything into those fields yet (to avoid
@@ -769,7 +785,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // this destination, or from the profile) the review opens without another tap.
   const autoQuoted = useRef(false)
   useEffect(() => {
-    if (!prefill || autoQuoted.current || sellStep !== null) return
+    if (!sellEnabled || !prefill || autoQuoted.current || sellStep !== null) return
     if (status !== 'idle' || activeCheckStatus !== 'done' || activeOrderId) return
     if (!formValid || currentSellStep !== null) return
     autoQuoted.current = true
@@ -926,7 +942,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     [t]
   )
 
-  const formOpen = status === 'idle' && activeCheckStatus !== 'checking'
+  const formOpen = sellEnabled && status === 'idle' && activeCheckStatus !== 'checking'
   useStepBack(
     formOpen && stepHistory.length > 0
       ? onStepBack
@@ -972,6 +988,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             <ActivityIndicator />
             <Text style={styles.helper}>{t('tucopramp.checkingActiveOrder')}</Text>
           </View>
+        )}
+
+        {orderCheckFailed && (
+          <OrderCheckFailed
+            onRetry={() => dispatch(checkActiveOfframpOrder())}
+            testID="tucopramp-offramp-check-failed"
+          />
         )}
 
         {formOpen && currentSellStep === null && !activeOrderId && (
@@ -1773,7 +1796,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
             )}
 
-            {status === 'refunded' && (
+            {status === 'refunded' && sellEnabled && (
               <Button
                 text={t('common.retry')}
                 onPress={onRetryNewOrder}
@@ -1787,7 +1810,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               text={t('tucopramp.closeCta')}
               onPress={onCloseAndExit}
               size={BtnSizes.FULL}
-              type={status === 'refunded' ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
+              type={status === 'refunded' && sellEnabled ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
               style={styles.terminalCta}
               testID="tucopramp-offramp-close"
             />

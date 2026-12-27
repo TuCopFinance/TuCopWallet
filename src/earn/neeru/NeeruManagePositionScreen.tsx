@@ -18,6 +18,7 @@ import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelecto
 import { FREE_WINDOW_DAYS, plazoState } from 'src/earn/neeru/plazoState'
 import { neeruClosedPositionIdsSelector, neeruPositionsSelector } from 'src/earn/neeru/selectors'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
+import { isPoolOffered } from 'src/earn/useInvestments'
 import i18n from 'src/i18n'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -203,18 +204,20 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
             </>
           ) : phase === 'running' ? (
             <>
-              <Button
-                text={t('earnFlow.hub.investMore')}
-                onPress={investMore}
-                size={BtnSizes.FULL}
-                testID="NeeruManagePosition/InvestMore"
-              />
+              {isPoolOffered(pool) && (
+                <Button
+                  text={t('earnFlow.hub.investMore')}
+                  onPress={investMore}
+                  size={BtnSizes.FULL}
+                  testID="NeeruManagePosition/InvestMore"
+                />
+              )}
               <Button
                 text={t('earnFlow.holding.withdrawEarly')}
                 onPress={withdraw}
                 type={BtnTypes.SECONDARY}
                 size={BtnSizes.FULL}
-                style={styles.secondButton}
+                style={isPoolOffered(pool) ? styles.secondButton : undefined}
                 testID="NeeruManagePosition/Withdraw"
               />
             </>

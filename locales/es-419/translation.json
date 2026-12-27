@@ -3070,6 +3070,8 @@
       "howItWorks": "¿Cómo funcionan las inversiones?",
       "emptyWalletTitle": "Tu billetera está vacía",
       "emptyWalletBody": "Para invertir necesitas Pesos o Dólares en tu billetera. Hoy tienes {{amount}}.",
+      "noneOfferedTitle": "Por ahora no hay inversiones nuevas",
+      "noneOfferedBody": "Lo que ya invertiste sigue igual: lo ves y lo retiras en Tus inversiones.",
       "seeAvailable": "Ver disponibles",
       "totalInvested": "Tienes invertido",
       "totalEarned": "Has ganado {{amount}}",
@@ -4221,7 +4223,9 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío."
-    }
+    },
+    "orderCheckFailedTitle": "No pudimos cargar tu orden",
+    "orderCheckFailedBody": "Revisa tu internet e intenta de nuevo."
   },
   "p2pOrders": {
     "entry": "Ver mis órdenes de P2P TuCOP",
