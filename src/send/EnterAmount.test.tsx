@@ -238,6 +238,32 @@ describe('EnterAmount', () => {
     dimensions.mockRestore()
   })
 
+  it('moves the over-balance line and Usar maximo into the fixed footer on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    const { getByTestId } = renderAmount({
+      tokens: mockStoreBalancesToTokenBalances([mockStoreTokenBalances[mockCeloTokenId]]),
+    })
+    typeDigits(getByTestId, '99')
+    expect(
+      within(getByTestId('SendEnterAmount/Footer')).getByTestId(
+        'SendEnterAmount/NotEnoughBalanceWarning'
+      )
+    ).toBeTruthy()
+    fireEvent.press(getByTestId('SendEnterAmount/UseMax'))
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('10')
+    dimensions.mockRestore()
+  })
+
+  it('keeps the line under the amount, outside the footer, on tall phones', () => {
+    const { getByTestId } = renderAmount()
+    expect(
+      within(getByTestId('SendEnterAmount/Footer')).queryByTestId('SendEnterAmount/InfoLine')
+    ).toBeNull()
+    expect(getByTestId('SendEnterAmount/InfoLine')).toBeTruthy()
+  })
+
   it('shows no balance Max on tall phones, where the Max chip is there', () => {
     const { getByTestId, queryByTestId } = renderAmount()
     expect(getByTestId('SendEnterAmount/AmountOptions')).toBeTruthy()

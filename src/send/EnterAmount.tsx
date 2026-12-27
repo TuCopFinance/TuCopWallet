@@ -190,6 +190,7 @@ export default function EnterAmount({
   const isPesos = token.tokenId === networkConfig.copmTokenId
 
   const inputRef = useRef<RNTextInput>(null)
+  const scrollRef = useRef<ScrollView>(null)
   const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const [sheetList, setSheetList] = useState<'groups' | 'dollars' | 'all'>('groups')
 
@@ -343,6 +344,66 @@ export default function EnterAmount({
 
   const name = recipientName || null
 
+  // Under 740 pt the line sits at the top of the fixed footer, so it stays visible with the
+  // keypad and the end of the scroll is the amount itself.
+  const amountLine = showLowerAmountError ? (
+    <View style={styles.lineRow} testID="SendEnterAmount/NotEnoughBalanceWarning">
+      <Text style={[styles.lineText, styles.errorText]}>
+        {t('sendFlow.amount.overBalance', {
+          amount: formatSendAmount(token, token.balance),
+          coin: tokenName(token),
+        })}
+      </Text>
+      <Touchable
+        onPress={() => onSelectPercentageAmount(1)}
+        style={styles.lineAction}
+        testID="SendEnterAmount/UseMax"
+      >
+        <Text style={styles.lineActionText}>{t('sendFlow.amount.useMax')}</Text>
+      </Touchable>
+    </View>
+  ) : decreaseForFee && missingForFee ? (
+    <Text
+      style={[styles.lineText, styles.errorText, styles.lineRow]}
+      testID="SendEnterAmount/MaxAmountWarning"
+    >
+      {t('sendFlow.amount.missingFee', {
+        amount: formatSendAmount(decreaseForFee.feeCurrency, missingForFee),
+        coin: tokenName(decreaseForFee.feeCurrency),
+      })}
+    </Text>
+  ) : noFeeBalance ? (
+    <Text
+      style={[styles.lineText, styles.errorText, styles.lineRow]}
+      testID="SendEnterAmount/NotEnoughForGasWarning"
+    >
+      {t('sendFlow.amount.noFeeBalance', {
+        coin: tokenName(noFeeBalance.feeCurrencies[0]),
+      })}
+    </Text>
+  ) : (
+    <View style={styles.lineRow} testID="SendEnterAmount/InfoLine">
+      {feeAdjusted && transactionIsPossible ? (
+        <Text style={[styles.lineText, styles.flex]} testID="SendEnterAmount/FeeAdjusted">
+          {t('amountStep.feeAdjusted')}
+        </Text>
+      ) : (
+        <Text style={[styles.lineText, styles.flex]} numberOfLines={1}>
+          {name ? t('sendFlow.amount.for', { name }) : ''}
+        </Text>
+      )}
+      {!!feeLabel && !!amount && (
+        <Text style={styles.lineText} testID="SendEnterAmount/Fee">
+          {t('sendFlow.amount.feeApprox', { amount: feeLabel })}
+        </Text>
+      )}
+    </View>
+  )
+
+  const keepAmountInView = () => {
+    if (small) scrollRef.current?.scrollToEnd({ animated: false })
+  }
+
   return (
     <Screen padding={0}>
       <CustomHeader
@@ -354,7 +415,11 @@ export default function EnterAmount({
         <StepProgress step={step} totalSteps={totalSteps} />
       </View>
       <ScrollView
+        ref={scrollRef}
+        style={styles.scroll}
         contentContainerStyle={[styles.contentContainer]}
+        onContentSizeChange={keepAmountInView}
+        onLayout={keepAmountInView}
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.title}>
@@ -380,59 +445,7 @@ export default function EnterAmount({
           showExchangeAmount={!isPesos}
         />
 
-        {showLowerAmountError ? (
-          <View style={styles.lineRow} testID="SendEnterAmount/NotEnoughBalanceWarning">
-            <Text style={[styles.lineText, styles.errorText]}>
-              {t('sendFlow.amount.overBalance', {
-                amount: formatSendAmount(token, token.balance),
-                coin: tokenName(token),
-              })}
-            </Text>
-            <Touchable
-              onPress={() => onSelectPercentageAmount(1)}
-              style={styles.lineAction}
-              testID="SendEnterAmount/UseMax"
-            >
-              <Text style={styles.lineActionText}>{t('sendFlow.amount.useMax')}</Text>
-            </Touchable>
-          </View>
-        ) : decreaseForFee && missingForFee ? (
-          <Text
-            style={[styles.lineText, styles.errorText, styles.lineRow]}
-            testID="SendEnterAmount/MaxAmountWarning"
-          >
-            {t('sendFlow.amount.missingFee', {
-              amount: formatSendAmount(decreaseForFee.feeCurrency, missingForFee),
-              coin: tokenName(decreaseForFee.feeCurrency),
-            })}
-          </Text>
-        ) : noFeeBalance ? (
-          <Text
-            style={[styles.lineText, styles.errorText, styles.lineRow]}
-            testID="SendEnterAmount/NotEnoughForGasWarning"
-          >
-            {t('sendFlow.amount.noFeeBalance', {
-              coin: tokenName(noFeeBalance.feeCurrencies[0]),
-            })}
-          </Text>
-        ) : (
-          <View style={styles.lineRow} testID="SendEnterAmount/InfoLine">
-            {feeAdjusted && transactionIsPossible ? (
-              <Text style={[styles.lineText, styles.flex]} testID="SendEnterAmount/FeeAdjusted">
-                {t('amountStep.feeAdjusted')}
-              </Text>
-            ) : (
-              <Text style={[styles.lineText, styles.flex]} numberOfLines={1}>
-                {name ? t('sendFlow.amount.for', { name }) : ''}
-              </Text>
-            )}
-            {!!feeLabel && !!amount && (
-              <Text style={styles.lineText} testID="SendEnterAmount/Fee">
-                {t('sendFlow.amount.feeApprox', { amount: feeLabel })}
-              </Text>
-            )}
-          </View>
-        )}
+        {!small && amountLine}
 
         {prepareTransactionError && (
           <ErrorMessage
@@ -450,6 +463,7 @@ export default function EnterAmount({
         style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}
         testID="SendEnterAmount/Footer"
       >
+        {small && amountLine}
         {!small && (
           <EnterAmountOptions
             inline
@@ -567,6 +581,9 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   flex: {
+    flex: 1,
+  },
+  scroll: {
     flex: 1,
   },
   footer: {
