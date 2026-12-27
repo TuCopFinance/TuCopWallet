@@ -1134,7 +1134,7 @@ function AmountStep() {
       {usdLabel(usdc ?? 0)}
     </Text>
   )
-  // Short phones: while a message needs reading, the question gives its room to it.
+  // Short phones: while a message needs reading, the question and balance give their room to it.
   const hasMessage = exceedsBalance || !!limit || lossOffered || !!pay.error
   const estimateLines = (
     <>
@@ -1183,7 +1183,7 @@ function AmountStep() {
           {t('bridgeRampPay.amount.title', { name })}
         </Text>
       )}
-      {small && (
+      {small && !hasMessage && (
         <Text style={styles.helper} testID="bridgeramppay-available">
           {availableText}
         </Text>
