@@ -64,7 +64,12 @@ export const styles = StyleSheet.create({
   },
 })
 
+const renderStackHeader: NativeStackNavigationOptions['header'] = (props) => (
+  <StackHeader {...props} />
+)
+
 export const nuxNavigationOptions: NativeStackNavigationOptions = {
+  header: renderStackHeader,
   headerShown: true,
   headerTransparent: true,
   // Prevents double back button on Android
@@ -86,10 +91,6 @@ export const nuxNavigationOptionsNoBackButton: NativeStackNavigationOptions = {
   ...nuxNavigationOptions,
   headerLeft: () => <View />,
 }
-
-const renderStackHeader: NativeStackNavigationOptions['header'] = (props) => (
-  <StackHeader {...props} />
-)
 
 export const emptyHeader: NativeStackNavigationOptions = {
   header: renderStackHeader,

@@ -26,6 +26,9 @@ const Tab = createBottomTabNavigator()
 // (Xiaomi 14T Pro, most modern Android, iPhones with the home indicator)
 // the labels stay above the system navigation area instead of overlapping.
 const TAB_BAR_BASE_HEIGHT = 60
+// Breathing room under the labels on phones with no bottom inset (iPhone SE,
+// Android with the buttons drawn outside the app).
+export const TAB_BAR_MIN_BOTTOM_SPACE = 8
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TabNavigator>
 
@@ -46,6 +49,7 @@ export default function TabNavigator({ route }: Props) {
   // Safe-area-aware bottom padding so the tab bar never sits under the
   // system nav (Android edge-to-edge or iOS home indicator).
   const insets = useSafeAreaInsets()
+  const bottomSpace = insets.bottom > 0 ? insets.bottom : TAB_BAR_MIN_BOTTOM_SPACE
 
   return (
     <Tab.Navigator
@@ -65,10 +69,10 @@ export default function TabNavigator({ route }: Props) {
         tabBarIconStyle: styles.hiddenTabIcon,
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
-          height: TAB_BAR_BASE_HEIGHT + insets.bottom,
+          height: TAB_BAR_BASE_HEIGHT + bottomSpace,
           borderTopWidth: 0,
           backgroundColor: Colors.white,
-          paddingBottom: insets.bottom,
+          paddingBottom: bottomSpace,
           elevation: 0,
           shadowOpacity: 0,
         },
@@ -120,6 +124,9 @@ export default function TabNavigator({ route }: Props) {
         name={Screens.TabInvest}
         component={TabInvest}
         options={{
+          headerTitle: t('tabInvest.title'),
+          headerLeft: () => null,
+          headerRight: () => null,
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.invest.tabName')}
@@ -134,6 +141,9 @@ export default function TabNavigator({ route }: Props) {
         name={Screens.TabActivity}
         component={TabActivity}
         options={{
+          headerTitle: t('bottomTabsNavigator.activity.tabName'),
+          headerLeft: () => null,
+          headerRight: () => null,
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.activity.tabName')}
