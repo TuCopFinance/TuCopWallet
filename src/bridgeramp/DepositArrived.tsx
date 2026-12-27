@@ -183,7 +183,7 @@ export default function DepositArrived(_props: Props) {
     <TextButton
       onPress={keep}
       disabled={busy}
-      style={styles.keepLink}
+      style={[styles.keepLink, busy && styles.keepLinkBusy]}
       containerStyle={styles.keepLinkContainer}
       testID="deposit-arrived-keep"
     >
@@ -367,6 +367,7 @@ const styles = StyleSheet.create({
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   secondary: { marginTop: Spacing.Small12 },
   keepLink: { textAlign: 'center' },
+  keepLinkBusy: { color: Colors.gray3 },
   keepLinkContainer: {
     alignSelf: 'center',
     marginTop: Spacing.Smallest8,
