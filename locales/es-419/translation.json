@@ -3120,7 +3120,7 @@
       "ctaDollars": "Invertir en Dólares",
       "byProvider": "By: {{provider}}",
       "matures": "Cumple",
-      "withdrawAnytime": "Cuando quieras, sin costo",
+      "withdrawAnytime": "Cuando quieras, sin penalidad",
       "minimum": "Mínimo",
       "penaltyTitle": "Penalidad",
       "penaltyBody": "Si retiras antes del plazo, pagas el {{percentage}}% de los intereses que lleves, no de lo que invertiste.",
@@ -3148,7 +3148,7 @@
       "term4NoFigure": "Si retiras antes del día {{days}}, pagas una parte de los intereses que lleves, no de lo que invertiste. Ves el monto exacto antes de retirar.",
       "term5": "Tu tasa queda fija hasta que se cumpla el plazo. Retiras todo de una vez, no por partes.",
       "flexTitle": "Reglas de Flexible",
-      "flex1": "Retiras todo cuando quieras, sin costo.",
+      "flex1": "Retiras todo cuando quieras, sin penalidad.",
       "flex2": "Tu tasa queda fija hasta que retires.",
       "flex3": "Retiras todo de una vez, no por partes.",
       "freeWindow": "Al cumplir tienes {{days}} días para retirar sin penalidad.",
@@ -3391,7 +3391,7 @@
         "rateEquivalentMv": "Equivale a {{percentage}}% al mes",
         "howItWorksHeader": "Cómo funciona",
         "step1": "Depositas tus Pesos desde tu billetera.",
-        "step3Flexible": "Retiras todo cuando quieras, sin costo.",
+        "step3Flexible": "Retiras todo cuando quieras, sin penalidad.",
         "step3Fixed": "Retiras al vencimiento del plazo. Retiro anticipado disponible con penalidad sobre los intereses.",
         "trustNote": "Sin bancos ni empresas de por medio. Sólo tú controlas tu depósito."
       }
