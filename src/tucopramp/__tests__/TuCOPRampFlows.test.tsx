@@ -708,7 +708,9 @@ describe('TuCOPRampOfframpFlow', () => {
         keyPrefill
       )
       expect(queryByTestId('tucopramp-offramp-quote-balance-error')).toBeNull()
-      expect(getByTestId('tucopramp-offramp-consent')).toBeTruthy()
+      expect(getByTestId('tucopramp-offramp-review-footer')).toContainElement(
+        getByTestId('tucopramp-offramp-consent')
+      )
       expect(getByTestId('tucopramp-offramp-review-footer')).toContainElement(
         getByTestId('tucopramp-offramp-confirm')
       )

@@ -1547,35 +1547,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
             {!quoteBalanceIssue && (
               <>
-                <TouchableOpacity
-                  style={styles.consentRow}
-                  onPress={() => setConsentAccepted((v) => !v)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: consentAccepted }}
-                  testID="tucopramp-offramp-consent"
-                >
-                  <View
-                    style={[
-                      styles.consentCheckbox,
-                      consentAccepted && styles.consentCheckboxChecked,
-                    ]}
-                  >
-                    {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
-                  </View>
-                  <View style={styles.consentTextBlock}>
-                    <Text style={styles.consentLabel}>{t('tucopramp.consent.label')}</Text>
-                    <Text
-                      style={styles.consentLink}
-                      onPress={() =>
-                        Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
-                          Logger.warn('tucopramp/terms-link', 'Failed to open the terms URL')
-                        })
-                      }
-                    >
-                      {t('tucopramp.consent.linkText')}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
                 {quoteExpired ? (
                   <InLineNotification
                     variant={NotificationVariant.Warning}
@@ -1908,6 +1879,37 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         <StickyCtaBottom testID="tucopramp-offramp-review-footer">
           {!quoteBalanceIssue && (
             <>
+              {!quoteExpired && (
+                <TouchableOpacity
+                  style={styles.consentRow}
+                  onPress={() => setConsentAccepted((v) => !v)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: consentAccepted }}
+                  testID="tucopramp-offramp-consent"
+                >
+                  <View
+                    style={[
+                      styles.consentCheckbox,
+                      consentAccepted && styles.consentCheckboxChecked,
+                    ]}
+                  >
+                    {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
+                  </View>
+                  <Text style={[styles.consentTextBlock, styles.consentLabel]}>
+                    {t('tucopramp.consent.label')}{' '}
+                    <Text
+                      style={styles.consentLink}
+                      onPress={() =>
+                        Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
+                          Logger.warn('tucopramp/terms-link', 'Failed to open the terms URL')
+                        })
+                      }
+                    >
+                      {t('tucopramp.consent.linkText')}
+                    </Text>
+                  </Text>
+                </TouchableOpacity>
+              )}
               {quoteExpired ? (
                 <Button
                   text={t('bridgeRampPay.review.requote')}
@@ -2193,8 +2195,6 @@ const styles = StyleSheet.create({
   consentRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginTop: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
   },
   consentCheckbox: {
     width: 22,
@@ -2224,7 +2224,6 @@ const styles = StyleSheet.create({
   consentLink: {
     ...typeScale.bodySmall,
     color: Colors.primary,
-    marginTop: Spacing.Tiny4,
     textDecorationLine: 'underline',
   },
   orderIdBlock: { alignSelf: 'stretch', marginTop: Spacing.Regular16 },
