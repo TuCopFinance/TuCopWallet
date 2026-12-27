@@ -56,7 +56,7 @@ import { walletAddressSelector } from 'src/web3/selectors'
 import { Address } from 'viem'
 import { withPin } from 'src/tucopramp/pinSaga'
 import { swapReferencePricesSelector } from 'src/swap/referencePrices'
-import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
+import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 
 const TAG = 'dollarsSpend/saga'
 
@@ -66,7 +66,7 @@ const TAG = 'dollarsSpend/saga'
 // Exported so SwapScreen can surface this exact value on the transaction
 // details panel when the virtual Dolares path is active; the Statsig
 // maxSlippagePercentage governs only the regular per-quote path.
-export const MULTI_SWAP_SLIPPAGE_PERCENTAGE = String(SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent)
+export { MULTI_SWAP_SLIPPAGE_PERCENTAGE }
 
 export interface ExecuteMultiSwapPayload {
   steps: SpendStep[]

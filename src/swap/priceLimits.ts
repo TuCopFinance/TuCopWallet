@@ -1,7 +1,7 @@
 import networkConfig from 'src/web3/networkConfig'
 
-// How far a swap may sit from a fair price before nothing is signed. Every
-// flow reads these: the quote guard and the Recargar minimum alike.
+// How far a swap may sit from a fair price before nothing is signed. The
+// quote guard reads these for every flow.
 export const SWAP_PRICE_LIMITS = {
   // Price impact, or value lost at the app's prices, on top of our fee.
   maxImpactPercent: 5,
@@ -17,6 +17,11 @@ export const SWAP_PRICE_LIMITS = {
   // checking only, never when asking for a quote.
   slippageRoundingPercent: 0.05,
 } as const
+
+// Slippage asked for on each leg of the multi-coin Dolares swap. Lives here,
+// not in dollarsSpend/saga, because saga and saga7702 import each other and a
+// constant read across that cycle can be undefined at load time.
+export const MULTI_SWAP_SLIPPAGE_PERCENTAGE = String(SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent)
 
 function tokenAddress(tokenId: string): string {
   return (tokenId.split(':')[1] ?? '').toLowerCase()

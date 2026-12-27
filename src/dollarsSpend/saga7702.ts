@@ -16,7 +16,7 @@ import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
-import { ExecuteMultiSwapPayload, MULTI_SWAP_SLIPPAGE_PERCENTAGE } from 'src/dollarsSpend/saga'
+import { ExecuteMultiSwapPayload } from 'src/dollarsSpend/saga'
 import {
   multiSwapCompleted,
   multiSwapLegFailed,
@@ -56,7 +56,7 @@ import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { swapReferencePricesSelector } from 'src/swap/referencePrices'
-import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
+import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 
 const TAG = 'dollarsSpend/saga7702'
 
