@@ -4359,7 +4359,9 @@
     "reference": "Orden {{id}}",
     "uploadNewProofCta": "Subir comprobante nuevo",
     "continuePayCta": "Pagar y subir comprobante",
-    "feeLabel": "Comisión ({{percent}} %)"
+    "feeLabel": "Comisión ({{percent}} %)",
+    "sentHash": "Envío de tus Pesos",
+    "sentHashCopied": "Copiado"
   },
   "usdcRamp": {
     "source": {
