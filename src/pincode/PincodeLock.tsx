@@ -2,6 +2,7 @@
  * This is a VIEW, which we use as an overlay, when we need
  * to lock the app with a PIN code.
  */
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import React, { useEffect, useRef, useState } from 'react'
 import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
@@ -119,67 +120,71 @@ function PincodeLock() {
     navigateToURI(SUPPORT_MAIL)
   }
 
+  // The lock is an overlay above the navigator, which draws above the app-wide sheet host on
+  // Android, so the sheet gets a host of its own inside the lock.
   return (
-    <SafeAreaView style={styles.container}>
-      <Pincode
-        title={t('confirmPin.title')}
-        subtitle={t('pincodeLock.subtitleV5')}
-        errorText={errorText}
-        errorSubtext={errorText ? errorSubtext : null}
-        pin={pin}
-        onChangePin={onChangePin}
-        onCompletePin={onCompletePin}
-        linkLabel={t('pincodeLock.forgotV5')}
-        onPressLink={openForgotSheet}
-        onClose={Platform.OS === 'android' ? exitApp : undefined}
-        honorPinLock
-      />
-      <BottomSheet
-        forwardedRef={forgotSheetRef}
-        title={t('forgotPin.title')}
-        description={t('forgotPin.body')}
-        testId="PincodeLock/ForgotSheet"
-      >
-        <View style={styles.rows}>
-          <InfoPointRow
-            icon={<Warning color={Colors.primary} size={20} />}
-            title={t('forgotPin.noPhraseTitle')}
-            body={t('forgotPin.noPhraseBody')}
-            testID="ForgotPin/NoPhrase"
-          />
-          {usesBiometry && (
+    <BottomSheetModalProvider>
+      <SafeAreaView style={styles.container}>
+        <Pincode
+          title={t('confirmPin.title')}
+          subtitle={t('pincodeLock.subtitleV5')}
+          errorText={errorText}
+          errorSubtext={errorText ? errorSubtext : null}
+          pin={pin}
+          onChangePin={onChangePin}
+          onCompletePin={onCompletePin}
+          linkLabel={t('pincodeLock.forgotV5')}
+          onPressLink={openForgotSheet}
+          onClose={Platform.OS === 'android' ? exitApp : undefined}
+          honorPinLock
+        />
+        <BottomSheet
+          forwardedRef={forgotSheetRef}
+          title={t('forgotPin.title')}
+          description={t('forgotPin.body')}
+          testId="PincodeLock/ForgotSheet"
+        >
+          <View style={styles.rows}>
             <InfoPointRow
-              icon={<Fingerprint />}
-              title={t('forgotPin.biometryTitle')}
-              body={t('forgotPin.biometryBody', settingsPath(t))}
-              testID="ForgotPin/Biometry"
+              icon={<Warning color={Colors.primary} size={20} />}
+              title={t('forgotPin.noPhraseTitle')}
+              body={t('forgotPin.noPhraseBody')}
+              testID="ForgotPin/NoPhrase"
             />
-          )}
-          <InfoPointRow
-            icon={<Lock color={Colors.primary} />}
-            title={t('forgotPin.withPhraseTitle')}
-            body={t('forgotPin.withPhraseBody')}
-            testID="ForgotPin/WithPhrase"
-          />
-        </View>
-        <View style={styles.buttons}>
-          <Button
-            text={t('help')}
-            onPress={onPressHelp}
-            type={BtnTypes.SECONDARY}
-            size={BtnSizes.FULL}
-            testID="ForgotPin/Help"
-          />
-          <Button
-            text={t('common.gotItV5')}
-            onPress={closeForgotSheet}
-            type={BtnTypes.PRIMARY}
-            size={BtnSizes.FULL}
-            testID="ForgotPin/GotIt"
-          />
-        </View>
-      </BottomSheet>
-    </SafeAreaView>
+            {usesBiometry && (
+              <InfoPointRow
+                icon={<Fingerprint />}
+                title={t('forgotPin.biometryTitle')}
+                body={t('forgotPin.biometryBody', settingsPath(t))}
+                testID="ForgotPin/Biometry"
+              />
+            )}
+            <InfoPointRow
+              icon={<Lock color={Colors.primary} />}
+              title={t('forgotPin.withPhraseTitle')}
+              body={t('forgotPin.withPhraseBody')}
+              testID="ForgotPin/WithPhrase"
+            />
+          </View>
+          <View style={styles.buttons}>
+            <Button
+              text={t('help')}
+              onPress={onPressHelp}
+              type={BtnTypes.SECONDARY}
+              size={BtnSizes.FULL}
+              testID="ForgotPin/Help"
+            />
+            <Button
+              text={t('common.gotItV5')}
+              onPress={closeForgotSheet}
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="ForgotPin/GotIt"
+            />
+          </View>
+        </BottomSheet>
+      </SafeAreaView>
+    </BottomSheetModalProvider>
   )
 }
 
