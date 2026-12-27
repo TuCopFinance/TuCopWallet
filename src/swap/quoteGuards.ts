@@ -62,6 +62,24 @@ export function isSwapQuoteGuardError(error: unknown): error is SwapQuoteGuardEr
   return error instanceof SwapQuoteGuardError
 }
 
+// A served quote whose cost row would show more than 5%: the figure the
+// person sees decides, so it is signed only after they accept that loss.
+// No offer means the row is over the 15% stop.
+export class SwapLossNeedsAcceptanceError extends SwapQuoteGuardError {
+  constructor(
+    readonly offer: LossOffer | null,
+    provider: string,
+    detail?: string
+  ) {
+    super('price_too_far', provider, detail)
+    this.name = 'SwapLossNeedsAcceptanceError'
+  }
+}
+
+export function isLossNeedsAcceptanceError(error: unknown): error is SwapLossNeedsAcceptanceError {
+  return error instanceof SwapLossNeedsAcceptanceError
+}
+
 // Only the reason marks a price refusal: code swap_unavailable alone means
 // every provider failed, and a smaller amount would not help.
 const NO_GOOD_PRICE_BACKEND_REASON = /"reason"\s*:\s*"price_impact_too_high"/
@@ -97,6 +115,7 @@ const QUOTE_REFUSAL_DETAILS: readonly string[] = [
 ]
 
 export function quoteRefusalDetail(error: unknown): QuoteRefusalDetail | null {
+  if (isLossNeedsAcceptanceError(error)) return error.offer ? 'amount_too_large' : 'loss_too_large'
   if (!(error instanceof Error) || !error.message) return null
   const start = error.message.indexOf('{')
   if (start < 0) return null
@@ -126,7 +145,9 @@ function refusalBody(error: unknown): Record<string, any> | null {
 // A refusal over the 5% stop that the person may accept: the backend measured
 // the whole loss against a named reference, and it is at most the 15% stop.
 export interface LossOffer {
-  // The backend's whole loss, our fee in it. Sent back as acceptedImpactBps.
+  // What the person agrees to lose: the shown figure in bps, rounded up, at
+  // most the 15% stop. Sent back as acceptedImpactBps and checked against
+  // the row of the quote that is signed.
   totalBps: number
   // What the person may lose on the least the route guarantees: the backend's
   // total after the route's slippage, rounded up to one decimal. Same basis
@@ -159,15 +180,16 @@ export function lossOffer(
   if (!sellToken || !buyToken || !sellAmount.gt(0)) return null
   if (isOfferDollar(sellToken) && isOfferDollar(buyToken)) return null
   if (!canSendAcceptedLoss()) return null
+  if (isLossNeedsAcceptanceError(error)) return error.offer
   const body = refusalBody(error)
   if ((body?.reason_detail ?? body?.details?.reason_detail) !== 'amount_too_large') return null
   const impact = body?.price_impact ?? body?.details?.price_impact
   const raw = Number(impact?.total_loss_bps)
   if (!Number.isFinite(raw) || !impact?.reference || impact.reference === 'none') return null
-  const totalBps = Math.ceil(raw)
+  const backendBps = Math.ceil(raw)
   if (
-    totalBps <= SWAP_LOSS_TIERS.acceptPercent * 100 ||
-    totalBps > SWAP_LOSS_TIERS.stopPercent * 100
+    backendBps <= SWAP_LOSS_TIERS.acceptPercent * 100 ||
+    backendBps > SWAP_LOSS_TIERS.stopPercent * 100
   ) {
     return null
   }
@@ -176,7 +198,7 @@ export function lossOffer(
   const slippage = new BigNumber(slippagePercent)
   if (!slippage.isFinite() || slippage.lt(0) || slippage.gte(100)) return null
   const kept = new BigNumber(1)
-    .minus(new BigNumber(totalBps).div(10_000))
+    .minus(new BigNumber(backendBps).div(10_000))
     .times(new BigNumber(1).minus(slippage.div(100)))
   const percent = new BigNumber(1)
     .minus(kept)
@@ -212,7 +234,20 @@ export function lossOffer(
   const receive = guaranteedRaw.isFinite()
     ? guaranteedRaw.shiftedBy(-buyToken.decimals).toFixed()
     : null
-  return { totalBps, percent: percent.toFixed(1), side, amount: amount.toFixed(), receive }
+  return {
+    totalBps: acceptedBpsOf(percent),
+    percent: percent.toFixed(1),
+    side,
+    amount: amount.toFixed(),
+    receive,
+  }
+}
+
+function acceptedBpsOf(percent: BigNumber.Value): number {
+  return Math.min(
+    new BigNumber(percent).times(100).integerValue(BigNumber.ROUND_UP).toNumber(),
+    SWAP_LOSS_TIERS.stopPercent * 100
+  )
 }
 
 // On a review with a measured quote, the notice and the checkbox show the
@@ -222,7 +257,13 @@ export function offerAtQuoteCost(
   cost: SwapPriceCost | null | undefined
 ): LossOffer {
   if (!cost?.measured) return offer
-  return { ...offer, percent: cost.percent, side: cost.side, amount: cost.amount }
+  return {
+    ...offer,
+    totalBps: acceptedBpsOf(cost.percent),
+    percent: cost.percent,
+    side: cost.side,
+    amount: cost.amount,
+  }
 }
 
 // The backend's measured whole loss on a quote it served, our fee in it.
@@ -786,21 +827,18 @@ function checkAcceptedLoss(
   if (!total || !impact?.reference || impact.reference === 'none') {
     fail('price_unverifiable', base, 'no total')
   }
+  const accepted = new BigNumber(acceptedLossBps).div(100)
+  // A total that moves but stays under the normal 5% stop still passes.
   const ceiling = BigNumber.min(
-    new BigNumber(acceptedLossBps).div(100),
+    BigNumber.max(accepted, SWAP_LOSS_TIERS.acceptPercent),
     SWAP_LOSS_TIERS.stopPercent
   )
   if (total.gt(ceiling)) fail('price_too_far', base, `total ${total.toFixed(2)}% over accepted`)
-  // The cost row counts the guaranteed minimum, so it sits above the backend's
-  // total by at most the route's slippage gap (already capped above).
+  // The row signed is at most the row accepted, and never past the 15% stop.
   const cost = swapPriceCost(quote, request)
-  const tx = quote.unvalidatedSwapTransaction
-  const guaranteed = quote.details.guaranteedBuyAmount
-  if (cost && guaranteed) {
-    const gap = gapPercent(new BigNumber(tx.buyAmount), new BigNumber(guaranteed))
-    // Never past the 15% stop on what the row shows.
+  if (cost) {
     const allowed = BigNumber.min(
-      ceiling.plus(gap).plus(SHOWN_ROUNDING_PERCENT),
+      accepted.plus(SHOWN_ROUNDING_PERCENT),
       SWAP_LOSS_TIERS.stopPercent
     )
     if (new BigNumber(cost.percent).gt(allowed)) {
@@ -825,17 +863,37 @@ function checkPriceCost(
   if (total && total.gt(SWAP_LOSS_TIERS.acceptPercent)) {
     fail('price_too_far', base, `total ${total.toFixed(2)}%`)
   }
-  // A measured quote stops on the backend's total, as its refusals do, so
-  // the checkbox shows up exactly where the stop is. The wallet's own figure
-  // stops only quotes the backend could not measure.
   const cost = swapPriceCost(quote, request)
-  if (
-    cost &&
-    !cost.measured &&
-    new BigNumber(cost.limitPercent).gt(SWAP_LOSS_TIERS.acceptPercent)
-  ) {
-    fail('price_too_far', base, `cost ${cost.percent}%`)
+  if (!cost) return
+  if (!cost.measured) {
+    // The wallet's own figure is a lower bound: over the stop, no offer.
+    if (new BigNumber(cost.limitPercent).gt(SWAP_LOSS_TIERS.acceptPercent)) {
+      fail('price_too_far', base, `cost ${cost.percent}%`)
+    }
+    return
   }
+  // Measured: the row the person sees decides both lines (coordinator,
+  // 2026-12-27): over 5% only with an accepted loss, over 15% never.
+  const shown = new BigNumber(cost.percent)
+  if (!shown.gt(SWAP_LOSS_TIERS.acceptPercent)) return
+  if (shown.gt(SWAP_LOSS_TIERS.stopPercent) || !total) {
+    throw new SwapLossNeedsAcceptanceError(null, base.provider, `cost ${cost.percent}%`)
+  }
+  const guaranteed = quote.details.guaranteedBuyAmount ?? quote.unvalidatedSwapTransaction.buyAmount
+  const receive = request.priceCheck
+    ? new BigNumber(guaranteed).shiftedBy(-request.priceCheck.buyDecimals).toFixed()
+    : null
+  throw new SwapLossNeedsAcceptanceError(
+    {
+      totalBps: acceptedBpsOf(cost.percent),
+      percent: cost.percent,
+      side: cost.side,
+      amount: cost.amount,
+      receive,
+    },
+    base.provider,
+    `cost ${cost.percent}%`
+  )
 }
 
 export interface SwapPriceCost {
@@ -1097,7 +1155,8 @@ export function guardSwapQuote(
   try {
     return assertSwapQuoteSafe(quote, request)
   } catch (error) {
-    if (isSwapQuoteGuardError(error)) {
+    // An offer to accept is a normal answer, not a failure.
+    if (isSwapQuoteGuardError(error) && !(isLossNeedsAcceptanceError(error) && error.offer)) {
       captureBusinessError(error, {
         feature,
         provider: swapBusinessProvider(error.provider),

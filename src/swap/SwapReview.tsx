@@ -12,7 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
-import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -299,7 +299,9 @@ export default function SwapReview({ route, navigation }: Props) {
                 : flow.issue.kind === 'noGoodPrice'
                   ? noGoodPriceText(t, flow.issue)
                   : noPriceText(t, flow.issue),
-          retry: flow.issue.kind !== 'rateLimited',
+          retry:
+            flow.issue.kind !== 'rateLimited' &&
+            !(flow.issue.kind === 'noGoodPrice' && flow.issue.tooLarge),
           testID: 'SwapReview/Issue',
         }
       : requoteFailed && !flow.issue && !flow.loading
@@ -397,6 +399,9 @@ export default function SwapReview({ route, navigation }: Props) {
   const isExpired = phase === 'expired'
   const busy = phase === 'confirming' || !!multiSwapInFlight || multiSwapPending
   const rowsLoading = flow.loading && phase !== 'confirming'
+  const shownOffer =
+    flow.lossToAccept && !isExpired ? offerAtQuoteCost(flow.lossToAccept, priceCost) : null
+  const offerOnly = !!shownOffer && !flow.receiveAmount
 
   // "US$1 = COP$4.130": local value of one dollar in this quote.
   const dollarPrice = (() => {
@@ -438,6 +443,13 @@ export default function SwapReview({ route, navigation }: Props) {
   })()
 
   const receiveValue = (() => {
+    if (offerOnly) {
+      if (!shownOffer?.receive) return undefined
+      const atLeast = exchangeAmountLabel(flow.quoteToToken, shownOffer.receive)
+      return isDollarsToken(flow.toToken?.tokenId) && !isDollarsToken(flow.fromToken?.tokenId)
+        ? t('swapFlow.review.inDollars', { amount: atLeast })
+        : atLeast
+    }
     if (!receiveLabel) return undefined
     if (isDollarsToken(flow.toToken?.tokenId) && !isDollarsToken(flow.fromToken?.tokenId)) {
       return t('swapFlow.review.inDollars', { amount: receiveLabel })
@@ -516,10 +528,12 @@ export default function SwapReview({ route, navigation }: Props) {
           />
           <View>
             <LineItemRow
-              title={t('swapFlow.review.youReceive')}
+              title={t(
+                offerOnly ? 'swapFlow.review.youReceiveAtLeast' : 'swapFlow.review.youReceive'
+              )}
               amount={receiveValue}
               textStyle={isExpired ? styles.stale : undefined}
-              isLoading={rowsLoading}
+              isLoading={offerOnly ? !receiveValue : rowsLoading}
               testID="SwapReview/YouReceive"
             />
             <View style={styles.subContainer}>
@@ -542,14 +556,22 @@ export default function SwapReview({ route, navigation }: Props) {
               testID="SwapReview/DollarPrice"
             />
           )}
-          {showsPriceCost(priceCost) && (
+          {offerOnly && shownOffer ? (
             <LineItemRow
               title={t('swapFlow.review.priceCost')}
-              amount={priceCostLabel(t, priceCost, priceCostToken)}
-              textStyle={isExpired ? styles.stale : undefined}
-              isLoading={rowsLoading}
+              amount={offerCostLabel(t, shownOffer, flow.fromToken, flow.quoteToToken)}
               testID="SwapReview/PriceCost"
             />
+          ) : (
+            showsPriceCost(priceCost) && (
+              <LineItemRow
+                title={t('swapFlow.review.priceCost')}
+                amount={priceCostLabel(t, priceCost, priceCostToken)}
+                textStyle={isExpired ? styles.stale : undefined}
+                isLoading={rowsLoading}
+                testID="SwapReview/PriceCost"
+              />
+            )
           )}
           {showsPriceCost(priceCost) && !!twoStep && (
             <View style={styles.subContainer}>
@@ -575,7 +597,7 @@ export default function SwapReview({ route, navigation }: Props) {
                 </Touchable>
               }
               amount={feeLabel}
-              isLoading={rowsLoading}
+              isLoading={rowsLoading || offerOnly}
               testID="SwapReview/NetworkFee"
             />
             {!totalLabel && !!feeTokenName && (

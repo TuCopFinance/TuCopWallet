@@ -1,6 +1,12 @@
 import { act, renderHook } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
-import { lossOffer, offerAtQuoteCost, swapPriceCost } from 'src/swap/quoteGuards'
+import {
+  SwapLossNeedsAcceptanceError,
+  lossOffer,
+  offerAtQuoteCost,
+  quoteRefusalDetail,
+  swapPriceCost,
+} from 'src/swap/quoteGuards'
 import * as swapQuoteRequest from 'src/swap/swapQuoteRequest'
 import { useLossAcceptance } from 'src/swap/useLossAcceptance'
 import { lossToAccept } from 'src/swap/useSwapFlow'
@@ -29,7 +35,7 @@ describe('lossOffer', () => {
 
   it('offers only over 5% and up to 15% of measured total', () => {
     expect(lossOffer(measured(500), copm, usdt, sell, 0)).toBeNull()
-    expect(lossOffer(measured(501), copm, usdt, sell, 0)?.totalBps).toBe(501)
+    expect(lossOffer(measured(501), copm, usdt, sell, 0)?.totalBps).toBe(510)
     expect(lossOffer(measured(1500), copm, usdt, sell, 0)?.totalBps).toBe(1500)
     expect(lossOffer(measured(1501), copm, usdt, sell, 0)).toBeNull()
   })
@@ -56,7 +62,7 @@ describe('lossOffer', () => {
 
   it('rounds the percent up to one decimal', () => {
     expect(lossOffer(measured(612.4), copm, usdt, sell, 0)).toMatchObject({
-      totalBps: 613,
+      totalBps: 620,
       percent: '6.2',
     })
   })
@@ -86,7 +92,7 @@ describe('lossOffer', () => {
   it('shows the loss on the guaranteed minimum, taking the slippage in full', () => {
     // 9% total, 1% slippage: 1 - 0.91 x 0.99 = 9.91%, shown 10.0%.
     expect(lossOffer(measured(900), copm, usdt, sell, '1')).toMatchObject({
-      totalBps: 900,
+      totalBps: 1000,
       percent: '10.0',
       amount: '20000',
     })
@@ -107,7 +113,7 @@ describe('lossOffer', () => {
       amount: '19200',
     }
     expect(offerAtQuoteCost(offer, row)).toMatchObject({
-      totalBps: 900,
+      totalBps: 960,
       percent: '9.6',
       amount: '19200',
     })
@@ -233,6 +239,25 @@ describe('useLossAcceptance', () => {
   })
 })
 
+describe('lossOffer from a served quote', () => {
+  it('reads the offer of a served quote whose row is over 5%', () => {
+    const offer = {
+      totalBps: 480,
+      percent: '5.8',
+      side: 'sell' as const,
+      amount: '5800',
+      receive: '23.5',
+    }
+    const error = new SwapLossNeedsAcceptanceError(offer, 'squid')
+    jest.spyOn(swapQuoteRequest, 'canSendAcceptedLoss').mockReturnValue(true)
+    expect(lossOffer(error, copm, usdt, new BigNumber(100000), 1)).toBe(offer)
+    expect(quoteRefusalDetail(error)).toBe('amount_too_large')
+    expect(quoteRefusalDetail(new SwapLossNeedsAcceptanceError(null, 'squid'))).toBe(
+      'loss_too_large'
+    )
+  })
+})
+
 describe('lossToAccept', () => {
   const accepted = {
     totalBps: 900,
@@ -242,10 +267,18 @@ describe('lossToAccept', () => {
     receive: null,
   }
 
-  it('drops the notice and checkbox once the quote is back under 5%', () => {
-    expect(lossToAccept(null, accepted, 480)).toBeNull()
-    expect(lossToAccept(null, accepted, 500)).toBeNull()
-    expect(lossToAccept(null, accepted, 501)).toBe(accepted)
-    expect(lossToAccept(null, null, 900)).toBeNull()
+  it('drops the notice and checkbox once the row is back at 5% or less', () => {
+    const cost = (percent: string) => ({
+      percent,
+      limitPercent: percent,
+      measured: true,
+      side: 'sell' as const,
+      amount: '1',
+    })
+    expect(lossToAccept(null, accepted, cost('4.8'))).toBeNull()
+    expect(lossToAccept(null, accepted, cost('5.0'))).toBeNull()
+    expect(lossToAccept(null, accepted, cost('5.1'))).toBe(accepted)
+    expect(lossToAccept(null, accepted, null)).toBe(accepted)
+    expect(lossToAccept(null, null, cost('9.0'))).toBeNull()
   })
 })
