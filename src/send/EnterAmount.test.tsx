@@ -210,7 +210,7 @@ describe('EnterAmount', () => {
     })
     expect(queryByTestId('digit.')).toBeNull()
     fireEvent.press(getByText('percentage, {"percentage":25}'))
-    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('237,125')
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('237.125')
   })
 
   it('shows the over-balance line and fills the maximum', () => {
@@ -327,7 +327,7 @@ describe('EnterAmount', () => {
       },
     })
     fireEvent.press(within(getByTestId('SendEnterAmount/AmountOptions')).getByText('maxSymbol'))
-    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('948,488')
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('948.488')
     expect(queryByTestId('SendEnterAmount/FeeAdjusted')).toBeNull()
   })
 

@@ -198,7 +198,7 @@ describe('BridgeRampPayScreen payment status', () => {
     const { getByTestId, queryByTestId } = renderPay()
     expect(queryByTestId('StepProgress')).toBeNull()
     expect(getByTestId('bridgeramppay-status-completed')).toHaveTextContent(
-      /bridgeRampPay\.status\.completed\.title, \{"amount":"US\$20\.00"\}/
+      /bridgeRampPay\.status\.completed\.title, \{"amount":"US\$20,00"\}/
     )
     expect(queryByTestId('bridgeramppay-share')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-view-order'))

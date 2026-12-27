@@ -460,7 +460,7 @@ describe('EarnEnterAmount', () => {
         pesosStoreWith('948500.75')
       )
       fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('948,500')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('948.500')
     })
 
     it('rounds 25% down to whole pesos', () => {
@@ -470,7 +470,7 @@ describe('EarnEnterAmount', () => {
           'percentage, {"percentage":25}'
         )
       )
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('237,125')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('237.125')
     })
 
     it('shows the estimated earnings for a fixed term', async () => {

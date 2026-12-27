@@ -80,7 +80,7 @@ describe('NeeruManagePositionScreen', () => {
   it('shows a running fixed term with invest more first and early withdraw', () => {
     const p = position()
     const { getByTestId, getByText, queryByTestId } = renderScreen(p)
-    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('COP$10,083')
+    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('COP$10.083')
     expect(getByTestId('NeeruManagePosition/Phase/running')).toBeTruthy()
     expect(getByTestId('NeeruManagePosition/Headline')).toHaveTextContent(
       /earnFlow\.plazo\.daysLeft, \{"count":10\}/

@@ -80,7 +80,7 @@ describe('LegacyTokenTotalLineItem', () => {
   describe('When rendering normally', () => {
     it('shows the right amounts', () => {
       const { getByTestId } = renderComponent({})
-      expect(getElementText(getByTestId('TotalLineItem/Total'))).toEqual('COP$15.00')
+      expect(getElementText(getByTestId('TotalLineItem/Total'))).toEqual('COP$15')
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
         'tokenExchanteRate, {"symbol":"cUSD"}COP$1.50'
       )

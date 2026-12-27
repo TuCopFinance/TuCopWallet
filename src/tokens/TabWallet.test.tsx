@@ -68,7 +68,7 @@ describe('TabWallet', () => {
     // pesos balance will be 0 in this store; the card still renders.
     expect(getByTestId('BalanceCard/pesos/Front')).toBeTruthy()
     fireEvent.press(getByTestId('TabWallet/SeeMoreCoins'))
-    expect(getByTestId('cKESBalance')).toHaveTextContent('1,000.00 cKES')
+    expect(getByTestId('cKESBalance')).toHaveTextContent('1.000,00 cKES')
     expect(getByTestId('cUSDBalance')).toHaveTextContent('10.00 cUSD')
   })
   it('shows cKES and cUSD line items when tokens do not have balance', () => {
@@ -79,7 +79,7 @@ describe('TabWallet', () => {
     )
     expect(getByTestId('BalanceCard/pesos/Front')).toBeTruthy()
     fireEvent.press(getByTestId('TabWallet/SeeMoreCoins'))
-    expect(getByTestId('cKESBalance')).toHaveTextContent('0.00 cKES')
+    expect(getByTestId('cKESBalance')).toHaveTextContent('0,00 cKES')
     expect(getByTestId('cUSDBalance')).toHaveTextContent('0.00 cUSD')
   })
   it('tapping asset navigates to TokenDetails screen', () => {

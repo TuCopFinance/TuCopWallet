@@ -578,7 +578,7 @@ describe('TokenDetails', () => {
 
     it('shows the Dolares detail for the virtual id', () => {
       const { getByTestId } = renderDetail('virtual:dolares')
-      expect(getByTestId('TokenDetails/AssetValue/Amount')).toHaveTextContent('US$5.00')
+      expect(getByTestId('TokenDetails/AssetValue/Amount')).toHaveTextContent('US$5,00')
       expect(getByTestId('TokenDetails/DollarPrice')).toBeTruthy()
       expect(getByTestId('TokenDetails/DollarsDetails')).toBeTruthy()
       fireEvent.press(getByTestId('TokenDetails/Action/Send'))

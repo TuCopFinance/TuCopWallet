@@ -150,7 +150,7 @@ describe('WithdrawEnterAmount', () => {
     for (const key of ['digit1', 'digit5', 'digit0', 'digit0', 'digit0', 'digit0']) {
       fireEvent.press(getByTestId(key))
     }
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$150,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$150.000')
     fireEvent.press(getByTestId('Backspace'))
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$15,000')
     expect(
@@ -169,7 +169,7 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Continue')).toBeDisabled()
     expect(refresh).not.toHaveBeenCalled()
     fireEvent.press(getByTestId('WithdrawEnterAmount/UseMax'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200.000')
   })
 
   it('shows the range of both services in Pesos before typing', () => {
@@ -223,7 +223,7 @@ describe('WithdrawEnterAmount', () => {
       'tucopramp.balanceErrors.needDecreaseForGas'
     )
     fireEvent.press(getByTestId('WithdrawEnterAmount/UseMax'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$199,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$199.000')
   })
 
   it('does not offer dollars when the dollar withdrawal is off', () => {
@@ -263,7 +263,7 @@ describe('WithdrawEnterAmount', () => {
       /rampWithdraw\.amount\.notEnough/
     )
     fireEvent.press(getByTestId('WithdrawEnterAmount/Max'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200.000')
     dimensions.mockRestore()
   })
 })

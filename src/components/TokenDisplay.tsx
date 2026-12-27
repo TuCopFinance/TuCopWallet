@@ -193,7 +193,8 @@ function TokenDisplay({
           {amountToShow.isNaN()
             ? amountFallback
             : isPesosAmount
-              ? formatPesos(amountToShow.absoluteValue())
+              ? // Rounded down like the balances on Inicio, so "Disponible" never shows more
+                formatPesos(amountToShow.absoluteValue(), BigNumber.ROUND_DOWN)
               : formatValueToDisplay(amountToShow.absoluteValue(), isGoldToken && !showLocalAmount)}
           {!showLocalAmount &&
             showSymbol &&

@@ -62,53 +62,23 @@ describe('TokenEnterAmount', () => {
     testID: 'TokenEnterAmount',
   }
 
-  it('properly formats amounts with decimal separator "." and group separator ","', () => {
+  it('ignores the phone separators: a phone in English still gets the Colombian format', () => {
     jest
       .mocked(getNumberFormatSettings)
       .mockReturnValue({ decimalSeparator: '.', groupingSeparator: ',' })
 
-    expect(unformatNumberForProcessing('')).toBe('')
-    expect(unformatNumberForProcessing('0.25')).toBe('0.25')
-    expect(unformatNumberForProcessing('1,234.34567')).toBe('1234.34567')
-
-    expect(roundFiatValue(null)).toBe('')
-    expect(roundFiatValue(new BigNumber('0.01'))).toBe('0.01')
-    expect(roundFiatValue(new BigNumber('0.000001'))).toBe('0.000001')
-    expect(roundFiatValue(new BigNumber('1234.34567'))).toBe('1234.35')
-
-    expect(formatNumber('')).toBe('')
-    expect(formatNumber('123')).toBe('123')
-    expect(formatNumber('1234')).toBe('1,234')
-    expect(formatNumber('1234567')).toBe('1,234,567')
-    expect(formatNumber('1234567.12345')).toBe('1,234,567.12345')
-    expect(formatNumber('123456789012345')).toBe('123,456,789,012,345')
-    expect(formatNumber('12.34567')).toBe('12.34567')
-    expect(formatNumber('-1234567.89')).toBe('-1,234,567.89')
-
-    const { token } = defaultProps
-    expect(getDisplayTokenAmount(null, token)).toBe('')
-    expect(getDisplayTokenAmount(new BigNumber(0), token)).toBe('')
-    expect(getDisplayTokenAmount(new BigNumber('0.0000001'), token)).toBe('<0.000001 CELO')
-    expect(getDisplayTokenAmount(new BigNumber('0.0001'), token)).toBe('0.0001 CELO')
-    expect(getDisplayTokenAmount(new BigNumber('12.01'), token)).toBe('12.01 CELO')
-    expect(getDisplayTokenAmount(new BigNumber('12.00000001'), token)).toBe('12 CELO')
-    expect(getDisplayTokenAmount(new BigNumber('123.5678915'), token)).toBe('123.567892 CELO')
-    expect(getDisplayTokenAmount(new BigNumber('1234.567891234'), token)).toBe('1,234.567891 CELO')
-    expect(getDisplayTokenAmount(new BigNumber('1234567.123456'), token)).toBe(
-      '1,234,567.123456 CELO'
+    expect(unformatNumberForProcessing('1.234,34567')).toBe('1234.34567')
+    expect(formatNumber('1234567.12345')).toBe('1.234.567,12345')
+    expect(getDisplayTokenAmount(new BigNumber('1234.567891234'), defaultProps.token)).toBe(
+      '1.234,567891 CELO'
     )
-
-    const USD = LocalCurrencySymbol['USD']
-    expect(getDisplayLocalAmount(null, USD)).toBe('')
-    expect(getDisplayLocalAmount(new BigNumber(0), USD)).toBe('')
-    expect(getDisplayLocalAmount(new BigNumber('0.0000001'), USD)).toBe('<US$0.000001')
-    expect(getDisplayLocalAmount(new BigNumber('0.0001'), USD)).toBe('US$0.0001')
-    expect(getDisplayLocalAmount(new BigNumber('0.00789'), USD)).toBe('US$0.008')
-    expect(getDisplayLocalAmount(new BigNumber('12.001'), USD)).toBe('US$12.00')
-    expect(getDisplayLocalAmount(new BigNumber('12.01'), USD)).toBe('US$12.01')
-    expect(getDisplayLocalAmount(new BigNumber('123.5678'), USD)).toBe('US$123.57')
-    expect(getDisplayLocalAmount(new BigNumber('1234.5678'), USD)).toBe('US$1,234.57')
-    expect(getDisplayLocalAmount(new BigNumber('1234567.5678'), USD)).toBe('US$1,234,567.57')
+    expect(getDisplayLocalAmount(new BigNumber('1234.5678'), LocalCurrencySymbol['USD'])).toBe(
+      'US$1.234,57'
+    )
+    expect(getDisplayLocalAmount(new BigNumber('1234.5678'), LocalCurrencySymbol['COP'])).toBe(
+      'COP$1.235'
+    )
+    expect(getDisplayLocalAmount(new BigNumber('0.3'), LocalCurrencySymbol['COP'])).toBe('COP$1')
   })
 
   it('properly formats amounts with decimal separator "," and group separator "."', () => {
@@ -191,11 +161,11 @@ describe('TokenEnterAmount', () => {
       expect(result.current.processedAmounts).toStrictEqual({
         token: {
           bignum: new BigNumber('1234.678'),
-          displayAmount: '1,234.678 USDC',
+          displayAmount: '1.234,678 USDC',
         },
         local: {
           bignum: new BigNumber('1235.912678'),
-          displayAmount: 'US$1,235.91',
+          displayAmount: 'US$1.235,91',
         },
       })
     })
@@ -220,11 +190,11 @@ describe('TokenEnterAmount', () => {
       expect(result.current.processedAmounts).toStrictEqual({
         local: {
           bignum: new BigNumber('1234.67'),
-          displayAmount: 'US$1,234.67',
+          displayAmount: 'US$1.234,67',
         },
         token: {
           bignum: new BigNumber('1233.436563'),
-          displayAmount: '1,233.436563 USDC',
+          displayAmount: '1.233,436563 USDC',
         },
       })
     })
@@ -298,7 +268,7 @@ describe('TokenEnterAmount', () => {
       )
       const input = getByTestId('TokenEnterAmount/TokenAmountInput')
       const converted = getByTestId('TokenEnterAmount/ExchangeAmount')
-      expect(input.props.value).toBe('1,234.5678')
+      expect(input.props.value).toBe('1.234,5678')
       expect(converted.props.children).toBe(`${APPROX_SYMBOL} US$123.57`)
       fireEvent.press(getByTestId('TokenEnterAmount/SwitchTokens'))
 
@@ -315,7 +285,7 @@ describe('TokenEnterAmount', () => {
         </Provider>
       )
 
-      expect(input.props.value).toBe('US$0.1')
+      expect(input.props.value).toBe('US$0,1')
       expect(converted.props.children).toBe(`${APPROX_SYMBOL} 1 CELO`)
     })
 
@@ -326,7 +296,7 @@ describe('TokenEnterAmount', () => {
           <TokenEnterAmount
             {...defaultProps}
             inputValue="20"
-            tokenAmount="1,234.5678"
+            tokenAmount="1.234,5678"
             localAmount="US$123.57"
             amountType="token"
           />

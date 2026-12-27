@@ -65,7 +65,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toBe('10.00 cUSD')
+      expect(getElementText(getByTestId('test'))).toBe('10,00 cUSD')
     })
 
     it('shows local amount when showLocalAmount is true', () => {
@@ -79,7 +79,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('COP$1.00')
+      expect(getElementText(getByTestId('test'))).toEqual('COP$1')
     })
 
     it('shows local amount when showLocalAmount is true and token is not cUSD', () => {
@@ -93,7 +93,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('COP$5.00')
+      expect(getElementText(getByTestId('test'))).toEqual('COP$5')
     })
 
     it('shows gold in local currency with 2 decimals and in gold with 6', () => {
@@ -129,7 +129,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('local'))).toEqual('COP$3.16')
+      expect(getElementText(getByTestId('local'))).toEqual('COP$3')
       expect(getElementText(getByTestId('gold'))).toEqual('0.007888')
     })
 
@@ -144,7 +144,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('0.0000018 cUSD')
+      expect(getElementText(getByTestId('test'))).toEqual('0,0000018 cUSD')
     })
 
     it('hides the symbol when showSymbol is false', () => {
@@ -159,7 +159,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toBe('10.00')
+      expect(getElementText(getByTestId('test'))).toBe('10,00')
     })
 
     it('hides the fiat symbol when showSymbol is false', () => {
@@ -174,7 +174,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('10.00')
+      expect(getElementText(getByTestId('test'))).toEqual('10,00')
     })
 
     it('uses the localAmount if set', () => {
@@ -192,7 +192,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('COP$5.00')
+      expect(getElementText(getByTestId('test'))).toEqual('COP$5')
     })
 
     it('shows explicit plus sign', () => {
@@ -207,7 +207,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('+COP$1.00')
+      expect(getElementText(getByTestId('test'))).toEqual('+COP$1')
     })
 
     it('shows negative values', () => {
@@ -221,7 +221,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('-COP$1.00')
+      expect(getElementText(getByTestId('test'))).toEqual('-COP$1')
     })
 
     it('shows a dash by default when the token doesnt exist', () => {
@@ -262,7 +262,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('COP$5.00')
+      expect(getElementText(getByTestId('test'))).toEqual('COP$5')
     })
 
     it('hides the sign', () => {
@@ -277,7 +277,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual('COP$1.00')
+      expect(getElementText(getByTestId('test'))).toEqual('COP$1')
     })
 
     it('shows approx sign if set', () => {
@@ -331,14 +331,14 @@ describe('getTokenSymbol', () => {
 
 describe('formatValueToDisplay', () => {
   it('adds at least two decimal places', () => {
-    expect(formatValueToDisplay(new BigNumber(1234))).toEqual('1,234.00')
+    expect(formatValueToDisplay(new BigNumber(1234))).toEqual('1.234,00')
   })
 
   it('shows at least two significant figures', () => {
-    expect(formatValueToDisplay(new BigNumber(0.00000012345))).toEqual('0.00000012')
+    expect(formatValueToDisplay(new BigNumber(0,00000012345))).toEqual('0,00000012')
   })
 
   it('does not show trailing zeros', () => {
-    expect(formatValueToDisplay(new BigNumber(0.01))).toEqual('0.01')
+    expect(formatValueToDisplay(new BigNumber(0,01))).toEqual('0,01')
   })
 })

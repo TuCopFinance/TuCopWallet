@@ -34,16 +34,33 @@ export function formatFiatBalance(value: BigNumber.Value, symbol?: string | null
   return new BigNumber(value).toFormat(fiatDisplayDecimals(symbol), BigNumber.ROUND_DOWN)
 }
 
-// Amounts, fees and prices: nearest, and a non-zero amount under the smallest
-// unit shows as that unit (a fee under one peso reads COP$1, never COP$0).
-export function formatFiatAmount(value: BigNumber.Value, symbol?: string | null) {
+// Amounts, fees and prices: nearest by default, and a non-zero amount under
+// the smallest unit shows as that unit (a fee under one peso reads COP$1,
+// never COP$0).
+export function formatFiatAmount(
+  value: BigNumber.Value,
+  symbol?: string | null,
+  roundingMode: BigNumber.RoundingMode = BigNumber.ROUND_HALF_UP
+) {
   const decimals = fiatDisplayDecimals(symbol)
   const amount = new BigNumber(value)
   const unit = new BigNumber(10).pow(-decimals)
   if (!amount.isZero() && amount.abs().isLessThan(unit)) {
     return `${amount.isNegative() ? '-' : ''}${unit.toFormat(decimals)}`
   }
-  return amount.toFormat(decimals)
+  return amount.toFormat(decimals, roundingMode)
+}
+
+function groupDigits(digits: string) {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, GROUPING_SEPARATOR)
+}
+
+// "1.000" or "50.000.000": exactly how the app itself paints a whole number,
+// so every dot in it is a thousands separator (the app keypads and the
+// formatted field value always look like this).
+function isAppGrouped(text: string) {
+  const digits = text.replaceAll(GROUPING_SEPARATOR, '')
+  return /^\d+$/.test(digits) && groupDigits(digits) === text
 }
 
 function interpretPastedDots(segment: string) {
@@ -53,13 +70,20 @@ function interpretPastedDots(segment: string) {
 }
 
 /**
- * Phones set to English show "." on the system decimal keypad. Every dot the
- * app itself rendered is a thousands separator; a dot the person just typed
- * (or a pasted "1.5") is their decimal point. Returns `next` with that dot
- * turned into the Colombian decimal comma, ready for the usual unformat step.
+ * Phones set to English show "." on the system decimal keypad. Rule:
+ * - Pesos (no decimals, `allowDecimals` false): a dot is always thousands.
+ * - Text shaped like the app's own grouping ("1.000", "50.000") is thousands.
+ *   The app keypads always send that shape.
+ * - Otherwise, for Dollars and gold: a dot the person just typed on the system
+ *   keyboard is their decimal point ("1." then "1.5"), and a pasted value with
+ *   one dot not followed by exactly three digits ("0.25", "1.5") is decimal.
+ *   Thousands never need typing: the app adds them.
+ * Returns `next` with that dot turned into the Colombian decimal comma, ready
+ * for the usual unformat step.
  */
-export function normalizeTypedDecimal(next: string, previous: string) {
+export function normalizeTypedDecimal(next: string, previous: string, allowDecimals = true) {
   if (!next.includes(GROUPING_SEPARATOR) || next.includes(DECIMAL_SEPARATOR)) return next
+  if (!allowDecimals || isAppGrouped(next)) return next
   let start = 0
   while (start < previous.length && start < next.length && previous[start] === next[start]) {
     start++
@@ -81,6 +105,9 @@ export function normalizeTypedDecimal(next: string, previous: string) {
   return `${next.slice(0, start)}${interpreted}${next.slice(endNext)}`
 }
 
-export function formatPesos(value: BigNumber.Value) {
-  return formatFiatAmount(value, LocalCurrencySymbol.COP)
+export function formatPesos(
+  value: BigNumber.Value,
+  roundingMode: BigNumber.RoundingMode = BigNumber.ROUND_HALF_UP
+) {
+  return formatFiatAmount(value, LocalCurrencySymbol.COP, roundingMode)
 }

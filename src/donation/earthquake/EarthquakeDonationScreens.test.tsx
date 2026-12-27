@@ -161,7 +161,7 @@ describe('EarthquakeDonationReviewScreen', () => {
     expect(getByTestId('EarthquakeDonationReview/Address')).toHaveTextContent(
       mockConfig.destinationAddress
     )
-    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$20,000/)
+    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$20\.000/)
     expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$10,000/)
     expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$30,000/)
   })
@@ -197,7 +197,7 @@ describe('EarthquakeDonationReviewScreen', () => {
       failed: false,
     }
     const { getByTestId, store } = renderWithStore(<EarthquakeDonationReviewScreen {...props()} />)
-    expect(getByTestId('EarthquakeDonationReview/Amount')).toHaveTextContent(/COP\$19,990/)
+    expect(getByTestId('EarthquakeDonationReview/Amount')).toHaveTextContent(/COP\$19\.990/)
     expect(getByTestId('EarthquakeDonationReview/Lowered')).toBeTruthy()
     expect(getByTestId('EarthquakeDonationReview/Donate')).toHaveTextContent(/COP\$19,990/)
     fireEvent.press(getByTestId('EarthquakeDonationReview/Donate'))

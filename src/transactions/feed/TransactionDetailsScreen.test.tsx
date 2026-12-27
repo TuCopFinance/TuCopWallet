@@ -332,7 +332,7 @@ describe('TransactionDetailsScreen', () => {
     const numberComponent = getByTestId('TransferSent/number')
     expect(getElementText(numberComponent)).toEqual(mockDisplayNumber2)
 
-    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0.01 CELO')
+    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0,01 CELO')
     expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$0.04') // the localAmount in the fee data is used
 
     expect(getByText('amountSent')).toBeTruthy()
@@ -356,7 +356,7 @@ describe('TransactionDetailsScreen', () => {
     expect(getElementText(numberComponent)).toEqual(mockDisplayNumber2)
 
     const totalComponent = getByTestId('TotalLineItem/Total')
-    expect(getElementText(totalComponent)).toEqual('COP$4.00')
+    expect(getElementText(totalComponent)).toEqual('COP$4')
   })
 
   it('renders correctly for rewards received', async () => {
@@ -377,7 +377,7 @@ describe('TransactionDetailsScreen', () => {
     expect(queryByTestId('RewardReceived/number')).toBeNull()
 
     const totalComponent = getByTestId('TotalLineItem/Total')
-    expect(getElementText(totalComponent)).toEqual('COP$4.00')
+    expect(getElementText(totalComponent)).toEqual('COP$4')
   })
 
   it('renders correctly for cUSD to cEUR swap', async () => {
@@ -387,7 +387,7 @@ describe('TransactionDetailsScreen', () => {
     })
 
     const swapTo = getByTestId('SwapContent/swapTo')
-    expect(getElementText(swapTo)).toEqual('34.00 EURm')
+    expect(getElementText(swapTo)).toEqual('34,00 EURm')
 
     const swapFrom = getByTestId('SwapContent/swapFrom')
     expect(getElementText(swapFrom)).toEqual('17.00 assets.dollars')
@@ -571,7 +571,7 @@ describe('TransactionDetailsScreen', () => {
       })
 
       expect(getByText('transactionDetailsActions.showCompletedTransactionDetails')).toBeTruthy()
-      expect(getByTestId('EarnSwapDeposit/Swap/From')).toHaveTextContent('50.00 CELO')
+      expect(getByTestId('EarnSwapDeposit/Swap/From')).toHaveTextContent('50,00 CELO')
       expect(getByTestId('EarnSwapDeposit/Swap/To')).toHaveTextContent('10.00 assets.dollars')
     })
 
@@ -752,7 +752,7 @@ describe('TransactionDetailsScreen', () => {
         transaction: transactionWithFees,
       })
 
-      expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0.10 CELO')
+      expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0,10 CELO')
     })
   })
 
@@ -857,7 +857,7 @@ describe('TransactionDetailsScreen', () => {
     expect(
       getByText('transactionFeed.infiniteApprovalDescription, {"tokenSymbol":"USDC"}')
     ).toBeTruthy()
-    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0.001 ETH')
+    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0,001 ETH')
     expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$2.81')
   })
 

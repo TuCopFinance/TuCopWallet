@@ -855,7 +855,7 @@ describe('PIN subtitles', () => {
           serializablePreparedTransactions: [],
         } as any)
       )
-    ).toBe('pinReason.withdraw, {"amount":"COP$150,000"}')
+    ).toBe('pinReason.withdraw, {"amount":"COP$150.000"}')
   })
 
   it('shows nothing for a check that signs nothing', () => {

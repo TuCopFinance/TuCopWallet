@@ -15,8 +15,30 @@ const COP = LocalCurrencySymbol.COP
 const USD = LocalCurrencySymbol.USD
 
 // What the amount fields do with one keystroke or paste: normalize, unformat.
-function typed(next: string, previous: string) {
-  return unformatNumberForProcessing(normalizeTypedDecimal(next, previous))
+function typed(next: string, previous: string, allowDecimals = true) {
+  return unformatNumberForProcessing(normalizeTypedDecimal(next, previous, allowDecimals))
+}
+
+// What the app keypads do: append the key to the processing value, format it
+// and hand it to the field, which normalizes and unformats it again.
+function pressKeys(keys: string, allowDecimals = true) {
+  let amount = ''
+  for (const key of keys) {
+    const next = key === ',' ? `${amount}.` : `${amount}${key}`
+    amount = typed(formatNumber(next), formatNumber(amount), allowDecimals)
+  }
+  return amount
+}
+
+// What a system keyboard does: the field shows the formatted value and the
+// keyboard appends the raw key to that text.
+function typeOnSystemKeyboard(keys: string, allowDecimals = true) {
+  let amount = ''
+  for (const key of keys) {
+    const shown = formatNumber(amount)
+    amount = typed(`${shown}${key}`, shown, allowDecimals)
+  }
+  return amount
 }
 
 describe.each([
@@ -39,6 +61,7 @@ describe.each([
     expect(`${USD}${formatFiatBalance('85.209', USD)}`).toBe('US$85,20')
     expect(`${USD}${formatFiatAmount('85.205', USD)}`).toBe('US$85,21')
     expect(formatPesos('948500.5')).toBe('948.501')
+    expect(formatPesos('948500.5', BigNumber.ROUND_DOWN)).toBe('948.500')
   })
 
   it('never shows a non-zero amount as zero', () => {
@@ -63,6 +86,39 @@ describe.each([
     expect(typed('1,5.', '1,5')).toBe('1.5')
   })
 
+  it.each([
+    ['1000', '1000'],
+    ['50000', '50000'],
+    ['1500000', '1500000'],
+    ['100,5', '100.5'],
+    ['0,125', '0.125'],
+    ['1000,25', '1000.25'],
+  ])('app keypad: %s reads as %s', (keys, expected) => {
+    expect(pressKeys(keys)).toBe(expected)
+    if (!keys.includes(',')) expect(pressKeys(keys, false)).toBe(expected)
+  })
+
+  it('app keypad: every amount of 1 to 7 digits reads back unchanged', () => {
+    for (let n = 1; n < 10_000_000; n = Math.floor(n * 1.37) + 1) {
+      expect(pressKeys(String(n))).toBe(String(n))
+      expect(pressKeys(String(n), false)).toBe(String(n))
+    }
+  })
+
+  it('system keyboard: Pesos read every dot as thousands', () => {
+    expect(typeOnSystemKeyboard('50000', false)).toBe('50000')
+    expect(typeOnSystemKeyboard('50.000', false)).toBe('50000')
+    expect(typeOnSystemKeyboard('1.500.000', false)).toBe('1500000')
+  })
+
+  it('system keyboard: Dollars and gold read a typed dot as the decimal point', () => {
+    expect(typeOnSystemKeyboard('1000')).toBe('1000')
+    expect(typeOnSystemKeyboard('1.5')).toBe('1.5')
+    expect(typeOnSystemKeyboard('0.125')).toBe('0.125')
+    expect(typeOnSystemKeyboard('1000.25')).toBe('1000.25')
+    expect(typeOnSystemKeyboard('1,25')).toBe('1.25')
+  })
+
   it('reads pasted amounts', () => {
     expect(typed('1.500', '')).toBe('1500')
     expect(typed('1.500.000', '')).toBe('1500000')
@@ -70,5 +126,8 @@ describe.each([
     expect(typed('0.25', '')).toBe('0.25')
     expect(typed('1.5', '')).toBe('1.5')
     expect(typed('1500', '')).toBe('1500')
+    // Pesos: a pasted dot is always thousands
+    expect(typed('1.5', '', false)).toBe('15')
+    expect(typed('50.000', '', false)).toBe('50000')
   })
 })

@@ -227,7 +227,13 @@ export function useEnterAmount(props: {
 
   function handleAmountInputChange(val: string) {
     let value = val.startsWith(localCurrencySymbol) ? val.slice(localCurrencySymbol.length) : val
-    value = unformatNumberForProcessing(normalizeTypedDecimal(value, formatNumber(amount)))
+    const allowDecimals =
+      amountType === 'local'
+        ? localCurrencySymbol !== LocalCurrencySymbol.COP
+        : props.token.symbol !== 'COPm'
+    value = unformatNumberForProcessing(
+      normalizeTypedDecimal(value, formatNumber(amount), allowDecimals)
+    )
     value = value.startsWith('.') ? `0${value}` : value
 
     if (!value) {

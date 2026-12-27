@@ -512,8 +512,8 @@ describe('TuCOPRampOfframpFlow', () => {
     )
     const body = getByTestId('tucopramp-offramp-error-body')
     expect(body).toHaveTextContent(/clientLimits.errors.day/)
-    expect(body).toHaveTextContent(/1,000,000/)
-    expect(body).toHaveTextContent(/200,000/)
+    expect(body).toHaveTextContent(/1\.000\.000/)
+    expect(body).toHaveTextContent(/200\.000/)
     expect(body).toHaveTextContent(/clientLimits.errors.resetsAt/)
   })
 

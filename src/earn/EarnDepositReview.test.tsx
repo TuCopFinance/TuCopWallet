@@ -183,7 +183,7 @@ describe('EarnDepositReview', () => {
 
     expect(getByText('registrationSteps, {"step":3,"totalSteps":3}')).toBeTruthy()
     expect(getByText('earnFlow.review.titleInvest')).toBeTruthy()
-    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$100,000')
+    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$100.000')
     expect(getByTestId('EarnDepositReview/GetApprox/value')).toHaveTextContent(
       /COP\$10[0-9],[0-9]{3}/
     )
@@ -237,7 +237,7 @@ describe('EarnDepositReview', () => {
       )
     )
     expect(getByTestId('EarnDepositReview/Swap/value')).toHaveTextContent(/US\$/)
-    expect(getByTestId('EarnDepositReview/Price/value')).toHaveTextContent(/COP\$4,130/)
+    expect(getByTestId('EarnDepositReview/Price/value')).toHaveTextContent(/COP\$4\.130/)
     expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$103,250')
   })
 
