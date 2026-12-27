@@ -10,8 +10,9 @@ import { AppLockProvider, useReportForceUpgrade } from 'src/pincode/appLockConte
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/pincode/PincodeLock', () => {
-  const { Text } = jest.requireActual('react-native')
-  return () => <Text testID="PincodeLock">lock</Text>
+  const ReactActual = jest.requireActual('react')
+  const { Text: TextActual } = jest.requireActual('react-native')
+  return () => ReactActual.createElement(TextActual, { testID: 'PincodeLock' }, 'lock')
 })
 jest.mock('src/navigator/NavigationService', () => ({
   navigationRef: { isReady: jest.fn(), getRootState: jest.fn(), dispatch: jest.fn() },
