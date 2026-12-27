@@ -4678,7 +4678,9 @@
         "pinTitle": "We need your PIN",
         "pinBody": "We need your PIN to show your top-up key.",
         "pausedTitle": "Your top-ups are paused",
-        "wrongWalletTitle": "Do not use this key"
+        "wrongWalletTitle": "Do not use this key",
+        "unavailableTitle": "Top up isn't available right now",
+        "unavailableBody": "Try again later. Your money didn't move."
       },
       "supportCodeLabel": "Support code",
       "supportCodeCopied": "Code copied",

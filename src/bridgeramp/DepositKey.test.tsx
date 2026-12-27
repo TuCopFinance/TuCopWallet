@@ -233,6 +233,28 @@ describe('DepositKey', () => {
     expect(navigation.goBack).toHaveBeenCalled()
   })
 
+  it('says top-up is not available right now, with no retry', () => {
+    const { getByTestId, queryByTestId, store, navigation } = renderKey(
+      'pesos',
+      depositState({
+        status: 'failed',
+        account: null,
+        errorCode: 'deposit_use_required',
+        errorRequestId: null,
+      })
+    )
+    expect(getByTestId('deposit-key-error')).toHaveTextContent('bridgeramp.v5.key.unavailableTitle')
+    expect(getByTestId('deposit-key-error')).toHaveTextContent('bridgeramp.v5.key.unavailableBody')
+    expect(queryByTestId('deposit-key-error/Retry')).toBeNull()
+    expect(queryByTestId('deposit-key-error/Cancel')).toBeNull()
+    const before = typesOf(store).filter((type) => type === startBridgeRampDeposit.type).length
+    fireEvent.press(getByTestId('deposit-key-error/Back'))
+    expect(navigation.goBack).toHaveBeenCalled()
+    expect(typesOf(store).filter((type) => type === startBridgeRampDeposit.type)).toHaveLength(
+      before
+    )
+  })
+
   it('sends a key TuCOP turned off to support, with no retry', () => {
     const { getByTestId, queryByTestId, store } = renderKey(
       'pesos',
