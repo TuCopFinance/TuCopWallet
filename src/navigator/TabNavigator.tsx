@@ -59,6 +59,10 @@ export default function TabNavigator({ route }: Props) {
         tabBarItemStyle: styles.tabBarItem,
         tabBarAllowFontScaling: false,
         tabBarIcon: () => null,
+        // The icon is drawn inside TabLabel. Without this the library still
+        // reserves its own empty icon box above the label, pushing the label
+        // down into the home indicator / Android system bar.
+        tabBarIconStyle: styles.hiddenTabIcon,
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
           height: TAB_BAR_BASE_HEIGHT + insets.bottom,
@@ -145,6 +149,9 @@ export default function TabNavigator({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  hiddenTabIcon: {
+    display: 'none',
+  },
   tabBarItem: {
     flex: 1,
     paddingHorizontal: 0,

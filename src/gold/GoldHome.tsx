@@ -32,7 +32,9 @@ import {
   goldPriceUsdSelector,
 } from 'src/gold/selectors'
 import { fetchGoldPrice, toggleGoldIconVariant } from 'src/gold/slice'
+import { ouncesLabel } from 'src/gold/ounces'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
+import { useMoneyFormat } from 'src/home/useMoneyFormat'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { headerWithBackButton } from 'src/navigator/Headers'
 import { navigate } from 'src/navigator/NavigationService'
@@ -53,10 +55,6 @@ type Props = NativeStackScreenProps<StackParamList, Screens.GoldHome>
 const MAX_MOVEMENTS = 5
 const HIDDEN = '••••••'
 
-export function ouncesLabel(amount: BigNumber.Value) {
-  return new BigNumber(amount).toFormat(6, BigNumber.ROUND_DOWN)
-}
-
 // Oro (s5-02 family): your gold, today's price, last gold movements, and
 // Comprar / Vender.
 export default function GoldHome(_props: Props) {
@@ -71,6 +69,7 @@ export default function GoldHome(_props: Props) {
   const priceIsFallback = useSelector(goldPriceIsFallbackSelector)
   const hideBalances = useSelector(hideWalletBalancesSelector)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
+  const money = useMoneyFormat()
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const transactions = useSelector(transactionsSelector)
   const { balance, refetch, loading: balanceLoading } = useXaut0Balance()
@@ -188,9 +187,7 @@ export default function GoldHome(_props: Props) {
       ) : (
         <>
           <Text style={styles.value} adjustsFontSizeToFit numberOfLines={1} testID="GoldHome/Value">
-            {hideBalances
-              ? HIDDEN
-              : localAmountLabel(localCurrencySymbol, balance.multipliedBy(localPrice ?? 0))}
+            {hideBalances ? HIDDEN : money.local(balance.multipliedBy(localPrice ?? 0))}
           </Text>
           <Text style={styles.sub} testID="GoldHome/Ounces">
             {hideBalances ? HIDDEN : t('goldFlow.home.ounces', { amount: ouncesLabel(balance) })}

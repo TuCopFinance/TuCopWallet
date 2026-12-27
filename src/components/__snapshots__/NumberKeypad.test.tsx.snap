@@ -3,947 +3,26 @@
 exports[`NumberKeypad renders correctly with decimal separator 1`] = `
 <View
   style={
-    {
-      "alignItems": "center",
-      "alignSelf": "center",
-      "display": "flex",
-      "flexShrink": 0,
-      "flexWrap": "wrap",
-      "gap": 38,
-      "justifyContent": "center",
-      "marginBottom": 20,
-      "paddingBottom": 20,
-      "paddingHorizontal": 12,
-      "width": 300,
-    }
+    [
+      {
+        "flexShrink": 0,
+        "gap": 4,
+        "width": "100%",
+      },
+      false,
+    ]
   }
 >
   <View
     style={
       {
-        "alignItems": "center",
         "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
+        "gap": 8,
       }
     }
   >
     <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit1"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          1
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit2"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          2
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit3"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          3
-        </Text>
-      </View>
-    </View>
-  </View>
-  <View
-    style={
-      {
-        "alignItems": "center",
-        "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
-      }
-    }
-  >
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit4"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          4
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit5"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          5
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit6"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          6
-        </Text>
-      </View>
-    </View>
-  </View>
-  <View
-    style={
-      {
-        "alignItems": "center",
-        "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
-      }
-    }
-  >
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit7"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          7
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit8"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          8
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit9"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          9
-        </Text>
-      </View>
-    </View>
-  </View>
-  <View
-    style={
-      {
-        "alignItems": "center",
-        "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
-      }
-    }
-  >
-    <View
+      accessibilityRole="button"
       accessibilityState={
         {
           "busy": undefined,
@@ -962,40 +41,617 @@ exports[`NumberKeypad renders correctly with decimal separator 1`] = `
         }
       }
       accessible={true}
+      collapsable={false}
       focusable={true}
-      nativeBackgroundAndroid={
-        {
-          "attribute": "selectableItemBackgroundBorderless",
-          "rippleRadius": undefined,
-          "type": "ThemeAttrAndroid",
-        }
-      }
+      onBlur={[Function]}
       onClick={[Function]}
+      onFocus={[Function]}
       onResponderGrant={[Function]}
       onResponderMove={[Function]}
       onResponderRelease={[Function]}
       onResponderTerminate={[Function]}
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit1"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        1
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit2"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        2
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit3"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        3
+      </Text>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit4"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        4
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit5"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        5
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit6"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        6
+      </Text>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit7"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        7
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit8"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        8
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit9"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        9
+      </Text>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
       testID="digit,"
     >
       <Text
+        allowFontScaling={false}
         style={
           {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
           }
         }
       >
@@ -1003,104 +659,7 @@ exports[`NumberKeypad renders correctly with decimal separator 1`] = `
       </Text>
     </View>
     <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit0"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          0
-        </Text>
-      </View>
-    </View>
-    <View
+      accessibilityRole="button"
       accessibilityState={
         {
           "busy": undefined,
@@ -1119,65 +678,116 @@ exports[`NumberKeypad renders correctly with decimal separator 1`] = `
         }
       }
       accessible={true}
+      collapsable={false}
       focusable={true}
-      nativeBackgroundAndroid={
-        {
-          "attribute": "selectableItemBackgroundBorderless",
-          "rippleRadius": undefined,
-          "type": "ThemeAttrAndroid",
-        }
-      }
+      onBlur={[Function]}
       onClick={[Function]}
+      onFocus={[Function]}
       onResponderGrant={[Function]}
       onResponderMove={[Function]}
       onResponderRelease={[Function]}
       onResponderTerminate={[Function]}
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
-      testID="Backspace"
-    >
-      <View
-        style={
+      style={
+        [
           {
             "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
+            "borderRadius": 12,
+            "flex": 1,
             "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit0"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
           }
         }
       >
-        <svg
-          fill="none"
-          height={30}
+        0
+      </Text>
+    </View>
+    <View
+      accessibilityLabel="numberKeypad.deleteDigit"
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="Backspace"
+    >
+      <svg
+        fill="none"
+        height={30}
+        style={{}}
+        viewBox="0 0 35 18"
+        width={30}
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M1.82198 9.7422L9.57436 16.7422C9.75813 16.9081 9.99693 17 10.2445 17H33C33.5523 17 34 16.5523 34 16V2C34 1.44772 33.5523 1 33 1H10.2445C9.99693 1 9.75813 1.09186 9.57436 1.25779L1.82198 8.25779C1.38221 8.65488 1.38221 9.34512 1.82198 9.7422Z"
+          stroke="#2E3338"
+          strokeWidth="3"
           style={{}}
-          viewBox="0 0 35 18"
-          width={30}
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M1.82198 9.7422L9.57436 16.7422C9.75813 16.9081 9.99693 17 10.2445 17H33C33.5523 17 34 16.5523 34 16V2C34 1.44772 33.5523 1 33 1H10.2445C9.99693 1 9.75813 1.09186 9.57436 1.25779L1.82198 8.25779C1.38221 8.65488 1.38221 9.34512 1.82198 9.7422Z"
-            stroke="#2E3338"
-            strokeWidth="3"
-            style={{}}
-          />
-          <path
-            d="M17 5L25 13M17 13L25 5"
-            stroke="#2E3338"
-            strokeWidth="3"
-            style={{}}
-          />
-        </svg>
-      </View>
+        />
+        <path
+          d="M17 5L25 13M17 13L25 5"
+          stroke="#2E3338"
+          strokeWidth="3"
+          style={{}}
+        />
+      </svg>
     </View>
   </View>
 </View>
@@ -1186,1065 +796,26 @@ exports[`NumberKeypad renders correctly with decimal separator 1`] = `
 exports[`NumberKeypad renders correctly without decimal separator 1`] = `
 <View
   style={
-    {
-      "alignItems": "center",
-      "alignSelf": "center",
-      "display": "flex",
-      "flexShrink": 0,
-      "flexWrap": "wrap",
-      "gap": 38,
-      "justifyContent": "center",
-      "marginBottom": 20,
-      "paddingBottom": 20,
-      "paddingHorizontal": 12,
-      "width": 300,
-    }
+    [
+      {
+        "flexShrink": 0,
+        "gap": 4,
+        "width": "100%",
+      },
+      false,
+    ]
   }
 >
   <View
     style={
       {
-        "alignItems": "center",
         "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
+        "gap": 8,
       }
     }
   >
     <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit1"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          1
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit2"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          2
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit3"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          3
-        </Text>
-      </View>
-    </View>
-  </View>
-  <View
-    style={
-      {
-        "alignItems": "center",
-        "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
-      }
-    }
-  >
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit4"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          4
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit5"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          5
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit6"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          6
-        </Text>
-      </View>
-    </View>
-  </View>
-  <View
-    style={
-      {
-        "alignItems": "center",
-        "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
-      }
-    }
-  >
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit7"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          7
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit8"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          8
-        </Text>
-      </View>
-    </View>
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit9"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          9
-        </Text>
-      </View>
-    </View>
-  </View>
-  <View
-    style={
-      {
-        "alignItems": "center",
-        "flexDirection": "row",
-        "justifyContent": "space-around",
-        "width": "100%",
-      }
-    }
-  >
-    <View
-      style={
-        {
-          "alignItems": "center",
-          "backgroundColor": "#FFFFFF",
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "color": "#2F4ACD",
-          "fontFamily": "RedHatDisplayBold",
-          "fontSize": 32,
-          "height": 56,
-          "justifyContent": "center",
-          "letterSpacing": -0.32,
-          "lineHeight": 56,
-          "textAlign": "center",
-          "textAlignVertical": "center",
-          "width": 56,
-        }
-      }
-    />
-    <View
-      distance={10}
-      offset={
-        [
-          0,
-          4,
-        ]
-      }
-      startColor="rgba(190, 201, 255, 0.28)"
-      style={
-        {
-          "borderColor": "#FFFFFF",
-          "borderRadius": 80,
-          "display": "flex",
-          "marginTop": 3,
-          "overflow": "hidden",
-        }
-      }
-    >
-      <View
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        focusable={true}
-        nativeBackgroundAndroid={
-          {
-            "attribute": "selectableItemBackgroundBorderless",
-            "rippleRadius": undefined,
-            "type": "ThemeAttrAndroid",
-          }
-        }
-        onClick={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
-            "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
-          }
-        }
-        testID="digit0"
-      >
-        <Text
-          allowFontScaling={false}
-          style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#FFFFFF",
-              "borderRadius": 80,
-              "color": "#2F4ACD",
-              "fontFamily": "RedHatDisplayBold",
-              "fontSize": 32,
-              "height": 56,
-              "justifyContent": "center",
-              "letterSpacing": -0.32,
-              "lineHeight": 56,
-              "textAlign": "center",
-              "textAlignVertical": "center",
-              "width": 56,
-            }
-          }
-        >
-          0
-        </Text>
-      </View>
-    </View>
-    <View
+      accessibilityRole="button"
       accessibilityState={
         {
           "busy": undefined,
@@ -2263,65 +834,707 @@ exports[`NumberKeypad renders correctly without decimal separator 1`] = `
         }
       }
       accessible={true}
+      collapsable={false}
       focusable={true}
-      nativeBackgroundAndroid={
-        {
-          "attribute": "selectableItemBackgroundBorderless",
-          "rippleRadius": undefined,
-          "type": "ThemeAttrAndroid",
-        }
-      }
+      onBlur={[Function]}
       onClick={[Function]}
+      onFocus={[Function]}
       onResponderGrant={[Function]}
       onResponderMove={[Function]}
       onResponderRelease={[Function]}
       onResponderTerminate={[Function]}
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
-      testID="Backspace"
-    >
-      <View
-        style={
+      style={
+        [
           {
             "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#FFFFFF",
-            "borderRadius": 80,
-            "color": "#2F4ACD",
-            "fontFamily": "RedHatDisplayBold",
-            "fontSize": 32,
-            "height": 56,
+            "borderRadius": 12,
+            "flex": 1,
             "justifyContent": "center",
-            "letterSpacing": -0.32,
-            "lineHeight": 56,
-            "textAlign": "center",
-            "textAlignVertical": "center",
-            "width": 56,
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit1"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
           }
         }
       >
-        <svg
-          fill="none"
-          height={30}
+        1
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit2"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        2
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit3"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        3
+      </Text>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit4"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        4
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit5"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        5
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit6"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        6
+      </Text>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit7"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        7
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit8"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        8
+      </Text>
+    </View>
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit9"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        9
+      </Text>
+    </View>
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 8,
+      }
+    }
+  >
+    <View
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+        ]
+      }
+    />
+    <View
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="digit0"
+    >
+      <Text
+        allowFontScaling={false}
+        style={
+          {
+            "color": "#2E3338",
+            "fontFamily": "RedHatDisplayMedium",
+            "fontSize": 28,
+            "lineHeight": 34,
+          }
+        }
+      >
+        0
+      </Text>
+    </View>
+    <View
+      accessibilityLabel="numberKeypad.deleteDigit"
+      accessibilityRole="button"
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      collapsable={false}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
+      style={
+        [
+          {
+            "alignItems": "center",
+            "borderRadius": 12,
+            "flex": 1,
+            "justifyContent": "center",
+          },
+          {
+            "height": 60,
+          },
+          false,
+        ]
+      }
+      testID="Backspace"
+    >
+      <svg
+        fill="none"
+        height={30}
+        style={{}}
+        viewBox="0 0 35 18"
+        width={30}
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M1.82198 9.7422L9.57436 16.7422C9.75813 16.9081 9.99693 17 10.2445 17H33C33.5523 17 34 16.5523 34 16V2C34 1.44772 33.5523 1 33 1H10.2445C9.99693 1 9.75813 1.09186 9.57436 1.25779L1.82198 8.25779C1.38221 8.65488 1.38221 9.34512 1.82198 9.7422Z"
+          stroke="#2E3338"
+          strokeWidth="3"
           style={{}}
-          viewBox="0 0 35 18"
-          width={30}
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M1.82198 9.7422L9.57436 16.7422C9.75813 16.9081 9.99693 17 10.2445 17H33C33.5523 17 34 16.5523 34 16V2C34 1.44772 33.5523 1 33 1H10.2445C9.99693 1 9.75813 1.09186 9.57436 1.25779L1.82198 8.25779C1.38221 8.65488 1.38221 9.34512 1.82198 9.7422Z"
-            stroke="#2E3338"
-            strokeWidth="3"
-            style={{}}
-          />
-          <path
-            d="M17 5L25 13M17 13L25 5"
-            stroke="#2E3338"
-            strokeWidth="3"
-            style={{}}
-          />
-        </svg>
-      </View>
+        />
+        <path
+          d="M17 5L25 13M17 13L25 5"
+          stroke="#2E3338"
+          strokeWidth="3"
+          style={{}}
+        />
+      </svg>
     </View>
   </View>
 </View>
