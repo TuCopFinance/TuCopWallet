@@ -20,7 +20,6 @@ import Colors from 'src/styles/colors'
 import { Inter, typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import CenteredLogo from './centered-logo.svg'
-import Title from './title.svg'
 
 interface Props {
   title?: string | null // shown as H1
@@ -46,7 +45,7 @@ interface Props {
 }
 
 // Below this window height (iPhone SE and smaller) the full layout pushes the keypad's last
-// row off screen, so the spacing tightens and the second "PIN" heading goes.
+// row off screen, so the spacing tightens.
 const SHORT_SCREEN_HEIGHT = 700
 
 export function formatPinLockTime(t: TFunction, ms: number) {
@@ -148,7 +147,6 @@ function Pincode({
       {header ? <View style={styles.header}>{header}</View> : null}
       <CenteredLogo style={[styles.logo, short && styles.logoShort]} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        {!short && <Title style={styles.logo} />}
         {title ? <Text style={styles.title}>{title}</Text> : null}
         <View style={styles.messageSlot}>
           {shownErrorText ? (

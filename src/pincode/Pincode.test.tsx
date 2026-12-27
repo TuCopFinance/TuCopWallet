@@ -32,6 +32,24 @@ describe('Pincode', () => {
     expect(onChangePin).toHaveBeenLastCalledWith('4')
   })
 
+  it('starts over after the parent clears a wrong PIN, even with fast taps', () => {
+    const onChangePin = jest.fn()
+    const store = createMockStore()
+    const ui = (pin: string) => (
+      <Provider store={store}>
+        <Pincode pin={pin} onChangePin={onChangePin} onCompletePin={jest.fn()} />
+      </Provider>
+    )
+    const { getByTestId, rerender } = render(ui('123'))
+    fireEvent.press(getByTestId('digit4'))
+    expect(onChangePin).toHaveBeenLastCalledWith('1234')
+    // Wrong PIN: the parent resets to ''.
+    rerender(ui(''))
+    fireEvent.press(getByTestId('digit5'))
+    fireEvent.press(getByTestId('digit6'))
+    expect(onChangePin.mock.calls.slice(-2).map(([value]) => value)).toEqual(['5', '56'])
+  })
+
   it('stops at the PIN length', () => {
     const onChangePin = jest.fn()
     const { getByTestId } = renderPincode(onChangePin)

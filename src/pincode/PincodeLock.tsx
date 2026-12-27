@@ -13,6 +13,7 @@ import { pincodeTypeSelector } from 'src/account/selectors'
 import { appUnlock } from 'src/app/actions'
 import { supportedBiometryTypeSelector } from 'src/app/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import TextButton from 'src/components/TextButton'
 import InfoPointRow from 'src/components/InfoPointRow'
 import Lock from 'src/icons/auth/Lock'
 import { Fingerprint } from 'src/icons/biometry/Fingerprint'
@@ -202,13 +203,9 @@ function PincodeLock() {
                   size={BtnSizes.FULL}
                   testID="ForgotPin/GotIt"
                 />
-                <Button
-                  text={t('help')}
-                  onPress={onPressHelp}
-                  type={BtnTypes.TERTIARY}
-                  size={BtnSizes.FULL}
-                  testID="ForgotPin/Help"
-                />
+                <TextButton onPress={onPressHelp} style={styles.helpLink} testID="ForgotPin/Help">
+                  {t('help')}
+                </TextButton>
               </View>
             </ScrollView>
           </View>
@@ -254,6 +251,10 @@ const styles = StyleSheet.create({
   },
   rows: {
     gap: Spacing.Smallest8,
+  },
+  helpLink: {
+    textAlign: 'center',
+    paddingVertical: Spacing.Small12,
   },
   buttons: {
     gap: Spacing.Smallest8,
