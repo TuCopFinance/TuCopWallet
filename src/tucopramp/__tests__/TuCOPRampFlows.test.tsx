@@ -564,7 +564,7 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(card).toHaveTextContent(/rampWithdraw\.done\.title/)
       expect(card).toHaveTextContent(/rampWithdraw\.done\.bodyKey/)
       expect(card).toHaveTextContent(/@ju\*\*\*ez/)
-      expect(card).toHaveTextContent(/195,000/)
+      expect(card).toHaveTextContent(/195\.000/)
     })
 
     it('says the Pesos came back when the order was refunded', () => {
@@ -676,6 +676,34 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(getByTestId('tucopramp-offramp-review')).toHaveTextContent(/rampCommon\.feeTucopPays/)
       expect(getByTestId('tucopramp-offramp-review-receive')).toHaveTextContent(/200/)
       expect(getByTestId('tucopramp-offramp-confirm')).toBeDisabled()
+    })
+
+    it('leaves only Editar in the footer when the Pesos do not cover the withdrawal', () => {
+      const { getByTestId, queryByTestId } = renderOfframp(
+        reviewState({ ...quote, gross_amount_copm: 2_000_000 }),
+        undefined,
+        keyPrefill
+      )
+      expect(getByTestId('tucopramp-offramp-quote-balance-error')).toBeTruthy()
+      expect(queryByTestId('tucopramp-offramp-consent')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-confirm')).toBeNull()
+      expect(queryByTestId('tucopramp-offramp-requote')).toBeNull()
+      expect(getByTestId('tucopramp-offramp-review-footer')).toContainElement(
+        getByTestId('tucopramp-offramp-edit')
+      )
+    })
+
+    it('keeps consent and confirm in the footer when the Pesos cover the withdrawal', () => {
+      const { getByTestId, queryByTestId } = renderOfframp(
+        reviewState(quote),
+        undefined,
+        keyPrefill
+      )
+      expect(queryByTestId('tucopramp-offramp-quote-balance-error')).toBeNull()
+      expect(getByTestId('tucopramp-offramp-consent')).toBeTruthy()
+      expect(getByTestId('tucopramp-offramp-review-footer')).toContainElement(
+        getByTestId('tucopramp-offramp-confirm')
+      )
     })
 
     it('refreshes a value that expired while on screen instead of creating the order', () => {

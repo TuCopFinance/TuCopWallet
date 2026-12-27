@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   top: {
-    paddingLeft: 24,
+    paddingLeft: variables.contentPadding,
     paddingVertical: 16,
     flexDirection: 'row',
     width: '100%',

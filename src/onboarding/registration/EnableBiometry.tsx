@@ -174,7 +174,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
   hero: {
     flex: 1,

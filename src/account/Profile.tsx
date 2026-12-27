@@ -13,6 +13,7 @@ import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextInput from 'src/components/TextInput'
 import { generateRandomUsername } from 'src/nameGenerator'
+import i18n from 'src/i18n'
 import { emptyHeader } from 'src/navigator/Headers'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -99,6 +100,7 @@ Profile.navigationOptions = ({ navigation }: Props) => {
   }
   return {
     ...emptyHeader,
+    headerTitle: i18n.t('profile'),
     headerLeft: () => <BackButton onPress={onBack} testID="BackButton" />,
   }
 }
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
   },
   title: {

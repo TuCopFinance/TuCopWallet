@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
   content: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingVertical: Spacing.Regular16,
     gap: Spacing.Smallest8,
   },

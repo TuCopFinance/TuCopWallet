@@ -173,6 +173,7 @@ const styles = StyleSheet.create({
   viewContainer: {
     alignItems: 'center',
     gap: Spacing.Thick24,
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
 })

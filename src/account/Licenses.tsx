@@ -45,11 +45,11 @@ const styles = StyleSheet.create({
   intro: {
     ...typeScale.bodySmall,
     color: Colors.gray4,
-    marginHorizontal: 20,
+    marginHorizontal: Spacing.Regular16,
     marginVertical: Spacing.Regular16,
   },
   licensesWebView: {
-    marginHorizontal: 20,
+    marginHorizontal: Spacing.Regular16,
   },
 })
 

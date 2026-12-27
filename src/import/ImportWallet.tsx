@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     paddingVertical: Spacing.Regular16,
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
   },
   title: {
     textAlign: 'center',
