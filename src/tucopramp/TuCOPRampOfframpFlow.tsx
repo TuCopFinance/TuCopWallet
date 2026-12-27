@@ -50,6 +50,7 @@ import {
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import TextButton from 'src/components/TextButton'
 import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
@@ -187,6 +188,9 @@ export function offrampTimeline({
     },
   ]
 }
+
+// No top slop: the link sits right under the button that creates the order.
+const EDIT_LINK_HIT_SLOP = { left: 16, right: 16, bottom: 12 }
 
 function TuCOPRampOfframpFlow({ route }: Props) {
   // Set by Retirar v5 (WithdrawMethod): the amount and payout the user already chose.
@@ -1471,7 +1475,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         )}
 
         {status === 'quote-ready' && quote && (
-          <View style={styles.confirmView}>
+          <View style={smallScreen ? undefined : styles.confirmView}>
             <Text style={styles.reviewTitle}>{t('rampWithdraw.review.title')}</Text>
             <Text style={styles.confirmSubtitle}>{t('rampWithdraw.review.subtitle')}</Text>
 
@@ -1934,14 +1938,26 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               )}
             </>
           )}
-          <Button
-            text={t('tucopramp.editCta')}
-            onPress={onEditRequest}
-            size={BtnSizes.FULL}
-            type={quoteBalanceIssue ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
-            testID="tucopramp-offramp-edit"
-            style={styles.confirmCta}
-          />
+          {smallScreen && !quoteBalanceIssue ? (
+            <TextButton
+              onPress={onEditRequest}
+              style={styles.editLink}
+              containerStyle={styles.editLinkContainer}
+              hitSlop={EDIT_LINK_HIT_SLOP}
+              testID="tucopramp-offramp-edit"
+            >
+              {t('tucopramp.editCta')}
+            </TextButton>
+          ) : (
+            <Button
+              text={t('tucopramp.editCta')}
+              onPress={onEditRequest}
+              size={BtnSizes.FULL}
+              type={quoteBalanceIssue ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
+              testID="tucopramp-offramp-edit"
+              style={styles.confirmCta}
+            />
+          )}
         </StickyCtaBottom>
       )}
 
@@ -2231,6 +2247,13 @@ const styles = StyleSheet.create({
   terminalCta: { marginTop: Spacing.Small12, alignSelf: 'stretch' },
   confirmView: {
     marginTop: Spacing.Thick24,
+  },
+  editLink: {
+    textAlign: 'center',
+  },
+  editLinkContainer: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.Smallest8,
   },
   reviewTitle: {
     ...typeScale.titleSmall,
