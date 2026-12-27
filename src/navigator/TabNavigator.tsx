@@ -105,7 +105,7 @@ export default function TabNavigator({ route }: Props) {
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.swap.tabName')}
-              icon={<SwapIcon size={24} />}
+              icon={<SwapIcon size={24} color={color} />}
               color={color}
             />
           ),
@@ -119,7 +119,7 @@ export default function TabNavigator({ route }: Props) {
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.invest.tabName')}
-              icon={<Grow size={24} />}
+              icon={<Grow size={24} color={color} />}
               color={color}
             />
           ),
@@ -133,7 +133,7 @@ export default function TabNavigator({ route }: Props) {
           tabBarLabel: ({ color }) => (
             <TabLabel
               text={t('bottomTabsNavigator.activity.tabName')}
-              icon={<Activity />}
+              icon={<Activity color={color} />}
               color={color}
             />
           ),
