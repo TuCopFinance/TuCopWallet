@@ -6,15 +6,24 @@ import Touchable from 'src/components/Touchable'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 
-const HEIGHT = 24
+const HEIGHT = 44
+const CAMERA_HEIGHT = 24
 
 interface Props {
   values: string[]
   selectedIndex?: number
   onChange?: (value: string, selectedIndex: number) => void
+  // The QR bar sits on the dark camera preview from the second tab on, so
+  // there the control turns white; everywhere else it stays black on white.
+  invertOnCamera?: boolean
 }
 
-export default function SegmentedControl({ values, selectedIndex = 0, onChange }: Props) {
+export default function SegmentedControl({
+  values,
+  selectedIndex = 0,
+  onChange,
+  invertOnCamera = false,
+}: Props) {
   const [segmentWidth, setSegmentWidth] = React.useState(0)
 
   const handleChange = (index: number) => {
@@ -29,8 +38,13 @@ export default function SegmentedControl({ values, selectedIndex = 0, onChange }
     Extrapolation.CLAMP
   )
 
-  const color = interpolateColor(selectedIndex, [0.5, 1], [colors.black, colors.white])
-  const colorInverted = interpolateColor(selectedIndex, [0.5, 1], [colors.white, colors.black])
+  const color = invertOnCamera
+    ? interpolateColor(selectedIndex, [0.5, 1], [colors.black, colors.white])
+    : colors.black
+  const colorInverted = invertOnCamera
+    ? interpolateColor(selectedIndex, [0.5, 1], [colors.white, colors.black])
+    : colors.white
+  const textStyle = invertOnCamera ? styles.cameraText : styles.text
 
   const onLayout = ({
     nativeEvent: {
@@ -44,7 +58,15 @@ export default function SegmentedControl({ values, selectedIndex = 0, onChange }
   }
 
   return (
-    <Animated.View style={[styles.container, { borderColor: color }]} onLayout={onLayout}>
+    <Animated.View
+      style={[
+        styles.container,
+        invertOnCamera ? styles.cameraContainer : styles.fixedContainer,
+        { borderColor: color },
+      ]}
+      onLayout={onLayout}
+      testID="SegmentedControl"
+    >
       {selectedIndex != null && !!segmentWidth && (
         <Animated.View
           style={[
@@ -55,6 +77,7 @@ export default function SegmentedControl({ values, selectedIndex = 0, onChange }
               backgroundColor: color,
             },
           ]}
+          testID="SegmentedControl/Slider"
         />
       )}
       <MaskedView
@@ -65,7 +88,7 @@ export default function SegmentedControl({ values, selectedIndex = 0, onChange }
             {values.map((value, index) => {
               return (
                 <View key={value} style={styles.value}>
-                  <Text maxFontSizeMultiplier={1.5} style={styles.text}>
+                  <Text maxFontSizeMultiplier={1.5} style={textStyle}>
                     {value}
                   </Text>
                 </View>
@@ -113,13 +136,20 @@ export default function SegmentedControl({ values, selectedIndex = 0, onChange }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     flexDirection: 'row',
-    height: HEIGHT,
-    borderRadius: HEIGHT / 2,
     borderWidth: 1,
     borderColor: colors.black,
     overflow: 'hidden',
+  },
+  fixedContainer: {
+    flexShrink: 0,
+    height: HEIGHT,
+    borderRadius: HEIGHT / 2,
+  },
+  cameraContainer: {
+    flex: 1,
+    height: CAMERA_HEIGHT,
+    borderRadius: CAMERA_HEIGHT / 2,
     marginHorizontal: 30,
   },
   slider: {
@@ -144,6 +174,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   text: {
+    ...typeScale.labelSemiBoldSmall,
+    color: colors.accent,
+  },
+  cameraText: {
     ...typeScale.labelSemiBoldXSmall,
     color: colors.accent,
   },
