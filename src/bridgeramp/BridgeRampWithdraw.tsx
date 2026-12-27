@@ -1093,6 +1093,7 @@ function ReviewStep({
               label={t('swapFlow.review.priceCost')}
               value={rampPriceCostLabel(t, quoteState.quote.priceCost)}
               muted={expired}
+              wrap
               testID="bridgeramp-review-price-cost"
             />
           )}
