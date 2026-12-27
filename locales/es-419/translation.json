@@ -3505,12 +3505,14 @@
   "tokenEnterAmount": {
     "availableBalance": "Disponible: <0></0>",
     "selectToken": "Selecciona un token",
-    "fiatPriceUnavailable": "Precio no disponible"
+    "fiatPriceUnavailable": "Precio no disponible",
+    "fiatPriceOutdated": "Precio desactualizado"
   },
   "celoDollarAmount": "<0></0> Dólar",
   "celoDollarAmount_plural": "<0></0> Dólares",
   "tabHome": {
-    "totalWithoutGold": "Sin contar tu Oro: no hay precio del oro ahora",
+    "totalWithoutGold": "Sin contar tu Oro: no hay precio ahora",
+    "totalWithoutDollars": "Solo tus Pesos: no hay tasa del dólar",
     "myWallet": "Mi billetera",
     "availableBalance": "Saldo disponible",
     "investmentsBalance": "En inversiones",
@@ -3762,8 +3764,8 @@
       "currentPrice": "Precio del oro hoy",
       "yourHoldings": "Tu saldo",
       "last24h": "24h",
-      "buy": "Comprar Oro",
-      "sell": "Vender Oro",
+      "buy": "Comprar",
+      "sell": "Vender",
       "priceAlerts": "Alertas de precio",
       "yourGold": "Tu oro",
       "ounces": "{{amount}} onzas",
@@ -3777,9 +3779,9 @@
       "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
       "valueUnavailable": "Valor en pesos no disponible",
       "noPriceTitle": "No pudimos cargar el precio del oro",
-      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy.",
+      "noPriceBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar. Para comprar necesitamos el precio de hoy.",
       "buyOffBody": "Por ahora no se puede comprar oro.",
-      "noPriceSellBody": "Tu oro está seguro. Para vender necesitamos el precio de hoy."
+      "noPriceSellBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar."
     },
     "buy": {
       "title": "Comprar Oro",

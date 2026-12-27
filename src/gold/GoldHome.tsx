@@ -96,9 +96,9 @@ export default function GoldHome(_props: Props) {
   }
 
   const localPrice = useMemo(() => {
-    if (!goldPriceUsd || !usdToLocalRate || priceIsFallback) return null
+    if (!goldPriceUsd || !usdToLocalRate) return null
     return new BigNumber(goldPriceUsd).multipliedBy(usdToLocalRate)
-  }, [goldPriceUsd, usdToLocalRate, priceIsFallback])
+  }, [goldPriceUsd, usdToLocalRate])
 
   const movements = useMemo(
     () =>
@@ -159,13 +159,17 @@ export default function GoldHome(_props: Props) {
               </Text>
             </View>
           )}
+          {(priceIsDegraded || priceIsFallback) && !!localPrice && (
+            <Text style={styles.stale} testID="GoldHome/StalePrice">
+              {t('goldFlow.stalePriceBadge')}
+            </Text>
+          )}
         </View>
-      )}
-      {priceIsDegraded && !priceIsFallback && !!localPrice && (
-        <Text style={styles.stale}>{t('goldFlow.stalePriceBadge')}</Text>
       )}
     </Card>
   )
+
+  const valueText = hideBalances ? HIDDEN : money.local(balance.multipliedBy(localPrice ?? 0))
 
   const holdingsCard = (
     <Card rounded style={styles.card} testID="GoldHome/HoldingsCard">
@@ -180,17 +184,27 @@ export default function GoldHome(_props: Props) {
             <View style={styles.skeletonOunces} />
           </View>
         </SkeletonPlaceholder>
-      ) : noPrice ? (
+      ) : noPrice || !localPrice ? (
         <>
-          <Text style={styles.value} adjustsFontSizeToFit numberOfLines={1}>
+          <Text
+            style={styles.value}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            testID="GoldHome/OuncesOnly"
+          >
             {hideBalances ? HIDDEN : t('goldFlow.home.ounces', { amount: ouncesLabel(balance) })}
           </Text>
           <Text style={styles.sub}>{t('goldFlow.home.valueUnavailable')}</Text>
         </>
       ) : (
         <>
-          <Text style={styles.value} adjustsFontSizeToFit numberOfLines={1} testID="GoldHome/Value">
-            {hideBalances ? HIDDEN : money.local(balance.multipliedBy(localPrice ?? 0))}
+          <Text
+            style={[styles.value, fitValue(valueText)]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            testID="GoldHome/Value"
+          >
+            {valueText}
           </Text>
           <Text style={styles.sub} testID="GoldHome/Ounces">
             {hideBalances ? HIDDEN : t('goldFlow.home.ounces', { amount: ouncesLabel(balance) })}
@@ -294,7 +308,7 @@ export default function GoldHome(_props: Props) {
               text={t('goldFlow.home.sell')}
               type={canBuy ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
               size={BtnSizes.FULL}
-              disabled={isLoading || noPrice || balance.isZero()}
+              disabled={isLoading || balance.isZero()}
               testID="GoldHome/SellButton"
             />
           </View>
@@ -304,7 +318,7 @@ export default function GoldHome(_props: Props) {
                 onPress={onPressBuy}
                 text={t('goldFlow.home.buy')}
                 size={BtnSizes.FULL}
-                disabled={isLoading || noPrice}
+                disabled={isLoading || noPrice || priceIsFallback}
                 testID="GoldHome/BuyButton"
               />
             </View>
@@ -319,6 +333,18 @@ GoldHome.navigationOptions = () => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('goldFlow.gold') ?? '',
 })
+
+// Long peso values shrink instead of being cut on narrow phones (320 pt): the
+// title size fits about 9 characters across the card there.
+const VALUE_FIT_CHARS = 9
+function fitValue(text: string) {
+  if (text.length <= VALUE_FIT_CHARS) return undefined
+  const scale = VALUE_FIT_CHARS / text.length
+  return {
+    fontSize: Math.round(typeScale.titleLarge.fontSize * scale),
+    lineHeight: Math.round(typeScale.titleLarge.lineHeight * scale),
+  }
+}
 
 const styles = StyleSheet.create({
   container: {

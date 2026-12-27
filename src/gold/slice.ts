@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { REHYDRATE, RehydrateAction } from 'redux-persist'
+import { FALLBACK_GOLD_PRICE_USD } from 'src/gold/consts'
 import { getRehydratePayload } from 'src/redux/persist-helper'
 import {
   GoldBuyInfo,
@@ -204,6 +205,7 @@ export const slice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(REHYDRATE, (state, action: RehydrateAction) => {
       const persisted = getRehydratePayload(action, 'gold')
+      const savedFallback = persisted.goldPriceUsd === FALLBACK_GOLD_PRICE_USD
 
       return {
         ...state,
@@ -213,9 +215,9 @@ export const slice = createSlice({
         sellStatus: 'idle' as const,
         priceFetchStatus: 'idle' as const,
         // Keep price data, alerts, and hasSeenGoldInfo
-        goldPriceUsd: persisted.goldPriceUsd ?? null,
-        goldPrice24hChange: persisted.goldPrice24hChange ?? null,
-        goldPriceFetchedAt: persisted.goldPriceFetchedAt ?? null,
+        goldPriceUsd: savedFallback ? null : (persisted.goldPriceUsd ?? null),
+        goldPrice24hChange: savedFallback ? null : (persisted.goldPrice24hChange ?? null),
+        goldPriceFetchedAt: savedFallback ? null : (persisted.goldPriceFetchedAt ?? null),
         // Not persisted intentionally: providerSource reflects the last
         // fetch outcome, which is stale by definition after a restart.
         // Next fetchGoldPriceSaga run resets it.
