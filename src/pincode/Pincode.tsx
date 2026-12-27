@@ -178,12 +178,7 @@ function Pincode({
           <PincodeDisplay pin={pin} maxLength={maxLength} />
         </View>
         <View style={styles.spacer} />
-        <NumberKeypad
-          onDigitPress={onDigitPress}
-          onBackspacePress={onBackspacePress}
-          compact={short}
-          variant="round"
-        />
+        <NumberKeypad onDigitPress={onDigitPress} onBackspacePress={onBackspacePress} />
         {linkLabel && onPressLink ? (
           <Touchable onPress={onPressLink} style={styles.link} testID="Pincode/Link">
             <Text style={styles.linkText}>{linkLabel}</Text>
