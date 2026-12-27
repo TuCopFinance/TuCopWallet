@@ -80,6 +80,7 @@ export default function WithdrawMethod({ route }: Props) {
   const opening = useRef(false)
 
   const copm = useTokenInfo(networkConfig.copmTokenId)
+  const usdc = useTokenInfo(networkConfig.usdcTokenId)
   const amount = new BigNumber(draft.amount)
   const amountText = draft.currency === 'pesos' ? copLabel(amount) : usdLabel(amount)
   const destination = draft.destination
@@ -268,6 +269,15 @@ export default function WithdrawMethod({ route }: Props) {
     t('rampWithdraw.method.p2pBankOnly'),
   ]
   const exitToDestination = noneUsable && shown.some((r) => destinationReasons.includes(r!))
+  // Pesos cannot be priced now but Dolares can go out: the way out is one tap to step 1 in Dolares.
+  const exitToDollars =
+    noneUsable &&
+    draft.currency === 'pesos' &&
+    bridgeShown &&
+    bridgeOffHours &&
+    getFeatureGate(USDC_RAMP_GATES.offramp) &&
+    !!usdc &&
+    usdc.balance.gt(0)
   const loading = !unlocked || directChecking
 
   const p2pRow = p2pShown ? (
@@ -358,22 +368,38 @@ export default function WithdrawMethod({ route }: Props) {
             ) : null}
           </View>
         )}
-        <Touchable
-          onPress={() => sheetRef.current?.snapToIndex(0)}
-          accessibilityRole="button"
-          accessibilityLabel={t('rampProviders.v5.whichOne')}
-          style={styles.linkContainer}
-          testID="WithdrawMethod/WhichOne"
-        >
-          <View style={styles.linkRow}>
-            <Help size={16} color={Colors.primary} />
-            <Text style={styles.link}>{t('rampProviders.v5.whichOne')}</Text>
-          </View>
-        </Touchable>
+        {/* With no service usable there is nothing to choose, and the rows need the room at 320. */}
+        {noneUsable && !loading ? null : (
+          <Touchable
+            onPress={() => sheetRef.current?.snapToIndex(0)}
+            accessibilityRole="button"
+            accessibilityLabel={t('rampProviders.v5.whichOne')}
+            style={styles.linkContainer}
+            testID="WithdrawMethod/WhichOne"
+          >
+            <View style={styles.linkRow}>
+              <Help size={16} color={Colors.primary} />
+              <Text style={styles.link}>{t('rampProviders.v5.whichOne')}</Text>
+            </View>
+          </Touchable>
+        )}
       </ScrollView>
       {noneUsable && !loading ? (
         <StickyCtaBottom>
-          {exitToDestination ? (
+          {exitToDollars ? (
+            <Button
+              text={t('rampWithdraw.amount.useDollars')}
+              onPress={() =>
+                popToScreen(Screens.SelectRampProvider, {
+                  direction: 'offramp',
+                  useDollars: Date.now(),
+                })
+              }
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="WithdrawMethod/UseDollars"
+            />
+          ) : exitToDestination ? (
             <Button
               text={t('rampWithdraw.method.changeDestination')}
               onPress={() => popToScreen(Screens.WithdrawDestination, { draft })}

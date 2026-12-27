@@ -11,6 +11,7 @@ import {
   navigateHomeAndThenToScreen,
   navigationRef,
   navigatorIsReadyRef,
+  popToScreen,
 } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 
@@ -19,6 +20,12 @@ const Stack = createNativeStackNavigator()
 const TestScreen = ({ route }: NativeStackScreenProps<ParamListBase>) => (
   <View>
     <Text>Screen {route.name}</Text>
+    <Text testID={`params-${route.name}`}>{JSON.stringify(route.params ?? null)}</Text>
+    <Button onPress={() => navigate(Screens.Profile)} text="Push Profile" />
+    <Button
+      onPress={() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })}
+      text="Back to Ramp Chooser"
+    />
     <Button onPress={() => navigateBack()} text="Back" />
     <Button
       onPress={() => navigate(Screens.SelectRampProvider, { direction: 'onramp' })}
@@ -51,6 +58,20 @@ jest.unmock('@react-navigation/native')
 jest.mock('src/statsig')
 
 describe('NavigationService', () => {
+  it('popToScreen hands its params to the screen it goes back to', async () => {
+    const { getByText, getAllByText, getByTestId } = render(<MockedNavigator />)
+    fireEvent.press(getByText('Go to Ramp Chooser'))
+    await waitFor(() => expect(getByText('Screen SelectRampProvider')).toBeTruthy())
+    fireEvent.press(getAllByText('Push Profile').slice(-1)[0])
+    await waitFor(() => expect(getByText('Screen Profile')).toBeTruthy())
+    fireEvent.press(getAllByText('Back to Ramp Chooser').slice(-1)[0])
+    await waitFor(() =>
+      expect(getByTestId(`params-${Screens.SelectRampProvider}`)).toHaveTextContent(
+        '{"direction":"offramp"}'
+      )
+    )
+  })
+
   it('navigate and navigateHome works correctly', async () => {
     const { getByText } = render(<MockedNavigator />)
     fireEvent.press(getByText('Go to Ramp Chooser'))

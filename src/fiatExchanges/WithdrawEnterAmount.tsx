@@ -90,7 +90,10 @@ function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator:
 
 // Retirar v5, step 1 of 4 (s3-26 / s3-26b / s3-26c / s3-26f / s3-26g). The wallet was
 // unlocked on entry; the client limits read here are signed.
-export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNode } = {}) {
+export default function WithdrawEnterAmount({
+  notice,
+  useDollarsAt,
+}: { notice?: React.ReactNode; useDollarsAt?: number } = {}) {
   const { t } = useTranslation()
   const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
   // Under 740 pt the chips go and the range or error line moves into the fixed footer, so the
@@ -233,6 +236,11 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
     setInput('')
     setChip(null)
   }
+
+  // Step 3 sends the user back here in Dolares when Pesos cannot go out (a new value each time).
+  useEffect(() => {
+    if (useDollarsAt && dollarsShown) chooseCurrency('dollars')
+  }, [useDollarsAt])
 
   const onContinue = () => {
     if (!canContinue || !amount) return

@@ -24,7 +24,11 @@ function SelectRampProvider({ route, navigation }: Props) {
       headerRight: () => <RampOrdersHeaderButton />,
     })
   }, [navigation, direction])
-  return direction === 'onramp' ? <OnrampChooser /> : <WithdrawChooser />
+  return direction === 'onramp' ? (
+    <OnrampChooser />
+  ) : (
+    <WithdrawChooser useDollarsAt={route.params?.useDollars} />
+  )
 }
 
 export default SelectRampProvider
