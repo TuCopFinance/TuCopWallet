@@ -32,9 +32,9 @@ function texts(locale: string) {
   return out.filter(([path]) => !(`${locale}:${path}` in banned.allow))
 }
 
-function offenders(locale: string, test: (text: string) => string | null) {
+function offenders(locale: string, check: (text: string) => string | null) {
   return texts(locale).flatMap(([path, text]) => {
-    const why = test(text)
+    const why = check(text)
     return why ? [`${locale}:${path}: ${why}`] : []
   })
 }
