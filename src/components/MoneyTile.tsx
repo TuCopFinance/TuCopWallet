@@ -1,5 +1,5 @@
 import React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import LinearGradient from 'react-native-linear-gradient'
 import Touchable from 'src/components/Touchable'
 import Colors from 'src/styles/colors'
@@ -50,8 +50,26 @@ const TILE_STYLE: Record<
   },
 }
 
+const VALUE_SIZE = 17
+const VALUE_SIZE_FULL = 24
+// Average glyph width relative to font size for the amount font.
+const GLYPH_RATIO = 0.62
+
+// adjustsFontSizeToFit is iOS-only, so the size is fitted to the tile width up front and the
+// amount never truncates on small Android phones.
+export function fitValueSize(value: string, screenWidth: number, full: boolean) {
+  const max = full ? VALUE_SIZE_FULL : VALUE_SIZE
+  const available = full
+    ? screenWidth - 2 * Layout.screenMargin - 2 * Layout.tilePadding
+    : (screenWidth - 2 * Layout.screenMargin - Layout.cardGap) / 2 - 2 * Layout.tilePadding
+  const fitted = Math.floor(available / (Math.max(value.length, 1) * GLYPH_RATIO))
+  return Math.max(12, Math.min(max, fitted))
+}
+
 export function MoneyTile({ kind, label, value, subtitle, icon, full, onPress, testID }: Props) {
   const tile = TILE_STYLE[kind]
+  const { width } = useWindowDimensions()
+  const valueSize = fitValueSize(value, width, !!full)
   return (
     <View style={[styles.wrap, full && styles.wrapFull]}>
       <Touchable
@@ -75,7 +93,11 @@ export function MoneyTile({ kind, label, value, subtitle, icon, full, onPress, t
             {icon}
           </View>
           <Text
-            style={[styles.value, full && styles.valueFull, { color: tile.text }]}
+            style={[
+              styles.value,
+              full && styles.valueFull,
+              { color: tile.text, fontSize: valueSize },
+            ]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.5}
