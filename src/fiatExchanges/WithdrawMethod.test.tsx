@@ -4,6 +4,7 @@ import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { getCopmOracleStatus } from 'src/bridgeramp/mentoOracle'
+import { BRIDGE_RAMP_QUIET_RETRY_MS } from 'src/bridgeramp/useBridgeRampAvailability'
 import WithdrawMethod from 'src/fiatExchanges/WithdrawMethod'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { WithdrawDraftWithDestination } from 'src/fiatExchanges/withdrawDraft'
@@ -338,6 +339,26 @@ describe('WithdrawMethod', () => {
     expect(queryByTestId('WithdrawMethod/ChangeAmount')).toBeNull()
   })
 
+  it('puts the usable service first when the other one cannot pay', async () => {
+    const rowOrder = (getAll: (id: RegExp) => any[]) =>
+      getAll(/^WithdrawMethod\/(P2P|Direct)$/).map((row) => row.props.testID)
+
+    const toAccount = renderScreen(accountDraft)
+    await flush()
+    expect(rowOrder(toAccount.getAllByTestId)).toEqual([
+      'WithdrawMethod/P2P',
+      'WithdrawMethod/Direct',
+    ])
+    toAccount.unmount()
+
+    const inDollars = renderScreen(directDraft)
+    await flush()
+    expect(rowOrder(inDollars.getAllByTestId)).toEqual([
+      'WithdrawMethod/Direct',
+      'WithdrawMethod/P2P',
+    ])
+  })
+
   it('puts the last used service first', async () => {
     const p2pFirst = renderScreen(keyDraft, [keyProfile])
     await flush()
@@ -362,9 +383,17 @@ describe('WithdrawMethod', () => {
   }
 
   it('marks TuCOP Ramp unavailable when neither the market nor the primary route can price it, and retries', async () => {
-    jest.mocked(getCopmOracleStatus).mockRejectedValueOnce(new Error('rpc down'))
+    jest.useFakeTimers()
+    jest
+      .mocked(getCopmOracleStatus)
+      .mockRejectedValueOnce(new Error('rpc down'))
+      .mockRejectedValueOnce(new Error('rpc down'))
     mockPrimaryRoute.mockReturnValue(false)
     const { getByTestId } = renderScreen(pesosDirectDraft)
+    await flush()
+    await act(async () => {
+      jest.advanceTimersByTime(BRIDGE_RAMP_QUIET_RETRY_MS)
+    })
     await flush()
     expect(getByTestId('WithdrawMethod/Direct')).toBeDisabled()
 
@@ -372,6 +401,7 @@ describe('WithdrawMethod', () => {
     await flush()
     expect(getByTestId('WithdrawMethod/Direct')).toBeEnabled()
     mockPrimaryRoute.mockReturnValue(null)
+    jest.useRealTimers()
   })
 
   it('keeps the pesos withdraw open off-hours when the primary route prices it', async () => {

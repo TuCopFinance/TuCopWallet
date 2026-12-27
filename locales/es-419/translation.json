@@ -3211,7 +3211,9 @@
       "swapLine": "Se cambian a Pesos · {{term}}",
       "available": "Disponible: {{amount}}",
       "invested": "Invertido: {{amount}}",
-      "withEarnings": "Con tus ganancias: {{amount}}"
+      "withEarnings": "Con tus ganancias: {{amount}}",
+      "minLine": "Mínimo {{amount}}",
+      "belowMin": "El mínimo de este plazo es {{amount}}."
     },
     "review": {
       "dollarsFlexible": "Dólares Flexible",
@@ -4415,7 +4417,7 @@
       "logo": "P2P",
       "name": "P2P TuCOP",
       "timing": "Hasta 24 horas",
-      "cost": "Verás la comisión antes de confirmar",
+      "cost": "Ves la comisión antes de confirmar",
       "offramp": {
         "tagline": "Envías tus Pesos y te pagamos en tu cuenta bancaria o llave Bre-B.",
         "taglineBankOnly": "Envías tus Pesos y te pagamos en tu cuenta bancaria."
@@ -4433,16 +4435,14 @@
     "bridgeramp": {
       "logo": "TC",
       "name": "Rampa Externa",
-      "timing": "Llega en minutos",
-      "cost": "Comisión entre 1,5% y 2%",
+      "timing": "En minutos",
+      "cost": "Ves la comisión antes de confirmar",
       "offramp": {
         "tagline": "Retira desde tus Pesos o tus Dólares y recibe en tu llave Bre-B en minutos."
       },
       "onramp": {
         "tagline": "Transfieres por Bre-B y recibes tus Pesos en minutos."
       },
-      "outsideHours": "Disponible en horario bancario. Por ahora puedes usar P2P TuCOP.",
-      "outsideHoursNoAlternative": "Disponible en horario bancario. Vuelve a intentarlo más tarde.",
       "unreachable": "No pudimos verificar la disponibilidad. Reintenta o usa P2P TuCOP.",
       "unreachableNoAlternative": "No pudimos verificar la disponibilidad.",
       "assets": "Pesos o Dólares",
@@ -4485,13 +4485,13 @@
         "body": "Una vez, con fotos. Después usas una llave solo tuya.",
         "headlineReturning": "A tu llave de recarga",
         "bodyReturning": "Ya verificaste tu identidad. Transfieres a tu llave cuando quieras.",
-        "line": "Llega en minutos · verificas tu identidad una vez",
-        "lineReturning": "Llega en minutos · a tu llave de recarga"
+        "line": "En minutos",
+        "lineReturning": "En minutos"
       },
       "p2p": {
         "headline": "Sube un comprobante",
         "body": "Sin selfie ni foto de tu documento. Solo la foto de tu comprobante; una persona revisa cada pago.",
-        "line": "Hasta 24 horas · subes el comprobante, sin fotos"
+        "line": "Hasta 24 horas"
       },
       "whichOne": "¿Cuál me conviene?",
       "loading": "Consultando las opciones…",
@@ -4502,8 +4502,8 @@
         "body": "Los dos servicios están apagados por ahora. Vuelve más tarde.",
         "bodyUnreachable": "{{service}} no responde ahora. Reintenta en unos minutos.",
         "bodyUnreachableBoth": "P2P TuCOP y Rampa Externa no responden ahora. Reintenta en unos minutos.",
-        "bodyOffHours": "Rampa Externa funciona en horario bancario. Vuelve más tarde.",
-        "bodyOffHoursP2pDown": "Rampa Externa funciona en horario bancario y P2P TuCOP no responde ahora. Reintenta en unos minutos.",
+        "bodyOffHours": "Rampa Externa no está disponible por ahora. Vuelve a intentarlo más tarde.",
+        "bodyOffHoursP2pDown": "Rampa Externa no está disponible por ahora y P2P TuCOP no responde. Reintenta en unos minutos.",
         "home": "Volver al inicio"
       },
       "sheet": {
@@ -4521,7 +4521,7 @@
         "p2pHowOfframp": "Envías tus Pesos y una persona te paga en tu cuenta"
       },
       "viewLevel": "Ver tu nivel y límites",
-      "opensInBankingHours": "Abre en horario bancario",
+      "opensInBankingHours": "No disponible por ahora",
       "notResponding": "No responde ahora"
     },
     "pinReason": {
@@ -4547,7 +4547,6 @@
     "amountPlaceholder": "Ingresa el monto",
     "rateLabel": "Tasa de conversión",
     "quoteNote": "Tasa de conversión en este momento. No incluye la tasa del pago ni la comisión de TuCOP.",
-    "quoteError": "No pudimos obtener la cotización. Intenta de nuevo.",
     "continueCta": "Continuar",
     "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
     "retry": "Reintentar",
@@ -4649,7 +4648,6 @@
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
       "confirmCta": "Confirmar y vender",
       "cancelCta": "Cancelar",
-      "marketClosed": "El mercado de conversión está cerrado en este momento. Intenta de nuevo en horario bancario.",
       "quoteFailed": "No pudimos actualizar la cotización.",
       "prepareFailed": "No pudimos preparar la transacción.",
       "checkStatusCta": "Consultar estado",
@@ -4664,7 +4662,7 @@
       "invalid_recipient": "La operación no coincide con el retiro. Nos detuvimos antes de mover nada.",
       "generic": "La conversión falló. Intenta de nuevo.",
       "receipt_unknown": "Todavía confirmando: enviamos la transacción y la red aún no la confirma. Consulta el estado; nunca la enviamos dos veces.",
-      "market_closed": "Haremos la conversión cuando abra el mercado. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
+      "market_closed": "No pudimos hacer el cambio a Pesos por ahora. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
       "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tu saldo no se movió.",
       "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
@@ -4738,8 +4736,7 @@
         "subtitle": "Transfieres pesos desde tu banco.",
         "pesosBody": "Cuando llegue tu plata, la pasas a Pesos con un toque.",
         "dollarsBody": "Se quedan en tus Dólares.",
-        "pesosClosed": "El cambio a Pesos abre en horario bancario.",
-        "closedNow": "Cerrado ahora",
+        "closedNow": "No disponible por ahora",
         "priceErrorTitle": "No pudimos revisar el precio",
         "priceErrorBody": "Revisa tu conexión e intenta de nuevo."
       },
@@ -4787,7 +4784,7 @@
       },
       "closed": {
         "title": "Tu plata ya llegó",
-        "body": "Tienes {{usd}} en tus Dólares.",
+        "body": "Tienes {{usd}} en tus Dólares. El cambio a Pesos no está disponible por ahora.",
         "later": "Cambiar después"
       },
       "convertFailed": {
@@ -5513,8 +5510,8 @@
       "directVerify": "Verificar mi identidad",
       "directAddKey": "Agregar esta llave",
       "p2pActive": "Ya tienes un retiro en curso",
-      "p2pSummary": "Hasta 24 horas · Sin fotos",
-      "directSummary": "Llega en minutos · Comisión entre 1,5% y 2%",
+      "p2pSummary": "Hasta 24 horas",
+      "directSummary": "En minutos",
       "directVerifyFirst": "Primero verificas tu identidad, una vez",
       "directVerifyKey": "Verifica tu llave con un toque",
       "changeDestination": "Cambiar destino"
@@ -5526,9 +5523,7 @@
       "fromDollars": "Sale de tus Dólares",
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
-      "range": "Entre {{min}} y {{max}}",
-      "directClosed": "Rampa Externa abre en horario bancario. Puedes retirar ahora con P2P TuCOP.",
-      "directClosedNoAlternative": "Rampa Externa abre en horario bancario. Vuelve a intentarlo más tarde."
+      "range": "Entre {{min}} y {{max}}"
     },
     "currencySheet": {
       "title": "Elige la moneda",
@@ -6305,5 +6300,12 @@
   },
   "numberKeypad": {
     "deleteDigit": "Borrar dígito"
+  },
+  "pesosUnavailable": {
+    "plain": "No disponible con Pesos por ahora.",
+    "service": "Rampa Externa no está disponible con Pesos por ahora.",
+    "tryDollars": "Si tienes Dólares, puedes intentarlo con ellos.",
+    "receiveDollars": "Puedes recibir en Dólares.",
+    "orP2p": "También puedes usar P2P TuCOP."
   }
 }
