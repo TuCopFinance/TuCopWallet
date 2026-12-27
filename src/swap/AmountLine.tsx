@@ -21,12 +21,22 @@ export type AmountLine =
 
 // The one line under an amount (Cambiar and Oro amount steps): what you get
 // and the fee, "Buscando el mejor precio…", or the error with its action.
-export default function AmountLineView({ line, testID }: { line: AmountLine; testID: string }) {
+export default function AmountLineView({
+  line,
+  testID,
+  compact = false,
+}: {
+  line: AmountLine
+  testID: string
+  // In a fixed footer the line only takes the height of its text.
+  compact?: boolean
+}) {
   const { t } = useTranslation()
-  if (line.kind === 'empty') return <View style={styles.line} testID={`${testID}/Line`} />
+  const lineStyle = compact ? [styles.line, styles.lineCompact] : styles.line
+  if (line.kind === 'empty') return <View style={lineStyle} testID={`${testID}/Line`} />
   if (line.kind === 'quoting') {
     return (
-      <View style={styles.line} testID={`${testID}/Line`} accessibilityLiveRegion="polite">
+      <View style={lineStyle} testID={`${testID}/Line`} accessibilityLiveRegion="polite">
         <View style={styles.quoting}>
           <ActivityIndicator size="small" color={Colors.primary} />
           <Text style={styles.lineInfo} testID={`${testID}/Quoting`}>
@@ -38,7 +48,7 @@ export default function AmountLineView({ line, testID }: { line: AmountLine; tes
   }
   if (line.kind === 'error') {
     return (
-      <View style={styles.line} testID={`${testID}/Line`} accessibilityLiveRegion="polite">
+      <View style={lineStyle} testID={`${testID}/Line`} accessibilityLiveRegion="polite">
         <View style={styles.errorText}>
           <Warning color={Colors.errorDark} size={16} />
           <Text style={styles.lineError} testID={`${testID}/LineError`}>
@@ -60,7 +70,7 @@ export default function AmountLineView({ line, testID }: { line: AmountLine; tes
     )
   }
   return (
-    <View style={styles.line} testID={`${testID}/Line`}>
+    <View style={lineStyle} testID={`${testID}/Line`}>
       <Text style={styles.lineInfo} testID={`${testID}/LineInfo`}>
         {line.left}
       </Text>
@@ -80,6 +90,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.Smallest8,
     minHeight: 44,
+  },
+  lineCompact: {
+    minHeight: 20,
   },
   quoting: {
     flexDirection: 'row',

@@ -173,6 +173,13 @@ export default function GoldSellEnterAmount(_props: Props) {
     navigate(Screens.GoldSellReceive, { xautAmount: ounces.toString() })
   }
 
+  // Small phones: the line sits in the footer, so the end of the scroll is the amount
+  // itself and the typed digits are never cut.
+  const keepAmountInView = () =>
+    small || line.kind === 'error'
+      ? scrollRef.current?.scrollToEnd({ animated: false })
+      : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
+
   return (
     <Screen padding={0}>
       <CustomHeader
@@ -187,11 +194,8 @@ export default function GoldSellEnterAmount(_props: Props) {
         // When the fixed footer leaves too little room for the whole top part, start the
         // view at the currency row so the amount right below it stays visible.
         // An error line can run several lines, so it wins over the currency row.
-        onContentSizeChange={() =>
-          line.kind === 'error'
-            ? scrollRef.current?.scrollToEnd({ animated: false })
-            : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
-        }
+        onContentSizeChange={keepAmountInView}
+        onLayout={keepAmountInView}
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress step={1} totalSteps={3} testID="GoldSellEnterAmount/StepProgress" />
@@ -219,11 +223,12 @@ export default function GoldSellEnterAmount(_props: Props) {
               amount: balanceLocal ? localAmountLabel(localCurrencySymbol, balanceLocal) : '',
             })}
             showSoftInputOnFocus={false}
+            compact={small}
             onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
           />
         </View>
 
-        <AmountLineView line={line} testID="GoldSellEnterAmount" />
+        {!small && <AmountLineView line={line} testID="GoldSellEnterAmount" />}
       </ScrollView>
       <View style={styles.spacer} />
       {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
@@ -235,6 +240,8 @@ export default function GoldSellEnterAmount(_props: Props) {
           { paddingBottom: Spacing.Regular16 },
         ]}
       >
+        {/* Small phones: the quote or the error stays above the keypad. */}
+        {small && <AmountLineView compact line={line} testID="GoldSellEnterAmount" />}
         {!small && (
           <EnterAmountOptions
             inline

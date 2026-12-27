@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import React from 'react'
 import { getNumberFormatSettings } from 'react-native-localize'
@@ -261,5 +261,20 @@ describe('SwapEnterAmount', () => {
     fireEvent.press(small.getByTestId('SwapEnterAmount/Max'))
     expect(chipAmount).toBeTruthy()
     expect(jest.mocked(useSwapFlowQuote).mock.lastCall?.[0].amount).toEqual(chipAmount)
+  })
+  it('shows the error line and its action once, in the fixed footer, on small phones', () => {
+    mockWindowHeight = 568
+    mockFlow({
+      parsedAmount: new BigNumber(200000),
+      issue: { kind: 'overBalance', balance: pesos.balance },
+    })
+    const { getAllByTestId, getByTestId } = renderScreen()
+    expect(getAllByTestId('SwapEnterAmount/LineError')).toHaveLength(1)
+    expect(getAllByTestId('SwapEnterAmount/UseMax')).toHaveLength(1)
+    const footer = within(getByTestId('SwapEnterAmount/Footer'))
+    expect(footer.getByTestId('SwapEnterAmount/LineError')).toHaveTextContent(
+      'swapFlow.amount.notEnough'
+    )
+    expect(footer.getByTestId('SwapEnterAmount/UseMax')).toBeTruthy()
   })
 })
