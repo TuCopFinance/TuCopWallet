@@ -23,6 +23,7 @@ import Button, { BtnSizes } from 'src/components/Button'
 import { ErrorMessage } from 'src/components/ErrorMessage'
 import Screen from 'src/components/Screen'
 import StepProgress from 'src/components/StepProgress'
+import { useKeepInView } from 'src/components/useKeepInView'
 import TextInput from 'src/components/TextInput'
 import TokenEnterAmount, {
   FETCH_UPDATED_TRANSACTIONS_DEBOUNCE_TIME_MS,
@@ -188,7 +189,6 @@ export default function EnterAmount({
   const isPesos = token.tokenId === networkConfig.copmTokenId
 
   const inputRef = useRef<RNTextInput>(null)
-  const scrollRef = useRef<ScrollView>(null)
   const tokenBottomSheetRef = useRef<BottomSheetModalRefType>(null)
   const [sheetList, setSheetList] = useState<'groups' | 'dollars' | 'all'>('groups')
 
@@ -415,10 +415,8 @@ export default function EnterAmount({
     </View>
   )
 
+  const cardInView = useKeepInView(small)
   const amountTitle = name ? t('sendFlow.amount.title', { name }) : t('sendFlow.amount.titleNoName')
-  const keepAmountInView = () => {
-    if (small) scrollRef.current?.scrollToEnd({ animated: false })
-  }
 
   return (
     <Screen padding={0}>
@@ -430,8 +428,7 @@ export default function EnterAmount({
       <View style={styles.stepProgress}>
         <StepProgress step={step} totalSteps={totalSteps} />
       </View>
-      {/* On small phones the list scrolls to keep the amount in view, which would
-          slide the question under the step bar; it stays fixed above instead. */}
+      {/* On small phones the question stays fixed so the card below can scroll alone. */}
       {small && (
         <Text
           style={[styles.title, styles.titleFixed]}
@@ -442,33 +439,35 @@ export default function EnterAmount({
         </Text>
       )}
       <ScrollView
-        ref={scrollRef}
+        ref={cardInView.scrollRef}
         style={styles.scroll}
         contentContainerStyle={[styles.contentContainer]}
-        onContentSizeChange={keepAmountInView}
-        onLayout={keepAmountInView}
+        onLayout={cardInView.onViewportLayout}
         keyboardShouldPersistTaps="handled"
       >
         {!small && <Text style={styles.title}>{amountTitle}</Text>}
-        <TokenEnterAmount
-          testID="SendEnterAmount"
-          token={token}
-          tokenName={tokenName(token)}
-          inputValue={amount}
-          inputRef={inputRef}
-          tokenAmount={processedAmounts.token.displayAmount}
-          localAmount={processedAmounts.local.displayAmount}
-          onInputChange={setAmountFromKeypad}
-          amountType={amountType}
-          onOpenTokenPicker={tokenSelectionDisabled ? undefined : onOpenTokenPicker}
-          hasError={!!showLowerAmountError}
-          onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
-          availableLabel={t('sendFlow.amount.available', {
-            amount: formatSendAmount(token, token.balance),
-          })}
-          showSoftInputOnFocus={false}
-          showExchangeAmount={!isPesos}
-        />
+        <View onLayout={cardInView.onTargetLayout}>
+          <TokenEnterAmount
+            compact={small}
+            testID="SendEnterAmount"
+            token={token}
+            tokenName={tokenName(token)}
+            inputValue={amount}
+            inputRef={inputRef}
+            tokenAmount={processedAmounts.token.displayAmount}
+            localAmount={processedAmounts.local.displayAmount}
+            onInputChange={setAmountFromKeypad}
+            amountType={amountType}
+            onOpenTokenPicker={tokenSelectionDisabled ? undefined : onOpenTokenPicker}
+            hasError={!!showLowerAmountError}
+            onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
+            availableLabel={t('sendFlow.amount.available', {
+              amount: formatSendAmount(token, token.balance),
+            })}
+            showSoftInputOnFocus={false}
+            showExchangeAmount={!isPesos}
+          />
+        </View>
 
         {!small && amountLine}
 

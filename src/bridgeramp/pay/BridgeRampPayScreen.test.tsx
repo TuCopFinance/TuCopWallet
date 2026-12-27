@@ -1212,6 +1212,20 @@ describe('BridgeRampPayScreen level limits', () => {
     expect(getByTestId('bridgeramppay-level')).toBeTruthy()
   })
 
+  it('closes the level card when the amount changes', async () => {
+    withLevels(HALF)
+    const limitError = { scope: 'quote', code: 'amount_below_minimum', limit: '5' } as const
+    updatePayState({ step: 'amount', destination: HOLDER, usdc: '3', error: limitError })
+    const { getByTestId, queryByTestId } = renderPay('60')
+    fireEvent.press(getByTestId('bridgeramppay-view-limits'))
+    expect(getByTestId('bridgeramppay-level')).toBeTruthy()
+    fireEvent.press(getByTestId('digit1'))
+    expect(queryByTestId('bridgeramppay-level')).toBeNull()
+    await act(async () => updatePayState({ error: limitError }))
+    expect(getByTestId('bridgeramppay-view-limits')).toBeTruthy()
+    expect(queryByTestId('bridgeramppay-level')).toBeNull()
+  })
+
   it('offers no level link without client levels', () => {
     withLevels(null)
     updatePayState({
