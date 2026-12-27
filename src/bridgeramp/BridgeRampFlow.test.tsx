@@ -524,6 +524,22 @@ describe('BridgeRampFlow', () => {
       })
     })
 
+    it('keeps a dollars withdrawal under way in its panel with the dollars gate off', () => {
+      jest.mocked(getFeatureGate).mockReturnValue(false)
+      const { getByTestId, queryByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          withdraw: {
+            ...bridgerampInitialState.withdraw,
+            status: 'awaiting_payout',
+            currency: 'dollars',
+          },
+        })
+      )
+      expect(getByTestId('usdcramp-progress-paying')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-source-usdc')).toBeNull()
+    })
+
     it('loads the party on mount and leaves destinations until the party is ready', () => {
       const { store } = renderFlow('offramp')
       expect(store.getActions()).toEqual(expect.arrayContaining([fetchBridgeRampParty()]))

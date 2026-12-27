@@ -36,6 +36,7 @@ import {
   MarranitoStake,
   PesosTerm,
   investmentTotals,
+  isPoolOffered,
   useDollarFunds,
   useEarnPools,
   useMarranitoStakes,
@@ -212,8 +213,8 @@ export default function EarnHome({ navigation, route }: Props) {
   } else if (activeTab === EarnTabType.AllPools) {
     body = (
       <AvailableTab
-        pesosTerms={pesosTerms}
-        dollarFunds={dollarFunds}
+        pesosTerms={pesosTerms.filter((term) => isPoolOffered(term.pool))}
+        dollarFunds={dollarFunds.filter((fund) => isPoolOffered(fund.pool))}
         walletEmpty={walletEmpty}
         walletBalance={copLabel(
           new BigNumber(copm?.balance ?? 0).plus(usdToCop(dollarBalanceUsd, copm) ?? 0)
@@ -344,6 +345,17 @@ function AvailableTab({
 }) {
   const { t } = useTranslation()
   const copm = useCOPm()
+  if (pesosTerms.length === 0 && dollarFunds.length === 0) {
+    return (
+      <StateCard
+        variant="info"
+        icon={<Grow size={32} />}
+        title={t('earnFlow.hub.noneOfferedTitle')}
+        subtitle={t('earnFlow.hub.noneOfferedBody')}
+        testID="EarnHome/NoneOffered"
+      />
+    )
+  }
   return (
     <View style={styles.section} testID="EarnHome/Available">
       {walletEmpty && (

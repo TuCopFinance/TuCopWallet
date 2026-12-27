@@ -15,7 +15,7 @@ import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
 import { getProofFile } from 'src/tucopramp/api'
 import { useClientLimits } from 'src/tucopramp/clientLimits'
 import { clearClientLimitErrors, rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
-import { stopOfframpPolling, stopOnrampPolling } from 'src/tucopramp/saga'
+import { checkActiveOnrampOrder, stopOfframpPolling, stopOnrampPolling } from 'src/tucopramp/saga'
 import reducer, { State, offrampReset, onrampReset } from 'src/tucopramp/slice'
 import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tucopramp/types'
 import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
@@ -1020,6 +1020,64 @@ describe('TuCOPRampOfframpFlow payout methods', () => {
       })
     )
     expect(getByTestId('tucopramp-offramp-brebkey').props.value).toBe('@juan')
+  })
+})
+
+describe('TuCOPRampOnrampFlow with the P2P purchase gate off', () => {
+  const types = (store: { getActions: () => { type: string }[] }) =>
+    store.getActions().map((a) => a.type)
+
+  beforeEach(() => jest.mocked(getFeatureGate).mockReturnValue(false))
+
+  it('goes back at once when there is no order to follow', () => {
+    const { store } = renderOnramp(tucopramp())
+    expect(navigateBack).toHaveBeenCalledTimes(1)
+    expect(types(store)).not.toContain(checkActiveOnrampOrder.type)
+  })
+
+  it('opens an order from Mis ordenes', () => {
+    const { store } = renderOnramp(tucopramp(), { orderId: 'ord_1' })
+    expect(navigateBack).not.toHaveBeenCalled()
+    expect(store.getActions()).toContainEqual(checkActiveOnrampOrder({ orderId: 'ord_1' }))
+  })
+
+  it('keeps the receipt upload of an order already open', () => {
+    const { getByTestId } = renderOnramp(
+      tucopramp((s) => {
+        s.onramp.status = 'awaiting-proof-upload'
+        s.onramp.activeCheckStatus = 'done'
+        s.onramp.currentOrder = onrampOrder
+        s.onramp.proofUploadErrorCode = 'proof_too_large'
+      })
+    )
+    expect(navigateBack).not.toHaveBeenCalled()
+    expect(getByTestId('tucopramp-onramp-upload-proof')).toBeTruthy()
+  })
+
+  it('closes instead of offering a new purchase once no order is left', () => {
+    const screen = (state: State) => (
+      <Provider store={makeStore(state)}>
+        <TuCOPRampOnrampFlow
+          {...getMockStackScreenProps(Screens.TuCOPRampOnrampFlow, { orderId: 'ord_1' })}
+        />
+      </Provider>
+    )
+    const { rerender } = render(
+      screen(
+        tucopramp((s) => {
+          s.onramp.activeCheckStatus = 'checking'
+        })
+      )
+    )
+    expect(navigateBack).not.toHaveBeenCalled()
+    rerender(
+      screen(
+        tucopramp((s) => {
+          s.onramp.activeCheckStatus = 'done'
+        })
+      )
+    )
+    expect(navigateBack).toHaveBeenCalledTimes(1)
   })
 })
 

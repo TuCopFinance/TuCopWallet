@@ -2,11 +2,15 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Alert, Linking } from 'react-native'
 import { Provider } from 'react-redux'
+import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { cancelOrder, getOrder, getProofFile, listOrders } from 'src/tucopramp/api'
 import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen'
-import TuCOPRampOrdersScreen, { matchesOrderFilter } from 'src/tucopramp/TuCOPRampOrdersScreen'
+import TuCOPRampOrdersScreen, {
+  matchesOrderFilter,
+  orderFilters,
+} from 'src/tucopramp/TuCOPRampOrdersScreen'
 import { P2POrderDetail } from 'src/tucopramp/orderStatus'
 import { TucopRampError } from 'src/tucopramp/types'
 import { unlockWallet } from 'src/tucopramp/unlock'
@@ -23,6 +27,9 @@ jest.mock('src/tucopramp/api', () => ({
 }))
 jest.mock('src/web3/contracts', () => ({ getKeychainAccounts: jest.fn(async () => ({})) }))
 jest.mock('uuid', () => ({ v4: () => 'uuid-1' }))
+jest.mock('src/fiatExchanges/useDirectHistory', () => ({
+  useDirectHistory: jest.fn(() => ({ items: [], status: 'off', refresh: jest.fn() })),
+}))
 jest.mock('src/tucopramp/unlock', () => ({ unlockWallet: jest.fn(async () => true) }))
 
 const USER = '0x8f51dc0791cdddce08052fff939eb7cf0c17856'
@@ -84,6 +91,32 @@ describe('TuCOPRampOrdersScreen', () => {
     expect(matchesOrderFilter('sell', 'sell')).toBe(true)
     expect(matchesOrderFilter('buy', 'pay')).toBe(false)
     expect(matchesOrderFilter('all', 'pay')).toBe(true)
+  })
+
+  it('shows the Pagos chip only when payments can show', () => {
+    expect(orderFilters(true)).toContain('pay')
+    expect(orderFilters(false)).not.toContain('pay')
+  })
+
+  it('with the services off, reads the history only for someone who used them', () => {
+    const renderOrders = (payments: { paymentId: string }[]) =>
+      render(
+        <Provider
+          store={createMockStore({
+            web3: { account: USER },
+            bridgeramp: {
+              payments: payments.map((p) => ({ ...p, walletAddress: USER, createdAt: 1 })),
+            },
+          })}
+        >
+          <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+        </Provider>
+      )
+    renderOrders([]).unmount()
+    expect(jest.mocked(useDirectHistory).mock.calls.every(([enabled]) => !enabled)).toBe(true)
+    jest.mocked(useDirectHistory).mockClear()
+    renderOrders([{ paymentId: 'pay_1' }])
+    expect(jest.mocked(useDirectHistory).mock.calls[0][0]).toBe(true)
   })
 
   it('lists the orders and opens one', async () => {

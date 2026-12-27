@@ -3051,6 +3051,8 @@
       "howItWorks": "How do investments work?",
       "emptyWalletTitle": "Your wallet is empty",
       "emptyWalletBody": "To invest you need Pesos or Dollars in your wallet. Today you have {{amount}}.",
+      "noneOfferedTitle": "No new investments for now",
+      "noneOfferedBody": "What you already invested stays the same: see it and withdraw it in Your investments.",
       "seeAvailable": "See available",
       "totalInvested": "You have invested",
       "totalEarned": "You have earned {{amount}}",

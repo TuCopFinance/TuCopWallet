@@ -6,10 +6,12 @@ import { initialState as initialNeeruState } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
 import { NetworkId } from 'src/transactions/types'
 import { createMockStore } from 'test/utils'
 import { mockEarnPositions, mockTokenBalances } from 'test/values'
 
+jest.mock('src/statsig')
 jest.mock('src/navigator/NavigationService', () => ({
   navigate: jest.fn(),
   navigateBack: jest.fn(),
@@ -74,7 +76,10 @@ function renderScreen(
   )
 }
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  jest.mocked(getFeatureGate).mockReturnValue(true)
+})
 
 describe('NeeruManagePositionScreen', () => {
   it('shows a running fixed term with invest more first and early withdraw', () => {
@@ -97,6 +102,15 @@ describe('NeeruManagePositionScreen', () => {
       mode: 'deposit',
       step: { current: 1, total: 2 },
     })
+    fireEvent.press(getByTestId('NeeruManagePosition/Withdraw'))
+    expect(navigate).toHaveBeenCalledWith(Screens.NeeruWithdrawReview, { position: p, pool })
+  })
+
+  it('with the gate off a running term keeps withdraw and drops invest more', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const p = position()
+    const { getByTestId, queryByTestId } = renderScreen(p)
+    expect(queryByTestId('NeeruManagePosition/InvestMore')).toBeNull()
     fireEvent.press(getByTestId('NeeruManagePosition/Withdraw'))
     expect(navigate).toHaveBeenCalledWith(Screens.NeeruWithdrawReview, { position: p, pool })
   })

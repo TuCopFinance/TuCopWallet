@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native'
 import { dollarsLabel } from 'src/bridgeramp/display'
+import { hasUsedBridgeRampSelector } from 'src/bridgeramp/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import FilterChipsCarousel, { BooleanFilterChip } from 'src/components/FilterChipsCarousel'
 import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
@@ -48,9 +49,9 @@ type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrdersScree
 
 type Filter = 'all' | RampHistoryKind
 
-// Payments only exist with the pay gate on.
-export const orderFilters = (payEnabled: boolean): Filter[] =>
-  payEnabled ? ['all', 'buy', 'sell', 'pay'] : ['all', 'buy', 'sell']
+// Payments show with the pay gate on, or when the user already made some.
+export const orderFilters = (payShown: boolean): Filter[] =>
+  payShown ? ['all', 'buy', 'sell', 'pay'] : ['all', 'buy', 'sell']
 
 export const matchesOrderFilter = (filter: Filter, kind: RampHistoryKind) =>
   filter === 'all' || filter === kind
@@ -70,13 +71,6 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<Filter>('all')
   const [expanded, setExpanded] = useState<Partial<Record<OrderGroup, boolean>>>({})
-  const filters = orderFilters(getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP))
-  const chips: BooleanFilterChip<unknown>[] = filters.map((option) => ({
-    id: option,
-    name: t(`rampOrders.filters.${option}`),
-    isSelected: filter === option,
-    filterFn: () => true,
-  }))
   const onSelectChip = (chip: { id: string }) => {
     // Same as Movimientos: tapping the selected chip goes back to Todas.
     setFilter(chip.id === filter ? 'all' : (chip.id as Filter))
@@ -93,12 +87,23 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   useEffect(askPin, [askPin])
 
   const p2p = useP2POrderList(canSign)
-  const direct = useDirectHistory(directEnabled(), canSign)
+  // The gates stop new operations; whoever already used the service keeps the history.
+  const usedDirect = useSelector(hasUsedBridgeRampSelector)
+  const direct = useDirectHistory(directEnabled() || usedDirect, canSign)
   const locked = p2p.status === 'locked' || direct.status === 'locked'
 
-  const items = mergeHistory(p2p.orders.map(p2pItem), direct.items).filter((item) =>
-    matchesOrderFilter(filter, item.kind)
+  const allItems = mergeHistory(p2p.orders.map(p2pItem), direct.items)
+  const items = allItems.filter((item) => matchesOrderFilter(filter, item.kind))
+  const filters = orderFilters(
+    getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP) ||
+      allItems.some((item) => item.kind === 'pay')
   )
+  const chips: BooleanFilterChip<unknown>[] = filters.map((option) => ({
+    id: option,
+    name: t(`rampOrders.filters.${option}`),
+    isSelected: filter === option,
+    filterFn: () => true,
+  }))
   const loading = p2p.status === 'loading' || direct.status === 'loading'
   const refresh = () => {
     if (canSign === false) {

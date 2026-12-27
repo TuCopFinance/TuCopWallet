@@ -18,3 +18,15 @@ export const bridgeRampPendingPaymentSelector = (state: RootState) =>
   state.bridgeramp.pendingPayment
 
 export const bridgeRampRecordedPaymentsSelector = (state: RootState) => state.bridgeramp.payments
+
+// Traces a finished or open operation leaves on the phone.
+export const hasUsedBridgeRampSelector = (state: RootState) => {
+  const { deposit, withdraw, payments, pendingPayment } = state.bridgeramp
+  return (
+    !!deposit.account ||
+    !!withdraw.withdrawal ||
+    withdraw.status !== 'idle' ||
+    !!pendingPayment ||
+    (payments ?? []).length > 0
+  )
+}
