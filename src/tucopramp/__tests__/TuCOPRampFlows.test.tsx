@@ -668,7 +668,7 @@ describe('TuCOPRampOfframpFlow', () => {
     fireEvent.changeText(input, '100.000')
     expect(input.props.value).toBe('COP$100.000')
     fireEvent.changeText(input, '1500000')
-    expect(input.props.value).toBe('1.500.000')
+    expect(input.props.value).toBe('COP$1.500.000')
     fireEvent.changeText(input, '100,000')
     expect(input.props.value).toBe('100.000')
   })
@@ -2370,7 +2370,7 @@ describe('P2P TuCOP amounts on the app keypad', () => {
     for (const d of ['2', '0', '0', '0', '0', '0']) fireEvent.press(getByTestId(`digit${d}`))
     expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('COP$200.000')
     fireEvent.press(getByTestId('Backspace'))
-    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('20.000')
+    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('COP$20.000')
     expect(getByTestId('tucopramp-onramp-amount-footer')).toContainElement(
       getByTestId('tucopramp-onramp-amount-continue')
     )
