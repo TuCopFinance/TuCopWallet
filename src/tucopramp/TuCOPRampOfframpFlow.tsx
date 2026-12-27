@@ -189,6 +189,9 @@ export function offrampTimeline({
   ]
 }
 
+// No top slop: the link sits right under the button that creates the order.
+const EDIT_LINK_HIT_SLOP = { left: 16, right: 16, bottom: 12 }
+
 function TuCOPRampOfframpFlow({ route }: Props) {
   // Set by Retirar v5 (WithdrawMethod): the amount and payout the user already chose.
   const prefill = route.params?.prefill
@@ -1940,6 +1943,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               onPress={onEditRequest}
               style={styles.editLink}
               containerStyle={styles.editLinkContainer}
+              hitSlop={EDIT_LINK_HIT_SLOP}
               testID="tucopramp-offramp-edit"
             >
               {t('tucopramp.editCta')}

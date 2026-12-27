@@ -748,6 +748,11 @@ describe('TuCOPRampOfframpFlow', () => {
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-confirm'))
         expect(footer).toContainElement(getByTestId('tucopramp-offramp-edit'))
         expect(getByTestId('tucopramp-offramp-edit')).toHaveTextContent('tucopramp.editCta')
+        expect(getByTestId('tucopramp-offramp-edit').props.hitSlop).toEqual({
+          left: 16,
+          right: 16,
+          bottom: 12,
+        })
       } finally {
         mockWindowHeight = 874
       }
