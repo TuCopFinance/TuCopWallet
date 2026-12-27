@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +19,7 @@ import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import { NetworkId } from 'src/transactions/types'
 import { blockExplorerUrls } from 'src/web3/networkConfig'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 const DEFAULT_HEIGHT = 360
 
@@ -108,7 +108,7 @@ export default function NftsInfoCarousel({ route }: Props) {
   const { nfts, networkId } = route.params
   const [activeNft, setActiveNft] = useState<Nft | null>(nfts[0] ?? null)
   const { t } = useTranslation()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
 
   const blockExplorerUri = useMemo(() => {
     if (

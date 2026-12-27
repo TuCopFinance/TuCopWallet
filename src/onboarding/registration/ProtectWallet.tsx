@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -35,6 +34,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 const TAG = 'ProtectWallet'
 
@@ -45,7 +45,7 @@ function ProtectWallet({ navigation }: Props) {
   const registrationStep = getRegistrationStep(Screens.ProtectWallet, onboardingProps)
   const address = useSelector(walletAddressSelector)
   const { t } = useTranslation()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
   const dispatch = useDispatch()
   const recoveryPhraseInOnboardingStatus = useSelector(recoveryPhraseInOnboardingStatusSelector)
   // Captured once: the started dispatch below must not turn a fresh run into a resume.

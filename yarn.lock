@@ -3209,7 +3209,7 @@
     nanoid "3.3.7"
     stacktrace-parser "^0.1.10"
 
-"@react-navigation/elements@^2.2.0", "@react-navigation/elements@^2.2.4":
+"@react-navigation/elements@^2.2.4":
   version "2.2.4"
   resolved "https://registry.npmjs.org/@react-navigation/elements/-/elements-2.2.4.tgz"
   integrity sha512-/H6Gu/Hn2E/pBQTkZEMbP5SDi7C2q96PrHGvsDJiFtxFgOJusA3+ygUguqTeTP402s/5KvJm47g0UloCMiECwA==

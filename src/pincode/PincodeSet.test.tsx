@@ -193,6 +193,31 @@ describe('Pincode', () => {
     expect(replace).toHaveBeenCalledWith(Screens.ImportWallet)
   })
 
+  it('keeps the link space on the repeat step so the keypad does not move', async () => {
+    const mockScreenProps = getMockStackScreenProps(Screens.PincodeSet)
+    const mockStore = createMockStore()
+
+    const { getByTestId, queryByTestId, rerender } = render(
+      <Provider store={mockStore}>
+        <PincodeSet {...mockScreenProps} />
+      </Provider>
+    )
+    expect(getByTestId('Pincode/Link')).toBeTruthy()
+
+    mockPin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+    await act(() => {
+      jest.runOnlyPendingTimers()
+    })
+    rerender(
+      <Provider store={mockStore}>
+        <PincodeSet {...getMockStackScreenProps(Screens.PincodeSet)} />
+      </Provider>
+    )
+
+    expect(queryByTestId('Pincode/Link')).toBeNull()
+    expect(getByTestId('Pincode/LinkSpace')).toBeTruthy()
+  })
+
   it('shows no restore link and the import subtitle when restoring', () => {
     const mockScreenProps = getMockStackScreenProps(Screens.PincodeSet)
     const mockStore = createMockStore({ account: { choseToRestoreAccount: true } })

@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useAsync } from 'react-async-hook'
@@ -40,6 +39,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { Countries } from 'src/utils/Countries'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 function VerificationStartScreen({
   route,
@@ -57,7 +57,7 @@ function VerificationStartScreen({
 
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
 
   const account = useSelector(walletAddressSelector)
   const cachedNumber = useSelector(e164NumberSelector)

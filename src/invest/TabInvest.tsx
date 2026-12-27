@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
 import MoneyTile from 'src/components/MoneyTile'
@@ -16,7 +16,6 @@ import { useDispatch, useSelector } from 'src/redux/hooks'
 import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
-import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
 import { Spacing } from 'src/styles/styles'
 
@@ -56,9 +55,6 @@ function TabInvest() {
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} testID="TabInvest">
-      <Text style={styles.title} accessibilityRole="header">
-        {t('tabInvest.title')}
-      </Text>
       <View style={styles.tiles}>
         <MoneyTile
           full
@@ -97,10 +93,6 @@ const styles = StyleSheet.create({
   content: {
     padding: Layout.screenMargin,
     gap: Spacing.Small12,
-  },
-  title: {
-    ...typeScale.titleLarge,
-    color: Colors.black,
   },
   tiles: {
     gap: Spacing.Small12,
