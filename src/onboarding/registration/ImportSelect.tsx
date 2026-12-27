@@ -14,11 +14,11 @@ import { HeaderTitleWithSubtitle, nuxNavigationOptions } from 'src/navigator/Hea
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import TopBarTextButtonOnboarding from 'src/onboarding/TopBarTextButtonOnboarding'
 import { useDispatch } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import CancelButton from 'src/components/CancelButton'
 import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 // import EnvelopeIcon from './envelope.svg' // hidden with keyless backup option
 
@@ -38,13 +38,7 @@ export default function ImportSelect({ navigation }: Props) {
   useLayoutEffect(() => {
     navigation.setOptions({
       headerTitle: () => <HeaderTitleWithSubtitle title={t('importExistingKey.header')} />,
-      headerLeft: () => (
-        <TopBarTextButtonOnboarding
-          title={t('cancel')}
-          onPress={handleNavigateBack}
-          titleStyle={{ color: colors.gray5 }}
-        />
-      ),
+      headerLeft: () => <CancelButton buttonType="icon" onCancel={handleNavigateBack} />,
       headerStyle: {
         backgroundColor: 'transparent',
       },

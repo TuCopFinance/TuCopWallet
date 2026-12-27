@@ -98,7 +98,9 @@ describe('ImportWallet', () => {
       </Provider>
     )
 
-    fireEvent.press(wrapper.getByText('cancel'))
+    expect(wrapper.queryByText('cancel')).toBeNull()
+    expect(wrapper.getByTestId('CancelButton')).toHaveProp('accessibilityLabel', 'cancel')
+    fireEvent.press(wrapper.getByTestId('CancelButton'))
 
     expect(navigateClearingStack).toHaveBeenCalledWith(Screens.Welcome)
     expect(AppAnalytics.track).toHaveBeenCalledWith(OnboardingEvents.restore_account_cancel)
@@ -118,7 +120,7 @@ describe('ImportWallet', () => {
       </Provider>
     )
 
-    fireEvent.press(wrapper.getByText('cancel'))
+    fireEvent.press(wrapper.getByTestId('CancelButton'))
 
     expect(navigate).toHaveBeenCalledWith(Screens.ImportSelect)
     expect(AppAnalytics.track).toHaveBeenCalledWith(OnboardingEvents.restore_account_cancel)

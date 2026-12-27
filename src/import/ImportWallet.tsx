@@ -26,7 +26,7 @@ import { HeaderTitleWithSubtitle, nuxNavigationOptions } from 'src/navigator/Hea
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import TopBarTextButtonOnboarding from 'src/onboarding/TopBarTextButtonOnboarding'
+import CancelButton from 'src/components/CancelButton'
 import { getRegistrationStep, onboardingPropsSelector } from 'src/onboarding/steps'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { isAppConnected } from 'src/redux/selectors'
@@ -109,9 +109,7 @@ function ImportWallet({ navigation, route }: Props) {
   useLayoutEffect(() => {
     navigation.setOptions({
       headerTitle: () => <HeaderTitleWithSubtitle title={t('importExistingKey.header')} />,
-      headerLeft: () => (
-        <TopBarTextButtonOnboarding title={t('cancel')} onPress={handleNavigateBack} />
-      ),
+      headerLeft: () => <CancelButton buttonType="icon" onCancel={handleNavigateBack} />,
       headerStyle: {
         backgroundColor: 'transparent',
       },
