@@ -427,8 +427,9 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
         maxAmount: amountInToken.multipliedBy(NETWORK_FEE_MAX_MULTIPLIER),
       }
     }
-    // Known only once the wallet is activated and the batch is prepared.
-    if (!singleQuote || singleQuote.needsActivation) return undefined
+    // Before activation this is the reserve held for the batch: an upper
+    // estimate, so Pagas never shows less than what is paid.
+    if (!singleQuote) return undefined
     const { feeCurrency, maxFeeAmount, estimatedFeeAmount } = getFeeCurrencyAndAmounts(
       singleQuote.preparedTransactions
     )

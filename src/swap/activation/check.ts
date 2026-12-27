@@ -47,10 +47,15 @@ export function* checkActivation(walletAddress: string) {
   return 'activate' as ActivationCheck
 }
 
+export function* readWalletCode(walletAddress: string) {
+  const client = publicClient[Network.Celo]
+  const code = yield* call([client, client.getCode], { address: walletAddress as Address })
+  return walletCodeKind(code)
+}
+
 // Whether the wallet's code is now the approved target (after a relay answer
 // that did not confirm it, or a timeout).
 export function* isOnTarget(walletAddress: string) {
-  const client = publicClient[Network.Celo]
-  const code = yield* call([client, client.getCode], { address: walletAddress as Address })
-  return walletCodeKind(code) === 'target'
+  const kind = yield* call(readWalletCode, walletAddress)
+  return kind === 'target'
 }

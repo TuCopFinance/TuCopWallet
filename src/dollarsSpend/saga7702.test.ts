@@ -5,7 +5,7 @@ import { dynamic, throwError } from 'redux-saga-test-plan/providers'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { decodeFunctionData } from 'viem'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
-import { checkActivation } from 'src/swap/activation/check'
+import { checkActivation, readWalletCode } from 'src/swap/activation/check'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
 import {
@@ -215,6 +215,64 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
       .silentRun()
   })
 
+  it('keeps the batch for a wallet on the previous executor that could not be moved', async () => {
+    await expectSaga(
+      executeMultiSwapSaga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.call.fn(getFeatureGate), true],
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(checkActivation), 'wallet_connect'],
+        [matchers.call.fn(readWalletCode), 'previous'],
+        [matchers.call.fn(executeDollarsSpend7702Saga), undefined],
+      ])
+      .call.fn(executeDollarsSpend7702Saga)
+      .not.put(multiSwapStarted({ steps: [stepUsat], destinationLabel: 'Pesos' }))
+      .silentRun()
+  })
+
+  it('keeps the batch when the move landed just after the relay gave up', async () => {
+    await expectSaga(
+      executeMultiSwapSaga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.call.fn(getFeatureGate), true],
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(checkActivation), 'activate'],
+        [matchers.call.fn(readWalletCode), 'target'],
+        [matchers.call.fn(executeDollarsSpend7702Saga), undefined],
+      ])
+      .call.fn(executeDollarsSpend7702Saga)
+      .not.put(multiSwapStarted({ steps: [stepUsat], destinationLabel: 'Pesos' }))
+      .silentRun()
+  })
+
+  it('sends nothing and shows the failure when the wallet check cannot be read', async () => {
+    jest.useRealTimers()
+    try {
+      await expectSaga(
+        executeMultiSwapSaga,
+        executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+      )
+        .provide([
+          [matchers.call.fn(getFeatureGate), true],
+          [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+          [matchers.call.fn(checkActivation), throwError(new Error('rpc down'))],
+          [matchers.select.selector(tokensByIdSelector), mockTokensById],
+          [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative]],
+        ])
+        .put(multiSwapStarted({ steps: [stepUsat], destinationLabel: 'Pesos' }))
+        .put.like({ action: { type: multiSwapStepFailed.type, payload: { index: 0 } } })
+        .not.call.fn(executeDollarsSpend7702Saga)
+        .not.call.fn(fetchSwapQuoteForExecution)
+        .silentRun(500)
+    } finally {
+      jest.useFakeTimers()
+    }
+  })
+
   it('keeps the old loop when the shared check refuses (other code, dapp use, pending tx)', async () => {
     await expectSaga(
       executeMultiSwapSaga,
@@ -227,6 +285,7 @@ describe('dollarsSpend saga dispatcher (flag-gated)', () => {
         [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative]],
         [matchers.call.fn(fetchSwapQuoteForExecution), mockQuoteResult],
         [matchers.call.fn(checkActivation), 'wallet_connect'],
+        [matchers.call.fn(readWalletCode), 'none'],
         {
           race: () => ({
             success: { type: 'swap/swapSuccess', payload: { swapId: 'mocked-1' } },

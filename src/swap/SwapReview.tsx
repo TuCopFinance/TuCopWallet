@@ -499,12 +499,12 @@ export default function SwapReview({ route, navigation }: Props) {
     !!flow.networkFee &&
     (flow.networkFee.token?.tokenId === flow.fromToken?.tokenId ||
       (flow.isVirtualDolares && isDollarsToken(flow.networkFee.token?.tokenId)))
-  const feeLabel = flow.quote?.needsActivation
-    ? t('swapFlow.activation.feeLater')
-    : flow.networkFeeLocal
-      ? t('swapFlow.review.approx', {
-          amount: localAmountLabel(localCurrencySymbol, flow.networkFeeLocal),
-        })
+  const feeLabel = flow.networkFeeLocal
+    ? t('swapFlow.review.approx', {
+        amount: localAmountLabel(localCurrencySymbol, flow.networkFeeLocal),
+      })
+    : flow.quote?.needsActivation
+      ? t('swapFlow.activation.feeLater')
       : undefined
   const feeTokenName = flow.networkFee ? exchangeTokenName(flow.networkFee.token) : ''
   const totalLabel = (() => {
