@@ -124,6 +124,8 @@ export function MoneyTile({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.5}
+            // fitValueSize already sizes it to the tile; Android has no shrink-to-fit to undo a scale.
+            maxFontSizeMultiplier={1}
           >
             {value}
           </Text>

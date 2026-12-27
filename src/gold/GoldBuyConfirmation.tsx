@@ -325,6 +325,7 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
     : undefined
   const feeTokenName = flow.networkFee ? exchangeTokenName(flow.networkFee.token) : ''
   const priceCost = flow.quote?.quote.priceCost
+  const rowCost = flow.isVirtualDolares ? flow.multiSwapQuote.priceCost : priceCost
   const shownOffer =
     flow.lossToAccept && !isExpired ? offerAtQuoteCost(flow.lossToAccept, priceCost) : null
   const offerOnly = !!shownOffer && !flow.receiveOunces
@@ -455,10 +456,10 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
               testID="GoldBuyConfirmation/PriceCost"
             />
           ) : (
-            showsPriceCost(priceCost) && (
+            showsPriceCost(rowCost) && (
               <LineItemRow
                 title={t('swapFlow.review.priceCost')}
-                amount={priceCostLabel(t, priceCost, flow.fromToken)}
+                amount={priceCostLabel(t, rowCost, flow.fromToken)}
                 textStyle={isExpired ? styles.stale : undefined}
                 isLoading={rowsLoading}
                 testID="GoldBuyConfirmation/PriceCost"

@@ -5,6 +5,7 @@ import Animated, { Extrapolation, interpolate, interpolateColor } from 'react-na
 import Touchable from 'src/components/Touchable'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { TITLE_MAX_FONT_SCALE } from 'src/styles/screenSize'
 
 const HEIGHT = 44
 const CAMERA_HEIGHT = 24
@@ -88,7 +89,7 @@ export default function SegmentedControl({
             {values.map((value, index) => {
               return (
                 <View key={value} style={styles.value}>
-                  <Text maxFontSizeMultiplier={1.5} style={textStyle}>
+                  <Text maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE} style={textStyle}>
                     {value}
                   </Text>
                 </View>

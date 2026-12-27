@@ -134,7 +134,8 @@ export default function SwapReview({ route, navigation }: Props) {
   const amountLabel = exchangeAmountLabel(flow.fromToken, flow.parsedAmount)
 
   const priceCost = flow.quote?.priceCost
-  const priceCostToken = priceCost?.side === 'buy' ? flow.quoteToToken : flow.fromToken
+  const rowCost = flow.isVirtualDolares ? flow.multiSwapQuote.priceCost : priceCost
+  const priceCostToken = rowCost?.side === 'buy' ? flow.quoteToToken : flow.fromToken
 
   const showPriceImpact =
     !!flow.quote?.estimatedPriceImpact &&
@@ -563,10 +564,10 @@ export default function SwapReview({ route, navigation }: Props) {
               testID="SwapReview/PriceCost"
             />
           ) : (
-            showsPriceCost(priceCost) && (
+            showsPriceCost(rowCost) && (
               <LineItemRow
                 title={t('swapFlow.review.priceCost')}
-                amount={priceCostLabel(t, priceCost, priceCostToken)}
+                amount={priceCostLabel(t, rowCost, priceCostToken)}
                 textStyle={isExpired ? styles.stale : undefined}
                 isLoading={rowsLoading}
                 testID="SwapReview/PriceCost"

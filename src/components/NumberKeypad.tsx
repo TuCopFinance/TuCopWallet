@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import Backspace from 'src/icons/auth/Backspace'
 import Colors from 'src/styles/colors'
 import { Inter } from 'src/styles/fonts'
+import { SMALL_SCREEN_HEIGHT } from 'src/styles/screenSize'
 
 interface Props {
   onDigitPress: (digit: number) => void
@@ -16,7 +17,7 @@ interface Props {
   testID?: string
 }
 
-export const SMALL_SCREEN_HEIGHT = 740
+export { SMALL_SCREEN_HEIGHT }
 
 function FlatKey({
   onPress,

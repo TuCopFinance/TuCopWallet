@@ -43,6 +43,7 @@ import {
   SwapPriceCost,
   swapPriceCost,
   swapPriceCheck,
+  SwapQuotePriceCheck,
   SwapQuoteRequest,
 } from 'src/swap/quoteGuards'
 import { SWAP_QUOTE_TIMEOUT_MS, fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
@@ -181,6 +182,8 @@ export interface FetchSwapQuoteArgs {
    * actually submit on-chain.
    */
   quoteOnly?: boolean
+  /** Lets a preview tell what its price costs (swapPriceCost). */
+  priceCheck?: SwapQuotePriceCheck
 }
 
 export interface FetchSwapQuoteResult {
@@ -193,6 +196,8 @@ export interface FetchSwapQuoteResult {
   estimatedPriceImpact: string | null
   /** Squid's app-fee percentage included in the price, as decimal string. */
   appFeePercentageIncludedInPrice?: string
+  // Set only when the caller passed a priceCheck.
+  priceCost?: SwapPriceCost | null
 }
 
 // Fetch `/api/swap/quote` against the TuCop backend (proxy over Squid Router).
@@ -326,6 +331,7 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     slippagePercentage = '0.5',
     signal,
     quoteOnly,
+    priceCheck,
   } = args
 
   // Token IDs are in the form "networkId:0xaddress"
@@ -377,20 +383,20 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
   }
 
   tagSwapSource(quote)
-  guardSwapQuote(
-    quote,
-    {
-      walletAddress,
-      sellToken: fromAddress,
-      buyToken: toAddress,
-      sellAmount: amount,
-      executable: false,
-    },
-    'swap'
-  )
+  const previewRequest: SwapQuoteRequest = {
+    walletAddress,
+    sellToken: fromAddress,
+    buyToken: toAddress,
+    sellAmount: amount,
+    executable: false,
+    // The preview stops on the same figure as the signing quote.
+    ...(priceCheck && { priceCheck }),
+  }
+  guardSwapQuote(quote, previewRequest, 'swap')
 
   const tx = quote.unvalidatedSwapTransaction
   return {
+    ...(priceCheck && { priceCost: swapPriceCost(quote, previewRequest) }),
     fromTokenId,
     toTokenId,
     swapAmount: {
@@ -808,6 +814,11 @@ export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
   atomicBatch?: boolean
   feature?: BusinessFeature
+  // The loss the person accepted for this amount (see SwapQuoteRequest.acceptedLossBps).
+  acceptedLossBps?: number
+  // Only for legs whose screen can show the loss checkbox, and Oro's one
+  // retry of a quote the person already reviewed.
+  shownCostDecides?: boolean
 }
 
 export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
@@ -864,6 +875,8 @@ export async function fetchSwapQuoteForExecution(
     feeCurrencies,
     atomicBatch = false,
     feature = 'swap',
+    acceptedLossBps,
+    shownCostDecides,
   } = args
 
   const fromAddress = fromTokenId.split(':')[1]
@@ -881,6 +894,7 @@ export async function fetchSwapQuoteForExecution(
     sellAmount: amount,
     userAddress: walletAddress,
     slippagePercentage,
+    ...(acceptedLossBps !== undefined && { acceptedImpactBps: String(acceptedLossBps) }),
   }
   const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url), {
     atomicBatch,
@@ -904,6 +918,8 @@ export async function fetchSwapQuoteForExecution(
     sellAmount: amount,
     priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
     maxSlippagePercent,
+    acceptedLossBps,
+    shownCostDecides,
   }
   guardSwapQuote(quote, guardRequest, feature)
 

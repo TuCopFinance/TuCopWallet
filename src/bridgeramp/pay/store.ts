@@ -1,4 +1,4 @@
-import type { SwapPriceCost } from 'src/swap/quoteGuards'
+import type { LossOffer, SwapPriceCost } from 'src/swap/quoteGuards'
 import { useSyncExternalStore } from 'react'
 import { Destination } from 'src/bridgeramp/api'
 import { Payment, PayQuote } from 'src/bridgeramp/pay/api'
@@ -96,6 +96,12 @@ interface PayState {
   fundingSkipped: boolean
   // What the Pesos swap for this quote costs, when the quote could tell it.
   copmPriceCost: SwapPriceCost | null
+  // Over 5% the Pesos swap may go on if the person accepts this loss (up to 15%).
+  copmLossOffer: LossOffer | null
+  // The loss the person accepted for this amount. In memory only: a resume asks again.
+  copmAcceptedLoss: LossOffer | null
+  // Refused again after accepting: the price moved.
+  copmLossChanged: boolean
 }
 
 export const initialPayState: PayState = {
@@ -116,6 +122,9 @@ export const initialPayState: PayState = {
   sendPhase: null,
   fundingSkipped: false,
   copmPriceCost: null,
+  copmLossOffer: null,
+  copmAcceptedLoss: null,
+  copmLossChanged: false,
 }
 
 let state: PayState = initialPayState

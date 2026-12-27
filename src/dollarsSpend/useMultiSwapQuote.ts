@@ -3,8 +3,16 @@ import { useEffect, useState } from 'react'
 import { SpendStep } from 'src/dollarsSpend/types'
 import Logger from 'src/utils/Logger'
 import { useSelector } from 'src/redux/hooks'
-import { isNoGoodPriceError } from 'src/swap/quoteGuards'
+import {
+  combinePriceCosts,
+  isNoGoodPriceError,
+  SwapPriceCost,
+  swapPriceCheck,
+} from 'src/swap/quoteGuards'
+import { swapReferencePricesSelector } from 'src/swap/referencePrices'
 import { FetchSwapQuoteResult, fetchSwapQuote } from 'src/swap/useSwapQuote'
+import { tokensByIdSelector } from 'src/tokens/selectors'
+import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 const TAG = 'dollarsSpend/useMultiSwapQuote'
@@ -29,6 +37,8 @@ interface UseMultiSwapQuoteResult {
   // "Tarifa de TuCop" for the aggregate Dolares -> Pesos path instead of
   // falling back to "Desconocido".
   aggregateAppFeeUsd: BigNumber
+  // One "Costo del cambio" for all legs, or null when any leg cannot tell it.
+  priceCost: SwapPriceCost | null
   error?: Error
   // Asks for the same quotes again (Reintentar).
   refresh(): void
@@ -44,6 +54,11 @@ export function useMultiSwapQuote(
   toTokenDecimals: number
 ): UseMultiSwapQuoteResult {
   const walletAddress = useSelector(walletAddressSelector)
+  const tokensById = useSelector((state) =>
+    tokensByIdSelector(state, [networkConfig.defaultNetworkId])
+  )
+  const referencePrices = useSelector(swapReferencePricesSelector)
+  const [priceCost, setPriceCost] = useState<SwapPriceCost | null>(null)
   const [loading, setLoading] = useState(steps.length > 0)
   const [error, setError] = useState<Error | undefined>(undefined)
   const [perStepQuotes, setPerStepQuotes] = useState<FetchSwapQuoteResult[]>([])
@@ -65,6 +80,7 @@ export function useMultiSwapQuote(
       setTotalOutToken(new BigNumber(0))
       setUnquotedUsd(new BigNumber(0))
       setAggregateAppFeeUsd(new BigNumber(0))
+      setPriceCost(null)
       setError(undefined)
       return
     }
@@ -72,6 +88,7 @@ export function useMultiSwapQuote(
     // Mark loading while debouncing too — UI should show spinner the whole
     // time, not flicker between idle and loading on each keystroke.
     setLoading(true)
+    setPriceCost(null)
     setError(undefined)
 
     // AbortController is shared across all N parallel quotes for this effect
@@ -92,6 +109,8 @@ export function useMultiSwapQuote(
           const amountInWei = step.amountTokenWhole
             .shiftedBy(step.decimals)
             .toFixed(0, BigNumber.ROUND_DOWN)
+          const sellToken = tokensById[step.tokenId]
+          const buyToken = tokensById[toTokenId]
           return fetchSwapQuote({
             fromTokenId: step.tokenId,
             toTokenId,
@@ -104,6 +123,8 @@ export function useMultiSwapQuote(
             // charge), and the saga later refetches with quoteOnly=false at
             // commit time via fetchSwapQuoteForExecution.
             quoteOnly: true,
+            ...(sellToken &&
+              buyToken && { priceCheck: swapPriceCheck(sellToken, buyToken, referencePrices) }),
           })
         })
       ).then((settled) => {
@@ -159,6 +180,16 @@ export function useMultiSwapQuote(
         setTotalOutToken(failed ? new BigNumber(0) : sumOutWhole)
         setUnquotedUsd(missingUsd)
         setAggregateAppFeeUsd(failed ? new BigNumber(0) : sumAppFeeUsd)
+        setPriceCost(
+          failed
+            ? null
+            : combinePriceCosts(
+                fulfilled.map((q, i) => ({
+                  cost: q.priceCost,
+                  weightUsd: steps[i]?.amountUsd ?? 0,
+                }))
+              )
+        )
         setError(
           failed ? (priceRefusal ?? lastError ?? new Error('Swap quote interrupted')) : undefined
         )
@@ -181,6 +212,7 @@ export function useMultiSwapQuote(
     perStepQuotes,
     unquotedUsd,
     aggregateAppFeeUsd,
+    priceCost,
     error,
     refresh: () => setRefreshNonce((n) => n + 1),
   }

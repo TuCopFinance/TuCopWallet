@@ -182,6 +182,9 @@ function* submitGoldTxsWithOpRethRetry({
         toToken,
         referencePrices: yield* select(swapReferencePricesSelector),
         feeCurrencies,
+        feature: 'gold' as const,
+        shownCostDecides: true,
+        ...(quote.acceptedLossBps !== undefined && { acceptedLossBps: quote.acceptedLossBps }),
       })
     } catch (refetchErr) {
       Logger.warn(TAG, `Refetch failed during op-reth retry; giving up: ${String(refetchErr)}`)

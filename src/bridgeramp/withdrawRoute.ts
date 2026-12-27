@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js'
-import type { SwapPriceCost } from 'src/swap/quoteGuards'
+import { LossOffer, lossOffer, SwapPriceCost } from 'src/swap/quoteGuards'
 import { isRampPriceRefusal, RampPriceRefusal, rampPriceRefusal } from 'src/bridgeramp/priceRefusal'
 import { suggestedSmallerAmount } from 'src/swap/useSwapFlow'
 import { useEffect, useRef, useState } from 'react'
@@ -22,6 +22,7 @@ import {
   buildBridgeWithdrawCalls,
 } from 'src/bridgeramp/swapCalls'
 import {
+  COPM_TO_USDC_SLIPPAGE_PERCENTAGE,
   CopmSwapError,
   CopmToUsdcExactInPlan,
   assertCopmSwapTransactions,
@@ -105,12 +106,16 @@ function fromMento(quote: MentoQuote): WithdrawRouteQuote {
 export async function quoteWithdrawRoute(
   walletAddress: Address,
   copmIn: bigint,
-  tokens: WithdrawRouteTokens | null
+  tokens: WithdrawRouteTokens | null,
+  acceptedLossBps?: number
 ): Promise<WithdrawRouteQuote> {
   try {
     if (!tokens) throw new Error('tokens not loaded')
     const quotedAt = Math.floor(Date.now() / 1000)
-    return fromBackend(await quoteCopmToUsdcExactIn({ walletAddress, copmIn, ...tokens }), quotedAt)
+    return fromBackend(
+      await quoteCopmToUsdcExactIn({ walletAddress, copmIn, ...tokens, acceptedLossBps }),
+      quotedAt
+    )
   } catch (error) {
     if (isRampPriceRefusal(error)) throw new NoFairCopmPriceError(error)
     Logger.warn(TAG, 'primary route unavailable, trying the fallback', error)
@@ -165,7 +170,13 @@ export type WithdrawRouteState =
   | { state: 'ready'; quote: WithdrawRouteQuote }
   | { state: 'oracle-unavailable' }
   // Refused for its price: the screen says why (too large, loss too large).
-  | { state: 'price-refused'; refusal: RampPriceRefusal; maxAmount: BigNumber | null }
+  // With an offer the person may accept the loss (5-15%) and ask again.
+  | {
+      state: 'price-refused'
+      refusal: RampPriceRefusal
+      maxAmount: BigNumber | null
+      offer: LossOffer | null
+    }
   | { state: 'error' }
 
 // Live withdraw price for `amountIn` COPm, refreshed every `refreshMs` so the
@@ -176,7 +187,8 @@ export function useWithdrawRoute(
   amountIn: bigint | null,
   tokens: WithdrawRouteTokens | null,
   refreshMs: number = 60_000,
-  retryKey: number = 0
+  retryKey: number = 0,
+  acceptedLossBps?: number
 ): WithdrawRouteState {
   const [routeState, setRouteState] = useState<WithdrawRouteState>({ state: 'idle' })
   const amountKey = amountIn === null ? null : amountIn.toString()
@@ -195,7 +207,12 @@ export function useWithdrawRoute(
     let refresh: ReturnType<typeof setInterval> | undefined
 
     const fetchQuote = () => {
-      quoteWithdrawRoute(walletAddress as Address, BigInt(amountKey), tokensRef.current)
+      quoteWithdrawRoute(
+        walletAddress as Address,
+        BigInt(amountKey),
+        tokensRef.current,
+        acceptedLossBps
+      )
         .then((quote) => {
           if (!cancelled) setRouteState({ state: 'ready', quote })
         })
@@ -204,13 +221,22 @@ export function useWithdrawRoute(
           const refusal =
             error instanceof NoFairCopmPriceError ? rampPriceRefusal(error.refusal) : null
           if (refusal) {
+            const cause = (error as NoFairCopmPriceError).refusal
+            const amountWhole = new BigNumber(amountKey).shiftedBy(-COPM_DECIMALS)
             setRouteState({
               state: 'price-refused',
               refusal,
               maxAmount: suggestedSmallerAmount(
-                (error as NoFairCopmPriceError).refusal,
+                cause,
                 { tokenId: networkConfig.copmTokenId, decimals: COPM_DECIMALS },
-                new BigNumber(amountKey).shiftedBy(-COPM_DECIMALS)
+                amountWhole
+              ),
+              offer: lossOffer(
+                cause,
+                tokensRef.current?.copmToken,
+                tokensRef.current?.usdcToken,
+                amountWhole,
+                COPM_TO_USDC_SLIPPAGE_PERCENTAGE
               ),
             })
             return
@@ -235,7 +261,7 @@ export function useWithdrawRoute(
       clearTimeout(timer)
       if (refresh) clearInterval(refresh)
     }
-  }, [amountKey, walletAddress, refreshMs, retryKey, tokensReady])
+  }, [amountKey, walletAddress, refreshMs, retryKey, tokensReady, acceptedLossBps])
 
   return routeState
 }
@@ -270,9 +296,20 @@ export function usePrimaryWithdrawRoute(
       })
       .catch((error) => {
         // A balance shortfall means the route priced it: the amount step tells the user why.
+        // A loss the person may accept also means it priced it.
+        const offered =
+          !!tokensRef.current &&
+          !!lossOffer(
+            error,
+            tokensRef.current.copmToken,
+            tokensRef.current.usdcToken,
+            new BigNumber(amountKey).shiftedBy(-COPM_DECIMALS),
+            COPM_TO_USDC_SLIPPAGE_PERCENTAGE
+          )
         const priced =
-          error instanceof CopmSwapError &&
-          (error.code === 'insufficient_copm' || error.code === 'insufficient_gas')
+          offered ||
+          (error instanceof CopmSwapError &&
+            (error.code === 'insufficient_copm' || error.code === 'insufficient_gas'))
         if (!priced) Logger.warn(TAG, 'primary route unavailable for the entry check', error)
         if (!cancelled) setAvailable(priced)
       })

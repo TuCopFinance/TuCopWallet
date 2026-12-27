@@ -85,7 +85,9 @@ import {
   withdrawQuoteRefreshFailed,
   withdrawPayoutUpdated,
   payoutOutcome,
+  withdrawReset,
 } from 'src/bridgeramp/slice'
+import { forgetRampLosses } from 'src/bridgeramp/lossAcceptance'
 import { BRIDGE_RAMP_QUOTE_TTL_SECONDS } from 'src/bridgeramp/swapCalls'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
@@ -1622,5 +1624,7 @@ export function* bridgeRampSaga() {
   )
   yield* takeLatest(pollBridgeRampWithdrawal.type, pollWithdrawalSaga)
   yield* takeEvery(swapConfirmed.type, onSwapConfirmedSaga)
+  // An accepted loss lasts only for the withdrawal it was accepted in.
+  yield* takeEvery(withdrawReset.type, forgetRampLosses)
   yield* takeLeading(AccountActions.CLEAR_STORED_ACCOUNT, revokeBridgeRampSessionSaga)
 }
