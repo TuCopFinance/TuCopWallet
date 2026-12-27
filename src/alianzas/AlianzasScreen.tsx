@@ -6,11 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TabHomeEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
+import EmptyState from 'src/components/EmptyState'
 import CustomHeader from 'src/components/header/CustomHeader'
 import OptionRow from 'src/components/OptionRow'
 import TextButton from 'src/components/TextButton'
 import Touchable from 'src/components/Touchable'
 import { useSubsidyCardStatus } from 'src/home/useSubsidyCardStatus'
+import Partners from 'src/icons/Partners'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -98,6 +100,15 @@ export default function AlianzasScreen(_props: Props) {
             subtitle={t('tabHome.earthquakeDonation.subtitle')}
             onPress={() => navigate(Screens.EarthquakeDonationIntro)}
             testID="Alianzas/Donation"
+          />
+        )}
+
+        {!subsidyEnabled && !donationEnabled && (
+          <EmptyState
+            icon={<Partners size={32} />}
+            title={t('alianzas.screen.emptyTitle')}
+            body={t('alianzas.screen.emptyBody')}
+            testID="Alianzas/Empty"
           />
         )}
 

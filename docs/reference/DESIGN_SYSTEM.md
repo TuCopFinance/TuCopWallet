@@ -71,17 +71,19 @@ Sources, in order of weight: product decisions, then research on other wallets, 
 
 ## 6. Notices and states
 
-| Case                                                             | Component                                  | Notes                                                          |
-| ---------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
-| The whole screen is one state (success, failure, empty, waiting) | `StateCard` + `StickyCtaBottom`            | `compact` under 740 pt tall or when the card shares the screen |
-| A problem or warning inside a flow, the screen keeps working     | `InLineNotification`                       | `NotificationVariant` by severity; one CTA at most             |
-| Short confirmation after an action                               | `Toast` / `showToast`                      | never for errors that need a decision                          |
-| Must confirm something that cannot be undone                     | `ConfirmationSheet` or `Dialog`            |                                                                |
-| Loading a known layout                                           | `SkeletonPlaceholder` with the final shape | no full-screen spinner                                         |
-| Offline                                                          | `OfflineState` / `OfflineBar`              |                                                                |
+| Case                                                         | Component                                  | Notes                                                          |
+| ------------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------- |
+| The whole screen is one state (success, failure, waiting)    | `StateCard` + `StickyCtaBottom`            | `compact` under 740 pt tall or when the card shares the screen |
+| A list or tab with nothing in it yet                         | `EmptyState`                               | see the Empty line below                                       |
+| A problem or warning inside a flow, the screen keeps working | `InLineNotification`                       | `NotificationVariant` by severity; one CTA at most             |
+| Short confirmation after an action                           | `Toast` / `showToast`                      | never for errors that need a decision                          |
+| Must confirm something that cannot be undone                 | `ConfirmationSheet` or `Dialog`            |                                                                |
+| Loading a known layout                                       | `SkeletonPlaceholder` with the final shape | no full-screen spinner                                         |
+| Offline                                                      | `OfflineState` / `OfflineBar`              |                                                                |
 
 - Every error says what happened, what to do, and offers one button. Never "Algo salió mal" alone. If the money did not move, say "Tu plata no se movió."
 - Empty: inside the same block, one sentence and one action (Inicio with no balance: a white "Recargar").
+- Empty list or tab (Cambiar, Movimientos and its filters, Invertir, Mis órdenes, Alianzas): `EmptyState` (`src/components/EmptyState.tsx`). The section's own icon in primary blue (tab icon, about 32), a title in `labelSemiBoldMedium` black, at most one line in `bodySmall` gray4, centered, no card, no border, no colored circle. A button only when there is something to do (Cambiar with no balance: "Recargar" in `StickyCtaBottom`); a link to another list (Mis órdenes, "Ver todos") goes as a `TextButton` child. Never the info icon (it means "more information") and never the celebration image.
 
 ## 7. Amounts and keypad
 
@@ -150,7 +152,7 @@ Rule: the screen shows its one main thing. Anything that explains, details or li
 
 ## 12. State screens: `<StateCard>` + `<StickyCtaBottom>`
 
-Any screen whose primary purpose is to communicate a single state - success, error, warning, loading, empty - and (optionally) offer one or two follow-up actions, must be built with `<StateCard>` and `<StickyCtaBottom>` instead of inline JSX.
+Any screen whose primary purpose is to communicate a single state - success, error, warning, loading - and (optionally) offer one or two follow-up actions, must be built with `<StateCard>` and `<StickyCtaBottom>` instead of inline JSX.
 
 ### When to use
 

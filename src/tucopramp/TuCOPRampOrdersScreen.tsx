@@ -13,6 +13,7 @@ import {
 import { dollarsLabel } from 'src/bridgeramp/display'
 import { hasUsedBridgeRampSelector } from 'src/bridgeramp/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import EmptyState from 'src/components/EmptyState'
 import FilterChipsCarousel, { BooleanFilterChip } from 'src/components/FilterChipsCarousel'
 import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
@@ -26,6 +27,7 @@ import {
   p2pItem,
 } from 'src/fiatExchanges/rampHistory'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
+import Activity from 'src/icons/features/Activity'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import Bank from 'src/icons/Bank'
 import { navigate } from 'src/navigator/NavigationService'
@@ -215,9 +217,12 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
         }
         ListEmptyComponent={
           locked ? null : (
-            <Text style={styles.empty} testID="p2p-orders-empty">
-              {t('rampOrders.empty')}
-            </Text>
+            <EmptyState
+              icon={<Activity color={Colors.primary} />}
+              title={t('rampOrders.empty')}
+              body={t('rampOrders.emptyBody')}
+              testID="p2p-orders-empty"
+            />
           )
         }
         renderItem={({ item: entry }) => (
@@ -345,7 +350,6 @@ const styles = StyleSheet.create({
   chips: { marginHorizontal: -Spacing.Regular16 },
   chipsContent: { paddingHorizontal: Spacing.Regular16 },
   partialError: { marginTop: Spacing.Tiny4 },
-  empty: { ...typeScale.bodyMedium, color: Colors.gray4, marginTop: Spacing.Thick24 },
   errorText: { ...typeScale.bodyMedium, color: Colors.black, textAlign: 'center' },
   row: {
     flexDirection: 'row',

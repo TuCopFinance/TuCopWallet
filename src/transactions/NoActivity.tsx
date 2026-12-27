@@ -3,10 +3,10 @@ import { type FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
-import Celebration from 'src/images/Celebration'
+import EmptyState from 'src/components/EmptyState'
+import Activity from 'src/icons/features/Activity'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { Spacing } from 'src/styles/styles'
 interface Props {
   loading?: boolean
   error?: Error | FetchBaseQueryError | SerializedError | undefined
@@ -26,10 +26,12 @@ function NoActivity({ loading, error }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.noTransactionsContainer}>
-        <Celebration testID="NoActivity/CelebrationImage" />
-        <Text style={styles.noTransactionsText}>{t('transactionFeed.noTransactions')}</Text>
-      </View>
+      <EmptyState
+        icon={<Activity color={colors.primary} />}
+        title={t('transactionFeed.noTransactionsTitle')}
+        body={t('transactionFeed.noTransactions')}
+        testID="NoActivity/Empty"
+      />
       {loading && (
         <ActivityIndicator
           style={styles.icon}
@@ -58,15 +60,6 @@ const styles = StyleSheet.create({
   text: {
     ...typeScale.bodyLarge,
     color: colors.gray3,
-  },
-  noTransactionsContainer: {
-    padding: Spacing.Regular16,
-    gap: Spacing.Regular16,
-    alignItems: 'center',
-  },
-  noTransactionsText: {
-    ...typeScale.labelSemiBoldMedium,
-    textAlign: 'center',
   },
 })
 

@@ -3,11 +3,12 @@ import React from 'react'
 import NoActivity from './NoActivity'
 
 describe('NoActivity Component', () => {
-  it('renders an image and text', () => {
+  it('renders the shared empty state with a title and a gray line', () => {
     const { getByText, getByTestId } = render(<NoActivity loading={false} error={undefined} />)
 
+    expect(getByTestId('NoActivity/Empty')).toBeTruthy()
+    expect(getByText('transactionFeed.noTransactionsTitle')).toBeTruthy()
     expect(getByText('transactionFeed.noTransactions')).toBeTruthy()
-    expect(getByTestId('NoActivity/CelebrationImage')).toBeTruthy()
   })
 
   it('renders loading indicator when loading is true', () => {

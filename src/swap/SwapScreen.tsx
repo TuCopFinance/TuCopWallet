@@ -9,7 +9,8 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
-import StateCard from 'src/components/StateCard'
+import EmptyState from 'src/components/EmptyState'
+import SwapIcon from 'src/icons/tab-home/Swap'
 import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
@@ -173,10 +174,10 @@ export default function SwapScreen({ route }: Props) {
           title={t('swapScreen.title')}
         />
         <View style={styles.stateContainer}>
-          <StateCard
-            variant="info"
+          <EmptyState
+            icon={<SwapIcon size={32} color={Colors.primary} />}
             title={t('swapFlow.empty.title')}
-            subtitle={t('swapFlow.empty.body')}
+            body={t('swapFlow.empty.body')}
             testID="SwapScreen/Empty"
           />
         </View>

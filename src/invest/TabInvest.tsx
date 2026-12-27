@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { GoldEvents } from 'src/analytics/Events'
+import EmptyState from 'src/components/EmptyState'
 import MoneyTile from 'src/components/MoneyTile'
 import GoldIconSelector from 'src/gold/GoldIconSelector'
 import { hasSeenGoldInfoSelector } from 'src/gold/selectors'
@@ -41,6 +42,9 @@ function TabInvest() {
         : showDollarFunds
           ? 'tabInvest.investments.subtitleDollarsOnly'
           : 'tabInvest.investments.subtitleNone'
+
+  const nothingYet =
+    !buckets.goldPriceMissing && buckets.goldLocal.isZero() && buckets.investedLocal.isZero()
 
   const openGold = () => {
     AppAnalytics.track(GoldEvents.gold_entrypoint_press)
@@ -81,6 +85,14 @@ function TabInvest() {
           testID="TabInvest/Investments"
         />
       </View>
+      {nothingYet && (
+        <EmptyState
+          icon={<Grow size={32} color={Colors.primary} />}
+          title={t('tabInvest.empty.title')}
+          body={t('tabInvest.empty.body')}
+          testID="TabInvest/Empty"
+        />
+      )}
     </ScrollView>
   )
 }
