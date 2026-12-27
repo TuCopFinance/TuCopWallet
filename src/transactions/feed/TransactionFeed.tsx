@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, SectionList, StyleSheet, View } from 'react-native'
 import { Shadow } from 'react-native-shadow-2'
 import SectionHead from 'src/components/SectionHead'
-import StateCard from 'src/components/StateCard'
+import EmptyState from 'src/components/EmptyState'
 import TextButton from 'src/components/TextButton'
 import GetStarted from 'src/home/GetStarted'
+import Activity from 'src/icons/features/Activity'
 import { ActivityFilterId, matchesActivityFilter } from 'src/home/activityFilters'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -57,11 +58,10 @@ function TransactionFeed({ filter = 'all', onShowAll }: Props) {
   if (filter === 'ramps') {
     return (
       <View style={styles.filterEmpty} testID="TransactionFeed/Orders">
-        <StateCard
-          compact
-          variant="info"
+        <EmptyState
+          icon={<Activity color={colors.primary} />}
           title={t('activityTab.orders.title')}
-          subtitle={t('activityTab.orders.body')}
+          body={t('activityTab.orders.body')}
         >
           <TextButton
             onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
@@ -69,7 +69,7 @@ function TransactionFeed({ filter = 'all', onShowAll }: Props) {
           >
             {t('rampOrders.entry')}
           </TextButton>
-        </StateCard>
+        </EmptyState>
       </View>
     )
   }
@@ -78,17 +78,17 @@ function TransactionFeed({ filter = 'all', onShowAll }: Props) {
     const filterName = t(`activityTab.filterLower.${filter}`)
     return (
       <View style={styles.filterEmpty} testID="TransactionFeed/FilterEmpty">
-        <StateCard
-          variant="info"
+        <EmptyState
+          icon={<Activity color={colors.primary} />}
           title={t('activityTab.filterEmpty.title', { filterName })}
-          subtitle={t('activityTab.filterEmpty.body', { filterName })}
+          body={t('activityTab.filterEmpty.body', { filterName })}
         >
           {!!onShowAll && (
             <TextButton onPress={onShowAll} testID="TransactionFeed/ShowAll">
               {t('tokenDetails.seeAll')}
             </TextButton>
           )}
-        </StateCard>
+        </EmptyState>
       </View>
     )
   }

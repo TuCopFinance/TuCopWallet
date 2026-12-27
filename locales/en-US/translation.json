@@ -2945,8 +2945,8 @@
     "payoutMethodLabel": "Where do you want to receive?",
     "payoutMethod_bank_account": "Bank account",
     "payoutMethod_bre_b_key": "Bre-B key",
-    "payoutEta_bank_account": "In business hours the money arrives in a few hours. Outside business hours or on weekends, the next business day.",
-    "payoutEta_bre_b_key": "Bre-B is instant and works 24/7 (including weekends and holidays).",
+    "payoutEta_bank_account": "We send the money from our bank account. You can see its status in My orders.",
+    "payoutEta_bre_b_key": "We send the money to your Bre-B key from our bank account. You can see its status in My orders.",
     "payoutBankOnlyNotice": "For now withdrawals are paid out to a bank account only. Payout to a Bre-B key is temporarily off.",
     "breBKeyLabel": "Bre-B key",
     "breBKeyPlaceholder": "ID, phone, email or @ alias",
@@ -2992,7 +2992,7 @@
     "payByLabel": "Pay and upload the receipt before",
     "paymentWindowClosed": "The time to pay has passed. We are checking your order's status; if you already paid, upload the receipt.",
     "awaitingReviewHeading": "Reviewing your transfer",
-    "awaitingReviewBody": "An operator will confirm your transfer and we will send the digital pesos to your wallet. It can take up to 24 hours.",
+    "awaitingReviewBody": "We are confirming your transfer. Once we confirm it, we send you your Pesos.",
     "cancelOrderButton": "Cancel order",
     "cancelConfirmTitle": "Cancel this order?",
     "cancelConfirmBody": "We'll cancel this order. You can create a new one afterwards, but this one cannot be recovered.",
@@ -3146,8 +3146,8 @@
       "order_check_failed": "We could not confirm the order is still waiting for your deposit. Nothing was sent. Try again or cancel the order.",
       "order_not_open": "This order no longer accepts deposits, so nothing was sent."
     },
-    "amountPesos": "{{amount}} pesos",
-    "amountDigitalPesos": "{{amount}} digital pesos",
+    "amountPesos": "COP${{amount}}",
+    "amountDigitalPesos": "COP${{amount}}",
     "noFee": "No fee",
     "remainingLimits": "Available limit: {{daily}} pesos today and {{monthly}} pesos this month.",
     "limitsSummary": "You can move up to {{daily}} pesos per day and {{monthly}} pesos per month.",
@@ -3310,7 +3310,8 @@
     "pinOnOpenDetails": "When you come back, it asks for your fingerprint or your PIN.",
     "analyticsRow": "Share usage data",
     "analyticsDetails": "Anonymous data to improve the app.",
-    "removeDetails": "Your money is not deleted. To sign in again you need your phrase.",
+    "resetDetails": "Removes the wallet from this phone. Your money is not deleted: to sign in again you need your phrase.",
+    "deleteDetails": "Removes the wallet from this phone and unlinks your number if you verified it. Your money is not deleted: to sign in again you need your phrase.",
     "confirmPinTitle": "Confirm with your PIN",
     "biometryOffSubtitle": "You are about to turn off fingerprint sign-in.",
     "pinOnOpenOffSubtitle": "You are about to stop asking for the PIN when opening the app.",
@@ -3718,6 +3719,11 @@
     "pinCancelled": {
       "title": "We could not open your order",
       "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
+    },
+    "emptyFiltered": {
+      "buy": "You have no purchases.",
+      "sell": "You have no sales.",
+      "pay": "You have no payments."
     }
   }
 }

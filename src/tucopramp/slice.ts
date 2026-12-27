@@ -66,6 +66,21 @@ export const OFFRAMP_FINAL_STATUSES: readonly OfframpFlowStatus[] = [
   'expired',
   'refunded',
 ]
+// Local statuses of a sale or purchase that is still open. When the server says none is open,
+// a local one in these statuses already ended while the screen was closed.
+export const OFFRAMP_OPEN_STATUSES: readonly OfframpFlowStatus[] = [
+  'awaiting-deposit',
+  'deposit-confirmed',
+  'processing',
+  'refund-owed',
+]
+export const ONRAMP_OPEN_STATUSES: readonly OnrampFlowStatus[] = [
+  'awaiting-proof-upload',
+  'uploading-proof',
+  'awaiting-review',
+  'verifying',
+  'refund-owed',
+]
 export const ONRAMP_FINAL_STATUSES: readonly OnrampFlowStatus[] = [
   'completed',
   'rejected',
@@ -576,6 +591,8 @@ export const slice = createSlice({
       // The server has no open order, so a locally kept one already ended
       // (completed, expired, ...) while the screen was closed.
       state.offramp.currentOrder = null
+      // Otherwise a resume notice opens a screen with nothing to follow.
+      if (OFFRAMP_OPEN_STATUSES.includes(state.offramp.status)) state.offramp.status = 'idle'
       // A pending idempotency key can only belong to an order that ended (or
       // was never created). Reusing it could replay that old order instead
       // of creating a new one, and the auto-send would then fund it.
@@ -741,6 +758,8 @@ export const slice = createSlice({
     onrampNoActiveFound: (state) => {
       state.onramp.activeCheckStatus = 'done'
       state.onramp.currentOrder = null
+      // Otherwise a resume notice opens a review with nothing to follow.
+      if (ONRAMP_OPEN_STATUSES.includes(state.onramp.status)) state.onramp.status = 'idle'
     },
     onrampActiveCheckFailed: (state) => {
       // Fail-open, same as the off-ramp check, including the local resume of

@@ -23,6 +23,15 @@ function failedLeg(errorMessage: string): LegStatus {
 }
 
 describe('MultiSwapLegList', () => {
+  it('names the leg as Dólares, never the coin ticker', () => {
+    const pending = { status: 'pending', attempt: 0, txHash: null, errorMessage: null } as LegStatus
+    const { getByText, queryByText } = render(
+      <MultiSwapLegList plannedSteps={[step]} legStatuses={[pending]} />
+    )
+    expect(getByText('Dólares')).toBeTruthy()
+    expect(queryByText('USDT')).toBeNull()
+  })
+
   it('shows legs that were never tried as skipped, not as waiting', () => {
     const skipped = { status: 'skipped', attempt: 0, txHash: null, errorMessage: null } as LegStatus
     const { getByTestId, queryByTestId } = render(

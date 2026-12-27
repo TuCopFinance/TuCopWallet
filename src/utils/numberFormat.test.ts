@@ -133,7 +133,7 @@ describe.each([
     expect(typed('0.125', '0')).toBe('0.125')
     expect(typed('1500', '')).toBe('1500')
     // Pesos: a pasted dot is thousands; only two digits after it are cents ("50000.00")
-    expect(typed('1.5', '', false)).toBe('15')
+    expect(typed('1.5', '', false)).toBe('')
     expect(typed('50.000', '', false)).toBe('50000')
   })
 
@@ -150,7 +150,7 @@ describe.each([
     expect(typed('1,500,000', '', false)).toBe('1500000')
     expect(typed('COP$50.000', '', false)).toBe('50000')
     expect(typed('1.500,25', '', false)).toBe('1500')
-    expect(typed('1,500.25', '', false)).toBe('1500.25')
+    expect(typed('1,500.25', '', false)).toBe('1500')
   })
 
   it('reads a paste that replaces the amount by its shape', () => {
@@ -162,6 +162,26 @@ describe.each([
   it('drops pasted Pesos cents instead of reading them as digits', () => {
     expect(typed('50000.00', '', false)).toBe('50000')
     expect(typed('50.000,00', '', false)).toBe('50000')
+    expect(typed('50000.5', '', false)).toBe('50000')
+    expect(typed('1.5', '', false)).toBe('')
+    expect(typed('100.5', '7', false)).toBe('7')
+    expect(typed('50000.123', '', false)).toBe('')
+    expect(typed('50000.5', '', false)).toBe('50000')
+    expect(typed('50.000', '', false)).toBe('50000')
+    expect(typed('50,000', '', false)).toBe('50000')
+    // Two fast digits and typing over a selection stay typing.
+    expect(typed('1.50000', '1.500', false)).toBe('150000')
+    expect(typed('1.27', '1.234', false)).toBe('127')
+    // In Dollars a selection replaced so the dot is no longer thousands reads as decimals.
+    expect(typed('1.27', '1.234')).toBe('1.27')
+    expect(typed('1.75', '1.500')).toBe('1.75')
+    expect(typed('1.75', 'US$1.500')).toBe('1.75')
+    // Fast taps, typing inside and deleting are unchanged in Dollars.
+    expect(typed('1.50000', '1.500')).toBe('150000')
+    expect(typed('1.5007', '1.500')).toBe('15007')
+    expect(typed('1.50', '1.500')).toBe('150')
+    expect(typed('1.5', '1.500')).toBe('15')
+    expect(typed('1.75', '1.500', false)).toBe('175')
     // Deleting a digit from "1.500" is typing, not cents.
     expect(typed('1.50', '1.500', false)).toBe('150')
   })
