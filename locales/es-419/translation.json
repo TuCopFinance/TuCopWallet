@@ -300,11 +300,11 @@
   "guide": [
     {
       "title": "Tu frase de recuperación es un tipo de contraseña especial",
-      "text": "La frase de recuperación es la única manera de acceder a tu cuenta."
+      "text": "La frase de recuperación es la única manera de acceder a tu billetera."
     },
     {
-      "title": "Sin tu frase, puedes perder el acceso a tu cuenta",
-      "text": "Si pierdes tu celular, debes tener tu frase para recuperar tu cuenta. Nadie, ni siquiera {{appName}}, podrá recuperar tus fondos sin ella."
+      "title": "Sin tu frase, puedes perder el acceso a tu billetera",
+      "text": "Si pierdes tu celular, debes tener tu frase para recuperar tu billetera. Nadie, ni siquiera {{appName}}, podrá recuperar tu plata sin ella."
     },
     {
       "title": "Anótala",
@@ -312,7 +312,7 @@
     },
     {
       "title": "Mantén tu frase privada",
-      "text": "Cualquier persona que acceda a tu frase tendrá acceso a tu cuenta y a todos tus fondos. No la compartas con nadie."
+      "text": "Cualquier persona que acceda a tu frase tendrá acceso a tu billetera y a toda tu plata. No la compartas con nadie."
     }
   ],
   "consumerIncentivesTitle": "Supercharge llega a su fin",
@@ -4078,8 +4078,12 @@
       "cedula_change_requires_support": "No puedes cambiar tu documento desde la app. Escríbele a soporte de TuCOP para hacerlo.",
       "document_already_registered": "Ese documento ya está registrado a nombre de otra persona. Revisa el número o escríbele a soporte de TuCOP si es tuyo.",
       "p2p_mode_not_enabled": "Este servicio no está disponible por ahora. Intenta más tarde.",
-      "holder_required": "Esta compra solo puede llegar a tu propia billetera. Cierra esta pantalla y vuelve a empezar desde tu billetera.",
-      "onramp_destination_mismatch": "Esta compra solo puede llegar a tu propia billetera. Cierra esta pantalla y vuelve a empezar desde tu billetera."
+      "holder_required": "Falta el dueño de la cuenta. Elige «Mía» o completa sus datos.",
+      "onramp_destination_mismatch": "Esta compra solo puede llegar a tu propia billetera. Cierra esta pantalla y vuelve a empezar desde tu billetera.",
+      "holder_is_client": "Ese documento es el tuyo. Si la cuenta es tuya, vuelve y elige «Mía».",
+      "holder_full_name_incomplete": "Escribe nombre y apellido del dueño de la cuenta.",
+      "holder_document_invalid_format": "Revisa el número de documento del dueño de la cuenta.",
+      "ownership_required": "No pudimos guardar los datos de la cuenta. Inténtalo de nuevo."
     },
     "settings": {
       "updateCedula": {
@@ -4226,6 +4230,46 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío."
+    },
+    "accountOwner": {
+      "own": "Mía",
+      "thirdParty": "De otra persona",
+      "buy": {
+        "title": "¿Desde qué cuenta vas a pagar?",
+        "ownLine": "La cuenta está a tu nombre",
+        "thirdPartyLine": "Un familiar, tu pareja o tu empresa",
+        "reasonLabel": "¿Por qué pagas desde la cuenta de esta persona?"
+      },
+      "sell": {
+        "title": "¿De quién es la cuenta que recibe?",
+        "ownLine": "Los pesos llegan a tu cuenta o llave",
+        "thirdPartyLine": "Los pesos llegan a la cuenta o llave de alguien más",
+        "reasonLabel": "¿Por qué le envías a esta persona?"
+      },
+      "holder": {
+        "title": "¿Quién es el dueño de la cuenta?",
+        "subtitle": "Lo pedimos para cumplir las reglas de pagos en Colombia.",
+        "nameLabel": "Nombre completo",
+        "nameHelper": "Como aparece en su documento",
+        "documentTypeLabel": "Tipo de documento",
+        "documentType": {
+          "CC": "Cédula de ciudadanía (CC)",
+          "CE": "Cédula de extranjería (CE)"
+        },
+        "documentNumberLabel": "Número de documento",
+        "documentNumberHelper": "Solo números",
+        "reasonHelper": "Por ejemplo: es mi mamá, me presta su cuenta"
+      },
+      "review": {
+        "ownLabel": "Cuenta",
+        "ownValue": "Tuya",
+        "thirdPartyLabel": "Cuenta de"
+      },
+      "errors": {
+        "holderIsClient": "Ese documento es el tuyo. Si la cuenta es tuya, vuelve y elige «Mía».",
+        "fullNameIncomplete": "Escribe nombre y apellido.",
+        "reasonLength": "Escribe entre 3 y 200 caracteres."
+      }
     },
     "orderCheckFailedTitle": "No pudimos cargar tu orden",
     "orderCheckFailedBody": "Revisa tu internet e intenta de nuevo."
@@ -4397,8 +4441,6 @@
       "onramp": {
         "tagline": "Transfieres por Bre-B y recibes tus Pesos en minutos."
       },
-      "outsideHours": "Disponible en horario bancario. Por ahora puedes usar P2P TuCOP.",
-      "outsideHoursNoAlternative": "Disponible en horario bancario. Vuelve a intentarlo más tarde.",
       "unreachable": "No pudimos verificar la disponibilidad. Reintenta o usa P2P TuCOP.",
       "unreachableNoAlternative": "No pudimos verificar la disponibilidad.",
       "assets": "Pesos o Dólares",
@@ -4458,8 +4500,8 @@
         "body": "Los dos servicios están apagados por ahora. Vuelve más tarde.",
         "bodyUnreachable": "{{service}} no responde ahora. Reintenta en unos minutos.",
         "bodyUnreachableBoth": "P2P TuCOP y Rampa Externa no responden ahora. Reintenta en unos minutos.",
-        "bodyOffHours": "Rampa Externa funciona en horario bancario. Vuelve más tarde.",
-        "bodyOffHoursP2pDown": "Rampa Externa funciona en horario bancario y P2P TuCOP no responde ahora. Reintenta en unos minutos.",
+        "bodyOffHours": "Rampa Externa no está disponible por ahora. Vuelve a intentarlo más tarde.",
+        "bodyOffHoursP2pDown": "Rampa Externa no está disponible por ahora y P2P TuCOP no responde. Reintenta en unos minutos.",
         "home": "Volver al inicio"
       },
       "sheet": {
@@ -4477,7 +4519,7 @@
         "p2pHowOfframp": "Envías tus Pesos y una persona te paga en tu cuenta"
       },
       "viewLevel": "Ver tu nivel y límites",
-      "opensInBankingHours": "Abre en horario bancario",
+      "opensInBankingHours": "No disponible por ahora",
       "notResponding": "No responde ahora"
     },
     "pinReason": {
@@ -4503,7 +4545,6 @@
     "amountPlaceholder": "Ingresa el monto",
     "rateLabel": "Tasa de conversión",
     "quoteNote": "Tasa de conversión en este momento. No incluye la tasa del pago ni la comisión de TuCOP.",
-    "quoteError": "No pudimos obtener la cotización. Intenta de nuevo.",
     "continueCta": "Continuar",
     "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
     "retry": "Reintentar",
@@ -4605,7 +4646,6 @@
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
       "confirmCta": "Confirmar y vender",
       "cancelCta": "Cancelar",
-      "marketClosed": "El mercado de conversión está cerrado en este momento. Intenta de nuevo en horario bancario.",
       "quoteFailed": "No pudimos actualizar la cotización.",
       "prepareFailed": "No pudimos preparar la transacción.",
       "checkStatusCta": "Consultar estado",
@@ -4620,7 +4660,7 @@
       "invalid_recipient": "La operación no coincide con el retiro. Nos detuvimos antes de mover nada.",
       "generic": "La conversión falló. Intenta de nuevo.",
       "receipt_unknown": "Todavía confirmando: enviamos la transacción y la red aún no la confirma. Consulta el estado; nunca la enviamos dos veces.",
-      "market_closed": "Haremos la conversión cuando abra el mercado. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
+      "market_closed": "No pudimos hacer el cambio a Pesos por ahora. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
       "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tu saldo no se movió.",
       "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
@@ -4694,8 +4734,8 @@
         "subtitle": "Transfieres pesos desde tu banco.",
         "pesosBody": "Cuando llegue tu plata, la pasas a Pesos con un toque.",
         "dollarsBody": "Se quedan en tus Dólares.",
-        "pesosClosed": "El cambio a Pesos abre en horario bancario.",
-        "closedNow": "Cerrado ahora",
+        "pesosClosed": "Recibir en Pesos no está disponible por ahora.",
+        "closedNow": "No disponible por ahora",
         "priceErrorTitle": "No pudimos revisar el precio",
         "priceErrorBody": "Revisa tu conexión e intenta de nuevo."
       },
@@ -5483,9 +5523,7 @@
       "fromDollars": "Sale de tus Dólares",
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
-      "range": "Entre {{min}} y {{max}}",
-      "directClosed": "Rampa Externa abre en horario bancario. Puedes retirar ahora con P2P TuCOP.",
-      "directClosedNoAlternative": "Rampa Externa abre en horario bancario. Vuelve a intentarlo más tarde."
+      "range": "Entre {{min}} y {{max}}"
     },
     "currencySheet": {
       "title": "Elige la moneda",
@@ -6257,10 +6295,17 @@
       "subtitle": "Haz crecer tu plata en Pesos o en Dólares",
       "subtitlePesosOnly": "Haz crecer tu plata en Pesos",
       "subtitleDollarsOnly": "Haz crecer tu plata en Dólares",
-      "subtitleNone": "Mira tus inversiones"
+      "subtitleNone": "Mira y retira lo que ya invertiste"
     }
   },
   "numberKeypad": {
     "deleteDigit": "Borrar dígito"
+  },
+  "pesosUnavailable": {
+    "plain": "No disponible con Pesos por ahora.",
+    "service": "Rampa Externa no está disponible con Pesos por ahora.",
+    "tryDollars": "Si tienes Dólares, puedes intentarlo con ellos.",
+    "receiveDollars": "Puedes recibir en Dólares.",
+    "orP2p": "También puedes usar P2P TuCOP."
   }
 }

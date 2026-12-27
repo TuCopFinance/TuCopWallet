@@ -5,6 +5,7 @@ import { AppState } from 'react-native'
 import { Provider } from 'react-redux'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
 import { getCopmOracleStatus } from 'src/bridgeramp/mentoOracle'
+import { BRIDGE_RAMP_QUIET_RETRY_MS } from 'src/bridgeramp/useBridgeRampAvailability'
 import {
   COPM_ADDRESS_CELO,
   MentoOracleUnavailableError,
@@ -1654,10 +1655,13 @@ describe('BridgeRampFlow', () => {
       mockQuote.mockRejectedValue(new Error('rpc down'))
       const { getByTestId } = renderFlow('offramp', readyState())
       await typeAmount(getByTestId, '800000')
-      await waitFor(() =>
-        expect(getByTestId('bridgeramp-oracle-stale')).toHaveTextContent(
-          'rampProviders.bridgeramp.unreachable'
-        )
+      // After the availability check's one quiet retry.
+      await waitFor(
+        () =>
+          expect(getByTestId('bridgeramp-oracle-stale')).toHaveTextContent(
+            'rampProviders.bridgeramp.unreachable'
+          ),
+        { timeout: BRIDGE_RAMP_QUIET_RETRY_MS + 3000 }
       )
     })
 
