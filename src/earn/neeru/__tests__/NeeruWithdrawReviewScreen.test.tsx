@@ -189,6 +189,18 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(store.getActions()).toEqual([fetchPositionsStart()])
   })
 
+  it('holds the withdraw when the position interest is unknown', () => {
+    const { getByTestId } = renderScreen(position({ accruedInterest: null }))
+    expect(getByTestId('NeeruWithdrawReview/PayoutUpdating')).toBeTruthy()
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('--')
+  })
+
+  it('shows -- for what is lost on the deposit-only withdraw when the interest is unknown', () => {
+    const { getByTestId } = renderScreen(position({ accruedInterest: null }), {}, true)
+    expect(getByTestId('NeeruWithdrawReview/Lose/value')).toHaveTextContent('--')
+    expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.000')
+  })
+
   it('holds a matured withdraw when the earned interest is missing', () => {
     const p = position({
       currentPayoutIfClosed: { ...position().currentPayoutIfClosed, interest: null, total: null },

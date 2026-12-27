@@ -18,7 +18,8 @@ export interface NeeruIndividualPosition {
   category: NeeruCategoryId
   categoryLabel: string
   amount: string
-  accruedInterest: string
+  // null when the backend could not read the interest earned.
+  accruedInterest: string | null
   rateValue: string
   monthlyRatePercentage: number
   startTs: number

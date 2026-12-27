@@ -47,7 +47,7 @@ interface RawPosition {
   category: NeeruCategoryId
   categoryLabel: string
   amount: string
-  accruedInterest: string
+  accruedInterest: string | null
   rateValue: string
   monthlyRatePercentage: number
   startTs: number
@@ -104,7 +104,7 @@ export function adaptNeeruPosition(raw: RawPosition): NeeruIndividualPosition {
     category: raw.category,
     categoryLabel: String(raw.categoryLabel),
     amount: new BigNumber(raw.amount).toFixed(),
-    accruedInterest: raw.accruedInterest,
+    accruedInterest: raw.accruedInterest ?? null,
     rateValue: raw.rateValue,
     monthlyRatePercentage: raw.monthlyRatePercentage,
     startTs: raw.startTs,

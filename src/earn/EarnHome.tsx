@@ -23,6 +23,7 @@ import {
   daysUntil,
   formatRate,
   nextExit,
+  copOrDash,
   positionValue,
   usdToCop,
 } from 'src/earn/investments'
@@ -377,7 +378,9 @@ function AvailableTab({
                 ? t('earnFlow.poolCard.percentageEa', { percentage: formatRate(term.rate) })
                 : undefined
             const holding =
-              !walletEmpty && term.positions.length > 0 ? copBalanceLabel(term.total) : undefined
+              !walletEmpty && term.positions.length > 0
+                ? copOrDash(term.total, copBalanceLabel)
+                : undefined
             const provider = providerLabel(t, term.pool)
             return (
               <InvestmentRow
@@ -586,7 +589,7 @@ function HoldingsTab({
                   variant="holding"
                   icon={icon}
                   title={term?.label ?? ''}
-                  amount={copBalanceLabel(positionValue(position))}
+                  amount={copOrDash(positionValue(position), copBalanceLabel)}
                   detail={t('earnFlow.hub.todaysDeposit')}
                   pill={t('earnFlow.hub.pending')}
                   testID={`EarnHome/Pending/${position.depositTxHash}`}
@@ -673,16 +676,16 @@ function HoldingsTab({
                 variant="holding"
                 icon={icon}
                 title={term.label}
-                amount={copBalanceLabel(term.total)}
+                amount={copOrDash(term.total, copBalanceLabel)}
                 detail={detail}
                 earned={
-                  term.earned.gt(0)
+                  term.earned?.gt(0)
                     ? t('earnFlow.plazo.earned', { amount: copLabel(term.earned) })
                     : undefined
                 }
                 footer={footer}
                 onPress={() => openPesosTerm(term)}
-                accessibilityLabel={[term.label, copBalanceLabel(term.total), detail]
+                accessibilityLabel={[term.label, copOrDash(term.total, copBalanceLabel), detail]
                   .filter(Boolean)
                   .join(', ')}
                 testID={`EarnHome/Holding/Term/${term.categoryId}`}
