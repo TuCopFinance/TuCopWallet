@@ -19,6 +19,13 @@ import {
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
+import { TwoStepNextLeg } from 'src/swap/twoStep/slice'
+import {
+  canAskTwoStep,
+  combinedQuote,
+  guardTwoStepQuote,
+  readNextLeg,
+} from 'src/swap/twoStep/nextLeg'
 import Logger from 'src/utils/Logger'
 import { publicClient } from 'src/viem'
 import {
@@ -26,7 +33,7 @@ import {
   TransactionRequest,
   prepareTransactions,
 } from 'src/viem/prepareTransactions'
-import { networkIdToNetwork } from 'src/web3/networkConfig'
+import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import {
@@ -431,6 +438,18 @@ interface BaseQuoteResult {
   // The loss accepted when this quote was asked, and the backend's measure.
   acceptedLossBps?: number
   totalLossBps?: number | null
+  // Set when the purchase goes through Dolares in two transactions: this
+  // quote is step 1, to the intermediate token. price and priceCost describe
+  // the whole purchase; the step-1 swap uses intermediatePrice.
+  twoStep?: TwoStepQuote
+}
+
+export interface TwoStepQuote {
+  intermediateTokenId: string
+  intermediatePrice: string
+  // Whole units of the intermediate token step 1 is expected to deliver.
+  intermediateAmount: string
+  nextLeg: TwoStepNextLeg
 }
 
 interface SameChainQuoteResult extends BaseQuoteResult {
@@ -577,6 +596,9 @@ async function prepareSwapTransactions(
   })
 }
 
+// USDT, the token between the two steps.
+const INTERMEDIATE_DECIMALS = 6
+
 function useSwapQuote({
   networkId,
   slippagePercentage,
@@ -597,7 +619,9 @@ function useSwapQuote({
       swapAmount: ParsedSwapAmount,
       updatedField: Field,
       // Sent only after the person accepts the loss on the review.
-      acceptedLossBps?: number
+      acceptedLossBps?: number,
+      // Step 2 of a two-step purchase: ties this quote to step 1.
+      twoStepToken?: string
     ): Promise<QuoteResult | null> => {
       if (!walletAddress) {
         // should never happen
@@ -628,6 +652,10 @@ function useSwapQuote({
         slippagePercentage,
         ...(enableAppFee === true && { enableAppFee: enableAppFee.toString() }),
         ...(acceptedLossBps !== undefined && { acceptedImpactBps: String(acceptedLossBps) }),
+        ...(updatedField === Field.FROM &&
+          !twoStepToken &&
+          canAskTwoStep(fromToken.tokenId, toToken.tokenId) && { twoStep: 'true' }),
+        ...(twoStepToken && { twoStepToken }),
       }
       // Cambiar runs any batchCalls through one BatchExecutor.execute (uniswapV4Saga).
       const response = await fetchSwapQuoteAtomic(params, (url) => fetchSwapQuoteWithBackoff(url), {
@@ -669,14 +697,40 @@ function useSwapQuote({
         priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
         acceptedLossBps,
       }
-      guardSwapQuote(quote, guardRequest, 'swap')
-      const priceCost = swapPriceCost(quote, guardRequest)
-
-      const swapPrice = quote.unvalidatedSwapTransaction.price
-      const price =
-        updatedField === Field.FROM
-          ? swapPrice
-          : new BigNumber(1).div(new BigNumber(swapPrice)).toFixed()
+      const nextLeg = readNextLeg(quote)
+      let priceCost
+      let twoStep: TwoStepQuote | undefined
+      let price: string
+      if (nextLeg) {
+        guardTwoStepQuote(quote, guardRequest, 'swap')
+        priceCost = swapPriceCost(combinedQuote(quote, nextLeg), guardRequest)
+        const intermediateTokenId = networkConfig.usdtTokenId
+        price = new BigNumber(nextLeg.expected_buy_amount)
+          .shiftedBy(-toToken.decimals)
+          .div(swapAmount[Field.FROM])
+          .toFixed()
+        twoStep = {
+          intermediateTokenId,
+          intermediatePrice: quote.unvalidatedSwapTransaction.price,
+          intermediateAmount: new BigNumber(quote.unvalidatedSwapTransaction.buyAmount)
+            .shiftedBy(-INTERMEDIATE_DECIMALS)
+            .toFixed(),
+          nextLeg: {
+            token: nextLeg.token,
+            maxSellAmount: nextLeg.max_sell_amount,
+            expiresAt: nextLeg.expires_at,
+            expectedBuyAmount: nextLeg.expected_buy_amount,
+          },
+        }
+      } else {
+        guardSwapQuote(quote, guardRequest, 'swap')
+        priceCost = swapPriceCost(quote, guardRequest)
+        const swapPrice = quote.unvalidatedSwapTransaction.price
+        price =
+          updatedField === Field.FROM
+            ? swapPrice
+            : new BigNumber(1).div(new BigNumber(swapPrice)).toFixed()
+      }
       const estimatedPriceImpact = quote.unvalidatedSwapTransaction.estimatedPriceImpact
       const preparedTransactions = await prepareSwapTransactions(
         fromToken,
@@ -706,6 +760,7 @@ function useSwapQuote({
         priceCost,
         acceptedLossBps,
         totalLossBps: quoteTotalLossBps(quote),
+        twoStep,
       }
 
       if (quote.unvalidatedSwapTransaction.swapType === 'cross-chain') {

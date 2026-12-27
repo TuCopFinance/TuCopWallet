@@ -75,6 +75,7 @@ import {
   v262Schema,
   v263Schema,
   v264Schema,
+  v265Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -2010,6 +2011,16 @@ describe('Redux persist migrations', () => {
       _persist: oldSchema._persist,
     })
     expect(migratedSchema.neeru.closedPositionIds).toEqual([])
+  })
+
+  it('works from 264 to 265: adds the empty two-step swap records', () => {
+    const oldSchema: any = _.cloneDeep(v264Schema)
+    const migratedSchema = migrations[265](oldSchema)
+    expect(migratedSchema).toStrictEqual({
+      ..._.cloneDeep(v265Schema),
+      _persist: oldSchema._persist,
+    })
+    expect(migratedSchema.twoStepSwap).toEqual({ byId: {} })
   })
 
   it('works from 263 to 264: stamps the closed ids so they expire after 7 days', () => {

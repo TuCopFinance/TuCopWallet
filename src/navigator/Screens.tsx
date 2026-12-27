@@ -70,6 +70,7 @@ export enum Screens {
   SupportContact = 'SupportContact',
   SwapEnterAmount = 'SwapEnterAmount',
   SwapReview = 'SwapReview',
+  SwapFinish = 'SwapFinish',
   SwapScreenWithBack = 'SwapScreenWithBack',
   MyMoney = 'MyMoney',
   Alianzas = 'Alianzas',

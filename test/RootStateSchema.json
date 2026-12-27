@@ -10170,6 +10170,102 @@
             ],
             "type": "object"
         },
+        "TwoStepNextLeg": {
+            "type": "object",
+            "properties": {
+                "expectedBuyAmount": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "maxSellAmount": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "expectedBuyAmount",
+                "expiresAt",
+                "maxSellAmount",
+                "token"
+            ],
+            "additionalProperties": false
+        },
+        "TwoStepRecord": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "number"
+                },
+                "finalTokenId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "intermediateTokenId": {
+                    "type": "string"
+                },
+                "nextLeg": {
+                    "$ref": "#/definitions/TwoStepNextLeg"
+                },
+                "receivedAmount": {
+                    "type": "string"
+                },
+                "sellAmount": {
+                    "type": "string"
+                },
+                "sellTokenId": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/TwoStepStatus"
+                },
+                "step1TxHash": {
+                    "type": "string"
+                },
+                "step2SwapId": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "createdAt",
+                "finalTokenId",
+                "id",
+                "intermediateTokenId",
+                "nextLeg",
+                "sellAmount",
+                "sellTokenId",
+                "status"
+            ],
+            "additionalProperties": false
+        },
+        "TwoStepStatus": {
+            "enum": [
+                "awaiting_step2",
+                "failed",
+                "step1_pending"
+            ],
+            "type": "string"
+        },
+        "TwoStepSwapState": {
+            "type": "object",
+            "properties": {
+                "byId": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/TwoStepRecord"
+                    }
+                }
+            },
+            "required": [
+                "byId"
+            ],
+            "additionalProperties": false
+        },
         "TxHashToDisplayInfo": {
             "additionalProperties": {
                 "$ref": "#/definitions/ProviderFeedInfo"
@@ -11394,6 +11490,9 @@
         "tucopramp": {
             "$ref": "#/definitions/State_26"
         },
+        "twoStepSwap": {
+            "$ref": "#/definitions/TwoStepSwapState"
+        },
         "walletConnect": {
             "$ref": "#/definitions/State_14"
         },
@@ -11437,6 +11536,7 @@
         "transactionInFlight",
         "transactions",
         "tucopramp",
+        "twoStepSwap",
         "walletConnect",
         "web3",
         "wriFeeAdapterBootstrap"

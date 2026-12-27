@@ -12,6 +12,7 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
 import { savedRecipientsSelector } from 'src/send/selectors'
+import { twoStepWaitingSelector } from 'src/swap/twoStep/selectors'
 import { DOLLAR_TOKEN_IDS } from 'src/tokens/dollarGroup'
 import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { TokenTransactionTypeV2, TokenTransfer } from 'src/transactions/types'
@@ -39,6 +40,7 @@ export type InProgressKind =
   | 'deposit'
   | 'p2pRecharge'
   | 'p2pWithdraw'
+  | 'swapFinish'
 
 export interface InProgressItem {
   key: string
@@ -95,6 +97,7 @@ export function useInProgressItems(): InProgressItem[] {
   const offrampStatus = useSelector(offrampStatusSelector)
   const offrampActiveOrderId = useSelector(offrampActiveOrderIdSelector)
   const walletAddress = useSelector(walletAddressSelector)
+  const twoStepWaiting = useSelector(twoStepWaitingSelector)
 
   return useMemo(() => {
     const items: InProgressItem[] = []
@@ -213,9 +216,23 @@ export function useInProgressItems(): InProgressItem[] {
       })
     }
 
+    for (const waiting of twoStepWaiting) {
+      items.push({
+        key: `swap-finish-${waiting.id}`,
+        kind: 'swapFinish',
+        title: t('inProgress.swapToPesos'),
+        status: t('inProgress.oneStepLeft'),
+        amount: waiting.amount,
+        currency: 'USD',
+        outgoing: false,
+        onPress: open('swapFinish', () => navigate(Screens.SwapFinish, { id: waiting.id })),
+      })
+    }
+
     return items
   }, [
     t,
+    twoStepWaiting,
     pending,
     savedRecipients,
     pendingPayment,

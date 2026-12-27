@@ -2291,4 +2291,8 @@ export const migrations = {
       },
     }
   },
+  265: (state: any) => ({
+    ...state,
+    twoStepSwap: { byId: {} },
+  }),
 }

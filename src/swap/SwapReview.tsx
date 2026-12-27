@@ -39,6 +39,7 @@ import { finishExchange } from 'src/swap/finishExchange'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
 import { currentSwapSelector, priceImpactWarningThresholdSelector } from 'src/swap/selectors'
 import { swapCancel, swapStart } from 'src/swap/slice'
+import { twoStepStarted } from 'src/swap/twoStep/slice'
 import { Field, UNISWAP_V4_PROVIDER } from 'src/swap/types'
 import {
   exchangeTokenName,
@@ -212,17 +213,35 @@ export default function SwapReview({ route, navigation }: Props) {
 
     const id = uuidv4()
     setSwapId(id)
+    const twoStepQuote = quote.twoStep
+    const stepToToken = twoStepQuote ? flow.tokensById[twoStepQuote.intermediateTokenId] : toToken
+    if (!stepToToken) return
+    if (twoStepQuote) {
+      // Written before signing, so a restart knows step 1 may be on chain.
+      dispatch(
+        twoStepStarted({
+          id,
+          sellTokenId: fromToken.tokenId,
+          sellAmount: flow.parsedAmount.toString(),
+          intermediateTokenId: stepToToken.tokenId,
+          finalTokenId: toToken.tokenId,
+          nextLeg: twoStepQuote.nextLeg,
+          createdAt: Date.now(),
+        })
+      )
+    }
     dispatch(
       swapStart({
         swapId: id,
         origin,
         pinReason,
+        suppressSuccessNavigation: !!twoStepQuote,
         quote: {
           preparedTransactions: getSerializablePreparedTransactions(
             quote.preparedTransactions.transactions
           ),
           receivedAt: quote.receivedAt,
-          price: quote.price,
+          price: twoStepQuote ? twoStepQuote.intermediatePrice : quote.price,
           appFeePercentageIncludedInPrice,
           provider: quote.provider,
           estimatedPriceImpact,
@@ -232,11 +251,13 @@ export default function SwapReview({ route, navigation }: Props) {
           batchCalls: quote.batchCalls,
         },
         userInput: {
-          toTokenId: toToken.tokenId,
+          toTokenId: stepToToken.tokenId,
           fromTokenId: fromToken.tokenId,
           swapAmount: {
             [Field.FROM]: flow.parsedAmount.toString(),
-            [Field.TO]: flow.receiveAmount?.toString() ?? '0',
+            [Field.TO]: twoStepQuote
+              ? twoStepQuote.intermediateAmount
+              : (flow.receiveAmount?.toString() ?? '0'),
           },
           updatedField: Field.FROM,
         },
@@ -393,9 +414,14 @@ export default function SwapReview({ route, navigation }: Props) {
     !!flow.networkFee &&
     (flow.networkFee.token?.tokenId === flow.fromToken?.tokenId ||
       (flow.isVirtualDolares && isDollarsToken(flow.networkFee.token?.tokenId)))
+  const twoStep = flow.quote?.twoStep
+  // Step 2 is its own transaction: its fee is estimated like step 1's.
   const feeLabel = flow.networkFeeLocal
     ? t('swapFlow.review.approx', {
-        amount: localAmountLabel(localCurrencySymbol, flow.networkFeeLocal),
+        amount: localAmountLabel(
+          localCurrencySymbol,
+          twoStep ? flow.networkFeeLocal.multipliedBy(2) : flow.networkFeeLocal
+        ),
       })
     : undefined
   const feeTokenName = flow.networkFee ? exchangeTokenName(flow.networkFee.token) : ''
@@ -447,7 +473,11 @@ export default function SwapReview({ route, navigation }: Props) {
         <StepProgress step={totalSteps} totalSteps={totalSteps} testID="SwapReview/StepProgress" />
         <View>
           <Text style={styles.title}>{t('swapFlow.review.title')}</Text>
-          {!isExpired && <Text style={styles.subtitle}>{t('swapFlow.review.irreversible')}</Text>}
+          {!isExpired && (
+            <Text style={styles.subtitle} testID="SwapReview/Subtitle">
+              {twoStep ? t('swapFlow.twoStep.subtitle') : t('swapFlow.review.irreversible')}
+            </Text>
+          )}
         </View>
         {reviewNotice && (
           <AmountLineView
@@ -520,6 +550,11 @@ export default function SwapReview({ route, navigation }: Props) {
               isLoading={rowsLoading}
               testID="SwapReview/PriceCost"
             />
+          )}
+          {showsPriceCost(priceCost) && !!twoStep && (
+            <View style={styles.subContainer}>
+              <Text style={styles.sub}>{t('swapFlow.twoStep.bothSteps')}</Text>
+            </View>
           )}
           <View>
             <LineItemRow
@@ -615,7 +650,9 @@ export default function SwapReview({ route, navigation }: Props) {
           text={
             isExpired
               ? t('swapFlow.review.refresh')
-              : t('swapFlow.review.cta', { amount: amountLabel })
+              : twoStep
+                ? t('swapFlow.twoStep.confirmStep1')
+                : t('swapFlow.review.cta', { amount: amountLabel })
           }
           onPress={onPressCta}
           size={BtnSizes.FULL}

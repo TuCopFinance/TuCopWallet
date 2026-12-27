@@ -5764,6 +5764,26 @@
       "sheetWait": "If you wait until more is available, you will probably lose less.",
       "accept": "I accept the loss",
       "back": "Back"
+    },
+    "twoStep": {
+      "subtitle": "This takes 2 steps and cannot be undone. Until step 2 your money stays in Dollars.",
+      "confirmStep1": "Confirm step 1 of 2",
+      "confirmStep2": "Confirm step 2 of 2",
+      "bothSteps": "For both steps",
+      "finishTitle": "One step left",
+      "finishSubtitle": "Confirm to get your Pesos.",
+      "step1": "Step 1",
+      "done": "Done",
+      "leaveInDollars": "Keep in Dollars for now",
+      "remove": "Remove from In progress",
+      "priceChanged": "The price changed",
+      "refusedBody": "We do not allow swaps with such a large loss. Your money is still in Dollars: you can try later.",
+      "feeMissingTitle": "Not enough for the network fee",
+      "feeMissingBody": "Step 2 needs a little balance for the fee. Your money is still in Dollars.",
+      "progressStep2": "Step 2 of 2: moving to Pesos",
+      "goneTitle": "This swap is no longer pending",
+      "goneBody": "Your money is in your balance.",
+      "pesos": "Pesos"
     }
   },
   "inProgress": {
@@ -5779,7 +5799,9 @@
     "awaitingYourPayment": "Waiting for your payment",
     "awaitingYourPesos": "Waiting for your Pesos",
     "payingYou": "Paying your bank",
-    "pinReason": "To see the status of your withdrawal"
+    "pinReason": "To see the status of your withdrawal",
+    "swapToPesos": "Swap to Pesos",
+    "oneStepLeft": "One step left"
   },
   "balanceCard": {
     "bringToFront": "Show {{label}} first",

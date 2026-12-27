@@ -28,6 +28,7 @@ import { transactionInFlightReducer } from 'src/lib/useTransactionInFlight'
 import transactionsReducer from 'src/transactions/slice'
 import tucoprampReducer from 'src/tucopramp/slice'
 import bridgerampReducer from 'src/bridgeramp/slice'
+import twoStepSwapReducer from 'src/swap/twoStep/slice'
 import { sentTransactionLogReducer } from 'src/viem/sentTransactionLog'
 import { reducer as walletConnect } from 'src/walletConnect/reducer'
 import { reducer as web3 } from 'src/web3/reducer'
@@ -67,5 +68,6 @@ export const reducersList = {
   gold: goldReducer,
   transactionInFlight: transactionInFlightReducer,
   sentTransactionLog: sentTransactionLogReducer,
+  twoStepSwap: twoStepSwapReducer,
   wriFeeAdapterBootstrap: wriFeeAdapterBootstrapReducer,
 } as const

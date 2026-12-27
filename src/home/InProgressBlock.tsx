@@ -8,6 +8,7 @@ import { InProgressItem, InProgressKind } from 'src/home/useInProgressItems'
 import Bank from 'src/icons/Bank'
 import Recharge from 'src/icons/tab-home/Recharge'
 import Send from 'src/icons/tab-home/Send'
+import SwapIcon from 'src/icons/tab-home/Swap'
 import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -27,6 +28,8 @@ function KindIcon({ kind }: { kind: InProgressKind }) {
     case 'directWithdraw':
     case 'p2pWithdraw':
       return <Bank />
+    case 'swapFinish':
+      return <SwapIcon size={22} />
     default:
       return <Send size={22} />
   }

@@ -18,6 +18,7 @@ import { fetchDappsListCompleted } from 'src/dapps/slice'
 import { earnSaga } from 'src/earn/saga'
 import { neeruSaga } from 'src/earn/neeru/saga'
 import { goldSaga } from 'src/gold/saga'
+import { twoStepSwapSaga } from 'src/swap/twoStep/saga'
 import { rampAnalyticsSaga } from 'src/fiatExchanges/rampAnalyticsSaga'
 import { fiatExchangesSaga } from 'src/fiatExchanges/saga'
 import { homeSaga } from 'src/home/saga'
@@ -157,6 +158,7 @@ export function* rootSaga() {
     yield* spawn(bridgeRampPaySaga)
     yield* spawn(rampAnalyticsSaga)
     yield* spawn(goldSaga)
+    yield* spawn(twoStepSwapSaga)
   } catch (error) {
     Logger.error('@rootSaga', 'Error while initializing sagas', error)
     // Propagate so it's handled by Sentry

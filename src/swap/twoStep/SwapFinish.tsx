@@ -1,0 +1,301 @@
+import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import BigNumber from 'bignumber.js'
+import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import BackButton from 'src/components/BackButton'
+import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import LineItemRow from 'src/components/LineItemRow'
+import Screen from 'src/components/Screen'
+import StateCard from 'src/components/StateCard'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import CustomHeader from 'src/components/header/CustomHeader'
+import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
+import { navigateHome } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { StackParamList } from 'src/navigator/types'
+import { useSelector } from 'src/redux/hooks'
+import Colors from 'src/styles/colors'
+import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
+import { offerAtQuoteCost } from 'src/swap/quoteGuards'
+import { currentSwapSelector } from 'src/swap/selectors'
+import { useSwapFinish } from 'src/swap/twoStep/useSwapFinish'
+import { convertTokenToLocalAmount } from 'src/tokens/utils'
+
+type Props = NativeStackScreenProps<StackParamList, Screens.SwapFinish>
+
+// "Falta un paso": step 1 is done and the Dolares wait for the person to
+// confirm step 2. Nothing here signs by itself.
+export default function SwapFinish({ route }: Props) {
+  const { t } = useTranslation()
+  const { id } = route.params
+  const finish = useSwapFinish(id)
+  const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
+  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
+  const currentSwap = useSelector(currentSwapSelector)
+  const [swapId, setSwapId] = useState<string | null>(null)
+  const swapStatus = swapId && currentSwap?.id === swapId ? currentSwap.status : null
+
+  const { dollars, pesos } = finish
+  const leaveInDollars = () => navigateHome()
+
+  if (swapStatus === 'started') {
+    return (
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant="loading"
+            title={t('swapFlow.twoStep.progressStep2')}
+            subtitle={t('swapFlow.progress.keepOpen')}
+            testID="SwapFinish/Progress"
+          />
+        </View>
+      </Screen>
+    )
+  }
+
+  if (!finish.record || finish.issue?.kind === 'failed' || !dollars || !pesos) {
+    return (
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant="error"
+            title={t('swapFlow.twoStep.goneTitle')}
+            subtitle={t('swapFlow.twoStep.goneBody')}
+            testID="SwapFinish/Gone"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('done')}
+            onPress={leaveInDollars}
+            size={BtnSizes.FULL}
+            testID="SwapFinish/Done"
+          />
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+
+  const blocked = finish.issue?.kind === 'refused' || finish.issue?.kind === 'feeMissing'
+  const sellLabel = exchangeAmountLabel(dollars, finish.sellAmount)
+  const receiveLabel = finish.receiveAmount
+    ? t('swapFlow.review.approx', { amount: exchangeAmountLabel(pesos, finish.receiveAmount) })
+    : undefined
+  const firstQuoted = new BigNumber(finish.record.nextLeg.expectedBuyAmount).shiftedBy(
+    -pesos.decimals
+  )
+  const beforeLabel =
+    finish.receiveAmount &&
+    !finish.lossToAccept &&
+    exchangeAmountLabel(pesos, finish.receiveAmount) !== exchangeAmountLabel(pesos, firstQuoted)
+      ? t('swapFlow.review.before', { amount: exchangeAmountLabel(pesos, firstQuoted) })
+      : null
+  const feeLocal = finish.networkFee
+    ? convertTokenToLocalAmount({
+        tokenAmount: finish.networkFee.amount,
+        tokenInfo: finish.networkFee.token,
+        usdToLocalRate,
+      })
+    : null
+  const feeLabel = feeLocal
+    ? t('swapFlow.review.approx', { amount: localAmountLabel(localCurrencySymbol, feeLocal) })
+    : undefined
+  const offer = finish.lossToAccept ? offerAtQuoteCost(finish.lossToAccept, finish.priceCost) : null
+
+  const onConfirm = () => {
+    const started = finish.confirm(
+      t('swapFlow.pin.purpose', { amount: sellLabel, token: t('swapFlow.twoStep.pesos') })
+    )
+    if (started) setSwapId(started)
+  }
+
+  return (
+    <Screen padding={0}>
+      <CustomHeader
+        style={{ paddingHorizontal: Spacing.Regular16 }}
+        left={<BackButton />}
+        title={t('review')}
+      />
+      <ScrollView contentContainerStyle={styles.contentContainer}>
+        <View>
+          <Text style={styles.title}>{t('swapFlow.twoStep.finishTitle')}</Text>
+          <Text style={styles.subtitle}>{t('swapFlow.twoStep.finishSubtitle')}</Text>
+        </View>
+        {finish.issue?.kind === 'refused' && (
+          <InLineNotification
+            variant={NotificationVariant.Error}
+            title={t('swapFlow.twoStep.priceChanged')}
+            description={t('swapFlow.twoStep.refusedBody')}
+            testID="SwapFinish/Refused"
+          />
+        )}
+        {finish.issue?.kind === 'feeMissing' && (
+          <InLineNotification
+            variant={NotificationVariant.Warning}
+            title={t('swapFlow.twoStep.feeMissingTitle')}
+            description={t('swapFlow.twoStep.feeMissingBody')}
+            testID="SwapFinish/FeeMissing"
+          />
+        )}
+        {!!offer && (
+          <LossNotice
+            offer={offer}
+            changed={finish.lossChanged}
+            sellToken={dollars}
+            buyToken={pesos}
+            testID="SwapFinish/Loss"
+          />
+        )}
+        <View style={styles.box}>
+          <LineItemRow
+            title={t('swapFlow.twoStep.step1')}
+            amount={t('swapFlow.twoStep.done')}
+            testID="SwapFinish/Step1"
+          />
+          <View style={styles.divider} />
+          <LineItemRow
+            title={t('swapFlow.review.youSwap')}
+            amount={sellLabel}
+            testID="SwapFinish/Sell"
+          />
+          <View>
+            <LineItemRow
+              title={t('swapFlow.review.youReceive')}
+              amount={receiveLabel}
+              isLoading={finish.loading}
+              testID="SwapFinish/Receive"
+            />
+            {!!beforeLabel && (
+              <View style={styles.subContainer}>
+                <Text style={styles.before} testID="SwapFinish/Before">
+                  {beforeLabel}
+                </Text>
+              </View>
+            )}
+          </View>
+          {!!finish.priceCost && (
+            <View>
+              <LineItemRow
+                title={t('swapFlow.review.priceCost')}
+                amount={priceCostLabel(
+                  t,
+                  finish.priceCost,
+                  finish.priceCost.side === 'buy' ? pesos : dollars
+                )}
+                isLoading={finish.loading}
+                testID="SwapFinish/PriceCost"
+              />
+              {finish.bothSteps && (
+                <View style={styles.subContainer}>
+                  <Text style={styles.sub}>{t('swapFlow.twoStep.bothSteps')}</Text>
+                </View>
+              )}
+            </View>
+          )}
+          <LineItemRow
+            title={t('swapFlow.review.networkFee')}
+            amount={feeLabel}
+            isLoading={finish.loading}
+            testID="SwapFinish/NetworkFee"
+          />
+        </View>
+        <View style={styles.spacer} />
+      </ScrollView>
+      <StickyCtaBottom>
+        {!!offer && !blocked && (
+          <LossCheck
+            offer={offer}
+            accepted={finish.lossAccepted}
+            sellToken={dollars}
+            buyToken={pesos}
+            onAccept={finish.acceptLoss}
+            onUnaccept={finish.unacceptLoss}
+            testID="SwapFinish/LossCheck"
+          />
+        )}
+        {!blocked && (
+          <Button
+            text={t('swapFlow.twoStep.confirmStep2')}
+            onPress={onConfirm}
+            size={BtnSizes.FULL}
+            disabled={!finish.canConfirm}
+            showLoading={finish.loading}
+            testID="SwapFinish/Confirm"
+          />
+        )}
+        <Button
+          text={t('swapFlow.twoStep.leaveInDollars')}
+          onPress={leaveInDollars}
+          type={blocked ? BtnTypes.PRIMARY : BtnTypes.TERTIARY}
+          size={BtnSizes.FULL}
+          testID="SwapFinish/Leave"
+        />
+        <Button
+          text={t('swapFlow.twoStep.remove')}
+          onPress={() => {
+            finish.remove()
+            navigateHome()
+          }}
+          type={BtnTypes.TERTIARY}
+          size={BtnSizes.FULL}
+          testID="SwapFinish/Remove"
+        />
+      </StickyCtaBottom>
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  contentContainer: {
+    paddingHorizontal: Spacing.Regular16,
+    paddingTop: Spacing.Regular16,
+    paddingBottom: Spacing.Thick24,
+    flexGrow: 1,
+    gap: Spacing.Regular16,
+  },
+  title: {
+    ...typeScale.titleSmall,
+    color: Colors.black,
+  },
+  subtitle: {
+    ...typeScale.bodyMedium,
+    color: Colors.gray4,
+    marginTop: Spacing.Tiny4,
+  },
+  box: {
+    backgroundColor: Colors.gray1,
+    borderColor: Colors.gray2,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  subContainer: {
+    alignItems: 'flex-end',
+  },
+  sub: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+  },
+  before: {
+    ...typeScale.labelSmall,
+    color: Colors.black,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.gray2,
+  },
+  spacer: {
+    flex: 1,
+  },
+  stateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.Regular16,
+  },
+})

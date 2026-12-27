@@ -767,6 +767,12 @@ function checkPriceLoss(
   checkPriceCost(quote, request, base)
 }
 
+// A two-step purchase checked as one swap (see swap/twoStep/nextLeg.ts).
+export function assertCombinedPriceSafe(quote: FetchQuoteResponse, request: SwapQuoteRequest) {
+  const base = { provider: quote.details?.swapProvider ?? 'unknown' }
+  checkPriceLoss(quote, request, feePercentageOf(quote), base)
+}
+
 // With an accepted loss only the backend's measured total counts: without
 // it nothing over the 5% stop is signed.
 function checkAcceptedLoss(

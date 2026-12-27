@@ -28,7 +28,12 @@ export async function fetchSwapQuoteAtomic(
 ): Promise<Response> {
   // A 400 with the accepted loss in the query is a plain refusal: never a
   // reason to stop sending atomicBatch.
-  const sentAtomic = atomicBatch && !atomicBatchUnsupported && !params.acceptedImpactBps
+  const sentAtomic =
+    atomicBatch &&
+    !atomicBatchUnsupported &&
+    !params.acceptedImpactBps &&
+    !params.twoStep &&
+    !params.twoStepToken
   const response = await fetcher(buildSwapQuoteUrl(params, atomicBatch))
   if (!sentAtomic || response.status !== 400) return response
   let error: unknown

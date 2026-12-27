@@ -114,6 +114,7 @@ import ValidateRecipientIntro, {
 import variables from 'src/styles/variables'
 import SwapEnterAmount from 'src/swap/SwapEnterAmount'
 import SwapReview from 'src/swap/SwapReview'
+import SwapFinish from 'src/swap/twoStep/SwapFinish'
 import SwapScreen from 'src/swap/SwapScreen'
 import TokenDetailsScreen from 'src/tokens/TokenDetails'
 import TransactionDetailsScreen from 'src/transactions/feed/TransactionDetailsScreen'
@@ -621,6 +622,7 @@ const swapScreens = (Navigator: typeof Stack) => (
       options={noHeader}
     />
     <Navigator.Screen name={Screens.SwapReview} component={SwapReview} options={noHeader} />
+    <Navigator.Screen name={Screens.SwapFinish} component={SwapFinish} options={noHeader} />
   </>
 )
 

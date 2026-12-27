@@ -5851,6 +5851,26 @@
       "sheetWait": "Si esperas a que haya más disponible, probablemente pierdas menos.",
       "accept": "Acepto la pérdida",
       "back": "Volver"
+    },
+    "twoStep": {
+      "subtitle": "Se hace en 2 pasos. Esto no se puede deshacer. Hasta el paso 2 tu plata queda en Dólares.",
+      "confirmStep1": "Confirmar paso 1 de 2",
+      "confirmStep2": "Confirmar paso 2 de 2",
+      "bothSteps": "Por los 2 pasos",
+      "finishTitle": "Falta un paso",
+      "finishSubtitle": "Confirma para recibir tus Pesos.",
+      "step1": "Paso 1",
+      "done": "Listo",
+      "leaveInDollars": "Dejar en Dólares por ahora",
+      "remove": "Quitar de En curso",
+      "priceChanged": "El precio cambió",
+      "refusedBody": "No permitimos cambios con una pérdida tan grande. Tu plata sigue en Dólares: puedes intentar más tarde.",
+      "feeMissingTitle": "No te alcanza para la comisión de red",
+      "feeMissingBody": "Para el paso 2 necesitas un poco de saldo para la comisión. Tu plata sigue en Dólares.",
+      "progressStep2": "Paso 2 de 2: pasando a Pesos",
+      "goneTitle": "Este cambio ya no está pendiente",
+      "goneBody": "Tu plata está en tu saldo.",
+      "pesos": "Pesos"
     }
   },
   "inProgress": {
@@ -5866,7 +5886,9 @@
     "awaitingYourPayment": "Esperando tu pago",
     "awaitingYourPesos": "Esperando tus Pesos",
     "payingYou": "Pagando a tu banco",
-    "pinReason": "Para ver el estado de tu retiro"
+    "pinReason": "Para ver el estado de tu retiro",
+    "swapToPesos": "Cambio a Pesos",
+    "oneStepLeft": "Falta un paso"
   },
   "balanceCard": {
     "bringToFront": "Mostrar {{label}} primero",

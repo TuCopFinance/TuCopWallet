@@ -264,6 +264,7 @@ export type StackParamList = {
     // 3 from the pair step, 2 when the pair came with the route.
     totalSteps?: 2 | 3
   }
+  [Screens.SwapFinish]: { id: string }
   [Screens.SwapReview]: {
     fromTokenId: string
     toTokenId: string
