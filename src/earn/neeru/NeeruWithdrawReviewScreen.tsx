@@ -15,7 +15,7 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import { feeLabels } from 'src/earn/feeLabels'
-import { FLEXIBLE_CATEGORY } from 'src/earn/investments'
+import { copOrDash, FLEXIBLE_CATEGORY } from 'src/earn/investments'
 import {
   NEERU_ALREADY_CLOSED_ERROR,
   NEERU_LOW_POOL_ERROR,
@@ -131,6 +131,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     !amountOnly &&
     (payout.total == null ||
       payout.interest == null ||
+      position.accruedInterest == null ||
       (isEarly && payout.interestAfterPenalty == null))
   const [payoutCheck, setPayoutCheck] = useState<'idle' | 'loading'>('idle')
   const refreshPayout = () => {
@@ -158,7 +159,8 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     payout.penaltyBps !== null && Number.isFinite(payout.penaltyBps) && payout.penaltyBps > 0
       ? formatPercent(payout.penaltyBps / 100)
       : null
-  const lostEarnings = new BigNumber(position.accruedInterest || 0)
+  const lostEarnings =
+    position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
 
   const otherCloseRunning = !started && closeStatus === 'loading' && closingPositionId !== null
 
@@ -330,7 +332,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   if (amountOnly) {
     rows.push({
       label: t('earnFlow.review.youLose'),
-      value: `-${copLabel(lostEarnings)}`,
+      value: lostEarnings ? `-${copLabel(lostEarnings)}` : '--',
       valueColor: Colors.errorDark,
       sub: t('earnFlow.review.yourEarnings'),
       testID: 'NeeruWithdrawReview/Lose',
@@ -441,7 +443,9 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
         {amountOnly && (
           <InLineNotification
             variant={NotificationVariant.Error}
-            description={t('earnFlow.review.loseWarning', { amount: copLabel(lostEarnings) })}
+            description={t('earnFlow.review.loseWarning', {
+              amount: copOrDash(lostEarnings, copLabel),
+            })}
             testID="NeeruWithdrawReview/LoseWarning"
           />
         )}

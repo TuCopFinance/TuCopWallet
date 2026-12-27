@@ -46,10 +46,10 @@ describe('investments', () => {
   })
 
   it('values positions as amount plus interest', () => {
-    expect(positionValue(p({})).toString()).toBe('105')
+    expect(positionValue(p({}))?.toString()).toBe('105')
     const { total, earned } = sumPositions([p({}), p({ amount: '50', accruedInterest: '' })])
-    expect(total.toString()).toBe('155')
-    expect(earned.toString()).toBe('5')
+    expect(total?.toString()).toBe('155')
+    expect(earned?.toString()).toBe('5')
   })
 
   it('finds the next fixed-term exit after now', () => {
@@ -86,5 +86,23 @@ describe('investments', () => {
   it('counts whole days left, never negative', () => {
     expect(daysUntil(86400 + 1, 0)).toBe(2)
     expect(daysUntil(0, 100)).toBe(0)
+  })
+})
+
+describe('positionValue and sumPositions with unknown interest', () => {
+  const base = {
+    positionId: 'p',
+    category: 1,
+    amount: '10000',
+    accruedInterest: '50',
+  } as any
+  it('is null when the interest is unknown', () => {
+    expect(positionValue({ ...base, accruedInterest: null })).toBeNull()
+    expect(positionValue(base)?.toFixed()).toBe('10050')
+    expect(sumPositions([base, { ...base, accruedInterest: null }])).toEqual({
+      total: null,
+      earned: null,
+    })
+    expect(sumPositions([base, base]).total?.toFixed()).toBe('20100')
   })
 })

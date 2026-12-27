@@ -12,7 +12,7 @@ import Screen from 'src/components/Screen'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
-import { formatRate, positionValue, termLabel, termRateEa } from 'src/earn/investments'
+import { copOrDash, formatRate, positionValue, termLabel, termRateEa } from 'src/earn/investments'
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import {
   catalogueFreeWindowSecs,
@@ -77,7 +77,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const rateText = rate !== null ? t('earnFlow.review.rateEa', { rate: formatRate(rate) }) : null
   const date = (secs: number) => formatDayMonthYear(secs * 1000, i18n)
   const time = (secs: number) => formatHourMinute(secs * 1000, i18n)
-  const earned = new BigNumber(position.accruedInterest || 0)
+  const earned = position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
   const payoutTotal =
     position.currentPayoutIfClosed.total != null
       ? new BigNumber(position.currentPayoutIfClosed.total)
@@ -144,7 +144,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
         >
           <Text style={styles.cardLabel}>{t('earnFlow.holding.haveHere')}</Text>
           <Text style={styles.cardAmount} testID="NeeruManagePosition/HaveHere">
-            {copBalanceLabel(positionValue(position))}
+            {copOrDash(positionValue(position), copBalanceLabel)}
           </Text>
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel} testID="NeeruManagePosition/Invested">
@@ -153,7 +153,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
               })}
             </Text>
             <Text style={styles.cardEarned} testID="NeeruManagePosition/Earned">
-              {t('earnFlow.plazo.earned', { amount: copLabel(earned) })}
+              {t('earnFlow.plazo.earned', { amount: copOrDash(earned, copLabel) })}
             </Text>
             {!matured && !!rateText && (
               <Text style={styles.cardLabel} testID="NeeruManagePosition/CardRate">

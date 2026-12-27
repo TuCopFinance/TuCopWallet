@@ -39,19 +39,29 @@ export function formatRate(rate: number) {
 }
 
 // What a position is worth today: what was put in plus what it has earned.
-// The list, the detail and the totals all use this so they add up.
-export function positionValue(position: NeeruIndividualPosition) {
+// The list, the detail and the totals all use this so they add up. Null when
+// the backend could not read the interest: "--" rather than principal only.
+export function positionValue(position: NeeruIndividualPosition): BigNumber | null {
+  if (position.accruedInterest == null) return null
   return new BigNumber(position.amount || 0).plus(position.accruedInterest || 0)
 }
 
-export function sumPositions(positions: NeeruIndividualPosition[]) {
-  return positions.reduce(
+export function sumPositions(positions: NeeruIndividualPosition[]): {
+  total: BigNumber | null
+  earned: BigNumber | null
+} {
+  if (positions.some((p) => p.accruedInterest == null)) return { total: null, earned: null }
+  return positions.reduce<{ total: BigNumber; earned: BigNumber }>(
     (acc, p) => ({
-      total: acc.total.plus(positionValue(p)),
+      total: acc.total.plus(positionValue(p) ?? 0),
       earned: acc.earned.plus(p.accruedInterest || 0),
     }),
     { total: new BigNumber(0), earned: new BigNumber(0) }
   )
+}
+
+export function copOrDash(value: BigNumber | null, label: (v: BigNumber) => string) {
+  return value && value.isFinite() ? label(value) : '--'
 }
 
 // Next fixed-term position to reach its exit date, after now.
