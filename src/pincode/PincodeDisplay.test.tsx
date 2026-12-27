@@ -6,7 +6,7 @@ describe('PincodeDisplay', () => {
   beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())
 
-  it('shows a filled dot for every typed digit once the last one hides', () => {
+  it('shows a filled dot for every typed digit once the last one hides', async () => {
     const { getAllByTestId, rerender, queryByText } = render(
       <PincodeDisplay pin="1" maxLength={4} />
     )
@@ -14,7 +14,7 @@ describe('PincodeDisplay', () => {
     expect(queryByText('2')).toBeTruthy()
     expect(getAllByTestId('PincodeDisplay/DotFilled')).toHaveLength(1)
 
-    act(() => {
+    await act(async () => {
       jest.advanceTimersByTime(2000)
     })
     expect(queryByText('2')).toBeNull()
