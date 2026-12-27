@@ -1120,10 +1120,6 @@ function AmountStep() {
     }
   }
 
-  const topScrollRef = useRef<ScrollView>(null)
-  const keepTopEndInView = () => {
-    if (small) topScrollRef.current?.scrollToEnd({ animated: false })
-  }
 
   const selectPercentage = (percentage: number) => {
     setSelected(percentage)
@@ -1159,11 +1155,7 @@ function AmountStep() {
         </View>
       )}
       <ScrollView
-        ref={topScrollRef}
         style={styles.amountTop}
-        // Short phones: show the end of the top part (balance and Max) whole, not a cut line.
-        onContentSizeChange={keepTopEndInView}
-        onLayout={keepTopEndInView}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
