@@ -70,19 +70,30 @@ const position = (
 const catalogue = {
   categories: [
     { id: 0, secs: '0', monthlyRatePercentage: 0.76, annualEffectivePercentage: 9.52 },
-    { id: 1, secs: '7776000', monthlyRatePercentage: 1, annualEffectivePercentage: 12.68 },
+    {
+      id: 1,
+      secs: '7776000',
+      monthlyRatePercentage: 1,
+      annualEffectivePercentage: 12.68,
+      penaltyBps: 2000,
+      freeWindowSecs: 604800,
+    },
   ],
+}
+const catalogueWithoutTerms = {
+  categories: catalogue.categories.map(({ penaltyBps, freeWindowSecs, ...rest }: any) => rest),
 }
 
 function renderScreen({
   pool = termPool,
   positions = [] as NeeruIndividualPosition[],
   fetchStatus = 'success',
+  catalogue: storeCatalogue = catalogue as object,
 } = {}) {
   const store = createMockStore({
     tokens: { tokenBalances: mockTokenBalances },
     neeru: { ...initialNeeruState, positions, fetchStatus },
-    neeruConfig: { catalogue },
+    neeruConfig: { catalogue: storeCatalogue },
   } as any)
   const navigation = { setOptions: jest.fn() }
   const tree = render(
@@ -107,6 +118,19 @@ describe('NeeruVaultDetailScreen', () => {
     expect(getByTestId('NeeruVaultDetail/Example')).toBeTruthy()
     expect(getByText('earnFlow.intro.ruleEstimated')).toBeTruthy()
     expect(navigation.setOptions).toHaveBeenCalledWith({ headerTitle: 'earnFlow.intro.title' })
+  })
+
+  it('shows the real early charge and free window before investing', () => {
+    const { getByText } = renderScreen()
+    expect(getByText(/earnFlow\.intro\.ruleTermWindow, .*"days":7/)).toBeTruthy()
+    expect(getByText(/earnFlow\.intro\.ruleTermEarly, .*"percentage":"20"/)).toBeTruthy()
+  })
+
+  it('names the early charge without a figure when the catalogue has none', () => {
+    const { getByText, queryByText } = renderScreen({ catalogue: catalogueWithoutTerms })
+    expect(getByText(/earnFlow\.intro\.ruleTermWindowNoDays/)).toBeTruthy()
+    expect(getByText(/earnFlow\.intro\.ruleTermEarlyNoFigure/)).toBeTruthy()
+    expect(queryByText(/earnFlow\.intro\.ruleTermEarly, /)).toBeNull()
   })
 
   it('opens the amount step 2 of 3 when the user has Pesos', () => {

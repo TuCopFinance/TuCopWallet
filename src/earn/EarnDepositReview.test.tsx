@@ -88,14 +88,22 @@ const notEnough: PreparedTransactionsNotEnoughBalanceForGas = {
   feeCurrencies: [{ ...ethFee, balance: new BigNumber(0) }] as any,
 }
 
-const storeWith = (depositStatus: string) =>
+const TERMS = { penaltyBps: 2000, freeWindowSecs: 604800 }
+
+const storeWith = (depositStatus: string, withTerms = true) =>
   createMockStore({
     tokens: { tokenBalances: { ...mockTokenBalances, [copmTokenId]: copmToken } },
     neeruConfig: {
       catalogue: {
         categories: [
           { id: 0, secs: '0', monthlyRatePercentage: 0.76, annualEffectivePercentage: 9.52 },
-          { id: 1, secs: '7776000', monthlyRatePercentage: 1, annualEffectivePercentage: 12.68 },
+          {
+            id: 1,
+            secs: '7776000',
+            monthlyRatePercentage: 1,
+            annualEffectivePercentage: 12.68,
+            ...(withTerms ? TERMS : {}),
+          },
         ],
       },
     },
@@ -177,6 +185,19 @@ describe('EarnDepositReview', () => {
     )
   })
 
+  it('shows no invented figure when the catalogue has no terms', () => {
+    prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
+    const { getByTestId } = render(tree(pesosParams(1), storeWith('idle', false)))
+
+    expect(getByTestId('EarnDepositReview/FreeWithdraw/value')).toHaveTextContent(
+      /earnFlow.review.freeWithdrawValueNoDays/
+    )
+    expect(getByTestId('EarnDepositReview/FreeWithdraw/value')).not.toHaveTextContent(/"days"/)
+    expect(getByTestId('EarnDepositReview/EarlyCost/value')).toHaveTextContent(
+      'earnFlow.review.earlyCostNoFigure'
+    )
+  })
+
   it('shows the fixed term review with the fee in COP$', () => {
     prepareReturn({ prepareTransactionsResult: { prepareTransactionsResult: possible(copmFee) } })
     const { getByTestId, getByText } = render(tree(pesosParams(1), storeWith('idle')))
@@ -189,6 +210,9 @@ describe('EarnDepositReview', () => {
     )
     expect(getByTestId('EarnDepositReview/FreeWithdraw/value')).toHaveTextContent(
       /earnFlow.review.freeWithdrawValue.*"days":7/
+    )
+    expect(getByTestId('EarnDepositReview/EarlyCost/value')).toHaveTextContent(
+      /earnFlow.review.earlyCost.*"percentage":"20"/
     )
     expect(getByTestId('EarnDepositReview/Rate/value')).toHaveTextContent(/"rate":"12.68"/)
     expect(getByTestId('EarnDepositReview/Fee/value')).toHaveTextContent(

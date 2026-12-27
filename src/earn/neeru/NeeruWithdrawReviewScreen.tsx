@@ -35,6 +35,7 @@ import {
   fetchPositionsStart,
 } from 'src/earn/neeru/slice'
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
+import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruCloseFee } from 'src/earn/neeru/useCloseFee'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
@@ -92,7 +93,10 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const isFlexible = position.category === FLEXIBLE_CATEGORY
   const isEarly = !isFlexible && payout.isEarly
   const nowSeconds = useNowSeconds(navigation)
-  const plazo = plazoState(position, nowSeconds)
+  const catalogueWindowSecs = useSelector((state) =>
+    catalogueFreeWindowSecs(state.neeruConfig.catalogue, position.category)
+  )
+  const plazo = plazoState(position, nowSeconds, catalogueWindowSecs)
   const fetchStatus = useSelector(neeruFetchStatusSelector)
   // While a renewal is pending it can land on chain before the list shows
   // it; closing the old position id then reverts and costs gas. Refresh the
@@ -377,14 +381,18 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
               <MaturedPill label={t('earnFlow.plazo.matured')} />
               <Text style={styles.noCost}>{t('earnFlow.holding.noCost')}</Text>
             </View>
-            <Text style={styles.note} testID="NeeruWithdrawReview/FreeLeft">
-              {plazo.phase === 'free'
-                ? t('earnFlow.plazo.freeLeft', {
-                    count: plazo.daysToRenew,
-                    date: formatDayMonthYear(plazo.freeUntilTs * 1000, i18n),
-                  })
-                : t('earnFlow.plazo.renewingSub')}
-            </Text>
+            {plazo.phase !== 'free' ? (
+              <Text style={styles.note} testID="NeeruWithdrawReview/FreeLeft">
+                {t('earnFlow.plazo.renewingSub')}
+              </Text>
+            ) : plazo.freeUntilTs !== null && plazo.daysToRenew !== null ? (
+              <Text style={styles.note} testID="NeeruWithdrawReview/FreeLeft">
+                {t('earnFlow.plazo.freeLeft', {
+                  count: plazo.daysToRenew,
+                  date: formatDayMonthYear(plazo.freeUntilTs * 1000, i18n),
+                })}
+              </Text>
+            ) : null}
           </View>
         )}
         {isFlexUnder24h && !amountOnly && (

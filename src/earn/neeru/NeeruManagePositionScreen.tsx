@@ -14,8 +14,12 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import { formatRate, positionValue, termLabel, termRateEa } from 'src/earn/investments'
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
-import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
-import { FREE_WINDOW_DAYS, plazoState } from 'src/earn/neeru/plazoState'
+import {
+  catalogueFreeWindowSecs,
+  neeruCatalogueCategoryByIdSelector,
+} from 'src/earn/neeru/configSelectors'
+import { plazoState } from 'src/earn/neeru/plazoState'
+import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { neeruClosedPositionIdsSelector, neeruPositionsSelector } from 'src/earn/neeru/selectors'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
 import { isPoolOffered } from 'src/earn/useInvestments'
@@ -47,10 +51,24 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const catalogueCategory = useSelector((state) =>
     neeruCatalogueCategoryByIdSelector(state, position.category)
   )
+  const terms = useNeeruTerms(position.category)
+  const catalogueWindowSecs = useSelector((state) =>
+    catalogueFreeWindowSecs(state.neeruConfig.catalogue, position.category)
+  )
+  // The position's own window wins over the catalogue's current one; when it
+  // is not whole days the note goes without a figure.
+  const ownWindowSecs =
+    position.freeUntilTs !== undefined ? position.freeUntilTs - position.endTs : null
+  const freeDays =
+    ownWindowSecs === null
+      ? terms.freeDays
+      : ownWindowSecs > 0 && ownWindowSecs % 86400 === 0
+        ? ownWindowSecs / 86400
+        : null
   const alreadyClosed = useSelector(neeruClosedPositionIdsSelector).includes(position.positionId)
 
   const nowSeconds = useNowSeconds(navigation)
-  const state = plazoState(position, nowSeconds)
+  const state = plazoState(position, nowSeconds, catalogueWindowSecs)
   const { phase } = state
   const isFlexible = phase === 'flexible'
   const matured = phase === 'free' || phase === 'renewing'
@@ -161,11 +179,13 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
                 color={matured ? Colors.successDark : undefined}
                 align="center"
               />
-              <DateColumn
-                label={t('earnFlow.plazo.datesRenews')}
-                value={date(state.freeUntilTs)}
-                align="right"
-              />
+              {state.freeUntilTs !== null && (
+                <DateColumn
+                  label={t('earnFlow.plazo.datesRenews')}
+                  value={date(state.freeUntilTs)}
+                  align="right"
+                />
+              )}
             </View>
             <Text style={styles.note} testID="NeeruManagePosition/Note">
               {phase === 'running' && state.renewed && state.previousAmount
@@ -180,7 +200,9 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
                       date: date(position.startTs),
                     })
                 : phase === 'running'
-                  ? t('earnFlow.plazo.noteRunning', { days: FREE_WINDOW_DAYS, term: termName })
+                  ? freeDays !== null
+                    ? t('earnFlow.plazo.noteRunning', { days: freeDays, term: termName })
+                    : t('earnFlow.plazo.noteRunningNoDays', { term: termName })
                   : phase === 'free'
                     ? t('earnFlow.plazo.noteFree', { term: termName })
                     : t('earnFlow.plazo.renewingSub')}
@@ -280,17 +302,21 @@ function StateHeadline({
           <Text style={styles.renews}>
             {state.lastDay
               ? t('earnFlow.plazo.renewsToday')
-              : t('earnFlow.plazo.renewsIn', { count: state.daysToRenew })}
+              : state.daysToRenew !== null
+                ? t('earnFlow.plazo.renewsIn', { count: state.daysToRenew })
+                : t('earnFlow.holding.noCost')}
           </Text>
         </View>
-        <Text style={styles.headlineSub}>
-          {state.lastDay
-            ? t('earnFlow.plazo.lastDaySub', { time: time(state.freeUntilTs) })
-            : t('earnFlow.plazo.freeUntil', {
-                date: date(state.freeUntilTs),
-                time: time(state.freeUntilTs),
-              })}
-        </Text>
+        {state.freeUntilTs !== null && (
+          <Text style={styles.headlineSub}>
+            {state.lastDay
+              ? t('earnFlow.plazo.lastDaySub', { time: time(state.freeUntilTs) })
+              : t('earnFlow.plazo.freeUntil', {
+                  date: date(state.freeUntilTs),
+                  time: time(state.freeUntilTs),
+                })}
+          </Text>
+        )}
       </View>
     )
   }
