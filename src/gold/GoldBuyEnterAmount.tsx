@@ -294,8 +294,11 @@ export default function GoldBuyEnterAmount({ route }: Props) {
         contentContainerStyle={styles.contentContainer}
         // When the fixed footer leaves too little room for the whole top part, start the
         // view at the currency row so the amount right below it stays visible.
+        // An error line can run several lines, so it wins over the currency row.
         onContentSizeChange={() =>
-          scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
+          line.kind === 'error'
+            ? scrollRef.current?.scrollToEnd({ animated: false })
+            : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
         }
         keyboardShouldPersistTaps="handled"
       >
@@ -326,6 +329,7 @@ export default function GoldBuyEnterAmount({ route }: Props) {
                 amount: exchangeAmountLabel(amountToken, amountToken.balance),
               })}
               showSoftInputOnFocus={false}
+              onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
               showExchangeAmount={!isPesosToken(amountToken.tokenId)}
             />
           </View>

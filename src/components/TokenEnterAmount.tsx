@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
 import TextInput from 'src/components/TextInput'
+import MaxAmountButton from 'src/components/MaxAmountButton'
 import TokenDisplay from 'src/components/TokenDisplay'
 import TokenIcon, { IconSize } from 'src/components/TokenIcon'
 import Touchable from 'src/components/Touchable'
@@ -293,6 +294,7 @@ export default function TokenEnterAmount({
   showSoftInputOnFocus,
   showExchangeAmount = true,
   tokenName,
+  onPressMax,
 }: {
   token?: TokenBalance
   inputValue: string
@@ -321,6 +323,8 @@ export default function TokenEnterAmount({
   showExchangeAmount?: boolean
   // Replaces the generic name ("Dolares") when the screen names the exact token.
   tokenName?: string
+  // Small Max beside the balance, for screens that hide the percentage row.
+  onPressMax?(): void
 }) {
   const { t } = useTranslation()
   // the startPosition and inputRef variables exist to ensure TextInput
@@ -382,17 +386,25 @@ export default function TokenEnterAmount({
                   <Text style={styles.tokenName} testID={`${testID}/TokenName`}>
                     {tokenName ?? getTokenDisplayName(token.symbol)}
                   </Text>
-                  <Text style={styles.tokenBalance} testID={`${testID}/TokenBalance`}>
-                    {availableLabel ?? (
-                      <Trans i18nKey="tokenEnterAmount.availableBalance">
-                        <TokenDisplay
-                          tokenId={token.tokenId}
-                          amount={token.balance}
-                          showLocalAmount={false}
-                        />
-                      </Trans>
+                  <View style={styles.balanceRow}>
+                    <Text
+                      style={[styles.tokenBalance, styles.balanceText]}
+                      testID={`${testID}/TokenBalance`}
+                    >
+                      {availableLabel ?? (
+                        <Trans i18nKey="tokenEnterAmount.availableBalance">
+                          <TokenDisplay
+                            tokenId={token.tokenId}
+                            amount={token.balance}
+                            showLocalAmount={false}
+                          />
+                        </Trans>
+                      )}
+                    </Text>
+                    {onPressMax && (
+                      <MaxAmountButton onPress={onPressMax} testID={`${testID}/Max`} />
                     )}
-                  </Text>
+                  </View>
                 </View>
               </>
             ) : (
@@ -513,6 +525,14 @@ const styles = StyleSheet.create({
   tokenName: {
     ...typeScale.labelMedium,
     color: Colors.black,
+  },
+  balanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
+  },
+  balanceText: {
+    flexShrink: 1,
   },
   tokenBalance: {
     ...typeScale.bodySmall,
