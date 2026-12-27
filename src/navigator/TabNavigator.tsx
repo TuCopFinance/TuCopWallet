@@ -55,7 +55,7 @@ export default function TabNavigator({ route }: Props) {
         headerShadowVisible: false,
         headerTitleAllowFontScaling: false,
         tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: Colors.primary80,
+        tabBarInactiveTintColor: Colors.gray3,
         tabBarItemStyle: styles.tabBarItem,
         tabBarAllowFontScaling: false,
         tabBarIcon: () => null,
