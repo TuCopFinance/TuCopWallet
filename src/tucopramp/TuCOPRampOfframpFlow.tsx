@@ -444,9 +444,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   // A new account or key needs a new answer, and never keeps the last one's holder.
   const lastDestinationKey = useRef(destinationKey)
+  const typeAppliedFor = useRef<string | null>(null)
   useEffect(() => {
     if (lastDestinationKey.current === destinationKey) return
     lastDestinationKey.current = destinationKey
+    typeAppliedFor.current = null
     setDestHolder(EMPTY_HOLDER)
     if (ownerAnsweredFor.current === null) return
     ownerAnsweredFor.current = null
@@ -483,12 +485,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       if (askOwner) setDestOwner(null)
       else if (prefill) setDestOwner('own')
     }
+    // Once per account: a later run (a late /me) must not undo the type the user picked.
     if (
+      typeAppliedFor.current !== destinationKey &&
       match.method === 'bank_account' &&
-      match.bank_account_type &&
-      match.bank_account_type !== bankAccountType
+      match.bank_account_type
     ) {
-      setBankAccountType(match.bank_account_type as BankAccountType)
+      typeAppliedFor.current = destinationKey
+      if (match.bank_account_type !== bankAccountType) {
+        setBankAccountType(match.bank_account_type as BankAccountType)
+      }
     }
     // Until /me tells whose the saved data is, none of it goes into the client's fields: the
     // user types their own name and document, and the saved data is used once /me arrives.
@@ -783,11 +789,21 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     if (sellStep === null && currentSellStep) setSellStep(currentSellStep)
   }
 
-  // Network fee: only shown when the estimated fee currency is COPm, so it
-  // reads as "X pesos" without any FX conversion (1 COPm = 1 COP). With CELO
-  // or USDT as fee currency the row is hidden rather than mixing units.
+  // Network fee in COPm, for the balance check (1 COPm = 1 COP, no conversion).
   const isFeeCopm = !!feeTokenInfo && feeTokenInfo.tokenId === COPM_TOKEN_ID_MAINNET
   const networkFeeCop = isFeeCopm && maxFeeAmount ? Math.ceil(maxFeeAmount.toNumber()) : null
+  // The review always shows the fee, in Pesos: converted when another token pays it. With no
+  // price for the conversion the row stays hidden rather than naming a token.
+  const copmPriceUsd = copmTokenInfo?.priceUsd
+  const networkFeeShownCop =
+    networkFeeCop !== null
+      ? networkFeeCop
+      : maxFeeAmount && feeTokenInfo?.priceUsd && copmPriceUsd?.gt(0)
+        ? Math.max(
+            1,
+            Math.ceil(maxFeeAmount.times(feeTokenInfo.priceUsd).dividedBy(copmPriceUsd).toNumber())
+          )
+        : null
 
   // Can the wallet pay the quoted COPm (plus gas when gas is paid in COPm)?
   // Checked on the confirm step so no order is created for a deposit that
@@ -962,9 +978,12 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const onOwnerChosen = (owner: AccountOwner) => {
     ownerAnsweredFor.current = destinationKey
     setDestOwner(owner)
-    const next = nextStepAfter('owner', owner)
+    // A late /me can empty a field behind this step: then Continuar goes back to it.
+    // formValid still sees the old answer here, so the fields are checked directly.
+    const fieldsValid = amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid
+    const next = nextStepAfter('owner', owner) ?? (fieldsValid ? null : nextStepAfter(null, owner))
     setStepHistory((h) => [...h, 'owner'])
-    if (next) {
+    if (next && next !== 'owner') {
       setSellStep(next)
     } else {
       setSellStep('owner')
@@ -1144,7 +1163,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   ? t('tucopramp.depositSubmittedHeading')
                   : t('tucopramp.activeOrderExistsHeading')}
               </Text>
-              <Text style={styles.activeOrderSubtitle}>
+              <Text style={depositTxHash ? styles.activeOrderHint : styles.activeOrderSubtitle}>
                 {depositTxHash
                   ? t('tucopramp.depositSubmittedBody')
                   : t('tucopramp.activeOrderMissingMultisigBody')}
@@ -1711,11 +1730,23 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       }
                     />
                   )}
-                  {networkFeeCop !== null && (
+                  {/* Always shown once the fee is known: in Pesos when it can be, else only
+                      where it is paid from, never a token name. */}
+                  {!!maxFeeAmount && !!feeTokenInfo && (
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
-                      value={`\u2248 ${pesos(networkFeeCop)}`}
-                      sub={t('rampWithdraw.review.feeApart')}
+                      value={
+                        networkFeeShownCop !== null
+                          ? `\u2248 ${pesos(networkFeeShownCop)}`
+                          : t('rampCommon.networkFeeOtherBalance')
+                      }
+                      sub={
+                        networkFeeCop !== null
+                          ? t('rampWithdraw.review.feeApart')
+                          : networkFeeShownCop !== null
+                            ? t('rampCommon.networkFeeOtherBalance')
+                            : undefined
+                      }
                       testID="tucopramp-offramp-review-network-fee"
                     />
                   )}
@@ -1822,7 +1853,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 <Text style={styles.statusHeading} testID="tucopramp-offramp-status-heading">
                   {t('rampWithdraw.progress.title')}
                 </Text>
-                <Text style={styles.body} testID="tucopramp-offramp-status-body">
+                <Text style={styles.leaveHint} testID="tucopramp-offramp-status-body">
                   {t('rampWithdraw.progress.body')}
                 </Text>
                 {errorCode === 'deposit_in_flight' && (
@@ -2302,6 +2333,11 @@ const styles = StyleSheet.create({
     color: Colors.black,
     marginBottom: Spacing.Smallest8,
   },
+  activeOrderHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    marginBottom: Spacing.Regular16,
+  },
   activeOrderSubtitle: {
     ...typeScale.bodyMedium,
     color: Colors.gray4,
@@ -2414,6 +2450,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.Thick24,
     paddingHorizontal: Spacing.Regular16,
+  },
+  leaveHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Regular16,
   },
   body: {
     ...typeScale.bodyMedium,

@@ -723,6 +723,10 @@ export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
    * BatchExecutor.execute() for one atomic tx. No signature involved.
    */
   batchCalls?: UniswapV4BatchCall[]
+  // Least buy token the route pays after slippage, when the backend sends it.
+  guaranteedBuyAmount?: string
+  // The swap exactly as quoted, for callers that build their own approve.
+  swapCall: { from: string; to: string; data: string; value: string; gas: string }
 }
 
 // Heavy variant: fetches a quote AND builds approve + swap transactions.
@@ -829,6 +833,8 @@ export async function fetchSwapQuoteForExecution(
     buyTokenAddress: tx.buyTokenAddress,
     permit2: quote.details.permit2,
     batchCalls: quote.details.batchCalls,
+    guaranteedBuyAmount: quote.details.guaranteedBuyAmount,
+    swapCall: { from: tx.from, to: tx.to, data: tx.data, value: tx.value, gas: tx.gas },
   }
 }
 

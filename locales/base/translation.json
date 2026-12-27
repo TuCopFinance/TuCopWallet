@@ -3192,7 +3192,9 @@
       "swapLine": "Changed to Pesos · {{term}}",
       "available": "Available: {{amount}}",
       "invested": "Invested: {{amount}}",
-      "withEarnings": "With your earnings: {{amount}}"
+      "withEarnings": "With your earnings: {{amount}}",
+      "minLine": "Minimum {{amount}}",
+      "belowMin": "This term's minimum is {{amount}}."
     },
     "review": {
       "dollarsFlexible": "Flexible Dollars",
@@ -4106,7 +4108,7 @@
       "referenceCopy": "Copy reference id",
       "referenceCopied": "Copied"
     },
-    "depositSubmittedHeading": "Deposit on the way",
+    "depositSubmittedHeading": "Your Pesos are on the way",
     "autoSendError": "Could not prepare the transfer. Try again or cancel the order.",
     "depositTxLabel": "On-chain transaction",
     "viewOnCeloscan": "View on Celoscan",
@@ -4124,7 +4126,7 @@
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "depositSubmittedBody": "Your digital pesos are on the way. Once they arrive, an operator sends you the money; it can take up to 24 hours.",
+    "depositSubmittedBody": "Arrives in up to 24 hours.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
@@ -4383,7 +4385,7 @@
       "logo": "P2P",
       "name": "P2P TuCOP",
       "timing": "Up to 24 hours",
-      "cost": "You'll see the fee before confirming",
+      "cost": "You see the fee before you confirm",
       "offramp": {
         "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key.",
         "taglineBankOnly": "You send your digital pesos and TuCOP pays your bank account."
@@ -4401,10 +4403,10 @@
     "bridgeramp": {
       "logo": "TC",
       "name": "Rampa Externa",
-      "timing": "Arrives in minutes",
-      "cost": "Fees vary between 1.5% and 2%",
+      "timing": "In minutes",
+      "cost": "You see the fee before you confirm",
       "offramp": {
-        "tagline": "Withdraw from your digital pesos or your dollars and get pesos on your Bre-B key within minutes."
+        "tagline": "Withdraw from your Pesos or your Dollars and get pesos on your Bre-B key within minutes."
       },
       "onramp": {
         "tagline": "You transfer via Bre-B and receive digital pesos within minutes."
@@ -4451,13 +4453,13 @@
         "body": "Once, with photos. Then you use a key that is only yours.",
         "headlineReturning": "To your top-up key",
         "bodyReturning": "You already verified your identity. Transfer to your key whenever you want.",
-        "line": "Arrives in minutes · verify your identity once",
-        "lineReturning": "Arrives in minutes · to your top-up key"
+        "line": "In minutes",
+        "lineReturning": "In minutes"
       },
       "p2p": {
         "headline": "Upload a receipt",
         "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
-        "line": "Up to 24 hours · upload the receipt, no photos"
+        "line": "Up to 24 hours"
       },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
@@ -4702,7 +4704,6 @@
         "subtitle": "You transfer pesos from your bank.",
         "pesosBody": "When your money arrives, move it to Pesos with one tap.",
         "dollarsBody": "It stays in your Dollars.",
-        "pesosClosed": "Receiving in Pesos is not available right now.",
         "closedNow": "Not available right now",
         "priceErrorTitle": "We could not check the price",
         "priceErrorBody": "Check your connection and try again."
@@ -4751,7 +4752,7 @@
       },
       "closed": {
         "title": "Your money already arrived",
-        "body": "You have {{usd}} in your Dollars.",
+        "body": "You have {{usd}} in your Dollars. Converting to Pesos is not available right now.",
         "later": "Convert later"
       },
       "convertFailed": {
@@ -5330,7 +5331,6 @@
       "body": "It is already in your Pesos."
     },
     "backHome": "Back to home",
-    "networkFeeApprox": "Network fee ≈ {{amount}}",
     "minIs": "The minimum is {{amount}}.",
     "maxIs": "The maximum is {{amount}}.",
     "viewLimits": "See limits",
@@ -5349,7 +5349,8 @@
       "limitReached": "The service reached its limit for today. Try again later.",
       "tryLater": "We could not complete this right now. Try again later.",
       "checking": "We're confirming your operation. Wait a moment and try again: if it already went through, it won't run twice."
-    }
+    },
+    "networkFeeOtherBalance": "Paid apart, from your other balance"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -5388,8 +5389,8 @@
       "directVerify": "Verify my identity",
       "directAddKey": "Add this key",
       "p2pActive": "You already have a withdrawal in progress",
-      "p2pSummary": "Up to 24 hours · No photos",
-      "directSummary": "Arrives in minutes · Fee between 1.5% and 2%",
+      "p2pSummary": "Up to 24 hours",
+      "directSummary": "In minutes",
       "directVerifyFirst": "First you verify your identity, once",
       "directVerifyKey": "Verify your key with one tap",
       "changeDestination": "Change destination"
@@ -5397,8 +5398,6 @@
     "amount": {
       "title": "How much do you want to withdraw?",
       "available": "Available: {{amount}}",
-      "fromPesos": "From your Pesos",
-      "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
       "range": "Between {{min}} and {{max}}"
