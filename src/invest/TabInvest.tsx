@@ -40,7 +40,6 @@ function TabInvest() {
       <Text style={styles.title} accessibilityRole="header">
         {t('tabInvest.title')}
       </Text>
-      <Text style={styles.subtitle}>{t('tabInvest.subtitle')}</Text>
       <View style={styles.tiles}>
         <MoneyTile
           full
@@ -83,10 +82,6 @@ const styles = StyleSheet.create({
   title: {
     ...typeScale.titleLarge,
     color: Colors.black,
-  },
-  subtitle: {
-    ...typeScale.bodyMedium,
-    color: Colors.gray4,
   },
   tiles: {
     gap: Spacing.Small12,

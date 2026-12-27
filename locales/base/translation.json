@@ -5581,7 +5581,6 @@
   "swapFlow": {
     "pair": {
       "title": "What do you want to swap?",
-      "flip": "Flip",
       "flipA11y": "Flip: swap {{to}} to {{from}}",
       "summary": "You will swap <0>{{from}}</0> to <0>{{to}}</0>."
     },
@@ -6149,7 +6148,6 @@
   },
   "tabInvest": {
     "title": "Invest",
-    "subtitle": "Your money that is not in Pesos or Dollars.",
     "gold": {
       "label": "Gold",
       "subtitle": "Buy or sell whenever you want"

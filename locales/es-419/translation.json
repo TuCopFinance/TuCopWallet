@@ -5668,7 +5668,6 @@
   "swapFlow": {
     "pair": {
       "title": "¿Qué quieres cambiar?",
-      "flip": "Voltear",
       "flipA11y": "Voltear: cambiar {{to}} a {{from}}",
       "summary": "Vas a cambiar <0>{{from}}</0> a <0>{{to}}</0>."
     },
@@ -6230,7 +6229,6 @@
   },
   "tabInvest": {
     "title": "Invertir",
-    "subtitle": "Tu plata que no está en Pesos ni en Dólares.",
     "gold": {
       "label": "Oro",
       "subtitle": "Compra o vende cuando quieras"
