@@ -1009,7 +1009,7 @@ function AmountStep() {
         >
           {usdLabel(usdc ?? 0)}
         </Text>
-        {!!estimate && !limit && (
+        {!!estimate && !limit && !(small && exceedsBalance) && (
           <Text style={styles.helper} testID="bridgeramppay-estimate">
             {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
           </Text>
@@ -1018,13 +1018,13 @@ function AmountStep() {
           <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
         )}
         {exceedsBalance && (
-          <View style={styles.limitRow} testID="bridgeramppay-exceeds-balance">
-            <Text style={styles.fieldError}>
+          <View style={styles.errorLine} testID="bridgeramppay-exceeds-balance">
+            <Text style={[styles.fieldError, styles.errorLineText]}>
               {withPesos
                 ? t('bridgeRampPay.amount.overBalanceWithPesos', { amount: usdLabel(balance) })
                 : t('sendFlow.amount.overBalance', {
                     amount: usdLabel(balance),
-                    coin: t('sendFlow.token.dollarsOf', { symbol: 'USDC' }),
+                    coin: t('sendFlow.token.dollars'),
                   })}
             </Text>
             <Text
@@ -1674,6 +1674,13 @@ const styles = StyleSheet.create({
   amountSmall: { ...typeScale.titleMedium, marginTop: Spacing.Tiny4 },
   amountError: { color: Colors.errorDark },
   limitRow: { marginTop: Spacing.Smallest8, gap: Spacing.Tiny4 },
+  errorLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
+    marginTop: Spacing.Tiny4,
+  },
+  errorLineText: { flexShrink: 1, marginTop: 0 },
   limitActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.Regular16 },
   link: {
     ...typeScale.labelSemiBoldSmall,
