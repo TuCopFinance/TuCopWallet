@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import Clipboard from 'src/icons/ui/Clipboard'
@@ -29,6 +30,8 @@ import {
 export type AccountOwner = 'own' | 'third_party'
 // Buy: the bank account that pays. Sell: the account or key that receives.
 export type AccountOwnerDirection = 'buy' | 'sell'
+// One question per screen: who owns the account, then why they pay or receive through it.
+export type HolderPart = 'who' | 'why'
 
 export interface HolderForm {
   fullName: string
@@ -65,12 +68,23 @@ export function holderIsClient(
   )
 }
 
-export function holderFormValid(holder: HolderForm): boolean {
+export function holderWhoValid(holder: HolderForm): boolean {
   return (
-    isValidFullName(holder.fullName) &&
-    isValidDocument(holder.documentType, holder.documentNumber) &&
-    holderReasonValid(holder.reason)
+    isValidFullName(holder.fullName) && isValidDocument(holder.documentType, holder.documentNumber)
   )
+}
+
+export function holderFormValid(holder: HolderForm): boolean {
+  return holderWhoValid(holder) && holderReasonValid(holder.reason)
+}
+
+export function holderPartCanContinue(
+  part: HolderPart,
+  holder: HolderForm,
+  client: { documentType: string; documentNumber: string }
+): boolean {
+  if (part === 'why') return holderReasonValid(holder.reason)
+  return holderWhoValid(holder) && !holderIsClient(holder, client)
 }
 
 export function orderSide(owner: AccountOwner, holder: HolderForm): P2POrderSideRequest {
@@ -119,16 +133,16 @@ export function OwnerChoiceStep({
 
 export function HolderStep({
   direction,
+  part,
   holder,
   onChange,
-  onContinue,
   client,
   testID,
 }: {
   direction: AccountOwnerDirection
+  part: HolderPart
   holder: HolderForm
   onChange: (holder: HolderForm) => void
-  onContinue: () => void
   client: { documentType: string; documentNumber: string }
   testID: string
 }) {
@@ -138,8 +152,30 @@ export function HolderStep({
   const documentValid = isValidDocument(holder.documentType, holder.documentNumber)
   const isClient = holderIsClient(holder, client)
   const reasonValid = holderReasonValid(holder.reason)
-  const canContinue = holderFormValid(holder) && !isClient
   const set = (patch: Partial<HolderForm>) => onChange({ ...holder, ...patch })
+
+  if (part === 'why') {
+    return (
+      <View testID={testID}>
+        <Text style={styles.stepTitle}>{t(`tucopramp.accountOwner.${direction}.reasonLabel`)}</Text>
+        <TextInput
+          style={[styles.input, styles.reasonInput]}
+          multiline
+          numberOfLines={2}
+          value={holder.reason}
+          onChangeText={(v) => set({ reason: v })}
+          maxLength={HOLDER_REASON_MAX}
+          accessibilityLabel={t(`tucopramp.accountOwner.${direction}.reasonLabel`) ?? undefined}
+          testID={`${testID}/reason`}
+        />
+        {holder.reason.length > 0 && !reasonValid ? (
+          <Text style={styles.helperError}>{t('tucopramp.accountOwner.errors.reasonLength')}</Text>
+        ) : (
+          <Text style={styles.helper}>{t('tucopramp.accountOwner.holder.reasonHelper')}</Text>
+        )}
+      </View>
+    )
+  }
 
   return (
     <View testID={testID}>
@@ -200,32 +236,6 @@ export function HolderStep({
         <Text style={styles.helper}>{t('tucopramp.accountOwner.holder.documentNumberHelper')}</Text>
       )}
 
-      <Text style={styles.label}>{t(`tucopramp.accountOwner.${direction}.reasonLabel`)}</Text>
-      <TextInput
-        style={[styles.input, styles.reasonInput]}
-        multiline
-        numberOfLines={2}
-        value={holder.reason}
-        onChangeText={(v) => set({ reason: v })}
-        maxLength={HOLDER_REASON_MAX}
-        testID={`${testID}/reason`}
-      />
-      {holder.reason.length > 0 && !reasonValid ? (
-        <Text style={styles.helperError}>{t('tucopramp.accountOwner.errors.reasonLength')}</Text>
-      ) : (
-        <Text style={styles.helper}>{t('tucopramp.accountOwner.holder.reasonHelper')}</Text>
-      )}
-
-      <Button
-        text={t('continue')}
-        onPress={() => canContinue && onContinue()}
-        size={BtnSizes.FULL}
-        type={BtnTypes.PRIMARY}
-        disabled={!canContinue}
-        style={styles.cta}
-        testID={`${testID}/continue`}
-      />
-
       <PickerModal<HolderDocumentType>
         visible={docTypePickerOpen}
         title={t('tucopramp.accountOwner.holder.documentTypeLabel')}
@@ -245,6 +255,36 @@ export function HolderStep({
         }}
       />
     </View>
+  )
+}
+
+// Lives outside the step's ScrollView, so Continuar stays on screen at every phone size.
+export function HolderFooter({
+  part,
+  holder,
+  client,
+  onContinue,
+  testID,
+}: {
+  part: HolderPart
+  holder: HolderForm
+  client: { documentType: string; documentNumber: string }
+  onContinue: () => void
+  testID: string
+}) {
+  const { t } = useTranslation()
+  const canContinue = holderPartCanContinue(part, holder, client)
+  return (
+    <StickyCtaBottom testID={`${testID}/footer`}>
+      <Button
+        text={t('continue')}
+        onPress={() => canContinue && onContinue()}
+        size={BtnSizes.FULL}
+        type={BtnTypes.PRIMARY}
+        disabled={!canContinue}
+        testID={`${testID}/continue`}
+      />
+    </StickyCtaBottom>
   )
 }
 
@@ -297,5 +337,4 @@ const styles = StyleSheet.create({
     color: Colors.black,
     flexShrink: 1,
   },
-  cta: { marginTop: Spacing.Thick24 },
 })

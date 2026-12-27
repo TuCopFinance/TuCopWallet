@@ -12,12 +12,16 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import { navigateToURI } from 'src/utils/linking'
 import Dialog from 'src/components/Dialog'
+import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import TextButton from 'src/components/TextButton'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import { launchImageLibrary } from 'react-native-image-picker'
 import type { ImagePickerResponse } from 'react-native-image-picker'
@@ -31,6 +35,7 @@ import { StatsigFeatureGates } from 'src/statsig/types'
 import {
   AccountOwner,
   EMPTY_HOLDER,
+  HolderFooter,
   HolderForm,
   HolderStep,
   orderSide,
@@ -161,7 +166,15 @@ const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_ac
 
 // One question per screen before the quote. 'saved' replaces document, name and email when
 // the profile and an earlier sale already hold all three.
-type BuyStep = 'amount' | 'document' | 'name' | 'email' | 'saved' | 'origin' | 'holder'
+type BuyStep =
+  | 'amount'
+  | 'document'
+  | 'name'
+  | 'email'
+  | 'saved'
+  | 'origin'
+  | 'holder'
+  | 'holderReason'
 const PREVIOUS_BUY_STEP: Record<Exclude<BuyStep, 'amount'>, BuyStep> = {
   document: 'amount',
   name: 'document',
@@ -169,7 +182,9 @@ const PREVIOUS_BUY_STEP: Record<Exclude<BuyStep, 'amount'>, BuyStep> = {
   saved: 'amount',
   origin: 'email',
   holder: 'origin',
+  holderReason: 'holder',
 }
+const EDIT_LINK_HIT_SLOP = { left: 16, right: 16, bottom: 12 }
 
 function TuCOPRampOnrampFlow({ route }: Props) {
   // An order opened from Mis ordenes: the flow loads that order, never another open one.
@@ -229,6 +244,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const paymentWindowClosed = paymentSecondsLeft === 0
   const quoteSecondsLeft = useSecondsLeft(status === 'quote-ready' ? quoteDeadlineMs : null)
   const quoteExpired = quoteSecondsLeft === 0
+  const smallScreen = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const expiresMs = Date.parse(order?.expires_at ?? '')
   const lateProofUntil = Number.isFinite(expiresMs)
     ? formatPayBy(new Date(expiresMs + LATE_PROOF_WINDOW_MS).toISOString(), i18n)
@@ -779,11 +795,22 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         {formStepsOpen && buyStep === 'holder' && (
           <HolderStep
             direction="buy"
+            part="who"
             holder={originHolder}
             onChange={setOriginHolder}
-            onContinue={onRequestQuote}
             client={{ documentType, documentNumber: cedula }}
             testID="tucopramp-onramp-step-holder"
+          />
+        )}
+
+        {formStepsOpen && buyStep === 'holderReason' && (
+          <HolderStep
+            direction="buy"
+            part="why"
+            holder={originHolder}
+            onChange={setOriginHolder}
+            client={{ documentType, documentNumber: cedula }}
+            testID="tucopramp-onramp-step-holder-reason"
           />
         )}
 
@@ -860,71 +887,14 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 testID="tucopramp-onramp-quote-expired"
               />
             ) : (
-              <>
-                {quoteSecondsLeft !== null && (
-                  <Text style={styles.helper} testID="tucopramp-onramp-quote-countdown">
-                    {t('bridgeRampPay.review.expiresIn', {
-                      time: formatSecondsLeft(quoteSecondsLeft),
-                    })}
-                  </Text>
-                )}
-                <TouchableOpacity
-                  style={styles.consentRow}
-                  onPress={() => setConsentAccepted((v) => !v)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: consentAccepted }}
-                  testID="tucopramp-onramp-consent"
-                >
-                  <View
-                    style={[
-                      styles.consentCheckbox,
-                      consentAccepted && styles.consentCheckboxChecked,
-                    ]}
-                  >
-                    {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
-                  </View>
-                  <View style={styles.consentTextBlock}>
-                    <Text style={styles.consentLabel}>{t('tucopramp.consent.label')}</Text>
-                    <Text
-                      style={styles.consentLink}
-                      onPress={() =>
-                        Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
-                          Logger.warn(TAG, 'Failed to open the terms URL')
-                        })
-                      }
-                    >
-                      {t('tucopramp.consent.linkText')}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              </>
+              quoteSecondsLeft !== null && (
+                <Text style={styles.helper} testID="tucopramp-onramp-quote-countdown">
+                  {t('bridgeRampPay.review.expiresIn', {
+                    time: formatSecondsLeft(quoteSecondsLeft),
+                  })}
+                </Text>
+              )
             )}
-            {quoteExpired ? (
-              <Button
-                text={t('bridgeRampPay.review.requote')}
-                onPress={onRequestQuote}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                testID="tucopramp-onramp-requote"
-              />
-            ) : (
-              <Button
-                text={t('tucopramp.confirmCreateOrderCta')}
-                onPress={onSubmitOrder}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                disabled={!consentAccepted || !originOwner}
-                testID="tucopramp-onramp-create-order"
-              />
-            )}
-            <Button
-              text={t('tucopramp.editCta')}
-              onPress={onEditRequest}
-              size={BtnSizes.FULL}
-              type={BtnTypes.TERTIARY}
-              style={styles.cancelOrderButton}
-              testID="tucopramp-onramp-edit"
-            />
           </View>
         )}
 
@@ -1316,6 +1286,93 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         )}
       </ScrollView>
 
+      {formStepsOpen && (buyStep === 'holder' || buyStep === 'holderReason') && (
+        <HolderFooter
+          part={buyStep === 'holder' ? 'who' : 'why'}
+          holder={originHolder}
+          client={{ documentType, documentNumber: cedula }}
+          onContinue={buyStep === 'holder' ? () => setBuyStep('holderReason') : onRequestQuote}
+          testID={
+            buyStep === 'holder'
+              ? 'tucopramp-onramp-step-holder'
+              : 'tucopramp-onramp-step-holder-reason'
+          }
+        />
+      )}
+
+      {status === 'quote-ready' && quote && (
+        <StickyCtaBottom testID="tucopramp-onramp-review-footer">
+          {!quoteExpired && (
+            <TouchableOpacity
+              style={styles.consentRow}
+              onPress={() => setConsentAccepted((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: consentAccepted }}
+              testID="tucopramp-onramp-consent"
+            >
+              <View
+                style={[styles.consentCheckbox, consentAccepted && styles.consentCheckboxChecked]}
+              >
+                {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
+              </View>
+              <Text style={[styles.consentTextBlock, styles.consentLabel]}>
+                {t('tucopramp.consent.label')}{' '}
+                <Text
+                  style={styles.consentInlineLink}
+                  onPress={() =>
+                    Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
+                      Logger.warn(TAG, 'Failed to open the terms URL')
+                    })
+                  }
+                >
+                  {t('tucopramp.consent.linkText')}
+                </Text>
+              </Text>
+            </TouchableOpacity>
+          )}
+          {quoteExpired ? (
+            <Button
+              text={t('bridgeRampPay.review.requote')}
+              onPress={onRequestQuote}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              style={styles.footerCta}
+              testID="tucopramp-onramp-requote"
+            />
+          ) : (
+            <Button
+              text={t('tucopramp.confirmCreateOrderCta')}
+              onPress={onSubmitOrder}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!consentAccepted || !originOwner}
+              style={styles.footerCta}
+              testID="tucopramp-onramp-create-order"
+            />
+          )}
+          {smallScreen ? (
+            <TextButton
+              onPress={onEditRequest}
+              style={styles.editLink}
+              containerStyle={styles.editLinkContainer}
+              hitSlop={EDIT_LINK_HIT_SLOP}
+              testID="tucopramp-onramp-edit"
+            >
+              {t('tucopramp.editCta')}
+            </TextButton>
+          ) : (
+            <Button
+              text={t('tucopramp.editCta')}
+              onPress={onEditRequest}
+              size={BtnSizes.FULL}
+              type={BtnTypes.SECONDARY}
+              style={styles.footerCta}
+              testID="tucopramp-onramp-edit"
+            />
+          )}
+        </StickyCtaBottom>
+      )}
+
       <Dialog
         isVisible={cancelConfirmVisible}
         title={t('tucopramp.cancelConfirmTitle')}
@@ -1476,8 +1533,6 @@ const styles = StyleSheet.create({
   consentRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginTop: Spacing.Regular16,
-    marginBottom: Spacing.Regular16,
   },
   consentCheckbox: {
     width: 22,
@@ -1510,6 +1565,14 @@ const styles = StyleSheet.create({
     marginTop: Spacing.Tiny4,
     textDecorationLine: 'underline',
   },
+  consentInlineLink: {
+    ...typeScale.bodySmall,
+    color: Colors.primary,
+    textDecorationLine: 'underline',
+  },
+  footerCta: { marginTop: Spacing.Regular16 },
+  editLink: { textAlign: 'center' },
+  editLinkContainer: { alignSelf: 'center', paddingTop: Spacing.Small12 },
 })
 
 export default TuCOPRampOnrampFlow
