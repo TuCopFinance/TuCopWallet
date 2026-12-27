@@ -2,6 +2,9 @@ import networkConfig from 'src/web3/networkConfig'
 
 let atomicBatchUnsupported = false
 
+// How long one swap quote request may take (Oro and Cambiar).
+export const SWAP_QUOTE_TIMEOUT_MS = 15_000
+
 export function buildSwapQuoteUrl(params: Record<string, string>, atomicBatch = false): string {
   const query = atomicBatch && !atomicBatchUnsupported ? { ...params, atomicBatch: 'true' } : params
   return `${networkConfig.getSwapQuoteUrl}?${new URLSearchParams(query).toString()}`

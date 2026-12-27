@@ -204,6 +204,19 @@ describe('SwapEnterAmount', () => {
     expect(getByTestId('SwapEnterAmount/Retry')).toBeTruthy()
   })
 
+  it('offers Dolares with Retry when every provider failed for Pesos', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(1000),
+      issue: { kind: 'noPrice', pesos: 'tryDollars' },
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('pesosUnavailable.plain')
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent(
+      'pesosUnavailable.tryDollars'
+    )
+    expect(getByTestId('SwapEnterAmount/Retry')).toBeTruthy()
+  })
+
   it('retries the price from the error line', () => {
     mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'noPrice' } })
     const { getByTestId } = renderScreen()
@@ -350,6 +363,15 @@ describe('suggestedSmallerAmount', () => {
     [new Error('timeout'), usdt, null],
   ])('%s -> %s', (error, token, expected) => {
     expect(suggestedSmallerAmount(error, token)?.toString() ?? null).toBe(expected)
+  })
+
+  it('offers no "try up to" that is not below the amount asked (a tiny gold buy)', () => {
+    const asked = new BigNumber(500)
+    expect(suggestedSmallerAmount(tooHigh('750' + '0'.repeat(18)), copm, asked)).toBe(null)
+    expect(suggestedSmallerAmount(tooHigh('500' + '0'.repeat(18)), copm, asked)).toBe(null)
+    expect(suggestedSmallerAmount(tooHigh('300' + '0'.repeat(18)), copm, asked)?.toString()).toBe(
+      '300'
+    )
   })
 })
 

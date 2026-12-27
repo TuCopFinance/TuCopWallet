@@ -5676,7 +5676,7 @@
       "useMin": "Use minimum",
       "feeShort": "For the network fee you need {{amount}} more in {{token}}.",
       "noPrice": "We could not load the price. Your money did not move.",
-      "noGoodPrice": "There is no good price for that amount right now. Try a smaller amount.",
+      "noGoodPrice": "There is no good price for that amount right now. Try another amount.",
       "tooLargeNow": "That amount is too large to change at a good price right now.",
       "tryUpTo": "Try up to {{amount}}",
       "offline": "No connection. Check your internet and try again.",
