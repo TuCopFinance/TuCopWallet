@@ -59,7 +59,7 @@ describe('EarnBeforeDepositScreen', () => {
     jest.clearAllMocks()
     mockCopmBalance = new BigNumber(0)
     mockDollars = new BigNumber(0)
-    jest.mocked(getFeatureGate).mockReturnValue(false)
+    jest.mocked(getFeatureGate).mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_SWAP)
   })
 
   it('lists swap, recharge and receive, without swap-deposit when the gate is off', () => {
@@ -95,6 +95,14 @@ describe('EarnBeforeDepositScreen', () => {
     jest.mocked(getFeatureGate).mockReturnValue(true)
     const { queryByTestId } = renderScreen()
     expect(queryByTestId('EarnBeforeDeposit/SwapAndDeposit')).toBeNull()
+  })
+
+  it('leaves only recharge and receive when Cambiar is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(queryByTestId('EarnBeforeDeposit/Swap')).toBeNull()
+    expect(getByTestId('EarnBeforeDeposit/Add')).toBeTruthy()
+    expect(getByTestId('EarnBeforeDeposit/Transfer')).toBeTruthy()
   })
 
   it('routes each option', () => {

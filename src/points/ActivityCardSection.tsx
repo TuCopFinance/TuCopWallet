@@ -9,6 +9,8 @@ import { Screens } from 'src/navigator/Screens'
 import ActivityCard, { Props as ActivityCardProps, MoreComingCard } from 'src/points/ActivityCard'
 import { compareAmountAndTitle } from 'src/points/cardSort'
 import { BottomSheetParams, PointsActivity } from 'src/points/types'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -78,6 +80,10 @@ export default function ActivityCardSection({ pointsActivities, onCardPress }: P
 
   const { incompleteActivities, completedActivities } = React.useMemo(() => {
     const sortedActivities = pointsActivities
+      .filter(
+        ({ activityId, completed }) =>
+          activityId !== 'swap' || completed || getFeatureGate(StatsigFeatureGates.SHOW_SWAP)
+      )
       .map(mapActivityToCardProps)
       .sort(compareAmountAndTitle)
 

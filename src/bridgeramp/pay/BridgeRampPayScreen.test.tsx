@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import type { TFunction } from 'i18next'
 import * as React from 'react'
 import { Provider } from 'react-redux'
@@ -16,6 +16,7 @@ import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { createMockStore } from 'test/utils'
 import * as clientLimitsModule from 'src/tucopramp/clientLimits'
@@ -57,7 +58,8 @@ const PAUSED: ClientLimitError = {
 function renderPay(
   usdcBalance?: string,
   savedPayees: BridgeRampSavedPayee[] = [],
-  party?: RootState['bridgeramp']['party']
+  party?: RootState['bridgeramp']['party'],
+  pendingPayment: RootState['bridgeramp']['pendingPayment'] = null
 ) {
   const usdc = networkConfig.usdcTokenId
   const store = createMockStore({
@@ -81,6 +83,7 @@ function renderPay(
       : {}),
     bridgeramp: {
       ...bridgerampInitialState,
+      pendingPayment,
       savedPayees,
       party: party ?? {
         status: 'loaded',
@@ -376,6 +379,35 @@ describe('BridgeRampPayScreen with the pay gate off', () => {
     const types = store.getActions().map((action: { type: string }) => action.type)
     expect(types).not.toContain('bridgeRampPay/resume')
     expect(types).not.toContain('bridgeRampPay/poll')
+  })
+
+  it('resumes a payment already on its way', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { store, queryByTestId } = renderPay('5', [], undefined, {
+      paymentId: 'pay_1',
+      txHash: null,
+      createdAt: Date.now(),
+    })
+    expect(queryByTestId('bridgeramppay-unavailable')).toBeNull()
+    await waitFor(() =>
+      expect(store.getActions().map((a: { type: string }) => a.type)).toContain(
+        'bridgeRampPay/resume'
+      )
+    )
+  })
+
+  it('shows the status of a payment being tracked, and closes on a new one', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    updatePayState({
+      step: 'tracking',
+      payment: { id: 'pay_1', status: 'processing' } as Payment,
+    })
+    const { getByTestId } = renderPay('5')
+    await waitFor(() => expect(getByTestId('bridgeramppay-status-processing')).toBeTruthy())
+    await act(async () => {
+      updatePayState({ step: 'amount' })
+    })
+    expect(getByTestId('bridgeramppay-unavailable')).toBeTruthy()
   })
 })
 
@@ -900,6 +932,23 @@ describe('BridgeRampPayScreen pre-checks', () => {
     expect(queryByTestId('bridgeramppay-no-usdc-swap')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-no-usdc-topup'))
     expect(navigateToDeposit).toHaveBeenCalled()
+  })
+
+  it('offers only to top up when Cambiar is off', () => {
+    jest.mocked(getFeatureGate).mockImplementation((gate) => gate !== StatsigFeatureGates.SHOW_SWAP)
+    const { getByTestId, queryByTestId } = renderPay('0')
+    expect(queryByTestId('bridgeramppay-no-usdc-steps')).toBeNull()
+    expect(queryByTestId('bridgeramppay-no-usdc-swap')).toBeNull()
+    expect(getByTestId('bridgeramppay-no-usdc-topup')).toBeTruthy()
+  })
+
+  it('takes new payments with only its own switch on', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_BREB_PAYMENTS)
+    const { getByTestId, queryByTestId } = renderPay('5')
+    expect(queryByTestId('bridgeramppay-unavailable')).toBeNull()
+    expect(getByTestId('bridgeramppay-recipient')).toBeTruthy()
   })
 
   it('goes straight to the key with USDC', () => {

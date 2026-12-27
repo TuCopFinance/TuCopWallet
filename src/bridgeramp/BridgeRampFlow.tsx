@@ -105,10 +105,10 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   const withdrawCurrency = useSelector((state) => bridgeRampWithdrawSelector(state).currency)
   // A withdrawal already open (the home card, a restart) shows in the panel that opened it.
   const [source, setSource] = useState<FundingSource>(() => {
-    if (!usdcEnabled) return 'copm'
     if (!SOURCE_SWITCHABLE.has(withdrawStatus)) {
       return withdrawCurrency === 'dollars' ? 'usdc' : 'copm'
     }
+    if (!usdcEnabled) return 'copm'
     return prefill?.currency === 'dollars' ? 'usdc' : 'copm'
   })
   const swap = useSelector(bridgeRampSwapSelector)
@@ -130,7 +130,8 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   // screen only prepares, reviews and follows the withdrawal.
   const fromRetirar = !!prefill
   const showLevel = !fromRetirar && WITHDRAW_AMOUNT_STEP.has(withdrawStatus)
-  const usdc = usdcEnabled && source === 'usdc'
+  // With the dollars gate off, a dollars withdrawal under way stays here through its result.
+  const usdc = source === 'usdc' && (usdcEnabled || !WITHDRAW_AMOUNT_STEP.has(withdrawStatus))
   const availability = useBridgeRampAvailability(true)
   const oracleStale = availability.state === 'unavailable' || availability.state === 'error'
   // 'error' means the oracle could not be read at all (RPC down, offline),

@@ -12,6 +12,7 @@ import {
   setStatsigClient,
   setupOverridesFromLaunchArgs,
 } from 'src/statsig/index'
+import { ON_BY_DEFAULT_GATES } from 'src/statsig/serviceGates'
 import {
   StatsigDynamicConfigs,
   StatsigExperiments,
@@ -147,6 +148,60 @@ describe('Statsig helpers', () => {
       const output = getFeatureGate(StatsigFeatureGates.APP_REVIEW)
       expect(Logger.warn).not.toHaveBeenCalled()
       expect(output).toEqual(false)
+    })
+  })
+
+  describe('getFeatureGate for service switches', () => {
+    const answer = (value: boolean, reason: string) => ({ value, details: { reason } })
+
+    describe.each([...ON_BY_DEFAULT_GATES])('%s', (gate) => {
+      it.each(['Uninitialized', 'NoValues', 'Network:Unrecognized', 'Cache:Unrecognized'])(
+        'stays on when Statsig has no value for it (%s)',
+        (reason) => {
+          mockGetFeatureGate.mockReturnValue(answer(false, reason))
+          expect(getFeatureGate(gate)).toBe(true)
+        }
+      )
+
+      it('stays on without a client or when reading it fails', () => {
+        mockGetFeatureGate.mockImplementation(() => {
+          throw new Error('mock error')
+        })
+        expect(getFeatureGate(gate)).toBe(true)
+        setStatsigClient(null as any)
+        expect(getFeatureGate(gate)).toBe(true)
+      })
+
+      it.each(['Network:Recognized', 'Cache:Recognized'])('follows Statsig (%s)', (reason) => {
+        mockGetFeatureGate.mockReturnValue(answer(false, reason))
+        expect(getFeatureGate(gate)).toBe(false)
+        mockGetFeatureGate.mockReturnValue(answer(true, reason))
+        expect(getFeatureGate(gate)).toBe(true)
+      })
+    })
+
+    it.each([true, false])('payments to keys follow the old gate until created (%s)', (value) => {
+      mockGetFeatureGate.mockImplementation((gate) =>
+        gate === StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP
+          ? answer(value, 'Network:Recognized')
+          : answer(false, 'Network:Unrecognized')
+      )
+      expect(getFeatureGate(StatsigFeatureGates.SHOW_BREB_PAYMENTS)).toBe(value)
+    })
+
+    it.each([true, false])('payments to keys use their own value once created (%s)', (value) => {
+      mockGetFeatureGate.mockImplementation((gate) =>
+        answer(
+          gate === StatsigFeatureGates.SHOW_BREB_PAYMENTS ? value : !value,
+          'Network:Recognized'
+        )
+      )
+      expect(getFeatureGate(StatsigFeatureGates.SHOW_BREB_PAYMENTS)).toBe(value)
+    })
+
+    it('payments to keys stay off without a client, like the gate they come from', () => {
+      setStatsigClient(null as any)
+      expect(getFeatureGate(StatsigFeatureGates.SHOW_BREB_PAYMENTS)).toBe(false)
     })
   })
 

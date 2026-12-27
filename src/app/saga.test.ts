@@ -315,6 +315,13 @@ describe('handleDeepLink', () => {
       expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
     })
 
+    it('sends a link to a turned-off service home', async () => {
+      enableGates([])
+      await openScreen(`screen=${Screens.SwapScreenWithBack}`)
+      expect(navigate).not.toHaveBeenCalled()
+      expect(navigateHome).toHaveBeenCalled()
+    })
+
     it('falls back to home when no ramp is on for that direction', async () => {
       enableGates([StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP])
       await openScreen(`screen=${Screens.BridgeRampFlow}&direction=onramp`)
@@ -389,6 +396,11 @@ describe('handleDeepLink', () => {
 describe('WalletConnect deeplinks', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    jest.mocked(getFeatureGate).mockReset()
   })
 
   const connectionString = encodeURIComponent(
@@ -430,6 +442,30 @@ describe('WalletConnect deeplinks', () => {
     expect(navigate).toHaveBeenNthCalledWith(2, Screens.WalletConnectRequest, {
       type: WalletConnectRequestType.TimeOut,
     })
+  })
+
+  it.each(connectionLinks)(
+    'does not connect a new app from a $name link when connections are off',
+    async ({ link }) => {
+      jest.mocked(getFeatureGate).mockReturnValue(false)
+      await expectSaga(handleDeepLink, openDeepLink(link))
+        .provide([[select(walletAddressSelector), mockAccount]])
+        .not.call.fn(initialiseWalletConnect)
+        .run()
+      expect(navigateHomeWithNotice).toHaveBeenCalledWith('connectionsOff')
+      expect(navigate).not.toHaveBeenCalled()
+    }
+  )
+
+  it('lets a request from a connected app through when connections are off', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    await expectSaga(handleDeepLink, openDeepLink('wc:79a02f869d0f921e435a5e0643304548@2'))
+      .provide([
+        [select(selectHasPendingState), true],
+        [select(walletAddressSelector), mockAccount],
+      ])
+      .run()
+    expect(navigateHomeWithNotice).not.toHaveBeenCalled()
   })
 
   for (const { name, link } of connectionLinks) {

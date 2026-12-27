@@ -8,8 +8,8 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { NETWORK_NAMES } from 'src/shared/conts'
-import { getDynamicConfigParams } from 'src/statsig'
-import { StatsigDynamicConfigs } from 'src/statsig/types'
+import { getDynamicConfigParams, getFeatureGate } from 'src/statsig'
+import { StatsigDynamicConfigs, StatsigFeatureGates } from 'src/statsig/types'
 import TransactionDetailsScreen from 'src/transactions/feed/TransactionDetailsScreen'
 import {
   ClaimReward,
@@ -880,6 +880,41 @@ describe('TransactionDetailsScreen', () => {
     })
 
     expect(getByText('transactionDetailsActions.retryFailedTransaction')).toBeTruthy()
+  })
+
+  describe('retry of a failed exchange with the switches off', () => {
+    const gold = {
+      value: 1,
+      tokenAddress: networkConfig.xaut0TokenId.split(':')[1],
+      tokenId: networkConfig.xaut0TokenId,
+    }
+    const canRetry = (pair: Partial<TokenExchange>, gates: StatsigFeatureGates[]) => {
+      jest.mocked(getFeatureGate).mockImplementation((gate) => gates.includes(gate))
+      const { queryByText, unmount } = renderScreen({
+        transaction: swapTransaction({ ...pair, status: TransactionStatus.Failed }),
+      })
+      const shown = !!queryByText('transactionDetailsActions.retryFailedTransaction')
+      unmount()
+      return shown
+    }
+
+    afterEach(() => {
+      jest.mocked(getFeatureGate).mockReturnValue(true)
+    })
+
+    it('needs Cambiar on for a currency pair', () => {
+      expect(canRetry({}, [StatsigFeatureGates.SHOW_SWAP])).toBe(true)
+      expect(canRetry({}, [StatsigFeatureGates.SHOW_GOLD])).toBe(false)
+    })
+
+    it('needs Oro on to buy gold', () => {
+      expect(canRetry({ inAmount: gold }, [StatsigFeatureGates.SHOW_GOLD])).toBe(true)
+      expect(canRetry({ inAmount: gold }, [StatsigFeatureGates.SHOW_SWAP])).toBe(false)
+    })
+
+    it('always lets the user sell gold', () => {
+      expect(canRetry({ outAmount: gold }, [])).toBe(true)
+    })
   })
 
   it(`renders the correct details for a ${TokenTransactionTypeV2.CrossChainSwapTransaction} transacton`, () => {

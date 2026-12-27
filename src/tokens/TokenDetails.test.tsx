@@ -432,7 +432,7 @@ describe('TokenDetails', () => {
   })
 
   it('actions navigate to appropriate screens', async () => {
-    jest.mocked(getFeatureGate).mockReturnValue(false) // Use old send flow
+    jest.mocked(getFeatureGate).mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_SWAP)
     const store = createMockStore({
       tokens: {
         tokenBalances: {
@@ -600,6 +600,21 @@ describe('TokenDetails', () => {
       expect(queryByTestId('TokenDetails/Action/Swap')).toBeNull()
     })
 
+    it.each([copm.tokenId, 'virtual:dolares'])(
+      'hides only the swap row of %s when Cambiar is off',
+      (tokenId) => {
+        jest
+          .mocked(getFeatureGate)
+          .mockImplementation((gate) => gate !== StatsigFeatureGates.SHOW_SWAP)
+        const { getByTestId, queryByTestId } = renderDetail(tokenId)
+        expect(queryByTestId('TokenDetails/Action/Swap')).toBeNull()
+        for (const action of ['Add', 'Withdraw', 'Send', 'Receive']) {
+          expect(getByTestId(`TokenDetails/Action/${action}`)).toBeTruthy()
+        }
+        jest.mocked(getFeatureGate).mockReturnValue(true)
+      }
+    )
+
     it('masks the amount when balances are hidden', () => {
       const store = createMockStore({
         app: { hideBalances: true },
@@ -637,6 +652,7 @@ describe('TokenDetails', () => {
     function getActions(gates: StatsigFeatureGates[], token = copmToken) {
       jest.mocked(getFeatureGate).mockImplementation((gate) => gates.includes(gate))
       const store = createMockStore({
+        app: { showSwapMenuInDrawerMenu: true },
         tokens: { tokenBalances: { [token.tokenId]: token } },
       })
       const { result } = renderHook(() => useActions(token as unknown as TokenBalance), {
@@ -663,6 +679,14 @@ describe('TokenDetails', () => {
     it('hides "Agregar" on COPm when no deposit ramp is on (COPm is not a cash-in token)', () => {
       const actions = getActions([])
       expect(actions.find((a) => a.name === TokenActionName.Add)).toBeUndefined()
+    })
+
+    it('offers Cambiar only while its switch is on', () => {
+      const token = { ...copmToken, isSwappable: true }
+      const hasSwap = (gates: StatsigFeatureGates[]) =>
+        getActions(gates, token).some((a) => a.name === TokenActionName.Swap && a.visible)
+      expect(hasSwap([StatsigFeatureGates.SHOW_SWAP])).toBe(true)
+      expect(hasSwap([])).toBe(false)
     })
 
     it('opens the withdraw ramp chooser from "Retirar" when a withdraw ramp is on', () => {

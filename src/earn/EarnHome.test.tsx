@@ -112,7 +112,11 @@ describe('EarnHome', () => {
     jest.clearAllMocks()
     jest
       .mocked(getFeatureGate)
-      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_NEERU_VAULTS)
+      .mockImplementation(
+        (gate) =>
+          gate === StatsigFeatureGates.SHOW_NEERU_VAULTS ||
+          gate === StatsigFeatureGates.SHOW_DOLLAR_FUNDS
+      )
     jest.mocked(MarranitosContract.getUserStakes).mockResolvedValue([])
     clearMarranitoStakesCache()
     mockDollarBalance = new BigNumber(100)
@@ -159,9 +163,39 @@ describe('EarnHome', () => {
   })
 
   it('hides the Pesos terms when the gate is off', () => {
-    jest.mocked(getFeatureGate).mockReturnValue(false)
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_DOLLAR_FUNDS)
     const { queryByTestId } = renderHome(getStore())
     expect(queryByTestId('EarnHome/Term/1')).toBeNull()
+    expect(queryByTestId('EarnHome/NoneOffered')).toBeNull()
+  })
+
+  it('hides the dollar funds when their switch is off and keeps the Pesos terms', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_NEERU_VAULTS)
+    const { getByTestId, queryByTestId } = renderHome(getStore())
+    expect(getByTestId('EarnHome/Term/1')).toBeTruthy()
+    expect(queryByTestId(`EarnHome/Fund/${dollarPool.positionId}`)).toBeNull()
+  })
+
+  it('says there is nothing to invest in when every option is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { getByTestId } = renderHome(getStore({ pools: [termPool] }))
+    expect(getByTestId('EarnHome/NoneOffered')).toBeTruthy()
+  })
+
+  it('keeps a Pesos investment visible with the gate off', async () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const held = position()
+    const { getByTestId } = renderHome(getStore({ positions: [held] }), EarnTabType.MyPools)
+    await waitFor(() => expect(getByTestId('EarnHome/Holding/Term/1')).toBeTruthy())
+    fireEvent.press(getByTestId('EarnHome/Holding/Term/1'))
+    expect(navigate).toHaveBeenCalledWith(Screens.NeeruManagePosition, {
+      position: held,
+      pool: termPool,
+    })
   })
 
   it('shows the empty wallet notice with recharge and receive', () => {

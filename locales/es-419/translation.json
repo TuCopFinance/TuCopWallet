@@ -299,8 +299,8 @@
   "backupPhrasePlaceholder": "caballo leopardo perro mono tiburón tigre lémur ballena calamar lobo ardilla ratón león elefante gato langostino oso pingüino ciervo tortuga zorro cebra cabra jirafa",
   "guide": [
     {
-      "title": "Tu Frase de recuperación es un tipo de contraseña especial",
-      "text": "La Frase de recuperación es la única manera de acceder a tu cuenta."
+      "title": "Tu frase de recuperación es un tipo de contraseña especial",
+      "text": "La frase de recuperación es la única manera de acceder a tu cuenta."
     },
     {
       "title": "Sin tu frase, puedes perder el acceso a tu cuenta",
@@ -308,7 +308,7 @@
     },
     {
       "title": "Anótala",
-      "text": "Anota tu Frase de recuperación y guárdala en un lugar seguro. No la guardes en tu celular."
+      "text": "Anota tu frase de recuperación y guárdala en un lugar seguro. No la guardes en tu celular."
     },
     {
       "title": "Mantén tu frase privada",
@@ -3070,6 +3070,8 @@
       "howItWorks": "¿Cómo funcionan las inversiones?",
       "emptyWalletTitle": "Tu billetera está vacía",
       "emptyWalletBody": "Para invertir necesitas Pesos o Dólares en tu billetera. Hoy tienes {{amount}}.",
+      "noneOfferedTitle": "Por ahora no hay inversiones nuevas",
+      "noneOfferedBody": "Lo que ya invertiste sigue igual: lo ves y lo retiras en Tus inversiones.",
       "seeAvailable": "Ver disponibles",
       "totalInvested": "Tienes invertido",
       "totalEarned": "Has ganado {{amount}}",
@@ -3773,7 +3775,9 @@
       "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
       "valueUnavailable": "Valor en pesos no disponible",
       "noPriceTitle": "No pudimos cargar el precio del oro",
-      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy."
+      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy.",
+      "buyOffBody": "Por ahora no se puede comprar oro.",
+      "noPriceSellBody": "Tu oro está seguro. Para vender necesitamos el precio de hoy."
     },
     "buy": {
       "title": "Comprar Oro",
@@ -4221,7 +4225,9 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío."
-    }
+    },
+    "orderCheckFailedTitle": "No pudimos cargar tu orden",
+    "orderCheckFailedBody": "Revisa tu internet e intenta de nuevo."
   },
   "p2pOrders": {
     "entry": "Ver mis órdenes de P2P TuCOP",
@@ -4706,7 +4712,9 @@
         "pinTitle": "Necesitamos tu PIN",
         "pinBody": "Necesitamos tu PIN para mostrar tu llave de recarga.",
         "pausedTitle": "Tus recargas están en pausa",
-        "wrongWalletTitle": "No uses esta llave"
+        "wrongWalletTitle": "No uses esta llave",
+        "unavailableTitle": "Recargar no está disponible por ahora",
+        "unavailableBody": "Inténtalo más tarde. Tu plata no se movió."
       },
       "supportCodeLabel": "Código para soporte",
       "supportCodeCopied": "Código copiado",
@@ -6185,6 +6193,10 @@
     "rampFailed": {
       "title": "Tu recarga no se completó",
       "body": "Revisa en Movimientos qué pasó antes de intentarlo otra vez."
+    },
+    "connectionsOff": {
+      "title": "No se pueden conectar apps nuevas por ahora",
+      "body": "Las que ya conectaste siguen funcionando."
     }
   },
   "legalScreen": {

@@ -23,6 +23,8 @@ import { getVerified, learnCelo } from 'src/images/Images'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import variables from 'src/styles/variables'
 import Logger from 'src/utils/Logger'
 import { getContentForCurrentLang } from 'src/utils/contentTranslations'
@@ -213,7 +215,11 @@ export function useSimpleActions() {
     })
   }
 
-  if (!dismissedGoldEducation && !celoEducationCompleted) {
+  if (
+    !dismissedGoldEducation &&
+    !celoEducationCompleted &&
+    getFeatureGate(StatsigFeatureGates.SHOW_GOLD)
+  ) {
     actions.push({
       id: NotificationType.celo_asset_education,
       type: NotificationType.celo_asset_education,

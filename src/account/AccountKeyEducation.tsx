@@ -39,6 +39,7 @@ export default function AccountKeyEducation(props: Props) {
       onFinish={onComplete}
       finalButtonText={t('completeEducation')}
       buttonText={t('next')}
+      buttonType={BtnTypes.PRIMARY}
       finalButtonType={BtnTypes.PRIMARY}
     />
   )
