@@ -63,8 +63,10 @@ import {
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import TextButton from 'src/components/TextButton'
 import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
+import { AMOUNT_AREA_HEIGHT } from 'src/tucopramp/amountArea'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
@@ -1112,7 +1114,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Hide the outer page title when the missing-multisig block is on,
             since that block already owns the H1. Prevents the double-title
             stack. */}
@@ -1321,40 +1323,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         {formOpen && currentSellStep === 'amount' && (
           <View testID="tucopramp-offramp-step-amount">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
-            <TextInput
-              style={styles.amountBig}
-              placeholder={t('tucopramp.amountPlaceholder') ?? ''}
-              placeholderTextColor={Colors.gray3}
-              keyboardType="number-pad"
-              value={formatAmountDigits(amount)}
-              onChangeText={(v) => {
-                pinStep()
-                setAmount(sanitizeAmountDigits(v))
-              }}
-              // The app keypad in the footer types the amount, as in the other amount steps.
-              showSoftInputOnFocus={false}
-              testID="tucopramp-offramp-amount"
-            />
-            {/* Limits show only once the amount leaves them (design rule). */}
-            {amountNum === 0 ? null : amountNum < limits.min_order_cop ? (
-              <Text style={styles.amountError} testID="tucopramp-offramp-amount-below-min">
-                {t('tucopramp.amountBelowMin', {
-                  min: formatCop(limits.min_order_cop),
-                })}
-              </Text>
-            ) : amountNum > limits.max_order_cop ? (
-              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-max">
-                {t('tucopramp.amountAboveMax', {
-                  max: formatCop(limits.max_order_cop),
-                })}
-              </Text>
-            ) : amountAboveBalance && copmBalance ? (
-              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-balance">
-                {t('tucopramp.balanceErrors.insufficientBalance', {
-                  balance: formatCop(copmBalance.toNumber()),
-                })}
-              </Text>
-            ) : null}
 
             <Text
               style={styles.consentLink}
@@ -2146,6 +2114,43 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       )}
       {formOpen && currentSellStep === 'amount' && (
         <View style={styles.amountFooter} testID="tucopramp-offramp-amount-footer">
+          {/* Its own height, so the keypad never sits on the amount or a two-line error. */}
+          <View style={styles.amountArea}>
+            <TextInput
+              style={styles.amountBig}
+              placeholder="COP$0"
+              placeholderTextColor={Colors.gray3}
+              keyboardType="number-pad"
+              value={formatAmountDigits(amount)}
+              onChangeText={(v) => {
+                pinStep()
+                setAmount(sanitizeAmountDigits(v))
+              }}
+              // The app keypad in the footer types the amount, as in the other amount steps.
+              showSoftInputOnFocus={false}
+              testID="tucopramp-offramp-amount"
+            />
+            {/* Limits show only once the amount leaves them (design rule). */}
+            {amountNum === 0 ? null : amountNum < limits.min_order_cop ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-below-min">
+                {t('tucopramp.amountBelowMin', {
+                  min: formatCop(limits.min_order_cop),
+                })}
+              </Text>
+            ) : amountNum > limits.max_order_cop ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-max">
+                {t('tucopramp.amountAboveMax', {
+                  max: formatCop(limits.max_order_cop),
+                })}
+              </Text>
+            ) : amountAboveBalance && copmBalance ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-balance">
+                {t('tucopramp.balanceErrors.insufficientBalance', {
+                  balance: formatCop(copmBalance.toNumber()),
+                })}
+              </Text>
+            ) : null}
+          </View>
           <NumberKeypad
             testID="tucopramp-offramp-keypad"
             compact={smallScreen}
@@ -2342,6 +2347,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       >
         {t('tucopramp.cancelConfirmBody')}
       </Dialog>
+      {/* Lifts the fixed Continuar above the phone keyboard. */}
+      <KeyboardSpacer />
     </SafeAreaView>
   )
 }
@@ -2460,6 +2467,7 @@ const styles = StyleSheet.create({
     color: Colors.black,
     paddingVertical: Spacing.Smallest8,
   },
+  amountArea: { minHeight: AMOUNT_AREA_HEIGHT },
   amountError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   amountFooter: { paddingHorizontal: Spacing.Regular16, gap: Spacing.Smallest8 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },

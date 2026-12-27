@@ -3882,7 +3882,6 @@
     "onrampRefunded": "Refund completed",
     "onrampRefundedBody": "We sent the pesos back to your bank account.",
     "amountLabel": "Amount (Pesos)",
-    "amountPlaceholder": "Enter the amount",
     "bankLabel": "Bank",
     "bankPickerDefault": "Select a bank",
     "bankPickerTitle": "Choose your bank",

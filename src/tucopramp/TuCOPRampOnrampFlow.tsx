@@ -20,7 +20,9 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import { navigateToURI } from 'src/utils/linking'
 import Dialog from 'src/components/Dialog'
 import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
+import { AMOUNT_AREA_HEIGHT } from 'src/tucopramp/amountArea'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import TextButton from 'src/components/TextButton'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import { launchImageLibrary } from 'react-native-image-picker'
@@ -538,7 +540,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <RampTitle action="buy" style={styles.title} />
         <RampStepBadge
           action="buy"
@@ -570,37 +572,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 style={styles.amountAlert}
                 testID="tucopramp-onramp-level-blocked"
               />
-            ) : (
-              <>
-                <TextInput
-                  style={styles.amountBig}
-                  placeholder={t('tucopramp.amountPlaceholder') ?? ''}
-                  placeholderTextColor={Colors.gray3}
-                  keyboardType="number-pad"
-                  value={formatAmountDigits(amount)}
-                  onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
-                  // The app keypad in the footer types the amount, as in the other amount steps.
-                  showSoftInputOnFocus={false}
-                  testID="tucopramp-onramp-amount"
-                />
-                {/* Limits show only once the amount leaves them (design rule). */}
-                {amountNum === 0 ? null : amountNum < bounds.min ? (
-                  <Text style={styles.amountError} testID="tucopramp-onramp-amount-below-min">
-                    {t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
-                  </Text>
-                ) : amountNum > bounds.max ? (
-                  <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-max">
-                    {t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
-                  </Text>
-                ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
-                  <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-remaining">
-                    {t('tucopramp.steps.amountAboveRemaining', {
-                      left: formatCop(bounds.remaining),
-                    })}
-                  </Text>
-                ) : null}
-              </>
-            )}
+            ) : null}
             {!!clientLimits && (
               <Text
                 style={styles.consentLink}
@@ -1300,6 +1272,38 @@ function TuCOPRampOnrampFlow({ route }: Props) {
       {formStepsOpen && buyStep === 'amount' && (
         <View style={styles.amountFooter} testID="tucopramp-onramp-amount-footer">
           {!bounds.blocked && (
+            // Its own height, so the keypad never sits on the amount or a two-line error.
+            <View style={styles.amountArea}>
+              <TextInput
+                style={styles.amountBig}
+                placeholder="COP$0"
+                placeholderTextColor={Colors.gray3}
+                keyboardType="number-pad"
+                value={formatAmountDigits(amount)}
+                onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
+                // The app keypad in the footer types the amount, as in the other amount steps.
+                showSoftInputOnFocus={false}
+                testID="tucopramp-onramp-amount"
+              />
+              {/* Limits show only once the amount leaves them (design rule). */}
+              {amountNum === 0 ? null : amountNum < bounds.min ? (
+                <Text style={styles.amountError} testID="tucopramp-onramp-amount-below-min">
+                  {t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
+                </Text>
+              ) : amountNum > bounds.max ? (
+                <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-max">
+                  {t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
+                </Text>
+              ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
+                <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-remaining">
+                  {t('tucopramp.steps.amountAboveRemaining', {
+                    left: formatCop(bounds.remaining),
+                  })}
+                </Text>
+              ) : null}
+            </View>
+          )}
+          {!bounds.blocked && (
             <NumberKeypad
               testID="tucopramp-onramp-keypad"
               compact={smallScreen}
@@ -1438,6 +1442,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
           setCedula(sanitizeDocument(v, cedula))
         }}
       />
+      {/* Lifts the fixed Continuar above the phone keyboard. */}
+      <KeyboardSpacer />
     </SafeAreaView>
   )
 }
@@ -1477,6 +1483,7 @@ const styles = StyleSheet.create({
     color: Colors.black,
     paddingVertical: Spacing.Smallest8,
   },
+  amountArea: { minHeight: AMOUNT_AREA_HEIGHT },
   amountError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   amountAlert: {
     marginTop: Spacing.Smallest8,

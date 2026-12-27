@@ -2362,6 +2362,11 @@ describe('P2P TuCOP amounts on the app keypad', () => {
   it('types the buy amount on the keypad, with Continuar in the footer', () => {
     const { getByTestId } = renderOnramp(tucopramp((s) => (s.onramp.activeCheckStatus = 'done')))
     expect(getByTestId('tucopramp-onramp-amount').props.showSoftInputOnFocus).toBe(false)
+    expect(getByTestId('tucopramp-onramp-amount').props.placeholder).toBe('COP$0')
+    // The amount sits above the keypad, outside the scrolling step.
+    expect(getByTestId('tucopramp-onramp-step-amount')).not.toContainElement(
+      getByTestId('tucopramp-onramp-amount')
+    )
     for (const d of ['2', '0', '0', '0', '0', '0']) fireEvent.press(getByTestId(`digit${d}`))
     expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('200.000')
     fireEvent.press(getByTestId('Backspace'))

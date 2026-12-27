@@ -3914,7 +3914,6 @@
     "onrampRefunded": "Devolución completada",
     "onrampRefundedBody": "Te devolvimos los pesos a tu cuenta bancaria.",
     "amountLabel": "Monto (Pesos)",
-    "amountPlaceholder": "Ingresa el monto",
     "bankLabel": "Banco",
     "bankPickerDefault": "Selecciona un banco",
     "bankPickerTitle": "Elige tu banco",
