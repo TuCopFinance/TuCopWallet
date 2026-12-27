@@ -20,6 +20,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native'
+import { useAppLocked } from 'src/pincode/appLockContext'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -54,6 +55,7 @@ export function PickerModal<T extends string>({
   noResultsText,
 }: PickerModalProps<T>) {
   const [query, setQuery] = useState('')
+  const locked = useAppLocked()
 
   // Reset the search input every time the modal reopens so a stale filter
   // does not shadow options on a subsequent open.
@@ -71,7 +73,7 @@ export function PickerModal<T extends string>({
   }, [options, query, searchable])
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible && !locked} transparent animationType="slide" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.pickerBackdrop} />
       </TouchableWithoutFeedback>
