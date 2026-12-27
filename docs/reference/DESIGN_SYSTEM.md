@@ -238,6 +238,69 @@ Migrating an existing screen to StateCard usually means snapshot regeneration. S
 3. Visually diff the new snapshot (the structure should be saner, not weirder).
 4. Preserve all `testID` values used by behavioral tests (button presses, conditional render checks). The `testID` prop on `<StateCard>` exposes a single testID on the card root; per-element testIDs (subtitle, icon) are not exposed and tests should not rely on them.
 
+## 13. Small screens
+
+One shared rule, applied in src/styles (type scale, Layout, Spacing), so screens inherit it. At normal sizes nothing changes.
+
+### 13.1 When a screen is compact
+
+`isCompactScreen = window.width < 360 || window.height < 740` (in points).
+
+- Computed once at start, in src/styles (src/styles/screenSize.ts: `isCompactScreen`, `compact(normal, small)`).
+- SMALL_SCREEN_HEIGHT (740) moves there; NumberKeypad re-exports it so nothing breaks.
+- Compact: iPhone SE 2/3 (375x667), 360x640 Android, 320x568.
+- Not compact: 360x780 and up, iPhone mini (375x812), 390-430 wide phones.
+
+### 13.2 Type scale (compact values; everything else unchanged)
+
+| key                                          | normal | compact |
+| -------------------------------------------- | ------ | ------- |
+| titleLarge (big amounts)                     | 32/36  | 28/32   |
+| titleMedium                                  | 24/32  | 22/28   |
+| titleSmall                                   | 20/28  | 18/24   |
+| labelLarge, labelSemiBoldLarge, bodyLarge    | 18/28  | 16/24   |
+| labelMedium, labelSemiBoldMedium, bodyMedium | 16/24  | 15/22   |
+| 14, 12, 10 sizes and titleXSmall             | same   | same    |
+
+Readable minimum: body text never goes below 14. 12 stays for secondary lines only, and 10 only where it is used today (tab labels, tiny tags).
+
+### 13.3 Spacing
+
+| token              | normal | compact |
+| ------------------ | ------ | ------- |
+| Layout.cardPadding | 16     | 12      |
+| Layout.tilePadding | 14.5   | 12      |
+| Layout.sectionGap  | 24     | 16      |
+| Spacing.Thick24    | 24     | 20      |
+| Spacing.Large32    | 32     | 24      |
+| Spacing.XLarge48   | 48     | 32      |
+
+These do not change: Layout.screenMargin 16 (one margin across the app), cardGap 8, Tiny4/Smallest8/Small12/Regular16, and radii.
+
+### 13.4 What never shrinks
+
+- Button height 48 and touch targets of at least 44x44.
+- Icons in action buttons and tabs.
+- The amount being confirmed, the network fee, and the final button. These are the last things to give up space.
+- Two `Button`s side by side: put `flex: 1` on a wrapping `View` per button, never on the Button's `style` prop. That prop styles the inner wrapper; the outer shadow wrapper keeps full width, so the first button takes the whole row and the second is pushed off screen (Recibir on iPhone SE, `src/qrcode/QRCode.tsx`).
+
+### 13.5 Review screens on compact phones (extends the PR 484 rule)
+
+- The secondary button (Cancelar) becomes a centred text link.
+- The main figure (what you receive or what you invest) and the "Comisión de red" row must be visible above the fixed footer, without scrolling, at the phone's default text size.
+- If they don't fit, the receive row moves into the footer (existing pattern: tucopramp-offramp-footer-receive, bridgeramppay-footer-receive), and the fee goes on one small line in the footer.
+
+### 13.6 The phone's large-text setting
+
+- Leave it on. Compact values multiply with the user's font scale.
+- Caps (maxFontSizeMultiplier, from src/styles/screenSize.ts): every Text defaults to 1.5 (`capBodyFontScale()` at app start). Short labels in fixed-width places use `TITLE_MAX_FONT_SCALE` (1.3): Inicio action labels and big balance (BalanceBlock), tab labels, segmented control. Button text already stays at 1. A big title or amount in a fixed-width place takes `TITLE_MAX_FONT_SCALE` explicitly. This stops "Recar..." on Inicio at 1.3x.
+- Rows wrap, they don't cut. A label/value row puts the value under the label when both don't fit on one line. Never use numberOfLines on money, dates or penalty text.
+- Screens scroll. The fixed footer holds only the button, the acceptance line and, on compact, the figure plus fee (rule 5).
+
+### 13.7 How to check (per PR touching screens)
+
+Render or simulator at 320x568, 360x640 and 402x874, plus 320x568 at 1.3x text. Nothing cut, nothing wrapped that would fit on one line, and the figure, fee and button visible before confirming.
+
 ## Enforcement
 
 This convention is enforced by **self-review** and the safeguards built into the component itself:

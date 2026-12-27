@@ -1,4 +1,5 @@
 import { Platform, StyleSheet } from 'react-native'
+import { compact } from 'src/styles/screenSize'
 
 export const Inter = {
   Regular: Platform.OS === 'android' ? 'RedHatDisplayRegular' : 'RedHatDisplay-Regular',
@@ -12,22 +13,24 @@ export const Inter = {
 // medium keys shipped 12pt on Android + 16pt on iOS for what was
 // supposed to be the same style, producing a real cross-platform bug.
 // Removed. See .claude/rules/design-system.md §2.
+// On compact screens (src/styles/screenSize.ts) titles and 16-18 sizes step
+// down; 14 and below never change, so body text stays readable.
 export const typeScale = StyleSheet.create({
   titleLarge: {
     fontFamily: Inter.Bold,
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: compact(32, 28),
+    lineHeight: compact(36, 32),
     letterSpacing: -0.32,
   },
   titleMedium: {
     fontFamily: Inter.Bold,
-    fontSize: 24,
-    lineHeight: 32,
+    fontSize: compact(24, 22),
+    lineHeight: compact(32, 28),
   },
   titleSmall: {
     fontFamily: Inter.Bold,
-    fontSize: 20,
-    lineHeight: 28,
+    fontSize: compact(20, 18),
+    lineHeight: compact(28, 24),
   },
   titleXSmall: {
     fontFamily: Inter.Bold,
@@ -36,13 +39,13 @@ export const typeScale = StyleSheet.create({
   },
   labelSemiBoldLarge: {
     fontFamily: Inter.SemiBold,
-    fontSize: 18,
-    lineHeight: 28,
+    fontSize: compact(18, 16),
+    lineHeight: compact(28, 24),
   },
   labelSemiBoldMedium: {
     fontFamily: Inter.SemiBold,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: compact(16, 15),
+    lineHeight: compact(24, 22),
   },
   labelSemiBoldSmall: {
     fontFamily: Inter.SemiBold,
@@ -56,13 +59,13 @@ export const typeScale = StyleSheet.create({
   },
   labelLarge: {
     fontFamily: Inter.Medium,
-    fontSize: 18,
-    lineHeight: 28,
+    fontSize: compact(18, 16),
+    lineHeight: compact(28, 24),
   },
   labelMedium: {
     fontFamily: Inter.Medium,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: compact(16, 15),
+    lineHeight: compact(24, 22),
   },
   labelSmall: {
     fontFamily: Inter.Medium,
@@ -83,13 +86,13 @@ export const typeScale = StyleSheet.create({
   },
   bodyLarge: {
     fontFamily: Inter.Regular,
-    fontSize: 18,
-    lineHeight: 28,
+    fontSize: compact(18, 16),
+    lineHeight: compact(28, 24),
   },
   bodyMedium: {
     fontFamily: Inter.Regular,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: compact(16, 15),
+    lineHeight: compact(24, 22),
   },
   bodySmall: {
     fontFamily: Inter.Regular,

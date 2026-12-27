@@ -21,6 +21,7 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import TextButton from 'src/components/TextButton'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -28,6 +29,7 @@ import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { isCompactScreen } from 'src/styles/screenSize'
 import { Spacing } from 'src/styles/styles'
 import { transactionsSelector } from 'src/transactions/selectors'
 import { formatHourMinute, getDatetimeDisplayString } from 'src/utils/time'
@@ -176,7 +178,18 @@ export default function DepositArrived(_props: Props) {
     dispatch(keepBridgeRampDepositInUsdc())
   }
 
-  const keepButton = (
+  // Small phones: the secondary choice is a text link so the footer fits (DESIGN_SYSTEM 13.5).
+  const keepButton = isCompactScreen ? (
+    <TextButton
+      onPress={keep}
+      disabled={busy}
+      style={styles.keepLink}
+      containerStyle={styles.keepLinkContainer}
+      testID="deposit-arrived-keep"
+    >
+      {t('bridgeramp.deposit.keepUsdc')}
+    </TextButton>
+  ) : (
     <Button
       text={t('bridgeramp.deposit.keepUsdc')}
       onPress={keep}
@@ -353,6 +366,12 @@ const styles = StyleSheet.create({
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   secondary: { marginTop: Spacing.Small12 },
+  keepLink: { textAlign: 'center' },
+  keepLinkContainer: {
+    alignSelf: 'center',
+    marginTop: Spacing.Smallest8,
+    paddingVertical: Spacing.Smallest8,
+  },
   amountRow: {
     flexDirection: 'row',
     alignItems: 'center',

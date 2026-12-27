@@ -259,6 +259,8 @@ const styles = StyleSheet.create({
   optionDisabled: { color: Colors.gray4 },
   optionBody: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Tiny4 },
   pill: {
+    flexShrink: 1,
+    maxWidth: '100%',
     backgroundColor: Colors.gray2,
     borderRadius: Spacing.Small12,
     paddingHorizontal: Spacing.Smallest8,
@@ -266,6 +268,7 @@ const styles = StyleSheet.create({
   },
   pillText: { ...typeScale.labelXSmall, color: Colors.black },
   radio: {
+    flexShrink: 0,
     width: RADIO,
     height: RADIO,
     borderRadius: RADIO / 2,
