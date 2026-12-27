@@ -3671,7 +3671,10 @@
             "additionalProperties": false,
             "properties": {
                 "accruedInterest": {
-                    "type": "string"
+                    "type": [
+                        "null",
+                        "string"
+                    ]
                 },
                 "amount": {
                     "type": "string"

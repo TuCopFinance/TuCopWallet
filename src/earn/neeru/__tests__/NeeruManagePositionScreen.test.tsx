@@ -107,6 +107,14 @@ describe('NeeruManagePositionScreen', () => {
     )
   })
 
+  it('shows -- for the value and the interest when the earned interest is unknown', () => {
+    const { getByTestId } = renderScreen(position({ accruedInterest: null }))
+    expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('--')
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
+      'earnFlow.plazo.earned, {"amount":"--"}'
+    )
+  })
+
   it('draws a long window as one segment', () => {
     const p = position({ freeUntilTs: NOW_SECONDS + 40 * 86400 })
     const { getByTestId, queryByTestId } = renderScreen(p)
