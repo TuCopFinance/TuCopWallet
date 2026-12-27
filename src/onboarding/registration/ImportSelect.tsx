@@ -10,7 +10,7 @@ import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import Clipboard from 'src/icons/ui/Clipboard'
 // Keyless backup imports disabled while the feature is hidden from users.
 // import { KeylessBackupFlow, KeylessBackupOrigin } from 'src/keylessBackup/types'
-import { nuxNavigationOptions } from 'src/navigator/Headers'
+import { HeaderTitleWithSubtitle, nuxNavigationOptions } from 'src/navigator/Headers'
 import { navigate, navigateClearingStack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -37,6 +37,7 @@ export default function ImportSelect({ navigation }: Props) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
+      headerTitle: () => <HeaderTitleWithSubtitle title={t('importExistingKey.header')} />,
       headerLeft: () => (
         <TopBarTextButtonOnboarding
           title={t('cancel')}
@@ -102,6 +103,7 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     ...typeScale.titleSmall,
+    color: colors.black,
     textAlign: 'left',
   },
   screenTextContainer: {
