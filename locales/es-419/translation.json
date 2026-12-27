@@ -4072,8 +4072,12 @@
       "cedula_change_requires_support": "No puedes cambiar tu documento desde la app. Escríbele a soporte de TuCOP para hacerlo.",
       "document_already_registered": "Ese documento ya está registrado a nombre de otra persona. Revisa el número o escríbele a soporte de TuCOP si es tuyo.",
       "p2p_mode_not_enabled": "Este servicio no está disponible por ahora. Intenta más tarde.",
-      "holder_required": "Esta compra solo puede llegar a tu propia billetera. Cierra esta pantalla y vuelve a empezar desde tu billetera.",
-      "onramp_destination_mismatch": "Esta compra solo puede llegar a tu propia billetera. Cierra esta pantalla y vuelve a empezar desde tu billetera."
+      "holder_required": "Falta el dueño de la cuenta. Elige «Mía» o completa sus datos.",
+      "onramp_destination_mismatch": "Esta compra solo puede llegar a tu propia billetera. Cierra esta pantalla y vuelve a empezar desde tu billetera.",
+      "holder_is_client": "Ese documento es el tuyo. Si la cuenta es tuya, vuelve y elige «Mía».",
+      "holder_full_name_incomplete": "Escribe nombre y apellido del dueño de la cuenta.",
+      "holder_document_invalid_format": "Revisa el número de documento del dueño de la cuenta.",
+      "ownership_required": "No pudimos guardar los datos de la cuenta. Inténtalo de nuevo."
     },
     "settings": {
       "updateCedula": {
@@ -4220,6 +4224,46 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío."
+    },
+    "accountOwner": {
+      "own": "Mía",
+      "thirdParty": "De otra persona",
+      "buy": {
+        "title": "¿Desde qué cuenta vas a pagar?",
+        "ownLine": "La cuenta está a tu nombre",
+        "thirdPartyLine": "Un familiar, tu pareja o tu empresa",
+        "reasonLabel": "¿Por qué pagas desde la cuenta de esta persona?"
+      },
+      "sell": {
+        "title": "¿De quién es la cuenta que recibe?",
+        "ownLine": "Los pesos llegan a tu cuenta o llave",
+        "thirdPartyLine": "Los pesos llegan a la cuenta o llave de alguien más",
+        "reasonLabel": "¿Por qué le envías a esta persona?"
+      },
+      "holder": {
+        "title": "¿Quién es el dueño de la cuenta?",
+        "subtitle": "Lo pedimos para cumplir las reglas de pagos en Colombia.",
+        "nameLabel": "Nombre completo",
+        "nameHelper": "Como aparece en su documento",
+        "documentTypeLabel": "Tipo de documento",
+        "documentType": {
+          "CC": "Cédula de ciudadanía (CC)",
+          "CE": "Cédula de extranjería (CE)"
+        },
+        "documentNumberLabel": "Número de documento",
+        "documentNumberHelper": "Solo números",
+        "reasonHelper": "Por ejemplo: es mi mamá, me presta su cuenta"
+      },
+      "review": {
+        "ownLabel": "Cuenta",
+        "ownValue": "Tuya",
+        "thirdPartyLabel": "Cuenta de"
+      },
+      "errors": {
+        "holderIsClient": "Ese documento es el tuyo. Si la cuenta es tuya, vuelve y elige «Mía».",
+        "fullNameIncomplete": "Escribe nombre y apellido.",
+        "reasonLength": "Escribe entre 3 y 200 caracteres."
+      }
     }
   },
   "p2pOrders": {

@@ -300,6 +300,68 @@ describe('TuCOPRampOfframpFlow', () => {
     )
   })
 
+  it('asks again whose account it is when "A mi" picks an account saved as another person\'s', () => {
+    const { getByTestId, store } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.activeCheckStatus = 'done'
+        s.userProfile = profile
+        s.offramp.savedPayoutProfiles = [
+          {
+            ...savedSale,
+            method: 'bre_b_key',
+            bre_b_key: '@rosagomez',
+            bank_code: null,
+            bank_account_type: null,
+            bank_account_number: null,
+            full_name: 'Rosa Gomez',
+            cedula: '52123456',
+          },
+        ] as any
+      }),
+      undefined,
+      { prefill: { amountCop: '150000', payout: { method: 'bre_b_key', breBKey: '@rosagomez' } } }
+    )
+    fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+    fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+    expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
+    fireEvent.press(getByTestId('tucopramp-offramp-step-owner/third_party'))
+    expect(getByTestId('tucopramp-offramp-step-holder/name').props.value).toBe('Rosa Gomez')
+    expect(getByTestId('tucopramp-offramp-step-holder/document').props.value).toBe('52123456')
+    expect(getByTestId('tucopramp-offramp-step-holder/continue')).toBeDisabled()
+    fireEvent.changeText(getByTestId('tucopramp-offramp-step-holder/reason'), 'es mi mama')
+    fireEvent.press(getByTestId('tucopramp-offramp-step-holder/continue'))
+    expect(store.getActions().map((a) => a.type)).toContain('tucopramp/requestOfframpQuote')
+  })
+
+  it('asks again when "A mi" picks an account saved as someone else\'s without their data', () => {
+    const { getByTestId, store } = renderOfframp(
+      tucopramp((s) => {
+        s.offramp.activeCheckStatus = 'done'
+        s.userProfile = profile
+        s.offramp.savedPayoutProfiles = [
+          {
+            ...savedSale,
+            method: 'bre_b_key',
+            bre_b_key: '@rosagomez',
+            bank_code: null,
+            bank_account_type: null,
+            bank_account_number: null,
+            full_name: '',
+            cedula: '',
+          },
+        ] as any
+      }),
+      undefined,
+      { prefill: { amountCop: '150000', payout: { method: 'bre_b_key', breBKey: '@rosagomez' } } }
+    )
+    fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+    fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+    expect(getByTestId('tucopramp-offramp-step-owner')).toBeTruthy()
+    expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
+    fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
+    expect(store.getActions().map((a) => a.type)).toContain('tucopramp/requestOfframpQuote')
+  })
+
   it('formats the amount with es-CO dots and accepts a pasted "100.000"', () => {
     const { getByTestId } = renderOfframp(tucopramp((s) => (s.offramp.activeCheckStatus = 'done')))
     const input = getByTestId('tucopramp-offramp-amount')
@@ -819,6 +881,20 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(store.getActions().map((a) => a.type)).toContain('tucopramp/submitOfframpOrder')
       const submit = store.getActions().find((a) => a.type === 'tucopramp/submitOfframpOrder')
       expect(submit?.payload.body).not.toHaveProperty('quote_id')
+      expect(submit?.payload.body.destination).toEqual({ ownership: 'own' })
+      expect(getByTestId('tucopramp-offramp-review-owner')).toHaveTextContent(
+        /tucopramp.accountOwner.review.ownValue/
+      )
+    })
+
+    it('asks whose account receives on the review when the answer was not kept', () => {
+      const { getByTestId, store } = renderOfframp(
+        reviewState({ ...quote, expires_at: '2099-01-01T00:00:00Z' })
+      )
+      fireEvent.press(getByTestId('tucopramp-offramp-consent'))
+      expect(getByTestId('tucopramp-offramp-confirm')).toBeDisabled()
+      fireEvent.press(getByTestId('tucopramp-offramp-review-owner-choice/third_party'))
+      expect(store.getActions().map((a) => a.type)).toContain('tucopramp/offrampEditRequest')
     })
 
     it('creates the sale without an email when none was given', () => {
@@ -1053,6 +1129,7 @@ describe('TuCOPRampOnrampFlow', () => {
         })
       )
       fireEvent.press(getByTestId('tucopramp-onramp-consent'))
+      fireEvent.press(getByTestId('tucopramp-onramp-review-origin-choice/own'))
       now.mockReturnValue(arrival + 61_000)
       fireEvent.press(getByTestId('tucopramp-onramp-create-order'))
       expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/submitOnrampOrder')
@@ -1070,10 +1147,16 @@ describe('TuCOPRampOnrampFlow', () => {
       })
     )
     fireEvent.press(getByTestId('tucopramp-onramp-consent'))
+    expect(getByTestId('tucopramp-onramp-create-order')).toBeDisabled()
+    fireEvent.press(getByTestId('tucopramp-onramp-review-origin-choice/own'))
+    expect(getByTestId('tucopramp-onramp-review-origin')).toHaveTextContent(
+      /tucopramp.accountOwner.review.ownValue/
+    )
     fireEvent.press(getByTestId('tucopramp-onramp-create-order'))
     const submit = store.getActions().find((a) => a.type === 'tucopramp/submitOnrampOrder')
     expect(submit).toBeTruthy()
     expect(submit?.payload.body).not.toHaveProperty('quote_id')
+    expect(submit?.payload.body.origin).toEqual({ ownership: 'own' })
   })
 
   it('shows the fee text the quote returns instead of the hardcoded copy', () => {
@@ -1416,6 +1499,9 @@ describe('TuCOPRampOnrampFlow', () => {
       expect(getByTestId('tucopramp-onramp-get-quote')).toBeDisabled()
       fireEvent.changeText(getByTestId('tucopramp-onramp-email'), 'ana@example.com')
       fireEvent.press(getByTestId('tucopramp-onramp-get-quote'))
+      // Whose account pays is asked every time, never assumed.
+      expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOnrampQuote')
+      fireEvent.press(getByTestId('tucopramp-onramp-step-origin/own'))
       expect(store.getActions()).toContainEqual(
         expect.objectContaining({
           type: 'tucopramp/requestOnrampQuote',
@@ -1441,6 +1527,33 @@ describe('TuCOPRampOnrampFlow', () => {
       fireEvent.press(getByTestId('tucopramp-onramp-update-document'))
       expect(navigate).toHaveBeenCalledWith(Screens.TuCOPRampUpdateCedulaScreen)
       fireEvent.press(getByTestId('tucopramp-onramp-saved-continue'))
+      fireEvent.press(getByTestId('tucopramp-onramp-step-origin/own'))
+      expect(store.getActions().map((a) => a.type)).toContain('tucopramp/requestOnrampQuote')
+    })
+
+    it('asks who owns the paying account and checks the holder before the quote', () => {
+      const { getByTestId, queryByTestId, store } = renderOnramp(
+        tucopramp((s) => {
+          s.onramp.activeCheckStatus = 'done'
+          s.userProfile = profile
+          s.offramp.savedPayoutProfiles = [savedSale]
+        })
+      )
+      typeAmount(getByTestId)
+      fireEvent.press(getByTestId('tucopramp-onramp-saved-continue'))
+      fireEvent.press(getByTestId('tucopramp-onramp-step-origin/third_party'))
+      expect(getByTestId('tucopramp-onramp-step-holder/continue')).toBeDisabled()
+      fireEvent.changeText(getByTestId('tucopramp-onramp-step-holder/name'), 'Rosa')
+      expect(getByTestId('tucopramp-onramp-step-holder/name-error')).toBeTruthy()
+      fireEvent.changeText(getByTestId('tucopramp-onramp-step-holder/name'), 'Rosa Gomez')
+      fireEvent.changeText(getByTestId('tucopramp-onramp-step-holder/reason'), 'es mi mama')
+      // The client's own document is refused as the holder's.
+      fireEvent.changeText(getByTestId('tucopramp-onramp-step-holder/document'), '1012345678')
+      expect(getByTestId('tucopramp-onramp-step-holder/is-client')).toBeTruthy()
+      expect(getByTestId('tucopramp-onramp-step-holder/continue')).toBeDisabled()
+      fireEvent.changeText(getByTestId('tucopramp-onramp-step-holder/document'), '52123456')
+      expect(queryByTestId('tucopramp-onramp-step-holder/is-client')).toBeNull()
+      fireEvent.press(getByTestId('tucopramp-onramp-step-holder/continue'))
       expect(store.getActions().map((a) => a.type)).toContain('tucopramp/requestOnrampQuote')
     })
 

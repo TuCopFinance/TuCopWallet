@@ -4040,8 +4040,12 @@
       "cedula_change_requires_support": "You can't change your ID number from the app. Write to TuCOP support to do it.",
       "document_already_registered": "That ID number is already registered to someone else. Check the number, or write to TuCOP support if it's yours.",
       "p2p_mode_not_enabled": "This service isn't available right now. Try again later.",
-      "holder_required": "This purchase can only go to your own wallet. Close this screen and start again from your wallet.",
-      "onramp_destination_mismatch": "This purchase can only go to your own wallet. Close this screen and start again from your wallet."
+      "holder_required": "The account owner is missing. Choose «Mine» or fill in their details.",
+      "onramp_destination_mismatch": "This purchase can only go to your own wallet. Close this screen and start again from your wallet.",
+      "holder_is_client": "That ID is yours. If the account is yours, go back and choose «Mine».",
+      "holder_full_name_incomplete": "Enter the account owner's first and last name.",
+      "holder_document_invalid_format": "Check the account owner's ID number.",
+      "ownership_required": "We couldn't save the account details. Try again."
     },
     "settings": {
       "updateCedula": {
@@ -4188,6 +4192,46 @@
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
       "emailOptional": "Optional: you can leave it empty."
+    },
+    "accountOwner": {
+      "own": "Mine",
+      "thirdParty": "Someone else's",
+      "buy": {
+        "title": "Which account will you pay from?",
+        "ownLine": "The account is in your name",
+        "thirdPartyLine": "A relative, your partner or your company",
+        "reasonLabel": "Why are you paying from this person's account?"
+      },
+      "sell": {
+        "title": "Whose account receives the money?",
+        "ownLine": "The pesos go to your account or key",
+        "thirdPartyLine": "The pesos go to someone else's account or key",
+        "reasonLabel": "Why are you sending to this person?"
+      },
+      "holder": {
+        "title": "Who owns the account?",
+        "subtitle": "We ask for this to follow payment rules in Colombia.",
+        "nameLabel": "Full name",
+        "nameHelper": "As it appears on their ID",
+        "documentTypeLabel": "ID type",
+        "documentType": {
+          "CC": "Citizen ID (CC)",
+          "CE": "Foreigner ID (CE)"
+        },
+        "documentNumberLabel": "ID number",
+        "documentNumberHelper": "Numbers only",
+        "reasonHelper": "For example: she's my mom, she lends me her account"
+      },
+      "review": {
+        "ownLabel": "Account",
+        "ownValue": "Yours",
+        "thirdPartyLabel": "Account of"
+      },
+      "errors": {
+        "holderIsClient": "That ID is yours. If the account is yours, go back and choose «Mine».",
+        "fullNameIncomplete": "Enter first and last name.",
+        "reasonLength": "Use 3 to 200 characters."
+      }
     }
   },
   "p2pOrders": {

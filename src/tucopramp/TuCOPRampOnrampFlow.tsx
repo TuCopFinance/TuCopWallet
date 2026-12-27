@@ -28,6 +28,14 @@ import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
+import {
+  AccountOwner,
+  EMPTY_HOLDER,
+  HolderForm,
+  HolderStep,
+  orderSide,
+  OwnerChoiceStep,
+} from 'src/tucopramp/AccountOwnerSteps'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import {
   formatSecondsLeft,
@@ -153,12 +161,14 @@ const LATE_PROOF_REFUSED_CODES = ['late_proof_window_closed', 'late_proof_not_ac
 
 // One question per screen before the quote. 'saved' replaces document, name and email when
 // the profile and an earlier sale already hold all three.
-type BuyStep = 'amount' | 'document' | 'name' | 'email' | 'saved'
+type BuyStep = 'amount' | 'document' | 'name' | 'email' | 'saved' | 'origin' | 'holder'
 const PREVIOUS_BUY_STEP: Record<Exclude<BuyStep, 'amount'>, BuyStep> = {
   document: 'amount',
   name: 'document',
   email: 'name',
   saved: 'amount',
+  origin: 'email',
+  holder: 'origin',
 }
 
 function TuCOPRampOnrampFlow({ route }: Props) {
@@ -194,6 +204,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
   const [buyStep, setBuyStep] = useState<BuyStep>('amount')
+  // Whose bank account pays: only what the user picked, never assumed.
+  const [originOwner, setOriginOwner] = useState<AccountOwner | null>(null)
+  const [originHolder, setOriginHolder] = useState<HolderForm>(EMPTY_HOLDER)
   // The user said they transferred: the upload step replaces the payment details.
   const [paid, setPaid] = useState(false)
   const [keyCopied, setKeyCopied] = useState(false)
@@ -333,7 +346,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   }
 
   const onSubmitOrder = () => {
-    if (!quote || !consentAccepted) return
+    if (!quote || !consentAccepted || !originOwner) return
     // The create prices the order again: an expired value is refreshed on
     // screen first, so the order never differs from what the user saw.
     if (isPastDeadline(quoteDeadlineMs)) {
@@ -350,6 +363,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
           full_name: normalizeFullName(fullName),
           email: email.trim(),
           consent_accepted: true,
+          origin: orderSide(originOwner, originHolder),
         },
       })
     )
@@ -438,7 +452,12 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   const formStepsOpen = status === 'idle' && activeCheckStatus !== 'checking'
   useStepBack(
     formStepsOpen && buyStep !== 'amount'
-      ? () => setBuyStep(PREVIOUS_BUY_STEP[buyStep as Exclude<BuyStep, 'amount'>])
+      ? () =>
+          setBuyStep(
+            buyStep === 'origin' && savedDataComplete
+              ? 'saved'
+              : PREVIOUS_BUY_STEP[buyStep as Exclude<BuyStep, 'amount'>]
+          )
       : status === 'quote-ready'
         ? onEditRequest
         : status === 'awaiting-proof-upload' && paid && !proofRejectedForRetry
@@ -693,8 +712,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               <Text style={styles.helperError}>{t('tucopramp.emailInvalid')}</Text>
             )}
             <Button
-              text={t('tucopramp.steps.seeQuoteCta')}
-              onPress={onRequestQuote}
+              text={t('continue')}
+              onPress={() => formValid && setBuyStep('origin')}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
               disabled={!formValid}
@@ -717,7 +736,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
             </ReviewCard>
             <Button
               text={t('tucopramp.steps.savedContinueCta')}
-              onPress={onRequestQuote}
+              onPress={() => formValid && setBuyStep('origin')}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
               disabled={!formValid}
@@ -745,6 +764,29 @@ function TuCOPRampOnrampFlow({ route }: Props) {
           </View>
         )}
 
+        {formStepsOpen && buyStep === 'origin' && (
+          <OwnerChoiceStep
+            direction="buy"
+            testID="tucopramp-onramp-step-origin"
+            onChoose={(owner) => {
+              setOriginOwner(owner)
+              if (owner === 'own') onRequestQuote()
+              else setBuyStep('holder')
+            }}
+          />
+        )}
+
+        {formStepsOpen && buyStep === 'holder' && (
+          <HolderStep
+            direction="buy"
+            holder={originHolder}
+            onChange={setOriginHolder}
+            onContinue={onRequestQuote}
+            client={{ documentType, documentNumber: cedula }}
+            testID="tucopramp-onramp-step-holder"
+          />
+        )}
+
         {status === 'quoting' && (
           <View style={styles.centered} testID="tucopramp-onramp-quoting">
             <ActivityIndicator />
@@ -756,6 +798,19 @@ function TuCOPRampOnrampFlow({ route }: Props) {
           <View testID="tucopramp-onramp-review">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.buyReviewTitle')}</Text>
             <ReviewCard>
+              {originOwner === null ? null : originOwner === 'third_party' ? (
+                <ReviewRow
+                  label={t('tucopramp.accountOwner.review.thirdPartyLabel')}
+                  value={normalizeFullName(originHolder.fullName)}
+                  testID="tucopramp-onramp-review-origin"
+                />
+              ) : (
+                <ReviewRow
+                  label={t('tucopramp.accountOwner.review.ownLabel')}
+                  value={t('tucopramp.accountOwner.review.ownValue')}
+                  testID="tucopramp-onramp-review-origin"
+                />
+              )}
               <ReviewRow
                 label={t('tucopramp.steps.youTransfer')}
                 value={t('tucopramp.amountPesos', { amount: formatCop(quote.gross_amount_cop) })}
@@ -782,6 +837,20 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 </Text>
               )}
             </ReviewCard>
+            {originOwner === null && (
+              // The screen came back with a quote but without the answer (it was not kept).
+              <OwnerChoiceStep
+                direction="buy"
+                testID="tucopramp-onramp-review-origin-choice"
+                onChoose={(owner) => {
+                  setOriginOwner(owner)
+                  if (owner === 'third_party') {
+                    onEditRequest()
+                    setBuyStep('holder')
+                  }
+                }}
+              />
+            )}
             {quoteExpired ? (
               <InLineNotification
                 variant={NotificationVariant.Warning}
@@ -844,7 +913,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 onPress={onSubmitOrder}
                 size={BtnSizes.FULL}
                 type={BtnTypes.PRIMARY}
-                disabled={!consentAccepted}
+                disabled={!consentAccepted || !originOwner}
                 testID="tucopramp-onramp-create-order"
               />
             )}
