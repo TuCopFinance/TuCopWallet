@@ -3101,7 +3101,7 @@
       "ctaDollars": "Invest in Dollars",
       "byProvider": "By: {{provider}}",
       "matures": "Ends",
-      "withdrawAnytime": "Whenever you want, free",
+      "withdrawAnytime": "Whenever you want, no penalty",
       "minimum": "Minimum",
       "penaltyTitle": "Penalty",
       "penaltyBody": "If you withdraw before the term ends, you pay {{percentage}}% of the interest you have so far, not of what you invested.",
@@ -3129,7 +3129,7 @@
       "term4NoFigure": "If you withdraw before day {{days}}, you pay part of the interest you have so far, not of what you invested. You see the exact amount before you withdraw.",
       "term5": "Your rate stays fixed until the term ends. You withdraw everything at once, not in parts.",
       "flexTitle": "Flexible rules",
-      "flex1": "Withdraw everything whenever you want, at no cost.",
+      "flex1": "Withdraw everything whenever you want, with no penalty.",
       "flex2": "Your rate stays fixed until you withdraw.",
       "flex3": "You withdraw everything at once, not in parts.",
       "freeWindow": "When it ends you have {{days}} days to withdraw without penalty.",
@@ -3386,7 +3386,7 @@
         "rateEquivalentMv": "Equivalent to {{percentage}}% per month",
         "howItWorksHeader": "How it works",
         "step1": "Deposit your Pesos from your wallet.",
-        "step3Flexible": "Withdraw everything whenever you want, at no cost.",
+        "step3Flexible": "Withdraw everything whenever you want, with no penalty.",
         "step3Fixed": "Withdraw at the end of the lock period. Early withdrawal available with a fee on the interest.",
         "trustNote": "No banks or middlemen. Only you control your deposit."
       }
