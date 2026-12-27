@@ -164,7 +164,6 @@ function PincodeLock() {
             testID="PincodeLock/ForgotBackdrop"
           />
           <View style={styles.panel} accessibilityViewIsModal testID="PincodeLock/ForgotSheet">
-            <View style={styles.handle} />
             <ScrollView
               contentContainerStyle={[
                 styles.panelContent,
@@ -197,18 +196,18 @@ function PincodeLock() {
               </View>
               <View style={styles.buttons}>
                 <Button
-                  text={t('help')}
-                  onPress={onPressHelp}
-                  type={BtnTypes.SECONDARY}
-                  size={BtnSizes.FULL}
-                  testID="ForgotPin/Help"
-                />
-                <Button
                   text={t('common.gotItV5')}
                   onPress={closeForgotSheet}
                   type={BtnTypes.PRIMARY}
                   size={BtnSizes.FULL}
                   testID="ForgotPin/GotIt"
+                />
+                <Button
+                  text={t('help')}
+                  onPress={onPressHelp}
+                  type={BtnTypes.TERTIARY}
+                  size={BtnSizes.FULL}
+                  testID="ForgotPin/Help"
                 />
               </View>
             </ScrollView>
@@ -240,14 +239,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     borderTopLeftRadius: 15,
     borderTopRightRadius: 15,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginTop: 10,
-    backgroundColor: Colors.gray2,
   },
   panelContent: {
     paddingHorizontal: Spacing.Regular16,
