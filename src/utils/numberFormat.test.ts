@@ -150,7 +150,7 @@ describe.each([
     expect(typed('1,500,000', '', false)).toBe('1500000')
     expect(typed('COP$50.000', '', false)).toBe('50000')
     expect(typed('1.500,25', '', false)).toBe('1500')
-    expect(typed('1,500.25', '', false)).toBe('1500.25')
+    expect(typed('1,500.25', '', false)).toBe('1500')
   })
 
   it('reads a paste that replaces the amount by its shape', () => {
@@ -162,6 +162,8 @@ describe.each([
   it('drops pasted Pesos cents instead of reading them as digits', () => {
     expect(typed('50000.00', '', false)).toBe('50000')
     expect(typed('50.000,00', '', false)).toBe('50000')
+    expect(typed('50000.5', '', false)).toBe('50000')
+    expect(typed('1.5', '', false)).toBe('15')
     // Deleting a digit from "1.500" is typing, not cents.
     expect(typed('1.50', '1.500', false)).toBe('150')
   })

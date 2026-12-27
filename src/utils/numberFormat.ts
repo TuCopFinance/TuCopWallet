@@ -105,10 +105,11 @@ function englishToColombian(text: string, allowDecimals: boolean) {
 // A pasted text read by its shape, or null to read it like typing.
 function readPastedShape(next: string, previous: string, allowDecimals: boolean) {
   const english = englishToColombian(next, allowDecimals)
-  if (english !== null) return english
+  if (english !== null) return allowDecimals ? english : english.split(DECIMAL_SEPARATOR)[0]
   if (!allowDecimals) {
-    // Pesos cents ("50000.00", "50.000,00") are dropped, never read as more digits.
-    const englishCents = /^(\d+)\.\d{2}$/.exec(next)
+    // Pesos cents ("50000.00", "50000.5", "50.000,00") are dropped, never read as more digits.
+    // One digit counts as cents only after 4 or more digits, so "1.5" stays fifteen.
+    const englishCents = /^(\d+)\.\d{2}$/.exec(next) ?? /^(\d{4,})\.\d$/.exec(next)
     if (englishCents) return englishCents[1]
     const colombianCents = /^(\d{1,3}(?:\.\d{3})+|\d+),\d{1,2}$/.exec(next)
     if (colombianCents) return colombianCents[1]

@@ -1,4 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import InfoBottomSheet from 'src/components/InfoBottomSheet'
+import Touchable from 'src/components/Touchable'
+import Help from 'src/icons/settings/Help'
 import BigNumber from 'bignumber.js'
 import Clipboard from '@react-native-clipboard/clipboard'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -278,6 +281,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const [openPicker, setOpenPicker] = useState<null | 'bank' | 'accountType' | 'docType'>(null)
   const [consentAccepted, setConsentAccepted] = useState<boolean>(false)
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState<boolean>(false)
+  const [cancelInfoVisible, setCancelInfoVisible] = useState(false)
   const errorRetryAfterSeconds = useSelector(offrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(offrampErrorRequestIdSelector)
   const limits = useSelector(effectiveLimitsSelector)
@@ -1287,14 +1291,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
 
               <View style={styles.activeOrderFooter}>
-                {!depositTxHash && (
-                  <InLineNotification
-                    variant={NotificationVariant.Info}
-                    description={t('tucopramp.activeOrderCancelHint')}
-                    style={styles.activeOrderNotice}
-                    testID="tucopramp-active-order-cancel-hint"
-                  />
-                )}
                 {/* Cancel is the primary action here: the slice comment says
                     "user must cancel + retry" for this stuck state (server has
                     an AWAITING_DEPOSIT order but wallet lost the multisig, so
@@ -1309,6 +1305,37 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     type={BtnTypes.PRIMARY}
                     testID="tucopramp-offramp-active-cancel"
                   />
+                )}
+                {!depositTxHash && (
+                  <>
+                    <Text
+                      style={styles.activeOrderCancelLine}
+                      testID="tucopramp-active-order-cancel-hint"
+                    >
+                      {t('tucopramp.activeOrder.cancelFreesLimit')}
+                    </Text>
+                    <Touchable
+                      onPress={() => setCancelInfoVisible(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('tucopramp.activeOrder.whenCancel')}
+                      style={styles.activeOrderCancelLinkContainer}
+                      testID="tucopramp-active-order-when-cancel"
+                    >
+                      <View style={styles.activeOrderCancelLinkRow}>
+                        <Help size={16} color={Colors.primary} />
+                        <Text style={styles.activeOrderCancelLink}>
+                          {t('tucopramp.activeOrder.whenCancel')}
+                        </Text>
+                      </View>
+                    </Touchable>
+                    <InfoBottomSheet
+                      isVisible={cancelInfoVisible}
+                      onDismiss={() => setCancelInfoVisible(false)}
+                      title={t('tucopramp.activeOrder.whenCancel')}
+                      body={t('tucopramp.activeOrder.whenCancelBody')}
+                      testID="tucopramp-active-order-when-cancel-sheet"
+                    />
+                  </>
                 )}
                 <Button
                   text={t('tucopramp.backCta')}
@@ -2449,8 +2476,24 @@ const styles = StyleSheet.create({
   activeOrderFooter: {
     marginTop: Spacing.Regular16,
   },
-  activeOrderNotice: {
-    marginBottom: Spacing.Regular16,
+  activeOrderCancelLine: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    marginTop: Spacing.Smallest8,
+  },
+  activeOrderCancelLinkContainer: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  activeOrderCancelLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.Smallest8,
+  },
+  activeOrderCancelLink: {
+    ...typeScale.labelSemiBoldSmall,
+    color: Colors.primary,
   },
   helperError: {
     ...typeScale.bodySmall,

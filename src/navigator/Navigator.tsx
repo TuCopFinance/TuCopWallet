@@ -180,6 +180,10 @@ const payHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('rampProviders.actions.pay') ?? '',
 })
+const ordersHeader = (): NativeStackNavigationOptions => ({
+  ...headerWithBackButton,
+  headerTitle: i18n.t('rampOrders.title') ?? '',
+})
 const ModalStack = createNativeStackNavigator<StackParamList>()
 const RootStack = createBottomSheetNavigator<StackParamList>()
 
@@ -715,7 +719,7 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.TuCOPRampOrdersScreen}
       component={TuCOPRampOrdersScreen}
-      options={headerWithBackButton}
+      options={ordersHeader}
     />
     <Navigator.Screen
       name={Screens.TuCOPRampOrderDetailScreen}

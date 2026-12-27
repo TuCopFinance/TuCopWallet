@@ -180,7 +180,6 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.title}>{t('rampOrders.title')}</Text>
             <FilterChipsCarousel
               chips={chips}
               onSelectChip={onSelectChip}

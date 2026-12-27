@@ -678,7 +678,7 @@ describe('TransactionDetailsScreen', () => {
       })
 
       expect(
-        getByText('transactionDetails.depositSubtitle, {"txAppName":"Aave","tokenSymbol":"USDm"}')
+        getByText('transactionDetails.depositSubtitle, {"txAppName":"Aave","tokenSymbol":"assets.dollars"}')
       ).toBeTruthy()
     })
 
@@ -694,7 +694,7 @@ describe('TransactionDetailsScreen', () => {
 
       expect(
         getByText(
-          'transactionDetails.depositSubtitle, {"context":"noTxAppName","tokenSymbol":"USDm"}'
+          'transactionDetails.depositSubtitle, {"context":"noTxAppName","tokenSymbol":"assets.dollars"}'
         )
       ).toBeTruthy()
     })

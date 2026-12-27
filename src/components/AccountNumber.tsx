@@ -8,6 +8,7 @@ import { Screens } from 'src/navigator/Screens'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { vibrateInformative } from 'src/styles/hapticFeedback'
+import FullAddress from 'src/components/FullAddress'
 import { showToast } from 'src/components/showToast'
 import { getAddressChunks } from 'src/utils/address'
 
@@ -15,9 +16,11 @@ interface Props {
   address: string
   touchDisabled?: boolean
   location?: Screens
+  // The whole address on one line, the way the send screens show it.
+  oneLine?: boolean
 }
 
-export default function AccountNumber({ address, touchDisabled, location }: Props) {
+export default function AccountNumber({ address, touchDisabled, location, oneLine }: Props) {
   const { t } = useTranslation()
   const onPressAddress = () => {
     if (!address.length) {
@@ -37,20 +40,23 @@ export default function AccountNumber({ address, touchDisabled, location }: Prop
   }
   const addressChunks = getAddressChunks(address)
   const addressString = '0x ' + addressChunks.join(' ')
-
-  return touchDisabled ? (
+  const addressText = oneLine ? (
+    <FullAddress address={address} emphasizeEnds testID="AccountNumber" />
+  ) : (
     <Text testID="AccountNumber" style={styles.text}>
       {addressString}
     </Text>
+  )
+
+  return touchDisabled ? (
+    addressText
   ) : (
     <TouchableOpacity
       onLongPress={onPressAddress}
       onPress={onPressAddress}
       testID="CopyAddressToClipboard"
     >
-      <Text testID="AccountNumber" style={styles.text}>
-        {addressString}
-      </Text>
+      {addressText}
       <Text style={styles.link}>{t('tapToCopy')}</Text>
     </TouchableOpacity>
   )
