@@ -236,6 +236,11 @@ function TabHome({ route, navigation }: Props) {
                     ctaLabel: t('tabHome.addCOPm'),
                     onPress: onPressEmptyRecharge,
                     testID: 'TabHome/EmptyRecharge',
+                    secondary: {
+                      label: t('tabHome.receiveMoney'),
+                      onPress: onPressReceive,
+                      testID: 'TabHome/EmptyReceive',
+                    },
                   }
                 : undefined
             }

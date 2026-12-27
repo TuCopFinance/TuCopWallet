@@ -7,6 +7,7 @@ import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import StepProgress from 'src/components/StepProgress'
 import TextButton from 'src/components/TextButton'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
@@ -53,20 +54,15 @@ const NAME_PATTERN = /^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F' .-]+$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const ONBOARDING_STEPS = 3
-export type OnboardingStep = 1 | 2 | 3
+type OnboardingStep = 1 | 2 | 3
 
 const nameOk = (value: string) => NAME_PATTERN.test(value.trim())
 const cleanName = (value: string) => value.trim().replace(/\s+/g, ' ')
 
-interface Props {
-  // Badge text per step; defaults to "Rampa Externa · Paso n de 3".
-  stepLabel?: (step: OnboardingStep) => string
-}
-
 // Creates the party on TuCOPRamp for this wallet, one question per screen:
 // names, identity document, then email and consent. Submitting dispatches
 // createBridgeRampParty (PIN first); PartySection follows the result.
-export default function PartyOnboardingSteps({ stepLabel }: Props) {
+export default function PartyOnboardingSteps() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const party = useSelector(bridgeRampPartySelector)
@@ -118,16 +114,15 @@ export default function PartyOnboardingSteps({ stepLabel }: Props) {
   }
 
   const errorCode = party.onboarding.status === 'error' ? party.onboarding.errorCode : null
-  const badge = stepLabel
-    ? stepLabel(step)
-    : t('bridgeramp.onboarding.stepBadge', { step, total: ONBOARDING_STEPS })
 
   return (
     <View style={styles.container} testID="bridgeramp-party-onboarding">
       <View>
-        <View style={styles.badge} testID="bridgeramp-onboarding-step">
-          <Text style={styles.badgeText}>{badge}</Text>
-        </View>
+        <StepProgress
+          step={step}
+          totalSteps={ONBOARDING_STEPS}
+          testID="bridgeramp-onboarding-step"
+        />
 
         {step === 1 && (
           <View testID="bridgeramp-onboarding-step-name">
@@ -329,15 +324,6 @@ export default function PartyOnboardingSteps({ stepLabel }: Props) {
 const styles = StyleSheet.create({
   // Grows to the screen when the parent lets it, so the button sits at the bottom.
   container: { flexGrow: 1, justifyContent: 'space-between', marginBottom: Spacing.Regular16 },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Small12,
-    paddingHorizontal: Spacing.Small12,
-    paddingVertical: Spacing.Tiny4,
-    marginBottom: Spacing.Regular16,
-  },
-  badgeText: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   title: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Smallest8 },
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },

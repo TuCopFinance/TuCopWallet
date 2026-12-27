@@ -1,0 +1,88 @@
+import { fireEvent, render } from '@testing-library/react-native'
+import BigNumber from 'bignumber.js'
+import React from 'react'
+import { Provider } from 'react-redux'
+import { fetchGoldPrice } from 'src/gold/slice'
+import { useMoneyBuckets } from 'src/home/useMoneyBuckets'
+import TabInvest from 'src/invest/TabInvest'
+import { navigate } from 'src/navigator/NavigationService'
+import { Screens } from 'src/navigator/Screens'
+import { createMockStore } from 'test/utils'
+
+jest.mock('src/home/useMoneyBuckets')
+
+const zero = new BigNumber(0)
+
+function renderInvest({
+  goldLocal = zero,
+  investedLocal = new BigNumber(250000),
+  hasSeenGoldInfo = false,
+  hideBalances = false,
+}: {
+  goldLocal?: BigNumber
+  investedLocal?: BigNumber
+  hasSeenGoldInfo?: boolean
+  hideBalances?: boolean
+} = {}) {
+  jest.mocked(useMoneyBuckets).mockReturnValue({
+    loaded: true,
+    pesosLocal: zero,
+    dollarsUsd: zero,
+    dollarsLocal: zero,
+    goldLocal,
+    investedLocal,
+    totalLocal: goldLocal.plus(investedLocal),
+    usdToLocalRate: new BigNumber(4000),
+    isEmpty: false,
+  })
+  const store = createMockStore({
+    gold: { hasSeenGoldInfo } as never,
+    app: { hideBalances },
+  })
+  const tree = render(
+    <Provider store={store}>
+      <TabInvest />
+    </Provider>
+  )
+  return { ...tree, store }
+}
+
+describe('TabInvest', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('shows the gold and investments values and asks for the gold price', () => {
+    const { getByTestId, store } = renderInvest({ goldLocal: new BigNumber(80000) })
+    expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/\$80,000\.00/)
+    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/\$250,000\.00/)
+    expect(store.getActions()).toContainEqual(fetchGoldPrice())
+  })
+
+  it('masks the values when balances are hidden', () => {
+    const { getByTestId } = renderInvest({ hideBalances: true })
+    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/XX\.XX/)
+  })
+
+  it('opens the gold intro the first time', () => {
+    const { getByTestId } = renderInvest()
+    fireEvent.press(getByTestId('TabInvest/Gold'))
+    expect(navigate).toHaveBeenCalledWith(Screens.GoldInfoScreen)
+  })
+
+  it('opens gold directly once the user has gold', () => {
+    const { getByTestId } = renderInvest({ goldLocal: new BigNumber(1) })
+    fireEvent.press(getByTestId('TabInvest/Gold'))
+    expect(navigate).toHaveBeenCalledWith(Screens.GoldHome)
+  })
+
+  it('opens gold directly once the intro was seen', () => {
+    const { getByTestId } = renderInvest({ hasSeenGoldInfo: true })
+    fireEvent.press(getByTestId('TabInvest/Gold'))
+    expect(navigate).toHaveBeenCalledWith(Screens.GoldHome)
+  })
+
+  it('opens investments', () => {
+    const { getByTestId } = renderInvest()
+    fireEvent.press(getByTestId('TabInvest/Investments'))
+    expect(navigate).toHaveBeenCalledWith(Screens.EarnHome)
+  })
+})
