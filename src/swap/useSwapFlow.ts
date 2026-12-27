@@ -33,10 +33,11 @@ import {
 import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
-import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
+import { SWAP_LOSS_TIERS, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 import {
   isNoGoodPriceError,
   LossOffer,
+  SwapPriceCost,
   lossOffer,
   noGoodPriceMaxSellAmount,
   quoteRefusalDetail,
@@ -140,11 +141,14 @@ export function refusalIssue(
 export function lossToAccept(
   issue: SwapAmountIssue | null,
   accepted: LossOffer | null,
-  quoteTotalBps: number | null | undefined
+  quoteCost: SwapPriceCost | null | undefined
 ): LossOffer | null {
   if (issue?.kind === 'acceptLoss') return issue.offer
   if (!accepted) return null
-  if (typeof quoteTotalBps === 'number' && quoteTotalBps <= 500) return null
+  // The row the person sees decides: at 5% or less nothing is left to accept.
+  if (quoteCost?.measured && new BigNumber(quoteCost.percent).lte(SWAP_LOSS_TIERS.acceptPercent)) {
+    return null
+  }
   return accepted
 }
 
@@ -624,7 +628,7 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     canContinue,
     // The amount step may go on to the review, where the loss is accepted.
     canReview: canContinue || issue?.kind === 'acceptLoss',
-    lossToAccept: lossToAccept(issue, acceptance.accepted, singleQuote?.totalLossBps),
+    lossToAccept: lossToAccept(issue, acceptance.accepted, singleQuote?.priceCost),
     lossAccepted: !!acceptance.accepted,
     acceptLoss: acceptance.accept,
     unacceptLoss: acceptance.unaccept,

@@ -222,6 +222,7 @@ async function fetchBackendQuote(
     sellAmount: params.sellAmount,
     sellIsNative: !!fromToken.isNative,
     priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+    shownCostDecides: true,
     acceptedLossBps,
   }
   guardSwapQuote(quote, guardRequest, 'gold')

@@ -329,7 +329,7 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
     issue,
     canContinue,
     canReview: canContinue || issue?.kind === 'acceptLoss',
-    lossToAccept: lossToAccept(issue, acceptance.accepted, quote?.quote.totalLossBps),
+    lossToAccept: lossToAccept(issue, acceptance.accepted, quote?.quote.priceCost),
     lossAccepted: !!acceptance.accepted,
     acceptLoss: acceptance.accept,
     unacceptLoss: acceptance.unaccept,

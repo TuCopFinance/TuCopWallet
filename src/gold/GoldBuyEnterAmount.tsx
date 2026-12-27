@@ -223,7 +223,11 @@ export default function GoldBuyEnterAmount({ route }: Props) {
       case 'noGoodPrice': {
         const maxAmount = issue.maxAmount
         if (!maxAmount) {
-          return { kind: 'error', text: noGoodPriceText(t, issue), action: retryAction }
+          return {
+            kind: 'error',
+            text: noGoodPriceText(t, issue),
+            action: issue.tooLarge ? undefined : retryAction,
+          }
         }
         return {
           kind: 'error',

@@ -252,6 +252,19 @@ describe('SwapEnterAmount', () => {
     )
   })
 
+  it('offers no Reintentar over the limit with no smaller amount', () => {
+    mockFlow({
+      parsedAmount: new BigNumber(900000),
+      issue: { kind: 'noGoodPrice', maxAmount: null, tooLarge: 'loss' },
+    })
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent(
+      'swapFlow.amount.lossTooLarge',
+      { normalizeWhitespace: true }
+    )
+    expect(queryByTestId('SwapEnterAmount/Retry')).toBeNull()
+  })
+
   it('shows the offline text with the retry action', () => {
     mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'offline' } })
     const { getByTestId } = renderScreen()

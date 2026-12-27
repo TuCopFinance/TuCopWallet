@@ -667,6 +667,7 @@ function useSwapQuote({
             : undefined,
         sellIsNative: !!fromToken.isNative,
         priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+        shownCostDecides: true,
         acceptedLossBps,
       }
       guardSwapQuote(quote, guardRequest, 'swap')
