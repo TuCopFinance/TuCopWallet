@@ -2354,7 +2354,8 @@
       "useMax": "Usar máximo",
       "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
       "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
-      "useAmount": "Usar {{amount}}"
+      "useAmount": "Usar {{amount}}",
+      "prepareFailed": "No pudimos preparar el envío."
     },
     "status": {
       "sending": "Enviando {{amount}} a {{name}}",
@@ -3725,18 +3726,18 @@
     "gold": "Oro",
     "stalePriceBadge": "Cotización desactualizada",
     "entrypoint": {
-      "title": "Oro Digital",
+      "title": "Oro",
       "investTitle": "Invierte en Oro",
       "subtitle": "Ahorra en oro",
       "ouncePrice": "Precio de la onza: {{price}}"
     },
     "info": {
       "title": "Oro",
-      "description": "Invierte en Oro Digital directamente desde tu billetera. Cada unidad representa 1 onza troy de oro físico almacenado en bóvedas seguras.",
+      "description": "Invierte en Oro directamente desde tu billetera. Cada unidad representa 1 onza troy de oro físico almacenado en bóvedas seguras.",
       "details": {
         "backed": {
           "title": "Respaldado por oro real",
-          "subtitle": "Cada unidad de Oro Digital está respaldada 1:1 por oro físico almacenado en bóvedas seguras"
+          "subtitle": "Cada unidad de Oro está respaldada 1:1 por oro físico almacenado en bóvedas seguras"
         },
         "secure": {
           "title": "Compra y vende fácil",
@@ -3753,7 +3754,7 @@
       }
     },
     "home": {
-      "title": "Oro Digital",
+      "title": "Oro",
       "currentPrice": "Precio del oro hoy",
       "yourHoldings": "Tu saldo",
       "last24h": "24h",
@@ -3767,7 +3768,7 @@
       "loading": "Consultando tu oro y el precio de hoy…",
       "changeToday": "{{change}} hoy",
       "movements": "Últimos movimientos de oro",
-      "whatIsGold": "¿Qué es el oro digital?",
+      "whatIsGold": "¿Qué es el oro?",
       "emptyTitle": "Todavía no tienes oro",
       "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
       "valueUnavailable": "Valor en pesos no disponible",
@@ -3795,8 +3796,8 @@
       "swapProvider": "Proveedor",
       "estimatingFee": "Estimando...",
       "confirm": "Confirmar Compra",
-      "infoTitle": "Sobre el Oro Digital",
-      "infoDescription": "Cada unidad de Oro Digital representa oro físico almacenado en bóvedas seguras. El precio puede variar según las condiciones del mercado.",
+      "infoTitle": "Sobre el Oro",
+      "infoDescription": "Cada unidad de Oro representa oro físico almacenado en bóvedas seguras. El precio puede variar según las condiciones del mercado.",
       "errorTitle": "Transacción Fallida",
       "error": "No se pudo completar la compra. Por favor intenta de nuevo.",
       "successMessage": "¡Compra de oro exitosa!",
@@ -4802,7 +4803,7 @@
     },
     "goldBuy": {
       "title": "¡Compra de oro exitosa!",
-      "subtitle": "Tu oro digital ya está en tu billetera"
+      "subtitle": "Tu oro ya está en tu billetera"
     },
     "goldSell": {
       "title": "¡Venta de oro exitosa!",
@@ -4934,11 +4935,14 @@
       "cta": "Ver resumen",
       "estimateLine": "{{name}} recibe aprox. {{amount}}",
       "dollarsToPay": "Dólares a pagar",
-      "availableWithPesos": "Tienes {{dollars}} en Dólares y {{pesos}} en Pesos",
+      "availableWithPesos": "Con tus Dólares y Pesos tienes {{amount}} para pagar",
       "pesosLine": "Usarás unos {{pesos}} de tus Pesos",
       "pesosMixedLine": "Usarás tus {{dollars}} en Dólares y unos {{pesos}} de tus Pesos",
-      "overBalanceWithPesos": "Tus Dólares y Pesos alcanzan hasta {{amount}}",
-      "range": "Entre {{min}} y {{max}}"
+      "overBalanceWithPesos": "No te alcanza: con tus Dólares y Pesos tienes {{amount}} para pagar.",
+      "range": "Entre {{min}} y {{max}}",
+      "available": "Tienes {{amount}} para pagar",
+      "overBalance": "No te alcanza: tienes {{amount}} para pagar.",
+      "availableWithPesosShort": "Tienes {{amount}} con Dólares y Pesos"
     },
     "review": {
       "title": "Revisa tu pago",
@@ -5712,7 +5716,6 @@
   "swapFlow": {
     "pair": {
       "title": "¿Qué quieres cambiar?",
-      "flip": "Voltear",
       "flipA11y": "Voltear: cambiar {{to}} a {{from}}",
       "summary": "Vas a cambiar <0>{{from}}</0> a <0>{{to}}</0>."
     },
@@ -6274,7 +6277,6 @@
   },
   "tabInvest": {
     "title": "Invertir",
-    "subtitle": "Tu plata que no está en Pesos ni en Dólares.",
     "gold": {
       "label": "Oro",
       "subtitle": "Compra o vende cuando quieras"
@@ -6283,5 +6285,8 @@
       "label": "Inversiones",
       "subtitle": "Haz crecer tu plata en Pesos o en Dólares"
     }
+  },
+  "numberKeypad": {
+    "deleteDigit": "Borrar dígito"
   }
 }

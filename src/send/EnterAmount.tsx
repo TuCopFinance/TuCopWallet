@@ -12,7 +12,6 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { copLabel } from 'src/bridgeramp/display'
@@ -176,7 +175,6 @@ export default function EnterAmount({
   initialAmount,
 }: Props) {
   const { t } = useTranslation()
-  const insets = useSafeAreaInsets()
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const [token, setToken] = useState<TokenBalance>(() => defaultToken ?? tokens[0])
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
@@ -344,6 +342,11 @@ export default function EnterAmount({
 
   const name = recipientName || null
 
+  const retryPrepare = () => {
+    const tokenAmount = processedAmounts.token.bignum
+    if (tokenAmount?.gt(0)) onRefreshPreparedTransactions(tokenAmount, token, feeCurrencies)
+  }
+
   // Under 740 pt the line sits at the top of the fixed footer, so it stays visible with the
   // keypad and the end of the scroll is the amount itself.
   const amountLine = showLowerAmountError ? (
@@ -360,6 +363,18 @@ export default function EnterAmount({
         testID="SendEnterAmount/UseMax"
       >
         <Text style={styles.lineActionText}>{t('sendFlow.amount.useMax')}</Text>
+      </Touchable>
+    </View>
+  ) : small && prepareTransactionError ? (
+    // The technical banner does not fit above the keypad; the retry does.
+    <View style={styles.lineRow} testID="SendEnterAmount/PrepareFailed">
+      <Text style={[styles.lineText, styles.errorText]}>{t('sendFlow.amount.prepareFailed')}</Text>
+      <Touchable
+        onPress={retryPrepare}
+        style={styles.lineAction}
+        testID="SendEnterAmount/PrepareRetry"
+      >
+        <Text style={styles.lineActionText}>{t('common.retry')}</Text>
       </Touchable>
     </View>
   ) : decreaseForFee && missingForFee ? (
@@ -447,7 +462,7 @@ export default function EnterAmount({
 
         {!small && amountLine}
 
-        {prepareTransactionError && (
+        {prepareTransactionError && !small && (
           <ErrorMessage
             error={prepareTransactionError}
             context={{ screen: 'SendEnterAmount', action: 'prepareTransaction' }}
@@ -459,10 +474,7 @@ export default function EnterAmount({
       </ScrollView>
 
       {/* Fixed footer as in Pagar: keypad and button never scroll off screen. */}
-      <View
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}
-        testID="SendEnterAmount/Footer"
-      >
+      <View style={styles.footer} testID="SendEnterAmount/Footer">
         {small && amountLine}
         {!small && (
           <EnterAmountOptions
@@ -479,7 +491,9 @@ export default function EnterAmount({
           amount={amount}
           onChange={setAmountFromKeypad}
           allowDecimal={!isPesos}
-          compact={small}
+          // Always compact, as in Pagar: the full keypad spacing pushed the amount card out of
+          // view on 6.1-6.3 inch phones (402x874 with safe areas).
+          compact
         />
 
         {amountForFee && amountForFee.gt(0) ? (
@@ -586,12 +600,14 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
+  // Screen already pads the bottom safe area; adding insets here doubled it.
   footer: {
     paddingHorizontal: Spacing.Regular16,
+    paddingBottom: Spacing.Regular16,
     gap: Spacing.Smallest8,
   },
   reviewButton: {
-    paddingTop: Spacing.Regular16,
+    paddingTop: Spacing.Smallest8,
   },
 })
 

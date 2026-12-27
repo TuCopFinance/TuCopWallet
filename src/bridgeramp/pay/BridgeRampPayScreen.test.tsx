@@ -724,7 +724,7 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId } = renderPay('15')
     typeAmount(getByTestId, '20')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /sendFlow\.amount\.overBalance/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.]+"\}/
     )
     expect(getByTestId('bridgeramppay-amount-continue')).toBeDisabled()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))
@@ -743,7 +743,7 @@ describe('BridgeRampPayScreen amount step', () => {
     dimensions.mockRestore()
   })
 
-  it('drops the estimate while over balance on short phones and says just Dolares', () => {
+  it('drops the estimate while over balance on short phones and says what can be paid', () => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
@@ -751,7 +751,7 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId, queryByTestId } = renderPay('15')
     typeAmount(getByTestId, '20')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /"coin":"sendFlow\.token\.dollars"/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$15\.00"\}/
     )
     expect(queryByTestId('bridgeramppay-estimate')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))

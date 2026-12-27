@@ -35,11 +35,7 @@ import SystemNotices from 'src/home/SystemNotices'
 import { useInProgressItems } from 'src/home/useInProgressItems'
 import { useMoneyBuckets } from 'src/home/useMoneyBuckets'
 import { useMoneyFormat } from 'src/home/useMoneyFormat'
-import Bank from 'src/icons/Bank'
 import Warning from 'src/icons/status/Warning'
-import Receive from 'src/icons/tab-home/Receive'
-import Recharge from 'src/icons/tab-home/Recharge'
-import Send from 'src/icons/tab-home/Send'
 import { importContacts } from 'src/identity/actions'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -53,13 +49,13 @@ import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 import { useCOPm } from 'src/tokens/hooks'
 import FeedItem from 'src/transactions/feed/FeedItem'
+import { moneyActionIcon } from 'src/components/moneyActionIcons'
 import { useStoredActivityFeed } from 'src/transactions/feed/useActivityFeed'
 import { hasGrantedContactsPermission } from 'src/utils/contacts'
 import Logger from 'src/utils/Logger'
 
 const TAG = 'home/TabHome'
 const LAST_MOVEMENTS = 3
-const ACTION_ICON_SIZE = 22
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TabHome>
 
@@ -168,28 +164,28 @@ function TabHome({ route, navigation }: Props) {
     {
       id: 'recharge',
       label: t('tabHome.addCOPm'),
-      icon: <Recharge size={ACTION_ICON_SIZE} />,
+      icon: moneyActionIcon('recharge'),
       onPress: onPressRecharge,
       testID: 'Header/AddCOPm',
     },
     {
       id: 'withdraw',
       label: t('tabHome.spendMoney'),
-      icon: <Bank size={ACTION_ICON_SIZE} />,
+      icon: moneyActionIcon('withdraw'),
       onPress: onPressWithdraw,
       testID: 'Header/SpendMoney',
     },
     {
       id: 'send',
       label: t('tabHome.sendMoney'),
-      icon: <Send size={ACTION_ICON_SIZE} />,
+      icon: moneyActionIcon('send'),
       onPress: onPressSend,
       testID: 'Header/SendMoney',
     },
     {
       id: 'receive',
       label: t('tabHome.receiveMoney'),
-      icon: <Receive size={ACTION_ICON_SIZE} />,
+      icon: moneyActionIcon('receive'),
       onPress: onPressReceive,
       testID: 'Header/ReceiveMoney',
     },
@@ -327,11 +323,13 @@ function TabHome({ route, navigation }: Props) {
             {lastMovements.length === 0 ? (
               <Text style={styles.emptyText}>{t('tabHome.lastMovementsEmpty')}</Text>
             ) : (
-              <PostHogMaskView style={styles.feed}>
-                {lastMovements.map((tx) => (
-                  <FeedItem key={tx.transactionHash} transaction={tx} />
-                ))}
-              </PostHogMaskView>
+              <View style={styles.feed}>
+                <PostHogMaskView>
+                  {lastMovements.map((tx) => (
+                    <FeedItem key={tx.transactionHash} transaction={tx} />
+                  ))}
+                </PostHogMaskView>
+              </View>
             )}
           </View>
         )}
