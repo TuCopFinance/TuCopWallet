@@ -136,19 +136,25 @@ function PincodeLock() {
   // above the navigator that unmounts on unlock, and a sheet portal tied to it outlived it.
   return (
     <SafeAreaView style={styles.container}>
-      <Pincode
-        title={t('confirmPin.title')}
-        subtitle={t('pincodeLock.subtitleV5')}
-        errorText={errorText}
-        errorSubtext={errorText ? errorSubtext : null}
-        pin={pin}
-        onChangePin={onChangePin}
-        onCompletePin={onCompletePin}
-        linkLabel={t('pincodeLock.forgotV5')}
-        onPressLink={openForgotSheet}
-        onClose={Platform.OS === 'android' ? exitApp : undefined}
-        honorPinLock
-      />
+      <View
+        style={styles.pin}
+        importantForAccessibility={forgotOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={forgotOpen}
+      >
+        <Pincode
+          title={t('confirmPin.title')}
+          subtitle={t('pincodeLock.subtitleV5')}
+          errorText={errorText}
+          errorSubtext={errorText ? errorSubtext : null}
+          pin={pin}
+          onChangePin={onChangePin}
+          onCompletePin={onCompletePin}
+          linkLabel={t('pincodeLock.forgotV5')}
+          onPressLink={openForgotSheet}
+          onClose={Platform.OS === 'android' ? exitApp : undefined}
+          honorPinLock
+        />
+      </View>
       {forgotOpen && (
         <View style={StyleSheet.absoluteFill}>
           <Pressable
@@ -157,7 +163,7 @@ function PincodeLock() {
             accessibilityLabel={t('close') ?? undefined}
             testID="PincodeLock/ForgotBackdrop"
           />
-          <View style={styles.panel} testID="PincodeLock/ForgotSheet">
+          <View style={styles.panel} accessibilityViewIsModal testID="PincodeLock/ForgotSheet">
             <View style={styles.handle} />
             <ScrollView
               contentContainerStyle={[
@@ -217,6 +223,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.white,
+  },
+  pin: {
+    flex: 1,
   },
   backdrop: {
     flex: 1,
