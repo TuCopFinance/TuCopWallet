@@ -20,6 +20,7 @@ import { persistor, store } from 'src/redux/store'
 import Logger from 'src/utils/Logger'
 import BootstrapSheetHost from 'src/wri/feeAdapterBootstrap/BootstrapSheetHost'
 import { configureBigNumberFormat } from 'src/utils/numberFormat'
+import { capBodyFontScale } from 'src/styles/screenSize'
 
 Logger.debug('App/init', 'Current Language: ' + i18n.language)
 
@@ -41,6 +42,7 @@ if (isE2EEnv) {
 LogBox.ignoreLogs(ignoreWarnings)
 
 configureBigNumberFormat()
+capBodyFontScale()
 
 interface Props extends Record<string, unknown> {
   appStartedMillis: number

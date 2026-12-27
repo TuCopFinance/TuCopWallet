@@ -340,16 +340,19 @@ export default function WithdrawEnterAmount({
           <>
             {token ? <TokenIcon token={token} size={IconSize.SMALL} /> : null}
             <View style={styles.tokenText}>
-              <Text style={styles.tokenName}>
-                {t(currency === 'pesos' ? 'assets.pesos' : 'assets.dollars')}
-              </Text>
+              {/* Max sits on the name row so the balance line keeps the full width. */}
+              <View style={styles.tokenNameRow}>
+                <Text style={styles.tokenName}>
+                  {t(currency === 'pesos' ? 'assets.pesos' : 'assets.dollars')}
+                </Text>
+                {small ? (
+                  <MaxAmountButton onPress={() => onChip(1)} testID="WithdrawEnterAmount/Max" />
+                ) : null}
+              </View>
               <Text style={styles.available} testID="WithdrawEnterAmount/Available">
                 {t('rampWithdraw.amount.available', { amount: balanceLabel(currency, balance) })}
               </Text>
             </View>
-            {small ? (
-              <MaxAmountButton onPress={() => onChip(1)} testID="WithdrawEnterAmount/Max" />
-            ) : null}
             {dollarsShown ? <DownArrowIcon color={Colors.gray4} /> : null}
           </>
         </Touchable>
@@ -596,6 +599,7 @@ const styles = StyleSheet.create({
   tokenText: { flex: 1 },
   tokenName: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   available: { ...typeScale.bodySmall, color: Colors.gray4 },
+  tokenNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Smallest8 },
   amount: {
     ...typeScale.titleLarge,
     color: Colors.black,

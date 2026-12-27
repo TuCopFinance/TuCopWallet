@@ -172,10 +172,10 @@ export default function WithdrawDestination({ route }: Props) {
                 <>
                   <View style={[styles.radio, isSelected && styles.radioSelected]} />
                   <View style={styles.rowText}>
-                    <Text style={styles.rowTitle} numberOfLines={1}>
+                    <Text style={styles.rowTitle} numberOfLines={2}>
                       {choiceTitle(t, choice)}
                     </Text>
-                    <Text style={styles.rowBody} numberOfLines={1}>
+                    <Text style={styles.rowBody} numberOfLines={2}>
                       {choiceSub(t, choice, bridgeShown)}
                     </Text>
                   </View>

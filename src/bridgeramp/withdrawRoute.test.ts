@@ -1,3 +1,5 @@
+import networkConfig from 'src/web3/networkConfig'
+import { SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
 import BigNumber from 'bignumber.js'
 import {
   COPM_ADDRESS_CELO,
@@ -23,6 +25,10 @@ import { encodeFunctionData, erc20Abi } from 'viem'
 import { renderHook, waitFor } from '@testing-library/react-native'
 
 import { SwapQuoteGuardError } from 'src/swap/quoteGuards'
+jest.mock('src/swap/swapQuoteRequest', () => ({
+  ...jest.requireActual('src/swap/swapQuoteRequest'),
+  canSendAcceptedLoss: () => true,
+}))
 jest.mock('src/utils/Logger')
 jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
@@ -40,7 +46,11 @@ const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
 const ROUTER = '0xce16F69375520ab01377ce7B88f5BA8C48F8D666'
 const COPM_IN = BigInt('200000000000000000000000')
 
-const copmToken = { tokenId: 'celo-mainnet:copm', address: COPM_ADDRESS_CELO } as TokenBalance
+const copmToken = {
+  tokenId: networkConfig.copmTokenId,
+  address: COPM_ADDRESS_CELO,
+  decimals: 18,
+} as TokenBalance
 const tokens: WithdrawRouteTokens = {
   copmToken,
   usdcToken: { tokenId: 'celo-mainnet:usdc' } as TokenBalance,
@@ -198,6 +208,29 @@ describe('usePrimaryWithdrawRoute', () => {
     ['a network error', new Error('offline'), false],
     ['a COPm shortfall', new CopmSwapError('insufficient_copm', 'low'), true],
     ['a gas shortfall', new CopmSwapError('insufficient_gas', 'low'), true],
+    [
+      'a loss the person may accept',
+      new SwapLossNeedsAcceptanceError(
+        { totalBps: 720, percent: '7.2', side: 'sell', amount: '57600', receive: '230' },
+        'squid'
+      ),
+      true,
+    ],
+    ['a loss over the stop', new SwapLossNeedsAcceptanceError(null, 'squid'), false],
+    [
+      'a backend refusal with a loss the person may accept',
+      new Error(
+        '{"code":"swap_unavailable","reason_detail":"amount_too_large","price_impact":{"total_loss_bps":720,"reference":"market"}}'
+      ),
+      true,
+    ],
+    [
+      'a backend refusal over the stop',
+      new Error(
+        '{"code":"swap_unavailable","reason_detail":"loss_too_large","price_impact":{"total_loss_bps":1800,"reference":"market"}}'
+      ),
+      false,
+    ],
   ])('reads %s as available=%s', async (_label, error, expected) => {
     mockBackend.mockRejectedValueOnce(error)
     const { result } = run()

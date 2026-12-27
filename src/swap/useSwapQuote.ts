@@ -759,10 +759,11 @@ export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
   atomicBatch?: boolean
   feature?: BusinessFeature
-  // A re-quote of a quote the person already reviewed (Oro's one retry): the
-  // shown cost decides again, and a loss they accepted stays accepted.
-  shownCostDecides?: boolean
+  // The loss the person accepted for this amount (see SwapQuoteRequest.acceptedLossBps).
   acceptedLossBps?: number
+  // Only for legs whose screen can show the loss checkbox, and Oro's one
+  // retry of a quote the person already reviewed.
+  shownCostDecides?: boolean
 }
 
 export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
@@ -819,8 +820,8 @@ export async function fetchSwapQuoteForExecution(
     feeCurrencies,
     atomicBatch = false,
     feature = 'swap',
-    shownCostDecides,
     acceptedLossBps,
+    shownCostDecides,
   } = args
 
   const fromAddress = fromTokenId.split(':')[1]
@@ -862,8 +863,8 @@ export async function fetchSwapQuoteForExecution(
     sellAmount: amount,
     priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
     maxSlippagePercent,
-    ...(shownCostDecides && { shownCostDecides }),
-    ...(acceptedLossBps !== undefined && { acceptedLossBps }),
+    acceptedLossBps,
+    shownCostDecides,
   }
   guardSwapQuote(quote, guardRequest, feature)
 

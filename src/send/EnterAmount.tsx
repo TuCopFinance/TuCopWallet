@@ -415,6 +415,7 @@ export default function EnterAmount({
     </View>
   )
 
+  const amountTitle = name ? t('sendFlow.amount.title', { name }) : t('sendFlow.amount.titleNoName')
   const keepAmountInView = () => {
     if (small) scrollRef.current?.scrollToEnd({ animated: false })
   }
@@ -429,6 +430,17 @@ export default function EnterAmount({
       <View style={styles.stepProgress}>
         <StepProgress step={step} totalSteps={totalSteps} />
       </View>
+      {/* On small phones the list scrolls to keep the amount in view, which would
+          slide the question under the step bar; it stays fixed above instead. */}
+      {small && (
+        <Text
+          style={[styles.title, styles.titleFixed]}
+          numberOfLines={2}
+          testID="SendEnterAmount/TitleFixed"
+        >
+          {amountTitle}
+        </Text>
+      )}
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -437,9 +449,7 @@ export default function EnterAmount({
         onLayout={keepAmountInView}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>
-          {name ? t('sendFlow.amount.title', { name }) : t('sendFlow.amount.titleNoName')}
-        </Text>
+        {!small && <Text style={styles.title}>{amountTitle}</Text>}
         <TokenEnterAmount
           testID="SendEnterAmount"
           token={token}
@@ -563,6 +573,11 @@ const styles = StyleSheet.create({
     ...typeScale.titleMedium,
     color: Colors.black,
     marginBottom: Spacing.Smallest8,
+  },
+  titleFixed: {
+    paddingHorizontal: Spacing.Regular16,
+    paddingTop: Spacing.Smallest8,
+    marginBottom: 0,
   },
   input: {
     flex: 1,

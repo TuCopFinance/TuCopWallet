@@ -70,13 +70,20 @@ export function TopBarIconButton(props: TopBarIconButtonProps) {
 export type TopBarTextButtonProps = CommonProps & {
   title: string
   titleStyle?: StyleProp<TextStyle>
+  maxFontSizeMultiplier?: number
 }
 
 export function TopBarTextButton(props: TopBarTextButtonProps) {
-  const { titleStyle, title } = props
+  const { titleStyle, title, maxFontSizeMultiplier } = props
   return (
     <Wrapper {...props}>
-      <Text style={titleStyle ? [styles.text, titleStyle] : styles.text}>{title}</Text>
+      <Text
+        style={titleStyle ? [styles.text, titleStyle] : styles.text}
+        numberOfLines={1}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+      >
+        {title}
+      </Text>
     </Wrapper>
   )
 }

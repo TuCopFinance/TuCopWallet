@@ -3,6 +3,7 @@ import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, erc20Abi } 
 import {
   assertCopmSwapTransactions,
   CopmSwapError,
+  copmInOfRefusal,
   isAllowedCopmSwapRouter,
   nextCopmIn,
   quoteCopmForExactUsdc,
@@ -10,9 +11,14 @@ import {
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
+import { isLossNeedsAcceptanceError, SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
 import { TokenBalance } from 'src/tokens/slice'
 
 jest.mock('src/swap/useSwapQuote', () => ({ fetchSwapQuoteForExecution: jest.fn() }))
+jest.mock('src/swap/swapQuoteRequest', () => ({
+  ...jest.requireActual('src/swap/swapQuoteRequest'),
+  canSendAcceptedLoss: () => true,
+}))
 
 const fetchQuote = jest.mocked(fetchSwapQuoteForExecution)
 
@@ -104,6 +110,47 @@ describe('quoteCopmForExactUsdc', () => {
     expect(fetchQuote).toHaveBeenCalledTimes(2)
     expect(plan.copmIn > BigInt('206000000000000000000000')).toBe(true)
     expect(plan.minUsdcOut >= args.usdcOut).toBe(true)
+  })
+
+  describe('with a loss that grows with the size', () => {
+    // 6% plus 2% per 206,000 COPm sold: the loss the guard measures on each quote.
+    const lossBps = (copmIn: string) =>
+      new BigNumber(copmIn).shiftedBy(-18).div(206_000).times(200).plus(600)
+    const priceAt = (copmIn: string) =>
+      new BigNumber('0.00025').times(new BigNumber(1).minus(lossBps(copmIn).div(10_000)))
+    const guarded = async (a: any) => {
+      const bps = Math.ceil(lossBps(a.amount).toNumber())
+      if (bps > 500 && (a.acceptedLossBps === undefined || bps > a.acceptedLossBps + 10)) {
+        const receive = new BigNumber(a.amount)
+          .shiftedBy(-18)
+          .times(priceAt(a.amount))
+          .toFixed(2, 1)
+        throw new SwapLossNeedsAcceptanceError(
+          { totalBps: bps, percent: (bps / 100).toFixed(1), side: 'sell', amount: '1', receive },
+          'squid'
+        )
+      }
+      return quote(a.amount, priceAt(a.amount).toFixed())
+    }
+
+    it('offers the loss on the Pesos that pay the USDC, not on the first guess', async () => {
+      fetchQuote.mockImplementation(guarded)
+      const error = await quoteCopmForExactUsdc(args).catch((e) => e)
+      expect(isLossNeedsAcceptanceError(error)).toBe(true)
+      expect(fetchQuote).toHaveBeenCalledTimes(2)
+      const refusedIn = copmInOfRefusal(error)!
+      expect(refusedIn > BigInt('206000000000000000000000')).toBe(true)
+      expect(new BigNumber(error.offer.receive).gte(50)).toBe(true)
+      expect(error.offer.totalBps).toBeGreaterThan(800)
+    })
+
+    it('signs on that figure once accepted, without asking again', async () => {
+      fetchQuote.mockImplementation(guarded)
+      const error = await quoteCopmForExactUsdc(args).catch((e) => e)
+      const plan = await quoteCopmForExactUsdc({ ...args, acceptedLossBps: error.offer.totalBps })
+      expect(plan.copmIn).toBe(copmInOfRefusal(error))
+      expect(plan.minUsdcOut >= args.usdcOut).toBe(true)
+    })
   })
 
   it('never asks for more COPm than the wallet holds', async () => {
