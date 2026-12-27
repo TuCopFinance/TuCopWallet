@@ -206,6 +206,8 @@ function AccountNumberStep({ draft, bankCode, bankName, accountType }: StepProps
     if (!valid || !bankCode) return
     popToScreen(Screens.WithdrawDestination, {
       draft,
+      // The params merge into the list screen, so "+ agregar" is turned off to show the list.
+      addNew: false,
       added: {
         kind: 'p2p_account',
         bankCode,

@@ -36,6 +36,8 @@ const configOrThrow = (key: string) => {
 }
 
 export const APP_NAME = 'TuCop'
+// How screens write the brand. APP_NAME stays as is: support tickets and connected apps use it.
+export const APP_DISPLAY_NAME = 'TuCOP'
 export const APP_REGISTRY_NAME = configOrThrow('APP_REGISTRY_NAME')
 
 // DEV only related settings
