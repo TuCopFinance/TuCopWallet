@@ -55,6 +55,30 @@ describe('gold slice rehydrate', () => {
     expect(restarted.goldPriceFetchedAt).toBeNull()
   })
 
+  it('reads a saved 0 day change as unknown', () => {
+    const restarted = reducer(undefined, {
+      type: REHYDRATE,
+      key: 'root',
+      payload: { gold: { goldPriceUsd: 4000, goldPriceFetchedAt: 5, goldPrice24hChange: 0 } },
+    } as never)
+    expect(restarted.goldPrice24hChange).toBeNull()
+  })
+
+  it('keeps the error while a refresh after a failure runs, when a price is kept', () => {
+    const failed = reducer(
+      reducer(undefined, {
+        type: 'gold/setGoldPrice',
+        payload: { priceUsd: 4000, price24hChange: null, timestamp: 1 },
+      } as never),
+      { type: 'gold/fetchGoldPriceError', payload: 'boom' } as never
+    )
+    expect(reducer(failed, { type: 'gold/fetchGoldPrice' } as never).priceFetchStatus).toBe('error')
+    const empty = reducer(undefined, { type: 'gold/fetchGoldPriceError', payload: 'boom' } as never)
+    expect(reducer(empty, { type: 'gold/fetchGoldPrice' } as never).priceFetchStatus).toBe(
+      'loading'
+    )
+  })
+
   it('keeps a real saved price', () => {
     const restarted = reducer(undefined, {
       type: REHYDRATE,

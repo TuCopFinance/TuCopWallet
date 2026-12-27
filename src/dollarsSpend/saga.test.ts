@@ -20,6 +20,9 @@ import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { walletAddressSelector } from 'src/web3/selectors'
 
+jest.mock('src/swap/referencePrices', () => ({
+  swapReferencePricesSelector: () => ({ goldPriceUsd: null, goldPriceFetchedAt: null }),
+}))
 jest.mock('src/swap/useSwapQuote', () => ({
   ...jest.requireActual('src/swap/useSwapQuote'),
   fetchSwapQuoteForExecution: jest.fn(),

@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import { goldPriceIsOldSelector } from 'src/gold/selectors'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
 import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { getPositionBalanceLocal } from 'src/positions/getPositionBalanceUsd'
@@ -18,6 +19,8 @@ export interface MoneyBuckets {
   goldLocal: BigNumber
   // Gold is held but there is no gold price (or rate): goldLocal is 0 and not counted.
   goldPriceMissing: boolean
+  // Gold is valued with a real price that may no longer be current.
+  goldPriceOld: boolean
   // Dollars are held but there is no dollar rate: dollarsLocal is 0 and not counted.
   dollarsRateMissing: boolean
   investedLocal: BigNumber
@@ -37,6 +40,7 @@ export function useMoneyBuckets(): MoneyBuckets {
   const goldPriceUsd = useSelector(
     (state: { gold: { goldPriceUsd: number | null } }) => state.gold.goldPriceUsd
   )
+  const goldPriceIsOld = useSelector(goldPriceIsOldSelector)
   const { balance: goldBalance } = useXaut0Balance()
   const copmToken = useCOPm()
   const dollarsUsd = useDollarUsdBalance()
@@ -59,6 +63,7 @@ export function useMoneyBuckets(): MoneyBuckets {
     dollarsLocal,
     goldLocal,
     goldPriceMissing: !goldBalance.isZero() && (!goldPriceUsd || !usdToLocalRate),
+    goldPriceOld: !goldBalance.isZero() && !!goldPriceUsd && !!usdToLocalRate && goldPriceIsOld,
     dollarsRateMissing: !dollarsUsd.isZero() && !usdToLocalRate,
     investedLocal,
     totalLocal,

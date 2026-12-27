@@ -90,7 +90,7 @@ describe('gold/api', () => {
       expect.objectContaining({ method: 'GET' })
     )
     expect(result.priceUsd).toBe(3210.5)
-    expect(result.price24hChange).toBe(0)
+    expect(result.price24hChange).toBeNull()
   })
 
   it('does not send any API key header to the TuCop backend', async () => {
@@ -128,6 +128,50 @@ describe('gold/api', () => {
     expect(mockFetchWithTimeout).toHaveBeenCalledTimes(2)
     expect(result.priceUsd).toBe(3100)
     expect(result.price24hChange).toBeCloseTo(((3100 - 3000) / 3000) * 100)
+  })
+
+  it('gives no day change when DIA has no price for yesterday', async () => {
+    mockFetchWithTimeout
+      .mockResolvedValueOnce(jsonResponse({ error: 'boom' }, false, 502))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          Symbol: 'XAUT',
+          Price: 3100,
+          PriceYesterday: 0,
+          Time: '2026-06-16T00:00:00Z',
+        })
+      )
+
+    const { fetchGoldPriceFromApi } = loadApi()
+    const result = await fetchGoldPriceFromApi()
+
+    expect(result.priceUsd).toBe(3100)
+    expect(result.price24hChange).toBeNull()
+  })
+
+  it('returns the last fetched price as stale, with its real age, when the connection drops', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-27T06:00:00Z') })
+    try {
+      mockFetchWithTimeout.mockResolvedValueOnce(
+        jsonResponse({ symbol: 'XAUT0', vs: 'usd', priceUsd: 4300, asOf: '2026-12-27T06:00:00Z' })
+      )
+      const { fetchGoldPriceWithFallback } = loadApi()
+      const first = await fetchGoldPriceWithFallback()
+      expect(first.isStale).toBeFalsy()
+
+      jest.setSystemTime(new Date('2026-12-27T06:20:00Z'))
+      mockFetchWithTimeout
+        .mockResolvedValueOnce(jsonResponse({}, false, 500))
+        .mockResolvedValueOnce(jsonResponse({}, false, 500))
+      const kept = await fetchGoldPriceWithFallback()
+
+      expect(kept.priceUsd).toBe(4300)
+      expect(kept.isStale).toBe(true)
+      expect(kept.staleAgeSeconds).toBe(20 * 60)
+      expect(kept.timestamp).toBe(first.timestamp)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('returns the hardcoded fallback if all APIs fail', async () => {

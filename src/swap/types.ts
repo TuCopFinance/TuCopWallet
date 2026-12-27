@@ -248,7 +248,7 @@ export interface FetchQuoteResponse {
     feeCall?: UniswapV4BatchCall | null
     requestedBuyAmount?: string | null
     // Least buyToken the route pays after slippage (swap-chain contract).
-    guaranteedBuyAmount?: string
+    guaranteedBuyAmount?: string | null
     /**
      * Present only when swapProvider === "uniswap-v4" AND the user is NOT
      * EIP-7702 delegated. See UniswapV4Permit2Metadata for the full shape

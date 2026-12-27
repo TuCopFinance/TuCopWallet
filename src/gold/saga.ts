@@ -79,6 +79,7 @@ import type { SerializableTransactionRequest } from 'src/viem/preparedTransactio
 import type { TokenBalance } from 'src/tokens/slice'
 import type { BaseStandbyTransaction as _BST } from 'src/transactions/slice'
 import { withPin } from 'src/tucopramp/pinSaga'
+import { swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 // Class of Forno / op-reth submit-time rejection that is safe to retry
 // with a freshly-fetched quote. Trigger observed 2026-08-26 on gold sell
@@ -168,6 +169,7 @@ function* submitGoldTxsWithOpRethRetry({
     const walletAddress = yield* select(walletAddressSelector)
     if (!walletAddress) throw err
     const feeCurrencies = yield* select((s) => feeCurrenciesSelector(s, networkId))
+    const toToken = (yield* select((s) => tokensByIdSelector(s, [networkId])))[toTokenId]
 
     let freshQuote
     try {
@@ -177,6 +179,8 @@ function* submitGoldTxsWithOpRethRetry({
         amount,
         walletAddress,
         fromToken,
+        toToken,
+        referencePrices: yield* select(swapReferencePricesSelector),
         feeCurrencies,
       })
     } catch (refetchErr) {
