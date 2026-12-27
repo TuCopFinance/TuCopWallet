@@ -1,6 +1,9 @@
 import {
+  NEERU_LIST_STALE_MS,
+  listSyncedAtOnDevice,
   neeruClosingPositionIdSelector,
   neeruFetchStatusSelector,
+  neeruListBehindSelector,
   neeruPositionsByCategorySelector,
   neeruPositionsSelector,
 } from 'src/earn/neeru/selectors'
@@ -41,6 +44,30 @@ const buildState = (overrides: Partial<typeof initialNeeruState>) =>
   ({ neeru: { ...initialNeeruState, ...overrides } }) as any
 
 describe('neeru selectors', () => {
+  it('says the list is behind only when the scan cursor is older than the limit', () => {
+    const synced = Date.parse('2026-12-27T12:00:00.000Z')
+    const state = buildState({ lastSyncedAt: '2026-12-27T12:00:00.000Z' })
+    expect(neeruListBehindSelector(state, synced + NEERU_LIST_STALE_MS)).toBe(false)
+    expect(neeruListBehindSelector(state, synced + NEERU_LIST_STALE_MS + 1)).toBe(true)
+  })
+  it('judges the list age by the server clock, not the phone clock', () => {
+    const server = Date.parse('2026-12-27T12:00:00.000Z')
+    const tenMin = 10 * 60 * 1000
+    for (const phone of [server + tenMin, server - tenMin]) {
+      const fresh = listSyncedAtOnDevice('2026-12-27T11:59:00.000Z', server, phone)
+      expect(neeruListBehindSelector(buildState({ lastSyncedAt: fresh }), phone)).toBe(false)
+      const old = listSyncedAtOnDevice('2026-12-27T11:50:00.000Z', server, phone)
+      expect(neeruListBehindSelector(buildState({ lastSyncedAt: old }), phone)).toBe(true)
+    }
+  })
+  it('keeps no age when the server sent no clock', () => {
+    expect(listSyncedAtOnDevice('2026-12-27T11:50:00.000Z', null, Date.now())).toBeNull()
+  })
+  it('never flags the list when it has no sync time or a bad one', () => {
+    const now = Date.parse('2026-12-27T12:00:00.000Z')
+    expect(neeruListBehindSelector(buildState({ lastSyncedAt: null }), now)).toBe(false)
+    expect(neeruListBehindSelector(buildState({ lastSyncedAt: 'nope' }), now)).toBe(false)
+  })
   it('returns fetch status', () => {
     expect(neeruFetchStatusSelector(buildState({ fetchStatus: 'loading' }))).toBe('loading')
   })

@@ -41,6 +41,21 @@ describe('fetchNeeruPositions', () => {
     expect(result.address).toBe('0x' + 'a'.repeat(40))
     expect(result.positions).toEqual([])
     expect(result.lastSyncedBlock).toBe(70750000)
+    expect(result.serverDateMs).toBeNull()
+  })
+
+  it('reads the server clock from the Date header', async () => {
+    mockFetch.mockResponseOnce(JSON.stringify(mockFixture), {
+      status: 200,
+      headers: { date: 'Sun, 27 Dec 2026 14:00:00 GMT' },
+    })
+    const result = await runWithTimers(() =>
+      fetchNeeruPositions({
+        baseUrl: 'https://example.test',
+        walletAddress: '0x' + 'a'.repeat(40),
+      })
+    )
+    expect(result.serverDateMs).toBe(Date.parse('2026-12-27T14:00:00.000Z'))
   })
 
   it('adapts positions from the wire shape into the wallet-internal shape', async () => {

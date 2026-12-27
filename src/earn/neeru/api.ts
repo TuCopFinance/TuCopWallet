@@ -155,7 +155,13 @@ export async function fetchNeeruPositions({
     positions: raw.positions.map(adaptNeeruPosition),
     lastSyncedBlock: raw.lastSyncedBlock,
     lastSyncedAt: raw.lastSyncedAt,
+    serverDateMs: serverDateMs(response.headers?.get('date')),
   }
+}
+
+function serverDateMs(header: string | null | undefined): number | null {
+  const ms = header ? Date.parse(header) : NaN
+  return Number.isFinite(ms) ? ms : null
 }
 
 // Backend meta payload shape. Kept as an internal type so the semantic

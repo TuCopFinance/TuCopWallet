@@ -76,7 +76,19 @@ describe('neeru slice', () => {
   it('handles fetchPositionsFailure', () => {
     const state = reducer(initialState, fetchPositionsFailure({ error: 'network' }))
     expect(state.fetchStatus).toBe('error')
-    expect(state.lastError).toBe('network')
+    expect(state.lastError).toBeNull()
+  })
+
+  it.each([
+    ['success', fetchPositionsSuccess({ positions: [], lastSyncedBlock: 1, lastSyncedAt: null })],
+    ['failure', fetchPositionsFailure({ error: 'network' })],
+  ])('keeps the withdraw result through a list refresh that ends in %s', (_name, end) => {
+    let state = reducer(initialState, closePositionStart({ positionId: '1234' }))
+    state = reducer(state, closePositionFailure({ positionId: '1234', error: 'ALREADY_CLOSED' }))
+    state = reducer(state, fetchPositionsStart())
+    state = reducer(state, end)
+    expect(state.closeStatus).toBe('error')
+    expect(state.lastError).toBe('ALREADY_CLOSED')
   })
 
   it('handles close flow lifecycle - success removes closed position from cache', () => {
@@ -174,6 +186,15 @@ describe('neeru slice', () => {
       const state = reducer(initialState, rehydrate as any)
       expect(state.positions).toEqual([fixturePosition])
       expect(state.optimisticPositions).toEqual([])
+    })
+
+    it('REHYDRATE forgets the sync time of the last session', () => {
+      const rehydrate = {
+        type: REHYDRATE,
+        key: 'root',
+        payload: { neeru: { ...initialState, lastSyncedAt: '2026-12-01T00:00:00.000Z' } },
+      }
+      expect(reducer(initialState, rehydrate as any).lastSyncedAt).toBeNull()
     })
 
     it('REHYDRATE drops a close that was in flight when the app stopped', () => {
