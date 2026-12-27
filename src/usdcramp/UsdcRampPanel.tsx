@@ -305,7 +305,9 @@ function UsdcAmountStep() {
           <Text style={styles.link}>{t('usdcRamp.max')}</Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.hint}>{t('usdcRamp.balance', { amount: dollarsBalanceLabel(t, balance) })}</Text>
+      <Text style={styles.hint}>
+        {t('usdcRamp.balance', { amount: dollarsBalanceLabel(t, balance) })}
+      </Text>
       {outOfRange && (
         <Text style={styles.error} testID="usdcramp-out-of-range">
           {t('usdcRamp.outOfRange', {

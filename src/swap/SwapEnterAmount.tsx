@@ -35,7 +35,12 @@ import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import ExchangeTokenSheet from 'src/swap/ExchangeTokenSheet'
 import { Field } from 'src/swap/types'
 import { pauseEndsParams } from 'src/swap/pauseCopy'
-import { exchangeAmountLabel, exchangeBalanceLabel, exchangeInputDecimals, localAmountLabel } from 'src/swap/exchangeFormat'
+import {
+  exchangeAmountLabel,
+  exchangeBalanceLabel,
+  exchangeInputDecimals,
+  localAmountLabel,
+} from 'src/swap/exchangeFormat'
 import {
   exchangeTokenName,
   isPesosToken,
