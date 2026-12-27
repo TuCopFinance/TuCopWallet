@@ -2,7 +2,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
@@ -12,6 +12,7 @@ import BackButton from 'src/components/BackButton'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
+import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import { LabelValueRow } from 'src/components/Row'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -106,6 +107,8 @@ export default function EarnDepositReview({
   const isFlexible = categoryId === FLEXIBLE_CATEGORY
   const isPesosPool = categoryId !== null
   const provider = isPesosPool ? investmentProvider(pool) : null
+  // Under 740 pt the footer shrinks (cancel as a link) so the rows above stay visible.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
 
   const {
     prepareTransactionsResult: { prepareTransactionsResult, swapTransaction } = {},
@@ -534,7 +537,7 @@ export default function EarnDepositReview({
         left={<BackButton />}
         title={t('review')}
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, small && styles.contentSmall]}>
         <StepProgress
           step={step.current}
           totalSteps={step.total}
@@ -581,7 +584,10 @@ export default function EarnDepositReview({
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
           {provider && !!providerTermsUrl && (
-            <Text style={styles.accept} testID="EarnDepositReview/AcceptConditions">
+            <Text
+              style={[styles.accept, small && styles.acceptSmall]}
+              testID="EarnDepositReview/AcceptConditions"
+            >
               <Trans
                 i18nKey="earnFlow.review.acceptConditions"
                 tOptions={{ provider: provider.name }}
@@ -603,14 +609,25 @@ export default function EarnDepositReview({
             showLoading={isPreparingTransactions}
             testID="EarnDepositReview/Invest/CTA"
           />
-          <Button
-            text={t('cancel')}
-            onPress={onPressCancel}
-            type={BtnTypes.TERTIARY}
-            size={BtnSizes.FULL}
-            style={styles.secondButton}
-            testID="EarnDepositReview/Cancel"
-          />
+          {small ? (
+            <TextButton
+              onPress={onPressCancel}
+              style={styles.cancelLink}
+              containerStyle={styles.cancelLinkContainer}
+              testID="EarnDepositReview/Cancel"
+            >
+              {t('cancel')}
+            </TextButton>
+          ) : (
+            <Button
+              text={t('cancel')}
+              onPress={onPressCancel}
+              type={BtnTypes.TERTIARY}
+              size={BtnSizes.FULL}
+              style={styles.secondButton}
+              testID="EarnDepositReview/Cancel"
+            />
+          )}
         </StickyCtaBottom>
       </View>
       <BottomSheet
@@ -686,14 +703,29 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
   },
+  contentSmall: {
+    gap: Spacing.Small12,
+  },
   secondButton: {
     marginTop: Spacing.Smallest8,
+  },
+  cancelLink: {
+    textAlign: 'center',
+  },
+  cancelLinkContainer: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.Smallest8,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   accept: {
     ...typeScale.bodySmall,
     color: Colors.gray4,
     textAlign: 'center',
     marginBottom: Spacing.Small12,
+  },
+  acceptSmall: {
+    marginBottom: Spacing.Smallest8,
   },
   acceptLink: {
     ...typeScale.bodySmall,
