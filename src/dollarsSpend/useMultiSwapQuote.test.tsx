@@ -94,6 +94,52 @@ describe('useMultiSwapQuote', () => {
     expect(result.current.error).toBeUndefined()
   })
 
+  it('gives one cost row summed from every leg', async () => {
+    fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
+      const usdm = args.fromTokenId.includes('usdm')
+      return {
+        fromTokenId: args.fromTokenId,
+        swapAmount: { FROM: new BigNumber(30), TO: new BigNumber(120_000) },
+        price: '4000',
+        priceCost: {
+          percent: usdm ? '2.0' : '1.0',
+          limitPercent: usdm ? '1.4' : '0.4',
+          measured: true,
+          side: 'buy',
+          amount: usdm ? '4100' : '1200',
+        },
+      }
+    })
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.priceCost).toEqual({
+      percent: '1.7',
+      limitPercent: '1.1',
+      measured: true,
+      side: 'buy',
+      amount: '5300',
+    })
+  })
+
+  it('gives no cost row when one leg cannot tell its cost', async () => {
+    fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => ({
+      fromTokenId: args.fromTokenId,
+      swapAmount: { FROM: new BigNumber(30), TO: new BigNumber(120_000) },
+      price: '4000',
+      priceCost: args.fromTokenId.includes('usdm')
+        ? null
+        : { percent: '1.0', limitPercent: '0.4', measured: true, side: 'buy', amount: '1200' },
+    }))
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.perStepQuotes).toHaveLength(2)
+    expect(result.current.priceCost).toBeNull()
+  })
+
   it('fails the whole plan when one part has no quote (no partial total)', async () => {
     fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
       if (args.fromTokenId.includes('usdm')) {
