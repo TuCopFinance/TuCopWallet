@@ -1267,22 +1267,24 @@ function ReviewStep({
               testID="bridgeramp-review-costs"
             />
           )}
-          <ReviewDivider />
-          <ReviewRow
-            label={t('rampWithdraw.review.receiveApprox')}
-            value={copLabel(rowsCop ?? 0)}
-            sub={
-              withdrawal.settlement_time
-                ? t('rampWithdraw.review.window', {
-                    min: withdrawal.settlement_time.min_minutes,
-                    max: withdrawal.settlement_time.max_minutes,
-                  })
-                : null
-            }
-            emphasis
-            muted={expired}
-            testID="bridgeramp-review-receive"
-          />
+          {rowsCop !== null && <ReviewDivider />}
+          {rowsCop !== null && (
+            <ReviewRow
+              label={t('rampWithdraw.review.receiveApprox')}
+              value={copLabel(rowsCop)}
+              sub={
+                withdrawal.settlement_time
+                  ? t('rampWithdraw.review.window', {
+                      min: withdrawal.settlement_time.min_minutes,
+                      max: withdrawal.settlement_time.max_minutes,
+                    })
+                  : null
+              }
+              emphasis
+              muted={expired}
+              testID="bridgeramp-review-receive"
+            />
+          )}
         </ReviewCard>
       )}
       {(quoteState.state === 'ready' || (!!shownOffer && !receiptUnknown)) && quote && (

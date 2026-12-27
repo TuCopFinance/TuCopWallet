@@ -1467,6 +1467,26 @@ describe('BridgeRampFlow', () => {
       expect(store.getActions()).toContainEqual(withdrawReset())
     })
 
+    it('hides the receive row when the offer has no guaranteed amount', async () => {
+      const offer = {
+        totalBps: 720,
+        percent: '7.2',
+        side: 'sell' as const,
+        amount: '57600',
+        receive: null,
+      }
+      mockBackend.mockRejectedValue(new SwapLossNeedsAcceptanceError(offer, 'squid', 'cost 7.2%'))
+      mockQuote.mockResolvedValue(withdrawQuote)
+      const { getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
+      expect(getByTestId('bridgeramp-review-price-cost')).toBeTruthy()
+      expect(queryByTestId('bridgeramp-review-receive')).toBeNull()
+      expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
+    })
+
     it('lets the person accept a loss over 5% on the review and signs only that quote', async () => {
       const offer = {
         totalBps: 720,
