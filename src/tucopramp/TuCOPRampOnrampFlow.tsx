@@ -573,8 +573,9 @@ function TuCOPRampOnrampFlow({ route }: Props) {
             ) : (
               <>
                 <TextInput
-                  style={styles.input}
+                  style={styles.amountBig}
                   placeholder={t('tucopramp.amountPlaceholder') ?? ''}
+                  placeholderTextColor={Colors.gray3}
                   keyboardType="number-pad"
                   value={formatAmountDigits(amount)}
                   onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
@@ -582,38 +583,21 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                   showSoftInputOnFocus={false}
                   testID="tucopramp-onramp-amount"
                 />
-                {amount.length === 0 || amountNum === 0 ? (
-                  <Text style={styles.helper} testID="tucopramp-onramp-amount-range">
-                    {t('tucopramp.amountRange', {
-                      min: formatCop(bounds.min),
-                      max: formatCop(bounds.max),
-                    })}
-                    {bounds.remaining !== null &&
-                      ` ${t('tucopramp.steps.remainingToday', { left: formatCop(bounds.remaining) })}`}
+                {/* Limits show only once the amount leaves them (design rule). */}
+                {amountNum === 0 ? null : amountNum < bounds.min ? (
+                  <Text style={styles.amountError} testID="tucopramp-onramp-amount-below-min">
+                    {t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
                   </Text>
-                ) : amountNum < bounds.min ? (
-                  <InLineNotification
-                    variant={NotificationVariant.Error}
-                    description={t('tucopramp.amountBelowMin', { min: formatCop(bounds.min) })}
-                    style={styles.amountAlert}
-                    testID="tucopramp-onramp-amount-below-min"
-                  />
                 ) : amountNum > bounds.max ? (
-                  <InLineNotification
-                    variant={NotificationVariant.Error}
-                    description={t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
-                    style={styles.amountAlert}
-                    testID="tucopramp-onramp-amount-above-max"
-                  />
+                  <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-max">
+                    {t('tucopramp.amountAboveMax', { max: formatCop(bounds.max) })}
+                  </Text>
                 ) : bounds.remaining !== null && amountNum > bounds.remaining ? (
-                  <InLineNotification
-                    variant={NotificationVariant.Error}
-                    description={t('tucopramp.steps.amountAboveRemaining', {
+                  <Text style={styles.amountError} testID="tucopramp-onramp-amount-above-remaining">
+                    {t('tucopramp.steps.amountAboveRemaining', {
                       left: formatCop(bounds.remaining),
                     })}
-                    style={styles.amountAlert}
-                    testID="tucopramp-onramp-amount-above-remaining"
-                  />
+                  </Text>
                 ) : null}
               </>
             )}
@@ -679,15 +663,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 {t('tucopramp.updateDocumentLink')}
               </Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={() => cedulaValid && setBuyStep('name')}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!cedulaValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-onramp-document-continue"
-            />
           </View>
         )}
 
@@ -710,15 +685,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 {t('tucopramp.steps.nameIncomplete')}
               </Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={() => nameValid && setBuyStep('email')}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!nameValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-onramp-name-continue"
-            />
           </View>
         )}
 
@@ -738,15 +704,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
             {email.length > 0 && !emailValid && (
               <Text style={styles.helperError}>{t('tucopramp.emailInvalid')}</Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={() => formValid && setBuyStep('origin')}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!formValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-onramp-get-quote"
-            />
           </View>
         )}
 
@@ -761,23 +718,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
               />
               <ReviewRow label={t('tucopramp.emailLabel')} value={email} />
             </ReviewCard>
-            <Button
-              text={t('tucopramp.steps.savedContinueCta')}
-              onPress={() => formValid && setBuyStep('origin')}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!formValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-onramp-saved-continue"
-            />
-            <Button
-              text={t('tucopramp.steps.savedEditCta')}
-              onPress={() => setBuyStep('document')}
-              size={BtnSizes.FULL}
-              type={BtnTypes.SECONDARY}
-              style={styles.cancelOrderButton}
-              testID="tucopramp-onramp-saved-edit"
-            />
             {!!userProfile?.cedula_last_4 && (
               <Text
                 style={styles.consentLink}
@@ -1297,6 +1237,66 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         )}
       </ScrollView>
 
+      {formStepsOpen && buyStep === 'document' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={() => cedulaValid && setBuyStep('name')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!cedulaValid}
+            testID="tucopramp-onramp-document-continue"
+          />
+        </StickyCtaBottom>
+      )}
+
+      {formStepsOpen && buyStep === 'name' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={() => nameValid && setBuyStep('email')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!nameValid}
+            testID="tucopramp-onramp-name-continue"
+          />
+        </StickyCtaBottom>
+      )}
+
+      {formStepsOpen && buyStep === 'email' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={() => formValid && setBuyStep('origin')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!formValid}
+            testID="tucopramp-onramp-get-quote"
+          />
+        </StickyCtaBottom>
+      )}
+
+      {formStepsOpen && buyStep === 'saved' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('tucopramp.steps.savedContinueCta')}
+            onPress={() => formValid && setBuyStep('origin')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!formValid}
+            testID="tucopramp-onramp-saved-continue"
+          />
+          <Button
+            text={t('tucopramp.steps.savedEditCta')}
+            onPress={() => setBuyStep('document')}
+            size={BtnSizes.FULL}
+            type={BtnTypes.SECONDARY}
+            style={styles.cancelOrderButton}
+            testID="tucopramp-onramp-saved-edit"
+          />
+        </StickyCtaBottom>
+      )}
+
       {formStepsOpen && buyStep === 'amount' && (
         <View style={styles.amountFooter} testID="tucopramp-onramp-amount-footer">
           {!bounds.blocked && (
@@ -1472,6 +1472,12 @@ const styles = StyleSheet.create({
     color: Colors.gray4,
     marginTop: Spacing.Smallest8,
   },
+  amountBig: {
+    ...typeScale.titleLarge,
+    color: Colors.black,
+    paddingVertical: Spacing.Smallest8,
+  },
+  amountError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   amountAlert: {
     marginTop: Spacing.Smallest8,
     marginBottom: Spacing.Smallest8,

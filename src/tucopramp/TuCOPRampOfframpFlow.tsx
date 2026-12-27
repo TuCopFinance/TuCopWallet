@@ -1130,7 +1130,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 ? retirarServiceStep(
                     !(status === 'idle' || status === 'quoting' || status === 'quote-ready')
                   )
-                : p2pSellStep(status)
+                : p2pSellStep(status, currentSellStep === 'amount')
             }
           />
         )}
@@ -1320,10 +1320,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
         {formOpen && currentSellStep === 'amount' && (
           <View testID="tucopramp-offramp-step-amount">
-            <Text style={styles.label}>{t('tucopramp.amountLabel')}</Text>
+            <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
             <TextInput
-              style={styles.input}
+              style={styles.amountBig}
               placeholder={t('tucopramp.amountPlaceholder') ?? ''}
+              placeholderTextColor={Colors.gray3}
               keyboardType="number-pad"
               value={formatAmountDigits(amount)}
               onChangeText={(v) => {
@@ -1334,40 +1335,25 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               showSoftInputOnFocus={false}
               testID="tucopramp-offramp-amount"
             />
-            {amount.length === 0 || amountNum === 0 ? (
-              <Text style={styles.helper}>
-                {t('tucopramp.amountRange', {
+            {/* Limits show only once the amount leaves them (design rule). */}
+            {amountNum === 0 ? null : amountNum < limits.min_order_cop ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-below-min">
+                {t('tucopramp.amountBelowMin', {
                   min: formatCop(limits.min_order_cop),
+                })}
+              </Text>
+            ) : amountNum > limits.max_order_cop ? (
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-max">
+                {t('tucopramp.amountAboveMax', {
                   max: formatCop(limits.max_order_cop),
                 })}
               </Text>
-            ) : amountNum < limits.min_order_cop ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.amountBelowMin', {
-                  min: formatCop(limits.min_order_cop),
-                })}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-amount-below-min"
-              />
-            ) : amountNum > limits.max_order_cop ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.amountAboveMax', {
-                  max: formatCop(limits.max_order_cop),
-                })}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-amount-above-max"
-              />
             ) : amountAboveBalance && copmBalance ? (
-              <InLineNotification
-                variant={NotificationVariant.Error}
-                description={t('tucopramp.balanceErrors.insufficientBalance', {
+              <Text style={styles.amountError} testID="tucopramp-offramp-amount-above-balance">
+                {t('tucopramp.balanceErrors.insufficientBalance', {
                   balance: formatCop(copmBalance.toNumber()),
                 })}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-amount-above-balance"
-              />
+              </Text>
             ) : null}
 
             <Text
@@ -1490,16 +1476,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 )}
               </View>
             )}
-
-            <Button
-              text={t('continue')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!payoutFieldsValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-details-continue"
-            />
           </View>
         )}
 
@@ -1593,15 +1569,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 {t('tucopramp.steps.nameIncomplete')}
               </Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!nameValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-name-continue"
-            />
           </View>
         )}
 
@@ -1651,15 +1618,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 {t('tucopramp.updateDocumentLink')}
               </Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!cedulaValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-document-continue"
-            />
           </View>
         )}
 
@@ -1682,15 +1640,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               testID="tucopramp-offramp-email"
             />
             {!emailValid && <Text style={styles.helperError}>{t('tucopramp.emailInvalid')}</Text>}
-            <Button
-              text={t('tucopramp.steps.seeQuoteCta')}
-              onPress={onStepContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!emailValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-offramp-get-quote"
-            />
           </View>
         )}
 
@@ -2147,6 +2096,54 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
       </ScrollView>
+      {formOpen && currentSellStep === 'details' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!payoutFieldsValid}
+            testID="tucopramp-offramp-details-continue"
+          />
+        </StickyCtaBottom>
+      )}
+      {formOpen && currentSellStep === 'name' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!nameValid}
+            testID="tucopramp-offramp-name-continue"
+          />
+        </StickyCtaBottom>
+      )}
+      {formOpen && currentSellStep === 'document' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('continue')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!cedulaValid}
+            testID="tucopramp-offramp-document-continue"
+          />
+        </StickyCtaBottom>
+      )}
+      {formOpen && currentSellStep === 'email' && (
+        <StickyCtaBottom>
+          <Button
+            text={t('tucopramp.steps.seeQuoteCta')}
+            onPress={onStepContinue}
+            size={BtnSizes.FULL}
+            type={BtnTypes.PRIMARY}
+            disabled={!emailValid}
+            testID="tucopramp-offramp-get-quote"
+          />
+        </StickyCtaBottom>
+      )}
       {formOpen && currentSellStep === 'amount' && (
         <View style={styles.amountFooter} testID="tucopramp-offramp-amount-footer">
           <NumberKeypad
@@ -2458,7 +2455,12 @@ const styles = StyleSheet.create({
   segmentSpacer: {
     width: Spacing.Small12,
   },
-  ctaSpacer: { marginTop: Spacing.Thick24 },
+  amountBig: {
+    ...typeScale.titleLarge,
+    color: Colors.black,
+    paddingVertical: Spacing.Smallest8,
+  },
+  amountError: { ...typeScale.bodySmall, color: Colors.errorDark, marginTop: Spacing.Smallest8 },
   amountFooter: { paddingHorizontal: Spacing.Regular16, gap: Spacing.Smallest8 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },

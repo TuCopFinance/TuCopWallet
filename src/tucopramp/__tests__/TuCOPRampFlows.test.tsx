@@ -1927,11 +1927,12 @@ describe('TuCOPRampOnrampFlow', () => {
       fireEvent.press(getByTestId('tucopramp-onramp-amount-continue'))
     }
 
-    it('asks only the amount on the first screen, with the range in one line', () => {
+    it('asks only the amount on the first screen, with the range only once it is left', () => {
       const { getByTestId, queryByTestId } = renderOnramp(
         tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
       )
-      expect(getByTestId('tucopramp-onramp-amount-range')).toHaveTextContent(/100.000.*2.000.000/)
+      expect(queryByTestId('tucopramp-onramp-amount-range')).toBeNull()
+      expect(queryByTestId('tucopramp-onramp-amount-below-min')).toBeNull()
       expect(queryByTestId('tucopramp-onramp-cedula')).toBeNull()
       expect(queryByTestId('tucopramp-onramp-email')).toBeNull()
       expect(queryByTestId('client-level-card')).toBeNull()
@@ -1961,14 +1962,13 @@ describe('TuCOPRampOnrampFlow', () => {
         },
       })
       try {
-        const { getByTestId } = renderOnramp(
+        const { getByTestId, queryByTestId } = renderOnramp(
           tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
         )
-        expect(getByTestId('tucopramp-onramp-amount-range')).toHaveTextContent(
-          /tucopramp.steps.remainingToday.*150.000/
-        )
+        fireEvent.changeText(getByTestId('tucopramp-onramp-amount'), '120000')
+        expect(queryByTestId('tucopramp-onramp-amount-above-remaining')).toBeNull()
         fireEvent.changeText(getByTestId('tucopramp-onramp-amount'), '200000')
-        expect(getByTestId('tucopramp-onramp-amount-above-remaining')).toBeTruthy()
+        expect(getByTestId('tucopramp-onramp-amount-above-remaining')).toHaveTextContent(/150.000/)
         expect(getByTestId('tucopramp-onramp-amount-continue')).toBeDisabled()
         fireEvent.press(getByTestId('tucopramp-onramp-level-link'))
         expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
@@ -2382,5 +2382,12 @@ describe('P2P TuCOP amounts on the app keypad', () => {
     fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
     expect(getByTestId('tucopramp-offramp-step-details')).toBeTruthy()
     expect(queryByTestId('tucopramp-offramp-keypad')).toBeNull()
+    expect(getByTestId('ramp-step-badge-step').props.accessibilityValue).toEqual(
+      expect.objectContaining({ now: 2, max: 5 })
+    )
+    // Continuar sits in the fixed footer, outside the scrolling step.
+    expect(getByTestId('tucopramp-offramp-step-details')).not.toContainElement(
+      getByTestId('tucopramp-offramp-details-continue')
+    )
   })
 })

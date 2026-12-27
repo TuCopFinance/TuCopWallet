@@ -3883,7 +3883,6 @@
     "onrampRefundedBody": "We sent the pesos back to your bank account.",
     "amountLabel": "Amount (Pesos)",
     "amountPlaceholder": "Enter the amount",
-    "amountRange": "Amount between {{min}} and {{max}} pesos.",
     "bankLabel": "Bank",
     "bankPickerDefault": "Select a bank",
     "bankPickerTitle": "Choose your bank",
@@ -4170,8 +4169,7 @@
     "awaitingReviewLeaveHint": "You can leave: your order stays in My orders.",
     "updateDocumentLink": "Did your document change? Update it",
     "steps": {
-      "buyAmountTitle": "How many pesos do you want to buy?",
-      "remainingToday": "You have {{left}} left today.",
+      "buyAmountTitle": "How many Pesos do you want to buy?",
       "amountAboveRemaining": "You have {{left}} left today. Enter a smaller amount.",
       "buyDocumentTitle": "Which document do you buy with?",
       "adultsOnly": "Adults only.",
@@ -4199,7 +4197,8 @@
       "sellNameTitle": "What is your name?",
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
-      "emailOptional": "Optional: you can leave it empty."
+      "emailOptional": "Optional: you can leave it empty.",
+      "sellAmountTitle": "How many Pesos do you want to withdraw?"
     },
     "accountOwner": {
       "own": "Mine",
