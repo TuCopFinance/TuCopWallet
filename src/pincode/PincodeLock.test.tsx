@@ -270,20 +270,32 @@ describe('PincodeLock', () => {
       expect(store.getActions()).toEqual([appUnlock()])
     })
 
-    it('closes only the forgot PIN help on Android back, then back exits the app', () => {
+    it('closes only the forgot PIN help on Android back, then back exits the app', async () => {
       const { addEventListener } = jest.requireMock('react-native/Libraries/Utilities/BackHandler')
+      const firstCall = addEventListener.mock.calls.length
       const { getByTestId, queryByTestId } = renderComponentWithMockStore()
-      const lastBackHandler = () =>
+      const backHandlers = () =>
         addEventListener.mock.calls
+          .slice(firstCall)
           .filter(([name]: [string]) => name === 'hardwareBackPress')
-          .pop()[1]
+          .map(([, handler]: [string, () => boolean]) => handler)
+      const lockBackHandler = backHandlers()[0]
 
       fireEvent.press(getByTestId('Pincode/Link'))
-      act(() => {
-        expect(lastBackHandler()()).toBe(true)
+      const helpBackHandler = backHandlers().pop()!
+      expect(helpBackHandler).not.toBe(lockBackHandler)
+      let handled = false
+      await act(async () => {
+        handled = helpBackHandler()
       })
+      expect(handled).toBe(true)
       expect(queryByTestId('PincodeLock/ForgotSheet')).toBeNull()
       expect(RNExitApp.exitApp).not.toHaveBeenCalled()
+
+      await act(async () => {
+        lockBackHandler()
+      })
+      expect(RNExitApp.exitApp).toHaveBeenCalledTimes(1)
       expect(store.getActions()).toEqual([])
     })
   })
