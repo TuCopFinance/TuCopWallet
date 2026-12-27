@@ -5888,7 +5888,8 @@
     "orders": {
       "title": "Tus compras, ventas y pagos",
       "body": "Están en Mis órdenes, que se abre con tu PIN. Por eso no salen en esta lista."
-    }
+    },
+    "retry": "Reintentar"
   },
   "settingsMenu": {
     "title": "Ajustes",

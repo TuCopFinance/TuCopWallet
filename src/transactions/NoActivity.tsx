@@ -4,15 +4,17 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import EmptyState from 'src/components/EmptyState'
+import TextButton from 'src/components/TextButton'
 import Activity from 'src/icons/features/Activity'
 import ErrorIcon from 'src/icons/status/Error'
 import colors from 'src/styles/colors'
 interface Props {
   loading?: boolean
   error?: Error | FetchBaseQueryError | SerializedError | undefined
+  onRetry?: () => void
 }
 
-function NoActivity({ loading, error }: Props) {
+function NoActivity({ loading, error, onRetry }: Props) {
   const { t } = useTranslation()
 
   if (error) {
@@ -23,7 +25,13 @@ function NoActivity({ loading, error }: Props) {
           title={t('errorLoadingActivity.0')}
           body={t('errorLoadingActivity.1')}
           testID="NoActivity/Error"
-        />
+        >
+          {!!onRetry && (
+            <TextButton onPress={onRetry} testID="NoActivity/Retry">
+              {t('activityTab.retry')}
+            </TextButton>
+          )}
+        </EmptyState>
       </View>
     )
   }
