@@ -125,11 +125,15 @@ const styles = StyleSheet.create({
     ...typeScale.labelMedium,
     color: colors.black,
     textAlign: 'right',
+    flexShrink: 0,
+    marginLeft: Spacing.Smallest8,
   },
   tokenAmount: {
     ...typeScale.bodySmall,
     color: colors.gray3,
     textAlign: 'right',
+    flexShrink: 0,
+    marginLeft: Spacing.Smallest8,
   },
 })
 

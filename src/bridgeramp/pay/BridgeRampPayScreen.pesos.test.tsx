@@ -181,8 +181,17 @@ describe('BridgeRampPayScreen paying with pesos', () => {
     const { getByTestId } = renderPay('20', '500000')
     typeAmount(getByTestId, '50')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /sendFlow\.amount\.overBalance/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$[0-9.]+"\}/
     )
+  })
+
+  it('adds the pesos to the dollars in the amount it says can be paid', () => {
+    updatePayState({ step: 'amount', destination: HOLDER, funding: 'copm' })
+    const { getByTestId } = renderPay('20', '500000')
+    const text = String(getByTestId('bridgeramppay-available').props.children)
+    const shown = text.match(/"amount":"US\$([0-9,.]+)"/)
+    expect(text).toMatch(/bridgeRampPay\.amount\.availableWithPesos/)
+    expect(Number(shown?.[1].replace(/,/g, ''))).toBeGreaterThan(20)
   })
 
   it('says how much the pesos and dollars reach together', () => {

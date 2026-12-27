@@ -1,4 +1,5 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native'
+import AmountKeypad from 'src/components/AmountKeypad'
 import BigNumber from 'bignumber.js'
 import React from 'react'
 import { getNumberFormatSettings } from 'react-native-localize'
@@ -253,6 +254,30 @@ describe('EnterAmount', () => {
     ).toBeTruthy()
     fireEvent.press(getByTestId('SendEnterAmount/UseMax'))
     expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('10')
+    dimensions.mockRestore()
+  })
+
+  it('uses the compact keypad on tall phones too, so the amount card stays in view', () => {
+    const { UNSAFE_getByType } = renderAmount()
+    expect(UNSAFE_getByType(AmountKeypad).props.compact).toBe(true)
+  })
+
+  it('shows a failed prepare as a footer line with retry on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    const onRefresh = jest.fn()
+    const { getByTestId } = renderAmount({
+      prepareTransactionError: new Error('boom'),
+      onRefreshPreparedTransactions: onRefresh,
+    })
+    typeDigits(getByTestId, '5')
+    expect(
+      within(getByTestId('SendEnterAmount/Footer')).getByTestId('SendEnterAmount/PrepareFailed')
+    ).toHaveTextContent('sendFlow.amount.prepareFailed')
+    onRefresh.mockClear()
+    fireEvent.press(getByTestId('SendEnterAmount/PrepareRetry'))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
     dimensions.mockRestore()
   })
 

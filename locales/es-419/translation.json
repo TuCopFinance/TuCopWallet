@@ -2354,7 +2354,8 @@
       "useMax": "Usar máximo",
       "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
       "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
-      "useAmount": "Usar {{amount}}"
+      "useAmount": "Usar {{amount}}",
+      "prepareFailed": "No pudimos preparar el envío."
     },
     "status": {
       "sending": "Enviando {{amount}} a {{name}}",
@@ -4890,11 +4891,14 @@
       "cta": "Ver resumen",
       "estimateLine": "{{name}} recibe aprox. {{amount}}",
       "dollarsToPay": "Dólares a pagar",
-      "availableWithPesos": "Tienes {{dollars}} en Dólares y {{pesos}} en Pesos",
+      "availableWithPesos": "Con tus Dólares y Pesos tienes {{amount}} para pagar",
       "pesosLine": "Usarás unos {{pesos}} de tus Pesos",
       "pesosMixedLine": "Usarás tus {{dollars}} en Dólares y unos {{pesos}} de tus Pesos",
-      "overBalanceWithPesos": "Tus Dólares y Pesos alcanzan hasta {{amount}}",
-      "range": "Entre {{min}} y {{max}}"
+      "overBalanceWithPesos": "No te alcanza: con tus Dólares y Pesos tienes {{amount}} para pagar.",
+      "range": "Entre {{min}} y {{max}}",
+      "available": "Tienes {{amount}} para pagar",
+      "overBalance": "No te alcanza: tienes {{amount}} para pagar.",
+      "availableWithPesosShort": "Tienes {{amount}} con Dólares y Pesos"
     },
     "review": {
       "title": "Revisa tu pago",
@@ -6237,5 +6241,8 @@
       "label": "Inversiones",
       "subtitle": "Haz crecer tu plata en Pesos o en Dólares"
     }
+  },
+  "numberKeypad": {
+    "deleteDigit": "Borrar dígito"
   }
 }
