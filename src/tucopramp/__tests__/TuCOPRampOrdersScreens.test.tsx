@@ -207,7 +207,12 @@ describe('TuCOPRampOrdersScreen', () => {
     jest
       .mocked(listOrders)
       .mockRejectedValue(
-        new TucopRampError({ httpStatus: 500, code: 'internal', message: '', envelope: {} })
+        new TucopRampError({
+          httpStatus: 500,
+          code: 'internal',
+          message: '',
+          envelope: { code: 'internal' },
+        })
       )
     const { findByTestId, queryByTestId } = render(
       withStore(
