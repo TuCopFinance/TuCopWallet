@@ -617,6 +617,7 @@ function checkPriceLoss(
     if (loss.gt(feePercentage.plus(pairLimit))) {
       fail('price_too_far', base, `loss ${loss.toFixed(2)}%`)
     }
+    checkPriceCost(quote, request, base)
     return
   }
 
@@ -627,6 +628,26 @@ function checkPriceLoss(
   const impact = new BigNumber(rawImpact)
   if (!impact.isFinite()) fail('price_unverifiable', base, 'impact')
   if (impact.abs().gt(pairLimit)) fail('price_too_far', base, `impact ${impact.toFixed(2)}%`)
+  checkPriceCost(quote, request, base)
+}
+
+// The stop holds on the backend's own figure (the whole loss, our fee in it)
+// and on the cost the review shows (on the least the route guarantees), so
+// nothing over it is signable by either measure.
+function checkPriceCost(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest,
+  base: { provider: string }
+) {
+  if (isDollarTokenAddress(request.sellToken) && isDollarTokenAddress(request.buyToken)) return
+  const total = bpsToPercent(quote.details.price_impact?.total_loss_bps)
+  if (total && total.gt(SWAP_LOSS_TIERS.acceptPercent)) {
+    fail('price_too_far', base, `total ${total.toFixed(2)}%`)
+  }
+  const cost = swapPriceCost(quote, request)
+  if (cost && new BigNumber(cost.percent).gt(SWAP_LOSS_TIERS.acceptPercent)) {
+    fail('price_too_far', base, `cost ${cost.percent}%`)
+  }
 }
 
 export interface SwapPriceCost {
@@ -680,8 +701,13 @@ export function swapPriceCost(
   const total = bpsToPercent(details.price_impact?.total_loss_bps)
   const sellPrice = positivePrice(check.sellPriceUsd)
   const buyPrice = positivePrice(check.buyPriceUsd)
-  if (total && details.price_impact?.reference) {
-    percent = total.minus(fee)
+  // The backend sends reference 'none' when it found no market price.
+  const reference = details.price_impact?.reference
+  if (total && reference && reference !== 'none') {
+    // The backend measures the expected amount, and its total includes our
+    // fee: add the route's slippage, take the fee out once.
+    const kept = guaranteed.times(new BigNumber(1).minus(total.div(100))).div(quotedBuy)
+    percent = new BigNumber(1).minus(kept).times(100).minus(fee)
     measured = true
   } else if (sellPrice && buyPrice) {
     const sellUsd = quotedSell.shiftedBy(-check.sellDecimals).times(sellPrice)
@@ -692,11 +718,12 @@ export function swapPriceCost(
     if (rawImpact === null || rawImpact === undefined || rawImpact === '') return null
     const impact = new BigNumber(rawImpact).abs()
     if (!impact.isFinite()) return null
-    const kept = guaranteed.div(quotedBuy).times(new BigNumber(1).minus(impact.div(100)))
+    const kept = guaranteed.times(new BigNumber(1).minus(impact.div(100))).div(quotedBuy)
     percent = new BigNumber(1).minus(kept).times(100)
   }
   if (!percent.isFinite() || percent.lte(0) || percent.gte(100)) return null
-  const shown = percent.decimalPlaces(1, BigNumber.ROUND_UP)
+  // Division leaves digits far past what matters; drop them before rounding up.
+  const shown = percent.decimalPlaces(8).decimalPlaces(1, BigNumber.ROUND_UP)
 
   const sell = request.sellToken.toLowerCase()
   const buy = request.buyToken.toLowerCase()

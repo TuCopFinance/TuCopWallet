@@ -143,27 +143,36 @@ describe('swapPriceCost', () => {
     })
   })
 
-  it('takes the backend measure only with a named reference', () => {
+  it('takes the backend measure only with a named reference, on the minimum', () => {
+    // total_loss_bps includes our fee. 95,8% kept on the expected amount,
+    // times the 99% minimum, keeps 94,842%: 5,158% lost, 4,658% less the fee.
     const measured = quote({
       sell: wei(400000, 18),
       buy: wei(99, 6),
-      guaranteed: wei(96.5, 6),
+      guaranteed: wei(98.01, 6),
       priceImpact: { total_loss_bps: 420, reference: 'oracle' },
     })
     expect(swapPriceCost(measured, pesosToDollars)).toMatchObject({
-      percent: '3.7',
+      percent: '4.7',
       measured: true,
     })
     const unnamed = quote({
       sell: wei(400000, 18),
       buy: wei(99, 6),
-      guaranteed: wei(96.5, 6),
+      guaranteed: wei(98.01, 6),
       priceImpact: { total_loss_bps: 420, reference: null },
     })
     expect(swapPriceCost(unnamed, pesosToDollars)).toMatchObject({
-      percent: '3.0',
+      percent: '1.5',
       measured: false,
     })
+    const none = quote({
+      sell: wei(400000, 18),
+      buy: wei(99, 6),
+      guaranteed: wei(98.01, 6),
+      priceImpact: { total_loss_bps: 420, reference: 'none' },
+    })
+    expect(swapPriceCost(none, pesosToDollars)).toMatchObject({ measured: false })
   })
 
   it('has nothing to say between two dollar tokens or without any price', () => {
