@@ -1143,6 +1143,13 @@ function AmountStep() {
 
   return (
     <View style={styles.amountStep} testID="bridgeramppay-amount">
+      {/* The top part scrolls to its end on short phones, which would hide the first line
+          of the question; it stays fixed above instead. */}
+      {small && (
+        <Text style={styles.stepTitle} numberOfLines={2} testID="bridgeramppay-amount-title">
+          {t('bridgeRampPay.amount.title', { name })}
+        </Text>
+      )}
       <ScrollView
         ref={topScrollRef}
         style={styles.amountTop}
@@ -1152,16 +1159,12 @@ function AmountStep() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
+        {!small && (
+          <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
+        )}
         {small ? (
           <View style={styles.availableRow}>
-            {/* One line only: a wrapped line gets cut by the pinned scroll. The range still
-                shows as the error when Revisar is pressed out of range. */}
-            <Text
-              style={[styles.helper, styles.availableText]}
-              numberOfLines={1}
-              testID="bridgeramppay-available"
-            >
+            <Text style={[styles.helper, styles.availableText]} testID="bridgeramppay-available">
               {availableText}
             </Text>
             <MaxAmountButton onPress={() => selectPercentage(1)} testID="bridgeramppay-max" />
