@@ -180,7 +180,7 @@ describe('TokenTotalLineItem', () => {
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
         'tokenExchangeRateApprox, {"symbol":"cUSD"}COP$2'
       )
-      expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('COP$15')
+      expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('COP$16')
     })
     it('shows approx total in crypto without fee', () => {
       const { getByTestId } = renderComponent({

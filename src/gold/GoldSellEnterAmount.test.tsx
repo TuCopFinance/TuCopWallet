@@ -7,7 +7,7 @@ import GoldSellEnterAmount from 'src/gold/GoldSellEnterAmount'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
-import { localAmountLabel } from 'src/swap/exchangeFormat'
+import { localBalanceLabel } from 'src/swap/exchangeFormat'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
 
@@ -127,7 +127,7 @@ describe('GoldSellEnterAmount', () => {
     const { getByText, rate, symbol } = renderScreen()
     const sameAsInicio = BALANCE.multipliedBy(FEED_PRICE_USD).multipliedBy(rate)
     expect(getByText(/swapFlow\.amount\.available/)).toHaveTextContent(
-      new RegExp(localAmountLabel(symbol, sameAsInicio).replace(/[.$]/g, '\\$&'))
+      new RegExp(localBalanceLabel(symbol, sameAsInicio).replace(/[.$]/g, '\\$&'))
     )
   })
 

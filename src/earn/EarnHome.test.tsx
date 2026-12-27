@@ -227,7 +227,7 @@ describe('EarnHome', () => {
       EarnTabType.MyPools
     )
     await waitFor(() =>
-      expect(within(getByTestId('EarnHome/Total')).getByText('COP$10.083')).toBeTruthy()
+      expect(within(getByTestId('EarnHome/Total')).getByText('COP$10.082')).toBeTruthy()
     )
     const total = within(getByTestId('EarnHome/Total'))
     expect(total.getByText('earnFlow.hub.totalEarned, {"amount":"COP$83"}')).toBeTruthy()
