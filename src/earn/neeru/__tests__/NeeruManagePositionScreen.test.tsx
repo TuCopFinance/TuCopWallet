@@ -1,8 +1,8 @@
-import { fireEvent, render, within } from '@testing-library/react-native'
+import { act, fireEvent, render, within } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
-import { initialState as initialNeeruState } from 'src/earn/neeru/slice'
+import { fetchPositionsStart, initialState as initialNeeruState } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -113,9 +113,7 @@ describe('NeeruManagePositionScreen', () => {
   it('shows -- for the value and the interest when the earned interest is unknown', () => {
     const { getByTestId } = renderScreen(position({ accruedInterest: null }))
     expect(getByTestId('NeeruManagePosition/HaveHere')).toHaveTextContent('--')
-    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
-      'earnFlow.plazo.earned, {"amount":"--"}'
-    )
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(/^--$/)
   })
 
   it('draws a long window as one segment', () => {
@@ -235,17 +233,18 @@ describe('NeeruManagePositionScreen', () => {
       previousAmount: '9000',
       renewalInterestAdded: '450',
     })
-    const { getByTestId } = renderScreen(p)
+    const { getByTestId, queryByTestId } = renderScreen(p)
     expect(getByTestId('NeeruManagePosition/Renewed')).toBeTruthy()
     expect(openRow(getByTestId, 'Renewal')).toHaveTextContent(
       /earnFlow\.plazo\.renewedLine, \{"previous":"COP\$9\.000","earned":"COP\$450"/
     )
     expect(getByTestId('NeeruManagePosition/Invested')).toHaveTextContent(
-      'earnFlow.holding.principalAmount, {"amount":"COP$10.000"}'
+      'earnFlow.holding.renewedHad, {"amount":"COP$10.000"}'
     )
-    expect(getByTestId('NeeruManagePosition/Capitalized')).toHaveTextContent(
-      'earnFlow.plazo.capitalizedLast, {"amount":"COP$450"}'
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
+      'earnFlow.plazo.earnedThisTerm, {"amount":"COP$82,5"}'
     )
+    expect(queryByTestId('NeeruManagePosition/Capitalized')).toBeNull()
   })
 
   it('shows the original amount and all the capitalized interest of a renewal chain', () => {
@@ -262,8 +261,11 @@ describe('NeeruManagePositionScreen', () => {
     expect(getByTestId('NeeruManagePosition/Invested')).toHaveTextContent(
       'earnFlow.holding.investedAmount, {"amount":"COP$8.000"}'
     )
+    expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
+      'earnFlow.plazo.earned, {"amount":"COP$2.082,5"}'
+    )
     expect(getByTestId('NeeruManagePosition/Capitalized')).toHaveTextContent(
-      'earnFlow.plazo.capitalized, {"amount":"COP$2.000"}'
+      'earnFlow.plazo.capitalizedPrior, {"amount":"COP$2.000"}'
     )
   })
 
@@ -304,7 +306,9 @@ describe('NeeruManagePositionScreen', () => {
       })
     )
     expect(missing.queryByTestId('NeeruManagePosition/IfWithdrawToday')).toBeNull()
-    expect(within(openRow(missing.getByTestId, 'Penalty')).queryByText(/penaltyToday/)).toBeNull()
+    const penaltyBody = openRow(missing.getByTestId, 'Penalty')
+    expect(within(penaltyBody).queryByText(/penaltyToday/)).toBeNull()
+    expect(penaltyBody).toHaveTextContent(/earnFlow\.plazo\.penaltyPartToday/)
   })
 
   it('leaves the percentage out when the penalty rate is missing', () => {
@@ -315,6 +319,40 @@ describe('NeeruManagePositionScreen', () => {
     const body = openRow(getByTestId, 'Penalty')
     expect(body).toHaveTextContent(/earnFlow\.plazo\.penaltyTodayNoPct/)
     expect(body).not.toHaveTextContent(/percentage/)
+  })
+
+  it('fetches the positions once when the clock passes the end of a running term', () => {
+    jest.useFakeTimers()
+    try {
+      const now = Math.floor(Date.now() / 1000)
+      const p = position({ status: 'active', endTs: now + 30 })
+      const store = createMockStore({
+        tokens: { tokenBalances: mockTokenBalances },
+        neeru: { ...initialNeeruState, positions: [] },
+        neeruConfig: { catalogue },
+      } as any)
+      render(
+        <Provider store={store}>
+          <NeeruManagePositionScreen
+            route={{ params: { position: p, pool } } as any}
+            navigation={{} as any}
+          />
+        </Provider>
+      )
+      const fetches = () =>
+        store.getActions().filter((a) => a.type === fetchPositionsStart.type).length
+      expect(fetches()).toBe(0)
+      act(() => {
+        jest.advanceTimersByTime(60_000)
+      })
+      expect(fetches()).toBe(1)
+      act(() => {
+        jest.advanceTimersByTime(60_000)
+      })
+      expect(fetches()).toBe(1)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('uses the latest fetched values for the position', () => {

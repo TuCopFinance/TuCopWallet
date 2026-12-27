@@ -14,7 +14,14 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import ExpandableRow from 'src/components/ExpandableRow'
 import ProviderLinks from 'src/earn/components/ProviderLinks'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
-import { copOrDash, formatRate, positionValue, termLabel, termRateEa } from 'src/earn/investments'
+import {
+  copOrDash,
+  formatRate,
+  positionBreakdown,
+  positionValue,
+  termLabel,
+  termRateEa,
+} from 'src/earn/investments'
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
 import {
   catalogueFreeWindowSecs,
@@ -75,7 +82,13 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const nowSeconds = useNowSeconds(navigation)
   const state = plazoState(position, nowSeconds, catalogueWindowSecs)
   const { phase } = state
-  useRefreshPositionsOnReturn(phase)
+  // The saved status only moves after a fetch, so the clock crossing the end of
+  // the term or of the free window is what asks for one.
+  useRefreshPositionsOnReturn(
+    `${phase}:${nowSeconds >= position.endTs ? 1 : 0}${
+      position.freeUntilTs !== undefined && nowSeconds >= position.freeUntilTs ? 1 : 0
+    }`
+  )
   const isFlexible = phase === 'flexible'
   const matured = phase === 'free' || phase === 'renewing'
   const termName = termLabel(t, position.category, pool)
@@ -83,43 +96,19 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const rateText = rate !== null ? t('earnFlow.review.rateEa', { rate: formatRate(rate) }) : null
   const date = (secs: number) => formatDayMonthYear(secs * 1000, i18n)
   const time = (secs: number) => formatHourMinute(secs * 1000, i18n)
-  const earned = position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
   const payout = position.currentPayoutIfClosed
   // The backend sends null amounts when it could not read the contract.
   const payoutTotal = payout.total != null ? new BigNumber(payout.total) : null
   const provider = investmentProvider(pool)
   const byProvider = provider ? t('earnFlow.intro.byProvider', { provider: provider.name }) : null
 
-  // After a renewal amount already holds the interest added, so it is only
-  // "what you put in" when there was no renewal or the backend gives the
-  // original amount of the whole chain.
-  const original = position.originalAmount ? new BigNumber(position.originalAmount) : null
-  const capitalizedTotal = position.capitalizedInterestTotal
-    ? new BigNumber(position.capitalizedInterestTotal)
-    : null
-  const wasRenewed = !!position.renewedFromPositionId || (position.renewalCount ?? 0) > 0
-  let investedLine: string
-  let capitalized: BigNumber | null = null
-  let capitalizedKey = 'earnFlow.plazo.capitalized'
-  if (original?.isFinite()) {
-    investedLine = t('earnFlow.holding.investedAmount', { amount: copBalanceLabel(original) })
-    if (capitalizedTotal?.isFinite() && capitalizedTotal.gt(0)) capitalized = capitalizedTotal
-  } else if (wasRenewed) {
-    investedLine = t('earnFlow.holding.principalAmount', {
-      amount: copBalanceLabel(new BigNumber(position.amount || 0)),
-    })
-    if (state.renewed && position.renewalInterestAdded) {
-      const added = new BigNumber(position.renewalInterestAdded)
-      if (added.isFinite() && added.gt(0)) {
-        capitalized = added
-        capitalizedKey = 'earnFlow.plazo.capitalizedLast'
-      }
-    }
-  } else {
-    investedLine = t('earnFlow.holding.investedAmount', {
-      amount: copBalanceLabel(new BigNumber(position.amount || 0)),
-    })
-  }
+  const breakdown = positionBreakdown(position)
+  const investedLine =
+    breakdown.kind === 'renewedTerm'
+      ? t('earnFlow.holding.renewedHad', { amount: copBalanceLabel(breakdown.base) })
+      : t('earnFlow.holding.investedAmount', { amount: copBalanceLabel(breakdown.base) })
+  const earnedKey =
+    breakdown.kind === 'renewedTerm' ? 'earnFlow.plazo.earnedThisTerm' : 'earnFlow.plazo.earned'
 
   const title = isFlexible
     ? t('earnFlow.holding.positionTitleFlex')
@@ -142,17 +131,20 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
     payout.penaltyBps != null && payout.penaltyBps > 0
       ? formatPercent(payout.penaltyBps / 100)
       : null
+  const penaltyKnown = penalty !== null && penalty.isFinite()
   const penaltyLines = [
-    ...(penalty?.isFinite() && penalty.gt(0)
-      ? [
-          penaltyPct !== null
-            ? t('earnFlow.plazo.penaltyToday', {
-                penalty: copLabel(penalty),
-                percentage: penaltyPct,
-              })
-            : t('earnFlow.plazo.penaltyTodayNoPct', { penalty: copLabel(penalty) }),
-        ]
-      : []),
+    ...(!penaltyKnown
+      ? [t('earnFlow.plazo.penaltyPartToday')]
+      : penalty.gt(0)
+        ? [
+            penaltyPct !== null
+              ? t('earnFlow.plazo.penaltyToday', {
+                  penalty: copLabel(penalty),
+                  percentage: penaltyPct,
+                })
+              : t('earnFlow.plazo.penaltyTodayNoPct', { penalty: copLabel(penalty) }),
+          ]
+        : []),
     t('earnFlow.plazo.freeFromDate', { date: date(position.endTs) }),
   ]
   const renewalLines: string[] = []
@@ -245,7 +237,9 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
               {investedLine}
             </Text>
             <Text style={styles.cardEarned} testID="NeeruManagePosition/Earned">
-              {t('earnFlow.plazo.earned', { amount: copOrDash(earned, copLabel) })}
+              {breakdown.interest?.isFinite()
+                ? t(earnedKey, { amount: copLabel(breakdown.interest) })
+                : '--'}
             </Text>
             {!matured && !!rateText && (
               <Text style={styles.cardLabel} testID="NeeruManagePosition/CardRate">
@@ -253,9 +247,9 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
               </Text>
             )}
           </View>
-          {!!capitalized && (
+          {!!breakdown.prior && (
             <Text style={styles.cardLabel} testID="NeeruManagePosition/Capitalized">
-              {t(capitalizedKey, { amount: copLabel(capitalized) })}
+              {t('earnFlow.plazo.capitalizedPrior', { amount: copLabel(breakdown.prior) })}
             </Text>
           )}
           {!isFlexible && payout.isEarly && !!payoutTotal?.isFinite() && (

@@ -46,6 +46,35 @@ export function positionValue(position: NeeruIndividualPosition): BigNumber | nu
   return new BigNumber(position.amount || 0).plus(position.accruedInterest || 0)
 }
 
+// After a renewal `amount` already holds the interest that was added, so it
+// is only what was put in for a position never renewed. With originalAmount the
+// interest is everything above it; without it a renewed position can only say
+// what it started this term with and this term's interest. The parts always add
+// up to positionValue.
+export type PositionBreakdown = {
+  kind: 'new' | 'original' | 'renewedTerm'
+  base: BigNumber
+  prior: BigNumber | null
+  interest: BigNumber | null
+}
+
+export function positionBreakdown(position: NeeruIndividualPosition): PositionBreakdown {
+  const amount = new BigNumber(position.amount || 0)
+  const accrued = position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
+  const original = position.originalAmount != null ? new BigNumber(position.originalAmount) : null
+  if (original?.isFinite() && original.gt(0) && original.lte(amount)) {
+    const prior = amount.minus(original)
+    return {
+      kind: 'original',
+      base: original,
+      prior: prior.gt(0) ? prior : null,
+      interest: accrued ? accrued.plus(prior) : null,
+    }
+  }
+  const renewed = !!position.renewedFromPositionId || (position.renewalCount ?? 0) > 0
+  return { kind: renewed ? 'renewedTerm' : 'new', base: amount, prior: null, interest: accrued }
+}
+
 export function sumPositions(positions: NeeruIndividualPosition[]): {
   total: BigNumber | null
   earned: BigNumber | null
@@ -54,7 +83,7 @@ export function sumPositions(positions: NeeruIndividualPosition[]): {
   return positions.reduce<{ total: BigNumber; earned: BigNumber }>(
     (acc, p) => ({
       total: acc.total.plus(positionValue(p) ?? 0),
-      earned: acc.earned.plus(p.accruedInterest || 0),
+      earned: acc.earned.plus(positionBreakdown(p).interest ?? 0),
     }),
     { total: new BigNumber(0), earned: new BigNumber(0) }
   )

@@ -15,7 +15,7 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import { feeLabels } from 'src/earn/feeLabels'
-import { copOrDash, FLEXIBLE_CATEGORY, termLabel } from 'src/earn/investments'
+import { FLEXIBLE_CATEGORY, positionBreakdown, termLabel } from 'src/earn/investments'
 import {
   NEERU_ALREADY_CLOSED_ERROR,
   NEERU_LOW_POOL_ERROR,
@@ -332,10 +332,18 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     subtitle = withdrawSub ?? t('earnFlow.review.withdrawWholeSub')
   }
 
+  // Same parts as the position card, so Invertiste + Intereses - Penalidad
+  // reads as Recibes.
+  const breakdown = positionBreakdown(position)
+  const shownInterest =
+    payout.interest != null ? new BigNumber(payout.interest).plus(breakdown.prior ?? 0) : null
   const rows: ReviewBoxRow[] = [
     {
-      label: t('earnFlow.holding.invested'),
-      value: copLabel(new BigNumber(position.amount || 0)),
+      label:
+        breakdown.kind === 'renewedTerm'
+          ? t('earnFlow.review.renewedHad')
+          : t('earnFlow.holding.invested'),
+      value: copLabel(breakdown.base),
       testID: 'NeeruWithdrawReview/Invested',
     },
   ]
@@ -349,8 +357,11 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     })
   } else {
     rows.push({
-      label: t('earnFlow.holding.earned'),
-      value: payout.interest != null ? copLabel(new BigNumber(payout.interest)) : '--',
+      label:
+        breakdown.kind === 'renewedTerm'
+          ? t('earnFlow.review.earnedThisTerm')
+          : t('earnFlow.holding.earned'),
+      value: shownInterest ? copLabel(shownInterest) : '--',
       valueColor: Colors.successDark,
       sub: isFlexUnder24h ? t('earnFlow.review.notYet24h') : undefined,
       testID: 'NeeruWithdrawReview/Earned',
@@ -361,7 +372,12 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
         value: earlyCharge ? `-${copLabel(earlyCharge)}` : '--',
         valueColor: Colors.errorDark,
         sub: penaltyPercent
-          ? t('earnFlow.review.earlyChargeSub', { percentage: penaltyPercent })
+          ? t(
+              breakdown.kind === 'new'
+                ? 'earnFlow.review.earlyChargeSub'
+                : 'earnFlow.review.earlyChargeSubThisTerm',
+              { percentage: penaltyPercent }
+            )
           : undefined,
         testID: 'NeeruWithdrawReview/EarlyCharge',
       })

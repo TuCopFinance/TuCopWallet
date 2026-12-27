@@ -160,6 +160,37 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(navigateBack).toHaveBeenCalled()
   })
 
+  it('shows a renewal chain as what was put in plus all the interest', () => {
+    const early = { ...position().currentPayoutIfClosed, isEarly: true }
+    const chain = renderScreen(
+      position({
+        renewedFromPositionId: 'pos-0',
+        originalAmount: '8000',
+        currentPayoutIfClosed: early,
+      })
+    )
+    expect(chain.getByTestId('NeeruWithdrawReview/Invested')).toHaveTextContent(
+      /earnFlow\.holding\.invested/
+    )
+    expect(chain.getByTestId('NeeruWithdrawReview/Invested/value')).toHaveTextContent('COP$8.000')
+    expect(chain.getByTestId('NeeruWithdrawReview/Earned/value')).toHaveTextContent('COP$2.082,5')
+    expect(chain.getByTestId('NeeruWithdrawReview/EarlyCharge')).toHaveTextContent(
+      /earnFlow\.review\.earlyChargeSubThisTerm/
+    )
+    expect(chain.getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.066')
+    chain.unmount()
+    const term = renderScreen(
+      position({ renewedFromPositionId: 'pos-0', currentPayoutIfClosed: early })
+    )
+    expect(term.getByTestId('NeeruWithdrawReview/Invested')).toHaveTextContent(
+      /earnFlow\.review\.renewedHad/
+    )
+    expect(term.getByTestId('NeeruWithdrawReview/Earned')).toHaveTextContent(
+      /earnFlow\.review\.earnedThisTerm/
+    )
+    expect(term.getByTestId('NeeruWithdrawReview/Earned/value')).toHaveTextContent('COP$82,5')
+  })
+
   it('shows no percentage when the penalty rate is missing', () => {
     const p = position({
       currentPayoutIfClosed: {

@@ -3063,7 +3063,7 @@
       "noneOfferedTitle": "Por ahora no hay inversiones nuevas",
       "noneOfferedBody": "Lo que ya invertiste sigue igual: lo ves y lo retiras en Tus inversiones.",
       "seeAvailable": "Ver disponibles",
-      "totalInvested": "Tienes invertido",
+      "totalInvested": "Tienes en inversiones",
       "totalEarned": "Has ganado {{amount}}",
       "nextExit": "Próxima salida",
       "nextExitSub": "{{term}} · en {{count}} días",
@@ -3179,7 +3179,7 @@
       "withdrawEarly": "Retirar antes de tiempo",
       "dollarsHeader": "Dólares",
       "dollarsSubtitle": "Tus Dólares ganan cada día y los sacas cuando quieras.",
-      "principalAmount": "Tienes invertido {{amount}}"
+      "renewedHad": "Al renovar tenías {{amount}}"
     },
     "noBalance": {
       "title": "Todavía no tienes Pesos para invertir",
@@ -3279,7 +3279,10 @@
       "penaltyPercent": "Penalidad {{percentage}}% sobre intereses",
       "payoutUpdating": "Estamos actualizando cuánto recibes. Espera un momento.",
       "withdrawSubProvider": "{{term}} · {{provider}}. Esto no se puede deshacer.",
-      "loseWarningNoAmount": "Si retiras ahora pierdes lo que has ganado y no se puede deshacer. Si esperas, lo conservas."
+      "loseWarningNoAmount": "Si retiras ahora pierdes lo que has ganado y no se puede deshacer. Si esperas, lo conservas.",
+      "renewedHad": "Al renovar tenías",
+      "earnedThisTerm": "Intereses de este plazo",
+      "earlyChargeSubThisTerm": "{{percentage}}% sobre intereses de este plazo"
     },
     "result": {
       "investing": "Invirtiendo {{amount}}",
@@ -3344,7 +3347,7 @@
       "rowRunning_one": "Falta {{count}} día para cumplir",
       "rowRunning_other": "Faltan {{count}} días para cumplir",
       "rowRenewsToday": "Se renueva hoy, {{time}}",
-      "flexRow": "Retiras cuando quieras",
+      "flexRow": "Cuando quieras",
       "letRenew": "Dejar que se renueve",
       "waitFree": "Si esperas al {{date}} retiras sin penalidad y con todos los intereses.",
       "freeLeft_one": "Te queda {{count}} día, hasta el {{date}}.",
@@ -3358,9 +3361,10 @@
       "renewedLineNoEarned": "Se renovó el {{date}}: tenías {{previous}}.",
       "renewsBefore": "Si no retiras antes del {{date}}, se renueva {{term}} con tus intereses, a la tasa de ese momento.",
       "penaltyTodayNoPct": "Si retiras hoy pagas {{penalty}} de tus intereses, no de lo que invertiste.",
-      "capitalized": "Se sumaron {{amount}} de intereses al renovar",
-      "capitalizedLast": "Incluye {{amount}} de intereses de la última renovación",
-      "ifWithdrawToday": "Si retiras hoy recibes {{amount}}"
+      "ifWithdrawToday": "Si retiras hoy recibes {{amount}}",
+      "penaltyPartToday": "Si retiras hoy pagas una parte de tus intereses, no de lo que invertiste.",
+      "capitalizedPrior": "Incluye {{amount}} de plazos anteriores",
+      "earnedThisTerm": "+{{amount}} en intereses de este plazo"
     }
   },
   "neeruVaults": {
