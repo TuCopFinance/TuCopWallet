@@ -847,6 +847,59 @@ describe('BridgeRampPayScreen review step', () => {
     )
   })
 
+  it('shows what the Pesos swap costs when paying with Pesos, and nothing it cannot tell', () => {
+    updatePayState({
+      step: 'review',
+      destination: HOLDER,
+      quote: quote(),
+      usdc: '20',
+      funding: 'copm',
+      copmPriceCost: {
+        percent: '1.4',
+        limitPercent: '0.9',
+        measured: true,
+        side: 'sell',
+        amount: '1150',
+      },
+    })
+    const { getByTestId, unmount } = renderPay('0')
+    expect(getByTestId('bridgeramppay-review-price-cost')).toHaveTextContent(
+      /swapFlow\.review\.priceCost.*swapFlow\.review\.priceCostValue.*"percent":"1,4".*COP\$1\.150/
+    )
+    unmount()
+    updatePayState({ copmPriceCost: null })
+    const { queryByTestId } = renderPay('0')
+    expect(queryByTestId('bridgeramppay-review-price-cost')).toBeNull()
+  })
+
+  it('puts the Pesos cost above the Pesos row on short phones', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    updatePayState({
+      step: 'review',
+      destination: HOLDER,
+      quote: quote(),
+      usdc: '20',
+      funding: 'copm',
+      copmPriceCost: {
+        percent: '1.8',
+        limitPercent: '1.3',
+        measured: false,
+        side: 'sell',
+        amount: '3600',
+      },
+    })
+    const { getByTestId, toJSON } = renderPay('0')
+    expect(getByTestId('bridgeramppay-review-price-cost')).toBeTruthy()
+    const tree = JSON.stringify(toJSON())
+    const cost = tree.indexOf('bridgeramppay-review-price-cost')
+    const payWith = tree.indexOf('bridgeramppay-review-paywith')
+    expect(payWith).toBeGreaterThan(-1)
+    expect(cost).toBeLessThan(payWith)
+    dimensions.mockRestore()
+  })
+
   it('keeps what they receive above Pagar on short phones', () => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')

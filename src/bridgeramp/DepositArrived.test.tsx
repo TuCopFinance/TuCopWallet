@@ -80,6 +80,32 @@ describe('DepositArrived', () => {
     expect(store.getActions()).toEqual([checkBridgeRampDeposit()])
   })
 
+  it('shows what the change to Pesos costs, and no row when it cannot be told', () => {
+    jest.mocked(useDepositRoute).mockReturnValue({
+      state: 'ready',
+      quote: {
+        amountOut: BigInt('79000000000000000000000'),
+        priceCost: {
+          percent: '0.8',
+          limitPercent: '0.3',
+          measured: false,
+          side: 'buy',
+          amount: '640',
+        },
+      } as any,
+    })
+    const { getByTestId, unmount } = renderArrived(state())
+    expect(getByTestId('deposit-arrived-price-cost/Value')).toHaveTextContent(
+      /swapFlow\.review\.priceCostAtLeast.*COP\$640/
+    )
+    unmount()
+    jest.mocked(useDepositRoute).mockReturnValue({
+      state: 'ready',
+      quote: { amountOut: BigInt('79000000000000000000000'), priceCost: null } as any,
+    })
+    expect(renderArrived(state()).queryByTestId('deposit-arrived-price-cost')).toBeNull()
+  })
+
   it('converts only on the tap (the saga asks for the PIN)', () => {
     const { getByTestId, store } = renderArrived(state())
     fireEvent.press(getByTestId('deposit-arrived-convert'))
