@@ -1110,6 +1110,7 @@ function AmountStep() {
   const changeAmount = (next: string) => {
     setAmount(next)
     setRangeError(null)
+    setShowLevel(false)
     if (pay.error || pay.copmAcceptedLoss || pay.copmLossOffer) {
       updatePayState({
         error: null,
