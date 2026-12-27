@@ -52,6 +52,28 @@ function TransactionFeed({ filter = 'all', onShowAll }: Props) {
     return <FeedItem key={tx.transactionHash} transaction={tx} />
   }
 
+  // Orders are read from the ramp with the PIN, so this tab never lists them: it points to
+  // Mis ordenes, which asks for the PIN itself.
+  if (filter === 'ramps') {
+    return (
+      <View style={styles.filterEmpty} testID="TransactionFeed/Orders">
+        <StateCard
+          compact
+          variant="info"
+          title={t('activityTab.orders.title')}
+          subtitle={t('activityTab.orders.body')}
+        >
+          <TextButton
+            onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
+            testID="TransactionFeed/RampOrders"
+          >
+            {t('rampOrders.entry')}
+          </TextButton>
+        </StateCard>
+      </View>
+    )
+  }
+
   if (!sections.length && filter !== 'all' && hasAnyMovement) {
     const filterName = t(`activityTab.filterLower.${filter}`)
     return (
@@ -61,14 +83,6 @@ function TransactionFeed({ filter = 'all', onShowAll }: Props) {
           title={t('activityTab.filterEmpty.title', { filterName })}
           subtitle={t('activityTab.filterEmpty.body', { filterName })}
         >
-          {filter === 'ramps' && (
-            <TextButton
-              onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
-              testID="TransactionFeed/RampOrders"
-            >
-              {t('rampOrders.entry')}
-            </TextButton>
-          )}
           {!!onShowAll && (
             <TextButton onPress={onShowAll} testID="TransactionFeed/ShowAll">
               {t('tokenDetails.seeAll')}
@@ -131,14 +145,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.white,
-    padding: 30,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Smallest8,
     width: '100%',
   },
   shadow2: {
     width: '100%',
     backgroundColor: colors.white,
-    borderRadius: 13,
-    padding: 5,
+    borderRadius: Spacing.Regular16,
   },
 })
 

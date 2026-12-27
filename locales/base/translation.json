@@ -2233,10 +2233,10 @@
       "retry": "Try again"
     },
     "recipient": {
-      "title": "Who are you sending to?",
+      "title": "Where are you sending?",
       "paste": {
         "title": "Paste or type an address",
-        "subtitle": "From another wallet. Starts with 0x."
+        "subtitle": "To another wallet or an exchange. Starts with 0x."
       },
       "scan": {
         "subtitle": "Read the address with the camera."
@@ -2249,7 +2249,9 @@
       "unnamed": "Unnamed address",
       "lastSent": "You sent {{amount}} on {{date}}",
       "rowA11y": "{{name}}, address {{address}}",
-      "options": "Options"
+      "options": "Options",
+      "bankHint": "Going to a bank?",
+      "bankHintLink": "Use Withdraw"
     },
     "empty": {
       "title": "You don't have money to send yet",
@@ -5127,7 +5129,8 @@
       "title": "We could not open your orders",
       "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
     },
-    "headerLink": "My orders"
+    "headerLink": "My orders",
+    "seeAll": "See all my orders"
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
@@ -5694,7 +5697,7 @@
       "sent": "Sent",
       "received": "Received",
       "swaps": "Swaps",
-      "ramps": "Top-ups and withdrawals",
+      "ramps": "Orders",
       "investments": "Investments"
     },
     "filterLower": {
@@ -5702,12 +5705,16 @@
       "sent": "sent",
       "received": "received",
       "swaps": "swaps",
-      "ramps": "top-ups and withdrawals",
+      "ramps": "orders",
       "investments": "investments"
     },
     "filterEmpty": {
       "title": "You have no {{filterName}} activity",
       "body": "Your {{filterName}} will show here."
+    },
+    "orders": {
+      "title": "Your purchases, sales and payments",
+      "body": "They are in My orders, which opens with your PIN. That is why they are not in this list."
     }
   },
   "settingsMenu": {

@@ -2255,10 +2255,10 @@
       "retry": "Reintentar"
     },
     "recipient": {
-      "title": "¿A quién le envías?",
+      "title": "¿A dónde envías?",
       "paste": {
         "title": "Pegar o escribir una dirección",
-        "subtitle": "De otra billetera. Empieza por 0x."
+        "subtitle": "A otra billetera o a un exchange. Empieza por 0x."
       },
       "scan": {
         "subtitle": "Lee la dirección con la cámara."
@@ -2271,7 +2271,9 @@
       "unnamed": "Dirección sin nombre",
       "lastSent": "Le enviaste {{amount}} el {{date}}",
       "rowA11y": "{{name}}, dirección {{address}}",
-      "options": "Opciones"
+      "options": "Opciones",
+      "bankHint": "¿Le llega a un banco?",
+      "bankHintLink": "Usa Retirar"
     },
     "empty": {
       "title": "Todavía no tienes plata para enviar",
@@ -5262,7 +5264,8 @@
       "title": "No pudimos abrir tus órdenes",
       "body": "Tus órdenes se consultan con tu billetera desbloqueada. Ingresa tu PIN para verlas."
     },
-    "headerLink": "Mis órdenes"
+    "headerLink": "Mis órdenes",
+    "seeAll": "Ver todas mis órdenes"
   },
   "rampPin": {
     "needed": "Necesitamos tu PIN para continuar."
@@ -5786,7 +5789,7 @@
       "sent": "Enviados",
       "received": "Recibidos",
       "swaps": "Cambios",
-      "ramps": "Recargas y retiros",
+      "ramps": "Órdenes",
       "investments": "Inversiones"
     },
     "filterLower": {
@@ -5794,12 +5797,16 @@
       "sent": "enviados",
       "received": "recibidos",
       "swaps": "cambios",
-      "ramps": "recargas y retiros",
+      "ramps": "órdenes",
       "investments": "inversiones"
     },
     "filterEmpty": {
       "title": "No tienes movimientos de {{filterName}}",
       "body": "Aquí verás tus {{filterName}}."
+    },
+    "orders": {
+      "title": "Tus compras, ventas y pagos",
+      "body": "Están en Mis órdenes, que se abre con tu PIN. Por eso no salen en esta lista."
     }
   },
   "settingsMenu": {

@@ -4,6 +4,9 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { RecipientType } from 'src/recipients/recipient'
 
+// A donde, Moneda, Monto, Revisar.
+export const SEND_FLOW_STEPS = 4
+
 export interface SendFlowTokenParams {
   forceTokenId?: boolean
   defaultTokenIdOverride?: string

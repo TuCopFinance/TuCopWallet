@@ -178,7 +178,7 @@ describe('SendEnterAmount', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.SendConfirmation, {
       origin: params.origin,
       isFromScan: params.isFromScan,
-      totalSteps: 3,
+      totalSteps: 4,
       transactionData: {
         tokenId: mockCeloTokenId,
         recipient: params.recipient,
