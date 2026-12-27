@@ -1223,6 +1223,8 @@ function AmountStep() {
               <Text style={styles.fieldError}>{limit.text}</Text>
             </View>
           )}
+        </View>
+        <View>
           {!limit && lossOffered && (
             <PayLossAccept
               onAccept={(offer) => {
