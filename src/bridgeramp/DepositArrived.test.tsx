@@ -11,15 +11,16 @@ import {
   retryBridgeRampDepositConversion,
 } from 'src/bridgeramp/saga'
 import { initialState as bridgerampInitialState, depositDoneDismissed } from 'src/bridgeramp/slice'
-import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
-import { useMentoQuote } from 'src/bridgeramp/useMentoQuote'
+import { useDepositRoute } from 'src/bridgeramp/depositRoute'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { RootState } from 'src/redux/reducers'
 import { createMockStore, getMockStackScreenProps, RecursivePartial } from 'test/utils'
 
-jest.mock('src/bridgeramp/useBridgeRampAvailability')
-jest.mock('src/bridgeramp/useMentoQuote')
+jest.mock('src/bridgeramp/depositRoute', () => ({
+  ...jest.requireActual('src/bridgeramp/depositRoute'),
+  useDepositRoute: jest.fn(),
+}))
 jest.mock('src/analytics/AppAnalytics')
 
 const FLOW = 'dep-dep_1-1'
@@ -55,8 +56,7 @@ function renderArrived(bridgeramp: RootState['bridgeramp']) {
 describe('DepositArrived', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'available' } as any)
-    jest.mocked(useMentoQuote).mockReturnValue({
+    jest.mocked(useDepositRoute).mockReturnValue({
       state: 'ready',
       quote: { amountOut: BigInt('79000000000000000000000') } as any,
     })
@@ -71,7 +71,11 @@ describe('DepositArrived', () => {
     expect(getByTestId('deposit-arrived-approx/Value')).toHaveTextContent(
       `COP$${new BigNumber(79000).toFormat(0)}`
     )
-    expect(useMentoQuote).toHaveBeenCalledWith('usdcToCopm', BigInt(20000000), expect.any(Number))
+    expect(useDepositRoute).toHaveBeenCalledWith(
+      expect.any(String),
+      BigInt(20000000),
+      expect.any(Number)
+    )
     expect(store.getActions()).toEqual([checkBridgeRampDeposit()])
   })
 
@@ -96,6 +100,7 @@ describe('DepositArrived', () => {
   })
 
   it('says the change to pesos is closed when the market is closed', () => {
+    jest.mocked(useDepositRoute).mockReturnValue({ state: 'unavailable' })
     const { getByTestId } = renderArrived(
       state({}, { status: 'failed', errorCode: 'market_closed', flowId: FLOW })
     )
@@ -108,11 +113,27 @@ describe('DepositArrived', () => {
     expect(navigateHome).toHaveBeenCalled()
   })
 
-  it('shows the closed state before a tap when the oracle is out of hours', () => {
-    jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
+  it('goes back to the convert screen once a route prices it again after a closed tap', () => {
+    const { getByTestId, queryByTestId, store } = renderArrived(
+      state({}, { status: 'failed', errorCode: 'market_closed', flowId: FLOW })
+    )
+    expect(useDepositRoute).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(BigInt),
+      expect.any(Number)
+    )
+    expect(queryByTestId('deposit-arrived-closed')).toBeNull()
+    fireEvent.press(getByTestId('deposit-arrived-convert'))
+    expect(store.getActions()).toContainEqual(retryBridgeRampDepositConversion())
+  })
+
+  it('shows the closed state before a tap when no route prices the conversion', () => {
+    jest.mocked(useDepositRoute).mockReturnValue({ state: 'unavailable' })
     const { getByTestId, queryByTestId } = renderArrived(state())
-    expect(getByTestId('deposit-arrived-closed')).toBeTruthy()
+    expect(getByTestId('deposit-arrived-closed')).toHaveTextContent('bridgeramp.v5.closed.body')
     expect(queryByTestId('deposit-arrived-convert')).toBeNull()
+    // Keeping the dollars never depends on a quote.
+    expect(getByTestId('deposit-arrived-keep')).toBeEnabled()
   })
 
   it('offers retry and keep after a failed conversion', () => {

@@ -430,11 +430,11 @@ describe('BridgeRampFlow', () => {
       expect(start.payload).toMatchObject({ destinationId: 'dst_1', usdcMinOut: '246.101626' })
     })
 
-    it('shows why the service did not open the withdrawal, with a way out to P2P or the amount', () => {
+    it('shows why the service did not open the withdrawal, with a way out to P2P', () => {
       jest
         .mocked(getFeatureGate)
         .mockImplementation((g) => g === StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
-      const { getByTestId, store } = renderFlow(
+      const { getByTestId, queryByTestId, store } = renderFlow(
         'offramp',
         readyState({
           ...twoKeys,
@@ -454,6 +454,25 @@ describe('BridgeRampFlow', () => {
       fireEvent.press(getByTestId('withdraw-start-failed-p2p'))
       expect(navigateBack).toHaveBeenCalled()
       expect(store.getActions()).toContainEqual(withdrawReset())
+      // Two actions at most: back already changes the amount.
+      expect(queryByTestId('withdraw-start-failed-amount')).toBeNull()
+    })
+
+    it('offers the amount as the way out when P2P TuCOP is off', () => {
+      jest.mocked(getFeatureGate).mockReturnValue(false)
+      const { getByTestId, queryByTestId } = renderFlow(
+        'offramp',
+        readyState({
+          ...twoKeys,
+          withdraw: {
+            ...bridgerampInitialState.withdraw,
+            status: 'start_failed',
+            errorCode: 'service_unavailable',
+          },
+        }),
+        { currency: 'pesos', amount: '800000', destinationId: 'dst_1' }
+      )
+      expect(queryByTestId('withdraw-start-failed-p2p')).toBeNull()
       fireEvent.press(getByTestId('withdraw-start-failed-amount'))
       expect(popToScreen).toHaveBeenCalledWith(Screens.SelectRampProvider, {
         direction: 'offramp',

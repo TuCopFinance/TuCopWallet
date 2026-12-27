@@ -124,7 +124,7 @@ export function buildWithdrawRouteCalls(
     }
     assertCopmSwapTransactions(plan.transactions, {
       walletAddress: user,
-      copmAddress: COPM_ADDRESS_CELO,
+      sellTokenAddress: COPM_ADDRESS_CELO,
       allowanceTarget: plan.allowanceTarget,
       copmIn: quote.amountIn,
     })

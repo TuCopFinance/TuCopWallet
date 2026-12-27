@@ -671,7 +671,7 @@ describe('assertBackendRampTransactions', () => {
     ).toThrow('swap is not from the wallet')
     expect(() =>
       assertBackendRampTransactions(squidTxs, { ...expected, amountIn: SQUID_COPM_IN - BigInt(1) })
-    ).toThrow('approve above the COPm sold')
+    ).toThrow('approve above the amount sold')
     expect(() =>
       assertBackendRampTransactions(
         [squidTxs[0], { ...squidTxs[1], to: MENTO_ROUTER_ADDRESS_CELO }],

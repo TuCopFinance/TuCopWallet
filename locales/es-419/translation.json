@@ -4734,7 +4734,6 @@
         "subtitle": "Transfieres pesos desde tu banco.",
         "pesosBody": "Cuando llegue tu plata, la pasas a Pesos con un toque.",
         "dollarsBody": "Se quedan en tus Dólares.",
-        "pesosClosed": "Recibir en Pesos no está disponible por ahora.",
         "closedNow": "No disponible por ahora",
         "priceErrorTitle": "No pudimos revisar el precio",
         "priceErrorBody": "Revisa tu conexión e intenta de nuevo."
@@ -4783,7 +4782,7 @@
       },
       "closed": {
         "title": "Tu plata ya llegó",
-        "body": "Tienes {{usd}} en tus Dólares.",
+        "body": "Tienes {{usd}} en tus Dólares. El cambio a Pesos no está disponible por ahora.",
         "later": "Cambiar después"
       },
       "convertFailed": {
