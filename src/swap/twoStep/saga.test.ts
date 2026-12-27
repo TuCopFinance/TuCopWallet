@@ -6,7 +6,7 @@ import { Screens } from 'src/navigator/Screens'
 import { swapCancel, swapSuccess } from 'src/swap/slice'
 import { resumeTwoStep, settleStep1, twoStepSwapSaga } from 'src/swap/twoStep/saga'
 import { receivedFromReceipt } from 'src/swap/twoStep/receipt'
-import reducer, { TwoStepRecord, State } from 'src/swap/twoStep/slice'
+import reducer, { State, TwoStepRecord, twoStepStarted } from 'src/swap/twoStep/slice'
 import { publicClient } from 'src/viem'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { createMockStore } from 'test/utils'
@@ -110,7 +110,9 @@ describe('two-step saga', () => {
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
-      .withState(stateWith([record()]))
+      // Started in this session (after the start-up resume ran), then cancelled.
+      .withState(stateWith([]))
+      .dispatch(twoStepStarted(record() as Omit<TwoStepRecord, 'status'>))
       .dispatch(swapCancel('swap-1'))
       .silentRun(50)
     expect((result.storeState as any).twoStepSwap.byId).toEqual({})
