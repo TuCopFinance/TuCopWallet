@@ -3,20 +3,13 @@ import type { TFunction } from 'i18next'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
+import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import Toast from 'react-native-simple-toast'
 import { getNumberFormatSettings } from 'src/utils/numberFormat'
 import { formatCop as formatCopGrouped } from 'src/tucopramp/format'
 import Screen from 'src/components/Screen'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import Dialog from 'src/components/Dialog'
 import TextButton from 'src/components/TextButton'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
@@ -73,6 +66,7 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
   const state = useP2POrder(orderId, unlocked)
   const { order } = state
   const [showDetail, setShowDetail] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const followed = order
     ? describeOrderStatus(order.order_type, order.status, order.expires_at).followed
     : true
@@ -118,15 +112,12 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
     )
   }
 
-  const onCancel = () => {
-    Alert.alert(t('tucopramp.cancelConfirmTitle'), t('tucopramp.cancelConfirmBody'), [
-      { text: t('tucopramp.cancelConfirmNo'), style: 'cancel' },
-      {
-        text: t('tucopramp.cancelConfirmYes'),
-        style: 'destructive',
-        onPress: () => void state.cancel(),
-      },
-    ])
+  // An app dialog, not the system alert: the system alert would stay above the
+  // app lock and could cancel the order without the PIN.
+  const onCancel = () => setConfirmCancel(true)
+  const onConfirmCancel = () => {
+    setConfirmCancel(false)
+    state.cancel().catch((error) => Logger.warn(TAG, 'Order cancel failed', error))
   }
 
   return (
@@ -201,6 +192,18 @@ function TuCOPRampOrderDetailScreen({ route }: Props) {
           {state.cancelling ? t('tucopramp.cancelling') : t('tucopramp.cancelOrderButton')}
         </TextButton>
       )}
+      <Dialog
+        isVisible={confirmCancel}
+        title={t('tucopramp.cancelConfirmTitle')}
+        actionText={t('tucopramp.cancelConfirmYes')}
+        actionPress={onConfirmCancel}
+        secondaryActionText={t('tucopramp.cancelConfirmNo')}
+        secondaryActionPress={() => setConfirmCancel(false)}
+        onBackgroundPress={() => setConfirmCancel(false)}
+        testID="p2p-order-cancel-confirm"
+      >
+        {t('tucopramp.cancelConfirmBody')}
+      </Dialog>
       <TextButton
         onPress={() => navigate(Screens.SupportContact, { order: { id: order.id } })}
         style={styles.link}

@@ -1,7 +1,7 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
-import { Alert, Linking } from 'react-native'
+import { Linking } from 'react-native'
 import { Provider } from 'react-redux'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { navigate } from 'src/navigator/NavigationService'
@@ -503,12 +503,11 @@ describe('TuCOPRampOrderDetailScreen', () => {
     jest
       .mocked(cancelOrder)
       .mockResolvedValue({ id: 'ord-1', status: 'CANCELLED', cancelled_at: '' })
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) => {
-      buttons?.[1]?.onPress?.()
-    })
     const { findByTestId } = renderDetail()
 
     fireEvent.press(await findByTestId('p2p-order-cancel'))
+    expect(cancelOrder).not.toHaveBeenCalled()
+    fireEvent.press(await findByTestId('p2p-order-cancel-confirm/PrimaryAction'))
     await waitFor(() => expect(cancelOrder).toHaveBeenCalled())
     expect(jest.mocked(cancelOrder).mock.calls[0][1]).toBe('ord-1')
     expect(jest.mocked(cancelOrder).mock.calls[0][2]).toBe('uuid-1')

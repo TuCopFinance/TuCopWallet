@@ -13,7 +13,6 @@ import DeepLinkRecovery from 'src/app/DeepLinkRecovery'
 import { AppUpdateContext } from 'src/app/AppUpdateContext'
 import UpgradeScreen from 'src/app/UpgradeScreen'
 import { activeScreenChanged } from 'src/app/actions'
-import { getAppLocked } from 'src/app/selectors'
 import { useDeepLinks } from 'src/app/useDeepLinks'
 import { DEV_RESTORE_NAV_STATE_ON_RELOAD } from 'src/config'
 import { useAppUpdateChecker } from 'src/hooks/useAppUpdateChecker'
@@ -24,7 +23,6 @@ import {
 } from 'src/navigator/NavigationService'
 import Navigator from 'src/navigator/Navigator'
 import { Screens } from 'src/navigator/Screens'
-import PincodeLock from 'src/pincode/PincodeLock'
 import HooksPreviewModeBanner from 'src/positions/HooksPreviewModeBanner'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getDynamicConfigParams } from 'src/statsig'
@@ -58,7 +56,6 @@ const RESTORE_STATE = __DEV__ && DEV_RESTORE_NAV_STATE_ON_RELOAD
 export const NavigatorWrapper = () => {
   const [isReady, setIsReady] = React.useState(RESTORE_STATE ? false : true)
   const [initialState, setInitialState] = React.useState()
-  const appLocked = useSelector(getAppLocked)
   const { minRequiredVersion } = getDynamicConfigParams(
     DynamicConfigs[StatsigDynamicConfigs.APP_CONFIG]
   )
@@ -245,18 +242,14 @@ export const NavigatorWrapper = () => {
         <View style={styles.container}>
           <Navigator />
           <HooksPreviewModeBanner />
-          {(appLocked || shouldForceUpgrade) && (
+          {shouldForceUpgrade && (
             <View style={styles.locked}>
-              {shouldForceUpgrade ? (
-                <UpgradeScreen
-                  updateInfo={updateInfo || undefined}
-                  onUpdate={() => {
-                    void navigateToAppStore()
-                  }}
-                />
-              ) : (
-                <PincodeLock />
-              )}
+              <UpgradeScreen
+                updateInfo={updateInfo || undefined}
+                onUpdate={() => {
+                  void navigateToAppStore()
+                }}
+              />
             </View>
           )}
           <AlertBanner />
