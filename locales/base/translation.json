@@ -4394,23 +4394,18 @@
         "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
         "line": "Up to 24 hours · upload the receipt, no photos"
       },
-      "exchange": {
-        "headline": "From an exchange or wallet",
-        "body": "You receive at your wallet address.",
-        "title": "From another wallet",
-        "line": "You receive at your address"
-      },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
       "unavailable": "Not available",
       "lastUsed": "Last time",
       "none": {
         "title": "You cannot top up from your bank right now",
-        "body": "Both services are off. You can receive money from another wallet.",
-        "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes or receive money from another wallet.",
-        "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes or receive money from another wallet.",
-        "bodyOffHours": "Rampa Externa works during banking hours. Come back later or receive money from another wallet.",
-        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes or receive money from another wallet."
+        "body": "Both services are off right now. Come back later.",
+        "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes.",
+        "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes.",
+        "bodyOffHours": "Rampa Externa works during banking hours. Come back later.",
+        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes.",
+        "home": "Back to home"
       },
       "sheet": {
         "directTitle": "Rampa Externa: with photos, once",
@@ -5467,6 +5462,17 @@
     "notice": {
       "view": "Tap to see it.",
       "activeP2p": "You have a withdrawal in progress"
+    },
+    "recipient": {
+      "title": "Who gets the money?",
+      "me": {
+        "title": "Me",
+        "line": "To my Bre-B key or my bank account"
+      },
+      "other": {
+        "title": "Someone else",
+        "line": "With their Bre-B key. They get pesos in their bank"
+      }
     }
   },
   "pinReason": {

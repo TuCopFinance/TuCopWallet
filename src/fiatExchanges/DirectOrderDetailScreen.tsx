@@ -65,7 +65,7 @@ function DirectOrderDetailScreen({ route }: Props) {
     (ref.kind === 'pay' && !payment)
   ) {
     return (
-      <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.centered}>
+      <Screen edges={['bottom']} padding="Regular16" contentContainerStyle={styles.centered}>
         {state.status === 'loading' ? (
           <ActivityIndicator size="large" color={Colors.primary} testID="direct-order-loading" />
         ) : (
@@ -185,7 +185,7 @@ function DirectOrderDetailScreen({ route }: Props) {
       : t(`rampOrders.status.${view.label}`)
 
   return (
-    <Screen edges={['bottom']} padding="Thick24">
+    <Screen edges={['bottom']} padding="Regular16">
       <View style={styles.header}>
         <Text style={styles.title}>{t(`rampOrders.kind.${ref.kind}`)}</Text>
         <OrderStatusChip tone="neutral" label={t('rampOrders.ramp.direct')} />
