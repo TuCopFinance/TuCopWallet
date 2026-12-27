@@ -539,6 +539,7 @@ describe('TuCOPRampOfframpFlow', () => {
         })
       )
       fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+      fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
       fireEvent.press(getByTestId('tucopramp-offramp-payout-breb'))
       fireEvent.changeText(getByTestId('tucopramp-offramp-brebkey'), '@juan')
       fireEvent.press(getByTestId('tucopramp-offramp-details-continue'))
@@ -570,6 +571,7 @@ describe('TuCOPRampOfframpFlow', () => {
         })
       const toAccount = (getByTestId: (id: string) => any, number: string) => {
         fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+        fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
         fireEvent.press(getByTestId('tucopramp-offramp-payout-bank'))
         fireEvent.press(getByTestId('tucopramp-offramp-bank'))
         fireEvent.press(getByTestId('tucopramp-offramp-bank-option-007'))
@@ -611,6 +613,7 @@ describe('TuCOPRampOfframpFlow', () => {
     it("does not carry a saved person's data to the holder of another key", () => {
       const { getByTestId } = renderSwappable(withState((s) => (s.userProfile = profile)))
       fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+      fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
       fireEvent.press(getByTestId('tucopramp-offramp-payout-breb'))
       fireEvent.changeText(getByTestId('tucopramp-offramp-brebkey'), '@rosagomez')
       fireEvent.changeText(getByTestId('tucopramp-offramp-brebkey'), '@otra')
@@ -632,6 +635,7 @@ describe('TuCOPRampOfframpFlow', () => {
         })
       )
       fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+      fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
       fireEvent.press(getByTestId('tucopramp-offramp-payout-breb'))
       fireEvent.changeText(getByTestId('tucopramp-offramp-brebkey'), '@juan')
       fireEvent.press(getByTestId('tucopramp-offramp-details-continue'))
@@ -682,6 +686,7 @@ describe('TuCOPRampOfframpFlow', () => {
         ] as any
       })
     )
+    passSellAmountStep(getByTestId)
     expect(getByTestId('tucopramp-offramp-bank')).toHaveTextContent('tucopramp.bankPickerDefault')
   })
 
@@ -1369,6 +1374,12 @@ describe('TuCOPRampOfframpFlow', () => {
   })
 })
 
+// The sell form asks the amount on its own step first, typed on the app keypad.
+function passSellAmountStep(getByTestId: (id: string) => any) {
+  fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '150000')
+  fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
+}
+
 describe('TuCOPRampOfframpFlow payout methods', () => {
   const idleForm = (mutate: (s: State) => void = () => undefined) =>
     tucopramp((s) => {
@@ -1385,6 +1396,7 @@ describe('TuCOPRampOfframpFlow payout methods', () => {
   it('asks for a bank account only while payout to a Bre-B key is off', () => {
     turnOffBreBKeyPayout()
     const { getByTestId, queryByTestId } = renderOfframp(idleForm())
+    passSellAmountStep(getByTestId)
     expect(getByTestId('tucopramp-offramp-payout-bank-only')).toHaveTextContent(
       'tucopramp.payoutBankOnlyNotice'
     )
@@ -1407,12 +1419,14 @@ describe('TuCOPRampOfframpFlow payout methods', () => {
         }
       })
     )
+    passSellAmountStep(getByTestId)
     expect(queryByTestId('tucopramp-offramp-brebkey')).toBeNull()
     expect(getByTestId('tucopramp-offramp-account-number')).toBeTruthy()
   })
 
   it('offers the bank account and the Bre-B key when the gate is on', () => {
     const { getByTestId, queryByTestId } = renderOfframp(idleForm())
+    passSellAmountStep(getByTestId)
     expect(queryByTestId('tucopramp-offramp-payout-bank-only')).toBeNull()
     expect(getByTestId('tucopramp-offramp-payout-bank')).toBeTruthy()
     fireEvent.press(getByTestId('tucopramp-offramp-payout-breb'))
@@ -1432,6 +1446,7 @@ describe('TuCOPRampOfframpFlow payout methods', () => {
         }
       })
     )
+    passSellAmountStep(getByTestId)
     expect(getByTestId('tucopramp-offramp-brebkey').props.value).toBe('@juan')
   })
 })
@@ -2340,5 +2355,32 @@ describe('P2P refusals by the new client limit checks', () => {
     const body = renderOnramp(onrampError()).getByTestId('tucopramp-onramp-error-body')
     expect(body).toHaveTextContent(/clientLimits\.errors\.generic/)
     expect(body).not.toHaveTextContent(/identity_mismatch/)
+  })
+})
+
+describe('P2P TuCOP amounts on the app keypad', () => {
+  it('types the buy amount on the keypad, with Continuar in the footer', () => {
+    const { getByTestId } = renderOnramp(tucopramp((s) => (s.onramp.activeCheckStatus = 'done')))
+    expect(getByTestId('tucopramp-onramp-amount').props.showSoftInputOnFocus).toBe(false)
+    for (const d of ['2', '0', '0', '0', '0', '0']) fireEvent.press(getByTestId(`digit${d}`))
+    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('200.000')
+    fireEvent.press(getByTestId('Backspace'))
+    expect(getByTestId('tucopramp-onramp-amount').props.value).toBe('20.000')
+    expect(getByTestId('tucopramp-onramp-amount-footer')).toContainElement(
+      getByTestId('tucopramp-onramp-amount-continue')
+    )
+  })
+
+  it('asks the sell amount on its own step, then the payout', () => {
+    const { getByTestId, queryByTestId } = renderOfframp(
+      tucopramp((s) => (s.offramp.activeCheckStatus = 'done'))
+    )
+    expect(queryByTestId('tucopramp-offramp-step-details')).toBeNull()
+    expect(getByTestId('tucopramp-offramp-amount-continue')).toBeDisabled()
+    for (const d of ['1', '5', '0', '0', '0', '0']) fireEvent.press(getByTestId(`digit${d}`))
+    expect(getByTestId('tucopramp-offramp-amount').props.value).toBe('150.000')
+    fireEvent.press(getByTestId('tucopramp-offramp-amount-continue'))
+    expect(getByTestId('tucopramp-offramp-step-details')).toBeTruthy()
+    expect(queryByTestId('tucopramp-offramp-keypad')).toBeNull()
   })
 })

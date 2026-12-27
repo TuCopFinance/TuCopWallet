@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import { navigateToURI } from 'src/utils/linking'
 import Dialog from 'src/components/Dialog'
-import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
+import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
@@ -578,7 +578,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                   keyboardType="number-pad"
                   value={formatAmountDigits(amount)}
                   onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
-                  autoFocus
+                  // The app keypad in the footer types the amount, as in the other amount steps.
+                  showSoftInputOnFocus={false}
                   testID="tucopramp-onramp-amount"
                 />
                 {amount.length === 0 || amountNum === 0 ? (
@@ -626,15 +627,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 {t('rampCommon.limits.viewLevel')}
               </Text>
             )}
-            <Button
-              text={t('continue')}
-              onPress={onAmountContinue}
-              size={BtnSizes.FULL}
-              type={BtnTypes.PRIMARY}
-              disabled={!amountValid}
-              style={styles.ctaSpacer}
-              testID="tucopramp-onramp-amount-continue"
-            />
           </View>
         )}
 
@@ -1305,6 +1297,30 @@ function TuCOPRampOnrampFlow({ route }: Props) {
         )}
       </ScrollView>
 
+      {formStepsOpen && buyStep === 'amount' && (
+        <View style={styles.amountFooter} testID="tucopramp-onramp-amount-footer">
+          {!bounds.blocked && (
+            <NumberKeypad
+              testID="tucopramp-onramp-keypad"
+              compact={smallScreen}
+              onDigitPress={(digit) => setAmount(sanitizeAmountDigits(`${amount}${digit}`))}
+              onBackspacePress={() => setAmount(amount.slice(0, -1))}
+              onBackspaceLongPress={() => setAmount('')}
+            />
+          )}
+          <StickyCtaBottom>
+            <Button
+              text={t('continue')}
+              onPress={onAmountContinue}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!amountValid}
+              testID="tucopramp-onramp-amount-continue"
+            />
+          </StickyCtaBottom>
+        </View>
+      )}
+
       {formStepsOpen && (buyStep === 'holder' || buyStep === 'holderReason') && (
         <HolderFooter
           part={buyStep === 'holder' ? 'who' : 'why'}
@@ -1482,6 +1498,7 @@ const styles = StyleSheet.create({
   },
   spinner: { marginVertical: Spacing.Thick24 },
   ctaSpacer: { marginTop: Spacing.Thick24 },
+  amountFooter: { paddingHorizontal: Spacing.Regular16, gap: Spacing.Smallest8 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   cancelOrderButton: { marginTop: Spacing.Regular16 },
   terminalBody: {

@@ -64,7 +64,7 @@ import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCa
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
-import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
+import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
@@ -147,12 +147,21 @@ import { p2pSellStep, retirarServiceStep } from 'src/fiatExchanges/rampSteps'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOfframpFlow>
 
-// One question per screen. 'details' (amount and payout) is skipped when Retirar already chose
+// One question per screen. 'amount' and 'details' (payout) are skipped when Retirar already chose
 // them; name, document and email are asked only when nothing saved fills them.
-type SellStep = 'details' | 'owner' | 'holder' | 'holderReason' | 'name' | 'document' | 'email'
+type SellStep =
+  | 'amount'
+  | 'details'
+  | 'owner'
+  | 'holder'
+  | 'holderReason'
+  | 'name'
+  | 'document'
+  | 'email'
 // Whose account receives comes last, so the client's own document is known when the holder's
 // is checked against it.
 const SELL_STEPS: SellStep[] = [
+  'amount',
   'details',
   'name',
   'document',
@@ -255,7 +264,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const [email, setEmail] = useState<string>('')
   const [fullName, setFullName] = useState<string>('')
   // null until the user acts: the screen then shows the first step still missing data.
-  const [sellStep, setSellStep] = useState<SellStep | null>(prefill ? null : 'details')
+  const [sellStep, setSellStep] = useState<SellStep | null>(prefill ? null : 'amount')
   const [stepHistory, setStepHistory] = useState<SellStep[]>([])
   // Whose account receives. Retirar > "A mi" already said it is the user's, unless the
   // account turns out to be saved as another person's (see the destination match below).
@@ -757,8 +766,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   const stepNeeded = (step: SellStep, owner?: AccountOwner | null) => {
     switch (step) {
+      case 'amount':
+        return !prefill || !amountValid
       case 'details':
-        return !prefill || !amountValid || !payoutFieldsValid
+        return !prefill || !payoutFieldsValid
       case 'owner':
         return (owner === undefined ? destOwner : owner) === null
       case 'holder':
@@ -1307,16 +1318,20 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             </View>
           )}
 
-        {formOpen && currentSellStep === 'details' && (
-          <View testID="tucopramp-offramp-step-details">
+        {formOpen && currentSellStep === 'amount' && (
+          <View testID="tucopramp-offramp-step-amount">
             <Text style={styles.label}>{t('tucopramp.amountLabel')}</Text>
             <TextInput
               style={styles.input}
               placeholder={t('tucopramp.amountPlaceholder') ?? ''}
               keyboardType="number-pad"
               value={formatAmountDigits(amount)}
-              onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
-              onFocus={pinStep}
+              onChangeText={(v) => {
+                pinStep()
+                setAmount(sanitizeAmountDigits(v))
+              }}
+              // The app keypad in the footer types the amount, as in the other amount steps.
+              showSoftInputOnFocus={false}
               testID="tucopramp-offramp-amount"
             />
             {amount.length === 0 || amountNum === 0 ? (
@@ -1355,6 +1370,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               />
             ) : null}
 
+            <Text
+              style={styles.consentLink}
+              onPress={() => navigate(Screens.RampLevelScreen)}
+              accessibilityRole="link"
+              testID="tucopramp-offramp-level-link"
+            >
+              {t('rampCommon.limits.viewLevel')}
+            </Text>
+          </View>
+        )}
+
+        {formOpen && currentSellStep === 'details' && (
+          <View testID="tucopramp-offramp-step-details">
             <Text style={styles.label}>{t('tucopramp.payoutMethodLabel')}</Text>
             {breBKeyPayoutEnabled ? (
               <View style={styles.segmentRow}>
@@ -1463,44 +1491,40 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
             )}
 
-            <Text
-              style={styles.consentLink}
-              onPress={() => navigate(Screens.RampLevelScreen)}
-              accessibilityRole="link"
-              testID="tucopramp-offramp-level-link"
-            >
-              {t('rampCommon.limits.viewLevel')}
-            </Text>
             <Button
               text={t('continue')}
               onPress={onStepContinue}
               size={BtnSizes.FULL}
               type={BtnTypes.PRIMARY}
-              disabled={!amountValid || !payoutFieldsValid}
+              disabled={!payoutFieldsValid}
               style={styles.ctaSpacer}
               testID="tucopramp-offramp-details-continue"
             />
           </View>
         )}
 
-        {formOpen && !!prefill && currentSellStep !== 'details' && currentSellStep !== null && (
-          <View style={styles.prefillSummary} testID="tucopramp-offramp-prefill-summary">
-            <Text style={styles.prefillSummaryText}>
-              {t('tucopramp.steps.sellSummary', {
-                amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
-                destination: prefillDestination,
-              })}
-            </Text>
-            <Text
-              style={styles.consentLink}
-              onPress={navigateBack}
-              accessibilityRole="link"
-              testID="tucopramp-offramp-prefill-change"
-            >
-              {t('tucopramp.steps.change')}
-            </Text>
-          </View>
-        )}
+        {formOpen &&
+          !!prefill &&
+          currentSellStep !== 'amount' &&
+          currentSellStep !== 'details' &&
+          currentSellStep !== null && (
+            <View style={styles.prefillSummary} testID="tucopramp-offramp-prefill-summary">
+              <Text style={styles.prefillSummaryText}>
+                {t('tucopramp.steps.sellSummary', {
+                  amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
+                  destination: prefillDestination,
+                })}
+              </Text>
+              <Text
+                style={styles.consentLink}
+                onPress={navigateBack}
+                accessibilityRole="link"
+                testID="tucopramp-offramp-prefill-change"
+              >
+                {t('tucopramp.steps.change')}
+              </Text>
+            </View>
+          )}
 
         {formOpen && currentSellStep === 'owner' && (
           <OwnerChoiceStep
@@ -2123,6 +2147,36 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
       </ScrollView>
+      {formOpen && currentSellStep === 'amount' && (
+        <View style={styles.amountFooter} testID="tucopramp-offramp-amount-footer">
+          <NumberKeypad
+            testID="tucopramp-offramp-keypad"
+            compact={smallScreen}
+            onDigitPress={(digit) => {
+              pinStep()
+              setAmount(sanitizeAmountDigits(`${amount}${digit}`))
+            }}
+            onBackspacePress={() => {
+              pinStep()
+              setAmount(amount.slice(0, -1))
+            }}
+            onBackspaceLongPress={() => {
+              pinStep()
+              setAmount('')
+            }}
+          />
+          <StickyCtaBottom>
+            <Button
+              text={t('continue')}
+              onPress={onStepContinue}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              disabled={!amountValid}
+              testID="tucopramp-offramp-amount-continue"
+            />
+          </StickyCtaBottom>
+        </View>
+      )}
       {formOpen && (currentSellStep === 'holder' || currentSellStep === 'holderReason') && (
         <HolderFooter
           part={currentSellStep === 'holder' ? 'who' : 'why'}
@@ -2405,6 +2459,7 @@ const styles = StyleSheet.create({
     width: Spacing.Small12,
   },
   ctaSpacer: { marginTop: Spacing.Thick24 },
+  amountFooter: { paddingHorizontal: Spacing.Regular16, gap: Spacing.Smallest8 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   prefillSummary: {
