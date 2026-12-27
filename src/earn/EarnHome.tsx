@@ -25,9 +25,11 @@ import {
   positionValue,
   usdToCop,
 } from 'src/earn/investments'
+import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
 import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
 import { plazoState } from 'src/earn/neeru/plazoState'
+import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { fetchPositionsStart as fetchNeeruPositionsStart } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { EarnTabType } from 'src/earn/types'
@@ -120,6 +122,7 @@ function SkeletonRows({ label }: { label: string }) {
 
 export default function EarnHome({ navigation, route }: Props) {
   const { t, i18n } = useTranslation()
+  const terms = useNeeruTerms(null)
   const dispatch = useDispatch()
 
   const activeTab = route.params?.activeEarnTab ?? EarnTabType.AllPools
@@ -312,7 +315,9 @@ export default function EarnHome({ navigation, route }: Props) {
             rules={[
               t('earnFlow.hub.learn.step1'),
               t('earnFlow.hub.learn.step2'),
-              t('earnFlow.hub.learn.step3'),
+              terms.freeDays !== null
+                ? t('earnFlow.hub.learn.step3', { days: terms.freeDays })
+                : t('earnFlow.hub.learn.step3NoDays'),
               t('earnFlow.hub.learn.step4'),
             ]}
           />
@@ -344,6 +349,7 @@ function AvailableTab({
   onPressLearnMore: () => void
 }) {
   const { t } = useTranslation()
+  const { percentage } = useNeeruTerms(null)
   const copm = useCOPm()
   if (pesosTerms.length === 0 && dollarFunds.length === 0) {
     return (
@@ -373,7 +379,11 @@ function AvailableTab({
       {pesosTerms.length > 0 && (
         <View>
           <Text style={styles.sectionLabel}>{t('earnFlow.hub.sectionPesos')}</Text>
-          <Text style={styles.rule}>{t('earnFlow.hub.rule')}</Text>
+          <Text style={styles.rule}>
+            {percentage !== null
+              ? t('earnFlow.hub.rule', { percentage })
+              : t('earnFlow.hub.ruleNoFigure')}
+          </Text>
           {pesosTerms.map((term) => {
             const rate =
               term.rate !== null
@@ -491,6 +501,7 @@ function HoldingsTab({
   nowSeconds: number
   formatDate: (ts: number) => string
 }) {
+  const catalogue = useSelector((state) => state.neeruConfig.catalogue)
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const copm = useCOPm()
@@ -647,7 +658,11 @@ function HoldingsTab({
             } else {
               footer = (
                 <PlazoRowStatus
-                  state={plazoState(term.positions[0], nowSeconds)}
+                  state={plazoState(
+                    term.positions[0],
+                    nowSeconds,
+                    catalogueFreeWindowSecs(catalogue, term.categoryId)
+                  )}
                   testID={`EarnHome/Holding/Term/${term.categoryId}/plazo`}
                 />
               )

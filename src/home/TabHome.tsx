@@ -322,6 +322,7 @@ function TabHome({ route, navigation }: Props) {
                   kind="gold"
                   label={t('tabInvest.gold.label')}
                   value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
+                  labelNote={buckets.goldPriceOld ? t('goldFlow.stalePriceBadge') : undefined}
                   onPress={() => navigate(Screens.GoldHome)}
                 />
                 <MoneyTile

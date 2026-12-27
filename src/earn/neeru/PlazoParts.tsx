@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { FREE_WINDOW_DAYS, PlazoState } from 'src/earn/neeru/plazoState'
+import { PlazoState } from 'src/earn/neeru/plazoState'
 import i18n from 'src/i18n'
 import Checkmark from 'src/icons/status/Checkmark'
 import Colors from 'src/styles/colors'
@@ -9,7 +9,9 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { formatHourMinute } from 'src/utils/time'
 
-const WINDOW_SQUARES = Array.from({ length: FREE_WINDOW_DAYS }, (_, i) => i)
+// Above this many days one square per day gets too thin on a 320 pt phone,
+// so the window is drawn as one segment that empties instead.
+const MAX_WINDOW_SQUARES = 10
 
 // Term progress: the running term fills the track, the marker turns green at
 // term end, and the squares are the free-withdraw days left before renewal.
@@ -52,18 +54,33 @@ export function PlazoBar({
           <Checkmark width={markerSize - 6} height={markerSize - 6} color={Colors.white} />
         )}
       </View>
-      <View style={styles.squares}>
-        {WINDOW_SQUARES.map((i) => (
+      {state.windowDays !== null && state.windowDays <= MAX_WINDOW_SQUARES && (
+        <View style={styles.squares} testID={testID ? `${testID}/squares` : undefined}>
+          {Array.from({ length: state.windowDays }, (_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.square,
+                { height: big ? 8 : 6 },
+                i < state.windowDaysLeft ? styles.squareOpen : styles.squareOff,
+              ]}
+            />
+          ))}
+        </View>
+      )}
+      {state.windowDays !== null && state.windowDays > MAX_WINDOW_SQUARES && (
+        <View
+          style={[styles.squares, styles.windowTrack, { height: big ? 8 : 6 }]}
+          testID={testID ? `${testID}/window` : undefined}
+        >
           <View
-            key={i}
             style={[
-              styles.square,
-              { height: big ? 8 : 6 },
-              i < state.windowDaysLeft ? styles.squareOpen : styles.squareOff,
+              styles.windowFill,
+              { width: `${Math.round((state.windowDaysLeft / state.windowDays) * 100)}%` },
             ]}
           />
-        ))}
-      </View>
+        </View>
+      )}
     </View>
   )
 }
@@ -92,11 +109,13 @@ export function PlazoRowStatus({ state, testID }: { state: PlazoState; testID?: 
       <View style={styles.rowLine}>
         <MaturedPill label={t('earnFlow.plazo.matured')} />
         <Text style={styles.rowRenews} numberOfLines={1}>
-          {state.lastDay
+          {state.lastDay && state.freeUntilTs !== null
             ? t('earnFlow.plazo.rowRenewsToday', {
                 time: formatHourMinute(state.freeUntilTs * 1000, i18n),
               })
-            : t('earnFlow.plazo.renewsIn', { count: state.daysToRenew })}
+            : state.daysToRenew !== null
+              ? t('earnFlow.plazo.renewsIn', { count: state.daysToRenew })
+              : t('earnFlow.holding.noCost')}
         </Text>
       </View>
     )
@@ -159,6 +178,15 @@ const styles = StyleSheet.create({
   },
   squareOff: {
     backgroundColor: Colors.gray2,
+  },
+  windowTrack: {
+    backgroundColor: Colors.gray2,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  windowFill: {
+    height: '100%',
+    backgroundColor: Colors.warningDark,
   },
   maturedPill: {
     flexDirection: 'row',

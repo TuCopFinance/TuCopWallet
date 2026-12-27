@@ -27,6 +27,9 @@ import {
 } from 'test/values'
 import { Address } from 'viem'
 
+jest.mock('src/swap/referencePrices', () => ({
+  swapReferencePricesSelector: () => ({ goldPriceUsd: null, goldPriceFetchedAt: null }),
+}))
 jest.mock('src/statsig')
 
 const swapHash = '0x3333333333333333333333333333333333333333333333333333333333333333'

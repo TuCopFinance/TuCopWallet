@@ -27,7 +27,7 @@ import GoldIconSelector from 'src/gold/GoldIconSelector'
 import {
   goldPrice24hChangeSelector,
   goldPriceFetchStatusSelector,
-  goldPriceIsDegradedSelector,
+  goldPriceIsOldSelector,
   goldPriceIsFallbackSelector,
   goldPriceUsdSelector,
 } from 'src/gold/selectors'
@@ -67,7 +67,7 @@ export default function GoldHome(_props: Props) {
   const goldPriceUsd = useSelector(goldPriceUsdSelector)
   const goldPrice24hChange = useSelector(goldPrice24hChangeSelector)
   const priceFetchStatus = useSelector(goldPriceFetchStatusSelector)
-  const priceIsDegraded = useSelector(goldPriceIsDegradedSelector)
+  const priceIsOld = useSelector(goldPriceIsOldSelector)
   const priceIsFallback = useSelector(goldPriceIsFallbackSelector)
   const hideBalances = useSelector(hideWalletBalancesSelector)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
@@ -147,7 +147,7 @@ export default function GoldHome(_props: Props) {
           <Text style={styles.price} testID="GoldHome/Price">
             {localPrice ? localAmountLabel(localCurrencySymbol, localPrice) : '--'}
           </Text>
-          {!!changeText && !!localPrice && (
+          {!!changeText && !!localPrice && !priceIsOld && (
             <View style={[styles.pill, goldPrice24hChange! >= 0 ? styles.pillUp : styles.pillDown]}>
               <Text
                 style={[
@@ -159,7 +159,7 @@ export default function GoldHome(_props: Props) {
               </Text>
             </View>
           )}
-          {(priceIsDegraded || priceIsFallback) && !!localPrice && (
+          {priceIsOld && !!localPrice && (
             <Text style={styles.stale} testID="GoldHome/StalePrice">
               {t('goldFlow.stalePriceBadge')}
             </Text>

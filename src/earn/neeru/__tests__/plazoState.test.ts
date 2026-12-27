@@ -44,8 +44,8 @@ describe('plazoState', () => {
     expect(s.windowDaysLeft).toBe(0)
   })
 
-  it('running without backend status uses isEarly and endTs + 7 days', () => {
-    const s = plazoState(position(), NOW)
+  it('running without backend status uses isEarly and the catalogue window', () => {
+    const s = plazoState(position(), NOW, 7 * DAY)
     expect(s.phase).toBe('running')
     expect(s.daysToEnd).toBe(60)
     expect(s.freeUntilTs).toBe(NOW + 67 * DAY)
@@ -54,9 +54,10 @@ describe('plazoState', () => {
   })
 
   it('free window without backend status counts the days left', () => {
-    const s = plazoState(matured(), NOW)
+    const s = plazoState(matured(), NOW, 7 * DAY)
     expect(s.phase).toBe('free')
     expect(s.daysToRenew).toBe(5)
+    expect(s.windowDays).toBe(7)
     expect(s.windowDaysLeft).toBe(5)
     expect(s.elapsed).toBe(1)
     expect(s.lastDay).toBe(false)
@@ -70,7 +71,7 @@ describe('plazoState', () => {
   })
 
   it('past the free window without status is renewing', () => {
-    const s = plazoState(matured({ endTs: NOW - 8 * DAY }), NOW)
+    const s = plazoState(matured({ endTs: NOW - 8 * DAY }), NOW, 7 * DAY)
     expect(s.phase).toBe('renewing')
     expect(s.windowDaysLeft).toBe(0)
   })
@@ -81,10 +82,29 @@ describe('plazoState', () => {
     expect(plazoState(matured({ status: 'pending' }), NOW).phase).toBe('renewing')
   })
 
-  it('uses backend freeUntilTs when present', () => {
-    const s = plazoState(matured({ freeUntilTs: NOW + 2 * DAY + 60 }), NOW)
+  it('uses backend freeUntilTs when present, over the catalogue', () => {
+    const s = plazoState(matured({ freeUntilTs: NOW + 2 * DAY + 60 }), NOW, 30 * DAY)
     expect(s.freeUntilTs).toBe(NOW + 2 * DAY + 60)
     expect(s.daysToRenew).toBe(3)
+    expect(s.windowDays).toBe(5)
+  })
+
+  it('has no date when neither the position nor the catalogue gives the window', () => {
+    const running = plazoState(position(), NOW)
+    expect(running.freeUntilTs).toBeNull()
+    expect(running.daysToRenew).toBeNull()
+    expect(running.windowDays).toBeNull()
+    const s = plazoState(matured({ endTs: NOW - 30 * DAY }), NOW)
+    expect(s.phase).toBe('free')
+    expect(s.freeUntilTs).toBeNull()
+    expect(s.lastDay).toBe(false)
+    expect(s.windowDaysLeft).toBe(0)
+  })
+
+  it('follows a longer catalogue window', () => {
+    const s = plazoState(matured(), NOW, 14 * DAY)
+    expect(s.windowDays).toBe(14)
+    expect(s.windowDaysLeft).toBe(12)
   })
 
   it('renewed only with both the previous position id and amount', () => {

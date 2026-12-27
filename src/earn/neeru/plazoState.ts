@@ -2,32 +2,37 @@ import BigNumber from 'bignumber.js'
 import { FLEXIBLE_CATEGORY, daysUntil } from 'src/earn/investments'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 
-// Fixed terms open a free-withdrawal window of this many days once the term ends.
-// Used only when the backend does not send freeUntilTs.
-export const FREE_WINDOW_DAYS = 7
 const DAY_SECONDS = 86400
 
 export type PlazoPhase = 'flexible' | 'running' | 'free' | 'renewing'
 
 export interface PlazoState {
   phase: PlazoPhase
-  freeUntilTs: number
+  // Null when neither the position nor the catalogue gives the free window.
+  freeUntilTs: number | null
   daysToEnd: number
-  daysToRenew: number
+  daysToRenew: number | null
   // Free window ends within the next 24 h.
   lastDay: boolean
   // Share of the term already elapsed, 0..1 (device clock, display only).
   elapsed: number
-  // Squares of the 7-day window still open before the renewal.
+  // Days of the free window (rounded up), and how many are still open.
+  windowDays: number | null
   windowDaysLeft: number
   renewed: boolean
   previousAmount: BigNumber | null
 }
 
-export function plazoState(position: NeeruIndividualPosition, nowSeconds: number): PlazoState {
-  const freeUntilTs = position.freeUntilTs ?? position.endTs + FREE_WINDOW_DAYS * DAY_SECONDS
+export function plazoState(
+  position: NeeruIndividualPosition,
+  nowSeconds: number,
+  catalogueWindowSecs: number | null = null
+): PlazoState {
+  const freeUntilTs =
+    position.freeUntilTs ??
+    (catalogueWindowSecs !== null ? position.endTs + catalogueWindowSecs : null)
   const daysToEnd = daysUntil(position.endTs, nowSeconds)
-  const daysToRenew = daysUntil(freeUntilTs, nowSeconds)
+  const daysToRenew = freeUntilTs !== null ? daysUntil(freeUntilTs, nowSeconds) : null
   const previousAmount =
     position.renewedFromPositionId && position.previousAmount
       ? new BigNumber(position.previousAmount)
@@ -44,15 +49,21 @@ export function plazoState(position: NeeruIndividualPosition, nowSeconds: number
       : phase === 'flexible'
         ? 0
         : 1
-  const windowDaysLeft = phase === 'free' ? Math.min(FREE_WINDOW_DAYS, daysToRenew) : 0
+  const windowSecs = freeUntilTs !== null ? freeUntilTs - position.endTs : 0
+  const windowDays = windowSecs > 0 ? Math.ceil(windowSecs / DAY_SECONDS) : null
+  const windowDaysLeft =
+    phase === 'free' && windowDays !== null && daysToRenew !== null
+      ? Math.min(windowDays, daysToRenew)
+      : 0
 
   return {
     phase,
     freeUntilTs,
     daysToEnd,
     daysToRenew,
-    lastDay: phase === 'free' && freeUntilTs - nowSeconds <= DAY_SECONDS,
+    lastDay: phase === 'free' && freeUntilTs !== null && freeUntilTs - nowSeconds <= DAY_SECONDS,
     elapsed,
+    windowDays,
     windowDaysLeft,
     renewed,
     previousAmount: renewed ? previousAmount : null,
@@ -62,7 +73,7 @@ export function plazoState(position: NeeruIndividualPosition, nowSeconds: number
 function phaseOf(
   position: NeeruIndividualPosition,
   nowSeconds: number,
-  freeUntilTs: number
+  freeUntilTs: number | null
 ): PlazoPhase {
   if (position.category === FLEXIBLE_CATEGORY) return 'flexible'
   switch (position.status) {
@@ -74,5 +85,7 @@ function phaseOf(
       return 'renewing'
   }
   if (position.currentPayoutIfClosed.isEarly || nowSeconds < position.endTs) return 'running'
+  // Without a known window the backend payout (not early) is the only truth.
+  if (freeUntilTs === null) return 'free'
   return nowSeconds < freeUntilTs ? 'free' : 'renewing'
 }

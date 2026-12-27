@@ -32,12 +32,6 @@ export function pickGoldSellPriceUsd({
   return feedIsFresh ? new BigNumber(feedPriceUsd) : null
 }
 
-/**
- * The gold token the Vender oro steps convert with: the gold price feed (same as
- * Inicio, Invertir and Oro) when it is fresh and real, else no price, and the
- * amount is entered in ounces. Steps 2 and 3 pass the price step 1 used, so all
- * three agree until the quote takes over.
- */
 // True when the last real feed price exists but is too old to convert with,
 // as opposed to no real price at all.
 export function useGoldSellPriceIsOld(): boolean {
@@ -53,6 +47,12 @@ export function useGoldSellPriceIsOld(): boolean {
   return !usable && !!feedPriceUsd && feedPriceUsd > 0 && !feedIsFallback
 }
 
+/**
+ * The gold token the Vender oro steps convert with: the gold price feed (same as
+ * Inicio, Invertir and Oro) when it is fresh and real, else no price, and the
+ * amount is entered in ounces. Steps 2 and 3 pass the price step 1 used, so all
+ * three agree until the quote takes over.
+ */
 export function useGoldSellToken(stepOnePriceUsd?: string): TokenBalance {
   const xaut0Token = useSelector(xaut0TokenSelector)
   const feedPriceUsd = useSelector(goldPriceUsdSelector)

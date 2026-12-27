@@ -28,7 +28,13 @@ const pool = {
 const catalogue = {
   categories: [
     { id: 0, secs: '0', monthlyRatePercentage: 0.76, annualEffectivePercentage: 9.52 },
-    { id: 1, secs: '7776000', monthlyRatePercentage: 1, annualEffectivePercentage: 12.68 },
+    {
+      id: 1,
+      secs: '7776000',
+      monthlyRatePercentage: 1,
+      annualEffectivePercentage: 12.68,
+      freeWindowSecs: 604800,
+    },
   ],
 }
 
@@ -82,6 +88,29 @@ beforeEach(() => {
 })
 
 describe('NeeruManagePositionScreen', () => {
+  it('drops the figure when the own window is not whole days', () => {
+    const p = position({ freeUntilTs: NOW_SECONDS + 10 * 86400 + 3600 })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
+      'earnFlow.plazo.noteRunningNoDays'
+    )
+  })
+
+  it('draws a long window as one segment', () => {
+    const p = position({ freeUntilTs: NOW_SECONDS + 40 * 86400 })
+    const { getByTestId, queryByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Bar/window')).toBeTruthy()
+    expect(queryByTestId('NeeruManagePosition/Bar/squares')).toBeNull()
+  })
+
+  it('uses the own free window of the position in the running note', () => {
+    const p = position({ freeUntilTs: NOW_SECONDS + 13 * 86400 })
+    const { getByTestId } = renderScreen(p)
+    expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
+      /earnFlow\.plazo\.noteRunning, .*"days":3/
+    )
+  })
+
   it('shows a running fixed term with invest more first and early withdraw', () => {
     const p = position()
     const { getByTestId, getByText, queryByTestId } = renderScreen(p)
@@ -91,8 +120,9 @@ describe('NeeruManagePositionScreen', () => {
       /earnFlow\.plazo\.daysLeft, \{"count":10\}/
     )
     expect(getByTestId('NeeruManagePosition/Note')).toHaveTextContent(
-      /earnFlow\.plazo\.noteRunning/
+      /earnFlow\.plazo\.noteRunning, .*"days":7/
     )
+    expect(getByTestId('NeeruManagePosition/Bar/squares').children).toHaveLength(7)
     expect(getByTestId('NeeruManagePosition/CardRate')).toBeTruthy()
     expect(queryByTestId('NeeruManagePosition/Renewed')).toBeNull()
     expect(getByText('earnFlow.holding.withdrawEarly')).toBeTruthy()
