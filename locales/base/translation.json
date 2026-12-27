@@ -5399,7 +5399,9 @@
       "available": "Available: {{amount}}",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
-      "range": "Between {{min}} and {{max}}"
+      "range": "Between {{min}} and {{max}}",
+      "useDollars": "Use Dollars",
+      "externalNoPesos": "Rampa Externa unavailable with Pesos"
     },
     "currencySheet": {
       "title": "Choose the currency",
