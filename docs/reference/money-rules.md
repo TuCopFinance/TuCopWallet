@@ -16,10 +16,12 @@ Rules every change that touches money must keep. If a change breaks one, it need
   - the provider is unknown, or the target or the spender is not one of its routers in `SWAP_PROVIDER_CONTRACTS` (`src/swap/swapContracts.ts`);
   - the sell or buy token does not match the request;
   - the quote is not for the user's own address (`userAddress`, `from`);
-  - the fee is above `MAX_SWAP_FEE_PERCENTAGE`, goes anywhere but `SWAP_FEE_COLLECTOR`, or comes as a separate fee call;
+  - the fee is above `MAX_SWAP_FEE_PERCENTAGE` or goes anywhere but `SWAP_FEE_COLLECTOR`;
+  - the fee comes as a separate call, except for Mento when that call is the first call of the same batch, is a transfer, and the fee collection is `separate_call`;
+  - the decoded calldata for that provider sends the output or the fee anywhere else (for example the V3 recipient and fee recipient);
   - the sell amount is above what was requested (or its worst case), or it has no bound at all;
   - the transaction carries value when the sell token is not native, or misses its target or calldata;
-  - a Permit2 approval lasts longer than `MAX_PERMIT2_APPROVE_SECONDS`.
+  - a Permit2 approval lasts longer than `MAX_PERMIT2_APPROVE_SECONDS`, or its `buildTxUrl` is not our backend.
 - `assertUniswapV4BuildTxSafe` checks the V4 build output.
 - A quote used only to preview (for example "is there a route") must use the same guarded call as execution. Then a preview can never say yes when execution would refuse.
 - Every approval is bounded by the sell amount the user confirmed.

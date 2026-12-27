@@ -6,7 +6,9 @@ How features are switched on and off, and what a screen shows when something is 
 
 All gates live in `StatsigFeatureGates` (`src/statsig/types.ts`) and are read with `getFeatureGate` (`src/statsig/index.ts`).
 
-- A gate is **off** until Statsig has loaded, unless the code lists it as on by default. Today only `allow_hooks_preview` and `show_onboarding_phone_verification` default to on.
+- A gate is **off** until Statsig has loaded, unless the code lists it as on by default. Today these default to on: `allow_hooks_preview`, `show_onboarding_phone_verification`, and the gates in `ON_BY_DEFAULT_GATES` (`src/statsig/serviceGates.ts`): `show_swap`, `show_gold`, `show_dollar_funds`, `show_subsidy`, `show_wallet_connect`.
+- A gate split out of another one follows it until Statsig has a value of its own (`GATE_FALLBACKS`). Today `show_breb_payments` follows `show_usdcramp_offramp`.
+- Phone verification is hidden by `isPhoneVerificationEnabled` (`src/verify/phoneVerificationEnabled.ts`), which reads the build's `ONBOARDING_FEATURES_ENABLED`, not Statsig. Production builds leave `PhoneVerification` out, so the default-on gate does not show it.
 - Every build uses the Statsig `production` tier (`STATSIG_ENV`, `src/config.ts`). To try a service before everyone gets it, target test wallets by address (Statsig's `userID` is the wallet address). Don't add a second tier.
 - A new gate gets a comment that says what it shows and its default.
 - Store builds only react to gates their own code reads. Check the release branch before you assume a gate is safe to turn on.

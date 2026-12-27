@@ -84,7 +84,7 @@ Money and services:
 - **Show an amount:** `useMoneyFormat`, with the currency word (Pesos, Dolares, Oro).
 - **New money action:** PIN on entry, quote through the backend chain, guard the quote, one signature, and a saved step for resuming. Read [reference/money-rules.md](reference/money-rules.md) first.
 - **New gate:** add it to `StatsigFeatureGates` with a comment saying what it shows and its default. It is off unless the code says otherwise.
-- **New text:** add the key to both `locales/base/translation.json` (English) and `locales/es-419/translation.json`. The app does not load `locales/en-US`. Check it against the banned terms list in `src/i18n/bannedTerms.json`, which the locale test also reads.
+- **New text:** add the key to both `locales/base/translation.json` (English) and `locales/es-419/translation.json`. The app does not load `locales/en-US`. Check it against the words in section 0 of [reference/DESIGN_SYSTEM.md](reference/DESIGN_SYSTEM.md).
 - **Persisted state:** ask the wallet lead for the next migration number before you change a persisted slice.
 - **New deep link:** add it to `handleDeepLink` and to [reference/deeplinks.md](reference/deeplinks.md).
 
