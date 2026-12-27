@@ -17,6 +17,7 @@ import { setAnalyticsEnabled, setRequirePinOnAppOpen } from 'src/app/actions'
 import {
   analyticsEnabledSelector,
   getRequirePinOnAppOpen,
+  phoneNumberVerifiedSelector,
   supportedBiometryTypeSelector,
 } from 'src/app/selectors'
 import BackButton from 'src/components/BackButton'
@@ -111,6 +112,9 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
   const cloudBackupCompleted = useSelector(cloudBackupCompletedSelector)
 
   const supportedBiometryType = useSelector(supportedBiometryTypeSelector)
+  // Borrar only differs from Restablecer by unlinking a verified number; without one,
+  // the help never brings up a phone number.
+  const numberVerified = useSelector(phoneNumberVerifiedSelector)
 
   const pincodeType = useSelector(pincodeTypeSelector)
   const requirePinOnAppOpen = useSelector(getRequirePinOnAppOpen)
@@ -406,7 +410,9 @@ const SecuritySubmenu = ({ route, navigation }: Props) => {
         />
         <SettingsExpandedItem
           title={t('deleteAccountTitle')}
-          details={t('securitySettings.deleteDetails')}
+          details={t(
+            numberVerified ? 'securitySettings.deleteDetails' : 'securitySettings.resetDetails'
+          )}
           onPress={onDeleteAccountPress}
           testID="DeleteAccount"
           danger
