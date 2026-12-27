@@ -510,8 +510,12 @@ function positivePrice(value: BigNumber.Value | null | undefined): BigNumber | n
   return price.isFinite() && price.gt(0) ? price : null
 }
 
+// One smallest unit of the gap is rounding, not slippage: on a 6-decimal
+// token (gold) a small amount's minimum rounds by more than the cap
+// (368 quoted, 364 guaranteed is 1.09%).
 function gapPercent(expected: BigNumber, worst: BigNumber): BigNumber {
-  return expected.minus(worst).abs().div(expected).times(100)
+  const gap = BigNumber.max(expected.minus(worst).abs().minus(1), 0)
+  return gap.div(expected).times(100)
 }
 
 // The quoted amounts at the app's own USD prices, held to the pair's limit
