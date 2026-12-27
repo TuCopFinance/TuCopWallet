@@ -47,7 +47,7 @@ describe('StackHeader', () => {
     expect(headerLeft).toHaveBeenCalledWith(expect.objectContaining({ canGoBack: false }))
   })
 
-  it('has a white background, or floats over the screen when transparent', () => {
+  it('has a white background, or a clear one when transparent', () => {
     const solid = renderHeader({ headerTitle: 'A' })
     expect(
       StyleSheet.flatten(solid.getByTestId('StackHeader/TestScreen').props.style).backgroundColor
@@ -55,7 +55,7 @@ describe('StackHeader', () => {
     solid.unmount()
     const floating = renderHeader({ headerTitle: 'A', headerTransparent: true })
     const style = StyleSheet.flatten(floating.getByTestId('StackHeader/TestScreen').props.style)
-    expect(style.position).toBe('absolute')
+    expect(style.position).toBeUndefined()
     expect(style.backgroundColor).toBe('transparent')
   })
 })

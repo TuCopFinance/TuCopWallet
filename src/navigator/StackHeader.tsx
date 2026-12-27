@@ -42,11 +42,9 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: Colors.white,
   },
+  // native-stack already floats a transparent header over the screen and
+  // measures it for useHeaderHeight, so this stays in flow.
   transparent: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
     backgroundColor: 'transparent',
   },
   row: {

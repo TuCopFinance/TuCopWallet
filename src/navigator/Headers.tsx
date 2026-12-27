@@ -294,9 +294,7 @@ export const customTabHeader = {
 export const headerWithCloseButton: NativeStackNavigationOptions = {
   ...emptyHeader,
   headerLeft: () => (
-    // The negative margin is to fix an issue with margin added via the stack navigator
-    // https://github.com/react-navigation/react-navigation/issues/11295
-    <View style={[styles.topElementsContainer, { marginLeft: -Spacing.Small12 }]}>
+    <View style={styles.topElementsContainer}>
       <CloseButton testID="CloseButton" />
     </View>
   ),
