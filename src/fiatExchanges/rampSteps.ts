@@ -24,16 +24,17 @@ const BRIDGE_SELL: Record<BridgeRampWithdrawStatus, number> = {
 }
 
 // Failure and cancel endings show no step: "Paso 5 de 5" reads as the happy end.
+// Amount 1, payout and personal data 2, review 3, deposit 4, payout by an operator 5.
 const P2P_SELL: Record<OfframpFlowStatus, number | null> = {
   idle: 1,
-  quoting: 1,
-  'quote-ready': 2,
-  'creating-order': 2,
-  'awaiting-deposit': 3,
-  'deposit-confirmed': 4,
-  processing: 4,
-  'poll-timeout': 4,
-  'refund-owed': 4,
+  quoting: 3,
+  'quote-ready': 3,
+  'creating-order': 3,
+  'awaiting-deposit': 4,
+  'deposit-confirmed': 5,
+  processing: 5,
+  'poll-timeout': 5,
+  'refund-owed': 5,
   completed: 5,
   cancelling: null,
   cancelled: null,
@@ -104,7 +105,11 @@ export const retirarServiceStep = (inProgress: boolean): RampStep | null =>
   inProgress ? null : { step: RETIRAR_TOTAL, total: RETIRAR_TOTAL }
 export const bridgeSellInProgress = (status: BridgeRampWithdrawStatus) =>
   status === 'awaiting_payout' || status === 'completed' || status === 'failed'
-export const p2pSellStep = (status: OfframpFlowStatus) => atOrNone(P2P_SELL, status)
+export const p2pSellStep = (status: OfframpFlowStatus, onAmountStep = true): RampStep | null => {
+  const step = atOrNone(P2P_SELL, status)
+  if (step && status === 'idle' && !onAmountStep) return { ...step, step: 2 }
+  return step
+}
 // The form is one question per screen: only the amount is step 1, the personal data is step 2.
 export const p2pBuyStep = (status: OnrampFlowStatus, onAmountStep = true): RampStep | null => {
   const step = atOrNone(P2P_BUY, status)

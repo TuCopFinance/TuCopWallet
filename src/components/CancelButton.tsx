@@ -43,6 +43,7 @@ export default function CancelButton({
   ) : (
     <TopBarIconButton
       testID="CancelButton"
+      accessibilityLabel={t('cancel')}
       onPress={onPressCancel}
       eventName={eventName}
       eventProperties={eventProperties}

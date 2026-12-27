@@ -8,6 +8,7 @@ import Screen from 'src/components/Screen'
 import SearchInput from 'src/components/SearchInput'
 import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import Touchable from 'src/components/Touchable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { popToScreen, pushToStack } from 'src/navigator/NavigationService'
@@ -187,6 +188,7 @@ function AccountTypeStep({ draft, bankCode, bankName }: StepProps) {
           testID="WithdrawBankAccount/TypeContinue"
         />
       </StickyCtaBottom>
+      <KeyboardSpacer />
     </Screen>
   )
 }
@@ -204,6 +206,8 @@ function AccountNumberStep({ draft, bankCode, bankName, accountType }: StepProps
     if (!valid || !bankCode) return
     popToScreen(Screens.WithdrawDestination, {
       draft,
+      // The params merge into the list screen, so "+ agregar" is turned off to show the list.
+      addNew: false,
       added: {
         kind: 'p2p_account',
         bankCode,
@@ -261,6 +265,7 @@ function AccountNumberStep({ draft, bankCode, bankName, accountType }: StepProps
           testID="WithdrawBankAccount/Save"
         />
       </StickyCtaBottom>
+      <KeyboardSpacer />
     </Screen>
   )
 }

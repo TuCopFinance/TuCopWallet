@@ -17,6 +17,7 @@ import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { Spacing } from 'src/styles/styles'
 import SwapScreen from 'src/swap/SwapScreen'
 import HomeTab from 'src/icons/HomeTab'
 
@@ -98,6 +99,8 @@ export default function TabNavigator({ route }: Props) {
         name={Screens.TabHome}
         component={TabHome}
         options={{
+          // Room under the logo so content scrolling under the header never touches it.
+          headerStyle: { backgroundColor: Colors.white, paddingBottom: Spacing.Smallest8 },
           freezeOnBlur: false,
           lazy: false,
           tabBarLabel: ({ color }) => (

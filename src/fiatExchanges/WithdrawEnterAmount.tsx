@@ -26,7 +26,6 @@ import {
   withdrawAmountRange,
   withdrawLimitIssue,
 } from 'src/fiatExchanges/withdrawDraft'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Activity from 'src/icons/features/Activity'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { useNavigation } from '@react-navigation/native'
@@ -46,10 +45,8 @@ import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { parseInputAmount } from 'src/utils/parsing'
-import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 // Same debounce as Enviar: the fee estimate follows the typing without a request per key.
 const PREPARE_DEBOUNCE_MS = 250
@@ -93,7 +90,11 @@ function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator:
 
 // Retirar v5, step 1 of 4 (s3-26 / s3-26b / s3-26c / s3-26f / s3-26g). The wallet was
 // unlocked on entry; the client limits read here are signed.
-export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNode } = {}) {
+export default function WithdrawEnterAmount({
+  notice,
+  useDollarsAt,
+  onUsedDollars,
+}: { notice?: React.ReactNode; useDollarsAt?: number; onUsedDollars?: () => void } = {}) {
   const { t } = useTranslation()
   const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
   // Under 740 pt the chips go and the range or error line moves into the fixed footer, so the
@@ -194,20 +195,6 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount?.toString(), token?.tokenId, balance.toString()])
 
-  const { feeCurrency, maxFeeAmount } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
-  const feeText = useMemo(() => {
-    if (!feeCurrency || !maxFeeAmount) return null
-    if (feeCurrency.tokenId === networkConfig.copmTokenId) {
-      return currency === 'pesos' ? copLabel(maxFeeAmount.integerValue(BigNumber.ROUND_CEIL)) : null
-    }
-    const usd = maxFeeAmount.multipliedBy(feeCurrency.priceUsd ?? 0)
-    if (usd.lte(0)) return null
-    if (currency === 'dollars') return usdLabel(usd)
-    return usdToLocalRate
-      ? copLabel(usd.multipliedBy(usdToLocalRate).integerValue(BigNumber.ROUND_CEIL))
-      : null
-  }, [feeCurrency?.tokenId, maxFeeAmount?.toString(), currency, usdToLocalRate])
-
   const overBalance = !!amount && amount.gt(balance)
   const gasIssue =
     !overBalance && prepareTransactionsResult && prepareTransactionsResult.type !== 'possible'
@@ -250,6 +237,13 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
     setInput('')
     setChip(null)
   }
+
+  // Step 3 sends the user back here in Dolares when Pesos cannot go out (a new value each time).
+  useEffect(() => {
+    if (!useDollarsAt) return
+    if (dollarsShown) chooseCurrency('dollars')
+    onUsedDollars?.()
+  }, [useDollarsAt])
 
   const onContinue = () => {
     if (!canContinue || !amount) return
@@ -296,28 +290,20 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
 
   const dollarsEmpty = !usdc || usdc.balance.lte(0)
 
-  const rangeLine = (
-    <View style={styles.feeRow}>
-      <Text
-        style={[styles.feeText, !!limitIssue && styles.rangeOut]}
-        accessibilityLiveRegion="polite"
-        testID="WithdrawEnterAmount/Range"
-      >
-        {range
-          ? rangeHint(t, range, currency)
-          : t(
-              currency === 'pesos'
-                ? 'rampWithdraw.amount.fromPesos'
-                : 'rampWithdraw.amount.fromDollars'
-            )}
-      </Text>
-      {feeText ? (
-        <Text style={styles.feeText} testID="WithdrawEnterAmount/Fee">
-          {t('rampCommon.networkFeeApprox', { amount: feeText })}
+  // The range is secondary: it shows only once the amount is outside it. The network fee
+  // is shown on the review, with the rest of the costs.
+  const rangeLine =
+    limitIssue && range ? (
+      <View style={styles.feeRow}>
+        <Text
+          style={[styles.feeText, styles.rangeOut]}
+          accessibilityLiveRegion="polite"
+          testID="WithdrawEnterAmount/Range"
+        >
+          {rangeHint(t, range, currency)}
         </Text>
-      ) : null}
-    </View>
-  )
+      </View>
+    ) : null
 
   const typeKey = (next: string) => {
     setChip(null)
@@ -337,14 +323,6 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         <RampStepBadge action="withdraw" step={{ step: 1, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.amount.title')}</Text>
         {notice}
-        {directClosed ? (
-          <InLineNotification
-            variant={NotificationVariant.Info}
-            description={pesosUnavailableText(t, 'offramp', { service: true, p2p: true })}
-            style={styles.notice}
-            testID="WithdrawEnterAmount/DirectClosed"
-          />
-        ) : null}
 
         <Touchable
           onPress={dollarsShown ? () => currencySheetRef.current?.snapToIndex(0) : undefined}
@@ -369,6 +347,25 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
             {dollarsShown ? <DownArrowIcon color={Colors.gray4} /> : null}
           </>
         </Touchable>
+        {directClosed ? (
+          <View style={styles.closedRow} testID="WithdrawEnterAmount/DirectClosed">
+            <Text style={styles.closedLine}>
+              {/* With P2P TuCOP on, Pesos still go out through it: name only what is closed. */}
+              {p2pShown ? t('rampWithdraw.amount.externalNoPesos') : t('pesosUnavailable.plain')}
+            </Text>
+            {dollarsShown && !dollarsEmpty ? (
+              <Touchable
+                onPress={() => chooseCurrency('dollars')}
+                accessibilityRole="button"
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                style={styles.closedLinkTouch}
+                testID="WithdrawEnterAmount/UseDollars"
+              >
+                <Text style={styles.closedLink}>{t('rampWithdraw.amount.useDollars')}</Text>
+              </Touchable>
+            ) : null}
+          </View>
+        ) : null}
 
         <TextInput
           value={displayInput(input, currency, decimalSeparator, groupingSeparator)}
@@ -602,7 +599,16 @@ const styles = StyleSheet.create({
   },
   feeText: { ...typeScale.bodySmall, color: Colors.gray4 },
   rangeOut: { color: Colors.errorDark },
-  notice: { marginBottom: Spacing.Regular16 },
+  closedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: Spacing.Smallest8,
+    marginTop: Spacing.Smallest8,
+  },
+  closedLine: { ...typeScale.bodyXSmall, color: Colors.gray4, flexShrink: 1 },
+  closedLinkTouch: { paddingVertical: Spacing.Tiny4 },
+  closedLink: { ...typeScale.labelSemiBoldXSmall, color: Colors.accent },
   errorBlock: { marginTop: Spacing.Regular16, gap: Spacing.Smallest8 },
   errorText: { ...typeScale.bodySmall, color: Colors.errorDark },
   errorActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.Regular16 },

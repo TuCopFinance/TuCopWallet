@@ -83,6 +83,9 @@ export interface NeeruCatalogueCategory {
   rateRay: string
   monthlyRatePercentage: number
   annualEffectivePercentage: number
+  // Smallest deposit, in base units of the catalogue token. Missing when the
+  // backend could not read it: the deposit is still checked on trigger.
+  minAmount?: string
 }
 
 export interface NeeruCatalogueToken {

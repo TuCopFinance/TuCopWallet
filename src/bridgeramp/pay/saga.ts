@@ -47,6 +47,7 @@ import {
   COPM_SWAP_FEE_BUFFER_USDC,
   CopmSwapError,
   CopmSwapErrorCode,
+  CopmToUsdcPlan,
   quoteCopmForExactUsdc,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
@@ -467,6 +468,19 @@ export function* requestQuoteSaga(action: PayloadAction<{ usdc: string; idempote
       )
     )
     const refreshed = effectiveRateFromQuote(quote)
+    if (getPayState().funding === 'copm') {
+      const routeError = yield* call(copmRouteError, quoteUsdcToSend(quote), 'quote' as const)
+      if (routeError) {
+        trackSendFailed('swap', routeError.code)
+        // A requote from the review lands here too: never leave the review without a quote.
+        fail(routeError, {
+          step: 'amount',
+          quote: null,
+          ...(refreshed ? { effectiveRate: refreshed } : {}),
+        })
+        return
+      }
+    }
     updatePayState({
       quote,
       step: 'review',
@@ -638,6 +652,85 @@ type FundResult =
   | { error: CopmSwapErrorCode | FundFailure }
 type FundFailure = 'swap_broadcast_failed' | 'swap_reverted' | 'swap_pending'
 
+type MissingUsdcQuote =
+  | { error: string; plan?: undefined; missing?: undefined }
+  | { error?: undefined; plan?: undefined; missing?: undefined }
+  | { error?: undefined; plan: CopmToUsdcPlan; missing: bigint }
+
+// Quotes the COPm swap for the USDC the wallet lacks for `amount` (base units), with the
+// same guarded quote the funding executes. Nothing is signed. No plan: the dollars cover it.
+export function* quoteMissingUsdc(amount: string) {
+  const networkId = NetworkId['celo-mainnet']
+  const network = networkIdToNetwork[networkId]
+  const walletAddress = yield* select(walletAddressSelector)
+  const tokensById = yield* select(tokensByIdSelector, [networkId])
+  const usdcToken = tokensById[networkConfig.usdcTokenId]
+  const copmToken = tokensById[networkConfig.copmTokenId]
+  const feeCurrencies = yield* select(feeCurrenciesSelector, networkId)
+  if (!walletAddress || !usdcToken?.address || !copmToken?.address) {
+    return { error: 'invalid_quote' } as MissingUsdcQuote
+  }
+  const liveUsdc = yield* call(withLiveSpendBalances, {
+    network,
+    spendToken: usdcToken,
+    feeCurrencies,
+    address: walletAddress as Address,
+  })
+  const held = BigInt(
+    liveUsdc.spendToken.balance
+      .shiftedBy(USDC_DECIMALS)
+      .integerValue(BigNumber.ROUND_FLOOR)
+      .toFixed(0)
+  )
+  const missing = BigInt(amount) - held
+  if (missing <= BigInt(0)) return {} as MissingUsdcQuote
+
+  const liveCopm = yield* call(withLiveSpendBalances, {
+    network,
+    spendToken: copmToken,
+    feeCurrencies,
+    address: walletAddress as Address,
+  })
+  try {
+    const plan = yield* call(quoteCopmForExactUsdc, {
+      walletAddress,
+      usdcOut:
+        missing +
+        BigInt(new BigNumber(COPM_SWAP_FEE_BUFFER_USDC).shiftedBy(USDC_DECIMALS).toFixed(0)),
+      copmToken: liveCopm.spendToken,
+      usdcToken: liveUsdc.spendToken,
+      feeCurrencies: liveCopm.feeCurrencies,
+      feature: 'bridgeramp' as const,
+    })
+    return { plan, missing } as MissingUsdcQuote
+  } catch (err) {
+    const guarded = isSwapQuoteGuardError(err)
+    const code = err instanceof CopmSwapError ? err.code : guarded ? 'invalid_quote' : 'no_route'
+    Logger.warn(TAG, `pay swap quote failed: ${code}`)
+    // guardSwapQuote already reported its refusal.
+    if (!guarded && code !== 'insufficient_copm' && code !== 'insufficient_gas') {
+      report(err, 'pay_swap_quote_failed', code)
+    }
+    return { error: code } as MissingUsdcQuote
+  }
+}
+
+// Before a payment exists: can the pesos fund `usdc`? The dollars held are used first, so
+// a quote is only needed when they alone fall short: no Dolares option to offer here.
+export function* copmRouteError(usdc: string, scope: 'quote' | 'send') {
+  const amount = new BigNumber(usdc)
+    .shiftedBy(USDC_DECIMALS)
+    .integerValue(BigNumber.ROUND_CEIL)
+    .toFixed(0)
+  const quoted = yield* call(quoteMissingUsdc, amount)
+  if (!quoted.error) return null as PayError | null
+  const code =
+    quoted.error === 'insufficient_copm' || quoted.error === 'insufficient_gas'
+      ? quoted.error
+      : 'copm_unavailable'
+  return { scope, code } as PayError | null
+}
+
 // Makes sure the wallet holds `amount` USDC (base units) for this payment by
 // swapping only the missing part from COPm into the user's own wallet. A swap
 // already sent for this payment (before an app kill) is only waited for, so a
@@ -676,49 +769,10 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
   }
 
   if (!swapHash) {
-    const liveUsdc = yield* call(withLiveSpendBalances, {
-      network,
-      spendToken: usdcToken,
-      feeCurrencies,
-      address: walletAddress as Address,
-    })
-    const held = BigInt(
-      liveUsdc.spendToken.balance
-        .shiftedBy(USDC_DECIMALS)
-        .integerValue(BigNumber.ROUND_FLOOR)
-        .toFixed(0)
-    )
-    const missing = BigInt(amount) - held
-    if (missing <= BigInt(0)) return {} as FundResult
-
-    const liveCopm = yield* call(withLiveSpendBalances, {
-      network,
-      spendToken: copmToken,
-      feeCurrencies,
-      address: walletAddress as Address,
-    })
-    let plan
-    try {
-      plan = yield* call(quoteCopmForExactUsdc, {
-        walletAddress,
-        usdcOut:
-          missing +
-          BigInt(new BigNumber(COPM_SWAP_FEE_BUFFER_USDC).shiftedBy(USDC_DECIMALS).toFixed(0)),
-        copmToken: liveCopm.spendToken,
-        usdcToken: liveUsdc.spendToken,
-        feeCurrencies: liveCopm.feeCurrencies,
-        feature: 'bridgeramp' as const,
-      })
-    } catch (err) {
-      const guarded = isSwapQuoteGuardError(err)
-      const code = err instanceof CopmSwapError ? err.code : guarded ? 'invalid_quote' : 'no_route'
-      Logger.warn(TAG, `pay swap quote failed: ${code}`)
-      // guardSwapQuote already reported its refusal.
-      if (!guarded && code !== 'insufficient_copm' && code !== 'insufficient_gas') {
-        report(err, 'pay_swap_quote_failed', code)
-      }
-      return { error: code } as FundResult
-    }
+    const quoted = yield* call(quoteMissingUsdc, amount)
+    if (quoted.error) return { error: quoted.error } as FundResult
+    if (!quoted.plan) return {} as FundResult
+    const { plan, missing } = quoted
 
     const context = newTransactionContext(TAG, `Pay swap ${flowId}`)
     const copmIn = new BigNumber(plan.copmIn.toString()).shiftedBy(-copmToken.decimals).toFixed()
@@ -903,6 +957,15 @@ export function* sendSaga(action: PayloadAction<{ idempotencyKey: string }>) {
     trackSendFailed('precheck', precheck)
     fail({ scope: 'send', code: precheck }, { step: 'amount', quote: null })
     return
+  }
+  if (funding === 'copm') {
+    // The route can change between the review and this tap: no payment without one.
+    const routeError = yield* call(copmRouteError, reviewedUsdc, 'send' as const)
+    if (routeError) {
+      trackSendFailed('swap', routeError.code)
+      fail(routeError, { step: 'amount', quote: null })
+      return
+    }
   }
 
   const walletAddress = yield* select(walletAddressSelector)

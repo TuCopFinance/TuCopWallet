@@ -4,6 +4,7 @@ import * as React from 'react'
 import { AppState } from 'react-native'
 import { Provider } from 'react-redux'
 import BridgeRampFlow from 'src/bridgeramp/BridgeRampFlow'
+import { RetirarStartFailed } from 'src/bridgeramp/BridgeRampWithdraw'
 import { getCopmOracleStatus } from 'src/bridgeramp/mentoOracle'
 import { BRIDGE_RAMP_QUIET_RETRY_MS } from 'src/bridgeramp/useBridgeRampAvailability'
 import {
@@ -456,6 +457,23 @@ describe('BridgeRampFlow', () => {
       expect(store.getActions()).toContainEqual(withdrawReset())
       // Two actions at most: back already changes the amount.
       expect(queryByTestId('withdraw-start-failed-amount')).toBeNull()
+    })
+
+    it('puts Reintentar first and the amount as a link when P2P TuCOP is off', () => {
+      jest.mocked(getFeatureGate).mockReturnValue(false)
+      const onRetry = jest.fn()
+      const { getByTestId, getByText } = render(
+        <Provider store={createMockStore()}>
+          <RetirarStartFailed reason="no" onRetry={onRetry} />
+        </Provider>
+      )
+      fireEvent.press(getByTestId('withdraw-start-failed-retry'))
+      expect(onRetry).toHaveBeenCalled()
+      expect(getByText('rampWithdraw.method.changeAmount')).toBeTruthy()
+      fireEvent.press(getByTestId('withdraw-start-failed-amount'))
+      expect(popToScreen).toHaveBeenCalledWith(Screens.SelectRampProvider, {
+        direction: 'offramp',
+      })
     })
 
     it('offers the amount as the way out when P2P TuCOP is off', () => {

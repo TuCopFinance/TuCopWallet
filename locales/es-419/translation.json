@@ -1015,7 +1015,6 @@
   },
   "importExistingKey": {
     "keyPlaceholder": "caballo leopardo perro mono...",
-    "header": "Restaurar billetera",
     "title": "Ingresa tu frase de recuperación",
     "description": "Usa la frase de 12 ó 24 palabras que guardaste cuando configuraste tu billetera para restaurarla.",
     "descriptionV1_90": "Tu frase de recuperación es la frase de 12 o 24 palabras que escribiste y guardaste cuando configuraste tu billetera. Ingrésala aquí para recuperarla.",
@@ -3211,7 +3210,9 @@
       "swapLine": "Se cambian a Pesos · {{term}}",
       "available": "Disponible: {{amount}}",
       "invested": "Invertido: {{amount}}",
-      "withEarnings": "Con tus ganancias: {{amount}}"
+      "withEarnings": "Con tus ganancias: {{amount}}",
+      "minLine": "Mínimo {{amount}}",
+      "belowMin": "El mínimo de este plazo es {{amount}}."
     },
     "review": {
       "dollarsFlexible": "Dólares Flexible",
@@ -3912,8 +3913,6 @@
     "onrampRefunded": "Devolución completada",
     "onrampRefundedBody": "Te devolvimos los pesos a tu cuenta bancaria.",
     "amountLabel": "Monto (Pesos)",
-    "amountPlaceholder": "Ingresa el monto",
-    "amountRange": "Monto entre {{min}} y {{max}} pesos.",
     "bankLabel": "Banco",
     "bankPickerDefault": "Selecciona un banco",
     "bankPickerTitle": "Elige tu banco",
@@ -4138,7 +4137,7 @@
       "referenceCopy": "Copiar id de referencia",
       "referenceCopied": "Copiado"
     },
-    "depositSubmittedHeading": "Depósito en camino",
+    "depositSubmittedHeading": "Tus Pesos van en camino",
     "autoSendError": "No pudimos preparar la transferencia. Intenta de nuevo o cancela la orden.",
     "depositTxLabel": "Transacción en cadena",
     "viewOnCeloscan": "Ver detalle en la red",
@@ -4156,7 +4155,7 @@
       "needDecreaseForGas": "Tu saldo no alcanza para el monto más la comisión de red. Reduce el monto e intenta de nuevo.",
       "notEnoughForGas": "No tienes saldo suficiente para pagar la comisión de red."
     },
-    "depositSubmittedBody": "Tus Pesos van en camino. Cuando lleguen, te enviamos la plata a tu banco; puede tardar hasta 24 horas.",
+    "depositSubmittedBody": "Llega en hasta 24 horas.",
     "retryDepositCta": "Intentar de nuevo",
     "pollTimeout": {
       "heading": "Tu orden sigue en proceso",
@@ -4200,8 +4199,7 @@
     "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
     "updateDocumentLink": "¿Cambió tu documento? Actualízalo",
     "steps": {
-      "buyAmountTitle": "¿Cuántos pesos quieres comprar?",
-      "remainingToday": "Hoy te quedan {{left}}.",
+      "buyAmountTitle": "¿Cuántos Pesos quieres comprar?",
       "amountAboveRemaining": "Hoy te quedan {{left}}. Escribe un monto menor.",
       "buyDocumentTitle": "¿Con qué documento compras?",
       "adultsOnly": "Solo personas mayores de edad.",
@@ -4229,7 +4227,8 @@
       "sellNameTitle": "¿Cómo te llamas?",
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
-      "emailOptional": "Es opcional: puedes dejarlo vacío."
+      "emailOptional": "Es opcional: puedes dejarlo vacío.",
+      "sellAmountTitle": "¿Cuántos Pesos quieres retirar?"
     },
     "accountOwner": {
       "own": "Mía",
@@ -4519,7 +4518,7 @@
         "p2pHowOfframp": "Envías tus Pesos y una persona te paga en tu cuenta"
       },
       "viewLevel": "Ver tu nivel y límites",
-      "opensInBankingHours": "No disponible por ahora",
+      "pesosNotNow": "Con Pesos no se puede por ahora",
       "notResponding": "No responde ahora"
     },
     "pinReason": {
@@ -4868,7 +4867,7 @@
       "copyButton": "Copiar",
       "copyConfirmation": "Copiado",
       "shareButton": "Compartir",
-      "shareSubject": "Reporte de error TuCop",
+      "shareSubject": "Reporte de error TuCOP",
       "headline": "No pudimos terminar"
     }
   },
@@ -4968,7 +4967,7 @@
       "expiredTitle": "Este valor venció",
       "payWith": "Pagas con",
       "payWithPesos": "Unos {{pesos}} en Pesos",
-      "payWithPesosDetail": "Se cambian a dólares en tu billetera justo antes de pagar"
+      "payWithPesosDetail": "Se cambian a Dólares al pagar"
     },
     "status": {
       "sending": {
@@ -5070,7 +5069,9 @@
       "pending_expired": "No pudimos confirmar cómo terminó tu pago anterior. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
       "payment_not_found": "No encontramos este pago. Si enviaste dólares y el pago no llegó, escríbenos a soporte con este código.",
       "insufficient_copm": "No tienes suficientes Pesos para este pago. No se movió nada.",
-      "swap_no_route": "Ahora no podemos cambiar tus Pesos a dólares. Inténtalo en unos minutos o paga con Dólares. No se movió nada.",
+      "copm_unavailable": "Pagar con Pesos no está disponible por ahora.",
+      "copm_unavailable_dollars": "Con tus Dólares puedes pagar hasta {{amount}}.",
+      "swap_no_route": "Ahora no podemos cambiar tus Pesos a dólares. Inténtalo en unos minutos. No se movió nada.",
       "swap_failed": "No pudimos cambiar tus Pesos a dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
       "swap_pending": "Tu cambio de Pesos a dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
       "swap_done_send_failed": "Tus Pesos se cambiaron a dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos dólares."
@@ -5450,7 +5451,6 @@
       "body": "Ya están en tus Pesos."
     },
     "backHome": "Volver al inicio",
-    "networkFeeApprox": "Tarifa de red ≈ {{amount}}",
     "minIs": "El mínimo es {{amount}}.",
     "maxIs": "El máximo es {{amount}}.",
     "viewLimits": "Ver límites",
@@ -5469,7 +5469,8 @@
       "limitReached": "Se alcanzó el límite del servicio por hoy. Intenta más tarde.",
       "tryLater": "No pudimos completar esto ahora. Intenta de nuevo más tarde.",
       "checking": "Estamos confirmando tu operación. Espera un momento y vuelve a intentar: si ya quedó hecha, no se repite."
-    }
+    },
+    "networkFeeOtherBalance": "Se paga aparte, con tu otro saldo"
   },
   "rampWithdraw": {
     "pinCancelled": {
@@ -5517,11 +5518,11 @@
     "amount": {
       "title": "¿Cuánto quieres retirar?",
       "available": "Disponible: {{amount}}",
-      "fromPesos": "Sale de tus Pesos",
-      "fromDollars": "Sale de tus Dólares",
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
-      "range": "Entre {{min}} y {{max}}"
+      "range": "Entre {{min}} y {{max}}",
+      "useDollars": "Usar Dólares",
+      "externalNoPesos": "Rampa Externa no disponible con Pesos"
     },
     "currencySheet": {
       "title": "Elige la moneda",
