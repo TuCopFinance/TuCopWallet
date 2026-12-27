@@ -3,7 +3,7 @@
  * with an input, e.g. get/ensure/set pincode.
  */
 import { TFunction } from 'i18next'
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
@@ -83,17 +83,26 @@ function Pincode({
     : errorText
   const shownErrorSubtext = locked ? t('pinLock.safe') : errorSubtext
 
+  // Fast taps can arrive before the parent re-renders with the new pin; reading the
+  // prop would build every tap on the same stale value and drop digits.
+  const pinRef = useRef(pin)
+  pinRef.current = pin
+
   const onDigitPress = (digit: number) => {
-    if (locked || pin.length >= maxLength) {
+    const current = pinRef.current
+    if (locked || current.length >= maxLength) {
       return
     }
 
-    const newPin = pin + digit
+    const newPin = current + digit
+    pinRef.current = newPin
     onChangePin(newPin)
   }
 
   const onBackspacePress = () => {
-    onChangePin(pin.substring(0, pin.length - 1))
+    const newPin = pinRef.current.substring(0, pinRef.current.length - 1)
+    pinRef.current = newPin
+    onChangePin(newPin)
   }
 
   useEffect(() => {
