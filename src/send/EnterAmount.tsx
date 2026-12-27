@@ -10,12 +10,14 @@ import {
   Text,
   TextStyle,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { copLabel } from 'src/bridgeramp/display'
 import AmountKeypad from 'src/components/AmountKeypad'
+import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import BackButton from 'src/components/BackButton'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes } from 'src/components/Button'
@@ -175,6 +177,7 @@ export default function EnterAmount({
 }: Props) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const [token, setToken] = useState<TokenBalance>(() => defaultToken ?? tokens[0])
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
   const [feeAdjusted, setFeeAdjusted] = useState(false)
@@ -351,10 +354,7 @@ export default function EnterAmount({
         <StepProgress step={step} totalSteps={totalSteps} />
       </View>
       <ScrollView
-        contentContainerStyle={[
-          styles.contentContainer,
-          { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) },
-        ]}
+        contentContainerStyle={[styles.contentContainer]}
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.title}>
@@ -442,22 +442,29 @@ export default function EnterAmount({
         )}
 
         {children}
+      </ScrollView>
 
-        <View style={styles.spacer} />
-
-        <EnterAmountOptions
-          inline
-          onPressAmount={onSelectPercentageAmount}
-          selectedAmount={selectedPercentage}
-          flow="send"
-          testID="SendEnterAmount/AmountOptions"
-        />
+      {/* Fixed footer as in Pagar: keypad and button never scroll off screen. */}
+      <View
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}
+        testID="SendEnterAmount/Footer"
+      >
+        {!small && (
+          <EnterAmountOptions
+            inline
+            onPressAmount={onSelectPercentageAmount}
+            selectedAmount={selectedPercentage}
+            flow="send"
+            testID="SendEnterAmount/AmountOptions"
+          />
+        )}
 
         <AmountKeypad
           testID="SendEnterAmount/Keypad"
           amount={amount}
           onChange={setAmountFromKeypad}
           allowDecimal={!isPesos}
+          compact={small}
         />
 
         {amountForFee && amountForFee.gt(0) ? (
@@ -484,7 +491,7 @@ export default function EnterAmount({
             showLoading={prepareTransactionsLoading}
           />
         )}
-      </ScrollView>
+      </View>
 
       <BottomSheet
         forwardedRef={tokenBottomSheetRef}
@@ -561,8 +568,9 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  spacer: {
-    flexGrow: 1,
+  footer: {
+    paddingHorizontal: Spacing.Regular16,
+    gap: Spacing.Smallest8,
   },
   reviewButton: {
     paddingTop: Spacing.Regular16,

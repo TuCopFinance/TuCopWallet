@@ -10,8 +10,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { dollarsLabel } from 'src/bridgeramp/display'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import FilterChipsCarousel, { BooleanFilterChip } from 'src/components/FilterChipsCarousel'
 import { InLineNotification, NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import {
@@ -25,6 +26,7 @@ import {
 } from 'src/fiatExchanges/rampHistory'
 import RampPinCancelled from 'src/fiatExchanges/RampPinCancelled'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
+import Bank from 'src/icons/Bank'
 import { navigate } from 'src/navigator/NavigationService'
 import { useSelector } from 'src/redux/hooks'
 import { Screens } from 'src/navigator/Screens'
@@ -35,10 +37,11 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { errorMessageKey } from 'src/tucopramp/errorCopy'
+import { formatCop as formatCopGrouped } from 'src/tucopramp/format'
 import { OrderStatusChip } from 'src/tucopramp/OrderStatusChip'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import { useP2POrderList } from 'src/tucopramp/useP2POrders'
-import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
+import { formatDayMonthYear, formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { walletAddressSelector } from 'src/web3/selectors'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrdersScreen>
@@ -68,6 +71,17 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   const [filter, setFilter] = useState<Filter>('all')
   const [expanded, setExpanded] = useState<Partial<Record<OrderGroup, boolean>>>({})
   const filters = orderFilters(getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP))
+  const chips: BooleanFilterChip<unknown>[] = filters.map((option) => ({
+    id: option,
+    name: t(`rampOrders.filters.${option}`),
+    isSelected: filter === option,
+    filterFn: () => true,
+  }))
+  const onSelectChip = (chip: { id: string }) => {
+    // Same as Movimientos: tapping the selected chip goes back to Todas.
+    setFilter(chip.id === filter ? 'all' : (chip.id as Filter))
+    setExpanded({})
+  }
   const walletAddress = useSelector(walletAddressSelector)
   // null while the PIN is asked; false when it was cancelled. What needs no
   // signature (an open session, payments already read) still shows.
@@ -121,7 +135,7 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
 
   if (loading && items.length === 0) {
     return (
-      <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.centered}>
+      <Screen edges={['bottom']} padding="Regular16" contentContainerStyle={styles.centered}>
         <ActivityIndicator size="large" color={Colors.primary} testID="p2p-orders-loading" />
       </Screen>
     )
@@ -129,7 +143,7 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
 
   if (p2p.status === 'error' && direct.status !== 'loaded' && items.length === 0) {
     return (
-      <Screen edges={['bottom']} padding="Thick24" contentContainerStyle={styles.centered}>
+      <Screen edges={['bottom']} padding="Regular16" contentContainerStyle={styles.centered}>
         <Text style={styles.title}>{t('rampOrders.loadError.title')}</Text>
         <Text style={styles.errorText} testID="p2p-orders-error">
           {t(errorMessageKey(p2p.errorCode), { defaultValue: t('tucopramp.errors.unknown') })}
@@ -161,28 +175,12 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={styles.title}>{t('rampOrders.title')}</Text>
-            <View style={styles.tabs} accessibilityRole="tablist">
-              {filters.map((option) => {
-                const selected = option === filter
-                return (
-                  <TouchableOpacity
-                    key={option}
-                    style={[styles.tab, selected && styles.tabSelected]}
-                    onPress={() => {
-                      setFilter(option)
-                      setExpanded({})
-                    }}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected }}
-                    testID={`ramp-orders-filter-${option}`}
-                  >
-                    <Text style={[styles.tabText, selected && styles.tabTextSelected]}>
-                      {t(`rampOrders.filters.${option}`)}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
+            <FilterChipsCarousel
+              chips={chips}
+              onSelectChip={onSelectChip}
+              style={styles.chips}
+              contentContainerStyle={styles.chipsContent}
+            />
             {locked && (
               <InLineNotification
                 variant={NotificationVariant.Info}
@@ -283,7 +281,7 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
         ? () => navigate(Screens.BridgeRampPay)
         : undefined
   const amount = item.amountCop
-    ? pesosLabel(t, item.amountCop)
+    ? t('bridgeramp.units.pesos', { amount: formatCopGrouped(Number(item.amountCop), 0) })
     : item.amountUsd
       ? dollarsLabel(t, item.amountUsd)
       : null
@@ -294,6 +292,9 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
       disabled={!onPress}
       testID={item.p2pOrderId ? `p2p-order-${item.p2pOrderId}` : `ramp-order-${item.id}`}
     >
+      <View style={styles.rowIcon}>
+        <Bank size={20} />
+      </View>
       <View style={styles.rowMain}>
         <Text style={styles.rowTitle} numberOfLines={1} testID={`ramp-order-tag-${item.ramp}`}>
           {t('rampOrders.rowTitle', {
@@ -301,10 +302,13 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
             service: t(`rampOrders.ramp.${item.ramp}`),
           })}
         </Text>
+        <View style={styles.rowStatus}>
+          <OrderStatusChip tone={item.tone} label={t(item.labelKey, item.labelParams)} />
+        </View>
         <Text style={styles.rowDate}>
           {t('p2pOrders.createdAt', {
-            date: created.toLocaleDateString(),
-            time: created.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            date: formatDayMonthYear(created.getTime(), i18n),
+            time: formatHourMinute(created.getTime(), i18n),
           })}
         </Text>
         {Number.isFinite(payByMs) && (
@@ -318,10 +322,7 @@ function HistoryRow({ item }: { item: RampHistoryItem }) {
           </Text>
         )}
       </View>
-      <View style={styles.rowSide}>
-        {!!amount && <Text style={styles.rowAmount}>{amount}</Text>}
-        <OrderStatusChip tone={item.tone} label={t(item.labelKey, item.labelParams)} />
-      </View>
+      {!!amount && <Text style={styles.rowAmount}>{amount}</Text>}
     </TouchableOpacity>
   )
 }
@@ -332,37 +333,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.Regular16,
   },
-  content: { padding: Spacing.Thick24 },
+  content: { padding: Spacing.Regular16 },
   header: { marginBottom: Spacing.Regular16, gap: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black },
-  tabs: {
-    flexDirection: 'row',
-    backgroundColor: Colors.gray1,
-    borderRadius: Spacing.Thick24,
-    padding: Spacing.Tiny4,
-    gap: Spacing.Tiny4,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: Spacing.Smallest8,
-    borderRadius: Spacing.Regular16,
-  },
-  tabSelected: { backgroundColor: Colors.white },
-  tabText: { ...typeScale.labelSemiBoldSmall, color: Colors.gray4 },
-  tabTextSelected: { color: Colors.primary },
+  chips: { marginHorizontal: -Spacing.Regular16 },
+  chipsContent: { paddingHorizontal: Spacing.Regular16 },
   partialError: { marginTop: Spacing.Tiny4 },
   empty: { ...typeScale.bodyMedium, color: Colors.gray4, marginTop: Spacing.Thick24 },
   errorText: { ...typeScale.bodyMedium, color: Colors.black, textAlign: 'center' },
   row: {
     flexDirection: 'row',
-    paddingVertical: Spacing.Regular16,
+    gap: Spacing.Small12,
+    minHeight: 56,
+    paddingVertical: Spacing.Small12,
     alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: Colors.gray2,
   },
-  rowMain: { flex: 1 },
-  rowTitle: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.primary10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowMain: { flex: 1, minWidth: 0 },
+  rowTitle: { ...typeScale.labelMedium, color: Colors.black },
   groupTitle: {
     ...typeScale.labelSemiBoldSmall,
     color: Colors.gray4,
@@ -371,8 +368,8 @@ const styles = StyleSheet.create({
   more: { minHeight: 44, justifyContent: 'center' },
   moreText: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
   rowPayBy: { ...typeScale.labelSemiBoldXSmall, color: Colors.warningDark, marginTop: 2 },
-  rowDate: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: 2 },
-  rowSide: { alignItems: 'flex-end', gap: Spacing.Tiny4 },
+  rowDate: { ...typeScale.bodyXSmall, color: Colors.gray4, marginTop: 2 },
+  rowStatus: { flexDirection: 'row', marginTop: Spacing.Tiny4 },
   rowAmount: { ...typeScale.labelSemiBoldMedium, color: Colors.black },
   footer: { marginVertical: Spacing.Regular16 },
 })
