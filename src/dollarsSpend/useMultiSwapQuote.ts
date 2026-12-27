@@ -125,6 +125,9 @@ export function useMultiSwapQuote(
             quoteOnly: true,
             ...(sellToken &&
               buyToken && { priceCheck: swapPriceCheck(sellToken, buyToken, referencePrices) }),
+            // Each leg stops on the loss it shows, so the combined row
+            // (a dollar-weighted mean of the legs) never reads over 5%.
+            shownCostDecides: true,
           })
         })
       ).then((settled) => {
