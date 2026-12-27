@@ -807,6 +807,53 @@ describe('price check', () => {
       expect(reason(() => assertSwapQuoteSafe(q('4.1'), unpriced))).toBe('price_too_far')
     })
 
+    it('shows cost_bps when the backend has no total, and stops on it with no offer', () => {
+      const buy = usdtFor(0)
+      const q = (bps: number | null, ref: string | null) =>
+        quote({
+          tx: { buyAmount: buy },
+          details: {
+            guaranteedBuyAmount: buy,
+            price_impact: {
+              total_loss_bps: null,
+              reference: null,
+              cost_bps: bps,
+              cost_reference: ref,
+            },
+          },
+        })
+      const shown = { ...priced(), shownCostDecides: true }
+      expect(swapPriceCost(q(300, 'mento'), shown)).toMatchObject({
+        measured: true,
+        percent: '3.0',
+      })
+      // Against Squid itself, or missing: the wallet's own lower bound, never a 0.
+      expect(swapPriceCost(q(0, 'squid'), shown)?.measured).toBe(false)
+      expect(swapPriceCost(q(null, null), shown)?.measured).toBe(false)
+      expect(reason(() => assertSwapQuoteSafe(q(300, 'mento'), shown))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(q(530, 'mento'), shown))).toBe('price_too_far')
+      expect(reason(() => assertSwapQuoteSafe(q(1520, 'mento'), shown))).toBe('price_too_far')
+      // Legs that keep the backend's stop still stop on the price.
+      expect(reason(() => assertSwapQuoteSafe(q(600, 'mento'), priced()))).toBe('price_too_far')
+    })
+
+    it('shows and decides on the higher of the total and cost_bps', () => {
+      const buy = usdtFor(0)
+      const q = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: buy,
+          price_impact: {
+            total_loss_bps: 300,
+            reference: 'oracle',
+            cost_bps: 450,
+            cost_reference: 'market',
+          },
+        },
+      })
+      expect(swapPriceCost(q, priced())).toMatchObject({ measured: true, percent: '4.5' })
+    })
+
     it('refuses a measured total over 5% on the minimum (total includes fee)', () => {
       const buy = usdtFor(0)
       const q = (bps: number) =>

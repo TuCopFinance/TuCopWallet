@@ -19,7 +19,7 @@ import {
   UNISWAP_UNIVERSAL_ROUTER,
   UNISWAP_V3_SWAP_ROUTER_02,
 } from 'src/swap/swapContracts'
-import { FetchQuoteResponse } from 'src/swap/types'
+import { FetchQuoteResponse, SwapPriceImpact } from 'src/swap/types'
 import networkConfig from 'src/web3/networkConfig'
 import { canSendAcceptedLoss } from 'src/swap/swapQuoteRequest'
 import { Hex, decodeFunctionData, erc20Abi, parseAbi, zeroAddress } from 'viem'
@@ -916,6 +916,16 @@ function checkPriceCost(
     }
     return
   }
+  if (!total || !hasMarketReference(quote.details.price_impact?.reference)) {
+    // Measured only by cost_bps: the backend would sign any loss, and an
+    // accepted loss needs its total. Over 5% it stops here, with no offer:
+    // on the row where the row decides, otherwise on the price alone.
+    const shown = request.shownCostDecides ? cost.percent : cost.limitPercent
+    if (new BigNumber(shown).gt(SWAP_LOSS_TIERS.acceptPercent)) {
+      fail('price_too_far', base, `cost ${cost.percent}%`)
+    }
+    return
+  }
   if (!request.shownCostDecides) return
   // Measured: the row the person sees decides both lines (coordinator,
   // 2026-12-27): over 5% only with an accepted loss, over 15% never.
@@ -940,6 +950,19 @@ export interface SwapPriceCost {
   // The same loss in whole units of that side's token, rounded up to what
   // the screen shows.
   amount: string
+}
+
+// The backend sends reference 'none' when it found no market price.
+function hasMarketReference(reference: string | null | undefined): boolean {
+  return !!reference && reference !== 'none'
+}
+
+// cost_bps, when measured against a market price. Against Squid's own price
+// it says nothing about the market, so it is left out (never a 0).
+function displayCostOf(impact: SwapPriceImpact | null | undefined): BigNumber | null {
+  const reference = impact?.cost_reference
+  if (!hasMarketReference(reference) || reference === 'squid') return null
+  return bpsToPercent(impact?.cost_bps)
 }
 
 function bpsToPercent(raw: unknown): BigNumber | null {
@@ -974,21 +997,37 @@ export function swapPriceCost(
 
   let percent: BigNumber
   let measured = false
-  const total = bpsToPercent(details.price_impact?.total_loss_bps)
+  const impact = details.price_impact
+  const total = bpsToPercent(impact?.total_loss_bps)
   const sellPrice = positivePrice(check.sellPriceUsd)
   const buyPrice = positivePrice(check.buyPriceUsd)
-  // The backend sends reference 'none' when it found no market price.
-  const reference = details.price_impact?.reference
-  if (total && reference && reference !== 'none') {
-    // The backend measures the expected amount, and its total includes our
-    // fee: add the route's slippage, take the fee out once.
-    const kept = guaranteed.times(new BigNumber(1).minus(total.div(100))).div(quotedBuy)
-    percent = new BigNumber(1).minus(kept).times(100).minus(fee)
+  // The backend measures the expected amount, and its figures include our
+  // fee: add the route's slippage, take the fee out once.
+  const onMinimum = (loss: BigNumber) =>
+    new BigNumber(1)
+      .minus(guaranteed.times(new BigNumber(1).minus(loss.div(100))).div(quotedBuy))
+      .times(100)
+      .minus(fee)
+  const ownFigure =
+    sellPrice && buyPrice
+      ? (() => {
+          const sellUsd = quotedSell.shiftedBy(-check.sellDecimals).times(sellPrice)
+          const guaranteedUsd = guaranteed.shiftedBy(-check.buyDecimals).times(buyPrice)
+          return sellUsd.minus(guaranteedUsd).div(sellUsd).times(100).minus(fee)
+        })()
+      : null
+  const cost = displayCostOf(impact)
+  if (total && hasMarketReference(impact?.reference)) {
+    // The higher backend figure is shown, and it is the one that decides.
+    percent = onMinimum(cost ? BigNumber.max(total, cost) : total)
     measured = true
-  } else if (sellPrice && buyPrice) {
-    const sellUsd = quotedSell.shiftedBy(-check.sellDecimals).times(sellPrice)
-    const guaranteedUsd = guaranteed.shiftedBy(-check.buyDecimals).times(buyPrice)
-    percent = sellUsd.minus(guaranteedUsd).div(sellUsd).times(100).minus(fee)
+  } else if (cost) {
+    // Without a total the backend cannot hold a swap on its cost: the app
+    // shows it and decides on it, never under its own figure.
+    percent = ownFigure ? BigNumber.max(onMinimum(cost), ownFigure) : onMinimum(cost)
+    measured = true
+  } else if (ownFigure) {
+    percent = ownFigure
   } else {
     const rawImpact = tx.estimatedPriceImpact
     if (rawImpact === null || rawImpact === undefined || rawImpact === '') return null

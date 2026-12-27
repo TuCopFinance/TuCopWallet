@@ -227,6 +227,10 @@ export interface SwapPriceImpact {
   off_market_bps?: number | string | null
   reference?: string | null
   guaranteed_buy_amount?: string | null
+  // The cost against the market price of a small amount, our fee in it. The
+  // backend never refuses on it; null when it could not measure it.
+  cost_bps?: number | string | null
+  cost_reference?: string | null
 }
 
 export interface FetchQuoteResponse {
