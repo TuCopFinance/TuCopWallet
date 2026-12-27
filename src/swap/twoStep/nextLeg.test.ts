@@ -122,7 +122,7 @@ describe('assertTwoStepQuoteSafe', () => {
 
   it('reads next_leg only from details', () => {
     expect(readNextLeg(quote())).toEqual(leg())
-    expect(readNextLeg(quote(undefined))).toBeNull()
+    expect(readNextLeg(quote(null))).toBeNull()
   })
 
   it('uses the backend impact for both steps when it has one', () => {

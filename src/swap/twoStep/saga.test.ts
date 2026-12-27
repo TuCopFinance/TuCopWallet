@@ -55,7 +55,7 @@ describe('two-step saga', () => {
   it('reads what step 1 delivered from its receipt and opens "Falta un paso"', async () => {
     jest.mocked(receivedFromReceipt).mockReturnValue(BigInt(9_900_000))
     const result = await expectSaga(settleStep1, 'swap-1', HASH)
-      .withReducer((state: any, action) => ({
+      .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
@@ -74,7 +74,7 @@ describe('two-step saga', () => {
   it('marks step 1 failed with nothing received, and offers no step 2', async () => {
     jest.mocked(receivedFromReceipt).mockReturnValue(BigInt(0))
     const result = await expectSaga(settleStep1, 'swap-1', HASH)
-      .withReducer((state: any, action) => ({
+      .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
@@ -87,7 +87,7 @@ describe('two-step saga', () => {
 
   it('stays pending when the receipt cannot be read yet', async () => {
     const result = await expectSaga(settleStep1, 'swap-1', HASH)
-      .withReducer((state: any, action) => ({
+      .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
@@ -102,7 +102,7 @@ describe('two-step saga', () => {
 
   it('forgets a step 1 cancelled before anything was sent', async () => {
     const result = await expectSaga(twoStepSwapSaga)
-      .withReducer((state: any, action) => ({
+      .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
@@ -114,7 +114,7 @@ describe('two-step saga', () => {
 
   it('removes the record once step 2 confirms', async () => {
     const result = await expectSaga(twoStepSwapSaga)
-      .withReducer((state: any, action) => ({
+      .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
@@ -139,7 +139,7 @@ describe('two-step saga', () => {
   it('after a restart, settles a step 1 by the broadcast hash and never signs it again', async () => {
     jest.mocked(receivedFromReceipt).mockReturnValue(BigInt(9_900_000))
     const result = await expectSaga(resumeTwoStep)
-      .withReducer((state: any, action) => ({
+      .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
@@ -151,7 +151,7 @@ describe('two-step saga', () => {
 
   it('after a restart, a step 1 with no hash anywhere gets no step 2', async () => {
     const result = await expectSaga(resumeTwoStep)
-      .withReducer((state: any, action) => ({
+      .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
