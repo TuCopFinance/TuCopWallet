@@ -14,6 +14,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -29,7 +30,7 @@ import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
-import { formatCop, formatPercent } from 'src/tucopramp/format'
+import { formatCop } from 'src/tucopramp/format'
 import { isBreBKeyPayoutEnabled } from 'src/tucopramp/payoutMethods'
 import {
   DOCUMENT_TYPES,
@@ -48,9 +49,10 @@ import {
 } from 'src/fiatExchanges/quoteDeadline'
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import StateCard from 'src/components/StateCard'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import StatusTimeline, { StatusTimelineStep } from 'src/components/StatusTimeline'
 import { TechDetail, openRampHelp, useOpenActivity } from 'src/fiatExchanges/rampStatusActions'
-import { copLabel } from 'src/bridgeramp/display'
 import { maskBreBKey } from 'src/fiatExchanges/withdrawDraft'
 import { toTitleCase } from 'src/tucopramp/nameFormat'
 import { PickerModal } from 'src/tucopramp/PickerModal'
@@ -721,17 +723,20 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     : progressLast4
       ? t('rampWithdraw.tl.payingAccount', { last4: progressLast4 })
       : t('rampOrders.status.paying')
+  const pesosLabel = (value: BigNumber.Value) =>
+    t('tucopramp.amountPesos', { amount: formatCop(new BigNumber(value).toNumber()) })
+  const smallScreen = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const progressDoneBody =
     progressNetCop === null
       ? null
       : progressKey
         ? t('rampWithdraw.done.bodyKey', {
-            received: copLabel(progressNetCop),
+            received: pesosLabel(progressNetCop),
             key: maskBreBKey(progressKey),
           })
         : progressLast4
           ? t('rampWithdraw.done.bodyAccount', {
-              received: copLabel(progressNetCop),
+              received: pesosLabel(progressNetCop),
               last4: progressLast4,
             })
           : null
@@ -946,8 +951,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             action="withdraw"
             label={t('rampProviders.badge.withdrawP2p')}
             step={
-              prefill && (status === 'idle' || status === 'quoting' || status === 'quote-ready')
-                ? retirarServiceStep(false)
+              prefill
+                ? retirarServiceStep(
+                    !(status === 'idle' || status === 'quoting' || status === 'quote-ready')
+                  )
                 : p2pSellStep(status)
             }
           />
@@ -1479,11 +1486,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 t('tucopramp.amountPesos', { amount: formatCop(value) })
               return (
                 <ReviewCard testID="tucopramp-offramp-review">
-                  <ReviewRow
-                    label={t('rampWithdraw.youWithdraw')}
-                    value={pesos(amountNum)}
-                    sub={t('rampWithdraw.review.fromPesos')}
-                  />
+                  <ReviewRow label={t('rampWithdraw.youWithdraw')} value={pesos(amountNum)} />
                   <ReviewRow
                     label={t('rampWithdraw.arrivesAt')}
                     value={
@@ -1503,11 +1506,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       sub={
                         coveredByTuCop > 0
                           ? t('rampCommon.feeTucopPays', { amount: pesos(coveredByTuCop) })
-                          : t('tucopramp.breakdown.offrampCommission', {
-                              percent: formatPercent(
-                                amountNum > 0 ? (quote.fee_amount_cop / amountNum) * 100 : 0
-                              ),
-                            })
+                          : undefined
                       }
                     />
                   )}
@@ -1515,7 +1514,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
                       value={`\u2248 ${pesos(networkFeeCop)}`}
-                      sub={t('rampWithdraw.review.feeApart')}
                     />
                   )}
                   <ReviewDivider />
@@ -1545,79 +1543,56 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               />
             )}
 
-            <TouchableOpacity
-              style={styles.consentRow}
-              onPress={() => setConsentAccepted((v) => !v)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: consentAccepted }}
-              testID="tucopramp-offramp-consent"
-            >
-              <View
-                style={[styles.consentCheckbox, consentAccepted && styles.consentCheckboxChecked]}
-              >
-                {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
-              </View>
-              <View style={styles.consentTextBlock}>
-                <Text style={styles.consentLabel}>{t('tucopramp.consent.label')}</Text>
-                <Text
-                  style={styles.consentLink}
-                  onPress={() =>
-                    Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
-                      Logger.warn('tucopramp/terms-link', 'Failed to open the terms URL')
-                    })
-                  }
+            {!quoteBalanceIssue && (
+              <>
+                <TouchableOpacity
+                  style={styles.consentRow}
+                  onPress={() => setConsentAccepted((v) => !v)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: consentAccepted }}
+                  testID="tucopramp-offramp-consent"
                 >
-                  {t('tucopramp.consent.linkText')}
-                </Text>
-              </View>
-            </TouchableOpacity>
-            {quoteExpired ? (
-              <InLineNotification
-                variant={NotificationVariant.Warning}
-                title={t('rampWithdraw.review.expiredTitle')}
-                description={t('rampWithdraw.review.expiredBody')}
-                style={styles.amountAlert}
-                testID="tucopramp-offramp-quote-expired"
-              />
-            ) : (
-              quoteSecondsLeft !== null && (
-                <Text style={styles.helper} testID="tucopramp-offramp-quote-countdown">
-                  {t('bridgeRampPay.review.expiresIn', {
-                    time: formatSecondsLeft(quoteSecondsLeft),
-                  })}
-                </Text>
-              )
+                  <View
+                    style={[
+                      styles.consentCheckbox,
+                      consentAccepted && styles.consentCheckboxChecked,
+                    ]}
+                  >
+                    {consentAccepted && <Text style={styles.consentCheckmark}>✓</Text>}
+                  </View>
+                  <View style={styles.consentTextBlock}>
+                    <Text style={styles.consentLabel}>{t('tucopramp.consent.label')}</Text>
+                    <Text
+                      style={styles.consentLink}
+                      onPress={() =>
+                        Linking.openURL(TUCOPRAMP_TERMS_URL).catch(() => {
+                          Logger.warn('tucopramp/terms-link', 'Failed to open the terms URL')
+                        })
+                      }
+                    >
+                      {t('tucopramp.consent.linkText')}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+                {quoteExpired ? (
+                  <InLineNotification
+                    variant={NotificationVariant.Warning}
+                    title={t('rampWithdraw.review.expiredTitle')}
+                    description={t('rampWithdraw.review.expiredBody')}
+                    style={styles.amountAlert}
+                    testID="tucopramp-offramp-quote-expired"
+                  />
+                ) : (
+                  quoteSecondsLeft !== null && (
+                    <Text style={styles.helper} testID="tucopramp-offramp-quote-countdown">
+                      {t('bridgeRampPay.review.expiresIn', {
+                        time: formatSecondsLeft(quoteSecondsLeft),
+                      })}
+                    </Text>
+                  )
+                )}
+              </>
             )}
-            {quoteExpired ? (
-              <Button
-                text={t('bridgeRampPay.review.requote')}
-                onPress={onRequestQuote}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                testID="tucopramp-offramp-requote"
-                style={styles.confirmCta}
-              />
-            ) : (
-              <Button
-                text={t('rampWithdraw.review.cta', {
-                  amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
-                })}
-                onPress={onSubmitOrder}
-                size={BtnSizes.FULL}
-                type={BtnTypes.PRIMARY}
-                disabled={!consentAccepted || !!quoteBalanceIssue}
-                testID="tucopramp-offramp-confirm"
-                style={styles.confirmCta}
-              />
-            )}
-            <Button
-              text={t('tucopramp.editCta')}
-              onPress={onEditRequest}
-              size={BtnSizes.FULL}
-              type={BtnTypes.SECONDARY}
-              testID="tucopramp-offramp-edit"
-              style={styles.confirmCta}
-            />
           </View>
         )}
 
@@ -1634,6 +1609,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             (depositFailed || autoSendError === 'chain_mismatch') ? (
               // s3-33b: the Pesos never left the wallet.
               <StateCard
+                compact={smallScreen}
                 variant="error"
                 title={t('rampWithdraw.sendFailed.titlePesos')}
                 subtitle={t('rampCommon.moneyNotMoved')}
@@ -1644,8 +1620,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               depositTxStatus !== 'submitted' ? (
               // s3-33: preparing or signing the transfer of the Pesos.
               <StateCard
+                compact={smallScreen}
                 variant="loading"
-                title={t('rampWithdraw.sending.title', { amount: copLabel(progressAmountCopm) })}
+                title={t('rampWithdraw.sending.title', { amount: pesosLabel(progressAmountCopm) })}
                 subtitle={t('rampWithdraw.sending.body')}
                 testID="tucopramp-offramp-status-heading"
               />
@@ -1670,8 +1647,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   steps={offrampTimeline({
                     t,
                     status,
-                    amount: copLabel(progressAmountCopm),
-                    receive: progressNetCop !== null ? copLabel(progressNetCop) : null,
+                    amount: pesosLabel(progressAmountCopm),
+                    receive: progressNetCop !== null ? pesosLabel(progressNetCop) : null,
                     payingTitle: progressPayingTitle,
                   })}
                   testID="tucopramp-offramp-timeline"
@@ -1752,31 +1729,34 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             {status === 'completed' ? (
               // s3-35
               <StateCard
+                compact={smallScreen}
                 variant="success"
-                title={t('rampWithdraw.done.title', { amount: copLabel(progressGrossCop) })}
+                title={t('rampWithdraw.done.title', { amount: pesosLabel(progressGrossCop) })}
                 subtitle={progressDoneBody ?? undefined}
                 testID="tucopramp-offramp-terminal"
               />
             ) : status === 'refunded' || status === 'refund-owed' ? (
               // s3-35b
               <StateCard
+                compact={smallScreen}
                 variant="error"
                 title={
                   status === 'refunded'
                     ? t('rampWithdraw.failed.title')
                     : t('rampWithdraw.failed.refundingTitle', {
-                        amount: copLabel(progressAmountCopm),
+                        amount: pesosLabel(progressAmountCopm),
                       })
                 }
                 subtitle={
                   status === 'refunded'
-                    ? t('rampWithdraw.failed.bodyPesos', { amount: copLabel(progressAmountCopm) })
+                    ? t('rampWithdraw.failed.bodyPesos', { amount: pesosLabel(progressAmountCopm) })
                     : t('tucopramp.refundOwedBody')
                 }
                 testID="tucopramp-offramp-terminal"
               />
             ) : (
               <StateCard
+                compact={smallScreen}
                 variant="info"
                 title={status === 'expired' ? t('tucopramp.expired') : t('tucopramp.cancelled')}
                 subtitle={
@@ -1922,6 +1902,44 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
       </ScrollView>
+      {status === 'quote-ready' && quote && (
+        <StickyCtaBottom testID="tucopramp-offramp-review-footer">
+          {!quoteBalanceIssue && (
+            <>
+              {quoteExpired ? (
+                <Button
+                  text={t('bridgeRampPay.review.requote')}
+                  onPress={onRequestQuote}
+                  size={BtnSizes.FULL}
+                  type={BtnTypes.PRIMARY}
+                  testID="tucopramp-offramp-requote"
+                  style={styles.confirmCta}
+                />
+              ) : (
+                <Button
+                  text={t('rampWithdraw.review.cta', {
+                    amount: t('tucopramp.amountPesos', { amount: formatCop(amountNum) }),
+                  })}
+                  onPress={onSubmitOrder}
+                  size={BtnSizes.FULL}
+                  type={BtnTypes.PRIMARY}
+                  disabled={!consentAccepted || !!quoteBalanceIssue}
+                  testID="tucopramp-offramp-confirm"
+                  style={styles.confirmCta}
+                />
+              )}
+            </>
+          )}
+          <Button
+            text={t('tucopramp.editCta')}
+            onPress={onEditRequest}
+            size={BtnSizes.FULL}
+            type={quoteBalanceIssue ? BtnTypes.PRIMARY : BtnTypes.SECONDARY}
+            testID="tucopramp-offramp-edit"
+            style={styles.confirmCta}
+          />
+        </StickyCtaBottom>
+      )}
 
       <PickerModal
         visible={openPicker === 'bank'}
@@ -2007,7 +2025,7 @@ const MONO_FONT = Platform.select({ ios: 'Menlo', android: 'monospace', default:
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
-  content: { padding: Spacing.Thick24 },
+  content: { paddingHorizontal: Spacing.Regular16, paddingVertical: Spacing.Regular16 },
   label: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.gray4,

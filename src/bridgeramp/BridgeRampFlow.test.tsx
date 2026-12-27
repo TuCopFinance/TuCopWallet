@@ -359,7 +359,7 @@ describe('BridgeRampFlow', () => {
       )
       expect(queryByTestId('ramp-step-badge')).toBeNull()
       expect(getByTestId('bridgeramp-onboarding-step')).toHaveTextContent(
-        'bridgeramp.onboarding.stepBadge, {"step":1,"total":3}'
+        'registrationSteps, {"step":1,"totalSteps":3}'
       )
     })
 
@@ -692,7 +692,7 @@ describe('BridgeRampFlow', () => {
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), '1.017.123.456')
       fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
       expect(getByTestId('bridgeramp-onboarding-step')).toHaveTextContent(
-        'bridgeramp.onboarding.stepBadge, {"step":3,"total":3}'
+        'registrationSteps, {"step":3,"totalSteps":3}'
       )
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@example.com')
       expect(getByTestId('bridgeramp-onboarding-consent')).toHaveAccessibilityState({

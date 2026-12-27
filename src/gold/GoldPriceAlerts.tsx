@@ -374,8 +374,7 @@ const styles = StyleSheet.create({
     color: Colors.error,
   },
   emptyState: {
-    alignItems: 'center',
-    paddingVertical: Spacing.Thick24,
+    paddingVertical: Spacing.Regular16,
   },
   emptyText: {
     ...typeScale.bodyMedium,

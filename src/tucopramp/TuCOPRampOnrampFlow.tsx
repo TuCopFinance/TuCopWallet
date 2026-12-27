@@ -1283,7 +1283,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
-  content: { padding: Spacing.Thick24 },
+  content: { paddingHorizontal: Spacing.Regular16, paddingVertical: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   stepInput: { marginTop: Spacing.Regular16 },

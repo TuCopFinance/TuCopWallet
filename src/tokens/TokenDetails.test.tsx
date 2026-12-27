@@ -545,17 +545,23 @@ describe('TokenDetails', () => {
       )
     }
 
-    it('shows the Pesos hero and the Enviar / Cambiar / Mas tiles', () => {
-      const { getByTestId, queryByText } = renderDetail(copm.tokenId)
-      expect(getByTestId('TokenDetails/AssetValue')).toHaveTextContent('1,000.00')
-      expect(getByTestId('TokenDetails/Action/Send')).toBeTruthy()
-      expect(getByTestId('TokenDetails/Action/More')).toBeTruthy()
+    it('shows the Pesos block with Recargar / Retirar / Enviar / Recibir and a swap row', () => {
+      const { getByTestId, queryByTestId, queryByText } = renderDetail(copm.tokenId)
+      expect(getByTestId('TokenDetails/AssetValue/Amount')).toHaveTextContent('1,000.00')
+      for (const action of ['Add', 'Withdraw', 'Send', 'Receive']) {
+        expect(getByTestId(`TokenDetails/Action/${action}`)).toBeTruthy()
+      }
+      expect(queryByTestId('TokenDetails/Action/More')).toBeNull()
       expect(queryByText('tokenDetails.yourBalance')).toBeNull()
       fireEvent.press(getByTestId('TokenDetails/Action/Swap'))
       expect(navigate).toHaveBeenCalledWith(Screens.SwapScreenWithBack, {
         fromTokenId: copm.tokenId,
         toTokenId: 'virtual:dolares',
       })
+      fireEvent.press(getByTestId('TokenDetails/Action/Add'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'onramp' })
+      fireEvent.press(getByTestId('TokenDetails/Action/Withdraw'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
     })
 
     it('offers Recargar and Recibir when there are no Pesos', () => {
@@ -565,25 +571,46 @@ describe('TokenDetails', () => {
       expect(getByTestId('TokenDetails/Action/Add')).toBeTruthy()
       expect(getByTestId('TokenDetails/Action/Receive')).toBeTruthy()
       expect(queryByTestId('TokenDetails/Action/Send')).toBeNull()
+      expect(queryByTestId('TokenDetails/Action/Withdraw')).toBeNull()
+      expect(queryByTestId('TokenDetails/Action/Swap')).toBeNull()
       expect(getByText(/tokenDetails.noMovements/)).toBeTruthy()
     })
 
     it('shows the Dolares detail for the virtual id', () => {
       const { getByTestId } = renderDetail('virtual:dolares')
-      expect(getByTestId('TokenDetails/AssetValue')).toHaveTextContent('US$5.00')
+      expect(getByTestId('TokenDetails/AssetValue/Amount')).toHaveTextContent('US$5.00')
       expect(getByTestId('TokenDetails/DollarPrice')).toBeTruthy()
       expect(getByTestId('TokenDetails/DollarsDetails')).toBeTruthy()
       fireEvent.press(getByTestId('TokenDetails/Action/Send'))
       expect(navigate).toHaveBeenCalledWith(Screens.SendSelectRecipient, {
         defaultTokenIdOverride: usdt.tokenId,
       })
+      fireEvent.press(getByTestId('TokenDetails/Action/Swap'))
+      expect(navigate).toHaveBeenCalledWith(Screens.SwapScreenWithBack, {
+        fromTokenId: 'virtual:dolares',
+        toTokenId: copm.tokenId,
+      })
     })
 
-    it('offers Cambiar and Recibir when there are no Dolares', () => {
+    it('offers Recargar and Recibir when there are no Dolares', () => {
       const { getByTestId, queryByTestId } = renderDetail('virtual:dolares', { usdtBalance: '0' })
-      expect(getByTestId('TokenDetails/Action/Swap')).toBeTruthy()
+      expect(getByTestId('TokenDetails/Action/Add')).toBeTruthy()
       expect(getByTestId('TokenDetails/Action/Receive')).toBeTruthy()
       expect(queryByTestId('TokenDetails/Action/Send')).toBeNull()
+      expect(queryByTestId('TokenDetails/Action/Swap')).toBeNull()
+    })
+
+    it('masks the amount when balances are hidden', () => {
+      const store = createMockStore({
+        app: { hideBalances: true },
+        tokens: { tokenBalances: { [copm.tokenId]: { ...copm, balance: '1000' } } },
+      })
+      const { getByTestId } = render(
+        <Provider store={store}>
+          <MockedNavigator component={TokenDetailsScreen} params={{ tokenId: copm.tokenId }} />
+        </Provider>
+      )
+      expect(getByTestId('TokenDetails/AssetValue/Amount')).toHaveTextContent('XX.XX')
     })
 
     it('goes home instead of crashing for an unknown token', () => {

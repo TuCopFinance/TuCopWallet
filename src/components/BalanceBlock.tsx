@@ -22,7 +22,13 @@ interface Props {
   secondary?: string
   tone?: 'brand' | 'dollars'
   actions?: BalanceBlockAction[]
-  empty?: { text: string; ctaLabel: string; onPress: () => void; testID?: string }
+  empty?: {
+    text: string
+    ctaLabel: string
+    onPress: () => void
+    testID?: string
+    secondary?: { label: string; onPress: () => void; testID?: string }
+  }
   testID?: string
 }
 
@@ -80,6 +86,17 @@ export default function BalanceBlock({
           >
             <Text style={styles.emptyButtonText}>{empty.ctaLabel}</Text>
           </Touchable>
+          {!!empty.secondary && (
+            <Touchable
+              onPress={empty.secondary.onPress}
+              style={styles.emptySecondary}
+              borderRadius={24}
+              testID={empty.secondary.testID}
+              accessibilityRole="button"
+            >
+              <Text style={styles.emptySecondaryText}>{empty.secondary.label}</Text>
+            </Touchable>
+          )}
         </View>
       ) : (
         !!actions?.length && (
@@ -205,5 +222,16 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.primary,
+  },
+  emptySecondary: {
+    borderRadius: 24,
+    minHeight: 44,
+    paddingVertical: Spacing.Smallest8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptySecondaryText: {
+    ...typeScale.labelSemiBoldMedium,
+    color: Colors.white,
   },
 })

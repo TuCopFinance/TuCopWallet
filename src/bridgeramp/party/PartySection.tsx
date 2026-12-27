@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, AppState, AppStateStatus, StyleSheet, View } from 'react-native'
 import { PartyBlocker, partyBlocker } from 'src/bridgeramp/display'
-import PartyOnboardingSteps, { OnboardingStep } from 'src/bridgeramp/party/PartyOnboardingSteps'
+import PartyOnboardingSteps from 'src/bridgeramp/party/PartyOnboardingSteps'
 import { fetchBridgeRampParty, openBridgeRampPartyLink } from 'src/bridgeramp/saga'
 import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -47,15 +47,10 @@ function blockerLink(
   return null
 }
 
-interface Props {
-  // Passed to the onboarding steps; see PartyOnboardingSteps.
-  stepLabel?: (step: OnboardingStep) => string
-}
-
 // Party state shared by the deposit, withdraw and pay screens: loading, the
 // onboarding steps, or what is still missing before the party can transact.
 // Renders nothing once the party can transact.
-export default function PartySection({ stepLabel }: Props) {
+export default function PartySection() {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const party = useSelector(bridgeRampPartySelector)
@@ -96,7 +91,7 @@ export default function PartySection({ stepLabel }: Props) {
     )
   }
   if (party.needsOnboarding || !party.value) {
-    return <PartyOnboardingSteps stepLabel={stepLabel} />
+    return <PartyOnboardingSteps />
   }
   if (!blocker) return null
 

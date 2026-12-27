@@ -1,8 +1,8 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import OptionRow from 'src/components/OptionRow'
 import Screen from 'src/components/Screen'
+import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import Bank from 'src/icons/Bank'
 import User from 'src/icons/user/User'
 import { navigate } from 'src/navigator/NavigationService'
@@ -25,19 +25,21 @@ export default function WithdrawRecipient() {
   return (
     <Screen edges={['bottom']} padding="Regular16" scroll contentContainerStyle={styles.content}>
       <Text style={styles.title}>{t('rampWithdraw.recipient.title')}</Text>
-      <View>
-        <OptionRow
+      <View style={styles.rows}>
+        <ChooserRow
           testID="WithdrawRecipient/Me"
-          icon={<Bank />}
-          title={t('rampWithdraw.recipient.me.title')}
-          subtitle={t('rampWithdraw.recipient.me.line')}
+          icon={<Bank size={20} />}
+          serviceName={t('rampWithdraw.recipient.me.title')}
+          body=""
+          summary={t('rampWithdraw.recipient.me.line')}
           onPress={toMe}
         />
-        <OptionRow
+        <ChooserRow
           testID="WithdrawRecipient/Other"
-          icon={<User color={Colors.primary} size={22} />}
-          title={t('rampWithdraw.recipient.other.title')}
-          subtitle={t('rampWithdraw.recipient.other.line')}
+          icon={<User color={Colors.primary} size={20} />}
+          serviceName={t('rampWithdraw.recipient.other.title')}
+          body=""
+          summary={t('rampWithdraw.recipient.other.line')}
           onPress={toSomeoneElse}
         />
       </View>
@@ -53,5 +55,8 @@ const styles = StyleSheet.create({
   title: {
     ...typeScale.titleMedium,
     color: Colors.black,
+  },
+  rows: {
+    gap: Spacing.Small12,
   },
 })

@@ -2159,7 +2159,9 @@
       "subtitle": "Las monedas que forman tus dólares",
       "description": "Tus dólares son la suma de estas monedas. Para la app todas valen como Dólares.",
       "total": "Total"
-    }
+    },
+    "balanceLabel": "{{tokenName}} · disponible",
+    "swapTo": "Cambiar a {{tokenName}}"
   },
   "sendSelectRecipient": {
     "searchText": "Busca por billetera",
@@ -2835,7 +2837,7 @@
       "ctaWithdrawAndClaim": "Retirar y reclamar",
       "ctaReward": "Reclamar recompensa",
       "ctaExit": "Retirar todo",
-      "errorTitle": "Algo salió mal",
+      "errorTitle": "No cargaron los datos del depósito",
       "errorDescription": "No fue posible obtener los datos del depósito. Vuelve a intentarlo.",
       "noGasTitle": "Necesitas más {{symbol}} para continuar",
       "noGasDescription": "Agrega {{symbol}} en {{network}} para cubrir tus tarifas",
@@ -3729,7 +3731,7 @@
       "ouncePrice": "Precio de la onza: {{price}}"
     },
     "info": {
-      "title": "Oro Digital",
+      "title": "Oro",
       "description": "Invierte en Oro Digital directamente desde tu billetera. Cada unidad representa 1 onza troy de oro físico almacenado en bóvedas seguras.",
       "details": {
         "backed": {
@@ -3989,7 +3991,7 @@
       "uploadCta": "Subir comprobante"
     },
     "refundOwedBody": "Te vamos a devolver tus Pesos. Puede tardar unas horas.",
-    "errorHeading": "Algo salió mal",
+    "errorHeading": "No pudimos seguir",
     "personLimitHeading": "Por ahora no puedes hacer esta orden",
     "errors": {
       "idempotency_in_progress": "Tu solicitud anterior todavía se está procesando. Espera un momento e intenta de nuevo.",
@@ -4078,7 +4080,7 @@
         "title": "Cambia tu cédula",
         "subtitle": "Actualiza el número de documento asociado a tu cuenta de P2P TuCOP.",
         "currentLabel": "Cédula actual",
-        "activeOrderWarning": "Si tienes una orden en curso, ciérrala antes de cambiar la cédula. El servidor rechazará el cambio con una orden activa.",
+        "activeOrderWarning": "Cierra tus órdenes en curso antes de cambiarla.",
         "newCedulaLabel": "Nueva cédula",
         "reasonLabel": "Razón del cambio",
         "reasonPlaceholder": "Ej: escribí la cédula equivocada en la primera orden",
@@ -4648,7 +4650,6 @@
         "provider_unavailable": "El servicio de verificación no está disponible en este momento. Intenta de nuevo en unos minutos.",
         "redirect_url_not_allowed": "No pudimos abrir la verificación. Actualiza la app e intenta de nuevo."
       },
-      "stepBadge": "Rampa Externa · Paso {{step}} de {{total}}",
       "nameTitle": "¿Cómo te llamas?",
       "nameBody": "Escríbelo como aparece en tu documento.",
       "nameInvalid": "Usa solo letras, como en tu documento.",
@@ -4972,7 +4973,7 @@
       "integrator_month": "Se alcanzó el cupo mensual de pagos. Intenta el próximo mes."
     },
     "errors": {
-      "generic": "Algo salió mal. Inténtalo de nuevo.\nCódigo para soporte: {{code}}",
+      "generic": "No se pudo completar el pago. Intenta de nuevo.\nCódigo para soporte: {{code}}",
       "invalid_input": "Revisa la llave y el nombre de quien recibe.",
       "invalid_bre_b_key": "Esa llave no tiene un formato válido. Revísala.",
       "invalid_body": "Revisa la llave y el nombre de quien recibe.",
@@ -5292,7 +5293,7 @@
     "doNotCloseAppV5": "No cierres la app.",
     "gotItV5": "Entendido"
   },
-  "genericError": "Algo salió mal. Intenta de nuevo.",
+  "genericError": "No se pudo completar. Intenta de nuevo en unos minutos.",
   "transactionTimeout": "La transacción tardó demasiado. Revisa tu actividad antes de intentar de nuevo.",
   "keychainFetchAccounts": "No pudimos leer las cuentas guardadas en este dispositivo.",
   "keychainAccountAlreadyExists": "Esta cuenta ya existe en este dispositivo.",
@@ -5822,6 +5823,7 @@
     "preferencesDetails": "Idioma, moneda y vibración",
     "securityDetails": "PIN, huella y frase",
     "connectedApps": "Apps conectadas",
+    "levelDetails": "Límites para recargar y retirar",
     "backupNotice": {
       "title": "Guarda tu frase de recuperación",
       "body": "Sin ella no recuperas tu plata si pierdes el celular.",
