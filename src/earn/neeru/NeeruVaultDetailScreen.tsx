@@ -23,6 +23,7 @@ import {
   FLEXIBLE_CATEGORY,
   formatRate,
   nextExit,
+  copOrDash,
   positionValue,
   sumPositions,
   termDays,
@@ -105,8 +106,9 @@ export function PositionRows({
     <View>
       {positions.map((position) => {
         const date = formatDayMonthYear(position.startTs * 1000, i18n)
-        const total = copBalanceLabel(positionValue(position))
-        const interest = new BigNumber(position.accruedInterest || 0)
+        const total = copOrDash(positionValue(position), copBalanceLabel)
+        const interest =
+          position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
         return (
           <InvestmentRow
             key={position.positionId}
@@ -118,7 +120,7 @@ export function PositionRows({
               amount: copBalanceLabel(position.amount || 0),
             })}
             earned={
-              interest.gt(0)
+              interest?.gt(0)
                 ? t('earnFlow.plazo.earned', { amount: copLabel(interest) })
                 : undefined
             }
@@ -247,14 +249,14 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     const rows: ReviewBoxRow[] = [
       {
         label: t('earnFlow.holding.haveHere'),
-        value: copBalanceLabel(total),
+        value: copOrDash(total, copBalanceLabel),
         strong: true,
         testID: 'NeeruVaultDetail/Total',
       },
       { label: t('earnFlow.holding.invested'), value: copBalanceLabel(invested) },
       {
         label: t('earnFlow.holding.earned'),
-        value: `+${copLabel(earned)}`,
+        value: earned ? `+${copLabel(earned)}` : '--',
         valueColor: Colors.successDark,
       },
     ]

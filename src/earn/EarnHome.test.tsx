@@ -301,6 +301,16 @@ describe('EarnHome', () => {
     expect(within(getByTestId('EarnHome/Total')).getByText('--')).toBeTruthy()
   })
 
+  it('shows -- instead of principal only when the earned interest is unknown', async () => {
+    const { getByTestId } = renderHome(
+      getStore({ positions: [position({ accruedInterest: null })] }),
+      EarnTabType.MyPools
+    )
+    await waitFor(() => expect(getByTestId('EarnHome/Holding/Term/1')).toBeTruthy())
+    expect(within(getByTestId('EarnHome/Holding/Term/1')).getByText('--')).toBeTruthy()
+    expect(within(getByTestId('EarnHome/Total')).getByText('--')).toBeTruthy()
+  })
+
   it('opens the Marranito withdraw review from its row', async () => {
     jest.mocked(MarranitosContract.getUserStakes).mockResolvedValue([
       {
