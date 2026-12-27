@@ -26,7 +26,6 @@ import {
   withdrawAmountRange,
   withdrawLimitIssue,
 } from 'src/fiatExchanges/withdrawDraft'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Activity from 'src/icons/features/Activity'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { useNavigation } from '@react-navigation/native'
@@ -49,7 +48,6 @@ import { parseInputAmount } from 'src/utils/parsing'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 // Same debounce as Enviar: the fee estimate follows the typing without a request per key.
 const PREPARE_DEBOUNCE_MS = 250
@@ -337,17 +335,6 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         <RampStepBadge action="withdraw" step={{ step: 1, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.amount.title')}</Text>
         {notice}
-        {directClosed ? (
-          <InLineNotification
-            variant={NotificationVariant.Info}
-            description={pesosUnavailableText(t, 'offramp', { service: true, p2p: true })}
-            // One tap to the way out, when there are Dolares to withdraw.
-            ctaLabel={dollarsShown && !dollarsEmpty ? t('rampWithdraw.amount.useDollars') : null}
-            onPressCta={() => chooseCurrency('dollars')}
-            style={styles.notice}
-            testID="WithdrawEnterAmount/DirectClosed"
-          />
-        ) : null}
 
         <Touchable
           onPress={dollarsShown ? () => currencySheetRef.current?.snapToIndex(0) : undefined}
@@ -372,6 +359,24 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
             {dollarsShown ? <DownArrowIcon color={Colors.gray4} /> : null}
           </>
         </Touchable>
+        {directClosed ? (
+          <Text style={styles.closedLine} testID="WithdrawEnterAmount/DirectClosed">
+            {t('pesosUnavailable.plain')}
+            {dollarsShown && !dollarsEmpty ? (
+              <>
+                {' '}
+                <Text
+                  style={styles.closedLink}
+                  onPress={() => chooseCurrency('dollars')}
+                  accessibilityRole="link"
+                  testID="WithdrawEnterAmount/UseDollars"
+                >
+                  {t('rampWithdraw.amount.useDollars')}
+                </Text>
+              </>
+            ) : null}
+          </Text>
+        ) : null}
 
         <TextInput
           value={displayInput(input, currency, decimalSeparator, groupingSeparator)}
@@ -605,7 +610,8 @@ const styles = StyleSheet.create({
   },
   feeText: { ...typeScale.bodySmall, color: Colors.gray4 },
   rangeOut: { color: Colors.errorDark },
-  notice: { marginBottom: Spacing.Regular16 },
+  closedLine: { ...typeScale.bodyXSmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
+  closedLink: { ...typeScale.labelSemiBoldXSmall, color: Colors.accent },
   errorBlock: { marginTop: Spacing.Regular16, gap: Spacing.Smallest8 },
   errorText: { ...typeScale.bodySmall, color: Colors.errorDark },
   errorActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.Regular16 },

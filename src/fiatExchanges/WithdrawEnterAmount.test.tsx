@@ -192,10 +192,12 @@ describe('WithdrawEnterAmount', () => {
   it('says on step 1 when Rampa Externa cannot price Pesos', () => {
     jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
     jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
-    const { getByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('WithdrawEnterAmount/DirectClosed')).toHaveTextContent(
-      'pesosUnavailable.service'
+      'pesosUnavailable.plain'
     )
+    // No Dolares to switch to, so only the short text shows.
+    expect(queryByTestId('WithdrawEnterAmount/UseDollars')).toBeNull()
     // Only P2P TuCOP's range is left.
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
       'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
@@ -215,7 +217,7 @@ describe('WithdrawEnterAmount', () => {
     jest.mocked(useBridgeRampAvailability).mockReturnValue({ state: 'unavailable' } as any)
     jest.mocked(usePrimaryWithdrawRoute).mockReturnValue(false)
     const { getByTestId, queryByTestId } = renderScreen()
-    fireEvent.press(getByTestId('WithdrawEnterAmount/DirectClosed/rampWithdraw.amount.useDollars'))
+    fireEvent.press(getByTestId('WithdrawEnterAmount/UseDollars'))
     expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
     // In Dolares nothing needs the Pesos price, so the notice goes.
     expect(queryByTestId('WithdrawEnterAmount/DirectClosed')).toBeNull()
