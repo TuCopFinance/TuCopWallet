@@ -125,7 +125,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContainer: {
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
     paddingTop: Spacing.XLarge48,
   },
   celebration: {

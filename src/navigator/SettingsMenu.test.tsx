@@ -7,6 +7,8 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import SettingsMenu from 'src/navigator/SettingsMenu'
 import MockedNavigator from 'test/MockedNavigator'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { createMockStore } from 'test/utils'
 import { mockE164Number } from 'test/values'
 
@@ -60,6 +62,32 @@ describe('SettingsMenu', () => {
     )
     expect(saved.queryByTestId('SettingsMenu/BackupNotice')).toBeFalsy()
     expect(saved.queryByTestId('SettingsMenu/Security/Unsaved')).toBeFalsy()
+  })
+
+  it('hides Tu nivel when every ramp is off', () => {
+    const { queryByTestId } = render(
+      <Provider store={createMockStore()}>
+        <MockedNavigator component={SettingsMenu}></MockedNavigator>
+      </Provider>
+    )
+    expect(queryByTestId('SettingsMenu/Level')).toBeNull()
+  })
+
+  it.each([
+    StatsigFeatureGates.SHOW_TUCOPRAMP_ONRAMP,
+    StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+    StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP,
+    StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+  ])('shows Tu nivel with only %s on and opens the level screen', (gate) => {
+    jest.mocked(getFeatureGate).mockImplementation((g) => g === gate)
+    const { getByTestId } = render(
+      <Provider store={createMockStore()}>
+        <MockedNavigator component={SettingsMenu}></MockedNavigator>
+      </Provider>
+    )
+    fireEvent.press(getByTestId('SettingsMenu/Level'))
+    expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
+    jest.mocked(getFeatureGate).mockReturnValue(false)
   })
 
   it('does not show username if not set', () => {
