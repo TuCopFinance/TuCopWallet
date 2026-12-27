@@ -87,6 +87,9 @@ export const slice = createSlice({
   reducers: {
     // Price actions
     fetchGoldPrice: (state) => {
+      // A refresh after a failure keeps the error while it runs, so the
+      // old-price notice does not blink off and on.
+      if (state.priceFetchStatus === 'error' && state.goldPriceUsd) return
       state.priceFetchStatus = 'loading'
     },
     setGoldPrice: (state, action: PayloadAction<GoldPriceData>) => {
@@ -216,7 +219,9 @@ export const slice = createSlice({
         priceFetchStatus: 'idle' as const,
         // Keep price data, alerts, and hasSeenGoldInfo
         goldPriceUsd: savedFallback ? null : (persisted.goldPriceUsd ?? null),
-        goldPrice24hChange: savedFallback ? null : (persisted.goldPrice24hChange ?? null),
+        // Older builds saved 0 for a day change nobody knew.
+        goldPrice24hChange:
+          savedFallback || !persisted.goldPrice24hChange ? null : persisted.goldPrice24hChange,
         goldPriceFetchedAt: savedFallback ? null : (persisted.goldPriceFetchedAt ?? null),
         // Not persisted intentionally: providerSource reflects the last
         // fetch outcome, which is stale by definition after a restart.
