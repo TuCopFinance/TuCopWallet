@@ -254,16 +254,18 @@ describe('PincodeLock', () => {
     it('closes the forgot PIN help with Entendido and with the backdrop, and still unlocks', async () => {
       mockedCheckPin.mockResolvedValue(true)
       const { getByTestId, queryByTestId } = renderComponentWithMockStore()
+      // The keypad is hidden from screen readers while the help is open.
+      const hidden = { includeHiddenElements: true }
 
-      fireEvent.press(getByTestId('Pincode/Link'))
-      fireEvent.press(getByTestId('ForgotPin/GotIt'))
-      expect(queryByTestId('PincodeLock/ForgotSheet')).toBeNull()
+      fireEvent.press(getByTestId('Pincode/Link', hidden))
+      fireEvent.press(getByTestId('ForgotPin/GotIt', hidden))
+      expect(queryByTestId('PincodeLock/ForgotSheet', hidden)).toBeNull()
 
-      fireEvent.press(getByTestId('Pincode/Link'))
-      fireEvent.press(getByTestId('PincodeLock/ForgotBackdrop'))
-      expect(queryByTestId('PincodeLock/ForgotSheet')).toBeNull()
+      fireEvent.press(getByTestId('Pincode/Link', hidden))
+      fireEvent.press(getByTestId('PincodeLock/ForgotBackdrop', hidden))
+      expect(queryByTestId('PincodeLock/ForgotSheet', hidden)).toBeNull()
 
-      pin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`)))
+      pin.split('').forEach((number) => fireEvent.press(getByTestId(`digit${number}`, hidden)))
       await act(async () => {
         jest.runOnlyPendingTimers()
       })
