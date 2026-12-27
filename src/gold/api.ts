@@ -28,7 +28,7 @@ const CACHE_TTL_MS = 60 * 1000 // 1 minute cache
 // Fallback price when all APIs are unavailable
 const FALLBACK_GOLD_PRICE: GoldPriceData = {
   priceUsd: FALLBACK_GOLD_PRICE_USD,
-  price24hChange: 0,
+  price24hChange: null,
   timestamp: Date.now(),
 }
 
@@ -184,7 +184,7 @@ async function fetchFromTucopBackend(): Promise<GoldPriceData> {
 
   return {
     priceUsd: data.priceUsd,
-    price24hChange: 0,
+    price24hChange: null,
     timestamp: Date.now() - staleAgeSeconds * 1000,
     isStale,
     staleAgeSeconds,

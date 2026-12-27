@@ -3730,7 +3730,7 @@
   },
   "goldFlow": {
     "gold": "Oro",
-    "stalePriceBadge": "Cotización desactualizada",
+    "stalePriceBadge": "Precio desactualizado",
     "entrypoint": {
       "title": "Oro",
       "investTitle": "Invierte en Oro",

@@ -90,7 +90,7 @@ describe('gold/api', () => {
       expect.objectContaining({ method: 'GET' })
     )
     expect(result.priceUsd).toBe(3210.5)
-    expect(result.price24hChange).toBe(0)
+    expect(result.price24hChange).toBeNull()
   })
 
   it('does not send any API key header to the TuCop backend', async () => {

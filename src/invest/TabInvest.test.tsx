@@ -22,12 +22,14 @@ function renderInvest({
   hasSeenGoldInfo = false,
   hideBalances = false,
   goldPriceMissing = false,
+  goldPriceOld = false,
 }: {
   goldLocal?: BigNumber
   investedLocal?: BigNumber
   hasSeenGoldInfo?: boolean
   hideBalances?: boolean
   goldPriceMissing?: boolean
+  goldPriceOld?: boolean
 } = {}) {
   jest.mocked(useMoneyBuckets).mockReturnValue({
     loaded: true,
@@ -36,6 +38,7 @@ function renderInvest({
     dollarsLocal: zero,
     goldLocal,
     goldPriceMissing,
+    goldPriceOld,
     dollarsRateMissing: false,
     investedLocal,
     totalLocal: goldLocal.plus(investedLocal),
@@ -71,6 +74,11 @@ describe('TabInvest', () => {
     const { getByTestId } = renderInvest({ goldLocal: new BigNumber(0), goldPriceMissing: true })
     expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/--/)
     expect(getByTestId('TabInvest/Gold')).not.toHaveTextContent(/\$0\.00/)
+  })
+
+  it('says the gold price is out of date under the value when it may be old', () => {
+    const { getByTestId } = renderInvest({ goldLocal: new BigNumber(80000), goldPriceOld: true })
+    expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/goldFlow.stalePriceBadge/)
   })
 
   it('masks the values when balances are hidden', () => {
