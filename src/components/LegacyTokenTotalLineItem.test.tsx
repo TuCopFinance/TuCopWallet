@@ -84,7 +84,7 @@ describe('LegacyTokenTotalLineItem', () => {
       expect(getElementText(getByTestId('TotalLineItem/ExchangeRate'))).toEqual(
         'tokenExchanteRate, {"symbol":"cUSD"}COP$1'
       )
-      expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('10.00 cUSD')
+      expect(getElementText(getByTestId('TotalLineItem/Subtotal'))).toEqual('10,00 cUSD')
     })
   })
 })

@@ -787,7 +787,7 @@ describe('BridgeRampPayScreen amount step', () => {
     )
     expect(queryByTestId('bridgeramppay-estimate')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))
-    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15,00')
     dimensions.mockRestore()
   })
 

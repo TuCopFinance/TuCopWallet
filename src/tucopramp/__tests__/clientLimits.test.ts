@@ -392,7 +392,7 @@ describe('clientLimitErrorMessage', () => {
       'clientLimits.errors.below_minimum{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"100.000\\"}"}'
     )
     expect(clientLimitErrorMessage(t, { ...DETAIL, check: 'above_maximum', resets_at: null })).toBe(
-      'clientLimits.errors.above_maximum{"limit":"bridgeramp.units.dollars{\\"amount\\":\\"500.00\\"}"}'
+      'clientLimits.errors.above_maximum{"limit":"bridgeramp.units.dollars{\\"amount\\":\\"500,00\\"}"}'
     )
   })
 
@@ -412,7 +412,7 @@ describe('clientLimitErrorMessage', () => {
       resets_at: null,
     })
     expect(month).toBe(
-      'clientLimits.errors.month{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"2,000,000\\"}","remaining":"bridgeramp.units.pesos{\\"amount\\":\\"0\\"}"}'
+      'clientLimits.errors.month{"limit":"bridgeramp.units.pesos{\\"amount\\":\\"2.000.000\\"}","remaining":"bridgeramp.units.pesos{\\"amount\\":\\"0\\"}"}'
     )
   })
 

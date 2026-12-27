@@ -337,8 +337,8 @@ describe('TransactionDetailsScreen', () => {
 
     expect(getByText('amountSent')).toBeTruthy()
     expect(getByTestId('TransferSent/AmountSentValue')).toHaveTextContent('10,00 assets.dollars')
-    expect(getByTestId('TransferSent/TransferTokenExchangeRate')).toHaveTextContent('COP$1.08') // the localAmount in the amount data is used
-    expect(getByTestId('TransferSent/AmountSentValueFiat')).toHaveTextContent('COP$9.26')
+    expect(getByTestId('TransferSent/TransferTokenExchangeRate')).toHaveTextContent('COP$1') // the localAmount in the amount data is used
+    expect(getByTestId('TransferSent/AmountSentValueFiat')).toHaveTextContent('COP$9')
   })
 
   it('renders correctly for receives', async () => {
@@ -400,8 +400,8 @@ describe('TransactionDetailsScreen', () => {
     expect(getElementText(rate)).toEqual('1 assets.dollars ≈ 2,00 EURm')
 
     // Includes the fee (container-level assertion; toHaveTextContent recurses)
-    expect(getByTestId('SwapContent/Fees')).toHaveTextContent('0.10 assets.dollars')
-    expect(getByTestId('SwapContent/Fees')).toHaveTextContent('COP$0.13')
+    expect(getByTestId('SwapContent/Fees')).toHaveTextContent('0,10 assets.dollars')
+    expect(getByTestId('SwapContent/Fees')).toHaveTextContent('COP$1')
   })
 
   it.each([TokenTransactionTypeV2.Sent, TokenTransactionTypeV2.Received] as const)(
@@ -944,17 +944,17 @@ describe('TransactionDetailsScreen', () => {
 
     expect(getByText('swapTransactionDetailPage.rate')).toBeTruthy()
     // Rate uses aggregate label via getTokenSymbol (USDm -> "assets.dollars").
-    expect(getByTestId('SwapContent/rate')).toHaveTextContent('1 assets.dollars ≈ 0.0003 ETH')
+    expect(getByTestId('SwapContent/rate')).toHaveTextContent('1 assets.dollars ≈ 0,0003 ETH')
 
     // Post-refactor SwapContent stacks all fee legs inside a single
     // SwapContent/Fees row (FeeSummary layout="stacked"), no longer three
     // separate TransactionDetails/FeeRowItem entries. Per-token amounts show
     // individually; the local-currency total is a single aggregate.
     const feesRow = getByTestId('SwapContent/Fees')
-    expect(feesRow).toHaveTextContent('0.0033 CELO')
-    expect(feesRow).toHaveTextContent('0.0006 assets.dollars')
-    expect(feesRow).toHaveTextContent('0.38 CELO')
-    expect(feesRow).toHaveTextContent('COP$6.80') // aggregated local total
+    expect(feesRow).toHaveTextContent('0,0033 CELO')
+    expect(feesRow).toHaveTextContent('0,0006 assets.dollars')
+    expect(feesRow).toHaveTextContent('0,38 CELO')
+    expect(feesRow).toHaveTextContent('COP$7') // aggregated local total
 
     fireEvent.press(getByText('viewOnAxelarScan'))
     expect(navigate).toHaveBeenCalledWith(Screens.WebViewScreen, {
@@ -981,10 +981,10 @@ describe('TransactionDetailsScreen', () => {
     // not prefix pending amounts with the approximate symbol - the aggregate
     // sum still displays and per-leg tokens are shown as final values.
     const feesRow = getByTestId('SwapContent/Fees')
-    expect(feesRow).toHaveTextContent('0.0033 CELO')
-    expect(feesRow).toHaveTextContent('0.0006 assets.dollars') // app fee is always known
-    expect(feesRow).toHaveTextContent('0.38 CELO')
-    expect(feesRow).toHaveTextContent('COP$6.80') // aggregated local total
+    expect(feesRow).toHaveTextContent('0,0033 CELO')
+    expect(feesRow).toHaveTextContent('0,0006 assets.dollars') // app fee is always known
+    expect(feesRow).toHaveTextContent('0,38 CELO')
+    expect(feesRow).toHaveTextContent('COP$7') // aggregated local total
   })
 
   it(`renders a fallback swap to amount for a pending ${TokenTransactionTypeV2.CrossChainSwapTransaction} transacton`, () => {

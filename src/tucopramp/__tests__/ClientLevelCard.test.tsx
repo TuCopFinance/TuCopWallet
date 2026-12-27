@@ -62,7 +62,7 @@ describe('ClientLevelCard', () => {
     expect(service).toHaveTextContent(/500,00/)
     expect(service).toHaveTextContent(/clientLimits\.remaining/)
     expect(service).toHaveTextContent(/800,00/)
-    expect(service).toHaveTextContent(/2,800\.00/)
+    expect(service).toHaveTextContent(/2\.800,00/)
     expect(getByTestId('client-level-card-next')).toHaveTextContent(
       /clientLimits\.nextLevel\.missing, .*basico/
     )

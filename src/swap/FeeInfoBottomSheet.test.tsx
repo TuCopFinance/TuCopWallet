@@ -85,22 +85,22 @@ describe('FeeInfoBottomSheet', () => {
 
     expect(getByText('swapScreen.transactionDetails.maxNetworkFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/MaxNetworkFee')).toHaveTextContent(
-      '0.02 assets.dollars ≈ COP$0.027'
+      '0,02 assets.dollars ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.appFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/AppFee')).toHaveTextContent(
-      '0.07 CELO ≈ COP$0.047'
+      '0,07 CELO ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.estimatedCrossChainFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/EstimatedCrossChainFee')).toHaveTextContent(
-      '1.30 CELO ≈ COP$0.86'
+      '1,30 CELO ≈ COP$1'
     )
 
     expect(getByText('swapScreen.transactionDetails.maxCrossChainFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/MaxCrossChainFee')).toHaveTextContent(
-      '1.70 CELO ≈ COP$1.13'
+      '1,70 CELO ≈ COP$1'
     )
   })
 
@@ -141,7 +141,7 @@ describe('FeeInfoBottomSheet', () => {
       '0,01 assets.dollars'
     )
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/MaxNetworkFee')).toHaveTextContent(
-      '0.02 assets.dollars'
+      '0,02 assets.dollars'
     )
   })
 

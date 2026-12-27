@@ -58,7 +58,7 @@ describe('earn PIN reasons', () => {
     ]
     await expectSaga(closePositionPinReason, closePositionStart({ positionId: '7' }))
       .provide([[select(neeruPositionsSelector), positions]])
-      .returns('pinReason.withdraw, {"amount":"COP$50,400"}')
+      .returns('pinReason.withdraw, {"amount":"COP$50.400"}')
       .run()
     await expectSaga(emergencyClosePinReason, emergencyCloseStart({ positionId: '7' }))
       .provide([[select(neeruPositionsSelector), positions]])

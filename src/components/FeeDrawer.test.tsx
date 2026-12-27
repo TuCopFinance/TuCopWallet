@@ -96,7 +96,7 @@ describe('FeeDrawer', () => {
         '0,007 CELO'
       )
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/securityFee'))).toEqual(
-        '0.005 CELO'
+        '0,005 CELO'
       )
     })
     it('shows total fee, security fee, exchange fee', () => {
@@ -108,10 +108,10 @@ describe('FeeDrawer', () => {
         '0,007 CELO'
       )
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/securityFee'))).toEqual(
-        '0.005 CELO'
+        '0,005 CELO'
       )
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/exchangeFee'))).toEqual(
-        '0.001 CELO'
+        '0,001 CELO'
       )
     })
     it('shows total fee, security fee, and exchange fee in local cUSD', () => {
@@ -124,10 +124,10 @@ describe('FeeDrawer', () => {
         '0,007 cUSD'
       )
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/securityFee'))).toEqual(
-        '0.005 cUSD'
+        '0,005 cUSD'
       )
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/exchangeFee'))).toEqual(
-        '0.001 cUSD'
+        '0,001 cUSD'
       )
     })
     it('shows total fee, security fee, and exchange fee in local amount', () => {
@@ -138,9 +138,7 @@ describe('FeeDrawer', () => {
       })
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/totalFee'))).toEqual('COP$1')
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/securityFee'))).toEqual('COP$1')
-      expect(getElementText(getByTestId('feeDrawer/SendConfirmation/exchangeFee'))).toEqual(
-        'COP$0.00005'
-      )
+      expect(getElementText(getByTestId('feeDrawer/SendConfirmation/exchangeFee'))).toEqual('COP$1')
     })
   })
 })

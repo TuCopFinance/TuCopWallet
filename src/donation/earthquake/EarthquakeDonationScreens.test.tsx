@@ -272,7 +272,7 @@ describe('EarthquakeDonationSuccessScreen', () => {
       <EarthquakeDonationSuccessScreen {...props} />
     )
     expect(getByText('earthquakeDonationSuccess.title, {"amount":"COP$20.000"}')).toBeTruthy()
-    expect(getByText('earthquakeDonationSuccess.subtitle, {"total":"COP$30,000"}')).toBeTruthy()
+    expect(getByText('earthquakeDonationSuccess.subtitle, {"total":"COP$30.000"}')).toBeTruthy()
     fireEvent.press(getByTestId('EarthquakeDonationSuccess/Done'))
     expect(navigateHome).toHaveBeenCalled()
     fireEvent.press(getByTestId('EarthquakeDonationSuccess/ViewActivity'))
