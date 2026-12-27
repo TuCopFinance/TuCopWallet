@@ -10,6 +10,7 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import Touchable from 'src/components/Touchable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { WithdrawDestinationChoice } from 'src/fiatExchanges/withdrawDraft'
@@ -195,6 +196,7 @@ export default function WithdrawAddBreBKey({ route }: Props) {
           testID="WithdrawAddBreBKey/Submit"
         />
       </StickyCtaBottom>
+      <KeyboardSpacer />
     </Screen>
   )
 }

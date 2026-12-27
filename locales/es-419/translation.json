@@ -3914,8 +3914,6 @@
     "onrampRefunded": "Devolución completada",
     "onrampRefundedBody": "Te devolvimos los pesos a tu cuenta bancaria.",
     "amountLabel": "Monto (Pesos)",
-    "amountPlaceholder": "Ingresa el monto",
-    "amountRange": "Monto entre {{min}} y {{max}} pesos.",
     "bankLabel": "Banco",
     "bankPickerDefault": "Selecciona un banco",
     "bankPickerTitle": "Elige tu banco",
@@ -4202,8 +4200,7 @@
     "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
     "updateDocumentLink": "¿Cambió tu documento? Actualízalo",
     "steps": {
-      "buyAmountTitle": "¿Cuántos pesos quieres comprar?",
-      "remainingToday": "Hoy te quedan {{left}}.",
+      "buyAmountTitle": "¿Cuántos Pesos quieres comprar?",
       "amountAboveRemaining": "Hoy te quedan {{left}}. Escribe un monto menor.",
       "buyDocumentTitle": "¿Con qué documento compras?",
       "adultsOnly": "Solo personas mayores de edad.",
@@ -4231,7 +4228,8 @@
       "sellNameTitle": "¿Cómo te llamas?",
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
-      "emailOptional": "Es opcional: puedes dejarlo vacío."
+      "emailOptional": "Es opcional: puedes dejarlo vacío.",
+      "sellAmountTitle": "¿Cuántos Pesos quieres retirar?"
     },
     "accountOwner": {
       "own": "Mía",
