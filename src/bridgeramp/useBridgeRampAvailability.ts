@@ -7,6 +7,7 @@ const TAG = 'bridgeramp/useBridgeRampAvailability'
 // Re-check twice per oracle expiry window so a feed that comes back during
 // banking hours flips the card on within a few minutes.
 const BRIDGE_RAMP_AVAILABILITY_POLL_MS = 3 * 60 * 1000
+export const BRIDGE_RAMP_QUIET_RETRY_MS = 5000
 
 export type BridgeRampAvailability =
   | { state: 'checking' }
@@ -30,7 +31,8 @@ export function useBridgeRampAvailability(enabled: boolean, attempt = 0): Bridge
     }
     if (attempt > 0) setAvailability({ state: 'checking' })
 
-    const check = async () => {
+    let quietRetryUsed = false
+    const check = async (): Promise<void> => {
       try {
         const oracle = await getCopmOracleStatus()
         if (!mounted.current) return
@@ -40,6 +42,14 @@ export function useBridgeRampAvailability(enabled: boolean, attempt = 0): Bridge
       } catch (error) {
         if (!mounted.current) return
         Logger.warn(TAG, 'Could not read the COPm oracle', error)
+        // The first read after opening can hit a node or backend restart; one
+        // quiet try later, still 'checking', before showing the error.
+        if (!quietRetryUsed) {
+          quietRetryUsed = true
+          await new Promise((resolve) => setTimeout(resolve, BRIDGE_RAMP_QUIET_RETRY_MS))
+          if (!mounted.current) return
+          return check()
+        }
         setAvailability({ state: 'error', error: error as Error })
       }
     }

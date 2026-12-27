@@ -319,7 +319,12 @@ export default function WithdrawMethod({ route }: Props) {
       }
     />
   ) : null
-  const rows = lastUsed === 'direct' ? [directRow, p2pRow] : [p2pRow, directRow]
+  // With one service unavailable the usable one goes first; otherwise the last used leads.
+  const p2pUsable = p2pShown && !p2pReason
+  const directUsable = bridgeShown && !directReason
+  const directFirst =
+    p2pShown && bridgeShown && p2pUsable !== directUsable ? directUsable : lastUsed === 'direct'
+  const rows = directFirst ? [directRow, p2pRow] : [p2pRow, directRow]
 
   return (
     <Screen edges={['bottom']} padding={0}>

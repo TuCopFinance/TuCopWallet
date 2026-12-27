@@ -3664,8 +3664,8 @@
       "none": {
         "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes or receive money from another wallet.",
         "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes or receive money from another wallet.",
-        "bodyOffHours": "Rampa Externa works during banking hours. Come back later or receive money from another wallet.",
-        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes or receive money from another wallet."
+        "bodyOffHours": "Rampa Externa is not available right now. Try again later.",
+        "bodyOffHoursP2pDown": "Rampa Externa is not available right now and P2P TuCOP is not responding. Try again in a few minutes."
       },
       "viewLevel": "See your level and limits"
     },

@@ -4397,8 +4397,8 @@
       "onramp": {
         "tagline": "Transfieres por Bre-B y recibes tus Pesos en minutos."
       },
-      "outsideHours": "Disponible en horario bancario. Por ahora puedes usar P2P TuCOP.",
-      "outsideHoursNoAlternative": "Disponible en horario bancario. Vuelve a intentarlo más tarde.",
+      "outsideHours": "No disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos, o usar P2P TuCOP.",
+      "outsideHoursNoAlternative": "No disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos.",
       "unreachable": "No pudimos verificar la disponibilidad. Reintenta o usa P2P TuCOP.",
       "unreachableNoAlternative": "No pudimos verificar la disponibilidad.",
       "assets": "Pesos o Dólares",
@@ -4458,8 +4458,8 @@
         "body": "Los dos servicios están apagados por ahora. Vuelve más tarde.",
         "bodyUnreachable": "{{service}} no responde ahora. Reintenta en unos minutos.",
         "bodyUnreachableBoth": "P2P TuCOP y Rampa Externa no responden ahora. Reintenta en unos minutos.",
-        "bodyOffHours": "Rampa Externa funciona en horario bancario. Vuelve más tarde.",
-        "bodyOffHoursP2pDown": "Rampa Externa funciona en horario bancario y P2P TuCOP no responde ahora. Reintenta en unos minutos.",
+        "bodyOffHours": "Rampa Externa no está disponible por ahora. Vuelve a intentarlo más tarde.",
+        "bodyOffHoursP2pDown": "Rampa Externa no está disponible por ahora y P2P TuCOP no responde. Reintenta en unos minutos.",
         "home": "Volver al inicio"
       },
       "sheet": {
@@ -4477,7 +4477,7 @@
         "p2pHowOfframp": "Envías tus Pesos y una persona te paga en tu cuenta"
       },
       "viewLevel": "Ver tu nivel y límites",
-      "opensInBankingHours": "Abre en horario bancario",
+      "opensInBankingHours": "No disponible por ahora",
       "notResponding": "No responde ahora"
     },
     "pinReason": {
@@ -4605,7 +4605,7 @@
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
       "confirmCta": "Confirmar y vender",
       "cancelCta": "Cancelar",
-      "marketClosed": "El mercado de conversión está cerrado en este momento. Intenta de nuevo en horario bancario.",
+      "marketClosed": "No disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos.",
       "quoteFailed": "No pudimos actualizar la cotización.",
       "prepareFailed": "No pudimos preparar la transacción.",
       "checkStatusCta": "Consultar estado",
@@ -4620,7 +4620,7 @@
       "invalid_recipient": "La operación no coincide con el retiro. Nos detuvimos antes de mover nada.",
       "generic": "La conversión falló. Intenta de nuevo.",
       "receipt_unknown": "Todavía confirmando: enviamos la transacción y la red aún no la confirma. Consulta el estado; nunca la enviamos dos veces.",
-      "market_closed": "Haremos la conversión cuando abra el mercado. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
+      "market_closed": "No pudimos hacer el cambio a Pesos por ahora. Tu saldo sigue seguro en tu billetera; deja esta pantalla abierta o vuelve más tarde.",
       "insufficient_gas": "No te alcanza el saldo para pagar la comisión de red de la conversión. Tu saldo no se movió.",
       "insufficient_usdc": "Tu billetera no tiene dólares suficientes para terminar este retiro. No se envió nada más."
     },
@@ -4694,8 +4694,8 @@
         "subtitle": "Transfieres pesos desde tu banco.",
         "pesosBody": "Cuando llegue tu plata, la pasas a Pesos con un toque.",
         "dollarsBody": "Se quedan en tus Dólares.",
-        "pesosClosed": "El cambio a Pesos abre en horario bancario.",
-        "closedNow": "Cerrado ahora",
+        "pesosClosed": "Recibir en Pesos no está disponible por ahora.",
+        "closedNow": "No disponible por ahora",
         "priceErrorTitle": "No pudimos revisar el precio",
         "priceErrorBody": "Revisa tu conexión e intenta de nuevo."
       },
@@ -5483,8 +5483,8 @@
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
       "range": "Entre {{min}} y {{max}}",
-      "directClosed": "Rampa Externa abre en horario bancario. Puedes retirar ahora con P2P TuCOP.",
-      "directClosedNoAlternative": "Rampa Externa abre en horario bancario. Vuelve a intentarlo más tarde."
+      "directClosed": "Rampa Externa no está disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos, o retirar con P2P TuCOP.",
+      "directClosedNoAlternative": "Rampa Externa no está disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos."
     },
     "currencySheet": {
       "title": "Elige la moneda",

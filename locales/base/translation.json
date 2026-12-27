@@ -4365,8 +4365,8 @@
       "onramp": {
         "tagline": "You transfer via Bre-B and receive digital pesos within minutes."
       },
-      "outsideHours": "Available during banking hours. You can use P2P TuCOP for now.",
-      "outsideHoursNoAlternative": "Available during banking hours. Please try again later.",
+      "outsideHours": "Not available with Pesos right now. If you have Dollars, you can try with them, or use P2P TuCOP.",
+      "outsideHoursNoAlternative": "Not available with Pesos right now. If you have Dollars, you can try with them.",
       "unreachable": "We could not check availability. Retry or use P2P TuCOP.",
       "unreachableNoAlternative": "We could not check availability.",
       "assets": "Digital pesos or dollars",
@@ -4426,8 +4426,8 @@
         "body": "Both services are off right now. Come back later.",
         "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes.",
         "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes.",
-        "bodyOffHours": "Rampa Externa works during banking hours. Come back later.",
-        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes.",
+        "bodyOffHours": "Rampa Externa is not available right now. Try again later.",
+        "bodyOffHoursP2pDown": "Rampa Externa is not available right now and P2P TuCOP is not responding. Try again in a few minutes.",
         "home": "Back to home"
       },
       "sheet": {
@@ -4445,7 +4445,7 @@
         "p2pHowOfframp": "You send your Pesos and a person pays your account"
       },
       "viewLevel": "See your level and limits",
-      "opensInBankingHours": "Opens in banking hours",
+      "opensInBankingHours": "Not available right now",
       "notResponding": "Not responding now"
     },
     "pinReason": {
@@ -4573,7 +4573,7 @@
       "notEnoughForGas": "You do not have enough balance to pay the network fee.",
       "confirmCta": "Confirm and sell",
       "cancelCta": "Cancel",
-      "marketClosed": "The conversion market is closed right now. Try again during banking hours.",
+      "marketClosed": "Not available with Pesos right now. If you have Dollars, you can try with them.",
       "quoteFailed": "We could not refresh the quote.",
       "prepareFailed": "We could not prepare the transaction.",
       "checkStatusCta": "Check status",
@@ -4588,7 +4588,7 @@
       "invalid_recipient": "The operation does not match the withdrawal. We stopped before moving anything.",
       "generic": "The conversion failed. Try again.",
       "receipt_unknown": "Still confirming: we sent the transaction and the network has not confirmed it yet. Check its status; we never send it twice.",
-      "market_closed": "We will make the conversion when the market opens. Your balance is safe in your wallet; keep this screen open or come back later.",
+      "market_closed": "We could not make the change to Pesos right now. Your balance is safe in your wallet; keep this screen open or come back later.",
       "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your balance did not move.",
       "insufficient_usdc": "Your wallet does not hold enough dollars to finish this withdrawal. Nothing more was sent."
     },
@@ -4662,8 +4662,8 @@
         "subtitle": "You transfer pesos from your bank.",
         "pesosBody": "When your money arrives, move it to Pesos with one tap.",
         "dollarsBody": "It stays in your Dollars.",
-        "pesosClosed": "Changing to Pesos opens during banking hours.",
-        "closedNow": "Closed now",
+        "pesosClosed": "Receiving in Pesos is not available right now.",
+        "closedNow": "Not available right now",
         "priceErrorTitle": "We could not check the price",
         "priceErrorBody": "Check your connection and try again."
       },
@@ -5361,8 +5361,8 @@
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
       "range": "Between {{min}} and {{max}}",
-      "directClosed": "Rampa Externa opens during banking hours. You can withdraw now with P2P TuCOP.",
-      "directClosedNoAlternative": "Rampa Externa opens during banking hours. Try again later."
+      "directClosed": "Rampa Externa is not available with Pesos right now. If you have Dollars, you can try with them, or withdraw with P2P TuCOP.",
+      "directClosedNoAlternative": "Rampa Externa is not available with Pesos right now. If you have Dollars, you can try with them."
     },
     "currencySheet": {
       "title": "Choose the currency",

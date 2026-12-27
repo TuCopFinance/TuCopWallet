@@ -147,6 +147,8 @@ export interface ClientLimitsState {
 
 // Same fetch as useClientLimits, with its status. `enabled` false holds the
 // signed p2p request until the wallet is unlocked; a new `attempt` fetches again.
+export const CLIENT_LIMITS_QUIET_RETRY_MS = 5000
+
 export function useClientLimitsState(
   half: ClientLimitsHalfName,
   enabled = true,
@@ -178,7 +180,16 @@ export function useClientLimitsState(
     if (half === 'direct' && !partySession) return
     requested.current = true
     setState({ limits: null, status: 'loading' })
-    loadClientLimitsHalf(half, walletAddress as Address | null, partySession)
+    const load = () => loadClientLimitsHalf(half, walletAddress as Address | null, partySession)
+    load()
+      .catch(async (err) => {
+        if (isExpectedClientLimitsError(err)) throw err
+        // A backend restart drops every request for about 15 s, longer than the
+        // client's own retries; one more try later saves a false "not available".
+        await new Promise((resolve) => setTimeout(resolve, CLIENT_LIMITS_QUIET_RETRY_MS))
+        if (!mounted.current) throw err
+        return load()
+      })
       .then((result) => {
         if (mounted.current) setState({ limits: result, status: 'loaded' })
       })
@@ -208,16 +219,18 @@ async function loadClientLimitsHalf(
 }
 
 // True when the failure is expected (the card just stays hidden).
-function reportClientLimitsFetchError(err: unknown): boolean {
-  Logger.warn(TAG, 'client limits fetch failed', err)
-  // 4xx (credentials, expired session) and the backend saying it cannot check
-  // are expected: the card just stays hidden.
-  if (
+// 4xx (credentials, expired session) and the backend saying it cannot check
+// are expected: the card just stays hidden.
+function isExpectedClientLimitsError(err: unknown): boolean {
+  return (
     err instanceof TucopRampError &&
     (err.httpStatus < 500 || err.code === CLIENT_LIMITS_UNAVAILABLE)
-  ) {
-    return true
-  }
+  )
+}
+
+function reportClientLimitsFetchError(err: unknown): boolean {
+  Logger.warn(TAG, 'client limits fetch failed', err)
+  if (isExpectedClientLimitsError(err)) return true
   captureBusinessError(err instanceof Error ? err : new Error(String(err)), {
     feature: 'tucopramp',
     provider: 'internal',
