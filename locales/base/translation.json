@@ -3897,8 +3897,8 @@
     "payoutMethodLabel": "Where do you receive?",
     "payoutMethod_bank_account": "Bank account",
     "payoutMethod_bre_b_key": "Bre-B key",
-    "payoutEta_bank_account": "We send the money from our bank account. It arrives in your account within 24 hours.",
-    "payoutEta_bre_b_key": "We send the money to your Bre-B key from our bank account. It arrives within 24 hours.",
+    "payoutEta_bank_account": "We send the money from our bank account. You can see its status in My orders.",
+    "payoutEta_bre_b_key": "We send the money to your Bre-B key from our bank account. You can see its status in My orders.",
     "payoutBankOnlyNotice": "For now withdrawals are paid out to a bank account only. Payout to a Bre-B key is temporarily off.",
     "breBKeyLabel": "Bre-B key",
     "breBKeyPlaceholder": "ID, mobile, email or @ alias",
@@ -3944,7 +3944,7 @@
     "payByLabel": "Pay and upload the receipt before",
     "paymentWindowClosed": "The time to pay has passed. We are checking your order's status; if you already paid, upload the receipt.",
     "awaitingReviewHeading": "Reviewing your transfer",
-    "awaitingReviewBody": "An operator will confirm your transfer and we will send the digital pesos to your wallet. It can take up to 24 hours.",
+    "awaitingReviewBody": "We are confirming your transfer. Once we confirm it, we send you your Pesos. You can see its status in My orders.",
     "cancelOrderButton": "Cancel order",
     "cancelConfirmTitle": "Cancel this order?",
     "cancelConfirmBody": "We will cancel this order. You can create a new one later, but this one cannot be recovered.",
@@ -4382,16 +4382,16 @@
     "tucopramp": {
       "logo": "P2P",
       "name": "P2P TuCOP",
-      "timing": "Up to 24 hours",
+      "timing": "Not instant",
       "cost": "You see the fee before you confirm",
       "offramp": {
-        "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key.",
-        "taglineBankOnly": "You send your digital pesos and TuCOP pays your bank account."
+        "tagline": "You send your Pesos and we pay you in your bank account or Bre-B key.",
+        "taglineBankOnly": "You send your Pesos and we pay you in your bank account."
       },
       "onramp": {
-        "tagline": "You transfer via Bre-B and TuCOP sends your digital pesos."
+        "tagline": "You transfer via Bre-B and we send you your Pesos."
       },
-      "assets": "Digital pesos",
+      "assets": "Pesos",
       "rows": {
         "buy": "You transfer to TuCOP's Bre-B key and upload the receipt.",
         "sell": "TuCOP transfers to your Bre-B key or bank account.",
@@ -4457,7 +4457,7 @@
       "p2p": {
         "headline": "Upload a receipt",
         "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
-        "line": "Up to 24 hours"
+        "line": "Not instant"
       },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
@@ -5388,7 +5388,7 @@
       "directVerify": "Verify my identity",
       "directAddKey": "Add this key",
       "p2pActive": "You already have a withdrawal in progress",
-      "p2pSummary": "Up to 24 hours",
+      "p2pSummary": "Not instant",
       "directSummary": "In minutes",
       "directVerifyFirst": "First you verify your identity, once",
       "directVerifyKey": "Verify your key with one tap",

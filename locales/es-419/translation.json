@@ -3929,8 +3929,8 @@
     "payoutMethodLabel": "¿A dónde recibes?",
     "payoutMethod_bank_account": "Cuenta bancaria",
     "payoutMethod_bre_b_key": "Llave Bre-B",
-    "payoutEta_bank_account": "Enviamos el dinero desde nuestra cuenta bancaria. Llega a tu cuenta en un plazo de hasta 24 horas.",
-    "payoutEta_bre_b_key": "Enviamos el dinero a tu llave Bre-B desde nuestra cuenta bancaria. Llega en un plazo de hasta 24 horas.",
+    "payoutEta_bank_account": "Enviamos el dinero desde nuestra cuenta bancaria. Puedes ver su estado en Mis órdenes.",
+    "payoutEta_bre_b_key": "Enviamos el dinero a tu llave Bre-B desde nuestra cuenta bancaria. Puedes ver su estado en Mis órdenes.",
     "payoutBankOnlyNotice": "Por ahora pagamos los retiros solo a cuenta bancaria. El pago a llave Bre-B está apagado temporalmente.",
     "breBKeyLabel": "Llave Bre-B",
     "breBKeyPlaceholder": "Cédula, celular, correo o alias @",
@@ -3976,7 +3976,7 @@
     "payByLabel": "Paga y sube el comprobante antes de",
     "paymentWindowClosed": "Ya pasó la hora límite para pagar. Estamos revisando el estado de tu orden; si ya pagaste, sube el comprobante.",
     "awaitingReviewHeading": "Revisando tu transferencia",
-    "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos. Puede tardar hasta 24 horas.",
+    "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos. Puedes ver su estado en Mis órdenes.",
     "cancelOrderButton": "Cancelar orden",
     "cancelConfirmTitle": "¿Cancelar esta orden?",
     "cancelConfirmBody": "Vamos a cancelar esta orden. Después podrás crear una nueva si quieres, pero esta ya no se puede recuperar.",
@@ -4414,7 +4414,7 @@
     "tucopramp": {
       "logo": "P2P",
       "name": "P2P TuCOP",
-      "timing": "Hasta 24 horas",
+      "timing": "No es inmediato",
       "cost": "Ves la comisión antes de confirmar",
       "offramp": {
         "tagline": "Envías tus Pesos y te pagamos en tu cuenta bancaria o llave Bre-B.",
@@ -4489,7 +4489,7 @@
       "p2p": {
         "headline": "Sube un comprobante",
         "body": "Sin selfie ni foto de tu documento. Solo la foto de tu comprobante; una persona revisa cada pago.",
-        "line": "Hasta 24 horas"
+        "line": "No es inmediato"
       },
       "whichOne": "¿Cuál me conviene?",
       "loading": "Consultando las opciones…",
@@ -5510,7 +5510,7 @@
       "directVerify": "Verificar mi identidad",
       "directAddKey": "Agregar esta llave",
       "p2pActive": "Ya tienes un retiro en curso",
-      "p2pSummary": "Hasta 24 horas",
+      "p2pSummary": "No es inmediato",
       "directSummary": "En minutos",
       "directVerifyFirst": "Primero verificas tu identidad, una vez",
       "directVerifyKey": "Verifica tu llave con un toque",
