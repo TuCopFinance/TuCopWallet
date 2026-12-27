@@ -113,7 +113,13 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
   const offer =
     !offerSource || fetching
       ? null
-      : lossOffer(offerSource.value, fromToken, xaut0Token, parsedAmount)
+      : lossOffer(
+          offerSource.value,
+          fromToken,
+          xaut0Token,
+          parsedAmount,
+          DEFAULT_SLIPPAGE_PERCENTAGE
+        )
   const acceptance = useLossAcceptance(`${fromTokenId}|${parsedAmount}`, offer, offerSource)
   const acceptedBps = acceptance.accepted?.totalBps
 

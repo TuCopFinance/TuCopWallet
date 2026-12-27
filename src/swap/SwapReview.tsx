@@ -34,7 +34,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
-import { showsPriceCost } from 'src/swap/quoteGuards'
+import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
 import { currentSwapSelector, priceImpactWarningThresholdSelector } from 'src/swap/selectors'
@@ -463,7 +463,7 @@ export default function SwapReview({ route, navigation }: Props) {
         )}
         {!!flow.lossToAccept && !isExpired && (
           <LossNotice
-            offer={flow.lossToAccept}
+            offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             changed={flow.issue?.kind === 'acceptLoss' && flow.issue.changed}
             sellToken={flow.fromToken}
             buyToken={flow.quoteToToken}
@@ -587,7 +587,7 @@ export default function SwapReview({ route, navigation }: Props) {
       <StickyCtaBottom>
         {!!flow.lossToAccept && !isExpired && (
           <LossCheck
-            offer={flow.lossToAccept}
+            offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             accepted={flow.lossAccepted}
             sellToken={flow.fromToken}
             buyToken={flow.quoteToToken}

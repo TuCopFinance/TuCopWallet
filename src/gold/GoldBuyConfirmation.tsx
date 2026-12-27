@@ -38,7 +38,7 @@ import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
-import { showsPriceCost } from 'src/swap/quoteGuards'
+import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { AppFeeAmount } from 'src/swap/types'
 import {
@@ -359,7 +359,7 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
         </View>
         {!!flow.lossToAccept && !isExpired && (
           <LossNotice
-            offer={flow.lossToAccept}
+            offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             changed={flow.issue?.kind === 'acceptLoss' && flow.issue.changed}
             sellToken={flow.fromToken}
             buyToken={flow.xaut0Token}
@@ -486,7 +486,7 @@ export default function GoldBuyConfirmation({ route, navigation }: Props) {
       <StickyCtaBottom>
         {!!flow.lossToAccept && !isExpired && (
           <LossCheck
-            offer={flow.lossToAccept}
+            offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             accepted={flow.lossAccepted}
             sellToken={flow.fromToken}
             buyToken={flow.xaut0Token}

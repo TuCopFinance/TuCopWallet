@@ -128,7 +128,9 @@ function refusalBody(error: unknown): Record<string, any> | null {
 export interface LossOffer {
   // The backend's whole loss, our fee in it. Sent back as acceptedImpactBps.
   totalBps: number
-  // The same, as a percent rounded up to one decimal.
+  // What the person may lose on the least the route guarantees: the backend's
+  // total after the route's slippage, rounded up to one decimal. Same basis
+  // as the review's cost row.
   percent: string
   side: 'sell' | 'buy'
   // The loss in whole units of that side's token, rounded up to what the
@@ -151,7 +153,8 @@ export function lossOffer(
   error: unknown,
   sellToken: OfferToken | undefined,
   buyToken: OfferToken | undefined,
-  sellAmount: BigNumber
+  sellAmount: BigNumber,
+  slippagePercent: BigNumber.Value
 ): LossOffer | null {
   if (!sellToken || !buyToken || !sellAmount.gt(0)) return null
   if (isOfferDollar(sellToken) && isOfferDollar(buyToken)) return null
@@ -168,7 +171,19 @@ export function lossOffer(
   ) {
     return null
   }
-  const percent = new BigNumber(totalBps).div(100).decimalPlaces(1, BigNumber.ROUND_UP)
+  // The refusal carries no expected amount, so the route's slippage is taken
+  // in full: never less than the cost row of the quote that follows.
+  const slippage = new BigNumber(slippagePercent)
+  if (!slippage.isFinite() || slippage.lt(0) || slippage.gte(100)) return null
+  const kept = new BigNumber(1)
+    .minus(new BigNumber(totalBps).div(10_000))
+    .times(new BigNumber(1).minus(slippage.div(100)))
+  const percent = new BigNumber(1)
+    .minus(kept)
+    .times(100)
+    .decimalPlaces(8)
+    .decimalPlaces(1, BigNumber.ROUND_UP)
+  if (percent.gt(SWAP_LOSS_TIERS.stopPercent)) return null
   const isPesos = (token: OfferToken) => token.tokenId === networkConfig.copmTokenId
   const side: 'sell' | 'buy' | null = isPesos(sellToken)
     ? 'sell'
@@ -198,6 +213,16 @@ export function lossOffer(
     ? guaranteedRaw.shiftedBy(-buyToken.decimals).toFixed()
     : null
   return { totalBps, percent: percent.toFixed(1), side, amount: amount.toFixed(), receive }
+}
+
+// On a review with a measured quote, the notice and the checkbox show the
+// cost row's own figure, so the person never accepts less than the row.
+export function offerAtQuoteCost(
+  offer: LossOffer,
+  cost: SwapPriceCost | null | undefined
+): LossOffer {
+  if (!cost?.measured) return offer
+  return { ...offer, percent: cost.percent, side: cost.side, amount: cost.amount }
 }
 
 // The backend's measured whole loss on a quote it served, our fee in it.
@@ -714,7 +739,7 @@ function checkPriceLoss(
     request.acceptedLossBps !== undefined &&
     !(isDollarTokenAddress(request.sellToken) && isDollarTokenAddress(request.buyToken))
   ) {
-    checkAcceptedLoss(quote, request.acceptedLossBps, base)
+    checkAcceptedLoss(quote, request, request.acceptedLossBps, base)
     return
   }
 
@@ -746,6 +771,7 @@ function checkPriceLoss(
 // it nothing over the 5% stop is signed.
 function checkAcceptedLoss(
   quote: FetchQuoteResponse,
+  request: SwapQuoteRequest,
   acceptedLossBps: number,
   base: { provider: string }
 ) {
@@ -759,7 +785,22 @@ function checkAcceptedLoss(
     SWAP_LOSS_TIERS.stopPercent
   )
   if (total.gt(ceiling)) fail('price_too_far', base, `total ${total.toFixed(2)}% over accepted`)
+  // The cost row counts the guaranteed minimum, so it sits above the backend's
+  // total by at most the route's slippage gap (already capped above).
+  const cost = swapPriceCost(quote, request)
+  const tx = quote.unvalidatedSwapTransaction
+  const guaranteed = quote.details.guaranteedBuyAmount
+  if (cost && guaranteed) {
+    const gap = gapPercent(new BigNumber(tx.buyAmount), new BigNumber(guaranteed))
+    const allowed = ceiling.plus(gap).plus(SHOWN_ROUNDING_PERCENT)
+    if (new BigNumber(cost.percent).gt(allowed)) {
+      fail('price_too_far', base, `cost ${cost.percent}% over accepted`)
+    }
+  }
 }
+
+// The cost row rounds up to one decimal.
+const SHOWN_ROUNDING_PERCENT = 0.1
 
 // The stop holds on the backend's own figure (the whole loss, our fee in it)
 // and on the cost the review shows (on the least the route guarantees), so
@@ -774,8 +815,15 @@ function checkPriceCost(
   if (total && total.gt(SWAP_LOSS_TIERS.acceptPercent)) {
     fail('price_too_far', base, `total ${total.toFixed(2)}%`)
   }
+  // A measured quote stops on the backend's total, as its refusals do, so
+  // the checkbox shows up exactly where the stop is. The wallet's own figure
+  // stops only quotes the backend could not measure.
   const cost = swapPriceCost(quote, request)
-  if (cost && new BigNumber(cost.limitPercent).gt(SWAP_LOSS_TIERS.acceptPercent)) {
+  if (
+    cost &&
+    !cost.measured &&
+    new BigNumber(cost.limitPercent).gt(SWAP_LOSS_TIERS.acceptPercent)
+  ) {
     fail('price_too_far', base, `cost ${cost.percent}%`)
   }
 }

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
-import { lossOffer, swapPriceCost } from 'src/swap/quoteGuards'
+import { lossOffer, offerAtQuoteCost, swapPriceCost } from 'src/swap/quoteGuards'
 import * as swapQuoteRequest from 'src/swap/swapQuoteRequest'
 import { useLossAcceptance } from 'src/swap/useLossAcceptance'
 import { lossToAccept } from 'src/swap/useSwapFlow'
@@ -28,14 +28,14 @@ describe('lossOffer', () => {
   const sell = new BigNumber(200000)
 
   it('offers only over 5% and up to 15% of measured total', () => {
-    expect(lossOffer(measured(500), copm, usdt, sell)).toBeNull()
-    expect(lossOffer(measured(501), copm, usdt, sell)?.totalBps).toBe(501)
-    expect(lossOffer(measured(1500), copm, usdt, sell)?.totalBps).toBe(1500)
-    expect(lossOffer(measured(1501), copm, usdt, sell)).toBeNull()
+    expect(lossOffer(measured(500), copm, usdt, sell, 0)).toBeNull()
+    expect(lossOffer(measured(501), copm, usdt, sell, 0)?.totalBps).toBe(501)
+    expect(lossOffer(measured(1500), copm, usdt, sell, 0)?.totalBps).toBe(1500)
+    expect(lossOffer(measured(1501), copm, usdt, sell, 0)).toBeNull()
   })
 
   it('counts the money on the Pesos side, rounded up, our fee in it', () => {
-    expect(lossOffer(measured(900), copm, usdt, sell)).toEqual({
+    expect(lossOffer(measured(900), copm, usdt, sell, 0)).toEqual({
       totalBps: 900,
       percent: '9.0',
       side: 'sell',
@@ -48,38 +48,71 @@ describe('lossOffer', () => {
       reference: 'oracle',
       guaranteed_buy_amount: new BigNumber(182000).shiftedBy(18).toFixed(),
     })
-    expect(lossOffer(buyPesos, usdt, copm, new BigNumber(50))).toMatchObject({
+    expect(lossOffer(buyPesos, usdt, copm, new BigNumber(50), 0)).toMatchObject({
       side: 'buy',
       amount: '18000',
     })
   })
 
   it('rounds the percent up to one decimal', () => {
-    expect(lossOffer(measured(612.4), copm, usdt, sell)).toMatchObject({
+    expect(lossOffer(measured(612.4), copm, usdt, sell, 0)).toMatchObject({
       totalBps: 613,
       percent: '6.2',
     })
   })
 
   it('offers nothing when the total is not measured against a named reference', () => {
-    expect(lossOffer(measured(null), copm, usdt, sell)).toBeNull()
-    expect(lossOffer(measured(900, { reference: 'none' }), copm, usdt, sell)).toBeNull()
-    expect(lossOffer(measured(900, { reference: null }), copm, usdt, sell)).toBeNull()
-    expect(lossOffer(refusal(null), copm, usdt, sell)).toBeNull()
+    expect(lossOffer(measured(null), copm, usdt, sell, 0)).toBeNull()
+    expect(lossOffer(measured(900, { reference: 'none' }), copm, usdt, sell, 0)).toBeNull()
+    expect(lossOffer(measured(900, { reference: null }), copm, usdt, sell, 0)).toBeNull()
+    expect(lossOffer(refusal(null), copm, usdt, sell, 0)).toBeNull()
   })
 
   it('offers nothing over 15% measured, for dollar pairs or for other refusals', () => {
-    expect(lossOffer(measured(900), copm, usdt, sell)).not.toBeNull()
+    expect(lossOffer(measured(900), copm, usdt, sell, 0)).not.toBeNull()
     expect(
       lossOffer(
         refusal({ total_loss_bps: 900, reference: 'oracle' }, 'loss_too_large'),
         copm,
         usdt,
-        sell
+        sell,
+        0
       )
     ).toBeNull()
-    expect(lossOffer(measured(900), usdc, usdt, new BigNumber(50))).toBeNull()
-    expect(lossOffer(new Error('Failed to fetch quote: 504'), copm, usdt, sell)).toBeNull()
+    expect(lossOffer(measured(900), usdc, usdt, new BigNumber(50), 0)).toBeNull()
+    expect(lossOffer(new Error('Failed to fetch quote: 504'), copm, usdt, sell, 0)).toBeNull()
+  })
+
+  it('shows the loss on the guaranteed minimum, taking the slippage in full', () => {
+    // 9% total, 1% slippage: 1 - 0.91 x 0.99 = 9.91%, shown 10.0%.
+    expect(lossOffer(measured(900), copm, usdt, sell, '1')).toMatchObject({
+      totalBps: 900,
+      percent: '10.0',
+      amount: '20000',
+    })
+  })
+
+  it('offers nothing when the shown loss passes 15%', () => {
+    expect(lossOffer(measured(1400), copm, usdt, sell, '1')?.percent).toBe('14.9')
+    expect(lossOffer(measured(1450), copm, usdt, sell, '1')).toBeNull()
+  })
+
+  it('takes the cost row figure on a measured quote', () => {
+    const offer = lossOffer(measured(900), copm, usdt, sell, '1')!
+    const row = {
+      percent: '9.6',
+      limitPercent: '9.1',
+      measured: true,
+      side: 'sell' as const,
+      amount: '19200',
+    }
+    expect(offerAtQuoteCost(offer, row)).toMatchObject({
+      totalBps: 900,
+      percent: '9.6',
+      amount: '19200',
+    })
+    expect(offerAtQuoteCost(offer, { ...row, measured: false })).toBe(offer)
+    expect(offerAtQuoteCost(offer, null)).toBe(offer)
   })
 
   it('reads the refusal under details too', () => {
@@ -95,12 +128,12 @@ describe('lossOffer', () => {
         },
       })}`
     )
-    expect(lossOffer(nested, copm, usdt, sell)?.totalBps).toBe(900)
+    expect(lossOffer(nested, copm, usdt, sell, 0)?.totalBps).toBe(900)
   })
 
   it('offers nothing on a build pointed at the Railway backend', () => {
     const spy = jest.spyOn(swapQuoteRequest, 'canSendAcceptedLoss').mockReturnValue(false)
-    expect(lossOffer(measured(900), copm, usdt, sell)).toBeNull()
+    expect(lossOffer(measured(900), copm, usdt, sell, 0)).toBeNull()
     spy.mockRestore()
   })
 
@@ -108,7 +141,7 @@ describe('lossOffer', () => {
     const unknown = new Error(
       'Failed to fetch quote: 400 {"error":"unknown param acceptedImpactBps"}'
     )
-    expect(lossOffer(unknown, copm, usdt, sell)).toBeNull()
+    expect(lossOffer(unknown, copm, usdt, sell, 0)).toBeNull()
   })
 })
 

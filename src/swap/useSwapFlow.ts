@@ -325,7 +325,7 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
   const offer =
     isVirtualDolares || fetchingSwapQuote
       ? null
-      : lossOffer(fetchSwapQuoteError, fromToken, quoteToToken, parsedAmount)
+      : lossOffer(fetchSwapQuoteError, fromToken, quoteToToken, parsedAmount, maxSlippagePercentage)
   const acceptance = useLossAcceptance(
     `${fromTokenId}|${toTokenId}|${parsedAmount.toString()}`,
     offer,
