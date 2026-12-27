@@ -532,7 +532,10 @@ describe('TuCOPRampOrderDetailScreen', () => {
       </Provider>
     )
     fireEvent.press(await findByTestId('p2p-order-show-detail'))
-    expect(getByTestId('p2p-order-sent-hash/Value')).toHaveTextContent(hash)
+    const value = getByTestId('p2p-order-sent-hash/Value')
+    // Two halves of 33 for display; the label and the copy carry the whole hash.
+    expect(value.props.children).toBe(`${hash.slice(0, 33)}\n${hash.slice(33)}`)
+    expect(value.props.accessibilityLabel).toBe(hash)
     fireEvent.press(getByTestId('p2p-order-sent-hash/Copy'))
     expect(Clipboard.setString).toHaveBeenCalledWith(hash)
     expect(queryByTestId('p2p-order-sent-hash')).toBeTruthy()

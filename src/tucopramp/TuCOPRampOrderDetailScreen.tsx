@@ -417,6 +417,11 @@ function Links({ order }: { order: P2POrderDetail }) {
   )
 }
 
+function splitHash(hash: string): string {
+  const half = Math.ceil(hash.length / 2)
+  return `${hash.slice(0, half)}\n${hash.slice(half)}`
+}
+
 function SentHashRow({ hash }: { hash: string }) {
   const { t } = useTranslation()
   const copy = () => {
@@ -428,15 +433,10 @@ function SentHashRow({ hash }: { hash: string }) {
     <View testID="p2p-order-sent-hash">
       <Text style={styles.hashLabel}>{t('p2pOrders.sentHash')}</Text>
       <View style={styles.hashRow}>
-        {/* Whole on one line: a hash is never cut. */}
-        <Text
-          style={styles.hashValue}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-          testID="p2p-order-sent-hash/Value"
-        >
-          {hash}
+        {/* Whole, never cut: two halves at a readable size (one line would shrink to 7 px at
+            320). The split is for display only; copy and the label give the full hash. */}
+        <Text style={styles.hashValue} accessibilityLabel={hash} testID="p2p-order-sent-hash/Value">
+          {splitHash(hash)}
         </Text>
         <TouchableOpacity
           onPress={copy}
