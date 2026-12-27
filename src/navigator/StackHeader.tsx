@@ -1,0 +1,55 @@
+import { NativeStackHeaderProps } from '@react-navigation/native-stack'
+import React from 'react'
+import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import CustomHeader from 'src/components/header/CustomHeader'
+import Colors from 'src/styles/colors'
+import { Layout } from 'src/styles/layout'
+
+// iOS 26 draws native stack header buttons inside a glass bubble with its own
+// shadow and uses the system title weight, so screens with a native header
+// looked different from screens that draw CustomHeader themselves. Every
+// stack header goes through CustomHeader instead.
+export default function StackHeader({ options, back, route }: NativeStackHeaderProps) {
+  const insets = useSafeAreaInsets()
+  const canGoBack = !!back
+  const headerTitle = options.headerTitle
+  const fallbackTitle = options.title ?? ''
+  const title =
+    typeof headerTitle === 'function'
+      ? headerTitle({ children: fallbackTitle, tintColor: options.headerTintColor })
+      : (headerTitle ?? fallbackTitle)
+  const left = options.headerLeft?.({ canGoBack, tintColor: options.headerTintColor })
+  const right = options.headerRight?.({ canGoBack, tintColor: options.headerTintColor })
+  // Modals and sheets already start below the status bar.
+  const isModal = !!options.presentation && options.presentation !== 'card'
+  const transparent = !!options.headerTransparent
+
+  return (
+    <View
+      style={[
+        transparent ? styles.transparent : styles.container,
+        { paddingTop: isModal ? 0 : insets.top },
+      ]}
+      testID={`StackHeader/${route.name}`}
+    >
+      <CustomHeader style={styles.row} left={left} right={right} title={title} />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: Colors.white,
+  },
+  transparent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'transparent',
+  },
+  row: {
+    paddingHorizontal: Layout.screenMargin,
+  },
+})

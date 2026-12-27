@@ -134,7 +134,7 @@ function LastMovements({ tokenIds, tokenName }: { tokenIds: Set<string>; tokenNa
 function Screen({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <CustomHeader left={<BackButton />} title={title} />
+      <CustomHeader style={styles.header} left={<BackButton />} title={title} />
       <ScrollView testID="TokenDetailsScrollView" contentContainerStyle={styles.content}>
         {children}
       </ScrollView>
@@ -307,6 +307,9 @@ export function DollarsDetails() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  header: {
+    paddingHorizontal: Layout.screenMargin,
   },
   content: {
     paddingHorizontal: Layout.screenMargin,

@@ -12,6 +12,7 @@ import SettingsGearButton from 'src/components/SettingsGearButton'
 import TokenDisplay from 'src/components/TokenDisplay'
 import i18n from 'src/i18n'
 import Logo from 'src/images/Logo'
+import StackHeader from 'src/navigator/StackHeader'
 import DisconnectBanner from 'src/shared/DisconnectBanner'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -86,7 +87,12 @@ export const nuxNavigationOptionsNoBackButton: NativeStackNavigationOptions = {
   headerLeft: () => <View />,
 }
 
+const renderStackHeader: NativeStackNavigationOptions['header'] = (props) => (
+  <StackHeader {...props} />
+)
+
 export const emptyHeader: NativeStackNavigationOptions = {
+  header: renderStackHeader,
   headerTitle: '',
   headerShown: true,
   // Prevents double back button on Android
@@ -100,6 +106,7 @@ export const emptyHeader: NativeStackNavigationOptions = {
 }
 
 export const customEmptyHeader: NativeStackNavigationOptions = {
+  header: renderStackHeader,
   headerTitle: '',
   headerShown: true,
   // Prevents double back button on Android
@@ -251,7 +258,7 @@ export const tabHeader: NativeStackNavigationOptions = {
   ...emptyHeader,
   headerRight: () => {
     return (
-      <View style={[styles.topElementsContainer, { marginRight: Spacing.Tiny4 }]}>
+      <View style={styles.topElementsContainer}>
         <QrScanButton testID="TabHeader/QRScanButton" />
         <SettingsGearButton testID="TabHeader/SettingsGearButton" />
       </View>
@@ -260,7 +267,7 @@ export const tabHeader: NativeStackNavigationOptions = {
   // Enviar / Recibir / Recargar / Retirar live under the balance cards now
   // (HeaderQuickActions), so the header only carries the logo.
   headerLeft: () => (
-    <View style={[styles.topElementsContainer, { marginLeft: Spacing.Regular16 }]}>
+    <View style={styles.topElementsContainer}>
       <Logo testID="TabHeader/Logo" />
     </View>
   ),
