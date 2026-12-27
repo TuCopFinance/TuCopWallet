@@ -2,7 +2,11 @@ import BigNumber from 'bignumber.js'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { __TESTING__ } from 'src/gold/useGoldQuote'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
-import { SwapQuoteGuardError } from 'src/swap/quoteGuards'
+import {
+  SwapQuoteGuardError,
+  isNoGoodPriceError,
+  noGoodPriceMaxSellAmount,
+} from 'src/swap/quoteGuards'
 import { SwapTransaction } from 'src/swap/types'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
@@ -130,10 +134,64 @@ describe('fetchBackendQuote guard', () => {
       text: async () =>
         JSON.stringify({
           unvalidatedSwapTransaction: { ...v4Tx, ...tx },
-          details: { swapProvider: 'uniswap-v4', worstCaseSellAmount: SELL, ...details },
+          details: {
+            swapProvider: 'uniswap-v4',
+            worstCaseSellAmount: SELL,
+            guaranteedBuyAmount: '249',
+            ...details,
+          },
         }),
     } as Response)
   }
+
+  it("keeps the backend's price refusal, so the screen can offer a smaller amount", async () => {
+    const body = {
+      error: 'squid_unavailable',
+      message: 'squid upstream unavailable',
+      route: 'COPm->XAUt0',
+      fallback_hint: null,
+      retry_after_seconds: null,
+      code: 'swap_unavailable',
+      providers_tried: ['squid', 'uniswap-v4', 'uniswap-v3', 'mento'],
+      reason: 'price_impact_too_high',
+      price_impact: {
+        max_bps: 500,
+        rejected: [{ provider: 'uniswap-v4', impact_bps: 730, max_bps: 500 }],
+        max_sell_amount_estimate: '172164566',
+      },
+    }
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 502,
+      text: async () => JSON.stringify(body),
+    } as Response)
+    const error = await fetchBackendQuote(copm, xaut0, new BigNumber(3500), WALLET).catch(
+      (e: unknown) => e
+    )
+    expect(isNoGoodPriceError(error)).toBe(true)
+    expect(noGoodPriceMaxSellAmount(error)).toBe('172164566')
+  })
+
+  it('does not call every provider down a price refusal', async () => {
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 502,
+      text: async () =>
+        JSON.stringify({
+          error: 'squid_unavailable',
+          message: 'squid upstream unavailable',
+          route: 'COPm->XAUt0',
+          fallback_hint: null,
+          retry_after_seconds: null,
+          code: 'swap_unavailable',
+          providers_tried: ['squid', 'uniswap-v4', 'uniswap-v3', 'mento'],
+        }),
+    } as Response)
+    const error = await fetchBackendQuote(copm, xaut0, new BigNumber(3500), WALLET).catch(
+      (e: unknown) => e
+    )
+    expect(isNoGoodPriceError(error)).toBe(false)
+  })
 
   it('passes a v4 batch quote through', async () => {
     mockQuote({}, { batchCalls: [approveCall, executeCall] })

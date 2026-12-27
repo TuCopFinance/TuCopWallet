@@ -16,7 +16,7 @@ import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
-import { ExecuteMultiSwapPayload, MULTI_SWAP_SLIPPAGE_PERCENTAGE } from 'src/dollarsSpend/saga'
+import { ExecuteMultiSwapPayload } from 'src/dollarsSpend/saga'
 import {
   multiSwapCompleted,
   multiSwapLegFailed,
@@ -55,29 +55,15 @@ import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { swapReferencePricesSelector } from 'src/swap/referencePrices'
+import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 
 const TAG = 'dollarsSpend/saga7702'
 
-// Escalating slippage tolerance for the preflight retry loop. Each Squid leg
-// freezes its `guaranteedPrice` at quote-fetch time; if the pool moves more
-// than the slippage cushion between fetch and simulate, the atomic batch's
-// inner call reverts and the whole batch aborts. The atomic 7702 path is
-// especially sensitive because N legs stacked in one tx compound the risk -
-// any single leg exceeding its cushion aborts them all.
-//
-// Attempts start at the legacy multi-swap base (1.5%) and progressively widen
-// so the fetcher pulls tighter quotes first (better price to the user) and
-// only relaxes if the market has genuinely moved. A batch that still reverts
-// at 3.5% signals a real problem (Squid degraded, deep liquidity issue,
-// pathological pool state) and the atomic-failure sheet surfaces to the
-// user. Guards against baseFee-independent pool volatility - even with an
-// idle chain, Squid pools can drift enough between two block heights to bust
-// a 0.5% cushion.
-const PREFLIGHT_SLIPPAGE_ESCALATION = [
-  MULTI_SWAP_SLIPPAGE_PERCENTAGE, // 1.5% - matches legacy per-leg saga baseline
-  '2.5',
-  '3.5',
-] as const
+// One preflight at the multi-coin slippage. The guard refuses any quote with
+// a wider gap, so widening on revert would only get refused: a revert means
+// the swap cannot be done right now.
+const PREFLIGHT_SLIPPAGE_ESCALATION = [MULTI_SWAP_SLIPPAGE_PERCENTAGE] as const
 const PREFLIGHT_INTER_ATTEMPT_DELAY_MS = 300
 
 interface InnerCall {
@@ -196,11 +182,13 @@ function* buildBatchInnerCalls(
         amount: amountInWei,
         walletAddress,
         fromToken,
+        toToken: tokensById[toTokenId],
+        referencePrices: yield* select(swapReferencePricesSelector),
+        maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
         feeCurrencies,
         // Explicit slippage per attempt. Previously omitted, which fell
         // through to `fetchSwapQuoteForExecution`'s 0.5% default and made
         // the atomic path 3x tighter than the legacy per-leg saga (1.5%).
-        // The preflight retry loop now passes an escalating value here.
         slippagePercentage,
         // Every leg runs inside the one execute() below, so a Mento fee
         // transfer cannot land without its swap.

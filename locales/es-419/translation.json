@@ -5773,6 +5773,9 @@
       "useMin": "Usar mínimo",
       "feeShort": "Para la comisión de red necesitas {{amount}} más en {{token}}.",
       "noPrice": "No pudimos cargar el precio. Tu plata no se movió.",
+      "noGoodPrice": "No hay un buen precio para ese monto ahora. Prueba con un monto más pequeño.",
+      "tooLargeNow": "Ese monto es muy grande para cambiarlo a buen precio ahora.",
+      "tryUpTo": "Prueba con hasta {{amount}}",
       "offline": "Sin conexión. Revisa tu internet e intenta de nuevo.",
       "rateLimited": "El servicio está saturado. Intenta de nuevo en {{seconds}} s."
     },

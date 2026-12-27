@@ -135,6 +135,7 @@ import {
   takeLatest,
   takeLeading,
 } from 'typed-redux-saga'
+import { swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 const TAG = 'bridgeramp/saga'
 
@@ -1145,7 +1146,8 @@ export function* convertBridgeDepositSaga(
     })
     return
   }
-  const tokens: DepositRouteTokens = { usdcToken, copmToken, feeCurrencies }
+  const referencePrices = yield* select(swapReferencePricesSelector)
+  const tokens: DepositRouteTokens = { usdcToken, copmToken, feeCurrencies, referencePrices }
   let route: 'backend' | 'mento' | undefined
   let provider: string | undefined
   try {

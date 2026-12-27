@@ -14,6 +14,7 @@ import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { BusinessFeature } from 'src/sentry/captureBusinessError'
 import { TokenBalance } from 'src/tokens/slice'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
+import { SwapReferencePrices } from 'src/swap/referencePrices'
 
 // COPm -> an exact amount of USDC delivered to the user's own wallet, priced
 // and built by our backend (/api/swap/quote, our integrator id). Shared by
@@ -73,6 +74,7 @@ export interface QuoteCopmForExactUsdcArgs {
   copmToken: TokenBalance
   usdcToken: TokenBalance
   feeCurrencies: TokenBalance[]
+  referencePrices?: SwapReferencePrices
   slippagePercentage?: string
   // Sentry feature for quote guard refusals. Defaults to swap.
   feature?: BusinessFeature
@@ -223,6 +225,8 @@ export async function quoteCopmForExactUsdc(
       walletAddress,
       slippagePercentage,
       fromToken: copmToken,
+      toToken: usdcToken,
+      referencePrices: args.referencePrices,
       feeCurrencies,
       feature: args.feature,
     })
@@ -269,6 +273,7 @@ export interface QuoteCopmToUsdcExactInArgs {
   copmToken: TokenBalance
   usdcToken: TokenBalance
   feeCurrencies: TokenBalance[]
+  referencePrices?: SwapReferencePrices
   slippagePercentage?: string
   // Sentry feature for quote guard refusals. Defaults to the withdraw.
   feature?: BusinessFeature
@@ -296,6 +301,8 @@ export async function quoteCopmToUsdcExactIn(
     walletAddress,
     slippagePercentage: args.slippagePercentage ?? COPM_TO_USDC_SLIPPAGE_PERCENTAGE,
     fromToken: copmToken,
+    toToken: usdcToken,
+    referencePrices: args.referencePrices,
     feeCurrencies,
     feature: args.feature ?? 'bridgeramp',
   })
