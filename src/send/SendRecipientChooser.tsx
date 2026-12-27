@@ -150,7 +150,11 @@ export default function SendRecipientChooser({ route }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      {withStep && <StepProgress step={1} totalSteps={SEND_STEPS} />}
+      {withStep && (
+        <View style={styles.stepProgress}>
+          <StepProgress step={1} totalSteps={SEND_STEPS} />
+        </View>
+      )}
     </>
   )
 
@@ -302,6 +306,9 @@ export default function SendRecipientChooser({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  stepProgress: {
+    paddingHorizontal: Spacing.Regular16,
+  },
   body: {
     flex: 1,
   },

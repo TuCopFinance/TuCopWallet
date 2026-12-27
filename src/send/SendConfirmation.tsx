@@ -240,7 +240,11 @@ function SendConfirmation(props: Props) {
         left={<BackButton eventName={SendEvents.send_confirm_back} disabled={isSending} />}
         title={t('review')}
       />
-      {!amountFromCode && <StepProgress step={totalSteps} totalSteps={totalSteps} />}
+      {!amountFromCode && (
+        <View style={styles.stepProgress}>
+          <StepProgress step={totalSteps} totalSteps={totalSteps} />
+        </View>
+      )}
       <DisconnectBanner />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('sendFlow.review.title')}</Text>
@@ -422,6 +426,9 @@ function SendConfirmation(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  stepProgress: {
+    paddingHorizontal: Spacing.Regular16,
+  },
   content: {
     padding: Spacing.Regular16,
     gap: Spacing.Regular16,
