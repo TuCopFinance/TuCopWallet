@@ -4840,7 +4840,7 @@
       "expiredTitle": "This price expired",
       "payWith": "You pay with",
       "payWithPesos": "About {{pesos}} in Pesos",
-      "payWithPesosDetail": "They change to dollars in your wallet right before paying"
+      "payWithPesosDetail": "Changed to Dollars when you pay"
     },
     "status": {
       "sending": {
@@ -4943,6 +4943,7 @@
       "payment_not_found": "We couldn't find this payment. If you sent dollars and the payment did not arrive, contact support with this code.",
       "insufficient_copm": "You do not have enough Pesos for this payment. Nothing was moved.",
       "copm_unavailable": "Paying with Pesos is not available right now.",
+      "copm_unavailable_dollars": "With your Dollars you can pay up to {{amount}}.",
       "swap_no_route": "We cannot change your Pesos to dollars right now. Try again in a few minutes. Nothing was moved.",
       "swap_failed": "We could not change your Pesos to dollars, so the payment was not sent. Check your balance and try again.",
       "swap_pending": "Your Pesos to dollars change is still in progress. Leave Pay and come back in a few minutes to finish the payment. You will not be charged twice.",
