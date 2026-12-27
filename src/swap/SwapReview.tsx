@@ -252,6 +252,11 @@ export default function SwapReview({ route }: Props) {
     flow.refresh()
   }
 
+  const onRetryQuote = () => {
+    setRequoteFailed(false)
+    flow.refresh()
+  }
+
   const onCancel = () => {
     if (swapId) dispatch(swapCancel(swapId))
     finishExchange(origin)
@@ -503,6 +508,8 @@ export default function SwapReview({ route }: Props) {
           <InLineNotification
             variant={NotificationVariant.Error}
             description={t('swapFlow.review.requoteFailed')}
+            ctaLabel={t('swapFlow.retry')}
+            onPressCta={onRetryQuote}
             testID="SwapReview/RequoteFailed"
           />
         )}
@@ -518,6 +525,8 @@ export default function SwapReview({ route }: Props) {
                     ? t('swapFlow.amount.noGoodPrice')
                     : noPriceText(t, flow.issue)
             }
+            ctaLabel={flow.issue.kind === 'rateLimited' ? null : t('swapFlow.retry')}
+            onPressCta={onRetryQuote}
             testID="SwapReview/Issue"
           />
         )}

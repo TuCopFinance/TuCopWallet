@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { SpendStep } from 'src/dollarsSpend/types'
 import Logger from 'src/utils/Logger'
 import { useSelector } from 'src/redux/hooks'
+import { isNoGoodPriceError } from 'src/swap/quoteGuards'
 import { FetchSwapQuoteResult, fetchSwapQuote } from 'src/swap/useSwapQuote'
 import { walletAddressSelector } from 'src/web3/selectors'
 
@@ -20,7 +21,8 @@ interface UseMultiSwapQuoteResult {
   totalOutToken: BigNumber
   perStepQuotes: FetchSwapQuoteResult[]
   // USD value of the planned steps that could NOT be quoted (no Squid route
-  // for that fromToken -> toToken pair, etc.). 0 when all steps resolve.
+  // for that fromToken -> toToken pair, etc.). 0 when all steps resolve; when
+  // it is not, perStepQuotes is empty and error says why.
   unquotedUsd: BigNumber
   // Sum of (step.amountUsd * stepQuote.appFeePercentageIncludedInPrice / 100)
   // across fulfilled quotes. Surfaced so the SwapScreen can show a real
@@ -109,6 +111,7 @@ export function useMultiSwapQuote(
         const fulfilled: FetchSwapQuoteResult[] = []
         let missingUsd = new BigNumber(0)
         let lastError: Error | undefined
+        let priceRefusal: Error | undefined
         settled.forEach((result, index) => {
           if (result.status === 'fulfilled') {
             fulfilled.push(result.value)
@@ -123,6 +126,7 @@ export function useMultiSwapQuote(
               return
             }
             lastError = reason
+            if (!priceRefusal && isNoGoodPriceError(reason)) priceRefusal = reason
             Logger.warn(
               TAG,
               `Quote unavailable for step ${index} (${step.symbol}, $${step.amountUsd.toFormat(2)}): ${reason.message}`
@@ -144,13 +148,16 @@ export function useMultiSwapQuote(
           if (!step) return sum
           return sum.plus(step.amountUsd.multipliedBy(pct).dividedBy(100))
         }, new BigNumber(0))
-        setPerStepQuotes(fulfilled)
-        setTotalOutToken(sumOutWhole)
+        // One part without a quote fails the whole plan: showing only the
+        // other part's Pesos for the full amount would mislead, and the saga
+        // would change only part of the Dolares. A price refusal wins so the
+        // screen says there is no good price rather than a generic failure.
+        const failed = missingUsd.gt(0) && !!lastError
+        setPerStepQuotes(failed ? [] : fulfilled)
+        setTotalOutToken(failed ? new BigNumber(0) : sumOutWhole)
         setUnquotedUsd(missingUsd)
-        setAggregateAppFeeUsd(sumAppFeeUsd)
-        // Only surface error when nothing could be quoted; partial success
-        // is a recoverable state for the UI.
-        setError(fulfilled.length === 0 ? lastError : undefined)
+        setAggregateAppFeeUsd(failed ? new BigNumber(0) : sumAppFeeUsd)
+        setError(failed ? (priceRefusal ?? lastError) : undefined)
         setLoading(false)
       })
     }, MULTI_QUOTE_DEBOUNCE_MS)

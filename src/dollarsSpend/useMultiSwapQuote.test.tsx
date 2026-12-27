@@ -3,6 +3,7 @@ import BigNumber from 'bignumber.js'
 import React from 'react'
 import { Provider } from 'react-redux'
 import { useMultiSwapQuote } from 'src/dollarsSpend/useMultiSwapQuote'
+import { isNoGoodPriceError } from 'src/swap/quoteGuards'
 import { SpendStep } from 'src/dollarsSpend/types'
 import { createMockStore } from 'test/utils'
 
@@ -93,9 +94,7 @@ describe('useMultiSwapQuote', () => {
     expect(result.current.error).toBeUndefined()
   })
 
-  it('reports partial coverage when some steps fail to quote', async () => {
-    // One step succeeds, one throws. Aggregator should expose the missing
-    // USD via `unquotedUsd` but keep `error` undefined (recoverable state).
+  it('fails the whole plan when one part has no quote (no partial total)', async () => {
     fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
       if (args.fromTokenId.includes('usdm')) {
         throw new Error('Squid 500')
@@ -110,10 +109,34 @@ describe('useMultiSwapQuote', () => {
       useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
     )
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.perStepQuotes).toHaveLength(1)
-    expect(result.current.totalOutToken.toString()).toBe('122400')
+    expect(result.current.perStepQuotes).toHaveLength(0)
+    expect(result.current.totalOutToken.toString()).toBe('0')
     expect(result.current.unquotedUsd.toString()).toBe(stepUsdm.amountUsd.toString())
-    expect(result.current.error).toBeUndefined()
+    expect(result.current.error?.message).toContain('Squid 500')
+  })
+
+  it.each([
+    ['Cambiar to Pesos', 'celo-mainnet:copm'],
+    ['Comprar oro', 'celo-mainnet:xaut0'],
+  ])('%s: one part refused for price, the other fine, says no good price', async (_, toId) => {
+    const refusal = new Error(
+      'SWAP_UPSTREAM_TRANSIENT:502:{"code":"swap_unavailable","reason":"price_impact_too_high"}'
+    )
+    fetchSwapQuote.mockImplementation(async (args: { fromTokenId: string }) => {
+      if (args.fromTokenId.includes('usat')) throw refusal
+      return {
+        fromTokenId: args.fromTokenId,
+        swapAmount: { FROM: new BigNumber(50), TO: new BigNumber(73_201) },
+      }
+    })
+
+    const { result } = renderWithStore(() => useMultiSwapQuote([stepUsat, stepUsdm], toId, 0))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.perStepQuotes).toHaveLength(0)
+    expect(result.current.totalOutToken.toString()).toBe('0')
+    expect(result.current.unquotedUsd.toString()).toBe(stepUsat.amountUsd.toString())
+    expect(result.current.error).toBe(refusal)
+    expect(isNoGoodPriceError(result.current.error)).toBe(true)
   })
 
   it('surfaces the error only when all quote fetches fail', async () => {

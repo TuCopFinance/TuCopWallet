@@ -170,6 +170,11 @@ export default function GoldBuyConfirmation({ route }: Props) {
     flow.refresh()
   }
 
+  const onRetryQuote = () => {
+    setRequoteFailed(false)
+    flow.refresh()
+  }
+
   const onCancel = () => {
     dispatch(resetGoldFlow())
     finishExchange('gold')
@@ -410,6 +415,8 @@ export default function GoldBuyConfirmation({ route }: Props) {
           <InLineNotification
             variant={NotificationVariant.Error}
             description={t('swapFlow.review.requoteFailed')}
+            ctaLabel={t('swapFlow.retry')}
+            onPressCta={onRetryQuote}
             testID="GoldBuyConfirmation/RequoteFailed"
           />
         )}
@@ -427,6 +434,8 @@ export default function GoldBuyConfirmation({ route }: Props) {
                       ? t('swapFlow.amount.noGoodPrice')
                       : noPriceText(t, flow.issue)
               }
+              ctaLabel={flow.issue.kind === 'rateLimited' ? null : t('swapFlow.retry')}
+              onPressCta={onRetryQuote}
               testID="GoldBuyConfirmation/Issue"
             />
           )}

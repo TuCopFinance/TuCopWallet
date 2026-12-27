@@ -203,12 +203,16 @@ const SWAP_QUOTE_502_RETRY_DELAY_MS = 1_000
 
 const inFlightQuoteRequests = new Map<string, Promise<Response>>()
 
-// One attempt, ended after SWAP_QUOTE_TIMEOUT_MS: a backend that never
+// One attempt, ended when the search's time is up: a backend that never
 // answers fails the quote (no-price line with Reintentar) instead of leaving
 // the screen searching. The caller's own abort still wins.
-async function fetchQuoteAttempt(requestUrl: string, signal?: AbortSignal): Promise<Response> {
+async function fetchQuoteAttempt(
+  requestUrl: string,
+  timeoutMs: number,
+  signal?: AbortSignal
+): Promise<Response> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), SWAP_QUOTE_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   const onAbort = () => controller.abort()
   signal?.addEventListener('abort', onAbort)
   try {
@@ -240,8 +244,11 @@ async function fetchSwapQuoteWithBackoff(
   const promise = (async (): Promise<Response> => {
     let attempts429 = 0
     let attempts502 = 0
+    // SWAP_QUOTE_TIMEOUT_MS covers the whole search, retries and waits included.
+    const deadline = Date.now() + SWAP_QUOTE_TIMEOUT_MS
+    const remainingMs = () => Math.max(deadline - Date.now(), 0)
     while (true) {
-      const response = await fetchQuoteAttempt(requestUrl, signal)
+      const response = await fetchQuoteAttempt(requestUrl, remainingMs(), signal)
 
       if (response.status === 429) {
         if (attempts429 >= SWAP_QUOTE_429_MAX_RETRIES) return response
@@ -250,6 +257,7 @@ async function fetchSwapQuoteWithBackoff(
         const backoffMs = Number.isFinite(retryAfterSec)
           ? Math.min(retryAfterSec * 1000, SWAP_QUOTE_429_RETRY_CAP_MS)
           : Math.min(500 * 2 ** attempts429, SWAP_QUOTE_429_RETRY_CAP_MS)
+        if (backoffMs >= remainingMs()) return response
         attempts429 += 1
         await new Promise((resolve) => setTimeout(resolve, backoffMs))
         continue
@@ -257,6 +265,7 @@ async function fetchSwapQuoteWithBackoff(
 
       if (response.status === 502) {
         if (attempts502 >= SWAP_QUOTE_502_MAX_RETRIES) return response
+        if (SWAP_QUOTE_502_RETRY_DELAY_MS >= remainingMs()) return response
         attempts502 += 1
         await new Promise((resolve) => setTimeout(resolve, SWAP_QUOTE_502_RETRY_DELAY_MS))
         continue
