@@ -1265,7 +1265,7 @@
     "decryptPayload": "{{dappName}} desea desencriptar una carga de datos.",
     "computeSharedSecret": "{{dappName}} desea generar secretos.",
     "transactionDataCopied": "Datos de transacción copiados",
-    "estimatedNetworkFee": "Estimación de la tarifa de la red {{networkName}}",
+    "estimatedNetworkFee": "Estimación de la comisión de la red {{networkName}}",
     "networksList": "Redes",
     "connectWalletAction": "Conectar billetera",
     "signTransactionAction": "Firmar",
@@ -1851,7 +1851,7 @@
     },
     "transactionDetails": {
       "estimatedNetworkFee": "Comisión de red estimada",
-      "maxNetworkFee": "Tarifa máxima de red",
+      "maxNetworkFee": "Comisión máxima de red",
       "networkFee": "Comisión de red",
       "networkFeeNoNetwork": "Comisión de red",
       "receivingIn": "Recibirás en",
@@ -1864,16 +1864,16 @@
       "routeDetailExpand": "Ver",
       "routeDetailCollapse": "Ocultar",
       "routeLabel": "Ejecutado por",
-      "swapFee": "Tarifa del proveedor",
+      "swapFee": "Comisión del proveedor",
       "swapFeeWaived": "Gratis",
-      "appFee": "Tarifa del proveedor",
+      "appFee": "Comisión del proveedor",
       "appFeeValue": "<0></0> <1>(<0></0>)</1>",
       "appFeeValue_withoutPriceUsd": "<0></0>",
       "appFeeValue_free": "Gratis",
       "appFeeValue_placeholder": "-",
-      "appFeeInfo": "Tarifa del proveedor\n\nLa tarifa del proveedor del {{appFeePercentage}}% es cobrada por el proveedor del intercambio para procesar tu operación.",
-      "appFeeInfo_free": "Tarifa del proveedor\n\nEste intercambio es gratuito.",
-      "appFeeInfo_placeholder": "Tarifa del proveedor\n\nLa tarifa se calcula en función de la cotización que recibas.",
+      "appFeeInfo": "Comisión del proveedor\n\nLa comisión del proveedor del {{appFeePercentage}}% es cobrada por el proveedor del intercambio para procesar tu operación.",
+      "appFeeInfo_free": "Comisión del proveedor\n\nEste intercambio es gratuito.",
+      "appFeeInfo_placeholder": "Comisión del proveedor\n\nLa comisión se calcula en función de la cotización que recibas.",
       "appFeeInfoDismissButton": "Entendido",
       "slippagePercentage": "Margen de precio",
       "networkFeeInfo": "Esta comisión la cobra la red para procesar tu cambio.",
@@ -1891,12 +1891,12 @@
       "estimatedTransactionTimeInMinutes": "≈ {{minutes}} minutos",
       "estimatedTransactionTimeInfo": "El tiempo para completar la transacción lo determina el proveedor.\n\nSi estás intercambiando entre diferentes cadenas, la transacción podría tardar un poco más en completarse.",
       "infoDismissButton": "Entendido",
-      "fees": "Tarifas",
+      "fees": "Comisiones",
       "feePaidIn": "Pagada en",
-      "serviceFee": "Tarifa de operación ({{percentage}}%)",
+      "serviceFee": "Comisión de operación ({{percentage}}%)",
       "feesCalculationError": "No es posible calcular las tarifas",
-      "estimatedCrossChainFee": "Tarifa de transacción entre cadenas estimada",
-      "maxCrossChainFee": "Tarifas máximas entre cadenas",
+      "estimatedCrossChainFee": "Comisión de red entre cadenas estimada",
+      "maxCrossChainFee": "Comisiones máximas entre cadenas",
       "feesBreakdown": "Desglose",
       "legsBreakdown": "Desglose por cambio",
       "sharedGasNote": "La comisión de red se paga una sola vez para todo el cambio.",
@@ -1939,12 +1939,12 @@
     "swapFrom": "Cambiar de",
     "swapTo": "Cambiar a",
     "transactionDetails": "Detalles de transacción",
-    "estimatedGas": "Tarifas estimadas",
+    "estimatedGas": "Comisiones estimadas",
     "swapSubmitError": "No fue posible completar el cambio. Inténtalo de nuevo o comunícate con nuestro equipo de soporte técnico.",
-    "swapFee": "Tarifa de {{appName}}",
-    "swapFeeTitle": "¿Qué es la tarifa de {{appName}}?",
-    "swapFeeBody": "La tarifa de {{appName}} es el costo que pagas por intercambiar tokens en {{appName}}. \n\nLa tarifa es del {{swapFee}}% del monto a intercambiar. \n\nLas tarifas de {{appName}} serán gratuitas los próximos meses.",
-    "swapFeeBodyFree": "La tarifa de {{appName}} es la tarifa que pagas para intercambiar tokens en {{appName}}. Las tarifas de {{appName}} son gratuitas durante los próximos meses.",
+    "swapFee": "Comisión de {{appName}}",
+    "swapFeeTitle": "¿Qué es la comisión de {{appName}}?",
+    "swapFeeBody": "La comisión de {{appName}} es el costo que pagas por intercambiar tokens en {{appName}}. \n\nLa comisión es del {{swapFee}}% del monto a intercambiar. \n\nLas comisiones de {{appName}} serán gratuitas los próximos meses.",
+    "swapFeeBodyFree": "La comisión de {{appName}} es la comisión que pagas para intercambiar tokens en {{appName}}. Las comisiones de {{appName}} son gratuitas durante los próximos meses.",
     "estimatedAmountTitle": "Monto estimado",
     "estimatedAmountBody": "Buscamos el mejor precio para tu cambio.\n\nSe hace a un precio dentro del {{slippagePercent}}% del monto estimado, o se cancela y te devolvemos la plata.",
     "free": "Gratis"
@@ -2601,7 +2601,7 @@
     }
   },
   "jumpstartReclaim": {
-    "description": "Reclamar los fondos en tu enlace conlleva una tarifa de red, ¿deseas continuar?",
+    "description": "Reclamar los fondos en tu enlace conlleva una comisión de red, ¿deseas continuar?",
     "fetchStatusError": {
       "title": "Uy, algo salió mal",
       "description": "No pudimos obtener el estado de esta invitación, inténtalo de nuevo más tarde o contacta a soporte técnico",
@@ -2705,7 +2705,7 @@
     "doneBody": "Ya puedes enviar y cambiar con tus Dólares."
   },
   "earnFlow": {
-    "gasSubsidized": "Las tarifas de transacción están cubiertas por un tiempo limitado",
+    "gasSubsidized": "Las comisiones de red están cubiertas por un tiempo limitado",
     "addCryptoBottomSheet": {
       "title": "Agrega {{tokenSymbol}} en {{tokenNetwork}}",
       "description": "Una vez que agregues tokens, tendrás que volver para terminar de depositar en esta pool.",
@@ -2728,10 +2728,10 @@
     "earnInfo": {
       "details": {
         "earn": {
-          "titleGasSubsidy": "Maximiza tus ganancias sin tarifas*",
+          "titleGasSubsidy": "Maximiza tus ganancias sin comisiones*",
           "title": "Explorar y comparar pools",
           "subtitle": "Compara el potencial de ganancias y los riesgos. Intercambia, compra o transfiere tokens para unirte a la mejor pool.",
-          "footnoteSubsidy": "*Las tarifas las cubre temporalmente {{appName}}"
+          "footnoteSubsidy": "*Las comisiones las cubre temporalmente {{appName}}"
         },
         "manage": {
           "title": "Gestiona directamente desde {{appName}}",
@@ -2753,7 +2753,7 @@
       "title": "¿Cuánto quieres depositar?",
       "titleWithdraw": "¿Cuánto quieres retirar?",
       "deposit": "Depósito",
-      "fees": "Tarifas",
+      "fees": "Comisiones",
       "available": "Disponible",
       "swap": "Cambio",
       "claimingReward": "Reclamar la recompensa",
@@ -2767,18 +2767,18 @@
       "infoV1_93": "Con tecnología de {{providerName}}",
       "notEnoughBalanceForGasWarning": {
         "title": "Necesitas más {{feeTokenSymbol}} para continuar",
-        "description": "Agrega {{feeTokenSymbol}} en {{network}} para cubrir las tarifas",
+        "description": "Agrega {{feeTokenSymbol}} en {{network}} para cubrir las comisiones",
         "noGasCta": "Compra {{feeTokenSymbol}} en {{network}}"
       },
       "feeBottomSheet": {
-        "feeDetails": "Detalles de la tarifa",
+        "feeDetails": "Detalles de la comisión",
         "moreInformation": "Más información",
         "estNetworkFee": "Comisión de red est.",
-        "maxNetworkFee": "Tarifa máxima de red",
+        "maxNetworkFee": "Comisión máxima de red",
         "networkFeeDescription": "La comisión de red la cobra la red para procesar tu inversión.",
         "networkFeeDescriptionWithdrawal": "La comisión de red la cobra la red para procesar tu retiro.",
         "networkSwapFeeDescription": "La comisión de red la cobra la red. Además hay una comisión de {{appName}} de {{appFeePercentage}}%.",
-        "appSwapFee": "Tarifa de {{appName}}"
+        "appSwapFee": "Comisión de {{appName}}"
       },
       "swapBottomSheet": {
         "swapDetails": "Detalles del intercambio",
@@ -2810,7 +2810,7 @@
       "description": "Antes de depositar en una pool de Aave, revisa los detalles de la transacción a continuación",
       "descriptionV1_93": "Antes de depositar en un pool {{providerName}}, revisa los detalles de la transacción a continuación",
       "amount": "Monto depositado",
-      "fee": "Tarifas estimadas",
+      "fee": "Comisiones estimadas",
       "provider": "Proveedor de ganancias",
       "network": "Red",
       "footer": "Al invertir aceptas los riesgos de esta inversión. <0>Términos y condiciones</0>",
@@ -2832,7 +2832,7 @@
       "reward": "RECOMPENSA",
       "rate": "Tasa (est.)",
       "apy": "APY {{apy}}%",
-      "fee": "Tarifa estimada",
+      "fee": "Comisión estimada",
       "cta": "Recoger ganancias",
       "ctaWithdraw": "Retirar",
       "ctaWithdrawAndClaim": "Retirar y reclamar",
@@ -2841,7 +2841,7 @@
       "errorTitle": "No cargaron los datos del depósito",
       "errorDescription": "No fue posible obtener los datos del depósito. Vuelve a intentarlo.",
       "noGasTitle": "Necesitas más {{symbol}} para continuar",
-      "noGasDescription": "Agrega {{symbol}} en {{network}} para cubrir tus tarifas",
+      "noGasDescription": "Agrega {{symbol}} en {{network}} para cubrir tus comisiones",
       "noGasCta": "Compra {{symbol}} en {{network}}"
     },
     "transactionFeed": {
@@ -2865,7 +2865,7 @@
       "earnWithdrawDetails": "Monto retirado",
       "swap": "Cambio",
       "network": "Red",
-      "fees": "Tarifas"
+      "fees": "Comisiones"
     },
     "section": {
       "neeru": "Inversión",
@@ -2922,7 +2922,7 @@
       "chainName": "Red: <0>{{networkName}}</0>",
       "protocolName": "Protocolo: <0>{{providerName}}</0>",
       "yieldRate": "Tasa de rendimiento",
-      "dailyYieldRate": "Tarifa diaria",
+      "dailyYieldRate": "Tasa diaria",
       "ratePercent": "{{rate}}%",
       "rewards": "Recompensas",
       "noRewards": "Sin recompensas",
@@ -2961,9 +2961,9 @@
         "ageDescription": "Los pools de liquidez más antiguos pueden indicar una trayectoria sólida y un historial de creación de confianza en la comunidad. Por ello, algunos pueden considerar que estos pools son más seguros.\n\nNo hay una forma perfecta de determinar el riesgo, así que usa esta información como parte de tu investigación general para tomar la decisión que más te convenga.",
         "yieldRateTitle": "Tasa de rendimiento",
         "yieldRateDescription": "Aunque la mayoría de los pools ofrecen ganancias en forma de token de pool de liquidez, algunos dan token(s) adicionales como recompensa o incentivo añadido.\n\nDado que {{appName}} agrega pools a través de múltiples protocolos, hemos combinado todas las tasas de ganancia y recompensa en una única tasa de rendimiento global para ayudarte a evaluar fácilmente tu potencial de ganancia. Esta cifra es estimada, ya que los valores de ganancia y recompensa fluctúan constantemente.\n\nPara más información sobre los desgloses de ganancias puedes visitar <0>{{providerName}}</0>.",
-        "dailyYieldRateTitle": "Tarifa diaria",
-        "dailyYieldRateDescription": "La tarifa diaria mostrada refleja la tarifa diaria proporcionada por {{providerName}}.",
-        "dailyYieldRateLink": "Ver más detalles de la tarifa diaria en {{providerName}}",
+        "dailyYieldRateTitle": "Tasa diaria",
+        "dailyYieldRateDescription": "La tasa diaria mostrada refleja la tasa diaria proporcionada por {{providerName}}.",
+        "dailyYieldRateLink": "Ver más detalles de la tasa diaria en {{providerName}}",
         "safetyScoreTitle": "Puntuación de seguridad",
         "safetyScoreDescription": "La Puntuación de seguridad desglosa la seguridad del activo bóveda subyacente en varios factores clave. Su objetivo es llamar tu atención sobre los riesgos a considerar antes de invertir, e informarte sobre detalles técnicos que quizá no puedas evaluar tú mismo.\nAunque la posición completa siempre es más complicada, la Puntuación de seguridad se brinda para simplificar las consideraciones clave sobre riesgos y seguridad y poner en marcha tu propia diligencia debida. Nuestro equipo considera con cuidado cada factor antes de desplegar una bóveda, y vigila cada activo, cadena y protocolo que ha integrado {{providerName}}.",
         "safetyScoreRateLink": "Ver más detalles de la Puntuación de seguridad en {{providerName}}"
@@ -3207,7 +3207,7 @@
       "earnFlex": "Aprox. {{amount}} en 30 días",
       "earnYear": "Aprox. {{amount}} en 1 año",
       "seeOtherTerms": "Ver otros plazos",
-      "noFeeBalance": "No tienes saldo para la tarifa de red.",
+      "noFeeBalance": "No tienes saldo para la comisión de red.",
       "swapLine": "Se cambian a Pesos · {{term}}",
       "available": "Disponible: {{amount}}",
       "invested": "Invertido: {{amount}}",
@@ -3238,12 +3238,12 @@
       "youInvestApprox": "Inviertes aprox.",
       "where": "Dónde",
       "changesDaily": "Cambia cada día",
-      "feeMax": "Tarifa máxima",
-      "appFee": "Tarifa de TuCOP",
+      "feeMax": "Comisión máxima",
+      "appFee": "Comisión de TuCOP",
       "feeExplainer": "La cobra la red para procesar tu inversión. Se paga aparte, de tus Pesos, y TuCOP no se queda con nada.",
       "feeExplainerOther": "La cobra la red para procesar tu inversión. Se paga aparte y TuCOP no se queda con nada.",
       "feeOk": "Entendido",
-      "feeShortReview": "Tu saldo no alcanza para el monto y la tarifa de red. Vuelve y baja el monto.",
+      "feeShortReview": "Tu saldo no alcanza para el monto y la comisión de red. Vuelve y baja el monto.",
       "preparing": "Preparando tu inversión...",
       "terms": "Términos y condiciones",
       "addFunds": "Recargar",
@@ -3609,7 +3609,7 @@
       "total": "Llegan en total",
       "to": "Para el fondo de ReFi Colombia",
       "cta": "Donar {{amount}}",
-      "lowered": "Lo bajamos de {{amount}} para que la tarifa de red alcance con tu saldo."
+      "lowered": "Lo bajamos de {{amount}} para que la comisión de red alcance con tu saldo."
     },
     "result": {
       "sending": "Enviando tu donación",
@@ -3695,7 +3695,7 @@
     "confirmAggregate": "Vas a cambiar {{usdAmount}} en Dolares a {{toLabel}}",
     "expandedDetailHeader": "Detalle por token",
     "stepCount": "{{steps}} pasos",
-    "stepProgress": "Paso {{index}} de {{total}}: convirtiendo {{symbol}}",
+    "stepProgress": "Paso {{index}} de {{total}}: cambiando {{symbol}}",
     "atomicProgress": "Cambiando tus Dólares a {{destination}}...",
     "transitioning": "Finalizando tu cambio...",
     "partialSuccess": {
@@ -3709,7 +3709,7 @@
       "body": "El servicio del proveedor no está disponible en este momento. Intenta de nuevo en unos minutos.",
       "bodyRateLimited": "El servicio está saturado en este momento. Intenta de nuevo en unos segundos.",
       "bodyRateLimitedWithCountdown": "El servicio está saturado. Intenta de nuevo en {{seconds}} segundos.",
-      "bodyFallbackUsdt": "Esta ruta no está disponible en este momento. Vuelve a intentarlo usando USDT.",
+      "bodyFallbackUsdt": "Esta ruta no está disponible en este momento. Vuelve a intentarlo en unos minutos.",
       "bodyPriceMoved": "Los precios cambiaron mientras preparábamos el cambio. Intenta de nuevo, o usa un monto menor.",
       "retry": "Reintentar",
       "cancel": "Cancelar"
@@ -3792,16 +3792,16 @@
       "noTokensForGold": "Necesitas Pesos o Dólares para comprar oro. Agrega fondos a tu billetera para continuar.",
       "continue": "Continuar",
       "quoteErrorTitle": "Ruta de intercambio no disponible",
-      "quoteErrorDescription": "Este token no se puede intercambiar directamente por oro. Intenta usar USDT.",
+      "quoteErrorDescription": "No podemos cambiar este saldo por oro ahora. Prueba pagando con Dólares.",
       "minimumAmountTitle": "Monto mínimo requerido",
       "minimumAmountDescription": "El monto mínimo para comprar oro es {{minAmount}}.",
       "confirmTitle": "Confirmar Compra",
       "youPay": "Pagas",
       "youReceive": "Recibes",
       "goldPrice": "Precio del Oro",
-      "fees": "Tarifas",
+      "fees": "Comisiones",
       "networkFee": "Comisión de red",
-      "serviceFee": "Tarifa de operación ({{percentage}}%)",
+      "serviceFee": "Comisión de operación ({{percentage}}%)",
       "swapProvider": "Proveedor",
       "estimatingFee": "Estimando...",
       "confirm": "Confirmar Compra",
@@ -3831,9 +3831,9 @@
       "youSell": "Vendes",
       "youReceive": "Recibes",
       "goldPrice": "Precio del Oro",
-      "fees": "Tarifas",
+      "fees": "Comisiones",
       "networkFee": "Comisión de red",
-      "serviceFee": "Tarifa de operación ({{percentage}}%)",
+      "serviceFee": "Comisión de operación ({{percentage}}%)",
       "swapProvider": "Proveedor",
       "estimatingFee": "Estimando...",
       "confirm": "Confirmar Venta",
@@ -3908,7 +3908,8 @@
     "pin": {
       "buyPurpose": "Vas a comprar {{amount}} de oro",
       "sellPurpose": "Vas a vender {{amount}} de oro"
-    }
+    },
+    "routeTryDollars": "Esta ruta no está disponible ahora. Prueba con Dólares."
   },
   "tucopramp": {
     "onrampRefundOwed": "Devolución en proceso",
@@ -3931,8 +3932,8 @@
     "payoutMethodLabel": "¿A dónde recibes?",
     "payoutMethod_bank_account": "Cuenta bancaria",
     "payoutMethod_bre_b_key": "Llave Bre-B",
-    "payoutEta_bank_account": "Enviamos el dinero desde nuestra cuenta bancaria. Llega a tu cuenta en un plazo de hasta 24 horas.",
-    "payoutEta_bre_b_key": "Enviamos el dinero a tu llave Bre-B desde nuestra cuenta bancaria. Llega en un plazo de hasta 24 horas.",
+    "payoutEta_bank_account": "Enviamos el dinero desde nuestra cuenta bancaria. Puedes ver su estado en Mis órdenes.",
+    "payoutEta_bre_b_key": "Enviamos el dinero a tu llave Bre-B desde nuestra cuenta bancaria. Puedes ver su estado en Mis órdenes.",
     "payoutBankOnlyNotice": "Por ahora pagamos los retiros solo a cuenta bancaria. El pago a llave Bre-B está apagado temporalmente.",
     "breBKeyLabel": "Llave Bre-B",
     "breBKeyPlaceholder": "Cédula, celular, correo o alias @",
@@ -3978,7 +3979,7 @@
     "payByLabel": "Paga y sube el comprobante antes de",
     "paymentWindowClosed": "Ya pasó la hora límite para pagar. Estamos revisando el estado de tu orden; si ya pagaste, sube el comprobante.",
     "awaitingReviewHeading": "Revisando tu transferencia",
-    "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos. Puede tardar hasta 24 horas.",
+    "awaitingReviewBody": "Estamos confirmando tu transferencia. Cuando la confirmemos, te enviamos tus Pesos.",
     "cancelOrderButton": "Cancelar orden",
     "cancelConfirmTitle": "¿Cancelar esta orden?",
     "cancelConfirmBody": "Vamos a cancelar esta orden. Después podrás crear una nueva si quieres, pero esta ya no se puede recuperar.",
@@ -4425,7 +4426,7 @@
     "tucopramp": {
       "logo": "P2P",
       "name": "P2P TuCOP",
-      "timing": "Hasta 24 horas",
+      "timing": "No es inmediato",
       "cost": "Ves la comisión antes de confirmar",
       "offramp": {
         "tagline": "Envías tus Pesos y te pagamos en tu cuenta bancaria o llave Bre-B.",
@@ -4499,7 +4500,7 @@
       "p2p": {
         "headline": "Sube un comprobante",
         "body": "Sin selfie ni foto de tu documento. Solo la foto de tu comprobante; una persona revisa cada pago.",
-        "line": "Hasta 24 horas"
+        "line": "No es inmediato"
       },
       "whichOne": "¿Cuál me conviene?",
       "loading": "Consultando las opciones…",
@@ -4804,7 +4805,7 @@
         "body": "Recibiste {{usd}}. Ya están en tu billetera."
       },
       "convertNoGas": {
-        "title": "No alcanza para la tarifa de red",
+        "title": "No alcanza para la comisión de red",
         "body": "Tus {{usd}} siguen en tus Dólares. Puedes dejarlos así o intentar más tarde.",
         "later": "Intentar más tarde"
       }
@@ -5531,7 +5532,7 @@
       "directVerify": "Verificar mi identidad",
       "directAddKey": "Agregar esta llave",
       "p2pActive": "Ya tienes un retiro en curso",
-      "p2pSummary": "Hasta 24 horas",
+      "p2pSummary": "No es inmediato",
       "directSummary": "En minutos",
       "directVerifyFirst": "Primero verificas tu identidad, una vez",
       "directVerifyKey": "Verifica tu llave con un toque",
@@ -5616,9 +5617,9 @@
     },
     "progress": {
       "title": "Tu retiro sigue en curso",
-      "body": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Pesos vuelven a tu billetera.",
-      "bodyDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, tus Dólares vuelven a tu billetera.",
-      "bodyPesosToDollars": "Puedes salir: queda en Movimientos. Si no se puede pagar, el dinero vuelve como Dólares.",
+      "body": "Puedes salir: queda en Mis órdenes. Si no se puede pagar, tus Pesos vuelven a tu billetera.",
+      "bodyDollars": "Puedes salir: queda en Mis órdenes. Si no se puede pagar, tus Dólares vuelven a tu billetera.",
+      "bodyPesosToDollars": "Puedes salir: queda en Mis órdenes. Si no se puede pagar, el dinero vuelve como Dólares.",
       "titleDirect": "Tu retiro va en camino"
     },
     "tl": {
@@ -5699,8 +5700,8 @@
   "amountStep": {
     "notEnough": "No te alcanza el saldo.",
     "useMax": "Usar máximo",
-    "feeShort": "Te faltan {{amount}} para la tarifa de red.",
-    "feeAdjusted": "Bajamos el monto para cubrir la tarifa de red.",
+    "feeShort": "Te faltan {{amount}} para la comisión de red.",
+    "feeAdjusted": "Bajamos el monto para cubrir la comisión de red.",
     "networkFee": "Comisión de red ≈ {{amount}}"
   },
   "reviewStep": {
@@ -5770,7 +5771,7 @@
       "useMax": "Usar máximo",
       "min": "El mínimo es {{amount}}.",
       "useMin": "Usar mínimo",
-      "feeShort": "Para la tarifa de red necesitas {{amount}} más en {{token}}.",
+      "feeShort": "Para la comisión de red necesitas {{amount}} más en {{token}}.",
       "noPrice": "No pudimos cargar el precio. Tu plata no se movió.",
       "offline": "Sin conexión. Revisa tu internet e intenta de nuevo.",
       "rateLimited": "El servicio está saturado. Intenta de nuevo en {{seconds}} s."
@@ -5791,7 +5792,7 @@
       "total": "Total",
       "fromYour": "Sale de tus {{token}}",
       "cta": "Cambiar {{amount}}",
-      "feeInfoA11y": "Detalle de la tarifa",
+      "feeInfoA11y": "Detalle de la comisión",
       "priceImpactBody": "Con este monto el dólar sale más caro. Si cambias menos, puede mejorar.",
       "expiredTitle": "Este valor venció",
       "expiredBody": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
@@ -5801,8 +5802,8 @@
     },
     "detail": {
       "titleSwap": "Detalle del cambio",
-      "estimatedFee": "Tarifa estimada",
-      "maxFee": "Tarifa máxima",
+      "estimatedFee": "Comisión estimada",
+      "maxFee": "Comisión máxima",
       "minReceive": "Mínimo que recibes",
       "maxPriceChange": "Cambio máximo de precio",
       "explainer": "Si el precio se mueve más que eso, la operación no se hace y tu plata no se mueve.",
@@ -6190,7 +6191,7 @@
       "body": "Tu plata no se movió. Vuelve a {{dappName}} y pide el pago otra vez."
     },
     "noFee": {
-      "body": "Para la tarifa de red necesitas más saldo en {{tokenName}}."
+      "body": "Para la comisión de red necesitas más saldo en {{tokenName}}."
     },
     "sign": {
       "title": "¿Confirmar que esta billetera es tuya?",

@@ -11,6 +11,7 @@ import { LocalCurrencySymbol } from 'src/localCurrency/consts'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { getTokenDisplayName } from 'src/tokens/utils'
 
 interface Props {
   plannedSteps: SpendStep[]
@@ -91,7 +92,7 @@ function LegRow({
         <StatusIcon status={legState.status} />
         <View style={styles.headerText}>
           <Text style={styles.symbolLine}>
-            <Text style={styles.symbol}>{step.symbol}</Text>
+            <Text style={styles.symbol}>{getTokenDisplayName(step.symbol)}</Text>
             {destinationLabel ? (
               <Text style={styles.arrow}>{` -> ${destinationLabel}`}</Text>
             ) : null}
