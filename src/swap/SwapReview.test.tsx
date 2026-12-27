@@ -348,10 +348,13 @@ describe('SwapReview', () => {
     it('says so on the review and does it all on the one press', () => {
       mockFlow({ quote: needsActivation() })
       const first = activating(null)
-      const { getByTestId, getByText, rerender } = renderScreen(first)
+      const { getByTestId, queryByText, rerender } = renderScreen(first)
       expect(getByTestId('SwapReview/ActivationNotice')).toBeTruthy()
       fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
-      expect(getByText('swapFlow.activation.feeLater')).toBeTruthy()
+      // The fee reserve counts in Pagas when it comes out of what is sold.
+      expect(getByTestId('LineItemRow/SwapReview/Total')).toBeTruthy()
+      expect(getByTestId('LineItemRow/SwapReview/NetworkFee')).toBeTruthy()
+      expect(queryByText('swapFlow.activation.feeLater')).toBeNull()
 
       fireEvent.press(getByTestId('SwapReview/Confirm'))
       expect(first.getActions()).toEqual([walletActivationStart({ id: 'act-1' })])
@@ -366,6 +369,13 @@ describe('SwapReview', () => {
       mockFlow({ quote: { ...needsActivation({ needsActivation: false }), receivedAt: 2 } })
       rerenderWith(rerender, done)
       expect(done.getActions().filter((a) => a.type === swapStart.type)).toHaveLength(1)
+    })
+
+    it('says the fee comes at confirmation when there is no estimate', () => {
+      mockFlow({ quote: needsActivation(), networkFee: undefined, networkFeeLocal: undefined })
+      const { getByTestId, getByText } = renderScreen(activating(null))
+      fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
+      expect(getByText('swapFlow.activation.feeLater')).toBeTruthy()
     })
 
     it('signs nothing and asks again when the guaranteed amount went down', () => {

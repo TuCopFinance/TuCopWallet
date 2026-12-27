@@ -18,8 +18,14 @@ import {
   multiSwapTransitionComplete,
 } from 'src/dollarsSpend/slice'
 import { DOLARES_VIRTUAL_TOKEN_ID, SpendStep } from 'src/dollarsSpend/types'
-import { ActivationCheck, checkActivation, isOnTarget } from 'src/swap/activation/check'
+import {
+  ActivationCheck,
+  checkActivation,
+  isOnTarget,
+  readWalletCode,
+} from 'src/swap/activation/check'
 import { classifyError } from 'src/lib/errors'
+import { errorNameOnly } from 'src/utils/errorNameOnly'
 import { navigate } from 'src/navigator/NavigationService'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { Screens } from 'src/navigator/Screens'
@@ -142,6 +148,9 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
   // (which runs the BatchExecutor code) paying gas in a stable. A user without
   // delegation needs a separate tx 0x04 first, which costs CELO and is the
   // relay's job.
+  // A wallet check that could not be read: nothing is sent, the normal
+  // failure is shown.
+  let preflightError: Error | null = null
   const sevenSevenZeroTwoOn = yield* call(
     getFeatureGate,
     StatsigFeatureGates.WRI_DOLLARS_SPEND_7702_V1
@@ -149,7 +158,13 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
   if (sevenSevenZeroTwoOn) {
     const walletAddress = yield* select(walletAddressSelector)
     if (walletAddress) {
-      const check: ActivationCheck = yield* call(checkActivation, walletAddress)
+      let check: ActivationCheck | null = null
+      try {
+        check = yield* call(checkActivation, walletAddress)
+      } catch (err) {
+        Logger.warn(TAG, `activation check failed: ${errorNameOnly(err)}`)
+        preflightError = new Error('Wallet check unavailable')
+      }
       let isOurDelegation = check === 'ready'
       let relaySent = false
 
@@ -291,6 +306,21 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
         }
       }
 
+      // Not moved to the target (dapp use, pending tx, relay refusal): a wallet
+      // still on our previous executor keeps the one-transaction batch, so a
+      // change of several coins never ends halfway.
+      if (
+        !isOurDelegation &&
+        (check === 'activate' || check === 'wallet_connect' || check === 'pending_tx')
+      ) {
+        try {
+          isOurDelegation = (yield* call(readWalletCode, walletAddress)) === 'previous'
+        } catch (err) {
+          Logger.warn(TAG, `wallet code unreadable: ${errorNameOnly(err)}`)
+          preflightError = new Error('Wallet check unavailable')
+        }
+      }
+
       if (isOurDelegation) {
         yield* call(executeDollarsSpend7702Saga, action)
         return
@@ -353,7 +383,9 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
   const MAX_FAILED_LEGS = 2
   let failedLegs = 0
 
-  const legQuoteFailure = yield* call(checkEveryLegQuote, steps, toTokenId)
+  const legQuoteFailure = preflightError
+    ? { index: 0, error: preflightError }
+    : yield* call(checkEveryLegQuote, steps, toTokenId)
   if (legQuoteFailure) {
     const { index, error } = legQuoteFailure
     Logger.warn(TAG, `Nothing sent: leg ${index} has no fresh quote: ${error.message}`)
