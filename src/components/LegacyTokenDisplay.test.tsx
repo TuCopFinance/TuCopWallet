@@ -273,10 +273,10 @@ describe('formatValueToDisplay', () => {
   })
 
   it('shows at least two significant figures', () => {
-    expect(formatValueToDisplay(new BigNumber(0,00000012345))).toEqual('0,00000012')
+    expect(formatValueToDisplay(new BigNumber(0.00000012345))).toEqual('0,00000012')
   })
 
   it('does not show trailing zeros', () => {
-    expect(formatValueToDisplay(new BigNumber(0,01))).toEqual('0,01')
+    expect(formatValueToDisplay(new BigNumber(0.01))).toEqual('0,01')
   })
 })

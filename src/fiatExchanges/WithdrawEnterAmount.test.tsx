@@ -1,3 +1,4 @@
+import { getNumberFormatSettings } from 'react-native-localize'
 import { act, fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import * as React from 'react'
@@ -244,7 +245,7 @@ describe('WithdrawEnterAmount', () => {
       )
     const { getByTestId } = renderScreen()
     fireEvent.press(getByTestId('WithdrawEnterAmount/CurrencySheet/dollars'))
-    for (const key of ['digit2', 'digit0', 'digit.', 'digit5', 'digit.', 'digit1', 'digit9']) {
+    for (const key of ['digit2', 'digit0', 'digit,', 'digit5', 'digit,', 'digit1', 'digit9']) {
       fireEvent.press(getByTestId(key))
     }
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('US$20.51')
@@ -265,5 +266,27 @@ describe('WithdrawEnterAmount', () => {
     fireEvent.press(getByTestId('WithdrawEnterAmount/Max'))
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200.000')
     dimensions.mockRestore()
+  })
+})
+
+describe.each([
+  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+])('WithdrawEnterAmount keypad with the phone in %s', (_locale, phone) => {
+  beforeEach(() => {
+    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+  })
+
+  it.each([
+    ['100000', 'COP$100.000'],
+    ['150000', 'COP$150.000'],
+  ])('%s Pesos read the same on screen and in the draft', (keys, shown) => {
+    const { getByTestId } = renderScreen()
+    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe(shown)
+    fireEvent.press(getByTestId('WithdrawEnterAmount/Continue'))
+    expect(navigate).toHaveBeenLastCalledWith(Screens.WithdrawDestination, {
+      draft: { currency: 'pesos', amount: keys },
+    })
   })
 })

@@ -152,7 +152,7 @@ function renderAmount(props: Partial<React.ComponentProps<typeof EnterAmount>> =
 
 function typeDigits(getByTestId: (id: string) => any, digits: string) {
   for (const digit of digits) {
-    fireEvent.press(getByTestId(digit === '.' ? 'digit.' : `digit${digit}`))
+    fireEvent.press(getByTestId(digit === '.' ? 'digit,' : `digit${digit}`))
   }
 }
 
@@ -162,13 +162,6 @@ describe('EnterAmount', () => {
     jest
       .mocked(getNumberFormatSettings)
       .mockReturnValue({ decimalSeparator: '.', groupingSeparator: ',' })
-    BigNumber.config({
-      FORMAT: {
-        decimalSeparator: '.',
-        groupSeparator: ',',
-        groupSize: 3,
-      },
-    })
   })
 
   it('shows the step, the question with the name, the info line and the keypad', () => {
@@ -208,7 +201,7 @@ describe('EnterAmount', () => {
     const { queryByTestId, getByTestId, getByText } = renderAmount({
       tokens: [pesosToken, ...defaultTokens],
     })
-    expect(queryByTestId('digit.')).toBeNull()
+    expect(queryByTestId('digit,')).toBeNull()
     fireEvent.press(getByText('percentage, {"percentage":25}'))
     expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('237.125')
   })
@@ -379,5 +372,34 @@ describe('EnterAmount', () => {
   it('cannot change the token when it is forced', () => {
     const { getByTestId } = renderAmount({ tokenSelectionDisabled: true })
     expect(getByTestId('SendEnterAmount/TokenSelect')).toBeDisabled()
+  })
+})
+
+describe.each([
+  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+])('EnterAmount keypad with the phone in %s', (_locale, phone) => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+  })
+
+  it.each([
+    ['1000', '1.000'],
+    ['50000', '50.000'],
+  ])('%s Pesos reach the prepared transaction unchanged', (keys, shown) => {
+    jest.useFakeTimers()
+    const { getByTestId } = renderAmount({ tokens: [pesosToken, ...defaultTokens] })
+    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe(shown)
+    void act(() => {
+      jest.runOnlyPendingTimers()
+    })
+    expect(onRefreshPreparedTransactionsSpy).toHaveBeenLastCalledWith(
+      new BigNumber(keys),
+      pesosToken,
+      mockFeeCurrencies
+    )
+    jest.useRealTimers()
   })
 })

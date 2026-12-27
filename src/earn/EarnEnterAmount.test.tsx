@@ -243,9 +243,9 @@ describe('EarnEnterAmount', () => {
       const { getByTestId } = renderScreen(depositParams)
 
       fireEvent.press(getByTestId('digit1'))
-      fireEvent.press(getByTestId('digit.'))
+      fireEvent.press(getByTestId('digit,'))
       fireEvent.press(getByTestId('digit5'))
-      fireEvent.press(getByTestId('digit.'))
+      fireEvent.press(getByTestId('digit,'))
       expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1.5')
 
       await waitFor(() => expect(refreshPreparedTransactionsSpy).toHaveBeenCalledTimes(1))
@@ -450,7 +450,7 @@ describe('EarnEnterAmount', () => {
       expect(getByTestId('EarnEnterAmount/LineInfo')).toHaveTextContent(
         /earnFlow.amountStep.termRate.*12[.,]68%/
       )
-      expect(queryByTestId('digit.')).toBeNull()
+      expect(queryByTestId('digit,')).toBeNull()
       expect(queryByTestId('EarnEnterAmount/ExchangeAmount')).toBeNull()
     })
 
@@ -656,5 +656,28 @@ describe('EarnEnterAmount', () => {
         )
       )
     })
+  })
+})
+
+describe.each([
+  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+])('EarnEnterAmount keypad with the phone in %s', (_locale, phone) => {
+  const refreshSpy = jest.fn()
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+    prepareReturn({ refreshPreparedTransactions: refreshSpy })
+  })
+
+  it.each([
+    ['1000', '1.000'],
+    ['50000', '50.000'],
+  ])('%s Pesos reach the prepare call unchanged', async (keys, shown) => {
+    const { getByTestId } = renderScreen({ pool: pesosPool(1), mode: 'deposit' }, pesosStore)
+    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+    expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe(shown)
+    await waitFor(() => expect(refreshSpy).toHaveBeenCalled())
+    expect(refreshSpy).toHaveBeenLastCalledWith(expect.objectContaining({ amount: keys }))
   })
 })

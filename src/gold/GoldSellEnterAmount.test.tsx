@@ -1,3 +1,4 @@
+import { getNumberFormatSettings } from 'react-native-localize'
 import { fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import React from 'react'
@@ -143,5 +144,27 @@ describe('GoldSellEnterAmount', () => {
     typeDigits(getByTestId, balanceLocal.integerValue(BigNumber.ROUND_DOWN).toFixed(0))
 
     expect(new BigNumber(lastQuotedOunces()).lte(BALANCE)).toBe(true)
+  })
+})
+
+describe.each([
+  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+])('GoldSellEnterAmount keypad with the phone in %s', (_locale, phone) => {
+  beforeEach(() => {
+    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+  })
+
+  it.each([
+    ['1000', '1.000'],
+    ['50000', '50.000'],
+  ])('%s Pesos quote the ounces for that many Pesos', (keys, shown) => {
+    const { getByTestId, rate } = renderScreen()
+    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+    expect(getByTestId('GoldSellEnterAmount/TokenAmountInput').props.value).toBe(shown)
+    expect(new BigNumber(lastQuotedOunces()).toNumber()).toBeCloseTo(
+      expectedOunces(keys, rate, 3900).toNumber(),
+      9
+    )
   })
 })
