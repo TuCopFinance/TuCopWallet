@@ -12,6 +12,7 @@ import { startOnboardingTimeSelector } from 'src/account/selectors'
 import { multichainBetaStatusSelector } from 'src/app/selectors'
 import { ExpectedLaunchArgs, isE2EEnv } from 'src/config'
 import { DynamicConfigs } from 'src/statsig/constants'
+import { GATE_FALLBACKS, ON_BY_DEFAULT_GATES } from 'src/statsig/serviceGates'
 import {
   StatsigDynamicConfigs,
   StatsigExperiments,
@@ -157,14 +158,22 @@ export function getDynamicConfigParams<T extends Record<string, StatsigParameter
   return _getDynamicConfigParams({ configName, defaultValues })
 }
 
-export function getFeatureGate(featureGateName: StatsigFeatureGates) {
-  // Two gates default to true; every other gate defaults to false.
+// True when Statsig answered without knowing the gate: nothing fetched or cached yet, or
+// the gate does not exist in the console.
+function hasNoValue(reason: string) {
+  return reason === 'Uninitialized' || reason === 'NoValues' || reason.endsWith(':Unrecognized')
+}
+
+export function getFeatureGate(featureGateName: StatsigFeatureGates): boolean {
+  const isOnByDefault = ON_BY_DEFAULT_GATES.has(featureGateName)
+  const fallbackGate = GATE_FALLBACKS[featureGateName]
   const defaultValue =
+    isOnByDefault ||
     featureGateName === StatsigFeatureGates.ALLOW_HOOKS_PREVIEW ||
     featureGateName === StatsigFeatureGates.SHOW_ONBOARDING_PHONE_VERIFICATION
   try {
     if (!statsigClient) {
-      return defaultValue
+      return fallbackGate ? getFeatureGate(fallbackGate) : defaultValue
     }
     // Use the object form + check details.reason for 'Uninitialized' the same
     // way getExperimentParams and _getDynamicConfigParams do. Prior version
@@ -174,13 +183,16 @@ export function getFeatureGate(featureGateName: StatsigFeatureGates) {
     // after the last cached bundle stayed hidden until the user killed and
     // reopened the app AND the fetch finished before TabHome mounted.
     const gate = statsigClient.getFeatureGate(featureGateName)
+    if ((isOnByDefault || fallbackGate) && hasNoValue(gate.details.reason)) {
+      return fallbackGate ? getFeatureGate(fallbackGate) : defaultValue
+    }
     if (!isE2EEnv && gate.details.reason === 'Uninitialized') {
       return defaultValue
     }
     return gate.value
   } catch (error) {
     Logger.warn(TAG, `Error getting feature gate: ${featureGateName}`, error)
-    return defaultValue
+    return fallbackGate ? getFeatureGate(fallbackGate) : defaultValue
   }
 }
 

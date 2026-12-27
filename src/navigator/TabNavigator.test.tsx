@@ -5,14 +5,18 @@ import { StyleSheet } from 'react-native'
 import { Provider } from 'react-redux'
 import { Screens } from 'src/navigator/Screens'
 import TabNavigator from 'src/navigator/TabNavigator'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
 
+jest.mock('src/statsig')
 jest.mock('src/swap/SwapScreen', () => () => null)
 
 describe('TabNavigator', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
   })
 
   it('shows the four tabs with labels', () => {
@@ -32,6 +36,19 @@ describe('TabNavigator', () => {
       getByText('bottomTabsNavigator.activity.tabName')
     )
     expect(queryByText('bottomTabsNavigator.wallet.tabName')).toBeNull()
+  })
+
+  it('hides Cambiar when its switch is off, and opens Inicio if it was asked for', () => {
+    jest.mocked(getFeatureGate).mockImplementation((gate) => gate !== StatsigFeatureGates.SHOW_SWAP)
+    const { getByTestId, queryByTestId } = render(
+      <Provider store={createMockStore({})}>
+        <MockedNavigator component={TabNavigator} params={{ initialScreen: Screens.TabSwap }} />
+      </Provider>
+    )
+    expect(queryByTestId('Tab/Swap')).toBeNull()
+    expect(getByTestId('Tab/Home').props.accessibilityState).toEqual({ selected: true })
+    expect(getByTestId('Tab/Invest')).toBeTruthy()
+    expect(getByTestId('Tab/Activity')).toBeTruthy()
   })
 
   it('does not reserve the library icon box above each label', () => {

@@ -5,6 +5,8 @@
  * do not crash on getMultichainFeatures().showBalances etc.
  * Individual tests can still override with jest.mocked(...).mockReturnValue(...)
  */
+import { ON_BY_DEFAULT_GATES } from 'src/statsig/serviceGates'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { NetworkId } from 'src/transactions/types'
 
 const defaultMultichainFeatures: Record<string, NetworkId[]> = {
@@ -31,7 +33,9 @@ export const getExperimentParams = jest.fn(
     defaultValues
 )
 
-export const getFeatureGate = jest.fn(() => false)
+export const getFeatureGate = jest.fn((gate: StatsigFeatureGates) => ON_BY_DEFAULT_GATES.has(gate))
+
+export const getStatsigClient = jest.fn(() => null)
 
 export const getDefaultStatsigUser = jest.fn(() => ({
   userID: undefined,

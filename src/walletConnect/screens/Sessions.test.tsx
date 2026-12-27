@@ -3,8 +3,11 @@ import * as React from 'react'
 import { Provider } from 'react-redux'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
 import Sessions from 'src/walletConnect/screens/Sessions'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
+
+jest.mock('src/statsig')
 
 const session = {
   topic: 'topic1',
@@ -52,6 +55,19 @@ describe('Sessions', () => {
     expect(getByText('app.somedapp.xyz')).toBeTruthy()
     fireEvent.press(getByTestId('WalletConnectSessions/Row/topic1'))
     expect(navigate).toHaveBeenCalledWith(Screens.WalletConnectSessionDetail, { topic: 'topic1' })
+  })
+
+  it('offers no new connection when connections are off, and keeps the connected apps', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const empty = renderSessions([])
+    expect(empty.queryByTestId('WalletConnectSessions/Scan')).toBeNull()
+    expect(empty.getByText('systemNotices.connectionsOff.title')).toBeTruthy()
+
+    const { getByTestId, queryByTestId } = renderSessions([session])
+    expect(queryByTestId('WalletConnectSessions/ConnectAnother')).toBeNull()
+    fireEvent.press(getByTestId('WalletConnectSessions/Row/topic1'))
+    expect(navigate).toHaveBeenCalledWith(Screens.WalletConnectSessionDetail, { topic: 'topic1' })
+    jest.mocked(getFeatureGate).mockReturnValue(true)
   })
 
   it('shows the notice it was opened with', () => {

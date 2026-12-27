@@ -7,9 +7,12 @@ import { useMoneyBuckets } from 'src/home/useMoneyBuckets'
 import TabInvest from 'src/invest/TabInvest'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/home/useMoneyBuckets')
+jest.mock('src/statsig')
 
 const zero = new BigNumber(0)
 
@@ -76,6 +79,14 @@ describe('TabInvest', () => {
 
   it('opens gold directly once the intro was seen', () => {
     const { getByTestId } = renderInvest({ hasSeenGoldInfo: true })
+    fireEvent.press(getByTestId('TabInvest/Gold'))
+    expect(navigate).toHaveBeenCalledWith(Screens.GoldHome)
+  })
+
+  it('skips the intro, which invites to buy, when buying gold is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValueOnce(false).mockReturnValueOnce(false)
+    const { getByTestId } = renderInvest()
+    expect(getFeatureGate).toHaveBeenCalledWith(StatsigFeatureGates.SHOW_GOLD)
     fireEvent.press(getByTestId('TabInvest/Gold'))
     expect(navigate).toHaveBeenCalledWith(Screens.GoldHome)
   })

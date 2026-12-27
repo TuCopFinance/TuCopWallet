@@ -52,7 +52,9 @@ function renderScreen(p: EarnPosition, depositBalance = '0') {
 describe('EarnPoolInfoScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.mocked(getFeatureGate).mockReturnValue(false)
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_DOLLAR_FUNDS)
     jest.mocked(useDollarUsdBalance).mockReturnValue(new BigNumber(0))
   })
 
@@ -84,7 +86,11 @@ describe('EarnPoolInfoScreen', () => {
     it('offers swap and deposit when the gate is on and the user has other dollars', () => {
       jest
         .mocked(getFeatureGate)
-        .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_SWAP_AND_DEPOSIT)
+        .mockImplementation(
+          (gate) =>
+            gate === StatsigFeatureGates.SHOW_SWAP_AND_DEPOSIT ||
+            gate === StatsigFeatureGates.SHOW_DOLLAR_FUNDS
+        )
       jest.mocked(useDollarUsdBalance).mockReturnValue(new BigNumber(3))
       const { getByTestId } = renderScreen(pool)
       fireEvent.press(getByTestId('DepositButton'))
@@ -105,6 +111,13 @@ describe('EarnPoolInfoScreen', () => {
       const { getByTestId } = renderScreen({ ...pool, availableShortcutIds: ['withdraw'] }, '5')
       fireEvent.press(getByTestId('DepositButton'))
       expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('hides the CTA when the dollar funds are off', () => {
+      jest.mocked(getFeatureGate).mockReturnValue(false)
+      const { getByTestId, queryByTestId } = renderScreen(pool, '5')
+      expect(getByTestId('EarnPoolInfo/Intro')).toBeTruthy()
+      expect(queryByTestId('DepositButton')).toBeNull()
     })
 
     it('shows the fund details and opens the fund site', () => {
@@ -149,6 +162,14 @@ describe('EarnPoolInfoScreen', () => {
         EarnEvents.earn_pool_info_tap_withdraw,
         expect.objectContaining({ poolId: funded.positionId, poolAmount: '10' })
       )
+    })
+
+    it('takes no new money when the dollar funds are off, and still lets the user withdraw', () => {
+      jest.mocked(getFeatureGate).mockReturnValue(false)
+      const { getByTestId, queryByTestId } = renderScreen(funded, '5')
+      expect(queryByTestId('DepositButton')).toBeNull()
+      fireEvent.press(getByTestId('WithdrawButton'))
+      expect(navigate).toHaveBeenCalledWith(Screens.EarnWithdrawChoose, { pool: funded })
     })
 
     it('invests more in two steps', () => {

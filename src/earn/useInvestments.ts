@@ -63,7 +63,11 @@ export interface DollarFund {
 
 // Whether the user can put new money in this pool.
 export function isPoolOffered(pool: EarnPosition): boolean {
-  return !isPesosTermPool(pool) || getFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
+  return getFeatureGate(
+    isPesosTermPool(pool)
+      ? StatsigFeatureGates.SHOW_NEERU_VAULTS
+      : StatsigFeatureGates.SHOW_DOLLAR_FUNDS
+  )
 }
 
 // Every pool, whatever its gate says: the gates stop new deposits (isPoolOffered), and

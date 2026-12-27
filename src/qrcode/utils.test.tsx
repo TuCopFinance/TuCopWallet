@@ -3,7 +3,7 @@ import * as React from 'react'
 import 'react-native'
 import { View } from 'react-native'
 import { expectSaga } from 'redux-saga-test-plan'
-import { call, select } from 'redux-saga-test-plan/matchers'
+import { call, fork, select } from 'redux-saga-test-plan/matchers'
 import { showError } from 'src/alert/actions'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { QrScreenEvents } from 'src/analytics/Events'
@@ -14,7 +14,7 @@ import {
   e164NumberToAddressSelector,
   secureSendPhoneNumberMappingSelector,
 } from 'src/identity/selectors'
-import { navigate, replace } from 'src/navigator/NavigationService'
+import { navigate, navigateHomeWithNotice, replace } from 'src/navigator/NavigationService'
 import { onInvalidQrCode } from 'src/qrcode/invalidQrCode'
 import { Screens } from 'src/navigator/Screens'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
@@ -30,6 +30,9 @@ import {
 import { recipientInfoSelector } from 'src/recipients/reducer'
 import { handleQRCodeDetected, handleQRCodeDetectedSecureSend } from 'src/send/actions'
 import { QrCode } from 'src/send/types'
+import { getFeatureGate } from 'src/statsig'
+import { initialiseWalletConnect } from 'src/walletConnect/saga'
+import { handleLoadingWithTimeout } from 'src/walletConnect/walletConnect'
 import { createMockStore } from 'test/utils'
 import {
   mockAccount,
@@ -46,6 +49,7 @@ import {
 } from 'test/values'
 
 jest.mock('src/positions/saga')
+jest.mock('src/statsig')
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -89,6 +93,25 @@ describe('handleQRCodeDefault', () => {
     )
     expect(AppAnalytics.track).toHaveBeenCalledWith(QrScreenEvents.qr_scanned, qrCode)
   })
+  it.each([true, false])(
+    'connects a scanned app only while connections are on (%s)',
+    async (on) => {
+      jest.mocked(getFeatureGate).mockReturnValue(on)
+      const saga = expectSaga(
+        handleQRCodeDefault,
+        handleQRCodeDetected({ qrCode: { type: QRCodeTypes.QR_CODE, data: 'wc:abc@2?symKey=1' } })
+      )
+        .withState(createMockStore({}).getState())
+        .provide([
+          [fork.fn(handleLoadingWithTimeout), undefined],
+          [call.fn(initialiseWalletConnect), undefined],
+        ])
+      await (
+        on ? saga.call.fn(initialiseWalletConnect) : saga.not.call.fn(initialiseWalletConnect)
+      ).run()
+      expect(jest.mocked(navigateHomeWithNotice).mock.calls).toEqual(on ? [] : [['connectionsOff']])
+    }
+  )
   it('asks to confirm an unknown address from a valid QR code', async () => {
     const qrCode: QrCode = { type: QRCodeTypes.QR_CODE, data: urlFromUriData(mockQrCodeData) }
 

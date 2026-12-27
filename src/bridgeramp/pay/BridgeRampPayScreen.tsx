@@ -140,7 +140,7 @@ function BridgeRampPayScreen() {
   // The gate stops new payments only: one already made is resumed (`started` is still false
   // then) and keeps its status on screen.
   const enabled =
-    getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP) ||
+    getFeatureGate(StatsigFeatureGates.SHOW_BREB_PAYMENTS) ||
     !NEW_PAYMENT_STEPS.has(pay.step) ||
     (!!pending && !started.current)
   const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
@@ -395,6 +395,7 @@ function IdentityGate() {
 
 function NoUsdcState() {
   const { t } = useTranslation()
+  const canSwap = getFeatureGate(StatsigFeatureGates.SHOW_SWAP)
   const usdt = useTokenInfo(networkConfig.usdtTokenId)
   const usdm = useTokenInfo(networkConfig.usdmTokenId)
   // Another dollar coin with balance goes first; otherwise the user changes Pesos.
@@ -412,11 +413,13 @@ function NoUsdcState() {
     <View testID="bridgeramppay-no-usdc">
       <Text style={styles.stepTitle}>{t('bridgeRampPay.noUsdc.title')}</Text>
       <Text style={styles.body}>{t('bridgeRampPay.noUsdc.body')}</Text>
-      <NumberedSteps
-        steps={[t('bridgeRampPay.noUsdc.step1', { from }), t('bridgeRampPay.noUsdc.step2')]}
-        testID="bridgeramppay-no-usdc-steps"
-      />
-      {fromToken ? (
+      {canSwap && (
+        <NumberedSteps
+          steps={[t('bridgeRampPay.noUsdc.step1', { from }), t('bridgeRampPay.noUsdc.step2')]}
+          testID="bridgeramppay-no-usdc-steps"
+        />
+      )}
+      {fromToken && canSwap ? (
         <Button
           text={t('bridgeRampPay.noUsdc.cta', { from })}
           onPress={() =>

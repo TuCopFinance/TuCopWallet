@@ -19,7 +19,7 @@ import {
   e164NumberToAddressSelector,
   secureSendPhoneNumberMappingSelector,
 } from 'src/identity/selectors'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHomeWithNotice } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
 import { allowHooksPreviewSelector } from 'src/positions/selectors'
@@ -38,6 +38,8 @@ import {
 } from 'src/send/actions'
 import { QrCode } from 'src/send/types'
 import { handleSendPaymentData } from 'src/send/utils'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Logger from 'src/utils/Logger'
 import { initialiseWalletConnect } from 'src/walletConnect/saga'
 import { handleLoadingWithTimeout } from 'src/walletConnect/walletConnect'
@@ -162,6 +164,10 @@ export function* handleQRCodeDefault({
   // TODO there's some duplication with deep links handing
   // would be nice to refactor this
   if (qrCode.data.startsWith('wc:') && walletConnectEnabled) {
+    if (!getFeatureGate(StatsigFeatureGates.SHOW_WALLET_CONNECT)) {
+      navigateHomeWithNotice('connectionsOff')
+      return
+    }
     yield* fork(handleLoadingWithTimeout, WalletConnectPairingOrigin.Scan)
     yield* call(initialiseWalletConnect, qrCode.data, WalletConnectPairingOrigin.Scan)
     return

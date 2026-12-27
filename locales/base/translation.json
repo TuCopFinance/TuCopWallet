@@ -3715,7 +3715,9 @@
       "emptyBody": "You don't need a whole ounce: with Pesos you can start from {{amount}}.",
       "valueUnavailable": "Value in pesos not available",
       "noPriceTitle": "We couldn't load the gold price",
-      "noPriceBody": "Your gold is safe. To buy or sell we need today's price."
+      "noPriceBody": "Your gold is safe. To buy or sell we need today's price.",
+      "buyOffBody": "Buying gold is not available for now.",
+      "noPriceSellBody": "Your gold is safe. To sell we need today's price."
     },
     "buy": {
       "title": "Buy Gold",
@@ -6104,6 +6106,10 @@
     "rampFailed": {
       "title": "Your top-up was not completed",
       "body": "Check in Activity what happened before trying again."
+    },
+    "connectionsOff": {
+      "title": "New apps can't be connected for now",
+      "body": "The ones you already connected keep working."
     }
   },
   "legalScreen": {
