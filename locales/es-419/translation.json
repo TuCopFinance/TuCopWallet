@@ -3268,7 +3268,8 @@
       "earnings": "Ganancias",
       "toDollars": "En tus Dólares",
       "remaining": "Te queda invertido",
-      "preparingWithdraw": "Preparando tu retiro..."
+      "preparingWithdraw": "Preparando tu retiro...",
+      "payoutUpdating": "Estamos actualizando cuánto recibes. Espera un momento."
     },
     "result": {
       "investing": "Invirtiendo {{amount}}",

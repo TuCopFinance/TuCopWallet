@@ -3249,7 +3249,8 @@
       "earnings": "Earnings",
       "toDollars": "To your Dollars",
       "remaining": "Still invested",
-      "preparingWithdraw": "Preparing your withdrawal..."
+      "preparingWithdraw": "Preparing your withdrawal...",
+      "payoutUpdating": "We're updating how much you get. Wait a moment."
     },
     "result": {
       "investing": "Investing {{amount}}",

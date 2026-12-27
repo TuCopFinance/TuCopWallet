@@ -78,7 +78,10 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const date = (secs: number) => formatDayMonthYear(secs * 1000, i18n)
   const time = (secs: number) => formatHourMinute(secs * 1000, i18n)
   const earned = new BigNumber(position.accruedInterest || 0)
-  const payoutTotal = new BigNumber(position.currentPayoutIfClosed.total || 0)
+  const payoutTotal =
+    position.currentPayoutIfClosed.total != null
+      ? new BigNumber(position.currentPayoutIfClosed.total)
+      : null
 
   const title = isFlexible
     ? t('earnFlow.holding.positionTitleFlex')
@@ -249,7 +252,9 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
                 text={
                   isFlexible
                     ? t('earnFlow.holding.withdraw')
-                    : t('earnFlow.review.ctaWithdraw', { amount: copLabel(payoutTotal) })
+                    : payoutTotal?.isFinite()
+                      ? t('earnFlow.review.ctaWithdraw', { amount: copLabel(payoutTotal) })
+                      : t('earnFlow.holding.withdraw')
                 }
                 onPress={withdraw}
                 size={BtnSizes.FULL}

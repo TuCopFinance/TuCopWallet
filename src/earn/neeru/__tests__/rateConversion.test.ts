@@ -20,6 +20,29 @@ describe('effectiveAnnualPercentFromMonthly', () => {
 })
 
 describe('computePayout', () => {
+  it('leaves an early payout unknown when the penalty rate is unknown', () => {
+    const r = computePayout({
+      amount: '10000',
+      accruedInterest: '100',
+      penaltyBps: null,
+      isEarly: true,
+    })
+    expect(r.interestAfterPenalty).toBeNull()
+    expect(r.total).toBeNull()
+    expect(r.penaltyBps).toBeNull()
+  })
+
+  it('needs no penalty rate when there is no interest yet', () => {
+    const r = computePayout({
+      amount: '10000',
+      accruedInterest: '0',
+      penaltyBps: null,
+      isEarly: true,
+    })
+    expect(r.interestAfterPenalty).toBe('0')
+    expect(r.total).toBe('10000')
+  })
+
   it('isEarly=false returns full payout', () => {
     const r = computePayout({
       amount: '10000',
