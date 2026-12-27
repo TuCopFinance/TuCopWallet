@@ -1,5 +1,6 @@
 import BigNumber from 'bignumber.js'
-import { isPriceRefusal } from 'src/swap/quoteGuards'
+import type { SwapPriceCost } from 'src/swap/quoteGuards'
+import { isRampPriceRefusal } from 'src/bridgeramp/priceRefusal'
 import { useEffect, useRef, useState } from 'react'
 import { Address, encodeFunctionData, erc20Abi, getAddress, Hex, isAddress } from 'viem'
 import {
@@ -53,6 +54,8 @@ interface DepositRouteQuote {
   calls: RampCall[]
   swapGas?: bigint
   swapEstimatedGasUse?: bigint
+  // What the price costs; only the backend route measures it.
+  priceCost: SwapPriceCost | null
 }
 
 export interface DepositRouteTokens {
@@ -183,6 +186,7 @@ async function quoteBackendDeposit(
       { to: router, data: swapCall.data as Hex, value: BigInt(0) },
     ],
     swapGas: swapCall.gas ? BigInt(swapCall.gas) : undefined,
+    priceCost: quote.priceCost ?? null,
   }
 }
 
@@ -197,6 +201,7 @@ function fromMento(quote: MentoQuote, user: Address): DepositRouteQuote {
     quotedAt: quote.quotedAt,
     router: getAddress(calls[calls.length - 1].to),
     calls,
+    priceCost: null,
   }
 }
 
@@ -212,7 +217,7 @@ export async function quoteDepositConversionRoute(
     if (!tokens) throw new Error('tokens not loaded')
     return await quoteBackendDeposit(walletAddress, usdcIn, tokens)
   } catch (error) {
-    if (isPriceRefusal(error)) throw new NoFairCopmPriceError()
+    if (isRampPriceRefusal(error)) throw new NoFairCopmPriceError(error)
     Logger.warn(TAG, 'primary route unavailable, trying the fallback', error)
   }
   return fromMento(await quoteMentoSwap('usdcToCopm', usdcIn), walletAddress)
