@@ -356,7 +356,6 @@ function Actions({
               action.onPress()
             }}
             icon={<action.iconComponent color={Colors.white} />}
-            style={styles.actionButton}
             size={BtnSizes.FULL}
             touchableStyle={styles.actionTouchable}
             testID={`TokenDetails/Action/${action.name}`}
@@ -432,10 +431,6 @@ const styles = StyleSheet.create({
   },
   actionSlot: {
     flex: 1,
-  },
-  actionButton: {
-    flexGrow: 1,
-    flexBasis: 0,
   },
   actionTouchable: {
     paddingLeft: 14,

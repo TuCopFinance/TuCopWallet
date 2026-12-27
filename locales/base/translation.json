@@ -5211,6 +5211,7 @@
       "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
     },
     "headerLink": "My orders",
+    "headerLinkShort": "Orders",
     "seeAll": "See all my orders",
     "emptyBody": "Your purchases, sales and payments will show here.",
     "emptyFiltered": {

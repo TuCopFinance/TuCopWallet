@@ -5341,6 +5341,7 @@
       "body": "Tus órdenes se consultan con tu billetera desbloqueada. Ingresa tu PIN para verlas."
     },
     "headerLink": "Mis órdenes",
+    "headerLinkShort": "Órdenes",
     "seeAll": "Ver todas mis órdenes",
     "emptyBody": "Aquí verás tus compras, ventas y pagos.",
     "emptyFiltered": {
