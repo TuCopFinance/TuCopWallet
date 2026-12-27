@@ -5373,7 +5373,7 @@
       "limitReached": "The service reached its limit for today. Try again later.",
       "tryLater": "We could not complete this right now. Try again later.",
       "checking": "We're confirming your operation. Wait a moment and try again: if it already went through, it won't run twice.",
-      "identityLimited": "You made many attempts in a row. For your security, wait before trying again."
+      "identityLimited": "You made many attempts in a row. Wait and try again later."
     },
     "networkFeeOtherBalance": "Paid apart, from your other balance"
   },

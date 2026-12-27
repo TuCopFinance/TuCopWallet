@@ -21,7 +21,7 @@ import {
   sanitizeDocument,
 } from 'src/tucopramp/limits'
 import { userProfileSelector } from 'src/tucopramp/selectors'
-import { useIdentityLimitLock } from 'src/tucopramp/identityLimit'
+import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { BRIDGE_RAMP_KYC_REDIRECT_URL } from 'src/web3/networkConfig'
 
@@ -264,7 +264,11 @@ export default function PartyOnboardingSteps() {
 
             {!!errorCode && (
               <InLineNotification
-                variant={NotificationVariant.Error}
+                variant={
+                  isIdentityRateLimited(errorCode)
+                    ? NotificationVariant.Warning
+                    : NotificationVariant.Error
+                }
                 description={withSupportCode(
                   t,
                   serviceErrorCopy(t, errorCode) ??
