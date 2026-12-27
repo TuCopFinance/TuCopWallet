@@ -1988,11 +1988,16 @@ describe('TuCOPRampOnrampFlow', () => {
         services: {},
       })
       try {
-        const { getByTestId, queryByTestId } = renderOnramp(
+        const { getByTestId, queryByTestId, queryByText } = renderOnramp(
           tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
         )
         expect(queryByTestId('tucopramp-onramp-amount')).toBeNull()
         expect(queryByTestId('tucopramp-onramp-keypad')).toBeNull()
+        // No question to answer and no disabled button: support is the way out.
+        expect(queryByTestId('tucopramp-onramp-amount-continue')).toBeNull()
+        expect(queryByText('tucopramp.steps.buyAmountTitle')).toBeNull()
+        fireEvent.press(getByTestId('tucopramp-onramp-blocked-support'))
+        expect(navigate).toHaveBeenCalledWith(Screens.SupportContact)
         expect(
           StyleSheet.flatten(getByTestId('tucopramp-onramp-amount-footer').props.style)
         ).not.toHaveProperty('flexGrow')
