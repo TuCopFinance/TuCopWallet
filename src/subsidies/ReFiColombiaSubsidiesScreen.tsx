@@ -18,11 +18,12 @@ import TextButton from 'src/components/TextButton'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import RulesSteps from 'src/earn/components/RulesSteps'
 import { feeLabels } from 'src/earn/feeLabels'
+import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import { goToActivity, useResultBackGuard } from 'src/earn/resultNavigation'
 import i18n from 'src/i18n'
 import { classifyError } from 'src/lib/errors'
 import { useTransactionInFlight } from 'src/lib/useTransactionInFlight'
-import { navigateHome } from 'src/navigator/NavigationService'
+import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
@@ -520,6 +521,11 @@ export default function ReFiColombiaSubsidiesScreen({ navigation }: Props) {
           <InLineNotification
             variant={NotificationVariant.Warning}
             description={t('earnFlow.amountStep.noFeeBalance')}
+            // Without a way out this is a dead end for the people with the least money.
+            ctaLabel={t('tabHome.addCOPm')}
+            onPressCta={navigateToDeposit}
+            ctaLabel2={t('tabHome.receiveMoney')}
+            onPressCta2={() => navigate(Screens.QRNavigator, { screen: Screens.QRCode })}
             testID="ReFiColombiaSubsidies/NoFeeBalance"
           />
         )}
