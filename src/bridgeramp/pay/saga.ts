@@ -48,10 +48,12 @@ import {
   CopmSwapError,
   CopmSwapErrorCode,
   CopmToUsdcPlan,
+  COPM_TO_USDC_SLIPPAGE_PERCENTAGE,
+  copmInOfRefusal,
   quoteCopmForExactUsdc,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
-import { isPriceRefusal, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { isPriceRefusal, isSwapQuoteGuardError, lossOffer } from 'src/swap/quoteGuards'
 import { RampPriceRefusal, rampPriceRefusal } from 'src/bridgeramp/priceRefusal'
 import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
@@ -704,9 +706,29 @@ export function* quoteMissingUsdc(amount: string) {
       feeCurrencies: liveCopm.feeCurrencies,
       referencePrices: yield* select(swapReferencePricesSelector),
       feature: 'bridgeramp' as const,
+      acceptedLossBps: getPayState().copmAcceptedLoss?.totalBps,
     })
+    updatePayState({ copmLossOffer: null, copmLossChanged: false })
     return { plan, missing } as MissingUsdcQuote
   } catch (err) {
+    const refusedIn = copmInOfRefusal(err)
+    const offer =
+      refusedIn === null
+        ? null
+        : lossOffer(
+            err,
+            liveCopm.spendToken,
+            liveUsdc.spendToken,
+            new BigNumber(refusedIn.toString()).shiftedBy(-liveCopm.spendToken.decimals),
+            COPM_TO_USDC_SLIPPAGE_PERCENTAGE
+          )
+    // Refused again after accepting: the person decides again on the new figure.
+    const wasAccepted = !!getPayState().copmAcceptedLoss
+    updatePayState({
+      copmLossOffer: offer,
+      copmLossChanged: !!offer && wasAccepted,
+      ...(offer && wasAccepted ? { copmAcceptedLoss: null } : {}),
+    })
     const guarded = isSwapQuoteGuardError(err)
     const refusal = rampPriceRefusal(err)
     const code =
