@@ -50,6 +50,7 @@ import {
   buildWithdrawRouteCalls,
   useWithdrawRoute,
   useWithdrawRouteTokens,
+  WithdrawRouteState,
 } from 'src/bridgeramp/withdrawRoute'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import TextButton from 'src/components/TextButton'
@@ -69,11 +70,20 @@ import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 import { rampPriceCostLabel, rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
-import { showsPriceCost } from 'src/swap/quoteGuards'
+import {
+  acceptRampLoss,
+  rampLossChanged,
+  unacceptRampLoss,
+  useRampAcceptedLoss,
+} from 'src/bridgeramp/lossAcceptance'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
+import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { compact, isCompactScreen } from 'src/styles/screenSize'
 import { Spacing } from 'src/styles/styles'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
@@ -85,7 +95,7 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
-import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
+import networkConfig, { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { formatPesos } from 'src/utils/numberFormat'
 
@@ -217,7 +227,16 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
     [amountNum, amountValid]
   )
   const routeTokens = useWithdrawRouteTokens()
-  const quoteState = useWithdrawRoute(walletAddress, amountIn, routeTokens)
+  const lossKey = withdrawLossKey(amountIn)
+  const acceptedLoss = useRampAcceptedLoss(lossKey)
+  const quoteState = useWithdrawRoute(
+    walletAddress,
+    amountIn,
+    routeTokens,
+    undefined,
+    undefined,
+    acceptedLoss?.totalBps
+  )
   // The bounds are per operation in dollars; check the dollars the swap
   // guarantees, the same number the withdrawal is started with.
   const usdcMinOutWhole =
@@ -338,7 +357,12 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           style={styles.notice}
         />
       )}
-      {quoteState.state === 'price-refused' && (
+      <WithdrawLossAccept
+        quoteState={quoteState}
+        lossKey={lossKey}
+        onTryUpTo={(max) => setAmountCop(max.toFixed(0, BigNumber.ROUND_DOWN))}
+      />
+      {quoteState.state === 'price-refused' && !quoteState.offer && (
         <InLineNotification
           variant={NotificationVariant.Warning}
           description={rampPriceRefusalText(t, quoteState.refusal, {
@@ -448,7 +472,16 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
   )
   const routeTokens = useWithdrawRouteTokens()
   const [retryKey, setRetryKey] = useState(0)
-  const quoteState = useWithdrawRoute(walletAddress, amountIn, routeTokens, undefined, retryKey)
+  const lossKey = withdrawLossKey(amountIn)
+  const acceptedLoss = useRampAcceptedLoss(lossKey)
+  const quoteState = useWithdrawRoute(
+    walletAddress,
+    amountIn,
+    routeTokens,
+    undefined,
+    retryKey,
+    acceptedLoss?.totalBps
+  )
   const usdcMinOutWhole =
     quoteState.state === 'ready'
       ? new BigNumber(quoteState.quote.minOut.toString()).shiftedBy(-USDC_DECIMALS)
@@ -530,12 +563,16 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
       !outOfRange &&
       pesosUnpriced &&
       !amountRefused
+    const lossOffered = amountRefused && quoteState.state === 'price-refused' && !!quoteState.offer
     return (
       <RetirarStartFailed
         reason={reason}
         requestId={withdraw.status === 'start_failed' ? withdraw.errorRequestId : null}
         onRetry={retryQuote ? () => setRetryKey((k) => k + 1) : undefined}
         amountRefused={amountRefused}
+        loss={
+          lossOffered ? <WithdrawLossAccept quoteState={quoteState} lossKey={lossKey} /> : undefined
+        }
       />
     )
   }
@@ -574,6 +611,84 @@ export function RetirarPreparing() {
   )
 }
 
+function withdrawLossKey(amountIn: bigint | null) {
+  return amountIn === null ? null : `withdraw:${amountIn.toString()}`
+}
+
+// Over 5% the person may accept the loss for this amount (up to 15%): the
+// notice and the checkbox, then the accepted quote with the box ticked.
+function WithdrawLossAccept({
+  quoteState,
+  lossKey,
+  onTryUpTo,
+}: {
+  quoteState: WithdrawRouteState
+  lossKey: string | null
+  onTryUpTo?: (max: BigNumber) => void
+}) {
+  const { t } = useTranslation()
+  const copmToken = useTokenInfo(COPM_TOKEN_ID_MAINNET)
+  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
+  const accepted = useRampAcceptedLoss(lossKey)
+  const offer = quoteState.state === 'price-refused' ? quoteState.offer : null
+  const maxAmount = quoteState.state === 'price-refused' ? quoteState.maxAmount : null
+  // Refused again after accepting: the price moved, so the person decides again.
+  useEffect(() => {
+    if (offer && accepted && lossKey) unacceptRampLoss(lossKey)
+  }, [offer])
+  if (!lossKey) return null
+  if (offer) {
+    return (
+      <View style={styles.lossBlock}>
+        <LossNotice
+          offer={offer}
+          changed={rampLossChanged(lossKey, offer)}
+          sellToken={copmToken}
+          buyToken={usdcToken}
+          testID="withdraw-loss-notice"
+        />
+        <LossCheck
+          offer={offer}
+          accepted={false}
+          sellToken={copmToken}
+          buyToken={usdcToken}
+          tryUpTo={
+            onTryUpTo && maxAmount
+              ? {
+                  label: t('swapFlow.amount.tryUpTo', { amount: copLabel(maxAmount) }),
+                  onPress: () => onTryUpTo(maxAmount),
+                }
+              : undefined
+          }
+          onAccept={(next) => acceptRampLoss(lossKey, next)}
+          onUnaccept={() => unacceptRampLoss(lossKey)}
+          testID="withdraw-loss"
+        />
+      </View>
+    )
+  }
+  // As in Cambiar: once the price is back at 5% or less there is nothing to accept.
+  const priceCost = quoteState.state === 'ready' ? quoteState.quote.priceCost : null
+  const stillOverStop =
+    !!priceCost && new BigNumber(priceCost.percent).gt(SWAP_LOSS_TIERS.acceptPercent)
+  if (quoteState.state === 'ready' && accepted && stillOverStop) {
+    return (
+      <View style={styles.lossBlock}>
+        <LossCheck
+          offer={offerAtQuoteCost(accepted, quoteState.quote.priceCost)}
+          accepted
+          sellToken={copmToken}
+          buyToken={usdcToken}
+          onAccept={(next) => acceptRampLoss(lossKey, next)}
+          onUnaccept={() => unacceptRampLoss(lossKey)}
+          testID="withdraw-loss"
+        />
+      </View>
+    )
+  }
+  return null
+}
+
 // A start the service refused, or one the app cannot ask for now. The way out keeps the draft:
 // back to step 3 (the other service) or to step 1 (the amount).
 export function RetirarStartFailed({
@@ -581,12 +696,15 @@ export function RetirarStartFailed({
   requestId,
   onRetry,
   amountRefused = false,
+  loss,
 }: {
   reason: string
   requestId?: string | null
   onRetry?: () => void
   // The amount itself was refused: the same amount would be refused again.
   amountRefused?: boolean
+  // A loss the person may accept, shown instead of the reason.
+  loss?: React.ReactNode
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -600,9 +718,11 @@ export function RetirarStartFailed({
   return (
     <View testID="withdraw-start-failed">
       <Text style={styles.stepTitle}>{t('rampWithdraw.start.failedTitle')}</Text>
-      <Text style={styles.body} testID="withdraw-start-failed-reason">
-        {reason}
-      </Text>
+      {loss ?? (
+        <Text style={styles.body} testID="withdraw-start-failed-reason">
+          {reason}
+        </Text>
+      )}
       {!!requestId && (
         <Text style={styles.quoteNote} testID="withdraw-start-failed-code">
           {t('bridgeramp.supportCode', { requestId })}
@@ -887,7 +1007,16 @@ function ReviewStep({
     [withdraw.copmAmountIn]
   )
   const routeTokens = useWithdrawRouteTokens()
-  const quoteState = useWithdrawRoute(walletAddress, copmAmountIn, routeTokens, undefined, retryKey)
+  const lossKey = withdrawLossKey(copmAmountIn)
+  const acceptedLoss = useRampAcceptedLoss(lossKey)
+  const quoteState = useWithdrawRoute(
+    walletAddress,
+    copmAmountIn,
+    routeTokens,
+    undefined,
+    retryKey,
+    acceptedLoss?.totalBps
+  )
 
   const depositOk =
     withdrawal.deposit.chain === 'eip155:42220' &&
@@ -1048,6 +1177,14 @@ function ReviewStep({
     )
   }
 
+  const cancelReview = () => {
+    dispatch(withdrawReset())
+    // Nothing moved: back to step 3, where the draft is still chosen. From the home card
+    // there is no draft, so a new withdrawal starts at Retirar.
+    if (prefill) navigateBack()
+    else replace(Screens.SelectRampProvider, { direction: 'offramp' })
+  }
+
   const startOver = () => {
     dispatch(withdrawReset())
     // From the home card there is no draft: a new withdrawal starts at Retirar.
@@ -1145,7 +1282,8 @@ function ReviewStep({
           testID="bridgeramp-review-market-closed"
         />
       )}
-      {quoteState.state === 'price-refused' && !receiptUnknown && (
+      {!receiptUnknown && <WithdrawLossAccept quoteState={quoteState} lossKey={lossKey} />}
+      {quoteState.state === 'price-refused' && !quoteState.offer && !receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Warning}
           description={rampPriceRefusalText(t, quoteState.refusal)}
@@ -1273,21 +1411,27 @@ function ReviewStep({
           testID="bridgeramp-confirm"
         />
       )}
-      <Button
-        text={t('bridgeramp.review.cancelCta')}
-        onPress={() => {
-          dispatch(withdrawReset())
-          // Nothing moved: back to step 3, where the draft is still chosen. From the home card
-          // there is no draft, so a new withdrawal starts at Retirar.
-          if (prefill) navigateBack()
-          else replace(Screens.SelectRampProvider, { direction: 'offramp' })
-        }}
-        disabled={submitting || receiptUnknown}
-        type={BtnTypes.SECONDARY}
-        size={BtnSizes.FULL}
-        style={styles.secondaryCta}
-        testID="bridgeramp-cancel"
-      />
+      {isCompactScreen ? (
+        <TextButton
+          onPress={cancelReview}
+          disabled={submitting || receiptUnknown}
+          style={styles.cancelLink}
+          containerStyle={styles.cancelLinkContainer}
+          testID="bridgeramp-cancel"
+        >
+          {t('bridgeramp.review.cancelCta')}
+        </TextButton>
+      ) : (
+        <Button
+          text={t('bridgeramp.review.cancelCta')}
+          onPress={cancelReview}
+          disabled={submitting || receiptUnknown}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondaryCta}
+          testID="bridgeramp-cancel"
+        />
+      )}
     </View>
   )
 }
@@ -1346,6 +1490,7 @@ const styles = StyleSheet.create({
   body: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Regular16 },
   notice: { marginBottom: Spacing.Regular16 },
   noticeTop: { marginTop: Spacing.Regular16 },
+  lossBlock: { gap: Spacing.Small12, marginBottom: Spacing.Regular16 },
   label: { ...typeScale.labelSmall, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   input: {
     ...typeScale.bodyMedium,
@@ -1355,13 +1500,14 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.Smallest8,
     padding: Spacing.Small12,
   },
+  // Small phones: Agregar goes under the field instead of being pushed off the edge.
   addRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: compact('row', 'column'),
+    alignItems: compact('center', 'flex-end'),
     gap: Spacing.Smallest8,
     marginTop: Spacing.Smallest8,
   },
-  addInput: { flex: 1 },
+  addInput: compact({ flex: 1 }, { alignSelf: 'stretch' }),
   helper: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   helperError: { ...typeScale.bodySmall, color: Colors.error, marginTop: Spacing.Smallest8 },
   spinner: { marginVertical: Spacing.Regular16 },
@@ -1388,6 +1534,8 @@ const styles = StyleSheet.create({
   countdown: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
   secondaryCta: { marginTop: Spacing.Small12 },
+  cancelLink: { textAlign: 'center' },
+  cancelLinkContainer: { alignSelf: 'center', paddingVertical: Spacing.Smallest8 },
   link: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   linkContainer: {
     alignSelf: 'center',

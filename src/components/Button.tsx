@@ -7,6 +7,7 @@ import Touchable from 'src/components/Touchable'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { vibrateInformative } from 'src/styles/hapticFeedback'
+import { compact } from 'src/styles/screenSize'
 
 const BUTTON_TAP_DEBOUNCE_TIME = 300 // milliseconds
 const DEBOUNCE_OPTIONS = {
@@ -171,7 +172,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 5,
-    paddingHorizontal: 24,
+    // Narrower sides on small phones so a long label stays on one line.
+    paddingHorizontal: compact(24, 16),
     maxHeight: 56,
   },
   small: {

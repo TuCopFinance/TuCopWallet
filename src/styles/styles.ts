@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native'
 import Colors from 'src/styles/colors'
+import { compact } from 'src/styles/screenSize'
 
 const BASE_UNIT = 8
 
@@ -8,9 +9,10 @@ export enum Spacing {
   Smallest8 = BASE_UNIT,
   Small12 = BASE_UNIT * 1.5,
   Regular16 = BASE_UNIT * 2,
-  Thick24 = BASE_UNIT * 3,
-  Large32 = BASE_UNIT * 4,
-  XLarge48 = BASE_UNIT * 6,
+  // The names keep the normal size; compact screens use 20 / 24 / 32.
+  Thick24 = compact(BASE_UNIT * 3, 20),
+  Large32 = compact(BASE_UNIT * 4, 24),
+  XLarge48 = compact(BASE_UNIT * 6, 32),
 }
 
 export enum Shadow {

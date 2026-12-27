@@ -6,6 +6,7 @@ import { Screens } from 'src/navigator/Screens'
 import { TopBarTextButton } from 'src/navigator/TopBarButton'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { isCompactScreen } from 'src/styles/screenSize'
 import { Spacing } from 'src/styles/styles'
 
 // "Mis órdenes" in the header of Recargar and Retirar, so the steps keep only their question.
@@ -13,9 +14,11 @@ export default function RampOrdersHeaderButton() {
   const { t } = useTranslation()
   return (
     <TopBarTextButton
-      title={t('rampOrders.headerLink')}
+      // The centred title reserves this width on both sides, so small phones get the short word.
+      title={isCompactScreen ? t('rampOrders.headerLinkShort') : t('rampOrders.headerLink')}
       onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
       titleStyle={styles.title}
+      maxFontSizeMultiplier={1}
       style={styles.button}
       testID="ramp-orders"
     />
