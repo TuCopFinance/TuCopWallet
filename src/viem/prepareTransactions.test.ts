@@ -378,6 +378,96 @@ describe('prepareTransactions module', () => {
       ).rejects.toThrowError(EstimateGasExecutionError)
       expect(AppAnalytics.track).not.toHaveBeenCalled()
     })
+    describe('when a non-native fee currency fails to estimate', () => {
+      const fees = {
+        maxFeePerGas: BigInt(1),
+        maxPriorityFeePerGas: BigInt(2),
+        baseFeePerGas: BigInt(1),
+      }
+      const baseTransactions = [
+        { from: '0xfrom' as Address, to: '0xto' as Address, data: '0xdata' as const },
+      ]
+
+      it('moves on to the next fee currency', async () => {
+        mocked(estimateFeesPerGas).mockImplementation(async (_client, feeCurrency) => {
+          if (feeCurrency === mockErc20FeeCurrency.address) throw new Error('gas price failed')
+          return fees
+        })
+        mocked(estimateGas).mockResolvedValue(BigInt(500))
+
+        const result = await prepareTransactions({
+          feeCurrencies: [mockErc20FeeCurrency, mockNativeFeeCurrency],
+          decreasedAmountGasFeeMultiplier: 1,
+          baseTransactions,
+          origin: 'send',
+        })
+        expect(result.type).toBe('possible')
+        expect(result.type === 'possible' && result.feeCurrency).toBe(mockNativeFeeCurrency)
+        expect(estimateFeesPerGas).toHaveBeenCalledTimes(2)
+      })
+
+      it('moves on when the estimate itself fails in that fee currency', async () => {
+        mocked(estimateFeesPerGas).mockResolvedValue(fees)
+        mocked(estimateGas)
+          .mockRejectedValueOnce(new Error('fee currency not accepted'))
+          .mockResolvedValue(BigInt(500))
+
+        const result = await prepareTransactions({
+          feeCurrencies: [mockErc20FeeCurrency, mockNativeFeeCurrency],
+          decreasedAmountGasFeeMultiplier: 1,
+          baseTransactions,
+          origin: 'send',
+        })
+        expect(result.type === 'possible' && result.feeCurrency).toBe(mockNativeFeeCurrency)
+      })
+
+      it('rethrows the first error when no fee currency answers', async () => {
+        mocked(estimateFeesPerGas)
+          .mockRejectedValueOnce(new Error('first failure'))
+          .mockRejectedValueOnce(new Error('second failure'))
+
+        await expect(
+          prepareTransactions({
+            feeCurrencies: [mockErc20FeeCurrency, mockFeeCurrencyWithAdapter],
+            decreasedAmountGasFeeMultiplier: 1,
+            baseTransactions,
+            origin: 'send',
+          })
+        ).rejects.toThrow('first failure')
+        expect(AppAnalytics.track).not.toHaveBeenCalled()
+      })
+
+      it('reports missing gas when the next fee currency answers but is short', async () => {
+        mocked(estimateFeesPerGas).mockImplementation(async (_client, feeCurrency) => {
+          if (feeCurrency === mockErc20FeeCurrency.address) throw new Error('gas price failed')
+          return fees
+        })
+        mocked(estimateGas).mockRejectedValue(mockInsufficientFundsError)
+        const feeCurrencies = [mockErc20FeeCurrency, mockNativeFeeCurrency]
+
+        const result = await prepareTransactions({
+          feeCurrencies,
+          decreasedAmountGasFeeMultiplier: 1,
+          baseTransactions,
+          origin: 'send',
+        })
+        expect(result).toStrictEqual({ type: 'not-enough-balance-for-gas', feeCurrencies })
+      })
+
+      it('still throws at once when the native fee currency fails', async () => {
+        mocked(estimateFeesPerGas).mockRejectedValueOnce(new Error('native failure'))
+
+        await expect(
+          prepareTransactions({
+            feeCurrencies: [mockNativeFeeCurrency, mockErc20FeeCurrency],
+            decreasedAmountGasFeeMultiplier: 1,
+            baseTransactions,
+            origin: 'send',
+          })
+        ).rejects.toThrow('native failure')
+        expect(estimateFeesPerGas).toHaveBeenCalledTimes(1)
+      })
+    })
     it("returns a 'need-decrease-spend-amount-for-gas' result when spending the exact max amount of a feeCurrency, and no other feeCurrency has enough balance to pay for the fee", async () => {
       mocked(estimateFeesPerGas).mockResolvedValue({
         maxFeePerGas: BigInt(1),
