@@ -112,6 +112,7 @@ describe('two-step saga', () => {
       }))
       // Started in this session (after the start-up resume ran), then cancelled.
       .withState(stateWith([]))
+      .delay(10)
       .dispatch(twoStepStarted(record() as Omit<TwoStepRecord, 'status'>))
       .dispatch(swapCancel('swap-1'))
       .silentRun(50)
