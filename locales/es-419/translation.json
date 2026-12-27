@@ -5315,7 +5315,7 @@
       "title": "No pudimos abrir tu orden",
       "body": "El detalle de tu orden se consulta con tu billetera desbloqueada. Ingresa tu PIN para verlo."
     },
-    "rowTitle": "{{kind}} · {{service}}",
+    "rowMeta": "{{service}} · {{date}}",
     "groups": {
       "inProgress": "En curso",
       "finished": "Terminadas"
