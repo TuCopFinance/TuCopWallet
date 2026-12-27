@@ -38,6 +38,8 @@ export interface NeeruPositionsResponse {
   positions: NeeruIndividualPosition[]
   lastSyncedBlock: number
   lastSyncedAt: string
+  // Server clock (Date header) when the list was answered, in ms.
+  serverDateMs?: number | null
 }
 
 export type NeeruFetchStatus = 'idle' | 'loading' | 'success' | 'error'

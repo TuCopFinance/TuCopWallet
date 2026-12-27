@@ -67,7 +67,7 @@ import {
   emergencyClosePinReason,
   undoClosePositionStart,
 } from 'src/earn/pinReasons'
-import { neeruEmergencyFallbackByIdSelector } from 'src/earn/neeru/selectors'
+import { listSyncedAtOnDevice, neeruEmergencyFallbackByIdSelector } from 'src/earn/neeru/selectors'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { sentLogByFlowSelector } from 'src/viem/sentTransactionLog/selectors'
 import { call, delay, put, race, select, spawn, takeLeading } from 'typed-redux-saga'
@@ -376,7 +376,11 @@ export function* fetchNeeruPositionsSaga(_action: ReturnType<typeof fetchPositio
       fetchPositionsSuccess({
         positions: response.positions,
         lastSyncedBlock: response.lastSyncedBlock,
-        lastSyncedAt: response.lastSyncedAt,
+        lastSyncedAt: listSyncedAtOnDevice(
+          response.lastSyncedAt,
+          response.serverDateMs,
+          Date.now()
+        ),
       })
     )
   } catch (e) {
@@ -737,7 +741,11 @@ export function* pollUntilBackendCatchesUp({
           fetchPositionsSuccess({
             positions: response.positions,
             lastSyncedBlock: response.lastSyncedBlock,
-            lastSyncedAt: response.lastSyncedAt,
+            lastSyncedAt: listSyncedAtOnDevice(
+              response.lastSyncedAt,
+              response.serverDateMs,
+              Date.now()
+            ),
           })
         )
         return true

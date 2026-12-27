@@ -63,7 +63,7 @@ const slice = createSlice({
       action: PayloadAction<{
         positions: NeeruIndividualPosition[]
         lastSyncedBlock: number
-        lastSyncedAt: string
+        lastSyncedAt: string | null
       }>
     ) => {
       state.fetchStatus = 'success'

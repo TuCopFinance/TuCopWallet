@@ -77,7 +77,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const dispatch = useDispatch()
   React.useEffect(() => {
     if (listBehind) dispatch(fetchPositionsStart())
-  }, [listBehind, dispatch])
+  }, [listBehind, nowSeconds, dispatch])
   const state = plazoState(position, nowSeconds, catalogueWindowSecs)
   const { phase } = state
   const isFlexible = phase === 'flexible'
@@ -222,22 +222,15 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
+          {listBehind && !alreadyClosed && (
+            <Text style={styles.closedNote} testID="NeeruManagePosition/ListBehind">
+              {t('neeruVaults.listBehind')}
+            </Text>
+          )}
           {alreadyClosed ? (
             <>
               <Text style={styles.closedNote} testID="NeeruManagePosition/AlreadyClosed">
                 {t('neeruVaults.errors.positionAlreadyClosed')}
-              </Text>
-              <Button
-                text={t('goBack')}
-                onPress={navigateBack}
-                size={BtnSizes.FULL}
-                testID="NeeruManagePosition/Back"
-              />
-            </>
-          ) : listBehind ? (
-            <>
-              <Text style={styles.closedNote} testID="NeeruManagePosition/ListBehind">
-                {t('neeruVaults.listBehind')}
               </Text>
               <Button
                 text={t('goBack')}

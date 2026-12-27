@@ -1,5 +1,6 @@
 import {
   NEERU_LIST_STALE_MS,
+  listSyncedAtOnDevice,
   neeruClosingPositionIdSelector,
   neeruFetchStatusSelector,
   neeruListBehindSelector,
@@ -49,7 +50,20 @@ describe('neeru selectors', () => {
     expect(neeruListBehindSelector(state, synced + NEERU_LIST_STALE_MS)).toBe(false)
     expect(neeruListBehindSelector(state, synced + NEERU_LIST_STALE_MS + 1)).toBe(true)
   })
-  it('never holds Retirar when the list has no sync time or a bad one', () => {
+  it('judges the list age by the server clock, not the phone clock', () => {
+    const server = Date.parse('2026-12-27T12:00:00.000Z')
+    const tenMin = 10 * 60 * 1000
+    for (const phone of [server + tenMin, server - tenMin]) {
+      const fresh = listSyncedAtOnDevice('2026-12-27T11:59:00.000Z', server, phone)
+      expect(neeruListBehindSelector(buildState({ lastSyncedAt: fresh }), phone)).toBe(false)
+      const old = listSyncedAtOnDevice('2026-12-27T11:50:00.000Z', server, phone)
+      expect(neeruListBehindSelector(buildState({ lastSyncedAt: old }), phone)).toBe(true)
+    }
+  })
+  it('keeps no age when the server sent no clock', () => {
+    expect(listSyncedAtOnDevice('2026-12-27T11:50:00.000Z', null, Date.now())).toBeNull()
+  })
+  it('never flags the list when it has no sync time or a bad one', () => {
     const now = Date.parse('2026-12-27T12:00:00.000Z')
     expect(neeruListBehindSelector(buildState({ lastSyncedAt: null }), now)).toBe(false)
     expect(neeruListBehindSelector(buildState({ lastSyncedAt: 'nope' }), now)).toBe(false)

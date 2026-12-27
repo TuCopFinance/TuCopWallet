@@ -97,7 +97,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const listBehind = useSelector((s) => neeruListBehindSelector(s, nowSeconds * 1000))
   useEffect(() => {
     if (listBehind) dispatch(fetchPositionsStart())
-  }, [listBehind, dispatch])
+  }, [listBehind, nowSeconds, dispatch])
   const catalogueWindowSecs = useSelector((state) =>
     catalogueFreeWindowSecs(state.neeruConfig.catalogue, position.category)
   )
@@ -345,7 +345,6 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   })
 
   const ctaDisabled =
-    listBehind ||
     noFeeBalance ||
     closeFee.loading ||
     otherCloseRunning ||
