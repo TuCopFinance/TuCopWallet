@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import React from 'react'
 import { Provider } from 'react-redux'
@@ -13,7 +13,10 @@ jest.mock('src/swap/useSwapQuote', () => ({
   fetchSwapQuote: jest.fn(),
 }))
 
+jest.mock('src/dollarsSpend/batchQuote', () => ({ dollarsSpendRunsBatch: jest.fn() }))
+
 const { fetchSwapQuote } = jest.requireMock('src/swap/useSwapQuote')
+const { dollarsSpendRunsBatch } = jest.requireMock('src/dollarsSpend/batchQuote')
 
 const stepUsat: SpendStep = {
   tokenId: 'celo-mainnet:usat',
@@ -45,6 +48,78 @@ const renderWithStore = <T,>(hook: () => T) => {
 describe('useMultiSwapQuote', () => {
   beforeEach(() => {
     fetchSwapQuote.mockReset()
+    dollarsSpendRunsBatch.mockReset()
+    dollarsSpendRunsBatch.mockResolvedValue(false)
+  })
+
+  const quoteOk = async (args: { fromTokenId: string }) => ({
+    fromTokenId: args.fromTokenId,
+    swapAmount: { FROM: new BigNumber(30), TO: new BigNumber(120_000) },
+    price: '4000',
+  })
+
+  it('asks the batch quote the saga will sign for a wallet that runs one batch', async () => {
+    dollarsSpendRunsBatch.mockResolvedValue(true)
+    fetchSwapQuote.mockImplementation(quoteOk)
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(fetchSwapQuote).toHaveBeenCalledTimes(2)
+    // saga7702 signs each leg with these.
+    for (const [args] of fetchSwapQuote.mock.calls) {
+      expect(args).toEqual(
+        expect.objectContaining({
+          atomicBatch: true,
+          slippagePercentage: MULTI_SWAP_SLIPPAGE_PERCENTAGE,
+          maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
+          shownCostDecides: true,
+        })
+      )
+      expect(args.acceptedLossBps).toBeUndefined()
+    }
+  })
+
+  it('asks without atomicBatch for a wallet that takes the leg loop', async () => {
+    fetchSwapQuote.mockImplementation(quoteOk)
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(fetchSwapQuote).toHaveBeenCalledTimes(2)
+    for (const [args] of fetchSwapQuote.mock.calls) {
+      expect(args.atomicBatch).toBe(false)
+      expect(args.slippagePercentage).toBe(MULTI_SWAP_SLIPPAGE_PERCENTAGE)
+    }
+  })
+
+  it('asks nothing until the wallet check answers', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    dollarsSpendRunsBatch.mockImplementation(() => new Promise(() => {}))
+    fetchSwapQuote.mockImplementation(quoteOk)
+    jest.useFakeTimers()
+    try {
+      const { result } = renderWithStore(() =>
+        useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+      )
+      act(() => {
+        jest.advanceTimersByTime(2_000)
+      })
+      expect(fetchSwapQuote).not.toHaveBeenCalled()
+      expect(result.current.loading).toBe(true)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('takes the leg-loop quote when the wallet check fails', async () => {
+    dollarsSpendRunsBatch.mockRejectedValue(new Error('rpc down'))
+    fetchSwapQuote.mockImplementation(quoteOk)
+    const { result } = renderWithStore(() =>
+      useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
+    )
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(fetchSwapQuote.mock.calls[0][0].atomicBatch).toBe(false)
   })
 
   it('asks for every quote on a Saturday too', async () => {

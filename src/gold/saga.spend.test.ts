@@ -131,7 +131,14 @@ describe('buyGoldSaga retry after a send error', () => {
       .run()
     expect(sends).toBe(2)
     expect(refetchArgs).toEqual(
-      expect.objectContaining({ shownCostDecides: true, acceptedLossBps: 700, feature: 'gold' })
+      expect.objectContaining({
+        shownCostDecides: true,
+        acceptedLossBps: 700,
+        feature: 'gold',
+        // The reviewed quote asked these (useGoldQuote).
+        slippagePercentage: '1',
+        atomicBatch: true,
+      })
     )
   })
 })
