@@ -36,10 +36,16 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
-import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
+import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
+import { showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { AppFeeAmount } from 'src/swap/types'
-import { exchangeTokenName, isDollarsToken, noPriceText } from 'src/swap/useSwapFlow'
+import {
+  exchangeTokenName,
+  isDollarsToken,
+  noGoodPriceText,
+  noPriceText,
+} from 'src/swap/useSwapFlow'
 import networkConfig from 'src/web3/networkConfig'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldBuyConfirmation>
@@ -190,7 +196,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
               : flow.issue.kind === 'rateLimited'
                 ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
                 : flow.issue.kind === 'noGoodPrice'
-                  ? t('swapFlow.amount.noGoodPrice')
+                  ? noGoodPriceText(t, flow.issue)
                   : noPriceText(t, flow.issue),
           retry: flow.issue.kind !== 'rateLimited',
           testID: 'GoldBuyConfirmation/Issue',
@@ -315,6 +321,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
       })
     : undefined
   const feeTokenName = flow.networkFee ? exchangeTokenName(flow.networkFee.token) : ''
+  const priceCost = flow.quote?.quote.priceCost
   const totalLabel =
     feeIsFromToken && flow.networkFee
       ? exchangeAmountLabel(flow.fromToken, flow.parsedAmount.plus(flow.networkFee.amount))
@@ -414,6 +421,15 @@ export default function GoldBuyConfirmation({ route }: Props) {
                 <Text style={styles.sub}>{t('goldFlow.review.perOunce')}</Text>
               </View>
             </View>
+          )}
+          {showsPriceCost(priceCost) && (
+            <LineItemRow
+              title={t('swapFlow.review.priceCost')}
+              amount={priceCostLabel(t, priceCost, flow.fromToken)}
+              textStyle={isExpired ? styles.stale : undefined}
+              isLoading={rowsLoading}
+              testID="GoldBuyConfirmation/PriceCost"
+            />
           )}
           <View>
             <LineItemRow

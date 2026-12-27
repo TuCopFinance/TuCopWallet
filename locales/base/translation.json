@@ -5687,10 +5687,12 @@
       "feeShort": "For the network fee you need {{amount}} more in {{token}}.",
       "noPrice": "We could not load the price. Your money did not move.",
       "noGoodPrice": "There is no good price for that amount right now. Try another amount.",
-      "tooLargeNow": "That amount is too large to change at a good price right now.",
+      "tooLargeNow": "This amount is too large to swap right now.",
+      "tryAnother": "Try another amount.",
       "tryUpTo": "Try up to {{amount}}",
       "offline": "No connection. Check your internet and try again.",
-      "rateLimited": "The service is busy. Try again in {{seconds}} s."
+      "rateLimited": "The service is busy. Try again in {{seconds}} s.",
+      "lossTooLarge": "We don't allow swaps with such a large loss."
     },
     "retry": "Try again",
     "review": {
@@ -5714,7 +5716,10 @@
       "expiredBody": "Refresh it to see the current value. Your money did not move.",
       "refresh": "Refresh value",
       "before": "Before {{amount}}",
-      "requoteFailed": "We could not confirm the price. Your money did not move. Try again."
+      "requoteFailed": "We could not confirm the price. Your money did not move. Try again.",
+      "priceCost": "Price cost",
+      "priceCostAtLeast": "At least {{percent}}% ({{amount}})",
+      "priceCostValue": "{{percent}}% ({{amount}})"
     },
     "detail": {
       "titleSwap": "Swap details",
@@ -6257,6 +6262,7 @@
     "plain": "Not available with Pesos right now.",
     "service": "Rampa Externa is not available with Pesos right now.",
     "tryDollars": "If you have Dollars, you can try with them.",
+    "later": "Try again later.",
     "receiveDollars": "You can receive in Dollars.",
     "orP2p": "You can also use P2P TuCOP."
   }

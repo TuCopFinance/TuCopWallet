@@ -220,6 +220,15 @@ export interface UniswapV4BatchCall {
   value: string
 }
 
+// Basis points. total_loss_bps is measured against `reference`.
+export interface SwapPriceImpact {
+  impact_bps?: number | string | null
+  total_loss_bps?: number | string | null
+  off_market_bps?: number | string | null
+  reference?: string | null
+  guaranteed_buy_amount?: string | null
+}
+
 export interface FetchQuoteResponse {
   unvalidatedSwapTransaction: SwapTransaction
   details: {
@@ -249,6 +258,8 @@ export interface FetchQuoteResponse {
     requestedBuyAmount?: string | null
     // Least buyToken the route pays after slippage (swap-chain contract).
     guaranteedBuyAmount?: string | null
+    // The backend's measure of the price; null when it could not measure.
+    price_impact?: SwapPriceImpact | null
     /**
      * Present only when swapProvider === "uniswap-v4" AND the user is NOT
      * EIP-7702 delegated. See UniswapV4Permit2Metadata for the full shape

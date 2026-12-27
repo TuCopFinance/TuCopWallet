@@ -99,6 +99,8 @@ Rule: the screen shows its one main thing. Anything that explains, details or li
 
 **Never hidden** (stay visible, small, right above the main button, before confirming): the total cost, what arrives, a wait of hours or days, and anything that cannot be undone. Use up to three `LineItemRow`s, label left and value right, no sentences ("Comisión de red / COP$1.200", "Llega / Hasta 24 horas").
 
+A swap whose price costs more than 2% shows the row "Cuesta por el precio" next to "Comisión de red": "Al menos 3,2% (COP$6.400)", money first and the % in brackets, without "Al menos" once the backend measures the loss against a named reference. It is never called "Comisión": that word is our fee. Tiers: money-rules.md, "Loss on a swap's price".
+
 ### 8.1 Question link: explains the screen or the choice
 
 - When: the person may ask "which one should I pick?" or "how does this work?" about the whole screen.
@@ -140,7 +142,7 @@ Rule: the screen shows its one main thing. Anything that explains, details or li
 - Say it when the person chooses, not at the last step, whenever it is already known.
 - Pesos quote fails with Rampa Externa: "No disponible con Pesos por ahora." plus only what is switched on: "Si tienes Dólares, puedes intentarlo con ellos." / "También puedes usar P2P TuCOP." (helper `pesosUnavailableText`).
 - A service switched off: its entry points disappear or show "No disponible por ahora"; nothing promises it in other texts (tiles, subtitles).
-- Never mention banking hours or a schedule.
+- Never mention banking hours or a schedule, and never refuse because a market is closed: the live quote decides. Rampa Externa has no schedule. The only time allowed is a market reopening time that the backend sends from a verified source, shown as a hint, never as a rule.
 
 ## 10. Short screens
 

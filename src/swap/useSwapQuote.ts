@@ -29,7 +29,14 @@ import {
 import { networkIdToNetwork } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
-import { guardSwapQuote, swapPriceCheck } from 'src/swap/quoteGuards'
+import {
+  guardSwapQuote,
+  reportQuoteRefusal,
+  SwapPriceCost,
+  swapPriceCost,
+  swapPriceCheck,
+  SwapQuoteRequest,
+} from 'src/swap/quoteGuards'
 import { SWAP_QUOTE_TIMEOUT_MS, fetchSwapQuoteAtomic } from 'src/swap/swapQuoteRequest'
 import { Address, Hex, encodeFunctionData, erc20Abi, zeroAddress } from 'viem'
 import { SwapReferencePrices, swapReferencePricesSelector } from 'src/swap/referencePrices'
@@ -348,6 +355,7 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     // the body parses as the enriched envelope (backend PR #228), throw
     // SquidDegradationErr so SwapScreen can render the right banner
     // variant (rate-limit countdown, USDT fallback hint, or generic).
+    if (response.status === 502) reportQuoteRefusal(bodyText, 'swap')
     if (response.status === 429 || response.status === 502) {
       throwTransientError(response.status, bodyText)
     }
@@ -417,6 +425,8 @@ interface BaseQuoteResult {
    * BatchExecutor.execute() for one atomic tx.
    */
   batchCalls?: UniswapV4BatchCall[]
+  // What the price costs; set on Pesos and Oro pairs when it can be told.
+  priceCost?: SwapPriceCost | null
 }
 
 interface SameChainQuoteResult extends BaseQuoteResult {
@@ -626,6 +636,7 @@ function useSwapQuote({
         // exhausted its 3 retries; 502 only after the wrapper's single retry.
         // Enriched envelope (backend PR #228) throws SquidDegradationErr so
         // the SwapScreen banner can render the specific variant.
+        if (response.status === 502) reportQuoteRefusal(bodyText, 'swap')
         if (response.status === 429 || response.status === 502) {
           throwTransientError(response.status, bodyText)
         }
@@ -639,21 +650,19 @@ function useSwapQuote({
       }
 
       tagSwapSource(quote)
-      guardSwapQuote(
-        quote,
-        {
-          walletAddress,
-          sellToken: fromToken.address ?? '',
-          buyToken: toToken.address ?? '',
-          sellAmount:
-            updatedField === Field.FROM
-              ? swapAmountInWei.toFixed(0, BigNumber.ROUND_DOWN)
-              : undefined,
-          sellIsNative: !!fromToken.isNative,
-          priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
-        },
-        'swap'
-      )
+      const guardRequest: SwapQuoteRequest = {
+        walletAddress,
+        sellToken: fromToken.address ?? '',
+        buyToken: toToken.address ?? '',
+        sellAmount:
+          updatedField === Field.FROM
+            ? swapAmountInWei.toFixed(0, BigNumber.ROUND_DOWN)
+            : undefined,
+        sellIsNative: !!fromToken.isNative,
+        priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+      }
+      guardSwapQuote(quote, guardRequest, 'swap')
+      const priceCost = swapPriceCost(quote, guardRequest)
 
       const swapPrice = quote.unvalidatedSwapTransaction.price
       const price =
@@ -686,6 +695,7 @@ function useSwapQuote({
         sellAmount: quote.unvalidatedSwapTransaction.sellAmount,
         permit2: quote.details.permit2,
         batchCalls: quote.details.batchCalls,
+        priceCost,
       }
 
       if (quote.unvalidatedSwapTransaction.swapType === 'cross-chain') {
