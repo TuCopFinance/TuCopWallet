@@ -286,6 +286,7 @@ export type StackParamList = {
   [Screens.TabInvest]: undefined
   [Screens.TabSwap]: StackParamList[Screens.SwapScreenWithBack]
   [Screens.MyMoney]: { activeAssetTab?: AssetTabType } | undefined
+  [Screens.Alianzas]: undefined
   [Screens.TabNavigator]: {
     initialScreen?: Screens.TabHome | Screens.TabSwap | Screens.TabInvest | Screens.TabActivity
   }

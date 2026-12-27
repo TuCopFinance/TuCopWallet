@@ -79,6 +79,7 @@ import { Screens } from 'src/navigator/Screens'
 import SettingsMenu from 'src/navigator/SettingsMenu'
 import TabNavigator from 'src/navigator/TabNavigator'
 import TabWallet from 'src/tokens/TabWallet'
+import AlianzasScreen from 'src/alianzas/AlianzasScreen'
 import { getInitialRoute } from 'src/navigator/initialRoute'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { StackParamList } from 'src/navigator/types'
@@ -547,6 +548,7 @@ const earnScreens = (Navigator: typeof Stack) => (
   <>
     <Navigator.Screen name={Screens.EarnHome} component={EarnHome} options={headerWithBackButton} />
     <Navigator.Screen name={Screens.MyMoney} component={TabWallet} options={myMoneyHeader} />
+    <Navigator.Screen name={Screens.Alianzas} component={AlianzasScreen} options={noHeader} />
     <Navigator.Screen
       name={Screens.EarnConfirmationScreen}
       component={EarnConfirmationScreen}

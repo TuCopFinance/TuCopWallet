@@ -59,15 +59,6 @@ const mockBalances = {
   },
 }
 
-const mockSubsidy = {
-  status: 'loading' as string,
-  updating: false,
-  retry: jest.fn(),
-}
-jest.mock('src/home/useSubsidyCardStatus', () => ({
-  useSubsidyCardStatus: () => mockSubsidy,
-}))
-
 jest.mock('src/fiatExchanges/utils', () => ({
   ...(jest.requireActual('src/fiatExchanges/utils') as any),
   fetchProviders: jest.fn(),
@@ -86,8 +77,6 @@ describe('TabHome', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    mockSubsidy.status = 'loading'
-    mockSubsidy.updating = false
     mockFetch.mockResponse(
       JSON.stringify({
         data: {
@@ -161,31 +150,6 @@ describe('TabHome', () => {
     expect(getByTestId('Header/SendMoney')).toBeTruthy()
   })
 
-  it('shows a claimed subsidy as claimed', () => {
-    mockSubsidy.status = 'claimed'
-    const { getByText } = renderScreen()
-    expect(getByText('tabHome.reFiColombiaSubsidies.claimedTitle')).toBeTruthy()
-    expect(getByText('tabHome.reFiColombiaSubsidies.claimedSubtitle')).toBeTruthy()
-  })
-
-  it('keeps a known claim on screen with "actualizando" while it is re-read', () => {
-    mockSubsidy.status = 'claimed'
-    mockSubsidy.updating = true
-    const { getByText, queryByTestId } = renderScreen()
-    expect(getByText('tabHome.reFiColombiaSubsidies.claimedTitle')).toBeTruthy()
-    expect(getByText('tabHome.reFiColombiaSubsidies.updating')).toBeTruthy()
-    expect(queryByTestId('FlatCard/ReFiColombiaSubsidies/Retry')).toBeNull()
-  })
-
-  it('shows a retry, never a guessed status, when the subsidy cannot be read', () => {
-    mockSubsidy.status = 'error'
-    const { getByText, getByTestId, queryByText } = renderScreen()
-    expect(getByText('tabHome.reFiColombiaSubsidies.statusError')).toBeTruthy()
-    expect(queryByText('tabHome.reFiColombiaSubsidies.claimedTitle')).toBeNull()
-    fireEvent.press(getByTestId('FlatCard/ReFiColombiaSubsidies/Retry'))
-    expect(mockSubsidy.retry).toHaveBeenCalledTimes(1)
-  })
-
   it('shows the last saved balance with a notice when offline', () => {
     const { getByTestId, store } = renderScreen({ networkInfo: { connected: false } })
     expect(getByTestId('TabHome/OfflineBar')).toBeTruthy()
@@ -211,20 +175,47 @@ describe('TabHome', () => {
         },
       },
     }
-    const { getByTestId } = renderScreen(empty)
-    expect(getByTestId('FlatCard/Recharge')).toBeTruthy()
+    const { getByTestId, queryByTestId } = renderScreen(empty)
+    expect(getByTestId('TabHome/EmptyRecharge')).toBeTruthy()
+    expect(queryByTestId('TabHome/MyMoney')).toBeNull()
+    expect(getByTestId('AlianzasRow')).toBeTruthy()
   })
 
   it('opens all movements from Inicio', () => {
     const { getByTestId } = renderScreen()
-    fireEvent.press(getByTestId('TabHome/SeeAllMovements'))
+    fireEvent.press(getByTestId('TabHome/LastMovementsTitle/Action'))
     expect(navigate).toHaveBeenCalledWith('TabActivity')
   })
 
-  it('Tapping the Swap card opens the Cambiar pair step with its default pair', async () => {
+  it('shows the four money tiles and opens each one', () => {
     const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('MoneyTile/pesos'))
+    expect(navigate).toHaveBeenLastCalledWith('MyMoney')
+    fireEvent.press(getByTestId('MoneyTile/dollars'))
+    expect(navigate).toHaveBeenLastCalledWith('MyMoney')
+    fireEvent.press(getByTestId('MoneyTile/gold'))
+    expect(navigate).toHaveBeenLastCalledWith('GoldHome')
+    fireEvent.press(getByTestId('MoneyTile/investments'))
+    expect(navigate).toHaveBeenLastCalledWith('EarnHome')
+  })
 
-    fireEvent.press(getByTestId('FlatCard/Swap'))
-    expect(navigate).toHaveBeenCalledWith('SwapScreenWithBack')
+  it('opens Alianzas from its row', () => {
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('AlianzasRow'))
+    expect(navigate).toHaveBeenCalledWith('Alianzas')
+  })
+
+  it('shows Recargar, Retirar, Enviar and Recibir in the balance block', () => {
+    const { getByTestId } = renderScreen()
+    for (const id of [
+      'Header/AddCOPm',
+      'Header/SpendMoney',
+      'Header/SendMoney',
+      'Header/ReceiveMoney',
+    ]) {
+      expect(getByTestId(id)).toBeTruthy()
+    }
+    fireEvent.press(getByTestId('Header/ReceiveMoney'))
+    expect(navigate).toHaveBeenCalledWith('QRNavigator', { screen: 'QRCode' })
   })
 })

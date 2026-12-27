@@ -3531,6 +3531,14 @@
     "backupCard": {
       "title": "Save your phrase",
       "subtitle": "Don't lose your wallet"
+    },
+    "yourMoney": "Your money",
+    "approxUsd": "≈ {{amount}}",
+    "emptyWallet": "Add Pesos or Dollars from your bank, or from another wallet or exchange.",
+    "seeAll": "See all",
+    "tiles": {
+      "pesos": "Pesos",
+      "dollars": "Dollars"
     }
   },
   "tokenEnterAmount": {
@@ -6108,6 +6116,12 @@
     "row": {
       "title": "Partners",
       "subtitle": "Subsidies, donations and more"
+    },
+    "screen": {
+      "title": "Partners",
+      "intro": "Programs from organizations partnered with TuCOP.",
+      "claim": "Claim",
+      "more": "More partners soon."
     }
   },
   "myMoney": {

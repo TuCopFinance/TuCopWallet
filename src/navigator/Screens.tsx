@@ -72,6 +72,7 @@ export enum Screens {
   SwapReview = 'SwapReview',
   SwapScreenWithBack = 'SwapScreenWithBack',
   MyMoney = 'MyMoney',
+  Alianzas = 'Alianzas',
   TabNavigator = 'TabNavigator',
   TabHome = 'TabHome',
   TabActivity = 'TabActivity',

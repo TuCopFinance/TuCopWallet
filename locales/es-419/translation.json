@@ -3562,6 +3562,14 @@
     "backupCard": {
       "title": "Guarda tu frase",
       "subtitle": "No pierdas tu billetera"
+    },
+    "yourMoney": "Tu plata",
+    "approxUsd": "≈ {{amount}}",
+    "emptyWallet": "Agrega Pesos o Dólares desde tu banco, o desde otra billetera o exchange.",
+    "seeAll": "Ver todos",
+    "tiles": {
+      "pesos": "Pesos",
+      "dollars": "Dólares"
     }
   },
   "earthquakeDonation": {
@@ -6194,6 +6202,12 @@
     "row": {
       "title": "Alianzas",
       "subtitle": "Subsidios, donaciones y más"
+    },
+    "screen": {
+      "title": "Alianzas",
+      "intro": "Programas de organizaciones aliadas de TuCOP.",
+      "claim": "Reclamar",
+      "more": "Pronto más aliados."
     }
   },
   "myMoney": {
