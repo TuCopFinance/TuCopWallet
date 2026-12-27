@@ -100,6 +100,7 @@ describe('DepositArrived', () => {
   })
 
   it('says the change to pesos is closed when the market is closed', () => {
+    jest.mocked(useDepositRoute).mockReturnValue({ state: 'unavailable' })
     const { getByTestId } = renderArrived(
       state({}, { status: 'failed', errorCode: 'market_closed', flowId: FLOW })
     )
@@ -110,6 +111,20 @@ describe('DepositArrived', () => {
     expect(getByTestId('deposit-arrived-keep')).toBeTruthy()
     fireEvent.press(getByTestId('deposit-arrived-closed/Done'))
     expect(navigateHome).toHaveBeenCalled()
+  })
+
+  it('goes back to the convert screen once a route prices it again after a closed tap', () => {
+    const { getByTestId, queryByTestId, store } = renderArrived(
+      state({}, { status: 'failed', errorCode: 'market_closed', flowId: FLOW })
+    )
+    expect(useDepositRoute).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(BigInt),
+      expect.any(Number)
+    )
+    expect(queryByTestId('deposit-arrived-closed')).toBeNull()
+    fireEvent.press(getByTestId('deposit-arrived-convert'))
+    expect(store.getActions()).toContainEqual(retryBridgeRampDepositConversion())
   })
 
   it('shows the closed state before a tap when no route prices the conversion', () => {

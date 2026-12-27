@@ -81,15 +81,17 @@ export default function DepositArrived(_props: Props) {
     deposit.converting ||
     (thisFlow && (swap.status === 'submitting' || swap.status === 'broadcast'))
   const amountIn = pending ? BigInt(pending.convertAmount ?? pending.usdcAmount) : null
-  // The same price the conversion would use (no signing). Asked while nothing is under way.
+  // The same price the conversion would use (no signing). Asked while nothing is under way,
+  // and after a tap that found no price, so the normal screen comes back once a route prices it.
+  const closedByTap = failed && swap.errorCode === 'market_closed'
   const routeQuote = useDepositRoute(
     walletAddress,
-    pending && !failed && !busy ? amountIn : null,
+    pending && (!failed || closedByTap) && !busy ? amountIn : null,
     QUOTE_REFRESH_MS
   )
   const marketClosed =
     !busy &&
-    ((failed && swap.errorCode === 'market_closed') ||
+    ((closedByTap && routeQuote.state !== 'ready') ||
       (!failed && routeQuote.state === 'unavailable'))
   // A broadcast swap may still land: keeping the dollars now would forget a conversion
   // that can still spend them.
@@ -214,7 +216,7 @@ export default function DepositArrived(_props: Props) {
     )
   }
 
-  if (failed && !marketClosed) {
+  if (failed && !marketClosed && !closedByTap) {
     return (
       <Screen edges={['bottom']} padding={0}>
         <View style={styles.stateContent}>
