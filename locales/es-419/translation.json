@@ -1265,7 +1265,7 @@
     "decryptPayload": "{{dappName}} desea desencriptar una carga de datos.",
     "computeSharedSecret": "{{dappName}} desea generar secretos.",
     "transactionDataCopied": "Datos de transacción copiados",
-    "estimatedNetworkFee": "Estimación de la tarifa de la red {{networkName}}",
+    "estimatedNetworkFee": "Estimación de la comisión de la red {{networkName}}",
     "networksList": "Redes",
     "connectWalletAction": "Conectar billetera",
     "signTransactionAction": "Firmar",
@@ -2600,7 +2600,7 @@
     }
   },
   "jumpstartReclaim": {
-    "description": "Reclamar los fondos en tu enlace conlleva una tarifa de red, ¿deseas continuar?",
+    "description": "Reclamar los fondos en tu enlace conlleva una comisión de red, ¿deseas continuar?",
     "fetchStatusError": {
       "title": "Uy, algo salió mal",
       "description": "No pudimos obtener el estado de esta invitación, inténtalo de nuevo más tarde o contacta a soporte técnico",
@@ -3608,7 +3608,7 @@
       "total": "Llegan en total",
       "to": "Para el fondo de ReFi Colombia",
       "cta": "Donar {{amount}}",
-      "lowered": "Lo bajamos de {{amount}} para que la tarifa de red alcance con tu saldo."
+      "lowered": "Lo bajamos de {{amount}} para que la comisión de red alcance con tu saldo."
     },
     "result": {
       "sending": "Enviando tu donación",
@@ -4798,7 +4798,7 @@
         "body": "Recibiste {{usd}}. Ya están en tu billetera."
       },
       "convertNoGas": {
-        "title": "No alcanza para la tarifa de red",
+        "title": "No alcanza para la comisión de red",
         "body": "Tus {{usd}} siguen en tus Dólares. Puedes dejarlos así o intentar más tarde.",
         "later": "Intentar más tarde"
       }
@@ -5682,8 +5682,8 @@
   "amountStep": {
     "notEnough": "No te alcanza el saldo.",
     "useMax": "Usar máximo",
-    "feeShort": "Te faltan {{amount}} para la tarifa de red.",
-    "feeAdjusted": "Bajamos el monto para cubrir la tarifa de red.",
+    "feeShort": "Te faltan {{amount}} para la comisión de red.",
+    "feeAdjusted": "Bajamos el monto para cubrir la comisión de red.",
     "networkFee": "Comisión de red ≈ {{amount}}"
   },
   "reviewStep": {
@@ -5753,7 +5753,7 @@
       "useMax": "Usar máximo",
       "min": "El mínimo es {{amount}}.",
       "useMin": "Usar mínimo",
-      "feeShort": "Para la tarifa de red necesitas {{amount}} más en {{token}}.",
+      "feeShort": "Para la comisión de red necesitas {{amount}} más en {{token}}.",
       "noPrice": "No pudimos cargar el precio. Tu plata no se movió.",
       "offline": "Sin conexión. Revisa tu internet e intenta de nuevo.",
       "rateLimited": "El servicio está saturado. Intenta de nuevo en {{seconds}} s."
@@ -6172,7 +6172,7 @@
       "body": "Tu plata no se movió. Vuelve a {{dappName}} y pide el pago otra vez."
     },
     "noFee": {
-      "body": "Para la tarifa de red necesitas más saldo en {{tokenName}}."
+      "body": "Para la comisión de red necesitas más saldo en {{tokenName}}."
     },
     "sign": {
       "title": "¿Confirmar que esta billetera es tuya?",
