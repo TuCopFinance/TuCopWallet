@@ -372,6 +372,7 @@ export default function EnterAmount({
           amountType={amountType}
           onOpenTokenPicker={tokenSelectionDisabled ? undefined : onOpenTokenPicker}
           hasError={!!showLowerAmountError}
+          onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
           availableLabel={t('sendFlow.amount.available', {
             amount: formatSendAmount(token, token.balance),
           })}

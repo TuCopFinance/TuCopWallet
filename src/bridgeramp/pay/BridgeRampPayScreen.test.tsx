@@ -731,6 +731,25 @@ describe('BridgeRampPayScreen amount step', () => {
     expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
   })
 
+  it('offers Max beside the balance on short phones, where the amount row is hidden', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 })
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { getByTestId, queryByTestId } = renderPay('15')
+    expect(queryByTestId('bridgeramppay-amount-options')).toBeNull()
+    fireEvent.press(getByTestId('bridgeramppay-max'))
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    dimensions.mockRestore()
+  })
+
+  it('keeps the amount row and no extra Max on tall phones', () => {
+    updatePayState({ step: 'amount', destination: HOLDER })
+    const { getByTestId, queryByTestId } = renderPay('15')
+    expect(getByTestId('bridgeramppay-amount-options')).toBeTruthy()
+    expect(queryByTestId('bridgeramppay-max')).toBeNull()
+  })
+
   it('shows the server minimum as a limit line', () => {
     updatePayState({
       step: 'amount',
