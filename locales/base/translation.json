@@ -3484,7 +3484,8 @@
   "duration_yearMonth_one": "1 year, 1 month",
   "duration_yearMonth_other": "{{count}} years, {{count2}} months",
   "tabHome": {
-    "totalWithoutGold": "Not counting your Gold: no gold price right now",
+    "totalWithoutGold": "Not counting your Gold: no price right now",
+    "totalWithoutDollars": "Only your Pesos: no dollar rate right now",
     "myWallet": "My Wallet",
     "availableBalance": "Available balance",
     "investmentsBalance": "Investments",
@@ -3558,7 +3559,8 @@
   "tokenEnterAmount": {
     "availableBalance": "Available: <0></0>",
     "selectToken": "Select token",
-    "fiatPriceUnavailable": "Price unavailable"
+    "fiatPriceUnavailable": "Price unavailable",
+    "fiatPriceOutdated": "Price out of date"
   },
   "ubiNotBeneficiary": "You are not eligible to receive the ReFi Colombia subsidy",
   "ubiAlreadyClaimed": "You have already claimed your UBI subsidy this week",
@@ -3702,8 +3704,8 @@
       "currentPrice": "Current Gold Price",
       "yourHoldings": "Your Holdings",
       "last24h": "last 24h",
-      "buy": "Buy Gold",
-      "sell": "Sell Gold",
+      "buy": "Buy",
+      "sell": "Sell",
       "priceAlerts": "Price Alerts",
       "yourGold": "Your gold",
       "ounces": "{{amount}} ounces",
@@ -3717,9 +3719,9 @@
       "emptyBody": "You don't need a whole ounce: with Pesos you can start from {{amount}}.",
       "valueUnavailable": "Value in pesos not available",
       "noPriceTitle": "We couldn't load the gold price",
-      "noPriceBody": "Your gold is safe. To buy or sell we need today's price.",
+      "noPriceBody": "Your gold is safe. You can sell in ounces and see what you get before confirming. To buy we need today's price.",
       "buyOffBody": "Buying gold is not available for now.",
-      "noPriceSellBody": "Your gold is safe. To sell we need today's price."
+      "noPriceSellBody": "Your gold is safe. You can sell in ounces and see what you get before confirming."
     },
     "buy": {
       "title": "Buy Gold",
@@ -4119,7 +4121,7 @@
     "amountDigitalPesos": "COP${{amount}}",
     "editCta": "Edit",
     "balanceErrors": {
-      "insufficientBalance": "You don't have enough digital pesos. Your balance is {{balance}} digital pesos.",
+      "insufficientBalance": "You don't have enough Pesos. Your balance is {{balance}}.",
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
@@ -4167,7 +4169,7 @@
     "awaitingReviewLeaveHint": "You can leave: your order stays in My orders.",
     "updateDocumentLink": "Did your document change? Update it",
     "steps": {
-      "buyAmountTitle": "How many Pesos do you want to buy?",
+      "buyAmountTitle": "How much are you buying?",
       "amountAboveRemaining": "You have COP${{left}} left today. Enter a smaller amount.",
       "buyDocumentTitle": "Which document do you buy with?",
       "adultsOnly": "Adults only.",
@@ -4196,7 +4198,7 @@
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
       "emailOptional": "Optional: you can leave it empty.",
-      "sellAmountTitle": "How many Pesos do you want to withdraw?"
+      "sellAmountTitle": "How much are you withdrawing?"
     },
     "accountOwner": {
       "own": "Mine",

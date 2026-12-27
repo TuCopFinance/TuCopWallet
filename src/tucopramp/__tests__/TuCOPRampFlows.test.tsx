@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import { i18n as i18nType } from 'i18next'
@@ -1977,6 +1978,34 @@ describe('TuCOPRampOnrampFlow', () => {
       }
     })
 
+    it('keeps Continuar at the bottom for a blocked level, with no amount or keypad', () => {
+      jest.mocked(useClientLimits).mockReturnValue({
+        level: 1,
+        level_name: 'nuevo',
+        manual: false,
+        blocked: true,
+        next_level: null,
+        services: {},
+      })
+      try {
+        const { getByTestId, queryByTestId, queryByText } = renderOnramp(
+          tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
+        )
+        expect(queryByTestId('tucopramp-onramp-amount')).toBeNull()
+        expect(queryByTestId('tucopramp-onramp-keypad')).toBeNull()
+        // No question to answer and no disabled button: support is the way out.
+        expect(queryByTestId('tucopramp-onramp-amount-continue')).toBeNull()
+        expect(queryByText('tucopramp.steps.buyAmountTitle')).toBeNull()
+        fireEvent.press(getByTestId('tucopramp-onramp-blocked-support'))
+        expect(navigate).toHaveBeenCalledWith(Screens.SupportContact)
+        expect(
+          StyleSheet.flatten(getByTestId('tucopramp-onramp-amount-footer').props.style)
+        ).not.toHaveProperty('flexGrow')
+      } finally {
+        jest.mocked(useClientLimits).mockReturnValue(null)
+      }
+    })
+
     it('asks document, full name and email one per screen, then the quote', () => {
       const { getByTestId, queryByTestId, store } = renderOnramp(
         tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
@@ -2359,6 +2388,14 @@ describe('P2P refusals by the new client limit checks', () => {
 })
 
 describe('P2P TuCOP amounts on the app keypad', () => {
+  it('leaves the title to the header on the buy amount step', () => {
+    const { queryByTestId, getByTestId } = renderOnramp(
+      tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
+    )
+    expect(queryByTestId('ramp-title')).toBeNull()
+    expect(getByTestId('ramp-step-badge-step')).toBeTruthy()
+  })
+
   it('types the buy amount on the keypad, with Continuar in the footer', () => {
     const { getByTestId } = renderOnramp(tucopramp((s) => (s.onramp.activeCheckStatus = 'done')))
     expect(getByTestId('tucopramp-onramp-amount').props.showSoftInputOnFocus).toBe(false)

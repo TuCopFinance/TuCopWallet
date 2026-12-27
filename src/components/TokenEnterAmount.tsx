@@ -317,6 +317,7 @@ export default function TokenEnterAmount({
   availableLabel,
   showSoftInputOnFocus,
   showExchangeAmount = true,
+  noPriceText,
   tokenName,
   onPressMax,
   compact = false,
@@ -346,6 +347,8 @@ export default function TokenEnterAmount({
   showSoftInputOnFocus?: boolean
   // Hide the converted amount when the token already is the local currency.
   showExchangeAmount?: boolean
+  // Shown under the amount box when the token has no price.
+  noPriceText?: string
   // Replaces the generic name ("Dolares") when the screen names the exact token.
   tokenName?: string
   // Small Max beside the balance, for screens that hide the percentage row.
@@ -526,12 +529,13 @@ export default function TokenEnterAmount({
                   : `${APPROX_SYMBOL} ${tokenAmount ? tokenAmount : placeholder.token}`}
               </Text>
             </>
-          ) : (
-            <Text style={styles.secondaryAmountText}>
-              {t('tokenEnterAmount.fiatPriceUnavailable')}
-            </Text>
-          )}
+          ) : null}
         </View>
+      )}
+      {token && showExchangeAmount && !token.priceUsd && (
+        <Text style={styles.noPriceLine} testID={`${testID}/NoPrice`}>
+          {noPriceText ?? t('tokenEnterAmount.fiatPriceUnavailable')}
+        </Text>
       )}
     </View>
   )
@@ -577,6 +581,11 @@ const styles = StyleSheet.create({
   tokenBalance: {
     ...typeScale.bodySmall,
     color: Colors.gray3,
+  },
+  noPriceLine: {
+    ...typeScale.bodySmall,
+    color: Colors.gray3,
+    marginTop: Spacing.Smallest8,
   },
   primaryAmountText: {
     ...typeScale.titleMedium,
