@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -40,6 +41,15 @@ import { fetchBanks } from 'src/tucopramp/saga'
 import { banksSelector } from 'src/tucopramp/selectors'
 import { useP2POrder } from 'src/tucopramp/useP2POrders'
 import Logger from 'src/utils/Logger'
+
+// A missing amount shows a dash instead of "NaN pesos".
+function copText(t: TFunction, unit: 'pesos' | 'digitalPesos', value: unknown): string {
+  const amount = Number(value)
+  if (value === null || value === undefined || value === '' || !Number.isFinite(amount)) {
+    return '-'
+  }
+  return t(`bridgeramp.units.${unit}`, { amount: formatCopGrouped(amount, 0) })
+}
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOrderDetailScreen>
 
@@ -264,30 +274,20 @@ function Amounts({ order }: { order: P2POrderDetail }) {
         label={t(offramp ? 'p2pOrders.youSend' : 'p2pOrders.youPay')}
         value={
           offramp
-            ? t('bridgeramp.units.digitalPesos', {
-                amount: formatCopGrouped(Number(order.gross_amount_copm), 0),
-              })
-            : t('bridgeramp.units.pesos', {
-                amount: formatCopGrouped(Number(order.gross_amount_cop), 0),
-              })
+            ? copText(t, 'digitalPesos', order.gross_amount_copm)
+            : copText(t, 'pesos', order.gross_amount_cop)
         }
       />
       <DetailRow
         label={t('p2pOrders.feeLabel', { percent: feePercentLabel(order.fee_percent) })}
-        value={t('bridgeramp.units.pesos', {
-          amount: formatCopGrouped(Number(order.fee_amount_cop), 0),
-        })}
+        value={copText(t, 'pesos', order.fee_amount_cop)}
       />
       <DetailRow
         label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
         value={
           offramp
-            ? t('bridgeramp.units.pesos', {
-                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
-              })
-            : t('bridgeramp.units.digitalPesos', {
-                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
-              })
+            ? copText(t, 'pesos', order.net_amount_to_user_cop)
+            : copText(t, 'digitalPesos', order.net_amount_to_user_cop)
         }
         testID="p2p-order-net"
       />
@@ -305,12 +305,8 @@ function NetAmount({ order }: { order: P2POrderDetail }) {
         label={t(offramp ? 'p2pOrders.youReceiveBank' : 'p2pOrders.youReceiveWallet')}
         value={
           offramp
-            ? t('bridgeramp.units.pesos', {
-                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
-              })
-            : t('bridgeramp.units.digitalPesos', {
-                amount: formatCopGrouped(Number(order.net_amount_to_user_cop), 0),
-              })
+            ? copText(t, 'pesos', order.net_amount_to_user_cop)
+            : copText(t, 'digitalPesos', order.net_amount_to_user_cop)
         }
         testID="p2p-order-net-short"
       />

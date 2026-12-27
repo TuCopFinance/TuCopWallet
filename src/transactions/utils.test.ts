@@ -61,9 +61,9 @@ describe('groupFeedItemsInSections', () => {
       mockFeedItem(daysAgo(275)),
       mockFeedItem(daysAgo(400)),
     ]
-    const sections = groupFeedItemsInSections(standbyTransactions, feedItems)
-    // 8 sections: Pending, Saturday (day 3), Thursday (day 5), September, August, July, December 2018, August 2018
-    expect(sections.length).toEqual(8)
+    const sections = groupFeedItemsInSections(standbyTransactions, feedItems, 'day')
+    // 9 sections: Pending, Saturday (day 3), Thursday (day 5), then one per day after a week
+    expect(sections.length).toEqual(9)
 
     // Pending transactions come first
     expect(sections[0].title).toEqual('feedSectionHeaderPending')
@@ -85,24 +85,14 @@ describe('groupFeedItemsInSections', () => {
     expect(sections[2].title).toEqual('Thursday')
     expect(sections[2].data.length).toEqual(1)
 
-    // Day 15 (September - beyond 7 days, same month)
-    expect(sections[3].title).toEqual('September')
-    expect(sections[3].data.length).toEqual(1)
-
-    // Days 20, 30, 30 (August)
-    expect(sections[4].title).toEqual('August')
-    expect(sections[4].data.length).toEqual(3)
-
-    // Day 50 (July)
-    expect(sections[5].title).toEqual('July')
-    expect(sections[5].data.length).toEqual(1)
-
-    // Day 275 (December 2018)
-    expect(sections[6].title).toEqual('December 2018')
-    expect(sections[6].data.length).toEqual(1)
-
-    // Day 400 (August 2018)
-    expect(sections[7].title).toEqual('August 2018')
-    expect(sections[7].data.length).toEqual(1)
+    // Older than a week: one section per day, "d MMM", with the year when it differs
+    expect(sections.slice(3).map((section) => [section.title, section.data.length])).toEqual([
+      ['2 Sep', 1],
+      ['28 Aug', 1],
+      ['18 Aug', 2],
+      ['29 Jul', 1],
+      ['16 Dec 2018', 1],
+      ['13 Aug 2018', 1],
+    ])
   })
 })
