@@ -7,7 +7,7 @@ import {
   withTranslation as withTranslationI18Next,
 } from 'react-i18next'
 import DeviceInfo from 'react-native-device-info'
-import { APP_NAME, DEFAULT_APP_LANGUAGE } from 'src/config'
+import { APP_DISPLAY_NAME, DEFAULT_APP_LANGUAGE } from 'src/config'
 import { getOtaTranslations } from 'src/i18n/otaTranslations'
 import { getDynamicConfigParams } from 'src/statsig'
 import { DynamicConfigs } from 'src/statsig/constants'
@@ -59,7 +59,7 @@ export async function initI18n(
     interpolation: {
       escapeValue: false,
       defaultVariables: {
-        appName: APP_NAME,
+        appName: APP_DISPLAY_NAME,
         tosLink: links.tos.replace(/^https?:\/\//i, ''),
       },
     },

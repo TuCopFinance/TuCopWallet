@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native'
 import { emptyHeader, headerWithBackButton } from 'src/navigator/Headers'
 import { CUSTOM_HEADER_HEIGHT } from 'src/components/header/CustomHeader'
 import StackHeader, { useStackHeaderHeight } from 'src/navigator/StackHeader'
+import Colors from 'src/styles/colors'
 
 let mockInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 jest.mock('react-native-safe-area-context', () => ({
@@ -22,6 +23,27 @@ function renderHeader(options: Record<string, unknown>, canGoBack = true) {
 }
 
 describe('StackHeader', () => {
+  it('draws the gray2 hairline only when the screen asks for it', () => {
+    const flat = (options: Record<string, unknown>) =>
+      StyleSheet.flatten(renderHeader(options).getByTestId('StackHeader/TestScreen').props.style)
+    expect(flat({ headerShadowVisible: false }).borderBottomWidth).toBeUndefined()
+    expect(flat({}).borderBottomWidth).toBeUndefined()
+    expect(flat({ headerShadowVisible: true })).toMatchObject({
+      borderBottomWidth: 1,
+      borderBottomColor: Colors.gray2,
+    })
+  })
+
+  it('takes only the bottom gap from headerStyle', () => {
+    const style = StyleSheet.flatten(
+      renderHeader({ headerStyle: { backgroundColor: 'red', paddingBottom: 8 } }).getByTestId(
+        'StackHeader/TestScreen'
+      ).props.style
+    )
+    expect(style.paddingBottom).toBe(8)
+    expect(style.backgroundColor).toBe(Colors.white)
+  })
+
   it('is the header of every screen built on emptyHeader', () => {
     expect(emptyHeader.header).toBeDefined()
     expect(headerWithBackButton.header).toBe(emptyHeader.header)
