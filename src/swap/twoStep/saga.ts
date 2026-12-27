@@ -12,6 +12,8 @@ import {
   twoStepHashSeen,
   twoStepReceived,
   twoStepRemoved,
+  twoStepStep2Cleared,
+  twoStepStep2Hash,
 } from 'src/swap/twoStep/slice'
 import Logger from 'src/utils/Logger'
 import { errorNameOnly } from 'src/utils/errorNameOnly'
@@ -29,11 +31,43 @@ const recordSelector = (state: RootState, id: string): TwoStepRecord | undefined
 
 const allRecordsSelector = (state: RootState) => Object.values(state.twoStepSwap.byId)
 
-function* broadcastHash(record: TwoStepRecord) {
-  if (record.step1TxHash) return record.step1TxHash as Hash
-  const flow = yield* select(inFlightByIdSelector, `swap-${record.id}`)
+function* flowHash(swapId: string) {
+  const flow = yield* select(inFlightByIdSelector, `swap-${swapId}`)
   const hash = flow?.pollContext?.hash
   return typeof hash === 'string' && hash.startsWith('0x') ? (hash as Hash) : null
+}
+
+function* broadcastHash(record: TwoStepRecord) {
+  if (record.step1TxHash) return record.step1TxHash as Hash
+  return yield* call(flowHash, record.id)
+}
+
+function* step2Hash(record: TwoStepRecord) {
+  if (record.step2TxHash) return record.step2TxHash as Hash
+  if (!record.step2SwapId) return null
+  return yield* call(flowHash, record.step2SwapId)
+}
+
+const step2Owner = (records: TwoStepRecord[], swapId: string) =>
+  records.find((r) => r.status === 'awaiting_step2' && r.step2SwapId === swapId)
+
+// Step 2 is settled only by its receipt: confirmed removes the record,
+// reverted lets the person confirm again, unknown keeps it blocked.
+export function* settleStep2(id: string, hash: Hash) {
+  const network = networkIdToNetwork[networkConfig.defaultNetworkId]
+  let receipt
+  try {
+    receipt = yield* call([publicClient[network], 'waitForTransactionReceipt'], { hash })
+  } catch (error) {
+    Logger.warn(TAG, 'Step 2 receipt not available yet', errorNameOnly(error))
+    return
+  }
+  if (receipt.status === 'success') {
+    yield* put(twoStepRemoved({ id }))
+  } else {
+    yield* put(twoStepStep2Cleared({ id }))
+    reportTwoStep('step2_reverted')
+  }
 }
 
 function reportTwoStep(errorCode: string, error?: unknown) {
@@ -89,6 +123,12 @@ function* onSwapSuccess(action: PayloadAction<{ swapId: string; transactionHash:
 }
 
 function* onSwapPending(action: PayloadAction<string>) {
+  const owner = step2Owner(yield* select(allRecordsSelector), action.payload)
+  if (owner) {
+    const hash = yield* call(flowHash, action.payload)
+    if (hash) yield* put(twoStepStep2Hash({ id: owner.id, hash }))
+    return
+  }
   const record = yield* select(recordSelector, action.payload)
   if (!record || record.status !== 'step1_pending') return
   const hash = yield* call(broadcastHash, record)
@@ -97,7 +137,17 @@ function* onSwapPending(action: PayloadAction<string>) {
 
 // Cancelled or failed before anything was broadcast: nothing to finish.
 // Broadcast and reverted: the receipt says so.
-function* onSwapStopped(action: PayloadAction<string>) {
+export function* onSwapStopped(action: PayloadAction<string>) {
+  const owner = step2Owner(yield* select(allRecordsSelector), action.payload)
+  if (owner) {
+    const hash = yield* call(step2Hash, owner)
+    if (hash) {
+      yield* call(settleStep2, owner.id, hash)
+    } else {
+      yield* put(twoStepStep2Cleared({ id: owner.id }))
+    }
+    return
+  }
   const record = yield* select(recordSelector, action.payload)
   if (!record || record.status !== 'step1_pending') return
   const hash = yield* call(broadcastHash, record)
@@ -116,6 +166,12 @@ export function* resumeTwoStep() {
   for (const record of records) {
     if (record.status === 'failed') {
       yield* put(twoStepRemoved({ id: record.id }))
+      continue
+    }
+    if (record.status === 'awaiting_step2') {
+      // A step 2 with no hash anywhere stays blocked: it may be on chain.
+      const hash = yield* call(step2Hash, record)
+      if (hash) yield* spawn(safely(settleStep2), record.id, hash)
       continue
     }
     if (record.status !== 'step1_pending') continue

@@ -26,6 +26,7 @@ import { inFlightSelector, stepsLeftToRetry } from 'src/dollarsSpend/selectors'
 import TransactionFlowShell from 'src/dollarsSpend/TransactionFlowShell'
 import InfoIcon from 'src/icons/status/InfoIcon'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
+import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
@@ -81,6 +82,9 @@ export default function SwapReview({ route, navigation }: Props) {
   const [previousReceiveLabel, setPreviousReceiveLabel] = useState<string | null>(null)
 
   const swapStatus = swapId && currentSwap?.id === swapId ? currentSwap.status : null
+  const twoStepRecord = useSelector((state) =>
+    swapId ? state.twoStepSwap.byId[swapId] : undefined
+  )
 
   const receiveLabel = flow.receiveAmount
     ? exchangeAmountLabel(flow.quoteToToken, flow.receiveAmount)
@@ -320,6 +324,39 @@ export default function SwapReview({ route, navigation }: Props) {
 
   // In-place states for the single swap. The Dolares multi-swap keeps its
   // progress / partial / pending sheets in TransactionFlowShell below.
+  // Step 1 of a two-step purchase is done: never offer it again from here.
+  if (swapStatus === 'success' && twoStepRecord) {
+    const ready = twoStepRecord.status === 'awaiting_step2'
+    return (
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant={ready ? 'success' : 'loading'}
+            title={t('swapFlow.twoStep.step1DoneTitle')}
+            subtitle={t('swapFlow.twoStep.step1DoneBody')}
+            testID="SwapReview/Step1Done"
+          />
+        </View>
+        <StickyCtaBottom>
+          {ready && (
+            <Button
+              text={t('swapFlow.twoStep.confirmStep2')}
+              onPress={() => navigate(Screens.SwapFinish, { id: twoStepRecord.id })}
+              size={BtnSizes.FULL}
+              testID="SwapReview/Step1Done/Continue"
+            />
+          )}
+          <Button
+            text={t('done')}
+            onPress={() => finishExchange(origin)}
+            type={ready ? BtnTypes.TERTIARY : BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="SwapReview/Step1Done/Done"
+          />
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
   if (swapStatus === 'started') {
     return (
       <Screen>

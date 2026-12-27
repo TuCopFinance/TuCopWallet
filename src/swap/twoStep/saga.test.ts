@@ -4,9 +4,15 @@ import { throwError } from 'redux-saga-test-plan/providers'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { swapCancel, swapSuccess } from 'src/swap/slice'
-import { resumeTwoStep, settleStep1, twoStepSwapSaga } from 'src/swap/twoStep/saga'
+import {
+  onSwapStopped,
+  resumeTwoStep,
+  settleStep1,
+  settleStep2,
+  twoStepSwapSaga,
+} from 'src/swap/twoStep/saga'
 import { receivedFromReceipt } from 'src/swap/twoStep/receipt'
-import reducer, { State, TwoStepRecord, twoStepStarted } from 'src/swap/twoStep/slice'
+import reducer, { State, TwoStepRecord } from 'src/swap/twoStep/slice'
 import { publicClient } from 'src/viem'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
 import { createMockStore } from 'test/utils'
@@ -105,18 +111,86 @@ describe('two-step saga', () => {
   })
 
   it('forgets a step 1 cancelled before anything was sent', async () => {
-    const result = await expectSaga(twoStepSwapSaga)
+    const result = await expectSaga(onSwapStopped, swapCancel('swap-1'))
       .withReducer((state: any = {}, action) => ({
         ...state,
         twoStepSwap: reducer(state.twoStepSwap, action),
       }))
-      // Started in this session (after the start-up resume ran), then cancelled.
-      .withState(stateWith([]))
-      .delay(10)
-      .dispatch(twoStepStarted(record() as Omit<TwoStepRecord, 'status'>))
-      .dispatch(swapCancel('swap-1'))
-      .silentRun(50)
+      .withState(stateWith([record()]))
+      .run()
     expect((result.storeState as any).twoStepSwap.byId).toEqual({})
+  })
+
+  it('settles a cancelled step 1 by its receipt when it was already broadcast', async () => {
+    jest.mocked(receivedFromReceipt).mockReturnValue(BigInt(9_900_000))
+    const result = await expectSaga(onSwapStopped, swapCancel('swap-1'))
+      .withReducer((state: any = {}, action) => ({
+        ...state,
+        twoStepSwap: reducer(state.twoStepSwap, action),
+      }))
+      .withState(stateWith([record()], HASH))
+      .provide([[receiptCall, { status: 'success', logs: [] }]])
+      .run()
+    expect((result.storeState as any).twoStepSwap.byId['swap-1']).toMatchObject({
+      status: 'awaiting_step2',
+      receivedAmount: '9900000',
+    })
+  })
+
+  describe('step 2 sent', () => {
+    const sent = (extra: Partial<TwoStepRecord> = {}) =>
+      record({
+        status: 'awaiting_step2',
+        receivedAmount: '9900000',
+        step2SwapId: 'swap-2',
+        ...extra,
+      })
+    const withReducer = (state: any = {}, action: any) => ({
+      ...state,
+      twoStepSwap: reducer(state.twoStepSwap, action),
+    })
+
+    it('can be confirmed again when it never left the phone', async () => {
+      const result = await expectSaga(onSwapStopped, swapCancel('swap-2'))
+        .withReducer(withReducer)
+        .withState(stateWith([sent()]))
+        .run()
+      const saved = (result.storeState as any).twoStepSwap.byId['swap-1']
+      expect(saved.status).toBe('awaiting_step2')
+      expect(saved.step2SwapId).toBeUndefined()
+    })
+
+    it('stays blocked while its receipt is unknown', async () => {
+      const result = await expectSaga(onSwapStopped, swapCancel('swap-2'))
+        .withReducer(withReducer)
+        .withState(stateWith([sent({ step2TxHash: HASH })]))
+        .provide([[receiptCall, throwError(new Error('timeout'))]])
+        .run()
+      expect((result.storeState as any).twoStepSwap.byId['swap-1'].step2SwapId).toBe('swap-2')
+    })
+
+    it('is removed when its receipt confirms, and offered again when it reverted', async () => {
+      const ok = await expectSaga(settleStep2, 'swap-1', HASH)
+        .withReducer(withReducer)
+        .withState(stateWith([sent({ step2TxHash: HASH })]))
+        .provide([[receiptCall, { status: 'success', logs: [] }]])
+        .run()
+      expect((ok.storeState as any).twoStepSwap.byId).toEqual({})
+      const reverted = await expectSaga(settleStep2, 'swap-1', HASH)
+        .withReducer(withReducer)
+        .withState(stateWith([sent({ step2TxHash: HASH })]))
+        .provide([[receiptCall, { status: 'reverted', logs: [] }]])
+        .run()
+      expect((reverted.storeState as any).twoStepSwap.byId['swap-1'].step2SwapId).toBeUndefined()
+    })
+
+    it('after a restart, with no hash anywhere, is never offered again', async () => {
+      const result = await expectSaga(resumeTwoStep)
+        .withReducer(withReducer)
+        .withState(stateWith([sent()]))
+        .run()
+      expect((result.storeState as any).twoStepSwap.byId['swap-1'].step2SwapId).toBe('swap-2')
+    })
   })
 
   it('removes the record once step 2 confirms', async () => {

@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import BackButton from 'src/components/BackButton'
@@ -43,6 +43,44 @@ export default function SwapFinish({ route }: Props) {
   const { dollars, pesos } = finish
   const leaveInDollars = () => navigateHome()
 
+  // A failed step 2 leaves the Dolares where they were: say so and ask a
+  // fresh quote, never sign the same one again.
+  const [step2Failed, setStep2Failed] = useState(false)
+  const failedSeen = useRef<string | null>(null)
+  useEffect(() => {
+    if (swapStatus === 'error' && swapId && failedSeen.current !== swapId) {
+      failedSeen.current = swapId
+      setStep2Failed(true)
+      setSwapId(null)
+      finish.refresh()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swapStatus, swapId])
+
+  // Step 2 confirmed: the record goes, this screen says it is done.
+  if (swapStatus === 'success') {
+    return (
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant="success"
+            title={t('swapFlow.twoStep.step2DoneTitle')}
+            subtitle={t('swapFlow.twoStep.step2DoneBody')}
+            testID="SwapFinish/Step2Done"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('done')}
+            onPress={leaveInDollars}
+            size={BtnSizes.FULL}
+            testID="SwapFinish/Step2Done/Button"
+          />
+        </StickyCtaBottom>
+      </Screen>
+    )
+  }
+
   if (swapStatus === 'started') {
     return (
       <Screen>
@@ -54,6 +92,30 @@ export default function SwapFinish({ route }: Props) {
             testID="SwapFinish/Progress"
           />
         </View>
+      </Screen>
+    )
+  }
+
+  // Sent and not settled (receipt late, or after a restart): never offered again.
+  if (swapStatus === 'pending' || (finish.record && finish.step2Sent)) {
+    return (
+      <Screen>
+        <View style={styles.stateContainer}>
+          <StateCard
+            variant="info"
+            title={t('swapFlow.twoStep.step2SentTitle')}
+            subtitle={t('swapFlow.twoStep.step2SentBody')}
+            testID="SwapFinish/Sent"
+          />
+        </View>
+        <StickyCtaBottom>
+          <Button
+            text={t('done')}
+            onPress={leaveInDollars}
+            size={BtnSizes.FULL}
+            testID="SwapFinish/Sent/Done"
+          />
+        </StickyCtaBottom>
       </Screen>
     )
   }
@@ -81,7 +143,10 @@ export default function SwapFinish({ route }: Props) {
     )
   }
 
-  const blocked = finish.issue?.kind === 'refused' || finish.issue?.kind === 'feeMissing'
+  const blocked =
+    finish.issue?.kind === 'refused' ||
+    finish.issue?.kind === 'feeMissing' ||
+    finish.issue?.kind === 'unavailable'
   const sellLabel = exchangeAmountLabel(dollars, finish.sellAmount)
   const receiveLabel = finish.receiveAmount
     ? t('swapFlow.review.approx', { amount: exchangeAmountLabel(pesos, finish.receiveAmount) })
@@ -108,6 +173,7 @@ export default function SwapFinish({ route }: Props) {
   const offer = finish.lossToAccept ? offerAtQuoteCost(finish.lossToAccept, finish.priceCost) : null
 
   const onConfirm = () => {
+    setStep2Failed(false)
     const started = finish.confirm(
       t('swapFlow.pin.purpose', { amount: sellLabel, token: t('swapFlow.twoStep.pesos') })
     )
@@ -132,6 +198,24 @@ export default function SwapFinish({ route }: Props) {
             title={t('swapFlow.twoStep.priceChanged')}
             description={t('swapFlow.twoStep.refusedBody')}
             testID="SwapFinish/Refused"
+          />
+        )}
+        {finish.issue?.kind === 'unavailable' && (
+          <InLineNotification
+            variant={NotificationVariant.Warning}
+            title={t('swapFlow.twoStep.unavailableTitle')}
+            description={t('swapFlow.twoStep.unavailableBody')}
+            ctaLabel={t('swapFlow.retry')}
+            onPressCta={finish.refresh}
+            testID="SwapFinish/Unavailable"
+          />
+        )}
+        {step2Failed && !finish.issue && (
+          <InLineNotification
+            variant={NotificationVariant.Error}
+            title={t('swapFlow.twoStep.step2FailedTitle')}
+            description={t('swapFlow.twoStep.step2FailedBody')}
+            testID="SwapFinish/Step2Failed"
           />
         )}
         {finish.issue?.kind === 'feeMissing' && (

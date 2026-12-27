@@ -35,8 +35,11 @@ export interface TwoStepRecord {
   step1TxHash?: string
   // Base units of the intermediate token that step 1's receipt delivered.
   receivedAmount?: string
-  // The swap the person confirmed for step 2, once they did.
+  // The swap the person confirmed for step 2, once they did. While set,
+  // step 2 is never offered again: only its receipt, or proof it never went
+  // out, clears it.
   step2SwapId?: string
+  step2TxHash?: string
   createdAt: number
 }
 
@@ -70,7 +73,22 @@ const slice = createSlice({
     },
     twoStepStep2Started(state, action: PayloadAction<{ id: string; swapId: string }>) {
       const record = state.byId[action.payload.id]
-      if (record && record.status === 'awaiting_step2') record.step2SwapId = action.payload.swapId
+      if (record && record.status === 'awaiting_step2' && !record.step2SwapId) {
+        record.step2SwapId = action.payload.swapId
+      }
+    },
+    twoStepStep2Hash(state, action: PayloadAction<{ id: string; hash: string }>) {
+      const record = state.byId[action.payload.id]
+      if (record && record.step2SwapId) record.step2TxHash = action.payload.hash
+    },
+    // Step 2 never left the phone, or its receipt says it reverted: the
+    // Dolares are still there and step 2 can be confirmed again.
+    twoStepStep2Cleared(state, action: PayloadAction<{ id: string }>) {
+      const record = state.byId[action.payload.id]
+      if (record && record.status === 'awaiting_step2') {
+        delete record.step2SwapId
+        delete record.step2TxHash
+      }
     },
     // Step 2 confirmed, the person removed it, or the Dolares were used
     // elsewhere. Moves no money.
@@ -86,6 +104,8 @@ export const {
   twoStepReceived,
   twoStepFailed,
   twoStepStep2Started,
+  twoStepStep2Hash,
+  twoStepStep2Cleared,
   twoStepRemoved,
 } = slice.actions
 

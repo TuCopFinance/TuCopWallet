@@ -154,6 +154,59 @@ describe('SwapReview', () => {
     expect(getByTestId('SwapReview/Confirm')).toHaveTextContent('swapFlow.review.cta')
   })
 
+  it('after step 1 of a two-step purchase, never offers step 1 again', () => {
+    const twoStep = {
+      intermediateTokenId: usdt.tokenId,
+      intermediatePrice: '0.0002421',
+      intermediateAmount: '24.21',
+      nextLeg: {
+        token: 'signed',
+        maxSellAmount: '24210000',
+        expiresAt: '2099-01-01T00:00:00Z',
+        expectedBuyAmount: '100000000000000000000000',
+      },
+    }
+    mockFlow({ quote: { ...quote(1), twoStep } })
+    const { getByTestId, queryByTestId, store, rerender } = renderScreen()
+    fireEvent.press(getByTestId('SwapReview/Confirm'))
+    mockFlow({ quote: { ...quote(2), twoStep } })
+    rerender(
+      <Provider store={store}>
+        <SwapReview {...getMockStackScreenProps(Screens.SwapReview, reviewParams)} />
+      </Provider>
+    )
+    const started = store.getActions().filter((a) => a.type === swapStart.type)
+    expect(started).toHaveLength(1)
+    const id = started[0].payload.swapId
+
+    const after = createMockStore({
+      swap: { currentSwap: { id, status: 'success' } },
+      twoStepSwap: {
+        byId: {
+          [id]: {
+            id,
+            sellTokenId: pesos.tokenId,
+            sellAmount: '100000',
+            intermediateTokenId: usdt.tokenId,
+            finalTokenId: pesos.tokenId,
+            nextLeg: twoStep.nextLeg,
+            status: 'awaiting_step2',
+            receivedAmount: '24210000',
+            createdAt: 1,
+          },
+        },
+      },
+    } as any)
+    rerender(
+      <Provider store={after}>
+        <SwapReview {...getMockStackScreenProps(Screens.SwapReview, reviewParams)} />
+      </Provider>
+    )
+    expect(getByTestId('SwapReview/Step1Done')).toBeTruthy()
+    expect(queryByTestId('SwapReview/Confirm')).toBeNull()
+    expect(getByTestId('SwapReview/Step1Done/Continue')).toBeTruthy()
+  })
+
   it('re-quotes on the CTA and sends the swap when the value did not move', () => {
     const { getByTestId, store, rerender } = renderScreen()
     fireEvent.press(getByTestId('SwapReview/Confirm'))

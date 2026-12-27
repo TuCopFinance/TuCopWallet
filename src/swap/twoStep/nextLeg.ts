@@ -4,6 +4,7 @@ import {
   SwapQuoteRequest,
   assertCombinedPriceSafe,
   assertSwapQuoteSafe,
+  isLossNeedsAcceptanceError,
   isSwapQuoteGuardError,
   swapBusinessProvider,
 } from 'src/swap/quoteGuards'
@@ -31,7 +32,7 @@ const TWO_STEP_SELL_TOKEN_IDS = () =>
 
 const addressOf = (tokenId: string) => (tokenId.split(':')[1] ?? '').toLowerCase()
 
-// Asked only from Cambiar and Vender Oro for an exact sell amount, and only
+// Asked only from Cambiar (Vender Oro never asks it) for an exact sell amount, and only
 // of the VPS backend: the store app's backend answers 400 to the parameter.
 export function canAskTwoStep(fromTokenId: string | undefined, toTokenId: string | undefined) {
   return (
@@ -49,6 +50,10 @@ export function readNextLeg(quote: FetchQuoteResponse): NextLegDetails | null {
 
 const positiveInteger = (value: unknown) =>
   typeof value === 'string' && /^[0-9]+$/.test(value) && BigInt(value) > BigInt(0)
+
+function refuseLeg(provider: string): never {
+  throw new SwapQuoteGuardError('price_too_far', provider, 'step 1 leg')
+}
 
 function refuse(provider: string, detail: string): never {
   throw new SwapQuoteGuardError('price_unverifiable', provider, detail)
@@ -94,9 +99,13 @@ export function assertTwoStepQuoteSafe(
   if (!Number.isFinite(expires) || expires <= now) refuse(provider, 'next leg expired')
   if (typeof leg.token !== 'string' || !leg.token) refuse(provider, 'no token')
 
-  const guarded = assertSwapQuoteSafe(quote, { ...request, buyToken: usdt })
   assertCombinedPriceSafe(combinedQuote(quote, leg), request)
-  return guarded
+  try {
+    return assertSwapQuoteSafe(quote, { ...request, buyToken: usdt })
+  } catch (error) {
+    if (isLossNeedsAcceptanceError(error)) refuseLeg(provider)
+    throw error
+  }
 }
 
 // The purchase as one swap: what is sold in step 1 for what step 2 delivers,

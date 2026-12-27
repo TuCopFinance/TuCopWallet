@@ -23,4 +23,5 @@ export const twoStepWaitingSelector = createSelector(
         if (token?.balance) amount = BigNumber.min(amount, token.balance)
         return { id: r.id, amount }
       })
+      .filter((row) => row.amount.gt(0))
 )

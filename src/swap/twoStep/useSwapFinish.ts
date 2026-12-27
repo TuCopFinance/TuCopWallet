@@ -5,7 +5,7 @@ import { getDynamicConfigParams } from 'src/statsig'
 import { DynamicConfigs } from 'src/statsig/constants'
 import { StatsigDynamicConfigs } from 'src/statsig/types'
 import { swapStart } from 'src/swap/slice'
-import { lossOffer, showsPriceCost } from 'src/swap/quoteGuards'
+import { isLossNeedsAcceptanceError, lossOffer, showsPriceCost } from 'src/swap/quoteGuards'
 import { twoStepRemoved, twoStepStep2Started } from 'src/swap/twoStep/slice'
 import { Field } from 'src/swap/types'
 import { useLossAcceptance } from 'src/swap/useLossAcceptance'
@@ -15,7 +15,10 @@ import { tokensByIdSelector } from 'src/tokens/selectors'
 import { getSupportedNetworkIdsForSwap } from 'src/tokens/utils'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
-import networkConfig from 'src/web3/networkConfig'
+import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
+import { walletAddressSelector } from 'src/web3/selectors'
+import { publicClient } from 'src/viem'
+import { Address, erc20Abi } from 'viem'
 import Logger from 'src/utils/Logger'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -27,10 +30,15 @@ const USED_ELSEWHERE_UNITS = new BigNumber(10_000)
 
 export type SwapFinishIssue =
   | { kind: 'acceptLoss' }
-  // Over 15%, or no measurable price: only "Dejar en Dolares por ahora".
+  // A measured loss over 15%: only "Dejar en Dolares por ahora".
   | { kind: 'refused' }
+  // No quote for another reason (offline, provider down, no price): retry.
+  | { kind: 'unavailable' }
   | { kind: 'feeMissing' }
   | { kind: 'failed' }
+
+// A quote older than this is asked again before signing step 2.
+const QUOTE_MAX_AGE_MS = 30_000
 
 const isTokenRefusal = (error: unknown) =>
   error instanceof Error && /(invalid|expired) twoStepToken/.test(error.message)
@@ -65,7 +73,34 @@ export function useSwapFinish(id: string) {
   const withToken = !tokenRefused && Number.isFinite(expiresAt) && expiresAt > Date.now()
 
   const receivedUnits = new BigNumber(record?.receivedAmount ?? 0)
-  const balanceUnits = dollars?.balance ? dollars.balance.shiftedBy(dollars.decimals) : null
+  // The stored balance can predate step 1's receipt (the refresh after a swap
+  // may be skipped), so the Dolares on chain decide, read once step 1 settled.
+  const walletAddress = useSelector(walletAddressSelector)
+  const [chainUnits, setChainUnits] = useState<BigNumber | null>(null)
+  const tokenAddress = dollars?.address
+  useEffect(() => {
+    if (record?.status !== 'awaiting_step2' || !walletAddress || !tokenAddress || !dollars) return
+    let active = true
+    publicClient[networkIdToNetwork[dollars.networkId]]
+      .readContract({
+        address: tokenAddress as Address,
+        abi: erc20Abi,
+        functionName: 'balanceOf',
+        args: [walletAddress as Address],
+      })
+      .then((raw) => {
+        if (active) setChainUnits(new BigNumber(raw.toString()))
+      })
+      .catch((error) => {
+        Logger.warn(TAG, 'Step 2 balance read failed', error?.name)
+      })
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [record?.status, walletAddress, tokenAddress])
+  const storedUnits = dollars?.balance ? dollars.balance.shiftedBy(dollars.decimals) : null
+  const balanceUnits = chainUnits ?? storedUnits
   // What the row and the sell amount count: never more than arrived, than
   // step 2 may sell, or than the wallet holds now.
   const sellAmount = useMemo(() => {
@@ -125,27 +160,35 @@ export function useSwapFinish(id: string) {
     }
   }, [prepared, decreasedTo])
 
-  // The Dolares were used elsewhere: there is nothing left to finish.
+  // The Dolares were used elsewhere: there is nothing left to finish. Only
+  // the balance read on chain after step 1 decides, never the stored one.
   useEffect(() => {
-    if (record?.status !== 'awaiting_step2' || !balanceUnits) return
-    if (balanceUnits.lt(receivedUnits.minus(USED_ELSEWHERE_UNITS))) {
+    if (record?.status !== 'awaiting_step2' || !chainUnits) return
+    if (chainUnits.lt(receivedUnits.minus(USED_ELSEWHERE_UNITS))) {
       dispatch(twoStepRemoved({ id }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [record?.status, balanceUnits?.toString()])
+  }, [record?.status, chainUnits?.toString()])
 
   const issue: SwapFinishIssue | null = (() => {
     if (!record || record.status === 'failed') return { kind: 'failed' }
     if (fetchingSwapQuote) return null
     if (offer) return { kind: 'acceptLoss' }
     // Any other refusal or failure leaves the Dolares where they are.
-    if (fetchSwapQuoteError && !isTokenRefusal(fetchSwapQuoteError)) return { kind: 'refused' }
+    if (fetchSwapQuoteError && !isTokenRefusal(fetchSwapQuoteError)) {
+      return isLossNeedsAcceptanceError(fetchSwapQuoteError)
+        ? { kind: 'refused' }
+        : { kind: 'unavailable' }
+    }
     if (prepared?.type === 'not-enough-balance-for-gas') return { kind: 'feeMissing' }
     return null
   })()
 
   const lossToAccept = offer ?? (acceptance.accepted && quoteMatches ? acceptance.accepted : null)
+  // Sent once: never offered again until its receipt or proof it never went out.
+  const step2Sent = !!record?.step2SwapId
   const canConfirm =
+    !step2Sent &&
     !!quoteMatches &&
     prepared?.type === 'possible' &&
     !fetchingSwapQuote &&
@@ -166,6 +209,10 @@ export function useSwapFinish(id: string) {
   // Never signed by itself: only the person's tap on "Confirmar paso 2 de 2".
   const confirm = (pinReason: string) => {
     if (!canConfirm || !quote || !dollars || !pesos || prepared?.type !== 'possible') return null
+    if (Date.now() - quote.receivedAt > QUOTE_MAX_AGE_MS) {
+      fetchQuote()
+      return null
+    }
     const swapId = uuidv4()
     dispatch(twoStepStep2Started({ id, swapId }))
     dispatch(
@@ -216,6 +263,7 @@ export function useSwapFinish(id: string) {
           ? receivedUnits.shiftedBy(-dollars.decimals)
           : new BigNumber(0),
     bothSteps: withToken,
+    step2Sent,
     loading: fetchingSwapQuote || (!quoteMatches && !fetchSwapQuoteError && sellAmount.gt(0)),
     quote: quoteMatches ? quote : null,
     receiveAmount,

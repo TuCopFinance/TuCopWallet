@@ -5782,7 +5782,17 @@
       "progressStep2": "Step 2 of 2: moving to Pesos",
       "goneTitle": "This swap is no longer pending",
       "goneBody": "Your money is in your balance.",
-      "pesos": "Pesos"
+      "pesos": "Pesos",
+      "unavailableTitle": "We couldn't quote step 2",
+      "unavailableBody": "Your money is still in Dollars. Try again in a moment.",
+      "step2FailedTitle": "Step 2 didn't go through",
+      "step2FailedBody": "Your money is still in Dollars. Check the new price and confirm again.",
+      "step2SentTitle": "Step 2 is in progress",
+      "step2SentBody": "Don't confirm it again. You'll see it in Activity as “In progress”.",
+      "step1DoneTitle": "Step 1 of 2 done",
+      "step1DoneBody": "Your Dollars arrived. Continue with step 2 to get your Pesos.",
+      "step2DoneTitle": "You got your Pesos",
+      "step2DoneBody": "Both steps are done. They're in your balance."
     }
   },
   "inProgress": {
