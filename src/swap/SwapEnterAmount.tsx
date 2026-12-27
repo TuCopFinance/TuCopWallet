@@ -400,6 +400,7 @@ export default function SwapEnterAmount({ route }: Props) {
           // Screen already pads the bottom safe area.
           { paddingBottom: Spacing.Regular16 },
         ]}
+        testID="SwapEnterAmount/Footer"
       >
         {/* Small phones: the quote or the error stays above the keypad. */}
         {small && <AmountLineView compact line={line} testID="SwapEnterAmount" />}
