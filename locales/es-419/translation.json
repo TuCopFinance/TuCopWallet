@@ -3993,7 +3993,7 @@
     "expiredBody": "Esta orden se venció antes de completarse. Puedes crear una nueva cuando quieras.",
     "lateProof": {
       "heading": "Tu orden venció",
-      "body": "Si ya pagaste, sube el comprobante y lo revisamos. Puedes subirlo hasta el {{date}}. Si no pagaste, no pagues esta orden: haz una compra nueva.",
+      "until": "Puedes subirlo hasta el {{date}}.",
       "bodyNoDate": "Si ya pagaste, sube el comprobante y lo revisamos. Si no pagaste, no pagues esta orden: haz una compra nueva.",
       "uploadCta": "Subir comprobante"
     },
@@ -4567,8 +4567,8 @@
           "body": "Para usar Rampa Externa te falta terminar la verificación de identidad. Continúala en la página segura y vuelve a la app."
         },
         "under_review": {
-          "title": "Estamos revisando tu identidad",
-          "body": "Tu verificación está en revisión. Suele tardar unos minutos y te avisamos por correo. Cuando quede aprobada podrás usar Rampa Externa."
+          "title": "Tu verificación está en revisión",
+          "body": "Te avisamos por correo cuando quede aprobada."
         },
         "tos_pending": {
           "title": "Acepta los términos del servicio",
@@ -4967,17 +4967,17 @@
       "rate": "Precio del dólar",
       "rateValue": "US$1 = COP${{rate}}",
       "window": "El dinero suele llegar entre {{min}} y {{max}} minutos después de enviarlo.",
-      "windowDefault": "El dinero suele llegar entre 15 y 30 minutos después de enviarlo.",
       "expiresIn": "Este valor es válido por {{time}}",
       "expired": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
       "requote": "Actualizar valor",
       "cta": "Pagar {{amount}}",
-      "feeIncluded": "Incluye {{amount}} de comisión",
       "windowShort": "Entre {{min}} y {{max}} minutos",
       "expiredTitle": "Este valor venció",
       "payWith": "Pagas con",
       "payWithPesos": "Unos {{pesos}} en Pesos",
-      "payWithPesosDetail": "Se cambian a Dólares al pagar"
+      "payWithPesosDetail": "Se cambian a Dólares al pagar",
+      "feeRow": "Comisión",
+      "arrives": "Llega"
     },
     "status": {
       "sending": {
@@ -5081,10 +5081,10 @@
       "insufficient_copm": "No tienes suficientes Pesos para este pago. No se movió nada.",
       "copm_unavailable": "Pagar con Pesos no está disponible por ahora.",
       "copm_unavailable_dollars": "Con tus Dólares puedes pagar hasta {{amount}}.",
-      "swap_no_route": "Ahora no podemos cambiar tus Pesos a dólares. Inténtalo en unos minutos. No se movió nada.",
-      "swap_failed": "No pudimos cambiar tus Pesos a dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
-      "swap_pending": "Tu cambio de Pesos a dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
-      "swap_done_send_failed": "Tus Pesos se cambiaron a dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos dólares."
+      "swap_no_route": "Ahora no podemos cambiar tus Pesos a Dólares. Inténtalo en unos minutos. No se movió nada.",
+      "swap_failed": "No pudimos cambiar tus Pesos a Dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
+      "swap_pending": "Tu cambio de Pesos a Dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
+      "swap_done_send_failed": "Tus Pesos se cambiaron a Dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos Dólares."
     },
     "shareReceipt": "Compartir comprobante",
     "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}.",
@@ -5156,7 +5156,8 @@
     "notNow": "Ahora no",
     "funding": {
       "title": "¿Con qué quieres pagar?",
-      "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta."
+      "body": "Con Pesos, primero usamos los Dólares que ya tengas y cambiamos solo lo que falta.",
+      "howItWorks": "¿Cómo funciona?"
     },
     "problem": {
       "home": "Volver al inicio",
@@ -5470,7 +5471,9 @@
     "useMax": "Usar máximo",
     "feeForYou": "{{amount}} para ti",
     "feeTucopPays": "TuCOP paga {{amount}}",
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
+    "networkFeeInfoA11y": "Detalle de la comisión de red",
+    "networkFeeInfo": "Es lo que cobra la red para procesar tu retiro. Se paga aparte del monto que retiras.",
     "youReceive": "Recibes",
     "feePercent": "{{percent}}%",
     "techDetail": "Ver detalle técnico",
@@ -5691,11 +5694,11 @@
     "useMax": "Usar máximo",
     "feeShort": "Te faltan {{amount}} para la tarifa de red.",
     "feeAdjusted": "Bajamos el monto para cubrir la tarifa de red.",
-    "networkFee": "Tarifa de red ≈ {{amount}}"
+    "networkFee": "Comisión de red ≈ {{amount}}"
   },
   "reviewStep": {
     "cannotUndo": "Esto no se puede deshacer.",
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
     "feeApprox": "≈ {{amount}}",
     "feeApart": "Aparte, de tus Pesos"
   },
@@ -5754,7 +5757,7 @@
       "available": "Disponible: {{amount}}",
       "receive": "Recibes ≈ {{amount}}",
       "receiveToken": "Recibes ≈ {{amount}} {{symbol}}",
-      "networkFee": "Tarifa de red ≈ {{amount}}",
+      "networkFee": "Comisión de red ≈ {{amount}}",
       "quoting": "Buscando el mejor precio…",
       "notEnough": "No te alcanza: tienes {{amount}} en {{token}}.",
       "useMax": "Usar máximo",
@@ -5776,7 +5779,7 @@
       "arrivesAs": "Llegan como {{symbol}}",
       "dollarPrice": "Precio del dólar",
       "dollarPriceValue": "US$1 = {{amount}}",
-      "networkFee": "Tarifa de red",
+      "networkFee": "Comisión de red",
       "approx": "≈ {{amount}}",
       "total": "Total",
       "fromYour": "Sale de tus {{token}}",
@@ -5931,7 +5934,8 @@
     "pinOnOpenDetails": "Al volver, pide tu huella o tu PIN.",
     "analyticsRow": "Compartir datos de uso",
     "analyticsDetails": "Datos anónimos para mejorar la app.",
-    "removeDetails": "Tu plata no se borra. Para volver a entrar necesitas tu frase.",
+    "resetDetails": "Quita la billetera de este teléfono. Tu plata no se borra: para volver a entrar necesitas tu frase.",
+    "deleteDetails": "Quita la billetera de este teléfono y desvincula tu número si lo verificaste. Tu plata no se borra: para volver a entrar necesitas tu frase.",
     "confirmPinTitle": "Confirma con tu PIN",
     "biometryOffSubtitle": "Vas a apagar la entrada con huella.",
     "pinOnOpenOffSubtitle": "Vas a dejar de pedir el PIN al abrir la app.",
@@ -6159,7 +6163,7 @@
       "title": "{{dappName}} te pide un pago",
       "amount": "Envías",
       "to": "Para",
-      "fee": "Tarifa de red",
+      "fee": "Comisión de red",
       "total": "Total",
       "from": "Sale de tus {{tokenName}}",
       "send": "Enviar {{amount}}",

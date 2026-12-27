@@ -250,6 +250,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const errorCode = useSelector(offrampErrorCodeSelector)
 
   const prefillAccount = prefill?.payout.method === 'bank_account' ? prefill.payout : null
+  const [networkFeeInfoOpen, setNetworkFeeInfoOpen] = useState(false)
   const [amount, setAmount] = useState(() =>
     prefill ? sanitizeAmountDigits(prefill.amountCop.split('.')[0]) : ''
   )
@@ -288,11 +289,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // Same check as the buy: a blocked level is caught on the amount step. Loading or a
   // failed read is null, which never blocks.
   const clientLimits = useClientLimits('p2p')
-  const levelBlocked = p2pAmountBounds(
-    limits,
-    clientLimits,
-    clientLimits?.services.p2p_offramp
-  ).blocked
+  const levelBounds = p2pAmountBounds(limits, clientLimits, clientLimits?.services.p2p_offramp)
+  const levelBlocked = levelBounds.blocked
   // Payout to a Bre-B key is off unless its gate is on: the form then asks
   // for a bank account only.
   const breBKeyPayoutEnabled = isBreBKeyPayoutEnabled()
@@ -1385,14 +1383,20 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           <View testID="tucopramp-offramp-step-amount">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
 
-            <Text
-              style={styles.consentLink}
-              onPress={() => navigate(Screens.RampLevelScreen)}
-              accessibilityRole="link"
-              testID="tucopramp-offramp-level-link"
-            >
-              {t('rampCommon.limits.viewLevel')}
-            </Text>
+            {/* The level link only shows when the amount is over a limit, not on the normal form. */}
+            {(amountNum > limits.max_order_cop ||
+              (!!clientLimits &&
+                (amountNum > levelBounds.max ||
+                  (levelBounds.remaining !== null && amountNum > levelBounds.remaining)))) && (
+              <Text
+                style={styles.consentLink}
+                onPress={() => navigate(Screens.RampLevelScreen)}
+                accessibilityRole="link"
+                testID="tucopramp-offramp-level-link"
+              >
+                {t('rampCommon.limits.viewLevel')}
+              </Text>
+            )}
           </View>
         )}
 
@@ -1737,6 +1741,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   {!!maxFeeAmount && !!feeTokenInfo && (
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
+                      onInfo={() => setNetworkFeeInfoOpen(true)}
+                      infoLabel={t('rampCommon.networkFeeInfoA11y')}
                       value={
                         networkFeeShownCop !== null
                           ? `\u2248 ${pesos(networkFeeShownCop)}`
@@ -1752,13 +1758,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       testID="tucopramp-offramp-review-network-fee"
                     />
                   )}
-                  <ReviewDivider />
-                  <ReviewRow
-                    label={t('rampCommon.youReceive')}
-                    value={pesos(quote.net_amount_to_user_cop)}
-                    emphasis
-                    testID="tucopramp-offramp-review-receive"
-                  />
+                  {/* Under 740 pt the total sits in the fixed footer instead, so it is never
+                      scrolled away. */}
+                  {!smallScreen && (
+                    <>
+                      <ReviewDivider />
+                      <ReviewRow
+                        label={t('rampCommon.youReceive')}
+                        value={pesos(quote.net_amount_to_user_cop)}
+                        emphasis
+                        testID="tucopramp-offramp-review-receive"
+                      />
+                    </>
+                  )}
                   {quote.fee_amount_cop === 0 && !!quote.display_text?.trim() && (
                     <Text style={styles.noFeeNote} testID="tucopramp-offramp-no-fee">
                       {quote.display_text.trim()}
@@ -2267,6 +2279,16 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       )}
       {status === 'quote-ready' && quote && (
         <StickyCtaBottom testID="tucopramp-offramp-review-footer">
+          {smallScreen && (
+            <ReviewRow
+              label={t('rampCommon.youReceive')}
+              value={t('tucopramp.amountPesos', {
+                amount: formatCop(quote.net_amount_to_user_cop),
+              })}
+              emphasis
+              testID="tucopramp-offramp-footer-receive"
+            />
+          )}
           {!quoteBalanceIssue && (
             <>
               {!quoteExpired && (
@@ -2420,6 +2442,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       >
         {t('tucopramp.cancelConfirmBody')}
       </Dialog>
+      <InfoBottomSheet
+        isVisible={networkFeeInfoOpen}
+        onDismiss={() => setNetworkFeeInfoOpen(false)}
+        title={t('rampCommon.networkFee')}
+        body={t('rampCommon.networkFeeInfo')}
+        testID="tucopramp-offramp-network-fee-sheet"
+      />
       {/* Lifts the fixed Continuar above the phone keyboard. */}
       <KeyboardSpacer />
     </SafeAreaView>

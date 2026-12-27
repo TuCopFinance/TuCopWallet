@@ -202,8 +202,8 @@ const styles = StyleSheet.create({
     color: Colors.gray4,
   },
   hint: {
-    ...typeScale.bodySmall,
-    color: Colors.primary,
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
     marginTop: Spacing.Tiny4,
   },
 })
