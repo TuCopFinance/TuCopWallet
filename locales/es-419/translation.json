@@ -2574,6 +2574,12 @@
     "activity": {
       "tabName": "Movimientos",
       "title": "Actividad"
+    },
+    "swap": {
+      "tabName": "Cambiar"
+    },
+    "invest": {
+      "tabName": "Invertir"
     }
   },
   "jumpstartStatus": {
@@ -6182,6 +6188,27 @@
     "pinCancelled": {
       "title": "No pudimos mostrar tu nivel",
       "body": "Tu nivel se consulta con tu billetera desbloqueada. Ingresa tu PIN para verlo."
+    }
+  },
+  "alianzas": {
+    "row": {
+      "title": "Alianzas",
+      "subtitle": "Subsidios, donaciones y más"
+    }
+  },
+  "myMoney": {
+    "title": "Mi dinero"
+  },
+  "tabInvest": {
+    "title": "Invertir",
+    "subtitle": "Tu plata que no está en Pesos ni en Dólares.",
+    "gold": {
+      "label": "Oro",
+      "subtitle": "Compra o vende cuando quieras"
+    },
+    "investments": {
+      "label": "Inversiones",
+      "subtitle": "Haz crecer tu plata en Pesos o en Dólares"
     }
   }
 }

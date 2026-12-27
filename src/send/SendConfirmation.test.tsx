@@ -296,7 +296,7 @@ describe('SendConfirmation', () => {
       )
       expect(getByText('sendFlow.review.fromCode')).toBeTruthy()
       expect(queryByText('sendFlow.review.irreversible')).toBeFalsy()
-      expect(queryByText(/rampProviders.badge.step/)).toBeFalsy()
+      expect(queryByText(/registrationSteps/)).toBeFalsy()
       expect(queryByTestId('SendConfirmation/RecipientName')).toBeFalsy()
       expect(getByTestId('SendConfirmation/Address')).toBeTruthy()
     })

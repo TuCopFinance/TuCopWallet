@@ -54,7 +54,8 @@ const styleForSeverity = (severity: ClassifiedError['severity']) => {
 
 const styles = StyleSheet.create({
   root: {
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
   headline: {
     ...typeScale.titleSmall,

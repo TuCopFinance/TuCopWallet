@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.Regular16,
   },
   tokenBalanceItemContainer: {
-    marginHorizontal: Spacing.Thick24,
+    marginHorizontal: Spacing.Regular16,
   },
   filterChipsCarouselContainer: {
     paddingTop: Spacing.Thick24,
@@ -401,7 +401,8 @@ const styles = StyleSheet.create({
   headerContainer: {
     position: 'absolute',
     top: 0,
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
     backgroundColor: Colors.white,
     width: '100%',
   },

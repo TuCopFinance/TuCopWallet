@@ -124,7 +124,7 @@ export default function EarthquakeDonationAmountScreen(_props: Props) {
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={t('earthquakeDonation.intro.header')}
       />

@@ -27,7 +27,7 @@ export default function StickyCtaBottom({ children, showDivider = true, testID }
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Regular16,
     backgroundColor: Colors.white,

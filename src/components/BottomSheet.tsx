@@ -73,7 +73,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.Small12,
   },
   stickyHeaderContainer: {
-    padding: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Thick24,
   },
   description: {
     ...typeScale.bodySmall,

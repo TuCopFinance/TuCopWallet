@@ -169,7 +169,7 @@ export default function EarthquakeDonationReviewScreen({ navigation, route }: Pr
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={t('review')}
       />

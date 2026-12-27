@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
-    paddingHorizontal: variables.contentPadding,
+    paddingLeft: variables.contentPadding,
   },
   row: {
     flexDirection: 'row',

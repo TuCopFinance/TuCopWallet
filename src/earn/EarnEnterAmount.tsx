@@ -524,7 +524,7 @@ function EarnEnterAmount({ route }: Props) {
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
         left={<BackButton />}
         title={isWithdrawal ? t('earnFlow.withdrawStep.title') : t('earnFlow.intro.title')}
       />
@@ -675,7 +675,7 @@ function AmountLineView({ line }: { line: AmountLine }) {
 
 const styles = StyleSheet.create({
   contentContainer: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     flexGrow: 1,
     gap: Spacing.Regular16,

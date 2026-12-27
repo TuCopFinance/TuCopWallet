@@ -40,13 +40,14 @@ import {
 import { TokenBalance } from 'src/tokens/slice'
 import networkConfig from 'src/web3/networkConfig'
 
-type Props = NativeStackScreenProps<StackParamList, Screens.SwapScreenWithBack>
+type Props = NativeStackScreenProps<StackParamList, Screens.SwapScreenWithBack | Screens.TabSwap>
 
 type Side = 'from' | 'to'
 
 // Cambiar step 1 of 3 (s4-00 family): which currency to which. Amount and
 // review are SwapEnterAmount and SwapReview.
 export default function SwapScreen({ route }: Props) {
+  const isTab = route.name === Screens.TabSwap
   const { t, i18n } = useTranslation()
   const lastPair = useSelector(lastPairSelector)
   const { pickerFromTokens, pickerToTokens, areSwapTokensShuffled } = useSwapTokens()
@@ -167,8 +168,8 @@ export default function SwapScreen({ route }: Props) {
     return (
       <Screen padding={0}>
         <CustomHeader
-          style={{ paddingHorizontal: Spacing.Thick24 }}
-          left={<BackButton />}
+          style={{ paddingHorizontal: Spacing.Regular16 }}
+          left={isTab ? undefined : <BackButton />}
           title={t('swapScreen.title')}
         />
         <View style={styles.stateContainer}>
@@ -208,8 +209,8 @@ export default function SwapScreen({ route }: Props) {
   return (
     <Screen padding={0}>
       <CustomHeader
-        style={{ paddingHorizontal: Spacing.Thick24 }}
-        left={<BackButton />}
+        style={{ paddingHorizontal: Spacing.Regular16 }}
+        left={isTab ? undefined : <BackButton />}
         title={t('swapScreen.title')}
       />
       <ScrollView contentContainerStyle={styles.contentContainer}>
@@ -302,7 +303,7 @@ export default function SwapScreen({ route }: Props) {
 
 const styles = StyleSheet.create({
   contentContainer: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
     flexGrow: 1,
@@ -351,6 +352,6 @@ const styles = StyleSheet.create({
   stateContainer: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
   },
 })
