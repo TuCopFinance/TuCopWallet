@@ -15,6 +15,11 @@ import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
 
 jest.mock('react-native-localize')
+let mockWindowHeight = 874
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 320, height: mockWindowHeight, scale: 2, fontScale: 1 }),
+}))
 jest.mock('src/statsig')
 jest.mock('src/swap/useSwapFlow', () => ({
   ...jest.requireActual('src/swap/useSwapFlow'),
@@ -98,6 +103,7 @@ function renderScreen(params: Record<string, unknown> = {}) {
 describe('SwapEnterAmount', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockWindowHeight = 874
     jest
       .mocked(getNumberFormatSettings)
       .mockReturnValue({ decimalSeparator: '.', groupingSeparator: ',' })
@@ -241,5 +247,19 @@ describe('SwapEnterAmount', () => {
     expect(jest.mocked(useSwapFlowQuote).mock.lastCall?.[0]).toEqual(
       expect.objectContaining({ amount: '50' })
     )
+  })
+  it('keeps a Max beside the balance on small phones, same amount as the Max chip', () => {
+    const tall = renderScreen()
+    expect(tall.queryByTestId('SwapEnterAmount/Max')).toBeNull()
+    fireEvent.press(tall.getByText('maxSymbol'))
+    const chipAmount = jest.mocked(useSwapFlowQuote).mock.lastCall?.[0].amount
+    tall.unmount()
+
+    mockWindowHeight = 568
+    const small = renderScreen()
+    expect(small.queryByTestId('SwapEnterAmount/AmountOptions')).toBeNull()
+    fireEvent.press(small.getByTestId('SwapEnterAmount/Max'))
+    expect(chipAmount).toBeTruthy()
+    expect(jest.mocked(useSwapFlowQuote).mock.lastCall?.[0].amount).toEqual(chipAmount)
   })
 })

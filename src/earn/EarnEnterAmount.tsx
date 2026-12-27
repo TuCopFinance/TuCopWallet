@@ -2,15 +2,21 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TextInput as RNTextInput, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import {
+  TextInput as RNTextInput,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents, SendEvents } from 'src/analytics/Events'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes } from 'src/components/Button'
-import NumberKeypad from 'src/components/NumberKeypad'
+import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import Screen from 'src/components/Screen'
 import StepProgress from 'src/components/StepProgress'
 import TokenBottomSheet, { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
@@ -119,8 +125,11 @@ type AmountLine =
   | { kind: 'error'; text: string; action?: LineAction }
 
 function EarnEnterAmount({ route }: Props) {
+  // Small phones: the amount and the button stay on screen above the keypad.
+  const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
+  const scrollRef = useRef<ScrollView>(null)
+  const amountY = useRef(0)
   const { t } = useTranslation()
-  const insets = useSafeAreaInsets()
 
   const { pool, mode = 'deposit', step = DEFAULT_STEP, returnTo } = route.params
   const isWithdrawal = mode === 'withdraw'
@@ -529,10 +538,17 @@ function EarnEnterAmount({ route }: Props) {
         title={isWithdrawal ? t('earnFlow.withdrawStep.title') : t('earnFlow.intro.title')}
       />
       <ScrollView
-        contentContainerStyle={[
-          styles.contentContainer,
-          { paddingBottom: Math.max(insets.bottom, Spacing.Thick24) },
-        ]}
+        ref={scrollRef}
+        style={styles.scroll}
+        contentContainerStyle={styles.contentContainer}
+        // When the fixed footer leaves too little room for the whole top part, start the
+        // view at the currency row so the amount right below it stays visible.
+        // An error line can run several lines, so it wins over the currency row.
+        onContentSizeChange={() =>
+          line.kind === 'error'
+            ? scrollRef.current?.scrollToEnd({ animated: false })
+            : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
+        }
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress
@@ -546,35 +562,53 @@ function EarnEnterAmount({ route }: Props) {
             : t('earnFlow.amountStep.question')}
         </Text>
 
-        <TokenEnterAmount
-          testID="EarnEnterAmount"
-          token={amountToken}
-          inputValue={amount}
-          inputRef={inputRef}
-          tokenAmount={processedAmounts.token.displayAmount}
-          localAmount={processedAmounts.local.displayAmount}
-          onInputChange={onInputChange}
-          amountType={amountType}
-          onOpenTokenPicker={availableInputTokens.length > 1 ? onOpenTokenPicker : undefined}
-          hasError={isOverBalance}
-          availableLabel={availableLabel}
-          showSoftInputOnFocus={false}
-          showExchangeAmount={!isPesos}
-        />
+        <View
+          onLayout={(event) => {
+            amountY.current = event.nativeEvent.layout.y
+          }}
+        >
+          <TokenEnterAmount
+            testID="EarnEnterAmount"
+            token={amountToken}
+            inputValue={amount}
+            inputRef={inputRef}
+            tokenAmount={processedAmounts.token.displayAmount}
+            localAmount={processedAmounts.local.displayAmount}
+            onInputChange={onInputChange}
+            amountType={amountType}
+            onOpenTokenPicker={availableInputTokens.length > 1 ? onOpenTokenPicker : undefined}
+            hasError={isOverBalance}
+            availableLabel={availableLabel}
+            showSoftInputOnFocus={false}
+            onPressMax={small ? () => onSelectPercentageAmount(1) : undefined}
+            showExchangeAmount={!isPesos}
+          />
+        </View>
 
         <AmountLineView line={line} />
-
-        <View style={styles.spacer} />
-
-        <EnterAmountOptions
-          inline
-          onPressAmount={onSelectPercentageAmount}
-          selectedAmount={selectedPercentage}
-          flow="earn"
-          testID="EarnEnterAmount/AmountOptions"
-        />
+      </ScrollView>
+      <View style={styles.spacer} />
+      {/* Fixed footer, as in Pagar: amount above stays visible and the button never scrolls away. */}
+      <View
+        style={[
+          styles.footer,
+          small && styles.footerSmall,
+          // Screen already pads the bottom safe area.
+          { paddingBottom: Spacing.Regular16 },
+        ]}
+      >
+        {!small && (
+          <EnterAmountOptions
+            inline
+            onPressAmount={onSelectPercentageAmount}
+            selectedAmount={selectedPercentage}
+            flow="earn"
+            testID="EarnEnterAmount/AmountOptions"
+          />
+        )}
 
         <NumberKeypad
+          compact
           testID="EarnEnterAmount/Keypad"
           onDigitPress={(digit) =>
             setAmountFromKeypad(amount === '0' ? `${digit}` : `${amount}${digit}`)
@@ -599,7 +633,7 @@ function EarnEnterAmount({ route }: Props) {
           showLoading={isPreparingTransactions}
           testID="EarnEnterAmount/Continue"
         />
-      </ScrollView>
+      </View>
 
       <TokenBottomSheet
         forwardedRef={tokenBottomSheetRef}
@@ -674,11 +708,22 @@ function AmountLineView({ line }: { line: AmountLine }) {
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   contentContainer: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
-    flexGrow: 1,
+    paddingBottom: Spacing.Smallest8,
     gap: Spacing.Regular16,
+  },
+  footer: {
+    paddingHorizontal: Spacing.Regular16,
+    gap: Spacing.Regular16,
+  },
+  footerSmall: {
+    gap: Spacing.Smallest8,
   },
   question: {
     ...typeScale.labelSemiBoldMedium,
