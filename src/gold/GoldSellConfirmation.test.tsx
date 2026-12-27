@@ -94,6 +94,16 @@ describe('GoldSellConfirmation', () => {
     expect(getByTestId('GoldSellConfirmation/StepProgress')).toBeTruthy()
   })
 
+  it('shows what the price costs on what is received', () => {
+    const priceCost = { percent: '4.0', measured: true, side: 'buy', amount: '64000' }
+    mockFlow({ quote: { quote: { id: 'q', priceCost } } })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('LineItemRow/GoldSellConfirmation/PriceCost')).toHaveTextContent(
+      'swapFlow.review.priceCostValue',
+      { normalizeWhitespace: true }
+    )
+  })
+
   it('re-quotes on the CTA and sells when the value did not move', () => {
     const { getByTestId, store, rerender } = renderScreen()
     fireEvent.press(getByTestId('GoldSellConfirmation/Confirm'))

@@ -34,7 +34,11 @@ import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
 import { SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
-import { isNoGoodPriceError, noGoodPriceMaxSellAmount } from 'src/swap/quoteGuards'
+import {
+  isNoGoodPriceError,
+  noGoodPriceMaxSellAmount,
+  quoteRefusalDetail,
+} from 'src/swap/quoteGuards'
 import type { TFunction } from 'i18next'
 
 const TAG = 'swap/useSwapFlow'
@@ -100,12 +104,57 @@ export function pesosUnavailableHint(
   return 'none'
 }
 
+function dollarsHintText(t: TFunction, hint: PesosUnavailableHint | undefined): string {
+  // Refusals offer Dolares only where this screen can pay with them.
+  return hint === 'tryDollars' ? ` ${t('pesosUnavailable.tryDollars')}` : ''
+}
+
+// The issue the backend's own refusal reason calls for, or null to keep
+// today's handling. Nothing here is guessed from the amount or the time.
+export function refusalIssue(
+  error: unknown,
+  sellToken: { tokenId: string; decimals: number } | undefined,
+  buyTokenId: string | undefined,
+  requested?: BigNumber
+): SwapAmountIssue | null {
+  const detail = quoteRefusalDetail(error)
+  if (!detail) return null
+  const pesos = pesosUnavailableHint(sellToken?.tokenId, buyTokenId)
+  if (detail === 'amount_too_large' || detail === 'loss_too_large') {
+    return {
+      kind: 'noGoodPrice',
+      maxAmount: suggestedSmallerAmount(error, sellToken, requested),
+      tooLarge: detail === 'amount_too_large' ? 'amount' : 'loss',
+      pesos,
+    }
+  }
+  if (detail === 'no_price') return { kind: 'noPrice', detail: 'noPrice' }
+  return { kind: 'noPrice', detail: 'providerFailure', pesos }
+}
+
+// The no-good-price line. With a real "try up to" amount the screens show
+// tooLargeNow with that link instead.
+export function noGoodPriceText(t: TFunction, issue: SwapAmountIssue): string {
+  if (issue.kind !== 'noGoodPrice' || !issue.tooLarge) return t('swapFlow.amount.noGoodPrice')
+  const refused = t(
+    issue.tooLarge === 'loss' ? 'swapFlow.amount.lossTooLarge' : 'swapFlow.amount.tooLargeNow'
+  )
+  const base = issue.maxAmount ? refused : `${refused} ${t('swapFlow.amount.tryAnother')}`
+  return `${base}${dollarsHintText(t, issue.pesos)}`
+}
+
 export function noPriceText(
   t: TFunction,
   issue: SwapAmountIssue,
   noPriceKey: 'swapFlow.amount.noPrice' | 'goldFlow.sell.noPrice' = 'swapFlow.amount.noPrice'
 ): string {
   const hint = issue.kind === 'noPrice' ? issue.pesos : undefined
+  const detail = issue.kind === 'noPrice' ? issue.detail : undefined
+  if (detail === 'noPrice') return t(noPriceKey)
+  if (detail === 'providerFailure') {
+    if (!hint) return t(noPriceKey)
+    return `${t('pesosUnavailable.plain')} ${t('pesosUnavailable.later')}${dollarsHintText(t, hint)}`
+  }
   if (!hint) return t(noPriceKey)
   if (hint === 'none') return t('pesosUnavailable.plain')
   return `${t('pesosUnavailable.plain')} ${t(
@@ -186,8 +235,17 @@ export type SwapAmountIssue =
   | { kind: 'feeMissing'; feeTokens: string[] }
   | { kind: 'offline' }
   | { kind: 'rateLimited'; seconds: number }
-  | { kind: 'noGoodPrice'; maxAmount: BigNumber | null }
-  | { kind: 'noPrice'; pesos?: PesosUnavailableHint }
+  // tooLarge: the backend said the amount is too large for what is available
+  // now, or that the measured loss is over the stop (maxAmount only from its
+  // real estimate).
+  | {
+      kind: 'noGoodPrice'
+      maxAmount: BigNumber | null
+      tooLarge?: 'amount' | 'loss'
+      pesos?: PesosUnavailableHint
+    }
+  // detail: the backend said there is no price, or every provider failed.
+  | { kind: 'noPrice'; pesos?: PesosUnavailableHint; detail?: 'noPrice' | 'providerFailure' }
 
 interface Args {
   fromTokenId: string | undefined
@@ -446,6 +504,8 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
     if (loading) return null
     if (isVirtualDolares) {
       const hasPlan = !!multiSwapPlan && multiSwapPlan.steps.length > 0
+      const refusal = refusalIssue(multiSwapQuote.error, undefined, toToken?.tokenId)
+      if (refusal) return refusal
       if (isNoGoodPriceError(multiSwapQuote.error)) return { kind: 'noGoodPrice', maxAmount: null }
       if (multiSwapQuote.error || (hasPlan && multiSwapQuote.perStepQuotes.length === 0)) {
         return {
@@ -455,6 +515,8 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
       }
       return null
     }
+    const refusal = refusalIssue(fetchSwapQuoteError, fromToken, toToken?.tokenId, parsedAmount)
+    if (refusal) return refusal
     if (isNoGoodPriceError(fetchSwapQuoteError)) {
       return {
         kind: 'noGoodPrice',

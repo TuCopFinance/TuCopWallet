@@ -81,6 +81,15 @@ No quote that loses more than the allowed limit is signed, in any flow (Cambiar,
 - If no route prices the Pesos, the app says Pesos are not available right now. It names Dolares (and P2P TuCOP) only when those services are switched on. It never names a provider and never says "banking hours".
 - P2P TuCOP stays COPm only.
 
+### Loss on a swap's price (Cambiar and Oro)
+
+- The tiers live in one place, `SWAP_LOSS_TIERS` in `src/swap/priceLimits.ts`, for Pesos and Oro pairs. Two dollar tokens keep `maxDollarToDollarPercent`.
+- The loss is counted on the least the route guarantees, our fee left out, with the % and the money rounded up (`swapPriceCost` in `src/swap/quoteGuards.ts`). Pesos to the peso, Dolares to the cent.
+- Up to 2%: nothing extra. Over 2%: the review row "Cuesta por el precio".
+- Over 5%: nothing is signed unless the person accepts that exact loss for that quote; the acceptance is never saved. Over 15% measured: refused with "No permitimos cambios con una pérdida tan grande."
+- No measurable price: nothing is signed. A closed market is never a reason by itself: the live quote decides. No day or hour rules of our own.
+- Retirar, Pagar and Recargar legs that swap Pesos keep the 5% refusal until they get the same acceptance step.
+
 ## 6. Service switches
 
 - Each service can be turned off on its own in Statsig. A switch that is off stops new operations only.

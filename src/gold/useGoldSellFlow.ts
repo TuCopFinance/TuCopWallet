@@ -17,6 +17,7 @@ import {
   FETCH_UPDATED_QUOTE_DEBOUNCE_TIME,
   SwapAmountIssue,
   pesosUnavailableHint,
+  refusalIssue,
 } from 'src/swap/useSwapFlow'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -148,6 +149,9 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
     ) {
       return { kind: 'rateLimited', seconds: squidEnvelope.retry_after_seconds }
     }
+    // Selling counts in ounces, so no "try up to" in the received currency.
+    const refusal = refusalIssue(quoteError, undefined, toTokenId)
+    if (refusal) return refusal
     if (isNoGoodPriceError(quoteError)) return { kind: 'noGoodPrice', maxAmount: null }
     if (quoteError) {
       return {
