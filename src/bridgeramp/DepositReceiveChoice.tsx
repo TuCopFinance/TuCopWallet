@@ -225,8 +225,8 @@ function ReceiveOption({
 const RADIO = 22
 
 const styles = StyleSheet.create({
-  content: { flex: 1, padding: Spacing.Thick24, gap: Spacing.Small12 },
-  stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Thick24 },
+  content: { flex: 1, padding: Spacing.Regular16, gap: Spacing.Small12 },
+  stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4 },
   options: { gap: Spacing.Small12, marginTop: Spacing.Small12 },

@@ -48,6 +48,6 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'center',
-    padding: Spacing.Thick24,
+    padding: Spacing.Regular16,
   },
 })
