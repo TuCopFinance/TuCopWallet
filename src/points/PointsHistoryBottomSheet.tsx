@@ -187,7 +187,6 @@ function PointsHistoryBottomSheet({ forwardedRef }: Props) {
         description={t('points.history.pageError.subtitle')}
         ctaLabel={t('points.history.pageError.refresh')}
         onPressCta={() => onPressTryAgain(true)}
-        style={styles.errorNotification}
         customIcon={<AttentionIcon color={colors.errorDark} size={20} />}
         testID={'PointsHistoryBottomSheet/ErrorBanner'}
       />
@@ -196,9 +195,6 @@ function PointsHistoryBottomSheet({ forwardedRef }: Props) {
 }
 
 const styles = StyleSheet.create({
-  errorNotification: {
-    marginHorizontal: Spacing.Regular16,
-  },
   emptyContainer: {
     flex: 1,
     padding: Spacing.Thick24,

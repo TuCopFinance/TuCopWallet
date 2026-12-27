@@ -22,6 +22,26 @@ describe('Toast', () => {
     expect(getByText('some cta')).toBeTruthy()
   })
 
+  it('keeps the same margin on both sides of the screen', () => {
+    const { getByTestId, getByText } = render(
+      <Toast
+        showToast
+        swipeable
+        onDismiss={jest.fn()}
+        variant={NotificationVariant.Success}
+        title="t"
+        description="d"
+      />
+    )
+    expect(getByTestId('Toast/Container')).toHaveStyle({
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      paddingHorizontal: 16,
+    })
+    expect(getByText('t')).toBeTruthy()
+  })
+
   it('fires the correct callback on CTA press', () => {
     const onPressSpy = jest.fn()
     const { getByText } = render(
