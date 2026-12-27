@@ -126,7 +126,9 @@ export default function SendEnterAddress({ route }: Props) {
         left={customTabHeader.headerLeft()}
         title={t('sendSelectRecipient.header')}
       />
-      <StepProgress step={1} totalSteps={4} />
+      <View style={styles.stepProgress}>
+        <StepProgress step={1} totalSteps={4} />
+      </View>
       <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('sendFlow.address.title')}</Text>
         <Text style={styles.body2}>{t('sendFlow.address.body')}</Text>
@@ -191,6 +193,9 @@ export default function SendEnterAddress({ route }: Props) {
 SendEnterAddress.navigationOptions = noHeader
 
 const styles = StyleSheet.create({
+  stepProgress: {
+    paddingHorizontal: Spacing.Regular16,
+  },
   body: {
     flex: 1,
   },

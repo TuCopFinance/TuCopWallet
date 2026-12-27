@@ -232,6 +232,13 @@ const LEGACY_SCREEN_REDIRECTS: Record<string, Screens> = {
   TabWallet: Screens.MyMoney,
 }
 
+const TAB_SCREENS: Screens[] = [
+  Screens.TabHome,
+  Screens.TabSwap,
+  Screens.TabInvest,
+  Screens.TabActivity,
+]
+
 // Routes whose params cannot come from a notification deep link.
 const SCREENS_REQUIRING_PARAMS: Screens[] = [
   Screens.SendConfirmAddress,
@@ -340,6 +347,13 @@ export function* handleDeepLink(action: OpenDeepLink) {
         const params = convertQueryToScreenParams(rawParams.query)
         if (params.screen && LEGACY_SCREEN_REDIRECTS[params.screen]) {
           params.screen = LEGACY_SCREEN_REDIRECTS[params.screen]
+        }
+        if (
+          params.screen === Screens.TabNavigator &&
+          params.initialScreen &&
+          !TAB_SCREENS.includes(params.initialScreen as Screens)
+        ) {
+          params.initialScreen = Screens.TabHome
         }
         // Ramp screens honour their Statsig gates: a notification for a ramp
         // that is now off lands on the chooser (or home) instead.
