@@ -472,7 +472,12 @@ export function* requestQuoteSaga(action: PayloadAction<{ usdc: string; idempote
       const routeError = yield* call(copmRouteError, quoteUsdcToSend(quote), 'quote' as const)
       if (routeError) {
         trackSendFailed('swap', routeError.code)
-        fail(routeError, { quote: null, ...(refreshed ? { effectiveRate: refreshed } : {}) })
+        // A requote from the review lands here too: never leave the review without a quote.
+        fail(routeError, {
+          step: 'amount',
+          quote: null,
+          ...(refreshed ? { effectiveRate: refreshed } : {}),
+        })
         return
       }
     }

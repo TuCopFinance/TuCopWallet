@@ -317,6 +317,29 @@ describe('paying with pesos', () => {
     })
   })
 
+  it('goes back to the amount when a requote from the review finds no pesos route', async () => {
+    updatePayState({
+      step: 'review',
+      quote: { ...reviewQuote(), expires_at: new Date(Date.now() - 60_000).toISOString() } as any,
+      funding: 'copm',
+      usdc: '50',
+      destination: { id: 'dest_1', key_masked: '@ro***' } as any,
+      effectiveRate: '4000',
+    })
+    quoteCopm.mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
+    api.createPayQuote.mockResolvedValue(reviewQuote())
+    await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k2' }))
+      .provide(providers({ usdcBefore: 0 }))
+      .run()
+    expect(api.createPayment).not.toHaveBeenCalled()
+    expect(getPayState()).toMatchObject({
+      step: 'amount',
+      quote: null,
+      busy: false,
+      error: { scope: 'quote', code: 'copm_unavailable' },
+    })
+  })
+
   it('creates no payment when the pesos route is gone at confirm', async () => {
     review('copm')
     quoteCopm.mockRejectedValue(new CopmSwapError('no_route', 'no quote covers the USDC'))
