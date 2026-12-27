@@ -1,10 +1,5 @@
 import BigNumber from 'bignumber.js'
-import {
-  isLossNeedsAcceptanceError,
-  LossOffer,
-  lossOffer,
-  SwapPriceCost,
-} from 'src/swap/quoteGuards'
+import { LossOffer, lossOffer, SwapPriceCost } from 'src/swap/quoteGuards'
 import { isRampPriceRefusal, RampPriceRefusal, rampPriceRefusal } from 'src/bridgeramp/priceRefusal'
 import { suggestedSmallerAmount } from 'src/swap/useSwapFlow'
 import { useEffect, useRef, useState } from 'react'
@@ -302,8 +297,17 @@ export function usePrimaryWithdrawRoute(
       .catch((error) => {
         // A balance shortfall means the route priced it: the amount step tells the user why.
         // A loss the person may accept also means it priced it.
+        const offered =
+          !!tokensRef.current &&
+          !!lossOffer(
+            error,
+            tokensRef.current.copmToken,
+            tokensRef.current.usdcToken,
+            new BigNumber(amountKey).shiftedBy(-COPM_DECIMALS),
+            COPM_TO_USDC_SLIPPAGE_PERCENTAGE
+          )
         const priced =
-          (isLossNeedsAcceptanceError(error) && !!error.offer) ||
+          offered ||
           (error instanceof CopmSwapError &&
             (error.code === 'insufficient_copm' || error.code === 'insufficient_gas'))
         if (!priced) Logger.warn(TAG, 'primary route unavailable for the entry check', error)

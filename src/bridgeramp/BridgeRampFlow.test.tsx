@@ -1479,7 +1479,16 @@ describe('BridgeRampFlow', () => {
         if (args.acceptedLossBps === undefined) {
           throw new SwapLossNeedsAcceptanceError(offer, 'squid', 'cost 7.2%')
         }
-        return backendPlan()
+        return {
+          ...backendPlan(),
+          priceCost: {
+            percent: '7.1',
+            limitPercent: '6.6',
+            measured: true,
+            side: 'sell',
+            amount: '56800',
+          },
+        }
       })
       mockQuote.mockResolvedValue(withdrawQuote)
       const { getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
@@ -1504,6 +1513,33 @@ describe('BridgeRampFlow', () => {
         checked: true,
       })
       expect(queryByTestId('withdraw-loss-notice')).toBeNull()
+    })
+
+    it('drops the ticked box when the accepted quote is back at 5% or less', async () => {
+      const offer = {
+        totalBps: 720,
+        percent: '7.2',
+        side: 'sell' as const,
+        amount: '57600',
+        receive: '230',
+      }
+      mockBackend.mockImplementation(async (args) => {
+        if (args.acceptedLossBps === undefined) {
+          throw new SwapLossNeedsAcceptanceError(offer, 'squid')
+        }
+        return backendPlan()
+      })
+      const { getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
+      fireEvent.press(getByTestId('withdraw-loss/Accept'))
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
+      expect(queryByTestId('withdraw-loss/Check')).toBeNull()
     })
 
     it('asks again on the review when nothing was accepted in this session', async () => {

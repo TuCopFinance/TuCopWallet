@@ -79,6 +79,7 @@ import {
   useRampAcceptedLoss,
 } from 'src/bridgeramp/lossAcceptance'
 import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -603,8 +604,6 @@ export function RetirarPreparing() {
   )
 }
 
-// A start the service refused, or one the app cannot ask for now. The way out keeps the draft:
-// back to step 3 (the other service) or to step 1 (the amount).
 function withdrawLossKey(amountIn: bigint | null) {
   return amountIn === null ? null : `withdraw:${amountIn.toString()}`
 }
@@ -661,7 +660,11 @@ function WithdrawLossAccept({
       </View>
     )
   }
-  if (quoteState.state === 'ready' && accepted) {
+  // As in Cambiar: once the price is back at 5% or less there is nothing to accept.
+  const priceCost = quoteState.state === 'ready' ? quoteState.quote.priceCost : null
+  const stillOverStop =
+    !!priceCost && new BigNumber(priceCost.percent).gt(SWAP_LOSS_TIERS.acceptPercent)
+  if (quoteState.state === 'ready' && accepted && stillOverStop) {
     return (
       <View style={styles.lossBlock}>
         <LossCheck
@@ -679,6 +682,8 @@ function WithdrawLossAccept({
   return null
 }
 
+// A start the service refused, or one the app cannot ask for now. The way out keeps the draft:
+// back to step 3 (the other service) or to step 1 (the amount).
 export function RetirarStartFailed({
   reason,
   requestId,

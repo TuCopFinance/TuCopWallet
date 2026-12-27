@@ -1,6 +1,7 @@
 import BigNumber from 'bignumber.js'
 import { rampPriceCostLabel } from 'src/bridgeramp/priceRefusal'
 import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import { LossOffer, offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import type { TFunction } from 'i18next'
 import Clipboard from '@react-native-clipboard/clipboard'
@@ -1439,9 +1440,12 @@ function ReviewStep() {
             testID="bridgeramppay-expired"
           />
         )}
-        {pay.funding === 'copm' && !!pay.copmAcceptedLoss && (
-          <AcceptedLossCheck accepted={pay.copmAcceptedLoss} />
-        )}
+        {pay.funding === 'copm' &&
+          !!pay.copmAcceptedLoss &&
+          !!pay.copmPriceCost &&
+          new BigNumber(pay.copmPriceCost.percent).gt(SWAP_LOSS_TIERS.acceptPercent) && (
+            <AcceptedLossCheck accepted={pay.copmAcceptedLoss} />
+          )}
         <View style={styles.box}>
           <ReviewRow
             label={t('bridgeRampPay.review.youSend')}

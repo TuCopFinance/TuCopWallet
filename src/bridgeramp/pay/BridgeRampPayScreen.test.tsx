@@ -961,6 +961,26 @@ describe('BridgeRampPayScreen review step', () => {
       fireEvent.press(getByTestId('bridgeramppay-loss/Check'))
       expect(getPayState()).toMatchObject({ step: 'amount', copmAcceptedLoss: null, quote: null })
     })
+
+    it('shows no box on the review once the cost is back at 5% or less', () => {
+      updatePayState({
+        step: 'review',
+        destination: HOLDER,
+        quote: quote(),
+        usdc: '20',
+        funding: 'copm',
+        copmAcceptedLoss: OFFER,
+        copmPriceCost: {
+          percent: '4.6',
+          limitPercent: '4.1',
+          measured: true,
+          side: 'sell',
+          amount: '9200',
+        },
+      })
+      const { queryByTestId } = renderPay('0', [], undefined, null, '500000')
+      expect(queryByTestId('bridgeramppay-loss/Check')).toBeNull()
+    })
   })
 
   it('puts the Pesos cost above the Pesos row on short phones', () => {

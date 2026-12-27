@@ -9,7 +9,7 @@ import {
   parseEventLogs,
   TransactionReceipt,
 } from 'viem'
-import { normalizeSwapProvider } from 'src/swap/quoteGuards'
+import { lossOffer, normalizeSwapProvider } from 'src/swap/quoteGuards'
 import { PERMIT2, SWAP_PROVIDER_CONTRACTS } from 'src/swap/swapContracts'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { BusinessFeature } from 'src/sentry/captureBusinessError'
@@ -230,6 +230,7 @@ export async function quoteCopmForExactUsdc(
   let copmIn = firstGuess(args, cap)
   for (let attempt = 0; attempt < MAX_QUOTE_ATTEMPTS && copmIn > BigInt(0); attempt++) {
     const asked = copmIn
+    let sizedUp: bigint | null = null
     const quote = await fetchSwapQuoteForExecution({
       fromTokenId: copmToken.tokenId,
       toTokenId: usdcToken.tokenId,
@@ -245,8 +246,29 @@ export async function quoteCopmForExactUsdc(
       shownCostDecides: true,
     }).catch((error) => {
       if (error && typeof error === 'object') refusedCopmIn.set(error, asked)
+      // A loss offered on too few Pesos would be asked again at the real size: keep sizing
+      // with the USDC the refused quote guarantees, so the offer is for the amount that pays.
+      const offer = lossOffer(
+        error,
+        copmToken,
+        usdcToken,
+        new BigNumber(asked.toString()).shiftedBy(-copmToken.decimals),
+        slippagePercentage
+      )
+      const guaranteed = offer?.receive ? toBaseUnits(offer.receive, usdcToken.decimals) : null
+      if (guaranteed !== null && guaranteed < usdcOut && asked < cap) {
+        const next = nextCopmIn(asked, guaranteed, usdcOut, cap)
+        if (next > asked && attempt < MAX_QUOTE_ATTEMPTS - 1) {
+          sizedUp = next
+          return null
+        }
+      }
       throw error
     })
+    if (!quote) {
+      copmIn = sizedUp!
+      continue
+    }
     assertExecutableCopmQuote(quote, copmIn, usdcToken.address)
     const minOut = guaranteedUsdcOut(quote, copmIn, copmToken, usdcToken)
     if (minOut >= usdcOut) {
