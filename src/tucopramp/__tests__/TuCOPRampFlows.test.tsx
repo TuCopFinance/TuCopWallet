@@ -38,6 +38,11 @@ jest.mock('src/tucopramp/clientLimits', () => ({
   ...jest.requireActual('src/tucopramp/clientLimits'),
   useClientLimits: jest.fn(() => null),
 }))
+let mockWindowHeight = 874
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 402, height: mockWindowHeight, scale: 2, fontScale: 1 }),
+}))
 jest.mock('src/viem/prepareTransactions', () => ({
   ...jest.requireActual('src/viem/prepareTransactions'),
   getFeeCurrencyAndAmounts: jest.fn(
@@ -731,6 +736,20 @@ describe('TuCOPRampOfframpFlow', () => {
         expect(row).toHaveTextContent(/rampCommon\.networkFee/)
       } finally {
         feeMock.mockImplementation(actual)
+      }
+    })
+
+    it('keeps Editar in the footer as a text link on small phones', () => {
+      mockWindowHeight = 568
+      try {
+        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const footer = getByTestId('tucopramp-offramp-review-footer')
+        expect(footer).toContainElement(getByTestId('tucopramp-offramp-consent'))
+        expect(footer).toContainElement(getByTestId('tucopramp-offramp-confirm'))
+        expect(footer).toContainElement(getByTestId('tucopramp-offramp-edit'))
+        expect(getByTestId('tucopramp-offramp-edit')).toHaveTextContent('tucopramp.editCta')
+      } finally {
+        mockWindowHeight = 874
       }
     })
 
