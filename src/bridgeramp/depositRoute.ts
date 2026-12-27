@@ -1,10 +1,12 @@
 import BigNumber from 'bignumber.js'
+import { isPriceRefusal } from 'src/swap/quoteGuards'
 import { useEffect, useRef, useState } from 'react'
 import { Address, encodeFunctionData, erc20Abi, getAddress, Hex, isAddress } from 'viem'
 import {
   COPM_ADDRESS_CELO,
   COPM_DECIMALS,
   MentoOracleUnavailableError,
+  NoFairCopmPriceError,
   MentoQuote,
   USDC_ADDRESS_CELO,
   USDC_DECIMALS,
@@ -210,6 +212,7 @@ export async function quoteDepositConversionRoute(
     if (!tokens) throw new Error('tokens not loaded')
     return await quoteBackendDeposit(walletAddress, usdcIn, tokens)
   } catch (error) {
+    if (isPriceRefusal(error)) throw new NoFairCopmPriceError()
     Logger.warn(TAG, 'primary route unavailable, trying the fallback', error)
   }
   return fromMento(await quoteMentoSwap('usdcToCopm', usdcIn), walletAddress)

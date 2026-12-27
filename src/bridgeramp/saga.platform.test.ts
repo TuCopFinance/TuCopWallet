@@ -82,6 +82,9 @@ import {
 } from 'src/bridgeramp/saga'
 import Logger from 'src/utils/Logger'
 
+jest.mock('src/swap/referencePrices', () => ({
+  swapReferencePricesSelector: () => ({ goldPriceUsd: null, goldPriceFetchedAt: null }),
+}))
 jest.mock('src/utils/Logger')
 jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest.fn() }))
 jest.mock('src/bridgeramp/api')

@@ -29,6 +29,7 @@ import {
   FETCH_UPDATED_QUOTE_DEBOUNCE_TIME,
   SwapAmountIssue,
   suggestedSmallerAmount,
+  unverifiedPesosHint,
 } from 'src/swap/useSwapFlow'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -244,7 +245,12 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
         maxAmount: isVirtualDolares ? null : suggestedSmallerAmount(quoteError, fromToken),
       }
     }
-    if (quoteError) return { kind: 'noPrice' }
+    if (quoteError) {
+      return {
+        kind: 'noPrice',
+        pesos: unverifiedPesosHint(quoteError, fromToken?.tokenId, networkConfig.xaut0TokenId),
+      }
+    }
     if (isVirtualDolares && multiSwapPlan?.steps.length && !multiSwapQuote.perStepQuotes.length) {
       return { kind: 'noPrice' }
     }

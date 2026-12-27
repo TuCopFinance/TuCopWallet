@@ -44,6 +44,7 @@ import {
   isPesosToken,
   useSwapFlowQuote,
   useSwapTokens,
+  noPriceText,
 } from 'src/swap/useSwapFlow'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { v4 as uuidv4 } from 'uuid'
@@ -522,7 +523,7 @@ export default function SwapReview({ route }: Props) {
                       })
                     : flow.issue.kind === 'noGoodPrice'
                       ? t('swapFlow.amount.noGoodPrice')
-                      : t('swapFlow.amount.noPrice')
+                      : noPriceText(t, flow.issue)
             }
             testID="SwapReview/Issue"
           />

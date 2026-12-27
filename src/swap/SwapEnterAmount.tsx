@@ -47,6 +47,7 @@ import {
   SwapAmountIssue,
   useSwapFlowQuote,
   useSwapTokens,
+  noPriceText,
 } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { getTokenDisplayName } from 'src/tokens/utils'
@@ -291,11 +292,12 @@ export default function SwapEnterAmount({ route }: Props) {
               replaceAmount(maxAmount.toString())
             },
             testID: 'SwapEnterAmount/TryUpTo',
+            below: true,
           },
         }
       }
       case 'noPrice':
-        return { kind: 'error', text: t('swapFlow.amount.noPrice'), action: retryAction }
+        return { kind: 'error', text: noPriceText(t, issue), action: retryAction }
     }
   }
 

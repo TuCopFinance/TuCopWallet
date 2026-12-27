@@ -851,7 +851,7 @@ export async function fetchSwapQuoteForExecution(
     buyTokenAddress: tx.buyTokenAddress,
     permit2: quote.details.permit2,
     batchCalls: quote.details.batchCalls,
-    guaranteedBuyAmount: quote.details.guaranteedBuyAmount,
+    guaranteedBuyAmount: quote.details.guaranteedBuyAmount ?? undefined,
     swapCall: { from: tx.from, to: tx.to, data: tx.data, value: tx.value, gas: tx.gas },
   }
 }

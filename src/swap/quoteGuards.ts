@@ -61,8 +61,9 @@ export function isSwapQuoteGuardError(error: unknown): error is SwapQuoteGuardEr
   return error instanceof SwapQuoteGuardError
 }
 
-const NO_GOOD_PRICE_BACKEND_CODE =
-  /"(?:code|error|reason)"\s*:\s*"(?:price_impact_too_high|swap_unavailable)"/
+// Only the reason marks a price refusal: code swap_unavailable alone means
+// every provider failed, and a smaller amount would not help.
+const NO_GOOD_PRICE_BACKEND_REASON = /"reason"\s*:\s*"price_impact_too_high"/
 
 // The backend's estimate of the most it could swap at a fair price, in base
 // units of the sell token. Only a suggestion: a new quote always decides.
@@ -83,13 +84,21 @@ export function noGoodPriceMaxSellAmount(error: unknown): string | null {
 // the backend's): a smaller amount may still work.
 export function isNoGoodPriceError(error: unknown): boolean {
   if (isSwapQuoteGuardError(error)) {
-    return (
-      error.reason === 'price_too_far' ||
-      error.reason === 'price_unverifiable' ||
-      error.reason === 'slippage_too_wide'
-    )
+    return error.reason === 'price_too_far' || error.reason === 'slippage_too_wide'
   }
-  return error instanceof Error && NO_GOOD_PRICE_BACKEND_CODE.test(error.message ?? '')
+  return error instanceof Error && NO_GOOD_PRICE_BACKEND_REASON.test(error.message ?? '')
+}
+
+// The quote came without what the price check needs (no impact, no minimum),
+// so it was not signed. Another amount does not change that.
+export function isPriceUnverifiableError(error: unknown): boolean {
+  return isSwapQuoteGuardError(error) && error.reason === 'price_unverifiable'
+}
+
+// Refused for its price, checked or not: no other route may take the swap
+// without the same check.
+export function isPriceRefusal(error: unknown): boolean {
+  return isNoGoodPriceError(error) || isPriceUnverifiableError(error)
 }
 
 export interface SwapQuoteRequest {
@@ -126,6 +135,9 @@ function referencePriceUsd(
   token: PricedToken,
   ref: SwapReferencePrices | undefined
 ): BigNumber.Value | null | undefined {
+  // A listed COPm price would be the oracle rate, several points off the
+  // pools, so COPm is always checked by the quote's own price impact.
+  if (token.tokenId === networkConfig.copmTokenId) return null
   if (positivePrice(token.priceUsd) || !ref) return token.priceUsd
   if (token.tokenId === networkConfig.xaut0TokenId) {
     const fresh =
@@ -528,6 +540,10 @@ function checkPriceLoss(
   const quotedSell = new BigNumber(tx.sellAmount)
   if (!quotedBuy.isFinite() || !quotedBuy.gt(0) || !quotedSell.isFinite() || !quotedSell.gt(0)) {
     fail('price_unverifiable', base, 'amounts')
+  }
+  // Exact-in: without the least it delivers, the route's slippage is unknown.
+  if (request.sellAmount && !details.guaranteedBuyAmount) {
+    fail('price_unverifiable', base, 'no minimum')
   }
   if (details.guaranteedBuyAmount) {
     const guaranteed = new BigNumber(details.guaranteedBuyAmount)

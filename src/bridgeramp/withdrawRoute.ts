@@ -1,10 +1,12 @@
 import BigNumber from 'bignumber.js'
+import { isPriceRefusal } from 'src/swap/quoteGuards'
 import { useEffect, useRef, useState } from 'react'
 import { Address, Hex } from 'viem'
 import {
   COPM_ADDRESS_CELO,
   COPM_DECIMALS,
   MentoOracleUnavailableError,
+  NoFairCopmPriceError,
   MentoQuote,
   USDC_DECIMALS,
   minAmountOut,
@@ -104,6 +106,7 @@ export async function quoteWithdrawRoute(
     const quotedAt = Math.floor(Date.now() / 1000)
     return fromBackend(await quoteCopmToUsdcExactIn({ walletAddress, copmIn, ...tokens }), quotedAt)
   } catch (error) {
+    if (isPriceRefusal(error)) throw new NoFairCopmPriceError()
     Logger.warn(TAG, 'primary route unavailable, trying the fallback', error)
   }
   return fromMento(await quoteMentoSwap('copmToUsdc', copmIn))

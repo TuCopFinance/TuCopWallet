@@ -13,7 +13,11 @@ import { useConnectivityState } from 'src/lib/connectivity/useConnectivityState'
 import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { SwapFeeAmount } from 'src/swap/types'
-import { FETCH_UPDATED_QUOTE_DEBOUNCE_TIME, SwapAmountIssue } from 'src/swap/useSwapFlow'
+import {
+  FETCH_UPDATED_QUOTE_DEBOUNCE_TIME,
+  SwapAmountIssue,
+  unverifiedPesosHint,
+} from 'src/swap/useSwapFlow'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesWithPositiveBalancesSelector } from 'src/tokens/selectors'
@@ -145,7 +149,13 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
       return { kind: 'rateLimited', seconds: squidEnvelope.retry_after_seconds }
     }
     if (isNoGoodPriceError(quoteError)) return { kind: 'noGoodPrice', maxAmount: null }
-    if (quoteError || !receiveAmount) return { kind: 'noPrice' }
+    if (quoteError) {
+      return {
+        kind: 'noPrice',
+        pesos: unverifiedPesosHint(quoteError, networkConfig.xaut0TokenId, toTokenId),
+      }
+    }
+    if (!receiveAmount) return { kind: 'noPrice' }
     return null
   })()
 

@@ -44,7 +44,7 @@ import {
   localAmountLabel,
 } from 'src/swap/exchangeFormat'
 import { pauseEndsParams } from 'src/swap/pauseCopy'
-import { exchangeTokenName, isPesosToken, SwapAmountIssue } from 'src/swap/useSwapFlow'
+import { exchangeTokenName, isPesosToken, SwapAmountIssue, noPriceText } from 'src/swap/useSwapFlow'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { TokenBalance } from 'src/tokens/slice'
 import { getTokenDisplayName } from 'src/tokens/utils'
@@ -238,11 +238,12 @@ export default function GoldBuyEnterAmount({ route }: Props) {
               replaceAmount(maxAmount.toString())
             },
             testID: 'GoldBuyEnterAmount/TryUpTo',
+            below: true,
           },
         }
       }
       case 'noPrice':
-        return { kind: 'error', text: t('swapFlow.amount.noPrice'), action: retryAction }
+        return { kind: 'error', text: noPriceText(t, issue), action: retryAction }
     }
   }
 

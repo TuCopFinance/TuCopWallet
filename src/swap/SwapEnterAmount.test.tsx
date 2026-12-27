@@ -7,7 +7,13 @@ import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import SwapEnterAmount from 'src/swap/SwapEnterAmount'
-import { suggestedSmallerAmount, useSwapFlowQuote, useSwapTokens } from 'src/swap/useSwapFlow'
+import {
+  pesosUnavailableHint,
+  cappedSlippagePercentage,
+  suggestedSmallerAmount,
+  useSwapFlowQuote,
+  useSwapTokens,
+} from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import networkConfig from 'src/web3/networkConfig'
@@ -188,6 +194,16 @@ describe('SwapEnterAmount', () => {
     expect(getByTestId('SwapEnterAmount/UseMax')).toBeTruthy()
   })
 
+  it('says Pesos are not available now when their quote could not be checked', () => {
+    mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'noPrice', pesos: 'none' } })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('pesosUnavailable.plain')
+    expect(getByTestId('SwapEnterAmount/LineError')).not.toHaveTextContent(
+      'pesosUnavailable.tryDollars'
+    )
+    expect(getByTestId('SwapEnterAmount/Retry')).toBeTruthy()
+  })
+
   it('retries the price from the error line', () => {
     mockFlow({ parsedAmount: new BigNumber(1000), issue: { kind: 'noPrice' } })
     const { getByTestId } = renderScreen()
@@ -302,6 +318,32 @@ describe('SwapEnterAmount', () => {
       'swapFlow.amount.notEnough'
     )
     expect(footer.getByTestId('SwapEnterAmount/UseMax')).toBeTruthy()
+  })
+})
+
+describe('cappedSlippagePercentage', () => {
+  it.each([
+    ['0.3', '0.3'],
+    ['1', '1'],
+    ['2.5', '1'],
+    ['', '1'],
+    [undefined, '1'],
+    ['abc', '1'],
+  ])('remote %s -> asks %s', (configured, expected) => {
+    expect(cappedSlippagePercentage(configured)).toBe(expected)
+  })
+})
+
+describe('pesosUnavailableHint', () => {
+  const gold = networkConfig.xaut0TokenId
+  it.each([
+    ['Pesos to Dólares', networkConfig.copmTokenId, networkConfig.usdtTokenId, 'none'],
+    ['Dólares to Pesos', networkConfig.usdtTokenId, networkConfig.copmTokenId, 'none'],
+    ['Pesos to Oro', networkConfig.copmTokenId, gold, 'tryDollars'],
+    ['Oro to Pesos', gold, networkConfig.copmTokenId, 'receiveDollars'],
+    ['Dólares to Oro', networkConfig.usdtTokenId, gold, undefined],
+  ])('%s', (_name, sell, buy, expected) => {
+    expect(pesosUnavailableHint(sell, buy)).toBe(expected)
   })
 })
 

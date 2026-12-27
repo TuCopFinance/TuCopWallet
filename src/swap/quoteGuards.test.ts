@@ -5,6 +5,8 @@ import {
   assertUniswapV4BuildTxSafe,
   guardSwapQuote,
   isNoGoodPriceError,
+  isPriceRefusal,
+  isPriceUnverifiableError,
   noGoodPriceMaxSellAmount,
   normalizeSwapProvider,
   swapPriceCheck,
@@ -71,30 +73,41 @@ function quote(
     details?: Partial<FetchQuoteResponse['details']>
   } = {}
 ): FetchQuoteResponse {
+  const tx = {
+    swapType: 'same-chain',
+    chainId: 42220,
+    buyAmount: '9900000',
+    sellAmount: SELL,
+    price: '0.00027',
+    guaranteedPrice: '0.00026',
+    appFeePercentageIncludedInPrice: '0.5',
+    estimatedPriceImpact: '0.1',
+    allowanceTarget: SQUID_ROUTER,
+    to: SQUID_ROUTER,
+    data: '0xabcdef',
+    value: '0',
+    from: WALLET,
+    gas: '500000',
+    estimatedGasUse: '300000',
+    ...overrides.tx,
+  } as FetchQuoteResponse['unvalidatedSwapTransaction']
   return {
-    unvalidatedSwapTransaction: {
-      swapType: 'same-chain',
-      chainId: 42220,
-      buyAmount: '9900000',
-      sellAmount: SELL,
-      price: '0.00027',
-      guaranteedPrice: '0.00026',
-      appFeePercentageIncludedInPrice: '0.5',
-      estimatedPriceImpact: '0.1',
-      allowanceTarget: SQUID_ROUTER,
-      to: SQUID_ROUTER,
-      data: '0xabcdef',
-      value: '0',
-      from: WALLET,
-      gas: '500000',
-      estimatedGasUse: '300000',
-      ...overrides.tx,
-    } as FetchQuoteResponse['unvalidatedSwapTransaction'],
+    unvalidatedSwapTransaction: tx,
     details: {
       swapProvider: 'squid',
       worstCaseSellAmount: SELL,
+      guaranteedBuyAmount: halfPercentUnder(tx.buyAmount),
       ...overrides.details,
     },
+  }
+}
+
+// The route's minimum, 0.5% under the quote (inside the 1% slippage cap).
+function halfPercentUnder(amount: unknown): string | undefined {
+  try {
+    return ((BigInt(String(amount)) * BigInt(995)) / BigInt(1000)).toString()
+  } catch {
+    return undefined
   }
 }
 
@@ -617,8 +630,9 @@ describe('price check', () => {
   const copm = { tokenId: networkConfig.copmTokenId, priceUsd: null, decimals: 18 }
   const usdt = { tokenId: networkConfig.usdtTokenId, priceUsd: '1', decimals: 6 }
   const usdm = { tokenId: networkConfig.usdmTokenId, priceUsd: '1', decimals: 18 }
-  // SELL is 37,000 COPm: US$10 at 3,700 pesos per dollar.
-  const pricedCopm = { ...copm, priceUsd: `${1 / 3700}` }
+  // SELL is 37,000 units of an 18-decimal token listed at 1/3,700 dollar (US$10).
+  // Not COPm: COPm is never priced from the list.
+  const pricedCopm = { tokenId: 'celo-mainnet:0xpriced', priceUsd: `${1 / 3700}`, decimals: 18 }
   const priced = (buy = usdt, buyToken = USDT) => ({
     ...request,
     buyToken,
@@ -841,6 +855,12 @@ describe('price check', () => {
       expect(check.buyPriceUsd).toBe('1')
     })
 
+    it('never prices COPm from the list, even if the list sends a price', () => {
+      const listed = { ...copm, priceUsd: `${1 / 3400}` }
+      expect(swapPriceCheck(listed, usdt, ref).sellPriceUsd).toBeNull()
+      expect(swapPriceCheck(usdt, listed, ref).buyPriceUsd).toBeNull()
+    })
+
     it('prices gold from a fresh feed only', () => {
       const fresh = { goldPriceUsd: 4000, goldPriceFetchedAt: Date.now() - 60_000 }
       const old = { ...fresh, goldPriceFetchedAt: Date.now() - 20 * 60_000 }
@@ -852,16 +872,15 @@ describe('price check', () => {
   describe('isNoGoodPriceError', () => {
     it.each([
       [new SwapQuoteGuardError('price_too_far', 'squid'), true],
-      [new SwapQuoteGuardError('price_unverifiable', 'mento'), true],
+      [new SwapQuoteGuardError('price_unverifiable', 'mento'), false],
       [new SwapQuoteGuardError('slippage_too_wide', 'squid'), true],
       [new SwapQuoteGuardError('target_not_allowed', 'squid'), false],
       [
         new Error(
           'SWAP_UPSTREAM_TRANSIENT:502:{"error":"squid_unavailable","code":"swap_unavailable"}'
         ),
-        true,
+        false,
       ],
-      [new Error('{"error":"price_impact_too_high","message":"x"}'), true],
       [new Error('{"error":"squid_rate_limited"}'), false],
       [
         new Error(
@@ -872,6 +891,56 @@ describe('price check', () => {
       ['not an error', false],
     ])('%s -> %s', (error, expected) => {
       expect(isNoGoodPriceError(error)).toBe(expected)
+    })
+  })
+
+  describe('a quote without impact or minimum (the Railway fallback)', () => {
+    const railway = (tx: Partial<FetchQuoteResponse['unvalidatedSwapTransaction']> = {}) =>
+      quote({ tx: { estimatedPriceImpact: null, ...tx }, details: { guaranteedBuyAmount: null } })
+    const dollars = {
+      walletAddress: WALLET,
+      sellToken: USDT,
+      buyToken: USDM,
+      sellAmount: '10000000',
+      priceCheck: swapPriceCheck(usdt, usdm),
+    }
+    const dollarQuote = () =>
+      quote({
+        tx: { estimatedPriceImpact: null, sellAmount: '10000000', buyAmount: usdmFor(0.4) },
+        details: { guaranteedBuyAmount: null, worstCaseSellAmount: '10000000' },
+      })
+
+    it('refuses Pesos to Dólares: no list price for Pesos and no impact', () => {
+      const noPrice = { ...request, priceCheck: swapPriceCheck(copm, usdt) }
+      expect(reason(() => assertSwapQuoteSafe(railway(), noPrice))).toBe('price_unverifiable')
+    })
+
+    it('refuses an exact-in dollar swap without the least it delivers', () => {
+      expect(reason(() => assertSwapQuoteSafe(dollarQuote(), dollars))).toBe('price_unverifiable')
+    })
+
+    it('still checks an exact-out dollar swap on its prices and worst case', () => {
+      const exactOut = { ...dollars, sellAmount: undefined }
+      expect(reason(() => assertSwapQuoteSafe(dollarQuote(), exactOut))).toBe(undefined)
+    })
+
+    it('is a refusal for price, but not one a smaller amount fixes', () => {
+      let error: unknown
+      try {
+        assertSwapQuoteSafe(dollarQuote(), dollars)
+      } catch (e) {
+        error = e
+      }
+      expect(isPriceUnverifiableError(error)).toBe(true)
+      expect(isNoGoodPriceError(error)).toBe(false)
+      expect(isPriceRefusal(error)).toBe(true)
+    })
+
+    it('does not call every provider down a price refusal', () => {
+      const down = new Error(
+        'SWAP_UPSTREAM_TRANSIENT:502:{"error":"squid_unavailable","code":"swap_unavailable","providers_tried":["squid","uniswap-v4","mento"]}'
+      )
+      expect(isPriceRefusal(down)).toBe(false)
     })
   })
 

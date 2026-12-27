@@ -9,9 +9,11 @@ import {
 import {
   COPM_ADDRESS_CELO,
   MentoOracleUnavailableError,
+  NoFairCopmPriceError,
   USDC_ADDRESS_CELO,
   quoteMentoSwap,
 } from 'src/bridgeramp/mentoRouter'
+import { SwapQuoteGuardError } from 'src/swap/quoteGuards'
 import { SQUID_ROUTER } from 'src/swap/swapContracts'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 
@@ -132,6 +134,22 @@ describe('quoteDepositConversionRoute', () => {
     await expect(quoteDepositConversionRoute(WALLET, USDC_IN, tokens)).rejects.toBeInstanceOf(
       MentoOracleUnavailableError
     )
+  })
+
+  it.each([
+    ['price_too_far', new SwapQuoteGuardError('price_too_far', 'squid')],
+    ['price_unverifiable', new SwapQuoteGuardError('price_unverifiable', 'uniswap-v4')],
+    [
+      "the backend's price_impact_too_high",
+      new Error('SWAP_UPSTREAM_TRANSIENT:502:{"reason":"price_impact_too_high"}'),
+    ],
+  ])('never takes the Mento quote after %s', async (_name, refusal) => {
+    jest.mocked(fetchSwapQuoteForExecution).mockRejectedValue(refusal)
+    jest.mocked(quoteMentoSwap).mockResolvedValue(mentoQuote)
+    await expect(quoteDepositConversionRoute(WALLET, USDC_IN, tokens)).rejects.toBeInstanceOf(
+      NoFairCopmPriceError
+    )
+    expect(quoteMentoSwap).not.toHaveBeenCalled()
   })
 
   it('keeps the backend route open while the Mento price is expired', async () => {

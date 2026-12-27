@@ -51,7 +51,7 @@ import {
   quoteCopmForExactUsdc,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
-import { isNoGoodPriceError, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
+import { isPriceRefusal, isSwapQuoteGuardError } from 'src/swap/quoteGuards'
 import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { TokenBalanceWithAddress } from 'src/tokens/slice'
@@ -710,7 +710,7 @@ export function* quoteMissingUsdc(amount: string) {
     const code =
       err instanceof CopmSwapError
         ? err.code
-        : guarded && !isNoGoodPriceError(err)
+        : guarded && !isPriceRefusal(err)
           ? 'invalid_quote'
           : 'no_route'
     Logger.warn(TAG, `pay swap quote failed: ${code}`)

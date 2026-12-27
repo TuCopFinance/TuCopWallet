@@ -177,7 +177,9 @@ async function fetchBackendQuote(
     if (response.status === 429 || response.status === 502) {
       throwTransientError(response.status, errorText)
     }
-    throw new Error(`Failed to get swap quote: ${response.status}`)
+    // The body carries the backend's reason (price_impact_too_high, ...);
+    // screens never render this message.
+    throw new Error(`Failed to get swap quote: ${response.status}: ${errorText}`)
   }
 
   const responseText = await response.text()
