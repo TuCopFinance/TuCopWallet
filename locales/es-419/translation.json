@@ -4434,7 +4434,7 @@
       "logo": "TC",
       "name": "Rampa Externa",
       "timing": "Llega en minutos",
-      "cost": "Comisión entre 1,5% y 2%",
+      "cost": "Comisión según el monto",
       "offramp": {
         "tagline": "Retira desde tus Pesos o tus Dólares y recibe en tu llave Bre-B en minutos."
       },
@@ -5510,7 +5510,7 @@
       "directAddKey": "Agregar esta llave",
       "p2pActive": "Ya tienes un retiro en curso",
       "p2pSummary": "Hasta 24 horas · Sin fotos",
-      "directSummary": "Llega en minutos · Comisión entre 1,5% y 2%",
+      "directSummary": "Llega en minutos",
       "directVerifyFirst": "Primero verificas tu identidad, una vez",
       "directVerifyKey": "Verifica tu llave con un toque",
       "changeDestination": "Cambiar destino"

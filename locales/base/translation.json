@@ -4402,7 +4402,7 @@
       "logo": "TC",
       "name": "Rampa Externa",
       "timing": "Arrives in minutes",
-      "cost": "Fees vary between 1.5% and 2%",
+      "cost": "Fee depends on the amount",
       "offramp": {
         "tagline": "Withdraw from your digital pesos or your dollars and get pesos on your Bre-B key within minutes."
       },
@@ -5388,7 +5388,7 @@
       "directAddKey": "Add this key",
       "p2pActive": "You already have a withdrawal in progress",
       "p2pSummary": "Up to 24 hours · No photos",
-      "directSummary": "Arrives in minutes · Fee between 1.5% and 2%",
+      "directSummary": "Arrives in minutes",
       "directVerifyFirst": "First you verify your identity, once",
       "directVerifyKey": "Verify your key with one tap",
       "changeDestination": "Change destination"
