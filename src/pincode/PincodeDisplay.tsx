@@ -28,9 +28,10 @@ function PinDot({ isEntered, char, revealIndex, index }: PinDotProps) {
     scale.value = withTiming(isEntered ? 1 : 0.8, { duration: 150 })
   }, [isEntered, scale])
 
+  // The fill is a plain style, not part of the animated style: on iOS the animated
+  // backgroundColor kept the empty ring after the digit hid, so typed slots looked untyped.
   const animatedDotStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    backgroundColor: isEntered ? colors.black : 'transparent',
   }))
 
   const showChar = index === revealIndex && char
@@ -45,7 +46,10 @@ function PinDot({ isEntered, char, revealIndex, index }: PinDotProps) {
           {char}
         </Text>
       ) : (
-        <Animated.View style={[styles.dot, animatedDotStyle]} />
+        <Animated.View
+          style={[styles.dot, isEntered && styles.dotFilled, animatedDotStyle]}
+          testID={isEntered ? 'PincodeDisplay/DotFilled' : 'PincodeDisplay/DotEmpty'}
+        />
       )}
     </View>
   )
@@ -130,5 +134,8 @@ const styles = StyleSheet.create({
     borderRadius: DOT_SIZE / 2,
     borderWidth: 1,
     borderColor: colors.black,
+  },
+  dotFilled: {
+    backgroundColor: colors.black,
   },
 })

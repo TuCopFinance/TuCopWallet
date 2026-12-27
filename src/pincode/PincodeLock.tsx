@@ -13,6 +13,7 @@ import { pincodeTypeSelector } from 'src/account/selectors'
 import { appUnlock } from 'src/app/actions'
 import { supportedBiometryTypeSelector } from 'src/app/selectors'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import TextButton from 'src/components/TextButton'
 import InfoPointRow from 'src/components/InfoPointRow'
 import Lock from 'src/icons/auth/Lock'
 import { Fingerprint } from 'src/icons/biometry/Fingerprint'
@@ -164,7 +165,6 @@ function PincodeLock() {
             testID="PincodeLock/ForgotBackdrop"
           />
           <View style={styles.panel} accessibilityViewIsModal testID="PincodeLock/ForgotSheet">
-            <View style={styles.handle} />
             <ScrollView
               contentContainerStyle={[
                 styles.panelContent,
@@ -197,19 +197,15 @@ function PincodeLock() {
               </View>
               <View style={styles.buttons}>
                 <Button
-                  text={t('help')}
-                  onPress={onPressHelp}
-                  type={BtnTypes.SECONDARY}
-                  size={BtnSizes.FULL}
-                  testID="ForgotPin/Help"
-                />
-                <Button
                   text={t('common.gotItV5')}
                   onPress={closeForgotSheet}
                   type={BtnTypes.PRIMARY}
                   size={BtnSizes.FULL}
                   testID="ForgotPin/GotIt"
                 />
+                <TextButton onPress={onPressHelp} style={styles.helpLink} testID="ForgotPin/Help">
+                  {t('help')}
+                </TextButton>
               </View>
             </ScrollView>
           </View>
@@ -241,14 +237,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 15,
     borderTopRightRadius: 15,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginTop: 10,
-    backgroundColor: Colors.gray2,
-  },
   panelContent: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Thick24,
@@ -263,6 +251,10 @@ const styles = StyleSheet.create({
   },
   rows: {
     gap: Spacing.Smallest8,
+  },
+  helpLink: {
+    textAlign: 'center',
+    paddingVertical: Spacing.Small12,
   },
   buttons: {
     gap: Spacing.Smallest8,
