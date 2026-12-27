@@ -708,7 +708,7 @@ function buildOptimisticPosition({
     currentPayoutIfClosed: computePayout({
       amount: amountDecimal,
       accruedInterest: '0',
-      penaltyBps: 0,
+      penaltyBps: null,
       isEarly: category !== 0,
     }),
     optimistic: true,

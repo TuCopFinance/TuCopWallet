@@ -628,9 +628,11 @@ function HoldingsTab({
                 variant="holding"
                 icon={icon}
                 title={t('earnFlow.hub.withdrawRowTitle', { term: closingTerm?.label ?? '' })}
-                amount={copBalanceLabel(
-                  closingPosition.currentPayoutIfClosed?.total ?? positionValue(closingPosition)
-                )}
+                amount={
+                  closingPosition.currentPayoutIfClosed?.total != null
+                    ? copBalanceLabel(closingPosition.currentPayoutIfClosed.total)
+                    : '--'
+                }
                 detail={t('earnFlow.hub.goesToPesos')}
                 pill={t('earnFlow.hub.pending')}
                 testID="EarnHome/Pending/Withdraw"

@@ -3256,7 +3256,8 @@
       "hasPenalty": "Penalty on interest",
       "subtitleProvider": "{{term}} · By: {{provider}}",
       "acceptConditions": "By investing you accept the <0>conditions of {{provider}}</0>.",
-      "penaltyPercent": "{{percentage}}% penalty on interest"
+      "penaltyPercent": "{{percentage}}% penalty on interest",
+      "payoutUpdating": "We're updating how much you get. Wait a moment."
     },
     "result": {
       "investing": "Investing {{amount}}",
