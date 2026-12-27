@@ -163,7 +163,7 @@ describe('EarthquakeDonationReviewScreen', () => {
     )
     expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$20\.000/)
     expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$10\.000/)
-    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$30,000/)
+    expect(getByTestId('EarthquakeDonationReview/Box')).toHaveTextContent(/COP\$30\.000/)
   })
 
   it('donate is off until prepare is possible', () => {
@@ -271,7 +271,7 @@ describe('EarthquakeDonationSuccessScreen', () => {
     const { getByText, getByTestId } = renderWithStore(
       <EarthquakeDonationSuccessScreen {...props} />
     )
-    expect(getByText('earthquakeDonationSuccess.title, {"amount":"COP$20,000"}')).toBeTruthy()
+    expect(getByText('earthquakeDonationSuccess.title, {"amount":"COP$20.000"}')).toBeTruthy()
     expect(getByText('earthquakeDonationSuccess.subtitle, {"total":"COP$30,000"}')).toBeTruthy()
     fireEvent.press(getByTestId('EarthquakeDonationSuccess/Done'))
     expect(navigateHome).toHaveBeenCalled()

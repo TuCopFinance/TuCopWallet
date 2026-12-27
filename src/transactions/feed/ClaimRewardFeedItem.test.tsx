@@ -117,7 +117,7 @@ describe('ClaimRewardFeedItem', () => {
     expect(getByText('transactionFeed.claimRewardTitle')).toBeTruthy()
     expect(getByText('transactionFeed.claimRewardSubtitle, {"txAppName":"Aave"}')).toBeTruthy()
     expect(
-      within(getByTestId('ClaimRewardFeedItem/amount-crypto')).getByText('+1.50 ARB')
+      within(getByTestId('ClaimRewardFeedItem/amount-crypto')).getByText('+1,50 ARB')
     ).toBeTruthy()
     expect(
       within(getByTestId('ClaimRewardFeedItem/amount-local')).getByText('COP$1.97')

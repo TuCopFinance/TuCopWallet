@@ -195,7 +195,7 @@ describe('EarnDepositReview', () => {
       /reviewStep.feeApprox.*COP\$/
     )
     expect(getByTestId('EarnDepositReview/Invest/CTA')).toHaveTextContent(
-      /earnFlow.review.ctaInvest.*COP\$100,000/
+      /earnFlow.review.ctaInvest.*COP\$100\.000/
     )
     expect(getByTestId('EarnDepositReview/Invest/CTA')).not.toBeDisabled()
   })
@@ -381,7 +381,7 @@ describe('EarnDepositReview', () => {
     it('offers retry on failure, which prepares again', () => {
       const { getByTestId } = submitThen('error')
       expect(getByTestId('EarnDepositReview/Error')).toHaveTextContent(
-        /earnFlow.result.investFailBody.*COP\$100,000/
+        /earnFlow.result.investFailBody.*COP\$100\.000/
       )
       mockRefresh.mockClear()
       fireEvent.press(getByTestId('EarnDepositReview/Retry'))

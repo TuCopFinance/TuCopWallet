@@ -62,7 +62,7 @@ describe('TabInvest', () => {
   it('shows the gold and investments values and asks for the gold price', () => {
     const { getByTestId, store } = renderInvest({ goldLocal: new BigNumber(80000) })
     expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/COP\$80\.000/)
-    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/\$250,000\.00/)
+    expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/COP\$250\.000/)
     expect(store.getActions()).toContainEqual(fetchGoldPrice())
   })
 

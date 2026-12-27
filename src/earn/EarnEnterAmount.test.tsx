@@ -225,7 +225,7 @@ describe('EarnEnterAmount', () => {
       expect(getByTestId('EarnEnterAmount/TokenSelect')).toHaveTextContent('Dólares')
       expect(getByTestId('EarnEnterAmount/TokenSelect')).toBeDisabled()
       expect(getByTestId('EarnEnterAmount/TokenBalance')).toHaveTextContent(
-        'earnFlow.amountStep.available, {"amount":"US$10.00"}'
+        'earnFlow.amountStep.available, {"amount":"US$10,00"}'
       )
       expect(getByTestId('EarnEnterAmount/LineInfo')).toHaveTextContent(
         /earnFlow.amountStep.termRate.*earnFlow.review.dollarsFlexible/
@@ -266,7 +266,7 @@ describe('EarnEnterAmount', () => {
       })
 
       fireEvent.press(getByTestId('Backspace'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1.')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1,')
     })
 
     it('applies the max option and prepares with useMax', async () => {
@@ -390,11 +390,11 @@ describe('EarnEnterAmount', () => {
       fireEvent.press(getByTestId('digit0'))
 
       expect(getByTestId('EarnEnterAmount/LineError')).toHaveTextContent(
-        'amountStep.feeShort, {"amount":"US$0.50"}'
+        'amountStep.feeShort, {"amount":"US$0,50"}'
       )
       expect(getByTestId('EarnEnterAmount/Continue')).toBeDisabled()
       fireEvent.press(getByTestId('EarnEnterAmount/UseMax'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9.5')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9,5')
     })
 
     it('lowers the amount on the first max tap when the fee comes out of it', async () => {
@@ -414,7 +414,7 @@ describe('EarnEnterAmount', () => {
 
       fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
       await waitFor(() =>
-        expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9.5')
+        expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9,5')
       )
     })
 
@@ -574,7 +574,7 @@ describe('EarnEnterAmount', () => {
 
       expect(getByText('earnFlow.enterAmount.titleWithdraw')).toBeTruthy()
       expect(getByTestId('EarnEnterAmount/TokenBalance')).toHaveTextContent(
-        'earnFlow.amountStep.invested, {"amount":"US$11.00"}'
+        'earnFlow.amountStep.invested, {"amount":"US$11,00"}'
       )
       fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
       expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('11')
@@ -638,18 +638,18 @@ describe('EarnEnterAmount', () => {
   describe.each([
     { decimal: '.', group: ',' },
     { decimal: ',', group: '.' },
-  ])('with decimal separator "$decimal"', ({ decimal, group }) => {
-    it('keeps the amount in processing format', async () => {
+  ])('with the phone decimal separator "$decimal"', ({ decimal, group }) => {
+    it('uses the Colombian comma and keeps the amount in processing format', async () => {
       jest
         .mocked(getNumberFormatSettings)
         .mockReturnValue({ decimalSeparator: decimal, groupingSeparator: group })
       const { getByTestId } = renderScreen({ ...params, mode: 'deposit' })
 
       fireEvent.press(getByTestId('digit1'))
-      fireEvent.press(getByTestId(`digit${decimal}`))
+      fireEvent.press(getByTestId('digit,'))
       fireEvent.press(getByTestId('digit2'))
 
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe(`1${decimal}2`)
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1,2')
       await waitFor(() =>
         expect(refreshPreparedTransactionsSpy).toHaveBeenCalledWith(
           expect.objectContaining({ amount: '1.2' })

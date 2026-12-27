@@ -69,7 +69,7 @@ describe('FeeInfoBottomSheet', () => {
     expect(getByText('swapScreen.transactionDetails.feesMoreInfoLabel')).toBeTruthy()
     expect(
       getByText(
-        'swapScreen.transactionDetails.feesInfo, {"context":"crossChainWithAppFee","appFeePercentage":"0.6"}'
+        'swapScreen.transactionDetails.feesInfo, {"context":"crossChainWithAppFee","appFeePercentage":"0,6"}'
       )
     ).toBeTruthy()
 
@@ -80,7 +80,7 @@ describe('FeeInfoBottomSheet', () => {
     // format from the old Trans component.
     expect(getByText('swapScreen.transactionDetails.estimatedNetworkFee')).toBeTruthy()
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/EstimatedNetworkFee')).toHaveTextContent(
-      '0.01 assets.dollars ≈ COP$0.013'
+      '0,01 assets.dollars ≈ COP$0.013'
     )
 
     expect(getByText('swapScreen.transactionDetails.maxNetworkFee')).toBeTruthy()
@@ -138,7 +138,7 @@ describe('FeeInfoBottomSheet', () => {
     // tail entirely (nothing to sum in local currency) but keeps the
     // token amount + symbol.
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/EstimatedNetworkFee')).toHaveTextContent(
-      '0.01 assets.dollars'
+      '0,01 assets.dollars'
     )
     expect(getByTestId('SwapScreen/FeeInfoBottomSheet/MaxNetworkFee')).toHaveTextContent(
       '0.02 assets.dollars'

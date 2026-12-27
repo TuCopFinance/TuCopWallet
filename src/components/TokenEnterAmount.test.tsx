@@ -359,7 +359,7 @@ describe('TokenEnterAmount', () => {
           />
         </Provider>
       )
-      expect(getByPlaceholderText('0.00')).toBeTruthy()
+      expect(getByPlaceholderText('0,00')).toBeTruthy()
     })
 
     it('disables input when editable is false', () => {

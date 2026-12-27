@@ -65,7 +65,7 @@ function isAppGrouped(text: string) {
 }
 
 function interpretPastedDots(segment: string) {
-  if (/^\d{1,3}(\.\d{3})+$/.test(segment)) return segment
+  if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(segment)) return segment
   const dots = segment.split(GROUPING_SEPARATOR).length - 1
   return dots === 1 ? segment.replace(GROUPING_SEPARATOR, DECIMAL_SEPARATOR) : segment
 }

@@ -760,7 +760,7 @@ describe('BridgeRampPayScreen amount step', () => {
     )
     expect(getByTestId('bridgeramppay-amount-continue')).toBeDisabled()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))
-    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15,00')
   })
 
   it('offers Max beside the balance on short phones, where the amount row is hidden', () => {
@@ -783,7 +783,7 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId, queryByTestId } = renderPay('15')
     typeAmount(getByTestId, '20')
     expect(getByTestId('bridgeramppay-exceeds-balance')).toHaveTextContent(
-      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$15\.00"\}/
+      /bridgeRampPay\.amount\.overBalance, \{"amount":"US\$15,00"\}/
     )
     expect(queryByTestId('bridgeramppay-estimate')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-use-balance'))
@@ -807,7 +807,7 @@ describe('BridgeRampPayScreen amount step', () => {
     })
     const { getByTestId } = renderPay('60')
     expect(getByTestId('bridgeramppay-limit')).toHaveTextContent(
-      /bridgeRampPay\.limit\.min, \{"amount":"US\$5\.00"\}/
+      /bridgeRampPay\.limit\.min, \{"amount":"US\$5,00"\}/
     )
   })
 
@@ -840,7 +840,7 @@ describe('BridgeRampPayScreen review step', () => {
       /Rosa Elena Martinez.*@tienda\.rosa/
     )
     expect(getByTestId('bridgeramppay-send')).toHaveTextContent(
-      /bridgeRampPay\.review\.cta, \{"amount":"US\$20\.00"\}/
+      /bridgeRampPay\.review\.cta, \{"amount":"US\$20,00"\}/
     )
   })
 

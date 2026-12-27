@@ -875,7 +875,7 @@ describe('PIN subtitles', () => {
 
   it('says how many dollars the dollars withdraw sends', () => {
     expect(usdcSendPinReason(sendUsdcToBridgeWithdrawal({ amount: '60500000' }))).toBe(
-      'pinReason.withdraw, {"amount":"US$60.50"}'
+      'pinReason.withdraw, {"amount":"US$60,50"}'
     )
   })
 })

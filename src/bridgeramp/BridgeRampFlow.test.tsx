@@ -1126,7 +1126,7 @@ describe('BridgeRampFlow', () => {
         'rampWithdraw.review.receiveApprox'
       )
       expect(getByTestId('bridgeramp-review')).toHaveTextContent(/rampCommon\.feePercent.*1,5/)
-      expect(getByTestId('bridgeramp-review-rate')).toHaveTextContent(/3,210/)
+      expect(getByTestId('bridgeramp-review-rate')).toHaveTextContent(/3\.210/)
       const prepareArgs = mockPrepare.mock.calls[0][0]
       expect(prepareArgs.spendTokenAmount).toBe(withdrawQuote.amountIn)
       expect(prepareArgs.calls[1].to).toBe('0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6')

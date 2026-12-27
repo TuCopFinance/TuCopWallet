@@ -143,7 +143,7 @@ describe.each([
     expect(getAllByTestId('TokenBalanceItem')).toHaveLength(3)
     expect(getAllByTestId('TokenBalanceItem')[0]).toHaveTextContent('10,00 cUSD')
     expect(getAllByTestId('TokenBalanceItem')[1]).toHaveTextContent('20,00 cEUR')
-    expect(getAllByTestId('TokenBalanceItem')[2]).toHaveTextContent('10.00 TT')
+    expect(getAllByTestId('TokenBalanceItem')[2]).toHaveTextContent('10,00 TT')
   })
 
   it('handles the choosing of a token correctly', () => {

@@ -336,7 +336,7 @@ describe('TransactionDetailsScreen', () => {
     expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$1') // the localAmount in the fee data is used
 
     expect(getByText('amountSent')).toBeTruthy()
-    expect(getByTestId('TransferSent/AmountSentValue')).toHaveTextContent('10.00 assets.dollars')
+    expect(getByTestId('TransferSent/AmountSentValue')).toHaveTextContent('10,00 assets.dollars')
     expect(getByTestId('TransferSent/TransferTokenExchangeRate')).toHaveTextContent('COP$1.08') // the localAmount in the amount data is used
     expect(getByTestId('TransferSent/AmountSentValueFiat')).toHaveTextContent('COP$9.26')
   })
@@ -397,7 +397,7 @@ describe('TransactionDetailsScreen', () => {
     // "assets.dollars" (localized "Dolares"). Post 2026-08-27 SwapContent uses
     // the unified FeeSummary component for fees, so the row testID moved from
     // TransactionDetails/FeeRowItem to SwapContent/Fees.
-    expect(getElementText(rate)).toEqual('1 assets.dollars ≈ 2.00 EURm')
+    expect(getElementText(rate)).toEqual('1 assets.dollars ≈ 2,00 EURm')
 
     // Includes the fee (container-level assertion; toHaveTextContent recurses)
     expect(getByTestId('SwapContent/Fees')).toHaveTextContent('0.10 assets.dollars')
@@ -934,7 +934,7 @@ describe('TransactionDetailsScreen', () => {
     expect(getByText('swapTransactionDetailPage.swapFrom')).toBeTruthy()
     expect(getByTestId('SwapContent/swapFrom')).toHaveTextContent('0,099 assets.dollars')
     expect(getByText('swapTransactionDetailPage.swapTo')).toBeTruthy()
-    expect(getByTestId('SwapContent/swapTo')).toHaveTextContent('0.00003 ETH')
+    expect(getByTestId('SwapContent/swapTo')).toHaveTextContent('0,00003 ETH')
     expect(getByText('swapTransactionDetailPage.network')).toBeTruthy()
     expect(
       getByText(
@@ -973,7 +973,7 @@ describe('TransactionDetailsScreen', () => {
     })
 
     expect(getByText('transactionStatus.transactionIsPending')).toBeTruthy()
-    expect(getByTestId('SwapContent/swapTo')).toHaveTextContent(`${APPROX_SYMBOL} 0.00003 ETH`)
+    expect(getByTestId('SwapContent/swapTo')).toHaveTextContent(`${APPROX_SYMBOL} 0,00003 ETH`)
     expect(queryByText('swapTransactionDetailPage.rate')).toBeFalsy()
 
     // Fees stacked in SwapContent/Fees (see companion completed cross-chain

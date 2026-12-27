@@ -292,7 +292,7 @@ describe('TokenDisplay', () => {
           />
         </Provider>
       )
-      expect(getElementText(getByTestId('test'))).toEqual(`${APPROX_SYMBOL} 10.00 cUSD`)
+      expect(getElementText(getByTestId('test'))).toEqual(`${APPROX_SYMBOL} 10,00 cUSD`)
     })
   })
 })

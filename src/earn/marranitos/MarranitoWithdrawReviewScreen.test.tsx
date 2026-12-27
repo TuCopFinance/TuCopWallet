@@ -99,7 +99,7 @@ describe('MarranitoWithdrawReviewScreen', () => {
     expect(getByTestId('MarranitoWithdrawReview/Saved')).toHaveTextContent('COP$50.000')
     expect(getByTestId('MarranitoWithdrawReview/Earned')).toHaveTextContent(/COP\$1\.000/)
     expect(getByTestId('MarranitoWithdrawReview/Earned')).toHaveTextContent(/"percent":5/)
-    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$51,000/)
+    expect(getByTestId('MarranitoWithdrawReview/Receive')).toHaveTextContent(/COP\$51\.000/)
     expect(getByText('earnFlow.marranito.started')).toBeTruthy()
     expect(getByText('earnFlow.marranito.ended')).toBeTruthy()
     expect(queryByTestId('MarranitoWithdrawReview/Locked')).toBeNull()

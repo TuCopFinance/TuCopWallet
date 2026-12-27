@@ -121,33 +121,33 @@ describe('AssetsTokenBalance', () => {
         ...noTokens,
         ...noPositions,
       },
-      expectedTotal: 'US$0.00',
+      expectedTotal: 'US$0,00',
     },
     {
       testName: 'zero token balance and some positions',
       storeOverrides: {
         ...noTokens,
       },
-      expectedTotal: 'US$7.91',
+      expectedTotal: 'US$7,91',
     },
     {
       testName: 'one token balance and some positions',
       storeOverrides: {},
-      expectedTotal: 'US$8.41',
+      expectedTotal: 'US$8,41',
     },
     {
       testName: 'one token balance and zero positions',
       storeOverrides: {
         ...noPositions,
       },
-      expectedTotal: 'US$0.50',
+      expectedTotal: 'US$0,50',
     },
     {
       testName: 'multiple token balances (some with no price) and positions',
       storeOverrides: {
         ...multipleTokens,
       },
-      expectedTotal: 'US$1,666.03',
+      expectedTotal: 'US$1.666,03',
     },
     {
       testName: 'stale token balance and positions',
@@ -315,19 +315,19 @@ describe('FiatExchangeTokenBalance', () => {
         ...noTokens,
         ...noPositions,
       },
-      expectedTotal: 'US$0.00',
+      expectedTotal: 'US$0,00',
     },
     {
       testName: 'zero token balance and some positions',
       storeOverrides: {
         ...noTokens,
       },
-      expectedTotal: 'US$7.91',
+      expectedTotal: 'US$7,91',
     },
     {
       testName: 'one token balance and some positions',
       storeOverrides: {},
-      expectedTotal: 'US$8.41',
+      expectedTotal: 'US$8,41',
     },
   ])('renders correctly with $testName', ({ storeOverrides, expectedTotal }) => {
     const store = createMockStore({

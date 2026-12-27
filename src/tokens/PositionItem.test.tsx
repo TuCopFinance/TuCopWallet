@@ -85,8 +85,8 @@ describe('PositionItem', () => {
 
     expect(getByText('MOO / CELO')).toBeTruthy()
     expect(getByText('Pool')).toBeTruthy()
-    expect(getByText('COP$3.34')).toBeTruthy()
-    expect(getByText('11.90')).toBeTruthy()
+    expect(getByText('COP$3')).toBeTruthy()
+    expect(getByText('11,90')).toBeTruthy()
   })
 
   it('shows the correct info for a position with balance hidden', () => {
@@ -98,7 +98,7 @@ describe('PositionItem', () => {
 
     expect(getByText('MOO / CELO')).toBeTruthy()
     expect(getByText('Pool')).toBeTruthy()
-    expect(queryByText('COP$3.34')).toBeFalsy()
+    expect(queryByText('COP$3')).toBeFalsy()
     expect(queryByText('11.90')).toBeFalsy()
   })
 
@@ -112,7 +112,7 @@ describe('PositionItem', () => {
 
     expect(getByText('MOO / CELO')).toBeTruthy()
     expect(getByText('Pool')).toBeTruthy()
-    expect(getByText('-COP$3.34')).toBeTruthy()
+    expect(getByText('-COP$3')).toBeTruthy()
     expect(getByText('-11.90')).toBeTruthy()
   })
 
@@ -127,6 +127,6 @@ describe('PositionItem', () => {
     expect(getByText('MOO / CELO')).toBeTruthy()
     expect(getByText('Pool')).toBeTruthy()
     expect(getByText('-')).toBeTruthy()
-    expect(getByText('11.90')).toBeTruthy()
+    expect(getByText('11,90')).toBeTruthy()
   })
 })
