@@ -1,5 +1,6 @@
 import '@testing-library/jest-native/extend-expect'
 import { configure } from '@testing-library/react-native'
+import { configureBigNumberFormat } from 'src/utils/numberFormat'
 // react-native-svg is mocked via moduleNameMapper in jest.config.js
 // BigInt serialization polyfill is loaded early via setupFiles (jest_bigint_setup.js)
 
@@ -15,6 +16,9 @@ configure({
     modal: 'Modal',
   },
 } as any)
+
+// Same number format as the app (App.tsx): Colombian separators.
+configureBigNumberFormat()
 
 beforeAll(() => {
   jest.useFakeTimers()

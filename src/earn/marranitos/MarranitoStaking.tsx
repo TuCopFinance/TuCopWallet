@@ -129,6 +129,7 @@ const MarranitoStaking = () => {
                 <Text style={styles.poolInfoValue}>
                   <TokenDisplay
                     style={styles.poolInfoValue}
+                    balance
                     amount={BigNumber(tokenBalance.replace('COPm', ''))}
                     tokenId={COPM_TOKEN_ID_MAINNET}
                     showSymbol={true}

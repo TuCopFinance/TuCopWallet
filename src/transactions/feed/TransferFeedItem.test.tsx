@@ -139,8 +139,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemFailedTransaction'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -186,8 +186,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', formatShortenedAddress(MOCK_ADDRESS)],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -199,8 +199,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemReceivedTitle'],
       expectedSubtitleSections: ['feedItemReceivedInfo', formatShortenedAddress(MOCK_ADDRESS)],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -219,8 +219,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', mockName],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -234,8 +234,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', MOCK_E164_NUMBER],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -253,8 +253,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', mockName],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -269,8 +269,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', 'a title'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -291,8 +291,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', 'Simplex'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -315,8 +315,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemCeloRewardReceivedTitle'],
       expectedSubtitleSections: ['feedItemRewardReceivedInfo'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -333,8 +333,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemRewardReceivedTitle'],
       expectedSubtitleSections: ['feedItemRewardReceivedInfo'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -351,8 +351,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemInviteRewardReceivedTitle'],
       expectedSubtitleSections: ['feedItemInviteRewardReceivedInfo'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -374,8 +374,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemReceivedTitle'],
       expectedSubtitleSections: ['feedItemReceivedInfo', 'Simplex'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -396,8 +396,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', formatShortenedAddress(MOCK_ADDRESS)],
-      expectedAmount: '+COP$40,000.00',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$40.000',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
 
@@ -427,8 +427,8 @@ describe('TransferFeedItem', () => {
       queryByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', formatShortenedAddress(MOCK_ADDRESS)],
-      expectedAmount: '+10.00 TT',
-      expectedTokenAmount: '10.00 TT',
+      expectedAmount: '+10,00 TT',
+      expectedTokenAmount: '10,00 TT',
     })
     expect(getByTestId('TransferFeedItem/tokenAmount').props.style[1]).toHaveProperty('opacity', 0)
   })
@@ -451,8 +451,8 @@ describe('TransferFeedItem', () => {
       queryByTestId,
       expectedTitleSections: ['feedItemSentTitle'],
       expectedSubtitleSections: ['feedItemSentInfo', formatShortenedAddress(MOCK_ADDRESS)],
-      expectedAmount: '+US$4.00',
-      expectedTokenAmount: '10.00 CELO',
+      expectedAmount: '+US$4,00',
+      expectedTokenAmount: '10,00 CELO',
     })
   })
 
@@ -469,8 +469,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemDepositTitle'],
       expectedSubtitleSections: ['feedItemReceivedInfo'],
-      expectedAmount: '+COP$13.30',
-      expectedTokenAmount: '10.00 assets.dollars',
+      expectedAmount: '+COP$13',
+      expectedTokenAmount: '10,00 assets.dollars',
     })
   })
   it('renders correctly for transfers to FiatConnect Providers', async () => {
@@ -518,8 +518,8 @@ describe('TransferFeedItem', () => {
       getByTestId,
       expectedTitleSections: ['feedItemFcTransferWithdraw'],
       expectedSubtitleSections: ['feedItemFcTransferBankAccount'],
-      expectedAmount: `-US$${transferOutFcQuote.quote.quote.fiatAmount}.00`,
-      expectedTokenAmount: `${transferTotalCost}.00 assets.dollars`,
+      expectedAmount: `-US$${transferOutFcQuote.quote.quote.fiatAmount},00`,
+      expectedTokenAmount: `${transferTotalCost},00 assets.dollars`,
     })
   })
 })

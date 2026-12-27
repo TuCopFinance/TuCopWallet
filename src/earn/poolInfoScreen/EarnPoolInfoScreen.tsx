@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
 import { EarnCommonProperties } from 'src/analytics/Properties'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import { LabelValueRow } from 'src/components/Row'
@@ -115,9 +115,9 @@ export default function EarnPoolInfoScreen({ navigation, route }: Props) {
     const rows: ReviewBoxRow[] = [
       {
         label: t('earnFlow.holding.haveHere'),
-        value: usdLabel(balanceUsd),
+        value: usdBalanceLabel(balanceUsd),
         strong: true,
-        sub: cop ? `≈ ${copLabel(cop)}` : undefined,
+        sub: cop ? `≈ ${copBalanceLabel(cop)}` : undefined,
         testID: 'EarnPoolInfo/Total',
       },
     ]
@@ -125,7 +125,7 @@ export default function EarnPoolInfoScreen({ navigation, route }: Props) {
       rows.push(
         {
           label: t('earnFlow.holding.invested'),
-          value: usdLabel(BigNumber.max(balanceUsd.minus(earnedUsd), 0)),
+          value: usdBalanceLabel(BigNumber.max(balanceUsd.minus(earnedUsd), 0)),
           testID: 'EarnPoolInfo/Invested',
         },
         {
@@ -307,7 +307,7 @@ function FundDetailsSheet({
             <LabelValueRow
               label={t('earnFlow.fund.dailyYield')}
               value={t('earnFlow.poolInfoScreen.ratePercent', {
-                rate: dailyYieldRatePercentage.toFixed(4),
+                rate: new BigNumber(dailyYieldRatePercentage).toFormat(4),
               })}
               testID="EarnPoolInfo/DetailsSheet/DailyYield"
             />

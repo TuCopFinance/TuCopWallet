@@ -674,7 +674,7 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(
         /bridgeramp.withdraw.startError.amount_below_minimum_usd/
       )
-      expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(/75\.00/)
+      expect(getByTestId('bridgeramp-start-failed')).toHaveTextContent(/75,00/)
     })
 
     const onboardingParty = {
@@ -1027,7 +1027,7 @@ describe('BridgeRampFlow', () => {
       await typeAmount(getByTestId, '800000')
       await waitFor(() => expect(getByTestId('bridgeramp-quote')).toBeTruthy())
       expect(mockQuote).toHaveBeenCalledWith('copmToUsdc', withdrawQuote.amountIn)
-      expect(getByTestId('bridgeramp-quote')).toHaveTextContent(/247\.34/)
+      expect(getByTestId('bridgeramp-quote')).toHaveTextContent(/247,34/)
       expect(getByTestId('bridgeramp-quote')).not.toHaveTextContent(/USDC/)
       expect(getByTestId('bridgeramp-continue')).toBeEnabled()
 
@@ -1059,7 +1059,7 @@ describe('BridgeRampFlow', () => {
       await waitFor(() => expect(getByTestId('bridgeramp-out-of-range')).toBeTruthy())
       // Bounds in dollars, with the pesos at the quoted rate.
       expect(getByTestId('bridgeramp-out-of-range')).toHaveTextContent(
-        /bridgeramp.amountOutOfRangeUsd.*50\.00.*2,000\.00.*161,722.*6,468,880/
+        /bridgeramp.amountOutOfRangeUsd.*50,00.*2\.000,00.*161\.722.*6\.468\.880/
       )
       expect(getByTestId('bridgeramp-continue')).toBeDisabled()
     })
@@ -1159,12 +1159,12 @@ describe('BridgeRampFlow', () => {
       await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
 
       // 246.101626 USDC guaranteed x 3210 COP/USDC, less 1.5 percent, floored
-      expect(getByTestId('bridgeramp-review')).toHaveTextContent(/778,136/)
+      expect(getByTestId('bridgeramp-review')).toHaveTextContent(/778\.136/)
       expect(getByTestId('bridgeramp-review')).toHaveTextContent(
         'rampWithdraw.review.receiveApprox'
       )
-      expect(getByTestId('bridgeramp-review')).toHaveTextContent(/rampCommon\.feePercent.*1\.5/)
-      expect(getByTestId('bridgeramp-review-rate')).toHaveTextContent(/3,210/)
+      expect(getByTestId('bridgeramp-review')).toHaveTextContent(/rampCommon\.feePercent.*1,5/)
+      expect(getByTestId('bridgeramp-review-rate')).toHaveTextContent(/3\.210/)
       const prepareArgs = mockPrepare.mock.calls[0][0]
       expect(prepareArgs.spendTokenAmount).toBe(withdrawQuote.amountIn)
       expect(prepareArgs.calls[1].to).toBe('0x4861840C2EfB2b98312B0aE34d86fD73E8f9B6f6')
@@ -1436,7 +1436,7 @@ describe('BridgeRampFlow', () => {
         jest.advanceTimersByTime(500)
       })
       await waitFor(() => expect(getByTestId('bridgeramp-rate-moved')).toBeTruthy())
-      expect(getByTestId('bridgeramp-rate-moved')).toHaveTextContent(/"min":"4,000"/)
+      expect(getByTestId('bridgeramp-rate-moved')).toHaveTextContent(/"min":"4\.000"/)
       expect(mockPrepare).not.toHaveBeenCalled()
       expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
     })
@@ -1508,8 +1508,8 @@ describe('BridgeRampFlow', () => {
         },
       })
       expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('rampWithdraw.done.title')
-      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('800,000')
-      expect(getByTestId('bridgeramp-progress-completed')).toHaveTextContent('790,000')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('800.000')
+      expect(getByTestId('bridgeramp-progress-completed')).toHaveTextContent('790.000')
       fireEvent.press(getByTestId('bridgeramp-swap-hash-toggle'))
       expect(getByTestId('bridgeramp-swap-hash')).toHaveTextContent(
         '0x4f6b7608c83f8de10f4fabbb4c4708efa55fdf73f599de6c4d8f9d995710d16a'
@@ -1537,9 +1537,9 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('rampWithdraw.review.window')
       expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('15')
       expect(getByTestId('bridgeramp-timeline')).toHaveTextContent('30')
-      expect(getByTestId('bridgeramp-timeline/0/done')).toHaveTextContent('800,000')
+      expect(getByTestId('bridgeramp-timeline/0/done')).toHaveTextContent('800.000')
       expect(getByTestId('bridgeramp-timeline/1/current')).toBeTruthy()
-      expect(getByTestId('bridgeramp-timeline/3/pending')).toHaveTextContent('778,136')
+      expect(getByTestId('bridgeramp-timeline/3/pending')).toHaveTextContent('778.136')
     })
 
     it('moves the timeline to paying once the dollars reached TuCOP', () => {
@@ -1608,7 +1608,7 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-terminal')).toHaveTextContent(
         'rampWithdraw.failed.bodyDollars'
       )
-      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('246.20')
+      expect(getByTestId('bridgeramp-terminal')).toHaveTextContent('246,20')
     })
 
     it('offers a new withdrawal and help after a failed payout', () => {

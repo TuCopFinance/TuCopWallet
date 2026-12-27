@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import LinearGradient from 'react-native-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { copLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
@@ -123,12 +123,12 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
         >
           <Text style={styles.cardLabel}>{t('earnFlow.holding.haveHere')}</Text>
           <Text style={styles.cardAmount} testID="NeeruManagePosition/HaveHere">
-            {copLabel(positionValue(position))}
+            {copBalanceLabel(positionValue(position))}
           </Text>
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel} testID="NeeruManagePosition/Invested">
               {t('earnFlow.holding.investedAmount', {
-                amount: copLabel(new BigNumber(position.amount || 0)),
+                amount: copBalanceLabel(new BigNumber(position.amount || 0)),
               })}
             </Text>
             <Text style={styles.cardEarned} testID="NeeruManagePosition/Earned">

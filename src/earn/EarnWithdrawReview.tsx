@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents } from 'src/analytics/Events'
-import { usdLabel } from 'src/bridgeramp/display'
+import { usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
@@ -165,7 +165,7 @@ export default function EarnWithdrawReview({
   if (mode !== 'exit') {
     rows.push({
       label: t('earnFlow.review.remaining'),
-      value: usdLabel(BigNumber.max(poolBalanceInUsd.minus(withdrawUsd), 0)),
+      value: usdBalanceLabel(BigNumber.max(poolBalanceInUsd.minus(withdrawUsd), 0)),
       testID: 'EarnWithdrawReview/Remaining',
     })
   }

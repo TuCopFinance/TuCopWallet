@@ -207,6 +207,7 @@ export function HeaderTitleWithTokenBalance({
   const subTitle = tokenInfo ? (
     <Trans i18nKey="balanceAvailable">
       <TokenDisplay
+        balance
         amount={tokenInfo.balance}
         tokenId={tokenInfo.tokenId}
         showLocalAmount={showLocalAmount}

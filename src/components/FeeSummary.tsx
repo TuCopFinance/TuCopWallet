@@ -2,7 +2,11 @@ import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native'
-import { formatValueToDisplay, getTokenSymbol } from 'src/components/TokenDisplay'
+import {
+  formatLocalValueToDisplay,
+  formatTokenAmountToDisplay,
+  getTokenSymbol,
+} from 'src/components/TokenDisplay'
 import { getDollarTokenTicker } from 'src/tokens/dollarGroup'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { useSelector } from 'src/redux/hooks'
@@ -127,7 +131,7 @@ function FeeSummaryLayout({
     const specificTicker = getDollarTokenTicker(c.token.tokenId)
     const symbol =
       specificTicker ?? getTokenSymbol(t, c.token.symbol, c.token.tokenId) ?? c.token.symbol ?? ''
-    return `${formatValueToDisplay(c.amount)} ${symbol}`
+    return `${formatTokenAmountToDisplay(c.amount, c.token.symbol)} ${symbol}`
   })
   const tokenString = tokenParts.join(' + ')
 
@@ -226,7 +230,7 @@ function _LocalTotal({
   }
   const localString =
     totalLocal && localCurrencySymbol
-      ? `${localCurrencySymbol}${formatValueToDisplay(totalLocal)}`
+      ? `${localCurrencySymbol}${formatLocalValueToDisplay(totalLocal, localCurrencySymbol)}`
       : ''
   return children(localString)
 }

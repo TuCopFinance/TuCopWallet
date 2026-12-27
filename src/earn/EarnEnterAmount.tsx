@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarnEvents, SendEvents } from 'src/analytics/Events'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes } from 'src/components/Button'
@@ -282,6 +282,8 @@ function EarnEnterAmount({ route }: Props) {
   // Amounts in the input token, shown in the unit the user thinks in.
   const moneyLabel = (value: BigNumber) =>
     isPesos ? copLabel(value) : usdLabel(value.times(inputToken.priceUsd ?? 0))
+  const moneyBalanceLabel = (value: BigNumber) =>
+    isPesos ? copBalanceLabel(value) : usdBalanceLabel(value.times(inputToken.priceUsd ?? 0))
 
   const termName = categoryId !== null ? termLabel(t, categoryId, pool) : ''
   const termRate = categoryId !== null ? termRateEa(catalogueCategory, pool) : null
@@ -577,8 +579,8 @@ function EarnEnterAmount({ route }: Props) {
   }
 
   const availableLabel = isWithdrawal
-    ? t('earnFlow.amountStep.invested', { amount: moneyLabel(balanceInInputToken) })
-    : t('earnFlow.amountStep.available', { amount: moneyLabel(balanceInInputToken) })
+    ? t('earnFlow.amountStep.invested', { amount: moneyBalanceLabel(balanceInInputToken) })
+    : t('earnFlow.amountStep.available', { amount: moneyBalanceLabel(balanceInInputToken) })
 
   const allowDecimal = !isPesos
 

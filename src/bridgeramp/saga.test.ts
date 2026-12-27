@@ -855,7 +855,7 @@ describe('PIN subtitles', () => {
           serializablePreparedTransactions: [],
         } as any)
       )
-    ).toBe('pinReason.withdraw, {"amount":"COP$150,000"}')
+    ).toBe('pinReason.withdraw, {"amount":"COP$150.000"}')
   })
 
   it('shows nothing for a check that signs nothing', () => {
@@ -875,7 +875,7 @@ describe('PIN subtitles', () => {
 
   it('says how many dollars the dollars withdraw sends', () => {
     expect(usdcSendPinReason(sendUsdcToBridgeWithdrawal({ amount: '60500000' }))).toBe(
-      'pinReason.withdraw, {"amount":"US$60.50"}'
+      'pinReason.withdraw, {"amount":"US$60,50"}'
     )
   })
 })
