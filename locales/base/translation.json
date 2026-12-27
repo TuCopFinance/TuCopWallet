@@ -4827,7 +4827,6 @@
       "rate": "Dollar price",
       "rateValue": "US$1 = COP${{rate}}",
       "window": "The money usually arrives {{min}} to {{max}} minutes after you send it.",
-      "windowDefault": "The money usually arrives 15 to 30 minutes after you send it.",
       "expiresIn": "This amount is valid for {{time}}",
       "expired": "Refresh it to see the current price. Your money did not move.",
       "requote": "Refresh amount",

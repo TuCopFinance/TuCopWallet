@@ -4957,7 +4957,6 @@
       "rate": "Precio del dólar",
       "rateValue": "US$1 = COP${{rate}}",
       "window": "El dinero suele llegar entre {{min}} y {{max}} minutos después de enviarlo.",
-      "windowDefault": "El dinero suele llegar entre 15 y 30 minutos después de enviarlo.",
       "expiresIn": "Este valor es válido por {{time}}",
       "expired": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
       "requote": "Actualizar valor",
@@ -5073,9 +5072,9 @@
       "copm_unavailable": "Pagar con Pesos no está disponible por ahora.",
       "copm_unavailable_dollars": "Con tus Dólares puedes pagar hasta {{amount}}.",
       "swap_no_route": "Ahora no podemos cambiar tus Pesos a Dólares. Inténtalo en unos minutos. No se movió nada.",
-      "swap_failed": "No pudimos cambiar tus Pesos a dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
+      "swap_failed": "No pudimos cambiar tus Pesos a Dólares, así que no enviamos el pago. Revisa tu saldo e inténtalo de nuevo.",
       "swap_pending": "Tu cambio de Pesos a Dólares sigue en proceso. Sal de Pagar y vuelve a entrar en unos minutos para terminar el pago. No se cobra dos veces.",
-      "swap_done_send_failed": "Tus Pesos se cambiaron a dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos dólares."
+      "swap_done_send_failed": "Tus Pesos se cambiaron a Dólares y están en tu billetera, pero no pudimos enviar el pago. Inténtalo de nuevo: usará esos Dólares."
     },
     "shareReceipt": "Compartir comprobante",
     "receipt": "Pago con TuCOP: {{amount}} a {{name}} ({{key}}). Operación {{id}}.",

@@ -320,7 +320,8 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
 }
 
 // With Pesos unavailable, what the Dolares held can pay alone, in pesos at the last rate
-// (after fees), within the range and rounded down to thousands. Null below the minimum.
+// (after fees), within the range and rounded down to thousands. Null when the offer would
+// fall below the minimum.
 const DOLLARS_ONLY_MARGIN = 0.99
 
 export function dollarsOnlyMaxCop(
@@ -333,12 +334,14 @@ export function dollarsOnlyMaxCop(
   if (usdc.lt(range.min)) return null
   // The rate comes from a quote for another amount; 1% off keeps a fixed fee from making
   // this offer a few Pesos more than the Dollars can really pay.
-  return usdc
+  const cop = usdc
     .times(effectiveRate)
     .times(DOLLARS_ONLY_MARGIN)
     .div(1000)
     .integerValue(BigNumber.ROUND_FLOOR)
     .times(1000)
+  // Just above the minimum, the margin and rounding can push the offer under it.
+  return cop.div(effectiveRate).lt(range.min) ? null : cop
 }
 
 function ErrorNotice({ scopes }: { scopes: PayError['scope'][] }) {
@@ -1326,14 +1329,17 @@ function ReviewStep() {
             muted={expired}
             testID="bridgeramppay-review-receive"
           />
-          <ReviewRow
-            label={t('bridgeRampPay.review.arrives')}
-            value={t('bridgeRampPay.review.windowShort', {
-              min: window?.min_minutes ?? 15,
-              max: window?.max_minutes ?? 30,
-            })}
-            testID="bridgeramppay-review-arrives"
-          />
+          {/* No invented times: the row only shows when the quote brings the window. */}
+          {window && (
+            <ReviewRow
+              label={t('bridgeRampPay.review.arrives')}
+              value={t('bridgeRampPay.review.windowShort', {
+                min: window.min_minutes,
+                max: window.max_minutes,
+              })}
+              testID="bridgeramppay-review-arrives"
+            />
+          )}
         </View>
         <InfoBottomSheet
           isVisible={showRate}
@@ -1497,10 +1503,12 @@ function StatusStep() {
             },
             {
               title: t('bridgeRampPay.status.timeline.received'),
-              subtitle: t('bridgeRampPay.review.windowShort', {
-                min: window?.min_minutes ?? 15,
-                max: window?.max_minutes ?? 30,
-              }),
+              subtitle: window
+                ? t('bridgeRampPay.review.windowShort', {
+                    min: window.min_minutes,
+                    max: window.max_minutes,
+                  })
+                : null,
               state: 'pending',
             },
           ]}

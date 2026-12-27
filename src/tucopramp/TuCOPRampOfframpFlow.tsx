@@ -41,7 +41,7 @@ import {
   OwnerChoiceStep,
 } from 'src/tucopramp/AccountOwnerSteps'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
-import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
+import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
@@ -92,7 +92,7 @@ import {
   sanitizeDigits,
   sanitizeFullName,
 } from 'src/tucopramp/validation'
-import { useStepBack } from 'src/tucopramp/formSteps'
+import { p2pAmountBounds, useStepBack } from 'src/tucopramp/formSteps'
 import {
   cancelOfframpOrder,
   checkActiveOfframpOrder,
@@ -283,6 +283,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const errorRetryAfterSeconds = useSelector(offrampErrorRetryAfterSecondsSelector)
   const errorRequestId = useSelector(offrampErrorRequestIdSelector)
   const limits = useSelector(effectiveLimitsSelector)
+  const clientLimits = useClientLimits('p2p')
+  const levelBounds = p2pAmountBounds(limits, clientLimits, clientLimits?.services.p2p_offramp)
   // Payout to a Bre-B key is off unless its gate is on: the form then asks
   // for a bank account only.
   const breBKeyPayoutEnabled = isBreBKeyPayoutEnabled()
@@ -1333,8 +1335,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           <View testID="tucopramp-offramp-step-amount">
             <Text style={styles.stepTitle}>{t('tucopramp.steps.sellAmountTitle')}</Text>
 
-            {/* The level link only shows with a limit error, not on the normal form. */}
-            {amountNum > limits.max_order_cop && (
+            {/* The level link only shows when the amount is over a limit, not on the normal form. */}
+            {(amountNum > limits.max_order_cop ||
+              (!!clientLimits &&
+                (amountNum > levelBounds.max ||
+                  (levelBounds.remaining !== null && amountNum > levelBounds.remaining)))) && (
               <Text
                 style={styles.consentLink}
                 onPress={() => navigate(Screens.RampLevelScreen)}

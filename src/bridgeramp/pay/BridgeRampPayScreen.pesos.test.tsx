@@ -253,6 +253,8 @@ describe('dollarsOnlyMaxCop', () => {
     expect(dollarsOnlyMaxCop(new BigNumber('20.4'), '3999', range)?.toFixed()).toBe('80000')
     expect(dollarsOnlyMaxCop(new BigNumber('900'), '4000', range)?.toFixed()).toBe('1980000')
     expect(dollarsOnlyMaxCop(new BigNumber('10'), '4000', range)).toBeNull()
+    expect(dollarsOnlyMaxCop(new BigNumber('15.1'), '4000', range)).toBeNull()
+    expect(dollarsOnlyMaxCop(new BigNumber('15.2'), '4000', range)?.toFixed()).toBe('60000')
     expect(dollarsOnlyMaxCop(new BigNumber('20'), null, range)).toBeNull()
   })
 })

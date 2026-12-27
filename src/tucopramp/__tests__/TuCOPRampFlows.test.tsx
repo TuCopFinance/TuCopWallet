@@ -895,6 +895,41 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
   })
 
+  it('opens the level when the amount is over what the level has left', () => {
+    jest.mocked(useClientLimits).mockReturnValue({
+      level: 1,
+      level_name: 'nuevo',
+      manual: false,
+      blocked: false,
+      next_level: null,
+      services: {
+        p2p_offramp: {
+          currency: 'COP',
+          available: true,
+          min_per_operation: '100000',
+          max_per_operation: '500000',
+          day: { limit: '1000000', used: '850000', remaining: '150000' },
+          month: { limit: '2000000', used: '850000', remaining: '1150000' },
+          open_operations: { limit: 1, current: 0 },
+        },
+      },
+    })
+    try {
+      const { getByTestId, queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+        })
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '120000')
+      expect(queryByTestId('tucopramp-offramp-level-link')).toBeNull()
+      fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '200000')
+      fireEvent.press(getByTestId('tucopramp-offramp-level-link'))
+      expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
+    } finally {
+      jest.mocked(useClientLimits).mockReturnValue(null)
+    }
+  })
+
   describe('status (Retirar v5)', () => {
     it('shows the sending state while the Pesos are not out yet', () => {
       const { getByTestId, queryByTestId } = renderOfframp(

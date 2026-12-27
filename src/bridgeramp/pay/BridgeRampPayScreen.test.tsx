@@ -847,6 +847,17 @@ describe('BridgeRampPayScreen review step', () => {
     )
   })
 
+  it('leaves out the arrival row when the quote has no time window', () => {
+    updatePayState({
+      step: 'review',
+      destination: HOLDER,
+      quote: quote({ settlement_time: undefined }),
+      usdc: '20',
+    })
+    const { queryByTestId } = renderPay('60')
+    expect(queryByTestId('bridgeramppay-review-arrives')).toBeNull()
+  })
+
   it('never shows the pay button with an expired quote', () => {
     jest.useFakeTimers()
     try {
