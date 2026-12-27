@@ -50,7 +50,11 @@ const stateWith = (records: TwoStepRecord[], inFlightHash?: string) =>
 const receiptCall = matchers.call.fn(publicClient[network].waitForTransactionReceipt)
 
 describe('two-step saga', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    // silentRun ends on a timer; the global setup fakes timers.
+    jest.useRealTimers()
+  })
 
   it('reads what step 1 delivered from its receipt and opens "Falta un paso"', async () => {
     jest.mocked(receivedFromReceipt).mockReturnValue(BigInt(9_900_000))

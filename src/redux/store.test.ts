@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 264,
+          "version": 265,
         },
         "account": {
           "acceptedTerms": false,
@@ -550,6 +550,9 @@ describe('store state', () => {
           },
           "receivingAccount": null,
           "userProfile": null,
+        },
+        "twoStepSwap": {
+          "byId": {},
         },
         "walletConnect": {
           "pendingActions": [],
