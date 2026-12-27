@@ -21,6 +21,13 @@ describe('ChooserRow', () => {
     expect(style.color).toBe(Colors.gray4)
   })
 
+  it('shows the description of a long row small and grey too (Enviar)', () => {
+    const { getByText } = render(<ChooserRow {...base} body="Pega una direccion" />)
+    const style = StyleSheet.flatten(getByText('Pega una direccion').props.style)
+    expect(style.fontSize).toBe(typeScale.bodyXSmall.fontSize)
+    expect(style.color).toBe(Colors.gray4)
+  })
+
   it('keeps a reason that says why or what to do', () => {
     const { getByTestId } = render(
       <ChooserRow
@@ -51,16 +58,5 @@ describe('ChooserRow', () => {
       <ChooserRow {...base} disabledPill="No disponible" disabledReason="No disponible" />
     )
     expect(long.queryByTestId('Row-note')).toBeNull()
-  })
-
-  it('can be off with only the pill, still announced as not available', () => {
-    const { getByTestId, queryByTestId } = render(
-      <ChooserRow {...base} summary="En minutos" disabledPill="No disponible" disabled />
-    )
-    expect(getByTestId('Row')).toBeDisabled()
-    expect(getByTestId('Row-pill')).toHaveTextContent('No disponible')
-    expect(queryByTestId('Row-note')).toBeNull()
-    expect(queryByTestId('Row-summary')).toBeNull()
-    expect(getByTestId('Row').props.accessibilityLabel).toContain('No disponible')
   })
 })

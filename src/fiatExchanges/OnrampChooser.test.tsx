@@ -382,7 +382,7 @@ describe('OnrampChooser', () => {
     )
   })
 
-  it('shows only the No disponible pill when the pesos price is closed, with no retry', async () => {
+  it('says Pesos are not possible now when the pesos price is closed, with no retry', async () => {
     enableGates(ONRAMP_GATES)
     jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
 
@@ -392,8 +392,9 @@ describe('OnrampChooser', () => {
     expect(getByTestId('ramp-provider-bridgeramp-pill')).toHaveTextContent(
       'rampProviders.v5.unavailable'
     )
-    expect(queryByTestId('ramp-provider-bridgeramp-note')).toBeNull()
-    // The screen reader still hears that the row is not available.
+    expect(getByTestId('ramp-provider-bridgeramp-note')).toHaveTextContent(
+      'rampProviders.v5.pesosNotNow'
+    )
     expect(getByTestId('ramp-provider-bridgeramp').props.accessibilityLabel).toContain(
       'rampProviders.v5.unavailable'
     )

@@ -4519,6 +4519,7 @@
         "p2pHowOfframp": "Envías tus Pesos y una persona te paga en tu cuenta"
       },
       "viewLevel": "Ver tu nivel y límites",
+      "pesosNotNow": "Con Pesos no se puede por ahora",
       "notResponding": "No responde ahora"
     },
     "pinReason": {

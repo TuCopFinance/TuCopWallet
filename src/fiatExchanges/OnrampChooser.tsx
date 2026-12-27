@@ -231,8 +231,13 @@ export default function OnrampChooser() {
                 : t('rampProviders.v5.direct.line')
             }
             disabledPill={t('rampProviders.v5.unavailable')}
-            disabled={bridgeOffHours}
-            disabledReason={bridgeError ? t('rampProviders.v5.notResponding') : null}
+            disabledReason={
+              bridgeOffHours
+                ? t('rampProviders.v5.pesosNotNow')
+                : bridgeError
+                  ? t('rampProviders.v5.notResponding')
+                  : null
+            }
             onPress={openBridge}
             footer={
               bridgeError ? (

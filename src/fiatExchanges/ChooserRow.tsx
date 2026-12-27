@@ -23,8 +23,6 @@ interface Props {
   // reason replaces the body.
   disabledReason?: string | null
   disabledPill?: string | null
-  // Off with no reason line: the pill alone says it is not available.
-  disabled?: boolean
   onPress: () => void
   footer?: React.ReactNode
 }
@@ -40,11 +38,10 @@ export default function ChooserRow({
   pill,
   disabledReason,
   disabledPill,
-  disabled: disabledProp,
   onPress,
   footer,
 }: Props) {
-  const disabled = !!disabledProp || !!disabledReason
+  const disabled = !!disabledReason
   const short = !!summary
   // The pill already says it is not available; a reason that only repeats it is dropped.
   const reason = disabledReason && disabledReason !== disabledPill ? disabledReason : null
@@ -86,7 +83,7 @@ export default function ChooserRow({
             {short ? (
               disabled && !reason ? null : (
                 <Text
-                  style={styles.summary}
+                  style={styles.body}
                   testID={disabled ? `${testID}-note` : `${testID}-summary`}
                 >
                   {disabled ? reason : summary}
@@ -155,12 +152,8 @@ const styles = StyleSheet.create({
     ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
   },
+  // Every second line is secondary: small and grey, so the name leads.
   body: {
-    ...typeScale.bodySmall,
-    color: Colors.gray4,
-  },
-  // Secondary line of the short form: small and grey, so the service name leads.
-  summary: {
     ...typeScale.bodyXSmall,
     color: Colors.gray4,
   },
