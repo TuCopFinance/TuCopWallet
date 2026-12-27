@@ -1134,6 +1134,20 @@ function AmountStep() {
       {usdLabel(usdc ?? 0)}
     </Text>
   )
+  // Short phones: while a message needs reading, the question gives its room to it.
+  const hasMessage = exceedsBalance || !!limit || lossOffered || !!pay.error
+  const estimateLines = (
+    <>
+      {!!estimate && !limit && !(small && exceedsBalance) && (
+        <Text style={styles.helper} testID="bridgeramppay-estimate">
+          {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
+        </Text>
+      )}
+      {withPesos && !!usdc && !exceedsBalance && !limit && !pesosUnavailable && (
+        <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
+      )}
+    </>
+  )
   const levelCard = canViewLimits && showLevel && (
     <View
       onLayout={(event) => {
@@ -1164,7 +1178,7 @@ function AmountStep() {
     <View style={styles.amountStep} testID="bridgeramppay-amount">
       {/* On short phones the question, balance and Max stay fixed: inside the top scroll
           they got squeezed out of view. */}
-      {small && (
+      {small && !hasMessage && (
         <Text style={styles.stepTitle} numberOfLines={2} testID="bridgeramppay-amount-title">
           {t('bridgeRampPay.amount.title', { name })}
         </Text>
@@ -1201,14 +1215,7 @@ function AmountStep() {
         {!small && levelCard}
         <View>
           {!small && amountText}
-          {!!estimate && !limit && !(small && exceedsBalance) && (
-            <Text style={styles.helper} testID="bridgeramppay-estimate">
-              {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
-            </Text>
-          )}
-          {withPesos && !!usdc && !exceedsBalance && !limit && !pesosUnavailable && (
-            <PesosLine usdc={usdc} testID="bridgeramppay-pesos-estimate" />
-          )}
+          {!small && estimateLines}
           {exceedsBalance && (
             <View style={styles.errorLine} testID="bridgeramppay-exceeds-balance">
               <Text style={[styles.fieldError, styles.errorLineText]}>
@@ -1279,6 +1286,7 @@ function AmountStep() {
               )}
             </View>
           )}
+          {small && estimateLines}
         </View>
         {small && levelCard}
       </ScrollView>
