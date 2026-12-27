@@ -259,7 +259,7 @@ describe('lossOffer from a served quote', () => {
 })
 
 describe('a worse price after accepting', () => {
-  it('unticks the checkbox and marks the offer as changed', () => {
+  it('unticks the checkbox and marks the offer as changed', async () => {
     const first = {
       totalBps: 960,
       percent: '9.6',
@@ -274,7 +274,7 @@ describe('a worse price after accepting', () => {
       ({ offer, source }) => useLossAcceptance('k', offer, source),
       { initialProps: { offer: first as typeof first | null, source: errorA as unknown } }
     )
-    act(() => result.current.accept(first))
+    await act(async () => result.current.accept(first))
     rerender({ offer: null, source: null })
     expect(result.current.accepted).toBe(first)
     rerender({ offer: worse, source: errorB })
