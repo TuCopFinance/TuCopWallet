@@ -100,12 +100,20 @@ export const deduplicateTransactions = (
   const combinedTxs = [...existingTxs, ...incomingTxs]
   combinedTxs.forEach((transaction) => {
     const known = transactionsByTxHash[transaction.transactionHash]
-    // Keep the record with the stored value whichever arrives last, so every
-    // list shows the same pesos amount for the same movement.
-    if (known && hasStoredLocalValue(known) && !hasStoredLocalValue(transaction)) {
+    if (!known) {
+      transactionsByTxHash[transaction.transactionHash] = transaction
       return
     }
-    transactionsByTxHash[transaction.transactionHash] = transaction
+    // Keep the record with the stored value whichever arrives last, so every
+    // list shows the same pesos amount for the same movement.
+    const keepKnown = hasStoredLocalValue(known) && !hasStoredLocalValue(transaction)
+    const kept = keepKnown ? known : transaction
+    const other = keepKnown ? transaction : known
+    // A final status from either copy wins over pending, never the reverse.
+    transactionsByTxHash[transaction.transactionHash] =
+      kept.status === TransactionStatus.Pending && other.status !== TransactionStatus.Pending
+        ? { ...kept, status: other.status }
+        : kept
   })
 
   return Object.values(transactionsByTxHash)
@@ -345,6 +353,7 @@ export function useFetchTransactions(): QueryHookResult {
           pendingTxHashesByNetwork,
           pendingStandbyTxHashesByNetwork,
           storedHashesWithoutLocalValue,
+          storedTransactions: cachedTransactions,
           dispatch,
         }),
         setActiveRequests: setActivePollingRequests,
@@ -471,6 +480,7 @@ export function handlePollResponse({
   pendingTxHashesByNetwork,
   pendingStandbyTxHashesByNetwork,
   storedHashesWithoutLocalValue,
+  storedTransactions = [],
   dispatch,
 }: {
   pageInfo: { [key in NetworkId]?: PageInfo | null }
@@ -485,6 +495,7 @@ export function handlePollResponse({
   pendingTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   pendingStandbyTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   storedHashesWithoutLocalValue?: Set<string>
+  storedTransactions?: TokenTransaction[]
   dispatch: AppDispatch
 }) {
   return function (networkId: NetworkId, result: QueryResponse | null) {
@@ -553,7 +564,17 @@ export function handlePollResponse({
       }
       // If there are new transactions update transactions in redux and fetch balances
       if (shouldUpdateCachedTransactions) {
-        dispatch(updateTransactions({ networkId, transactions: nonEmptyTransactions }))
+        // Merge into what is stored: the first page alone would drop older
+        // and backfill-only movements from Inicio and the money details.
+        dispatch(
+          updateTransactions({
+            networkId,
+            transactions: deduplicateTransactions(
+              storedTransactions.filter((tx) => tx.networkId === networkId),
+              nonEmptyTransactions
+            ),
+          })
+        )
       }
       if (hasNewCompletedTransaction) {
         vibrateSuccess()
