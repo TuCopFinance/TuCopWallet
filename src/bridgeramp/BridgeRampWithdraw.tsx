@@ -63,14 +63,14 @@ import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
-import { rampLossMoneyLabel, rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
+import { rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
 import {
   acceptRampLoss,
   rampLossChanged,
   unacceptRampLoss,
   useRampAcceptedLoss,
 } from 'src/bridgeramp/lossAcceptance'
-import { LossCheck, LossNotice, lossAmountLabel } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
@@ -982,7 +982,6 @@ function ReviewStep({
   const swap = useSelector(bridgeRampSwapSelector)
   const walletAddress = useSelector(walletAddressSelector)
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
-  const usdcTokenInfo = useTokenInfo(networkConfig.usdcTokenId)
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
@@ -1288,20 +1287,6 @@ function ReviewStep({
             unmeasured={quoteState.state === 'ready' && !readyCost}
             testID="bridgeramp-review-details"
           >
-            {readyCost && (
-              <DetailLine
-                label={t('swapFlow.review.lossAmount')}
-                value={rampLossMoneyLabel(t, readyCost)}
-                testID="bridgeramp-review-loss-amount"
-              />
-            )}
-            {!!shownOffer && (
-              <DetailLine
-                label={t('swapFlow.review.lossAmount')}
-                value={lossAmountLabel(shownOffer, copmTokenInfo, usdcTokenInfo)}
-                testID="bridgeramp-review-loss-amount"
-              />
-            )}
             {!!costs && (
               <DetailLine
                 label={t('swapFlow.review.rampCosts')}

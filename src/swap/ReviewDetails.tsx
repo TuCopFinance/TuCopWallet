@@ -6,11 +6,8 @@ import ExpandableRow from 'src/components/ExpandableRow'
 import LineItemRow from 'src/components/LineItemRow'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
-import { exchangeAmountLabel } from 'src/swap/exchangeFormat'
-import { TokenBalance } from 'src/tokens/slice'
 
 type LossFigure = { percent: string; measured?: boolean }
-type LossMoney = { amount: string; measured?: boolean }
 
 // The one loss figure a review shows: the same percent that decides the
 // 5% / 15% limits, price and our fee counted once.
@@ -23,15 +20,6 @@ export function lossRowLabel(t: TFunction, figure: LossFigure): string {
   if (!percent.gt(0)) return t('swapFlow.review.lossValue', { percent: '0' })
   if (percent.lt(0.1)) return t('swapFlow.review.lossUnder')
   return t('swapFlow.review.lossValue', { percent: percent.toFormat(1) })
-}
-
-export function lossMoneyLabel(
-  t: TFunction,
-  figure: LossMoney,
-  token: Pick<TokenBalance, 'tokenId' | 'symbol'> | undefined
-): string {
-  const amount = exchangeAmountLabel(token, figure.amount)
-  return figure.measured === false ? t('swapFlow.review.lossAmountAtLeast', { amount }) : amount
 }
 
 export function DetailLine({

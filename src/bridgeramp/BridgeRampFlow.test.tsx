@@ -1227,7 +1227,7 @@ describe('BridgeRampFlow', () => {
 
     it('signs the backend route first when it quotes, priced by the backend', async () => {
       mockBackend.mockImplementation(async () => backendPlan())
-      const { getByTestId, store } = renderFlow('offramp', reviewState())
+      const { getByTestId, queryByTestId, store } = renderFlow('offramp', reviewState())
       await act(async () => {
         jest.advanceTimersByTime(500)
       })
@@ -1237,10 +1237,9 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-review-price-cost')).toHaveTextContent(
         /swapFlow\.review\.loss.*swapFlow\.review\.lossValue.*"percent":"1,2"/
       )
+      // The loss is a percent only, never in money (user, 2026-12-27).
       fireEvent.press(getByTestId('bridgeramp-review-details/Toggle'))
-      expect(getByTestId('LineItemRow/bridgeramp-review-loss-amount')).toHaveTextContent(
-        /COP\$9\.600/
-      )
+      expect(queryByTestId('LineItemRow/bridgeramp-review-loss-amount')).toBeNull()
       // No provider name on screen.
       expect(getByTestId('bridgeramp-review')).not.toHaveTextContent(/squid|mento/i)
 

@@ -5800,8 +5800,6 @@
       "lossUnder": "Menos de 0,1%",
       "lossUnmeasured": "No se pudo medir",
       "details": "Ver detalle",
-      "lossAmount": "Pérdida en plata",
-      "lossAmountAtLeast": "Al menos {{amount}}",
       "rampCosts": "Costos de la Rampa Externa"
     },
     "detail": {

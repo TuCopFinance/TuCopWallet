@@ -102,12 +102,12 @@ describe('GoldSellConfirmation', () => {
   it('shows what the price costs on what is received', () => {
     const priceCost = { percent: '4.0', measured: true, side: 'buy', amount: '64000' }
     mockFlow({ quote: { quote: { id: 'q', priceCost } } })
-    const { getByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('LineItemRow/GoldSellConfirmation/PriceCost')).toHaveTextContent(
       /swapFlow\.review\.lossValue.*"percent":"4,0"/
     )
     fireEvent.press(getByTestId('GoldSellConfirmation/Details/Toggle'))
-    expect(getByTestId('LineItemRow/GoldSellConfirmation/LossAmount')).toBeTruthy()
+    expect(queryByTestId('LineItemRow/GoldSellConfirmation/LossAmount')).toBeNull()
   })
 
   it('re-quotes on the CTA and sells when the value did not move', () => {

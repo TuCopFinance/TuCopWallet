@@ -5713,8 +5713,6 @@
       "lossUnder": "Under 0.1%",
       "lossUnmeasured": "Could not be measured",
       "details": "See details",
-      "lossAmount": "Loss in money",
-      "lossAmountAtLeast": "At least {{amount}}",
       "rampCosts": "External Ramp costs"
     },
     "detail": {
