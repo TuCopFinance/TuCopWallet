@@ -17,6 +17,7 @@ export default function OrderCheckFailed({
   return (
     <View style={styles.container}>
       <StateCard
+        compact
         variant="error"
         title={t('tucopramp.orderCheckFailedTitle')}
         subtitle={t('tucopramp.orderCheckFailedBody')}
