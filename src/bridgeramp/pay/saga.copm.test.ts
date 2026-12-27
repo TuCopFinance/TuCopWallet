@@ -15,7 +15,8 @@ import { getPayState, resetPayState, updatePayState } from 'src/bridgeramp/pay/s
 import { ensurePartySession } from 'src/bridgeramp/saga'
 import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
 import { payPendingCleared, payPendingSaved, payRecordDropped } from 'src/bridgeramp/slice'
-import { CopmSwapError, quoteCopmForExactUsdc } from 'src/swap/copmToExactUsdc'
+import { CopmSwapError, copmInOfRefusal, quoteCopmForExactUsdc } from 'src/swap/copmToExactUsdc'
+import { LossOffer, SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
@@ -36,6 +37,11 @@ jest.mock('src/sentry/captureBusinessError', () => ({ captureBusinessError: jest
 jest.mock('src/swap/copmToExactUsdc', () => ({
   ...jest.requireActual('src/swap/copmToExactUsdc'),
   quoteCopmForExactUsdc: jest.fn(),
+  copmInOfRefusal: jest.fn(() => null),
+}))
+jest.mock('src/swap/swapQuoteRequest', () => ({
+  ...jest.requireActual('src/swap/swapQuoteRequest'),
+  canSendAcceptedLoss: () => true,
 }))
 jest.mock('src/bridgeramp/pay/api', () => ({
   paymentOutcome: (...args: any[]) =>
@@ -53,6 +59,14 @@ jest.mock('src/bridgeramp/pay/api', () => ({
 
 const api = jest.mocked(payApi)
 const quoteCopm = jest.mocked(quoteCopmForExactUsdc)
+const refusedIn = jest.mocked(copmInOfRefusal)
+const OFFER: LossOffer = {
+  totalBps: 720,
+  percent: '7.2',
+  side: 'sell',
+  amount: '14400',
+  receive: '49.5',
+}
 
 const USER = '0x8f51DC0791CdDDDCE08052FfF939eb7cf0c17856'
 const DEPOSIT = '0xe2d21f9bd38d4555c340395d31af39ee3b11a995'
@@ -230,6 +244,7 @@ beforeEach(() => {
   transfers = []
   resetPayState()
   quoteCopm.mockResolvedValue(plan as any)
+  refusedIn.mockReturnValue(null)
 })
 
 describe('paying with pesos', () => {
@@ -339,6 +354,89 @@ describe('paying with pesos', () => {
       .run()
     expect(api.createPayment).not.toHaveBeenCalled()
     expect(getPayState()).toMatchObject({ step: 'amount', error: { scope: 'quote', code } })
+  })
+
+  describe('a loss the person may accept', () => {
+    const onAmount = () =>
+      updatePayState({
+        step: 'amount',
+        funding: 'copm',
+        destination: { id: 'dest_1', key_masked: '@ro***' } as any,
+        effectiveRate: '4000',
+      })
+    const needsAcceptance = (offer: LossOffer) => {
+      refusedIn.mockReturnValue(BigInt('200000000000000000000000'))
+      return new SwapLossNeedsAcceptanceError(offer, 'squid', 'cost 7.2%')
+    }
+
+    it('offers the loss instead of only refusing', async () => {
+      onAmount()
+      quoteCopm.mockRejectedValue(needsAcceptance(OFFER))
+      api.createPayQuote.mockResolvedValue(reviewQuote())
+      await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+        .provide(providers({ usdcBefore: 0 }))
+        .run()
+      expect(quoteCopm.mock.calls[0][0].acceptedLossBps).toBeUndefined()
+      expect(api.createPayment).not.toHaveBeenCalled()
+      expect(getPayState()).toMatchObject({
+        step: 'amount',
+        error: { scope: 'quote', code: 'copm_too_large' },
+        copmLossOffer: OFFER,
+        copmAcceptedLoss: null,
+        copmLossChanged: false,
+      })
+    })
+
+    it('asks again with the accepted figure and reaches the review', async () => {
+      onAmount()
+      updatePayState({ copmAcceptedLoss: OFFER })
+      quoteCopm.mockResolvedValue(plan as any)
+      api.createPayQuote.mockResolvedValue(reviewQuote())
+      await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+        .provide(providers({ usdcBefore: 0 }))
+        .run()
+      expect(quoteCopm.mock.calls[0][0].acceptedLossBps).toBe(720)
+      expect(getPayState()).toMatchObject({
+        step: 'review',
+        error: null,
+        copmLossOffer: null,
+        copmAcceptedLoss: OFFER,
+      })
+    })
+
+    it('drops the acceptance and asks again when the price got worse', async () => {
+      onAmount()
+      updatePayState({ copmAcceptedLoss: OFFER })
+      const worse = { ...OFFER, totalBps: 980, percent: '9.8', amount: '19600' }
+      quoteCopm.mockRejectedValue(needsAcceptance(worse))
+      api.createPayQuote.mockResolvedValue(reviewQuote())
+      await expectSaga(requestQuoteSaga, payRequestQuote({ usdc: '50', idempotencyKey: 'k' }))
+        .provide(providers({ usdcBefore: 0 }))
+        .run()
+      expect(getPayState()).toMatchObject({
+        step: 'amount',
+        error: { scope: 'quote', code: 'copm_too_large' },
+        copmLossOffer: worse,
+        copmAcceptedLoss: null,
+        copmLossChanged: true,
+      })
+    })
+
+    it('creates no payment when the price got worse at confirm', async () => {
+      review('copm')
+      updatePayState({ copmAcceptedLoss: OFFER })
+      quoteCopm.mockRejectedValue(needsAcceptance({ ...OFFER, totalBps: 980 }))
+      await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+        .provide(providers({ usdcBefore: 0 }))
+        .run()
+      expect(api.createPayment).not.toHaveBeenCalled()
+      expect(sentFlows()).toEqual([])
+      expect(getPayState()).toMatchObject({
+        step: 'amount',
+        copmAcceptedLoss: null,
+        copmLossChanged: true,
+      })
+    })
   })
 
   it('goes back to the amount when a requote from the review finds no pesos route', async () => {
