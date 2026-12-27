@@ -45,7 +45,7 @@ function TransactionFeed({ filter = 'all', onShowAll }: Props) {
     if (confirmedFeedTransactions.length === 0 && pendingTransactions.length === 0) {
       return []
     }
-    return groupFeedItemsInSections(pendingTransactions, confirmedFeedTransactions)
+    return groupFeedItemsInSections(pendingTransactions, confirmedFeedTransactions, 'day')
   }, [pendingTransactions, confirmedFeedTransactions])
 
   function renderItem({ item: tx }: { item: TokenTransaction; index: number }) {

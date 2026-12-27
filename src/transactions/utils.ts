@@ -30,8 +30,18 @@ function getDayTitle(timestamp: number): string {
     return i18n.t('feedSectionHeaderYesterday')
   }
 
-  // Return day name (e.g., "Lunes", "Martes")
-  return format(date, 'EEEE', { locale })
+  // Last week: the weekday, capitalized ("Viernes"); older: the day ("23 dic").
+  if (Date.now() - date.getTime() <= 7 * 24 * 60 * 60 * 1000) {
+    const weekday = format(date, 'EEEE', { locale })
+    return weekday.charAt(0).toUpperCase() + weekday.slice(1)
+  }
+  return format(
+    date,
+    date.getFullYear() === new Date(Date.now()).getFullYear() ? 'd MMM' : 'd MMM yyyy',
+    {
+      locale,
+    }
+  )
 }
 
 // Groupings:
@@ -44,7 +54,9 @@ function getDayTitle(timestamp: number): string {
 // Sections are hidden if they have no items
 export function groupFeedItemsInSections<T extends { timestamp: number }>(
   pendingTransactions: T[],
-  confirmedTransactions: T[]
+  confirmedTransactions: T[],
+  // Movimientos groups older items per day ("23 dic"); other lists keep months.
+  olderGrouping: 'day' | 'month' = 'month'
 ) {
   const sectionsMap: {
     [key: string]: {
@@ -65,10 +77,8 @@ export function groupFeedItemsInSections<T extends { timestamp: number }>(
   confirmedTransactions.forEach((transaction) => {
     const daysSinceTransaction = timeDeltaInDays(Date.now(), transaction.timestamp)
 
-    // For last 7 days: show daily groupings (Hoy, Ayer, Lunes, etc.)
-    // For older: show monthly groupings
     const sectionTitle =
-      daysSinceTransaction <= 7
+      daysSinceTransaction <= 7 || olderGrouping === 'day'
         ? getDayTitle(transaction.timestamp)
         : formatFeedSectionTitle(transaction.timestamp, i18n)
 
