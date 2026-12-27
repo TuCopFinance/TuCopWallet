@@ -3345,7 +3345,9 @@
       "ifWithdrawToday": "If you withdraw today you get {{amount}}",
       "penaltyPartToday": "If you withdraw today you pay part of your interest, not of what you put in.",
       "capitalizedPrior": "Includes {{amount}} from earlier terms",
-      "earnedThisTerm": "+{{amount}} in interest this term"
+      "earnedThisTerm": "+{{amount}} in interest this term",
+      "penaltyTodayThisTerm": "If you withdraw today you pay {{penalty}}, {{percentage}}% of this term's interest, not of what you put in.",
+      "penaltyTodayNoPctThisTerm": "If you withdraw today you pay {{penalty}} of this term's interest, not of what you put in."
     }
   },
   "neeruVaults": {

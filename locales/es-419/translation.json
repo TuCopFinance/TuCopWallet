@@ -3364,7 +3364,9 @@
       "ifWithdrawToday": "Si retiras hoy recibes {{amount}}",
       "penaltyPartToday": "Si retiras hoy pagas una parte de tus intereses, no de lo que invertiste.",
       "capitalizedPrior": "Incluye {{amount}} de plazos anteriores",
-      "earnedThisTerm": "+{{amount}} en intereses de este plazo"
+      "earnedThisTerm": "+{{amount}} en intereses de este plazo",
+      "penaltyTodayThisTerm": "Si retiras hoy pagas {{penalty}}, el {{percentage}}% de tus intereses de este plazo, no de lo que invertiste.",
+      "penaltyTodayNoPctThisTerm": "Si retiras hoy pagas {{penalty}} de tus intereses de este plazo, no de lo que invertiste."
     }
   },
   "neeruVaults": {

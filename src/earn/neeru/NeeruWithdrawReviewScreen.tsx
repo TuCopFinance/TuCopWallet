@@ -15,7 +15,12 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import { feeLabels } from 'src/earn/feeLabels'
-import { FLEXIBLE_CATEGORY, positionBreakdown, termLabel } from 'src/earn/investments'
+import {
+  FLEXIBLE_CATEGORY,
+  hasEarlierTerms,
+  positionBreakdown,
+  termLabel,
+} from 'src/earn/investments'
 import {
   NEERU_ALREADY_CLOSED_ERROR,
   NEERU_LOW_POOL_ERROR,
@@ -337,15 +342,24 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const breakdown = positionBreakdown(position)
   const shownInterest =
     payout.interest != null ? new BigNumber(payout.interest).plus(breakdown.prior ?? 0) : null
+  const earlier = hasEarlierTerms(breakdown)
+  // The deposit-only withdraw gives back the whole current amount, interest of
+  // earlier terms included, so its first row is that amount.
   const rows: ReviewBoxRow[] = [
-    {
-      label:
-        breakdown.kind === 'renewedTerm'
-          ? t('earnFlow.review.renewedHad')
-          : t('earnFlow.holding.invested'),
-      value: copLabel(breakdown.base),
-      testID: 'NeeruWithdrawReview/Invested',
-    },
+    amountOnly
+      ? {
+          label: earlier ? t('earnFlow.review.renewedHad') : t('earnFlow.holding.invested'),
+          value: copLabel(new BigNumber(position.amount || 0)),
+          testID: 'NeeruWithdrawReview/Invested',
+        }
+      : {
+          label:
+            breakdown.kind === 'renewedTerm'
+              ? t('earnFlow.review.renewedHad')
+              : t('earnFlow.holding.invested'),
+          value: copLabel(breakdown.base),
+          testID: 'NeeruWithdrawReview/Invested',
+        },
   ]
   if (amountOnly) {
     rows.push({
@@ -373,9 +387,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
         valueColor: Colors.errorDark,
         sub: penaltyPercent
           ? t(
-              breakdown.kind === 'new'
-                ? 'earnFlow.review.earlyChargeSub'
-                : 'earnFlow.review.earlyChargeSubThisTerm',
+              earlier ? 'earnFlow.review.earlyChargeSubThisTerm' : 'earnFlow.review.earlyChargeSub',
               { percentage: penaltyPercent }
             )
           : undefined,

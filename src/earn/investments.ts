@@ -75,6 +75,12 @@ export function positionBreakdown(position: NeeruIndividualPosition): PositionBr
   return { kind: renewed ? 'renewedTerm' : 'new', base: amount, prior: null, interest: accrued }
 }
 
+// The penalty only takes this term's interest, so the texts say so once
+// there is interest from an earlier term.
+export function hasEarlierTerms(breakdown: PositionBreakdown) {
+  return breakdown.kind === 'renewedTerm' || !!breakdown.prior
+}
+
 export function sumPositions(positions: NeeruIndividualPosition[]): {
   total: BigNumber | null
   earned: BigNumber | null

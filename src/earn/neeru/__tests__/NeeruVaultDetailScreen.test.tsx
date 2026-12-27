@@ -223,6 +223,25 @@ describe('NeeruVaultDetailScreen', () => {
     })
   })
 
+  it('adds up a renewal chain: what was put in plus all the interest', () => {
+    const p = position('1', {
+      amount: '516560',
+      accruedInterest: '377',
+      renewedFromPositionId: '0',
+      originalAmount: '500000',
+      capitalizedInterestTotal: '16560',
+    })
+    const { getByTestId } = renderScreen({ positions: [p] })
+    expect(getByTestId('NeeruVaultDetail/Total')).toHaveTextContent('COP$516.937')
+    expect(getByTestId('NeeruVaultDetail/Invested/value')).toHaveTextContent('COP$500.000')
+    expect(getByTestId('NeeruVaultDetail/Position/1')).toHaveTextContent(
+      /earnFlow\.plazo\.earned, \{"amount":"COP\$16\.937"\}/
+    )
+    expect(getByTestId('NeeruVaultDetail/Position/1')).toHaveTextContent(
+      /earnFlow\.holding\.investedAmount, \{"amount":"COP\$500\.000"\}/
+    )
+  })
+
   it('invests more from step 1 of 2', () => {
     mockCopmBalance = new BigNumber(5000)
     const { getByTestId } = renderScreen({ positions: [position('1')] })

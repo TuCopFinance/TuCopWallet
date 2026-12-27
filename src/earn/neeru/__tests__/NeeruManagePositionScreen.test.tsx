@@ -242,7 +242,7 @@ describe('NeeruManagePositionScreen', () => {
       'earnFlow.holding.renewedHad, {"amount":"COP$10.000"}'
     )
     expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
-      'earnFlow.plazo.earnedThisTerm, {"amount":"COP$82,5"}'
+      'earnFlow.plazo.earnedThisTerm, {"amount":"COP$83"}'
     )
     expect(queryByTestId('NeeruManagePosition/Capitalized')).toBeNull()
   })
@@ -262,10 +262,13 @@ describe('NeeruManagePositionScreen', () => {
       'earnFlow.holding.investedAmount, {"amount":"COP$8.000"}'
     )
     expect(getByTestId('NeeruManagePosition/Earned')).toHaveTextContent(
-      'earnFlow.plazo.earned, {"amount":"COP$2.082,5"}'
+      'earnFlow.plazo.earned, {"amount":"COP$2.083"}'
     )
     expect(getByTestId('NeeruManagePosition/Capitalized')).toHaveTextContent(
       'earnFlow.plazo.capitalizedPrior, {"amount":"COP$2.000"}'
+    )
+    expect(openRow(getByTestId, 'Penalty')).toHaveTextContent(
+      /earnFlow\.plazo\.penaltyTodayThisTerm, .*"percentage":"20"/
     )
   })
 

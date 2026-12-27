@@ -17,6 +17,7 @@ import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import {
   copOrDash,
   formatRate,
+  hasEarlierTerms,
   positionBreakdown,
   positionValue,
   termLabel,
@@ -138,11 +139,18 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
       : penalty.gt(0)
         ? [
             penaltyPct !== null
-              ? t('earnFlow.plazo.penaltyToday', {
-                  penalty: copLabel(penalty),
-                  percentage: penaltyPct,
-                })
-              : t('earnFlow.plazo.penaltyTodayNoPct', { penalty: copLabel(penalty) }),
+              ? t(
+                  hasEarlierTerms(breakdown)
+                    ? 'earnFlow.plazo.penaltyTodayThisTerm'
+                    : 'earnFlow.plazo.penaltyToday',
+                  { penalty: copLabel(penalty), percentage: penaltyPct }
+                )
+              : t(
+                  hasEarlierTerms(breakdown)
+                    ? 'earnFlow.plazo.penaltyTodayNoPctThisTerm'
+                    : 'earnFlow.plazo.penaltyTodayNoPct',
+                  { penalty: copLabel(penalty) }
+                ),
           ]
         : []),
     t('earnFlow.plazo.freeFromDate', { date: date(position.endTs) }),
