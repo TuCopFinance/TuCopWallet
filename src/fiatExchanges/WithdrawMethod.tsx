@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { partyCanTransact } from 'src/bridgeramp/api'
-import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
+import { applyClientLimits, useUsdcTierRange } from 'src/bridgeramp/limits'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
@@ -75,6 +75,7 @@ export default function WithdrawMethod({ route }: Props) {
   const unlocked = unlockStatus === 'unlocked'
   const p2pLimits = useClientLimitsState('p2p', unlocked && p2pShown)
   const directLimits = useClientLimitsState('direct', unlocked && bridgeShown)
+  const tierRange = useUsdcTierRange('withdraw')
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const sheetRef = useRef<BottomSheetModalRefType>(null)
   const opening = useRef(false)
@@ -242,11 +243,7 @@ export default function WithdrawMethod({ route }: Props) {
                   directLimits.limits?.services.withdraw
                 ) ||
                 outsideDirectRange(amount, draft.currency, {
-                  usd: applyClientLimits(
-                    usdcTierRange('withdraw'),
-                    directLimits.limits,
-                    'withdraw'
-                  ),
+                  usd: applyClientLimits(tierRange, directLimits.limits, 'withdraw'),
                   copPerUsd:
                     copm?.priceUsd && copm.priceUsd.gt(0)
                       ? new BigNumber(1).dividedBy(copm.priceUsd)
