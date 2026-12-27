@@ -70,7 +70,8 @@ import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
-import { rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
+import { rampPriceCostLabel, rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
+import { showsPriceCost } from 'src/swap/quoteGuards'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
@@ -1094,6 +1095,15 @@ function ReviewStep({
               value={destination.key_masked}
               muted={expired}
               testID="bridgeramp-review-destination"
+            />
+          )}
+          {showsPriceCost(quoteState.quote.priceCost) && (
+            <ReviewRow
+              label={t('swapFlow.review.priceCost')}
+              value={rampPriceCostLabel(t, quoteState.quote.priceCost)}
+              muted={expired}
+              wrap
+              testID="bridgeramp-review-price-cost"
             />
           )}
           {!!costs && (

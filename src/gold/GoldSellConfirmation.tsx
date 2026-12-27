@@ -15,7 +15,7 @@ import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
-import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
@@ -243,6 +243,12 @@ export default function GoldSellConfirmation({ route }: Props) {
   const isExpired = phase === 'expired'
   const busy = phase === 'confirming'
   const rowsLoading = flow.loading && phase !== 'confirming'
+  const shownOffer =
+    flow.lossToAccept && !isExpired ? offerAtQuoteCost(flow.lossToAccept, priceCost) : null
+  const offerOnly = !!shownOffer && !flow.receiveAmount
+  const offerReceive = shownOffer?.receive
+    ? exchangeAmountLabel(flow.toToken, shownOffer.receive)
+    : undefined
   const overBalance = balance.gt(0) && flow.parsedOunces.gt(balance)
 
   const minReceive = flow.receiveAmount
@@ -295,10 +301,12 @@ export default function GoldSellConfirmation({ route }: Props) {
           </View>
           <View>
             <LineItemRow
-              title={t('swapFlow.review.youReceive')}
-              amount={receiveLabel ?? undefined}
+              title={t(
+                offerOnly ? 'swapFlow.review.youReceiveAtLeast' : 'swapFlow.review.youReceive'
+              )}
+              amount={offerOnly ? offerReceive : (receiveLabel ?? undefined)}
               textStyle={isExpired ? styles.stale : undefined}
-              isLoading={rowsLoading}
+              isLoading={offerOnly ? !offerReceive : rowsLoading}
               testID="GoldSellConfirmation/YouReceive"
             />
             <View style={styles.subContainer}>
@@ -331,14 +339,22 @@ export default function GoldSellConfirmation({ route }: Props) {
               </View>
             </View>
           )}
-          {showsPriceCost(priceCost) && (
+          {offerOnly && shownOffer ? (
             <LineItemRow
               title={t('swapFlow.review.priceCost')}
-              amount={priceCostLabel(t, priceCost, flow.toToken)}
-              textStyle={isExpired ? styles.stale : undefined}
-              isLoading={rowsLoading}
+              amount={offerCostLabel(t, shownOffer, flow.xaut0Token, flow.toToken)}
               testID="GoldSellConfirmation/PriceCost"
             />
+          ) : (
+            showsPriceCost(priceCost) && (
+              <LineItemRow
+                title={t('swapFlow.review.priceCost')}
+                amount={priceCostLabel(t, priceCost, flow.toToken)}
+                textStyle={isExpired ? styles.stale : undefined}
+                isLoading={rowsLoading}
+                testID="GoldSellConfirmation/PriceCost"
+              />
+            )
           )}
           <View>
             <LineItemRow
@@ -354,7 +370,7 @@ export default function GoldSellConfirmation({ route }: Props) {
                 </Touchable>
               }
               amount={feeLabel}
-              isLoading={rowsLoading}
+              isLoading={rowsLoading || offerOnly}
               testID="GoldSellConfirmation/NetworkFee"
             />
             {!!feeTokenName && (

@@ -14,6 +14,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview'
 import { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Times from 'src/icons/navigation/Times'
+import { useAppLocked } from 'src/pincode/appLockContext'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -106,6 +107,7 @@ function Message({ text, onRetry, testID }: { text: string; onRetry: () => void;
 }
 
 export default function ProofViewer({ orderId, kind, visible, onClose }: Props) {
+  const locked = useAppLocked()
   const { t } = useTranslation()
   const proof = useProofFile(orderId, kind, visible)
   const [renderFailed, setRenderFailed] = useState(false)
@@ -136,7 +138,7 @@ export default function ProofViewer({ orderId, kind, visible, onClose }: Props) 
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible && !locked} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.container} edges={['top', 'bottom']} testID="ProofViewer">
         <View style={styles.header}>
           <Text style={styles.title}>{t('proofViewer.title')}</Text>

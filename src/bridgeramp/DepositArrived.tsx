@@ -15,6 +15,8 @@ import {
 import { bridgeRampDepositSelector, bridgeRampSwapSelector } from 'src/bridgeramp/selectors'
 import { depositDoneDismissed } from 'src/bridgeramp/slice'
 import { useDepositRoute } from 'src/bridgeramp/depositRoute'
+import { rampPriceCostLabel } from 'src/bridgeramp/priceRefusal'
+import { showsPriceCost } from 'src/swap/quoteGuards'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -305,6 +307,13 @@ export default function DepositArrived(_props: Props) {
           note={t('bridgeramp.v5.arrived.atRateNow')}
           testID="deposit-arrived-approx"
         />
+        {routeQuote.state === 'ready' && showsPriceCost(routeQuote.quote.priceCost) && (
+          <AmountRow
+            label={t('swapFlow.review.priceCost')}
+            value={rampPriceCostLabel(t, routeQuote.quote.priceCost)}
+            testID="deposit-arrived-price-cost"
+          />
+        )}
         <AmountRow
           label={t('bridgeramp.v5.arrived.arrived')}
           value={usd}

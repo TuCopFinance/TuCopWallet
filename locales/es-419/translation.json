@@ -3370,6 +3370,7 @@
     }
   },
   "neeruVaults": {
+    "listBehind": "Estamos actualizando tus inversiones.",
     "categories": {
       "flexible": "Flexible",
       "thirtyDays": "30 días",
@@ -5804,7 +5805,8 @@
       "requoteFailed": "No pudimos confirmar el precio. Tu plata no se movió. Intenta de nuevo.",
       "priceCost": "Costo del cambio",
       "priceCostAtLeast": "Al menos {{percent}}% ({{amount}})",
-      "priceCostValue": "{{percent}}% ({{amount}})"
+      "priceCostValue": "{{percent}}% ({{amount}})",
+      "youReceiveAtLeast": "Recibes al menos"
     },
     "detail": {
       "titleSwap": "Detalle del cambio",

@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { Provider } from 'react-redux'
@@ -321,6 +321,14 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(getByTestId('NeeruWithdrawReview/Confirm')).toBeDisabled()
   })
 
+  it('says the list is updating but keeps confirm open', () => {
+    const { getByTestId } = renderScreen(position(), {
+      lastSyncedAt: '2000-01-01T00:00:00.000Z',
+    })
+    expect(getByTestId('NeeruWithdrawReview/ListBehind')).toBeTruthy()
+    expect(getByTestId('NeeruWithdrawReview/Confirm')).not.toBeDisabled()
+  })
+
   it('lets a pending renewal withdraw once the refresh still lists the position', () => {
     const p = position({ status: 'pending', endTs: NOW_SECONDS - 8 * 86400 })
     const { queryByTestId, getByTestId } = renderScreen(p, {
@@ -426,6 +434,25 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(pressAndroidBack()).toBe(true)
     expect(store.getActions()).toEqual([fetchPositionsStart()])
     expect(popToScreen).toHaveBeenCalledWith(Screens.EarnHome)
+  })
+
+  it('keeps pending and asks for no list once the withdraw started, even when the list is behind', async () => {
+    jest.useFakeTimers()
+    const stale = { lastSyncedAt: '2000-01-01T00:00:00.000Z' }
+    const { getByTestId, queryByTestId, rerenderWith } = renderScreen(position(), stale)
+    fireEvent.press(getByTestId('NeeruWithdrawReview/Confirm'))
+    const store = rerenderWith({
+      ...stale,
+      closeStatus: 'error',
+      lastError: NEERU_OUTCOME_UNKNOWN_ERROR,
+    })
+    await act(async () => {
+      jest.advanceTimersByTime(60_000)
+    })
+    expect(getByTestId('NeeruWithdrawReview/Pending')).toBeTruthy()
+    expect(queryByTestId('NeeruWithdrawReview/Retry')).toBeNull()
+    expect(store.getActions()).toEqual([])
+    jest.useRealTimers()
   })
 
   it('tells the user when the position was already withdrawn', () => {

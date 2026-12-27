@@ -1,7 +1,7 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
-import { Alert, Linking } from 'react-native'
+import { Linking } from 'react-native'
 import { Provider } from 'react-redux'
 import { useDirectHistory } from 'src/fiatExchanges/useDirectHistory'
 import { navigate } from 'src/navigator/NavigationService'
@@ -317,6 +317,44 @@ describe('TuCOPRampOrderDetailScreen', () => {
     )
   }
 
+  it('shows a fee TuCOP pays as zero for the person in the full detail', async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'onramp',
+        status: 'COMPLETED',
+        gross_amount_cop: 500_000,
+        gross_amount_copm: 500_000,
+        fee_percent: 2,
+        fee_amount_cop: 10_000,
+        fee_absorbed_by: 'tucop',
+        net_amount_to_user_cop: 500_000,
+      })
+    )
+    const { findByTestId, getByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    const fee = getByTestId('p2p-order-fee')
+    expect(fee).toHaveTextContent(/rampCommon\.feeForYou/)
+    expect(fee).toHaveTextContent(/rampCommon\.feeTucopPays.*10.000/)
+  })
+
+  it("shows the fee as the person's own when they pay it", async () => {
+    jest.mocked(getOrder).mockResolvedValue(
+      detail({
+        order_type: 'offramp',
+        status: 'COMPLETED',
+        fee_percent: 2,
+        fee_amount_cop: 3_000,
+        fee_absorbed_by: 'user',
+        net_amount_to_user_cop: 147_000,
+      })
+    )
+    const { findByTestId, getByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    const fee = getByTestId('p2p-order-fee')
+    expect(fee).toHaveTextContent(/rampCommon\.feeForYou.*3.000/)
+    expect(fee).not.toHaveTextContent(/rampCommon\.feeTucopPays/)
+  })
+
   it('offers a late receipt on a buy expired less than 7 days ago', async () => {
     const expiredAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
     jest.mocked(getOrder).mockResolvedValue(
@@ -503,12 +541,11 @@ describe('TuCOPRampOrderDetailScreen', () => {
     jest
       .mocked(cancelOrder)
       .mockResolvedValue({ id: 'ord-1', status: 'CANCELLED', cancelled_at: '' })
-    jest.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) => {
-      buttons?.[1]?.onPress?.()
-    })
     const { findByTestId } = renderDetail()
 
     fireEvent.press(await findByTestId('p2p-order-cancel'))
+    expect(cancelOrder).not.toHaveBeenCalled()
+    fireEvent.press(await findByTestId('p2p-order-cancel-confirm/PrimaryAction'))
     await waitFor(() => expect(cancelOrder).toHaveBeenCalled())
     expect(jest.mocked(cancelOrder).mock.calls[0][1]).toBe('ord-1')
     expect(jest.mocked(cancelOrder).mock.calls[0][2]).toBe('uuid-1')

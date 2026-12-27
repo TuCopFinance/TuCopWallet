@@ -8,6 +8,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import variables from 'src/styles/variables'
 import { navigateToURI } from 'src/utils/linking'
+import { useAppLocked } from 'src/pincode/appLockContext'
 
 interface Props {
   currentUrl: string
@@ -23,6 +24,7 @@ export function WebViewAndroidBottomSheet({
   toggleBottomSheet,
 }: Props) {
   const { t } = useTranslation()
+  const locked = useAppLocked()
   const openExternalLink = () => {
     navigateToURI(currentUrl)
     toggleBottomSheet()
@@ -31,7 +33,7 @@ export function WebViewAndroidBottomSheet({
 
   return (
     <Modal
-      isVisible={isVisible}
+      isVisible={isVisible && !locked}
       animationIn="slideInUp"
       animationInTiming={400}
       swipeDirection="down"

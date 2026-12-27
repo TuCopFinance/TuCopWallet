@@ -29,8 +29,13 @@ import {
   neeruCatalogueCategoryByIdSelector,
 } from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
+import { fetchPositionsStart } from 'src/earn/neeru/slice'
 import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
-import { neeruClosedPositionIdsSelector, neeruPositionsSelector } from 'src/earn/neeru/selectors'
+import {
+  neeruClosedPositionIdsSelector,
+  neeruListBehindSelector,
+  neeruPositionsSelector,
+} from 'src/earn/neeru/selectors'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
 import { useRefreshPositionsOnReturn } from 'src/earn/neeru/useRefreshPositionsOnReturn'
 import { investmentProvider } from 'src/earn/providers'
@@ -40,7 +45,7 @@ import i18n from 'src/i18n'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
-import { useSelector } from 'src/redux/hooks'
+import { useDispatch, useSelector } from 'src/redux/hooks'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -81,6 +86,11 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   const alreadyClosed = useSelector(neeruClosedPositionIdsSelector).includes(position.positionId)
 
   const nowSeconds = useNowSeconds(navigation)
+  const listBehind = useSelector((s) => neeruListBehindSelector(s, nowSeconds * 1000))
+  const dispatch = useDispatch()
+  React.useEffect(() => {
+    if (listBehind) dispatch(fetchPositionsStart())
+  }, [listBehind, nowSeconds, dispatch])
   const state = plazoState(position, nowSeconds, catalogueWindowSecs)
   const { phase } = state
   // The saved status only moves after a fetch, so the clock crossing the end of
@@ -322,6 +332,11 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
       </ScrollView>
       <View style={{ paddingBottom: insets.bottom }}>
         <StickyCtaBottom>
+          {listBehind && !alreadyClosed && (
+            <Text style={styles.closedNote} testID="NeeruManagePosition/ListBehind">
+              {t('neeruVaults.listBehind')}
+            </Text>
+          )}
           {alreadyClosed ? (
             <>
               <Text style={styles.closedNote} testID="NeeruManagePosition/AlreadyClosed">

@@ -1,4 +1,6 @@
 import BigNumber from 'bignumber.js'
+import { rampPriceCostLabel } from 'src/bridgeramp/priceRefusal'
+import { showsPriceCost } from 'src/swap/quoteGuards'
 import type { TFunction } from 'i18next'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
@@ -1226,18 +1228,21 @@ function ReviewRow({
   muted,
   onInfo,
   infoLabel,
+  valueFirst,
   testID,
 }: {
   label: string
   value: string
   detail?: string | null
   muted?: boolean
+  // When label and value do not fit on one line, the value goes under the label whole.
+  valueFirst?: boolean
   onInfo?: () => void
   infoLabel?: string
   testID: string
 }) {
   return (
-    <View style={styles.reviewRow} testID={testID}>
+    <View style={[styles.reviewRow, valueFirst && styles.reviewRowWrap]} testID={testID}>
       {onInfo ? (
         <Touchable
           onPress={onInfo}
@@ -1254,7 +1259,7 @@ function ReviewRow({
       ) : (
         <Text style={styles.reviewLabel}>{label}</Text>
       )}
-      <View style={styles.reviewValue}>
+      <View style={valueFirst ? styles.reviewValueFirst : styles.reviewValue}>
         <Text style={[styles.reviewValueText, muted && styles.muted]}>{value}</Text>
         {!!detail && <Text style={styles.reviewDetail}>{detail}</Text>}
       </View>
@@ -1320,6 +1325,15 @@ function ReviewStep() {
     />
   )
 
+  const costRow = pay.funding === 'copm' && showsPriceCost(pay.copmPriceCost) && (
+    <ReviewRow
+      label={t('swapFlow.review.priceCost')}
+      value={rampPriceCostLabel(t, pay.copmPriceCost)}
+      valueFirst
+      testID="bridgeramppay-review-price-cost"
+    />
+  )
+
   return (
     <View style={styles.reviewStep} testID="bridgeramppay-review">
       {/* Pagar stays in a fixed footer; the details scroll above it on small phones. */}
@@ -1354,7 +1368,10 @@ function ReviewStep() {
               testID="bridgeramppay-review-fee"
             />
           )}
+          {/* On small phones the cost goes above the longer Pesos row so it shows without scrolling. */}
+          {small && costRow}
           {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
+          {!small && costRow}
           <ReviewRow
             label={t('bridgeRampPay.review.recipient')}
             value={destination.holder?.name ?? destination.owner_name ?? '-'}
@@ -1889,6 +1906,8 @@ const styles = StyleSheet.create({
   reviewLabel: { ...typeScale.bodyMedium, color: Colors.gray4 },
   reviewLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Tiny4 },
   reviewValue: { flex: 1, alignItems: 'flex-end' },
+  reviewRowWrap: { flexWrap: 'wrap', rowGap: 0 },
+  reviewValueFirst: { flexShrink: 1, marginLeft: 'auto', alignItems: 'flex-end' },
   reviewValueText: { ...typeScale.labelSemiBoldMedium, color: Colors.black, textAlign: 'right' },
   reviewDetail: { ...typeScale.bodySmall, color: Colors.gray4, textAlign: 'right' },
   muted: { color: Colors.gray4 },
