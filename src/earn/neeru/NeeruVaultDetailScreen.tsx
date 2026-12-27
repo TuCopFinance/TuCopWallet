@@ -29,7 +29,10 @@ import {
   termRateEa,
 } from 'src/earn/investments'
 import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
-import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
+import {
+  catalogueFreeWindowSecs,
+  neeruCatalogueCategoryByIdSelector,
+} from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruTerms } from 'src/earn/neeru/useNeeruTerms'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
@@ -93,6 +96,7 @@ export function PositionRows({
   const copm = useCOPm()
   const icon = copm ? <TokenIcon token={copm} /> : null
   const nowSeconds = Math.floor(Date.now() / 1000)
+  const catalogue = useSelector((state) => state.neeruConfig.catalogue)
   return (
     <View>
       {positions.map((position) => {
@@ -117,7 +121,11 @@ export function PositionRows({
             footer={
               position.category === FLEXIBLE_CATEGORY ? undefined : (
                 <PlazoRowStatus
-                  state={plazoState(position, nowSeconds)}
+                  state={plazoState(
+                    position,
+                    nowSeconds,
+                    catalogueFreeWindowSecs(catalogue, position.category)
+                  )}
                   testID={`NeeruVaultDetail/Position/${position.positionId}/plazo`}
                 />
               )

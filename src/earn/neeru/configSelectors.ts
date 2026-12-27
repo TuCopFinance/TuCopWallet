@@ -128,11 +128,24 @@ function penaltyPercent(category: CatalogueCategory): number | null {
     : null
 }
 
-function freeWindowDays(category: CatalogueCategory): number | null {
+function freeWindowSecs(category: CatalogueCategory): number | null {
   const secs = category.freeWindowSecs
-  return typeof secs === 'number' && Number.isInteger(secs) && secs > 0 && secs % 86400 === 0
-    ? secs / 86400
-    : null
+  return typeof secs === 'number' && Number.isInteger(secs) && secs > 0 ? secs : null
+}
+
+function freeWindowDays(category: CatalogueCategory): number | null {
+  const secs = freeWindowSecs(category)
+  return secs !== null && secs % 86400 === 0 ? secs / 86400 : null
+}
+
+// Free window of one category in seconds, for dating a position that has no
+// freeUntilTs of its own.
+export function catalogueFreeWindowSecs(
+  catalogue: NeeruCatalogue | null,
+  id: number
+): number | null {
+  const found = catalogue?.categories.find((c) => c.id === id)
+  return found ? freeWindowSecs(found) : null
 }
 
 // With an id: that category's value. With null: the value every term

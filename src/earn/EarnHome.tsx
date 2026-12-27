@@ -25,6 +25,7 @@ import {
   positionValue,
   usdToCop,
 } from 'src/earn/investments'
+import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
 import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
 import { plazoState } from 'src/earn/neeru/plazoState'
@@ -500,6 +501,7 @@ function HoldingsTab({
   nowSeconds: number
   formatDate: (ts: number) => string
 }) {
+  const catalogue = useSelector((state) => state.neeruConfig.catalogue)
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const copm = useCOPm()
@@ -656,7 +658,11 @@ function HoldingsTab({
             } else {
               footer = (
                 <PlazoRowStatus
-                  state={plazoState(term.positions[0], nowSeconds)}
+                  state={plazoState(
+                    term.positions[0],
+                    nowSeconds,
+                    catalogueFreeWindowSecs(catalogue, term.categoryId)
+                  )}
                   testID={`EarnHome/Holding/Term/${term.categoryId}/plazo`}
                 />
               )
