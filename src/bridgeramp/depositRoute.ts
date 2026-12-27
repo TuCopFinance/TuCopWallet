@@ -1,10 +1,12 @@
 import BigNumber from 'bignumber.js'
+import { isPriceRefusal } from 'src/swap/quoteGuards'
 import { useEffect, useRef, useState } from 'react'
 import { Address, encodeFunctionData, erc20Abi, getAddress, Hex, isAddress } from 'viem'
 import {
   COPM_ADDRESS_CELO,
   COPM_DECIMALS,
   MentoOracleUnavailableError,
+  NoFairCopmPriceError,
   MentoQuote,
   USDC_ADDRESS_CELO,
   USDC_DECIMALS,
@@ -26,6 +28,7 @@ import { NetworkId } from 'src/transactions/types'
 import { useSelector } from 'src/redux/hooks'
 import Logger from 'src/utils/Logger'
 import networkConfig, { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
+import { SwapReferencePrices, swapReferencePricesSelector } from 'src/swap/referencePrices'
 
 const TAG = 'bridgeramp/depositRoute'
 
@@ -56,6 +59,7 @@ export interface DepositRouteTokens {
   usdcToken: TokenBalance
   copmToken: TokenBalance
   feeCurrencies: TokenBalance[]
+  referencePrices?: SwapReferencePrices
 }
 
 function wholeUsdc(amount: bigint) {
@@ -120,6 +124,8 @@ async function quoteBackendDeposit(
     walletAddress,
     slippagePercentage: USDC_TO_COPM_SLIPPAGE_PERCENTAGE,
     fromToken: tokens.usdcToken,
+    toToken: tokens.copmToken,
+    referencePrices: tokens.referencePrices,
     feeCurrencies: tokens.feeCurrencies,
     feature: 'bridgeramp',
   })
@@ -206,6 +212,7 @@ export async function quoteDepositConversionRoute(
     if (!tokens) throw new Error('tokens not loaded')
     return await quoteBackendDeposit(walletAddress, usdcIn, tokens)
   } catch (error) {
+    if (isPriceRefusal(error)) throw new NoFairCopmPriceError()
     Logger.warn(TAG, 'primary route unavailable, trying the fallback', error)
   }
   return fromMento(await quoteMentoSwap('usdcToCopm', usdcIn), walletAddress)
@@ -284,8 +291,9 @@ export function useDepositRouteTokens(): DepositRouteTokens | null {
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
+  const referencePrices = useSelector(swapReferencePricesSelector)
   if (!copmToken || !usdcToken) return null
-  return { copmToken, usdcToken, feeCurrencies }
+  return { copmToken, usdcToken, feeCurrencies, referencePrices }
 }
 
 type DepositRouteState = { state: 'idle' } | { state: 'loading' } | DepositProbe

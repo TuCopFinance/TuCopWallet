@@ -47,6 +47,7 @@ import {
   SwapAmountIssue,
   useSwapFlowQuote,
   useSwapTokens,
+  noPriceText,
 } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import { getTokenDisplayName } from 'src/tokens/utils'
@@ -274,8 +275,29 @@ export default function SwapEnterAmount({ route }: Props) {
           kind: 'error',
           text: t('swapFlow.amount.rateLimited', { seconds: issue.seconds }),
         }
+      case 'noGoodPrice': {
+        const maxAmount = issue.maxAmount
+        if (!maxAmount) {
+          return { kind: 'error', text: t('swapFlow.amount.noGoodPrice'), action: retryAction }
+        }
+        return {
+          kind: 'error',
+          text: t('swapFlow.amount.tooLargeNow'),
+          action: {
+            label: t('swapFlow.amount.tryUpTo', {
+              amount: exchangeAmountLabel(amountToken, maxAmount),
+            }),
+            onPress: () => {
+              setSelectedPercentage(null)
+              replaceAmount(maxAmount.toString())
+            },
+            testID: 'SwapEnterAmount/TryUpTo',
+            below: true,
+          },
+        }
+      }
       case 'noPrice':
-        return { kind: 'error', text: t('swapFlow.amount.noPrice'), action: retryAction }
+        return { kind: 'error', text: noPriceText(t, issue), action: retryAction }
     }
   }
 

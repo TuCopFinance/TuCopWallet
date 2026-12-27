@@ -78,7 +78,11 @@ function TabInvest() {
           kind="gold"
           label={t('tabInvest.gold.label')}
           value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
-          subtitle={t(canBuyGold ? 'tabInvest.gold.subtitle' : 'tabInvest.gold.subtitleSellOnly')}
+          subtitle={
+            buckets.goldPriceOld
+              ? t('goldFlow.stalePriceBadge')
+              : t(canBuyGold ? 'tabInvest.gold.subtitle' : 'tabInvest.gold.subtitleSellOnly')
+          }
           icon={<GoldIconSelector size={32} />}
           onPress={openGold}
           testID="TabInvest/Gold"

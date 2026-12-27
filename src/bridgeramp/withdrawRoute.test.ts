@@ -3,6 +3,7 @@ import {
   COPM_ADDRESS_CELO,
   MENTO_ROUTER_ADDRESS_CELO,
   MentoOracleUnavailableError,
+  NoFairCopmPriceError,
   MentoQuote,
   quoteMentoSwap,
 } from 'src/bridgeramp/mentoRouter'
@@ -21,6 +22,7 @@ import { TokenBalance } from 'src/tokens/slice'
 import { encodeFunctionData, erc20Abi } from 'viem'
 import { renderHook, waitFor } from '@testing-library/react-native'
 
+import { SwapQuoteGuardError } from 'src/swap/quoteGuards'
 jest.mock('src/utils/Logger')
 jest.mock('src/bridgeramp/mentoRouter', () => ({
   ...jest.requireActual('src/bridgeramp/mentoRouter'),
@@ -105,6 +107,23 @@ describe('quoteWithdrawRoute', () => {
     // 53,800,000 less 50 bps
     expect(quote.minOut).toBe(BigInt(53_531_000))
     expect(mockMento).toHaveBeenCalledWith('copmToUsdc', COPM_IN)
+  })
+
+  it.each([
+    ['price_too_far', new SwapQuoteGuardError('price_too_far', 'squid')],
+    ['price_unverifiable', new SwapQuoteGuardError('price_unverifiable', 'uniswap-v4')],
+    [
+      "the backend's price_impact_too_high",
+      new Error('SWAP_UPSTREAM_TRANSIENT:502:{"reason":"price_impact_too_high"}'),
+    ],
+  ])('never takes the on-chain market after %s', async (_name, refusal) => {
+    mockBackend.mockRejectedValue(refusal)
+    mockMento.mockResolvedValue(mentoQuote(now()))
+
+    await expect(quoteWithdrawRoute(USER, COPM_IN, tokens)).rejects.toBeInstanceOf(
+      NoFairCopmPriceError
+    )
+    expect(mockMento).not.toHaveBeenCalled()
   })
 
   it('uses the fallback while balances are still loading', async () => {
