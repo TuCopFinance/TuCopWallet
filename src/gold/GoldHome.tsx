@@ -147,7 +147,7 @@ export default function GoldHome(_props: Props) {
           <Text style={styles.price} testID="GoldHome/Price">
             {localPrice ? localAmountLabel(localCurrencySymbol, localPrice) : '--'}
           </Text>
-          {!!changeText && !!localPrice && (
+          {!!changeText && !!localPrice && !priceIsOld && (
             <View style={[styles.pill, goldPrice24hChange! >= 0 ? styles.pillUp : styles.pillDown]}>
               <Text
                 style={[

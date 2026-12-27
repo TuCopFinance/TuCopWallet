@@ -2,6 +2,7 @@ import React from 'react'
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import LinearGradient from 'react-native-linear-gradient'
 import Touchable from 'src/components/Touchable'
+import InfoIcon from 'src/icons/status/InfoIcon'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
@@ -13,6 +14,9 @@ interface Props {
   label: string
   value: string
   subtitle?: string
+  // Short note shown as a small info icon beside the label, so the tile keeps
+  // its height. Read out with the tile; the screen the tile opens explains it.
+  labelNote?: string
   icon?: React.ReactNode
   full?: boolean
   onPress: () => void
@@ -66,7 +70,17 @@ export function fitValueSize(value: string, screenWidth: number, full: boolean) 
   return Math.max(12, Math.min(max, fitted))
 }
 
-export function MoneyTile({ kind, label, value, subtitle, icon, full, onPress, testID }: Props) {
+export function MoneyTile({
+  kind,
+  label,
+  value,
+  subtitle,
+  labelNote,
+  icon,
+  full,
+  onPress,
+  testID,
+}: Props) {
   const tile = TILE_STYLE[kind]
   const { width } = useWindowDimensions()
   const valueSize = fitValueSize(value, width, !!full)
@@ -77,7 +91,7 @@ export function MoneyTile({ kind, label, value, subtitle, icon, full, onPress, t
         borderRadius={Layout.tileRadius}
         testID={testID ?? `MoneyTile/${kind}`}
         accessibilityRole="button"
-        accessibilityLabel={`${label} ${value}`}
+        accessibilityLabel={labelNote ? `${label} ${value}, ${labelNote}` : `${label} ${value}`}
       >
         <LinearGradient
           colors={tile.colors}
@@ -87,9 +101,18 @@ export function MoneyTile({ kind, label, value, subtitle, icon, full, onPress, t
           style={[styles.tile, full && styles.tileFull, { borderColor: tile.border }]}
         >
           <View style={styles.head}>
-            <Text style={[styles.label, { color: tile.sub }]} numberOfLines={1}>
-              {label}
-            </Text>
+            <View style={styles.labelRow}>
+              <Text style={[styles.label, { color: tile.sub }]} numberOfLines={1}>
+                {label}
+              </Text>
+              {!!labelNote && (
+                <InfoIcon
+                  size={14}
+                  color={tile.sub as Colors}
+                  testID={`${testID ?? `MoneyTile/${kind}`}/LabelNote`}
+                />
+              )}
+            </View>
             {icon}
           </View>
           <Text
@@ -169,6 +192,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
   },
   label: {
     ...typeScale.labelSemiBoldSmall,

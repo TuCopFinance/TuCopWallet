@@ -142,8 +142,8 @@ function isCacheValid(): boolean {
 /**
  * Fetch XAUt token price from the TuCop backend price proxy (primary source).
  * The backend keeps the upstream provider credential; the mobile app does not.
- * The proxy returns only the current USD price, so price24hChange is filled
- * by the DIA fallback path when available (here defaulted to 0).
+ * The proxy returns only the current USD price, so price24hChange is null
+ * here; only the DIA fallback knows the day change.
  */
 async function fetchFromTucopBackend(): Promise<GoldPriceData> {
   Logger.debug(TAG, 'Fetching XAUt price from TuCop backend')
@@ -214,7 +214,9 @@ async function fetchFromDiaApi(): Promise<GoldPriceData> {
 
   // Calculate 24h change percentage
   const price24hChange =
-    data.PriceYesterday > 0 ? ((data.Price - data.PriceYesterday) / data.PriceYesterday) * 100 : 0
+    data.PriceYesterday > 0
+      ? ((data.Price - data.PriceYesterday) / data.PriceYesterday) * 100
+      : null
 
   return {
     priceUsd: data.Price,
@@ -334,10 +336,17 @@ export async function fetchGoldPriceWithFallback(): Promise<GoldPriceData> {
     // Return cached price if available. Tag the source as fallback_hardcoded
     // regardless of whether we hit stale cache vs the constant, because from
     // the user's perspective both are "degraded" states worth counting.
+    // The cached price is the last one fetched, not a new one: it goes out
+    // stale with its real age, so the screens mark it and Vender's 15 minute
+    // rule reads its real timestamp.
     if (cachedGoldPrice) {
       Logger.debug(TAG, 'Returning stale cached price')
       tagPriceSource('fallback_hardcoded')
-      return cachedGoldPrice
+      return {
+        ...cachedGoldPrice,
+        isStale: true,
+        staleAgeSeconds: Math.max(0, Math.round((Date.now() - cachedGoldPrice.timestamp) / 1000)),
+      }
     }
 
     // Return hardcoded fallback as last resort

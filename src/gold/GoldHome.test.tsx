@@ -104,6 +104,15 @@ describe('GoldHome', () => {
       expect(getByTestId('GoldHome/StalePrice')).toBeTruthy()
     })
 
+    it('hides the change for today when the price is old', () => {
+      const { queryByText, getByTestId } = renderGold(1, {
+        goldPrice24hChange: 1.2,
+        priceFetchStatus: 'error',
+      })
+      expect(getByTestId('GoldHome/StalePrice')).toBeTruthy()
+      expect(queryByText(/goldFlow.home.changeToday/)).toBeNull()
+    })
+
     it('shows no change for today when nobody knows it', () => {
       const { queryByText } = renderGold(1, { goldPrice24hChange: null })
       expect(queryByText(/goldFlow.home.changeToday/)).toBeNull()
