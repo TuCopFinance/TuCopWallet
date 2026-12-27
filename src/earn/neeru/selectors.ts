@@ -13,6 +13,19 @@ export const neeruLastErrorSelector = (state: RootState) => neeruSlice(state).la
 export const neeruClosedPositionIdsSelector = (state: RootState) =>
   neeruSlice(state).closedPositionIds
 
+// The positions list comes from an indexer; when its scan cursor stops moving
+// (RPC outage) a position closed on chain can still be listed, so the app holds
+// Retirar instead of offering a close that would fail. The indexer ticks every
+// 30 s and its worst measured lag is under 4 min.
+export const NEERU_LIST_STALE_MS = 5 * 60 * 1000
+
+export const neeruListBehindSelector = (state: RootState, nowMs: number): boolean => {
+  const at = neeruSlice(state).lastSyncedAt
+  if (!at) return false
+  const syncedMs = Date.parse(at)
+  return Number.isFinite(syncedMs) && nowMs - syncedMs > NEERU_LIST_STALE_MS
+}
+
 export const neeruEmergencyFallbackByIdSelector = (state: RootState, positionId: string) =>
   neeruSlice(state).pendingEmergencyFallback[positionId]
 

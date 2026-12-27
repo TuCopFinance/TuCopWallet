@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import NeeruManagePositionScreen from 'src/earn/neeru/NeeruManagePositionScreen'
-import { initialState as initialNeeruState } from 'src/earn/neeru/slice'
+import { fetchPositionsStart, initialState as initialNeeruState } from 'src/earn/neeru/slice'
 import { NeeruIndividualPosition } from 'src/earn/neeru/types'
 import { navigate, navigateBack } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -65,11 +65,12 @@ const position = (overrides: Partial<NeeruIndividualPosition> = {}): NeeruIndivi
 function renderScreen(
   p: NeeruIndividualPosition,
   positions: NeeruIndividualPosition[] = [],
-  closedPositionIds: string[] = []
+  closedPositionIds: string[] = [],
+  lastSyncedAt: string | null = null
 ) {
   const store = createMockStore({
     tokens: { tokenBalances: mockTokenBalances },
-    neeru: { ...initialNeeruState, positions, closedPositionIds },
+    neeru: { ...initialNeeruState, positions, closedPositionIds, lastSyncedAt },
     neeruConfig: { catalogue },
   } as any)
   return render(
@@ -247,6 +248,36 @@ describe('NeeruManagePositionScreen on a position already closed', () => {
     fireEvent.press(getByTestId('NeeruManagePosition/Back'))
     expect(navigateBack).toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('holds withdraw while the positions list is far behind', () => {
+    const { getByTestId, queryByTestId } = renderScreen(
+      position(),
+      [],
+      [],
+      '2000-01-01T00:00:00.000Z'
+    )
+    expect(getByTestId('NeeruManagePosition/ListBehind')).toBeTruthy()
+    expect(queryByTestId('NeeruManagePosition/Withdraw')).toBeNull()
+    fireEvent.press(getByTestId('NeeruManagePosition/Back'))
+    expect(navigateBack).toHaveBeenCalled()
+  })
+
+  it('asks for a fresh list when it is far behind', () => {
+    const store = createMockStore({
+      tokens: { tokenBalances: mockTokenBalances },
+      neeru: { ...initialNeeruState, lastSyncedAt: '2000-01-01T00:00:00.000Z' },
+      neeruConfig: { catalogue },
+    } as any)
+    render(
+      <Provider store={store}>
+        <NeeruManagePositionScreen
+          route={{ params: { position: position(), pool } } as any}
+          navigation={{} as any}
+        />
+      </Provider>
+    )
+    expect(store.getActions()).toContainEqual(fetchPositionsStart())
   })
 
   it('still offers withdraw for a position not known to be closed', () => {

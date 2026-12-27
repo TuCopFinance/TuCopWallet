@@ -176,6 +176,15 @@ describe('neeru slice', () => {
       expect(state.optimisticPositions).toEqual([])
     })
 
+    it('REHYDRATE forgets the sync time of the last session', () => {
+      const rehydrate = {
+        type: REHYDRATE,
+        key: 'root',
+        payload: { neeru: { ...initialState, lastSyncedAt: '2026-12-01T00:00:00.000Z' } },
+      }
+      expect(reducer(initialState, rehydrate as any).lastSyncedAt).toBeNull()
+    })
+
     it('REHYDRATE drops a close that was in flight when the app stopped', () => {
       const rehydrate = {
         type: REHYDRATE,

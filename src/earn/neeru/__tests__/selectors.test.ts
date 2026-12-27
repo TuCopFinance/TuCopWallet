@@ -1,6 +1,8 @@
 import {
+  NEERU_LIST_STALE_MS,
   neeruClosingPositionIdSelector,
   neeruFetchStatusSelector,
+  neeruListBehindSelector,
   neeruPositionsByCategorySelector,
   neeruPositionsSelector,
 } from 'src/earn/neeru/selectors'
@@ -41,6 +43,17 @@ const buildState = (overrides: Partial<typeof initialNeeruState>) =>
   ({ neeru: { ...initialNeeruState, ...overrides } }) as any
 
 describe('neeru selectors', () => {
+  it('says the list is behind only when the scan cursor is older than the limit', () => {
+    const synced = Date.parse('2026-12-27T12:00:00.000Z')
+    const state = buildState({ lastSyncedAt: '2026-12-27T12:00:00.000Z' })
+    expect(neeruListBehindSelector(state, synced + NEERU_LIST_STALE_MS)).toBe(false)
+    expect(neeruListBehindSelector(state, synced + NEERU_LIST_STALE_MS + 1)).toBe(true)
+  })
+  it('never holds Retirar when the list has no sync time or a bad one', () => {
+    const now = Date.parse('2026-12-27T12:00:00.000Z')
+    expect(neeruListBehindSelector(buildState({ lastSyncedAt: null }), now)).toBe(false)
+    expect(neeruListBehindSelector(buildState({ lastSyncedAt: 'nope' }), now)).toBe(false)
+  })
   it('returns fetch status', () => {
     expect(neeruFetchStatusSelector(buildState({ fetchStatus: 'loading' }))).toBe('loading')
   })

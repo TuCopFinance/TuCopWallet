@@ -26,6 +26,7 @@ import {
   neeruClosingPositionIdSelector,
   neeruFetchStatusSelector,
   neeruLastErrorSelector,
+  neeruListBehindSelector,
   neeruPositionsSelector,
 } from 'src/earn/neeru/selectors'
 import {
@@ -93,6 +94,10 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const isFlexible = position.category === FLEXIBLE_CATEGORY
   const isEarly = !isFlexible && payout.isEarly
   const nowSeconds = useNowSeconds(navigation)
+  const listBehind = useSelector((s) => neeruListBehindSelector(s, nowSeconds * 1000))
+  useEffect(() => {
+    if (listBehind) dispatch(fetchPositionsStart())
+  }, [listBehind, dispatch])
   const catalogueWindowSecs = useSelector((state) =>
     catalogueFreeWindowSecs(state.neeruConfig.catalogue, position.category)
   )
@@ -340,6 +345,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   })
 
   const ctaDisabled =
+    listBehind ||
     noFeeBalance ||
     closeFee.loading ||
     otherCloseRunning ||
@@ -425,6 +431,13 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
             ctaLabel={t('earnFlow.plazo.retry')}
             onPressCta={() => setRenewalCheck('requested')}
             testID="NeeruWithdrawReview/RenewalCheckFailed"
+          />
+        )}
+        {listBehind && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            description={t('neeruVaults.listBehind')}
+            testID="NeeruWithdrawReview/ListBehind"
           />
         )}
         {noFeeBalance && (

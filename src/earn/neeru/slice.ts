@@ -164,6 +164,9 @@ const slice = createSlice({
       // 'loading' would keep the withdraw screen spinning forever.
       closeStatus: 'idle',
       closingPositionId: null,
+      // Judged against the device clock, so an old session's value would hold
+      // Retirar until the first refresh lands.
+      lastSyncedAt: null,
     }))
   },
 })

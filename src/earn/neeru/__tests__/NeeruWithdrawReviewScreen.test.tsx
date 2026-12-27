@@ -198,6 +198,14 @@ describe('NeeruWithdrawReviewScreen', () => {
     expect(getByTestId('NeeruWithdrawReview/Confirm')).toBeDisabled()
   })
 
+  it('blocks confirm while the positions list is far behind', () => {
+    const { getByTestId } = renderScreen(position(), {
+      lastSyncedAt: '2000-01-01T00:00:00.000Z',
+    })
+    expect(getByTestId('NeeruWithdrawReview/ListBehind')).toBeTruthy()
+    expect(getByTestId('NeeruWithdrawReview/Confirm')).toBeDisabled()
+  })
+
   it('lets a pending renewal withdraw once the refresh still lists the position', () => {
     const p = position({ status: 'pending', endTs: NOW_SECONDS - 8 * 86400 })
     const { queryByTestId, getByTestId } = renderScreen(p, {

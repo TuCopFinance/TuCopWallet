@@ -3329,6 +3329,7 @@
     }
   },
   "neeruVaults": {
+    "listBehind": "We are updating your investments. Try again in a few minutes.",
     "categories": {
       "flexible": "Flexible",
       "thirtyDays": "30 days",
