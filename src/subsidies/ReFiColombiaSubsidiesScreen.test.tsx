@@ -200,7 +200,7 @@ describe('ReFiColombiaSubsidiesScreen', () => {
     await pressClaim(utils)
     expect(mockClaim).toHaveBeenCalledWith(expect.any(String))
     expect(utils.getByTestId('ReFiColombiaSubsidies/Success')).toHaveTextContent(
-      /reFiColombiaSubsidies.result.claimedTitle.*COP\$25,000/
+      /reFiColombiaSubsidies.result.claimedTitle.*COP\$25\.000/
     )
     expect(utils.getByTestId('ReFiColombiaSubsidies/Success')).toHaveTextContent(
       /reFiColombiaSubsidies.result.claimedBody/

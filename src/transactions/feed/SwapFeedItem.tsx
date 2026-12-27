@@ -194,7 +194,7 @@ function SwapFeedItem({ transaction }: Props) {
             </Text>
             {isMultiDollarSwap && multiDollarOutgoingTotal ? (
               <Text style={styles.tokenAmount} testID={'SwapFeedItem/outgoingAmount'}>
-                {`-${new BigNumber(multiDollarOutgoingTotal).toFixed(2)} ${t('assets.dollars')}`}
+                {`-${new BigNumber(multiDollarOutgoingTotal).toFormat(2)} ${t('assets.dollars')}`}
               </Text>
             ) : (
               <TokenDisplay

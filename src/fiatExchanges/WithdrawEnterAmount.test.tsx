@@ -1,3 +1,4 @@
+import { getNumberFormatSettings } from 'react-native-localize'
 import { act, fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import * as React from 'react'
@@ -79,6 +80,18 @@ function renderScreen(copm = '200000', usdc = '100') {
   )
 }
 
+function renderWith(
+  store: ReturnType<typeof createMockStore>,
+  useDollarsAt?: number,
+  onUsedDollars?: () => void
+) {
+  return (
+    <Provider store={store}>
+      <WithdrawEnterAmount useDollarsAt={useDollarsAt} onUsedDollars={onUsedDollars} />
+    </Provider>
+  )
+}
+
 const p2pLimits = {
   level: 1,
   level_name: 'nuevo',
@@ -150,9 +163,9 @@ describe('WithdrawEnterAmount', () => {
     for (const key of ['digit1', 'digit5', 'digit0', 'digit0', 'digit0', 'digit0']) {
       fireEvent.press(getByTestId(key))
     }
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$150,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$150.000')
     fireEvent.press(getByTestId('Backspace'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$15,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$15.000')
     expect(
       within(getByTestId('WithdrawEnterAmount/Footer')).getByTestId(
         'WithdrawEnterAmount/AmountOptions'
@@ -169,7 +182,7 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Continue')).toBeDisabled()
     expect(refresh).not.toHaveBeenCalled()
     fireEvent.press(getByTestId('WithdrawEnterAmount/UseMax'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200.000')
   })
 
   it('shows the range of both services in Pesos only once the amount is outside it', () => {
@@ -179,7 +192,7 @@ describe('WithdrawEnterAmount', () => {
     fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     // P2P TuCOP from COP$100,000; Rampa Externa US$50 to US$2.000 at COP$4.000, with margin.
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
-      'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$7,840,000"}'
+      'rampWithdraw.amount.range, {"min":"COP$100.000","max":"COP$7.840.000"}'
     )
   })
 
@@ -205,7 +218,7 @@ describe('WithdrawEnterAmount', () => {
     // Only P2P TuCOP's range is left.
     fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), '5000')
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
-      'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
+      'rampWithdraw.amount.range, {"min":"COP$100.000","max":"COP$2.000.000"}'
     )
   })
 
@@ -227,6 +240,40 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/UseDollars')).toHaveTextContent(
       'rampWithdraw.amount.useDollars'
     )
+  })
+
+  it('opens in Dolares when step 3 sends the user back for them', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    const store = createMockStore({
+      web3: { account: mockAccount },
+      tokens: {
+        tokenBalances: {
+          [networkConfig.copmTokenId]: token(
+            networkConfig.copmTokenId,
+            'COPm',
+            18,
+            '200000',
+            '0.00025'
+          ),
+          [networkConfig.usdcTokenId]: token(networkConfig.usdcTokenId, 'USDC', 6, '100'),
+        },
+      },
+    })
+    const { getByTestId, rerender } = render(renderWith(store))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.pesos')
+    const onUsedDollars = jest.fn()
+    rerender(renderWith(store, 1, onUsedDollars))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
+    // Cleared once used, so the amount step does not switch by itself when it opens again.
+    expect(onUsedDollars).toHaveBeenCalledTimes(1)
   })
 
   it('switches to Dolares with one tap when Rampa Externa cannot price Pesos', () => {
@@ -269,7 +316,7 @@ describe('WithdrawEnterAmount', () => {
       'tucopramp.balanceErrors.needDecreaseForGas'
     )
     fireEvent.press(getByTestId('WithdrawEnterAmount/UseMax'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$199,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$199.000')
   })
 
   it('does not offer dollars when the dollar withdrawal is off', () => {
@@ -290,10 +337,10 @@ describe('WithdrawEnterAmount', () => {
       )
     const { getByTestId } = renderScreen()
     fireEvent.press(getByTestId('WithdrawEnterAmount/CurrencySheet/dollars'))
-    for (const key of ['digit2', 'digit0', 'digit.', 'digit5', 'digit.', 'digit1', 'digit9']) {
+    for (const key of ['digit2', 'digit0', 'digit,', 'digit5', 'digit,', 'digit1', 'digit9']) {
       fireEvent.press(getByTestId(key))
     }
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('US$20.51')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('US$20,51')
   })
 
   it('keeps the range line above the keypad and drops the chips on short phones', () => {
@@ -310,7 +357,52 @@ describe('WithdrawEnterAmount', () => {
       /rampWithdraw\.amount\.notEnough/
     )
     fireEvent.press(getByTestId('WithdrawEnterAmount/Max'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200.000')
     dimensions.mockRestore()
+  })
+  it.each([
+    ['50.5', 'US$50,5'],
+    ['50,5', 'US$50,5'],
+    ['0.005', 'US$0,00'],
+  ])('reads %s typed on the system keyboard in Dolares as a decimal', (typed, shown) => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('WithdrawEnterAmount/CurrencySheet/dollars'))
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), typed)
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe(shown)
+  })
+
+  describe.each([
+    ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+    ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+  ])('keypad with the phone in %s', (_locale, phone) => {
+    beforeEach(() => {
+      jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+    })
+
+    it.each([
+      ['100000', 'COP$100.000'],
+      ['150000', 'COP$150.000'],
+    ])('%s Pesos read the same on screen and in the draft', async (keys, shown) => {
+      setPrepared({ type: 'possible', transactions: [], feeCurrency: {} })
+      const { getByTestId } = renderScreen()
+      for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+      await act(async () => {
+        jest.advanceTimersByTime(300)
+      })
+      expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe(shown)
+      fireEvent.press(getByTestId('WithdrawEnterAmount/Continue'))
+      expect(navigate).toHaveBeenLastCalledWith(Screens.WithdrawDestination, {
+        draft: { currency: 'pesos', amount: keys },
+      })
+    })
   })
 })

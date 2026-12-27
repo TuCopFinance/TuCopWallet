@@ -76,6 +76,7 @@ import {
   isValidFullName,
   normalizeFullName,
   parseAmountDigits,
+  readPesosAmount,
   sanitizeAmountDigits,
   sanitizeFullName,
 } from 'src/tucopramp/validation'
@@ -1279,8 +1280,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
                 placeholder="COP$0"
                 placeholderTextColor={Colors.gray3}
                 keyboardType="number-pad"
-                value={formatAmountDigits(amount)}
-                onChangeText={(v) => setAmount(sanitizeAmountDigits(v))}
+                value={amount ? `COP$${formatAmountDigits(amount)}` : ''}
+                onChangeText={(v) => setAmount(readPesosAmount(v, amount))}
                 // The app keypad in the footer types the amount, as in the other amount steps.
                 showSoftInputOnFocus={false}
                 testID="tucopramp-onramp-amount"

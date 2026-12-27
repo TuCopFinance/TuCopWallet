@@ -1,10 +1,8 @@
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
-import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { LogBox, StatusBar } from 'react-native'
 import { Auth0Provider } from 'react-native-auth0'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { getNumberFormatSettings } from 'react-native-localize'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { enableFreeze, enableScreens } from 'react-native-screens'
 import { Provider } from 'react-redux'
@@ -19,6 +17,7 @@ import NavigatorWrapper from 'src/navigator/NavigatorWrapper'
 import { persistor, store } from 'src/redux/store'
 import Logger from 'src/utils/Logger'
 import BootstrapSheetHost from 'src/wri/feeAdapterBootstrap/BootstrapSheetHost'
+import { configureBigNumberFormat } from 'src/utils/numberFormat'
 
 Logger.debug('App/init', 'Current Language: ' + i18n.language)
 
@@ -39,16 +38,7 @@ if (isE2EEnv) {
 }
 LogBox.ignoreLogs(ignoreWarnings)
 
-const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
-
-BigNumber.config({
-  EXPONENTIAL_AT: 1e9, // toString almost never return exponential notation
-  FORMAT: {
-    decimalSeparator,
-    groupSeparator: groupingSeparator,
-    groupSize: 3,
-  },
-})
+configureBigNumberFormat()
 
 interface Props extends Record<string, unknown> {
   appStartedMillis: number

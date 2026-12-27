@@ -38,6 +38,7 @@ import { COPmFirstTokensListSelector } from 'src/tokens/selectors'
 import { TokenBalanceItem } from 'src/tokens/TokenBalanceItem'
 import { getSupportedNetworkIdsForTokenBalances } from 'src/tokens/utils'
 import networkConfig from 'src/web3/networkConfig'
+import { formatFiatBalance } from 'src/utils/numberFormat'
 
 const MASK = '••••••'
 
@@ -136,8 +137,10 @@ function TabWallet() {
   )
 
   const local = (value: BigNumber | null) =>
-    value ? `${localCurrencySymbol}${value.toFormat(2)}` : `${localCurrencySymbol}--`
-  const usd = (value: BigNumber | null) => (value ? `US$${value.toFormat(2)}` : 'US$--')
+    value
+      ? `${localCurrencySymbol}${formatFiatBalance(value, localCurrencySymbol)}`
+      : `${localCurrencySymbol}--`
+  const usd = (value: BigNumber | null) => (value ? `US$${formatFiatBalance(value)}` : 'US$--')
 
   const openToken = (tokenId: string) => navigate(Screens.TokenDetails, { tokenId })
 
@@ -247,7 +250,7 @@ function TabWallet() {
               <Text style={styles.rowAmount} testID="GoldBalanceItem/Amount">
                 {hideWalletBalances
                   ? MASK
-                  : `${goldBalance.toFormat(6)} ${t('tabHome.goldOunces').toLowerCase()}`}
+                  : `${goldBalance.toFormat(6, BigNumber.ROUND_DOWN)} ${t('tabHome.goldOunces').toLowerCase()}`}
               </Text>
             </View>
           </View>

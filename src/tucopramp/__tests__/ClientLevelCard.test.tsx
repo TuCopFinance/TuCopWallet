@@ -58,11 +58,11 @@ describe('ClientLevelCard', () => {
     )
     const service = getByTestId('client-level-card-withdraw')
     expect(service).toHaveTextContent(/clientLimits\.perOperation/)
-    expect(service).toHaveTextContent(/50\.00/)
-    expect(service).toHaveTextContent(/500\.00/)
+    expect(service).toHaveTextContent(/50,00/)
+    expect(service).toHaveTextContent(/500,00/)
     expect(service).toHaveTextContent(/clientLimits\.remaining/)
-    expect(service).toHaveTextContent(/800\.00/)
-    expect(service).toHaveTextContent(/2,800\.00/)
+    expect(service).toHaveTextContent(/800,00/)
+    expect(service).toHaveTextContent(/2\.800,00/)
     expect(getByTestId('client-level-card-next')).toHaveTextContent(
       /clientLimits\.nextLevel\.missing, .*basico/
     )
@@ -192,7 +192,7 @@ describe('ClientLevelCard with five levels', () => {
     expect(getByTestId('client-level-card-level')).toHaveTextContent(
       /clientLimits\.levels\.confiable/
     )
-    expect(getByTestId('client-level-card-withdraw')).toHaveTextContent(/500\.00/)
+    expect(getByTestId('client-level-card-withdraw')).toHaveTextContent(/500,00/)
   })
 
   it('shows when a soft service is paused', () => {
@@ -228,8 +228,8 @@ describe('ClientLevelCard with five levels', () => {
     expect(withdraw).toHaveTextContent(
       /^clientLimits\.services\.withdraw: clientLimits\.short\.maxAndDay/
     )
-    expect(withdraw).toHaveTextContent(/500\.00/)
-    expect(withdraw).toHaveTextContent(/800\.00/)
+    expect(withdraw).toHaveTextContent(/500,00/)
+    expect(withdraw).toHaveTextContent(/800,00/)
     expect(withdraw).not.toHaveTextContent(/clientLimits\.perOperation/)
     expect(getByTestId('client-level-card-pay')).toHaveTextContent(
       'clientLimits.services.pay: clientLimits.short.notAvailable'

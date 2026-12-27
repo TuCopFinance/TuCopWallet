@@ -2,9 +2,9 @@ import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
-import { getNumberFormatSettings } from 'react-native-localize'
-import { copLabel, usdLabel } from 'src/bridgeramp/display'
-import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
+import { copBalanceLabel, copLabel, usdBalanceLabel, usdLabel } from 'src/bridgeramp/display'
+import { applyClientLimits, useUsdcTierRange } from 'src/bridgeramp/limits'
+import { getNumberFormatSettings, normalizeTypedDecimal } from 'src/utils/numberFormat'
 import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
 import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
@@ -55,7 +55,8 @@ const PREPARE_DEBOUNCE_MS = 250
 const HOURS_PROBE_COPM = BigInt(new BigNumber(100_000).shiftedBy(COPM_DECIMALS).toFixed(0))
 
 function cleanInput(text: string, currency: WithdrawCurrency, decimalSeparator: string) {
-  if (currency === 'pesos') return text.replace(/[^0-9]/g, '')
+  // Pesos are whole: anything after the decimal comma is dropped.
+  if (currency === 'pesos') return text.split(',')[0].replace(/[^0-9]/g, '')
   const allowed = text.replace(new RegExp(`[^0-9${decimalSeparator === ',' ? ',' : '.'}]`, 'g'), '')
   const [whole, ...rest] = allowed.split(decimalSeparator)
   return rest.length ? `${whole}${decimalSeparator}${rest.join('').slice(0, 2)}` : whole
@@ -80,6 +81,10 @@ function amountLabel(currency: WithdrawCurrency, amount: BigNumber.Value) {
   return currency === 'pesos' ? copLabel(amount) : usdLabel(amount)
 }
 
+function balanceLabel(currency: WithdrawCurrency, amount: BigNumber.Value) {
+  return currency === 'pesos' ? copBalanceLabel(amount) : usdBalanceLabel(amount)
+}
+
 function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator: string) {
   const rounded =
     currency === 'pesos'
@@ -90,7 +95,11 @@ function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator:
 
 // Retirar v5, step 1 of 4 (s3-26 / s3-26b / s3-26c / s3-26f / s3-26g). The wallet was
 // unlocked on entry; the client limits read here are signed.
-export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNode } = {}) {
+export default function WithdrawEnterAmount({
+  notice,
+  useDollarsAt,
+  onUsedDollars,
+}: { notice?: React.ReactNode; useDollarsAt?: number; onUsedDollars?: () => void } = {}) {
   const { t } = useTranslation()
   const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
   // Under 740 pt the chips go and the range or error line moves into the fixed footer, so the
@@ -115,6 +124,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
 
   const p2pLimits = useClientLimitsState('p2p', p2pShown)
   const directLimits = useClientLimitsState('direct', bridgeShown)
+  const tierRange = useUsdcTierRange('withdraw')
 
   // Rampa Externa swaps Pesos first: outside the on-chain market's hours only the primary
   // route can price them. Said here, before the amount, instead of on step 3.
@@ -134,7 +144,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
   const directRange: DirectRangeInput | null =
     bridgeShown && !directClosed
       ? {
-          usd: applyClientLimits(usdcTierRange('withdraw'), directLimits.limits, 'withdraw'),
+          usd: applyClientLimits(tierRange, directLimits.limits, 'withdraw'),
           copPerUsd,
         }
       : null
@@ -234,6 +244,13 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
     setChip(null)
   }
 
+  // Step 3 sends the user back here in Dolares when Pesos cannot go out (a new value each time).
+  useEffect(() => {
+    if (!useDollarsAt) return
+    if (dollarsShown) chooseCurrency('dollars')
+    onUsedDollars?.()
+  }, [useDollarsAt])
+
   const onContinue = () => {
     if (!canContinue || !amount) return
     const draft: WithdrawDraft = { currency, amount: amount.toFixed() }
@@ -248,7 +265,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           currency === 'pesos'
             ? 'rampWithdraw.amount.notEnough'
             : 'rampWithdraw.amount.notEnoughDollars',
-          { balance: amountLabel(currency, balance) }
+          { balance: balanceLabel(currency, balance) }
         )}
         actions={[
           {
@@ -327,7 +344,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
                 {t(currency === 'pesos' ? 'assets.pesos' : 'assets.dollars')}
               </Text>
               <Text style={styles.available} testID="WithdrawEnterAmount/Available">
-                {t('rampWithdraw.amount.available', { amount: amountLabel(currency, balance) })}
+                {t('rampWithdraw.amount.available', { amount: balanceLabel(currency, balance) })}
               </Text>
             </View>
             {small ? (
@@ -360,7 +377,12 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           value={displayInput(input, currency, decimalSeparator, groupingSeparator)}
           onChangeText={(text) => {
             setChip(null)
-            setInput(cleanInput(text, currency, decimalSeparator))
+            const typed = normalizeTypedDecimal(
+              text,
+              displayInput(input, currency, decimalSeparator, groupingSeparator),
+              currency === 'dollars'
+            )
+            setInput(cleanInput(typed, currency, decimalSeparator))
           }}
           placeholder={currency === 'pesos' ? 'COP$0' : 'US$0'}
           placeholderTextColor={Colors.gray3}
@@ -425,14 +447,14 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
             <CurrencyRow
               token={copm}
               name={t('assets.pesos')}
-              value={copLabel(copm?.balance ?? 0)}
+              value={copBalanceLabel(copm?.balance ?? 0)}
               onPress={() => chooseCurrency('pesos')}
               testID="WithdrawEnterAmount/CurrencySheet/pesos"
             />
             <CurrencyRow
               token={usdc}
               name={t('assets.dollars')}
-              value={usdLabel(usdc?.balance ?? 0)}
+              value={usdBalanceLabel(usdc?.balance ?? 0)}
               sub={
                 dollarsEmpty
                   ? t('rampWithdraw.currencySheet.noDollars')
