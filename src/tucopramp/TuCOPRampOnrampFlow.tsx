@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   AppState,
   Linking,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +21,7 @@ import Dialog from 'src/components/Dialog'
 import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
 import { AMOUNT_AREA_HEIGHT } from 'src/tucopramp/amountArea'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import TextButton from 'src/components/TextButton'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
@@ -546,7 +546,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView
+      <KeyboardAwareScrollView
         // On the amount step the amount follows the content; the extra room goes above the keypad.
         // A blocked level has no amount or keypad, so Continuar stays at the bottom.
         style={amountFits ? styles.scrollFit : undefined}
@@ -1244,7 +1244,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
             )}
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {formStepsOpen && buyStep === 'document' && (
         <StickyCtaBottom>

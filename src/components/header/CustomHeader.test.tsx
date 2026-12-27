@@ -19,6 +19,8 @@ describe('CustomHeader', () => {
     const { getByTestId } = render(<CustomHeader title="Ajustes" />)
     const title = getByTestId('CustomHeaderTitle')
     expect(title.props.maxFontSizeMultiplier).toBe(1.3)
+    expect(title.props.adjustsFontSizeToFit).toBe(true)
+    expect(title.props.minimumFontScale).toBe(0.6)
     expect(StyleSheet.flatten(title.props.style).lineHeight).toBeUndefined()
   })
 

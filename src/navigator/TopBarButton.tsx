@@ -6,6 +6,7 @@ import Touchable from 'src/components/Touchable'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import variables from 'src/styles/variables'
+import { LABEL_MAX_FONT_SCALE } from 'src/styles/screenSize'
 
 interface CommonProps {
   disabled?: boolean
@@ -80,7 +81,7 @@ export function TopBarTextButton(props: TopBarTextButtonProps) {
       <Text
         style={titleStyle ? [styles.text, titleStyle] : styles.text}
         numberOfLines={1}
-        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        maxFontSizeMultiplier={maxFontSizeMultiplier ?? LABEL_MAX_FONT_SCALE}
       >
         {title}
       </Text>

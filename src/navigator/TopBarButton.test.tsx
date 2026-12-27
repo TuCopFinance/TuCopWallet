@@ -14,6 +14,13 @@ describe('TopBarTextButton', () => {
     expect(queryByText('label')?.props.children).toEqual('label')
   })
 
+  it('caps large text like other short labels in fixed places', () => {
+    const { getByText } = render(
+      <TopBarTextButton testID={testID} title={'Órdenes'} onPress={jest.fn()} />
+    )
+    expect(getByText('Órdenes').props.maxFontSizeMultiplier).toBe(1.15)
+  })
+
   it('fires an event when pressed', () => {
     const onPress = jest.fn()
     const { queryByTestId } = render(

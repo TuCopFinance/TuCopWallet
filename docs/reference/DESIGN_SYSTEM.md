@@ -297,6 +297,8 @@ These do not change: Layout.screenMargin 16 (one margin across the app), cardGap
 - Text inside a fixed-height box that clips (the header row) uses the font's own line height, not the type scale's: a fixed line height can cut the tail of g, j, p, q, y.
 - A full-width overlay (Toast) puts its side margin as padding on the positioned container, never as margin on a 100%-wide child, which runs past the right edge.
 - Rows wrap, they don't cut. A label/value row puts the value under the label when both don't fit on one line. Never use numberOfLines on money, dates or penalty text.
+- Words never split. A settings row (`SettingsItemTextValue`) with a pill or value puts them under the title whenever the phone's text is larger than default.
+- A form field being typed in stays above the keyboard: put the form in `KeyboardAwareScrollView` (with `KeyboardSpacer` after the footer on screens that have one) or `Screen keyboardAware`, never a plain ScrollView.
 - Screens scroll. The fixed footer holds only the button, the acceptance line and, on compact, the figure plus fee (rule 5).
 
 ### 13.7 How to check (per PR touching screens)

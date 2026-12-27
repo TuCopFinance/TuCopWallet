@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import ListItem from 'src/components/ListItem'
 import Switch from 'src/components/Switch'
 import TextInput from 'src/components/TextInput'
@@ -68,21 +68,40 @@ export function SettingsItemTextValue({
   details,
   badge,
 }: SettingsItemTextValueProps) {
+  const { fontScale } = useWindowDimensions()
+  // With large text the title column gets too narrow next to a pill or value and
+  // words split ("recuperaci / on"), so the pill or value moves under the title.
+  const stacked = fontScale > 1 && (!!badge || !!value)
+  const badgeAndValue = (
+    <>
+      {!!badge && <View style={styles.badge}>{badge}</View>}
+      {!!value && (
+        <Text
+          testID={testID ? `${testID}/value` : `${title}/value`}
+          style={isValueActionable ? styles.valueActionable : styles.value}
+        >
+          {value}
+        </Text>
+      )}
+    </>
+  )
   return (
     <Wrapper borderless={borderless} testID={testID} onPress={onPress}>
       <View style={styles.container}>
         {!!icon && <View style={styles.iconContainer}>{icon}</View>}
-        {details ? <TitleWithDetails value={title} details={details} /> : <Title value={title} />}
+        {stacked ? (
+          <View style={styles.left} testID={testID ? `${testID}/stacked` : undefined}>
+            <Text style={styles.title}>{title}</Text>
+            {!!details && <Text style={styles.inlineDetails}>{details}</Text>}
+            <View style={styles.stackedBadge}>{badgeAndValue}</View>
+          </View>
+        ) : details ? (
+          <TitleWithDetails value={title} details={details} />
+        ) : (
+          <Title value={title} />
+        )}
         <View style={styles.right}>
-          {!!badge && <View style={styles.badge}>{badge}</View>}
-          {!!value && (
-            <Text
-              testID={testID ? `${testID}/value` : `${title}/value`}
-              style={isValueActionable ? styles.valueActionable : styles.value}
-            >
-              {value}
-            </Text>
-          )}
+          {!stacked && badgeAndValue}
           {(!!value || showChevron || !!badge) && (
             <ForwardChevron height={12} color={isValueActionable ? colors.accent : colors.gray3} />
           )}
@@ -266,6 +285,12 @@ const styles = StyleSheet.create({
   right: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  stackedBadge: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    paddingTop: Spacing.Tiny4,
   },
   input: {
     justifyContent: 'flex-end',
