@@ -6730,7 +6730,8 @@
                 "WithdrawBankAccount",
                 "WithdrawDestination",
                 "WithdrawEnterAmount",
-                "WithdrawMethod"
+                "WithdrawMethod",
+                "WithdrawRecipient"
             ],
             "type": "string"
         },
@@ -9465,7 +9466,8 @@
                         "WithdrawBankAccount",
                         "WithdrawDestination",
                         "WithdrawEnterAmount",
-                        "WithdrawMethod"
+                        "WithdrawMethod",
+                        "WithdrawRecipient"
                     ],
                     "type": "string"
                 },

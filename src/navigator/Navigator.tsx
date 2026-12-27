@@ -144,6 +144,7 @@ import WithdrawBankAccount from 'src/fiatExchanges/WithdrawBankAccount'
 import WithdrawDestination from 'src/fiatExchanges/WithdrawDestination'
 import WithdrawEnterAmount from 'src/fiatExchanges/WithdrawEnterAmount'
 import WithdrawMethod from 'src/fiatExchanges/WithdrawMethod'
+import WithdrawRecipient from 'src/fiatExchanges/WithdrawRecipient'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
 import TuCOPRampOrderDetailScreen from 'src/tucopramp/TuCOPRampOrderDetailScreen'
 import TuCOPRampOrdersScreen from 'src/tucopramp/TuCOPRampOrdersScreen'
@@ -694,6 +695,11 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.WithdrawMethod}
       component={WithdrawMethod}
+      options={withdrawHeader}
+    />
+    <Navigator.Screen
+      name={Screens.WithdrawRecipient}
+      component={WithdrawRecipient}
       options={withdrawHeader}
     />
     <Navigator.Screen

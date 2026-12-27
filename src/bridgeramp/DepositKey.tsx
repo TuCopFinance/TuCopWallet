@@ -434,8 +434,8 @@ function StatusScreen({
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: Spacing.Thick24, gap: Spacing.Small12 },
-  stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Thick24 },
+  content: { flexGrow: 1, padding: Spacing.Regular16, gap: Spacing.Small12 },
+  stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   info: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },

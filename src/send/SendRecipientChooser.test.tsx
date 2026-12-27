@@ -65,6 +65,12 @@ describe('SendRecipientChooser (phone sends off)', () => {
     expect(queryByTestId('SendSelectRecipientSearchInput')).toBeNull()
   })
 
+  it('points bank payments to Retirar', () => {
+    const { getByTestId } = renderChooser()
+    expect(getByTestId('SendRecipientChooser/BankHint')).toBeTruthy()
+    expect(getByTestId('SendRecipientChooser/BankHint/Withdraw')).toBeTruthy()
+  })
+
   it('hides the pay row when the pay gate is off', () => {
     jest.mocked(getFeatureGate).mockReturnValue(false)
     const { queryByTestId } = renderChooser()

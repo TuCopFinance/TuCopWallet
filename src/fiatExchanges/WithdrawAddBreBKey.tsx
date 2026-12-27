@@ -201,11 +201,11 @@ export default function WithdrawAddBreBKey({ route }: Props) {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: Spacing.Thick24,
+    paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
     paddingBottom: Spacing.Thick24,
   },
-  state: { flex: 1, justifyContent: 'center', padding: Spacing.Thick24 },
+  state: { flex: 1, justifyContent: 'center', padding: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: {
     ...typeScale.bodyMedium,

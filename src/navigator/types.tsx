@@ -51,8 +51,8 @@ type SendEnterAmountParams = {
   origin: SendOrigin
   forceTokenId?: boolean
   defaultTokenIdOverride?: string
-  // True when the user picked the currency on its own step, so the amount
-  // step shows "3 de 4" instead of "2 de 3".
+  // True when the user picked the currency on its own step. The step count no
+  // longer depends on it (always 4); kept for old navigation params.
   tokenStepShown?: boolean
   // Token amount to prefill ("Cambiar monto" from a code with an amount).
   initialAmount?: string
@@ -404,6 +404,7 @@ export type StackParamList = {
     accountType?: 'savings' | 'checking'
   }
   [Screens.WithdrawMethod]: { draft: WithdrawDraftWithDestination }
+  [Screens.WithdrawRecipient]: undefined
   [Screens.TuCOPRampOnrampFlow]: { lateProofOrderId?: string; orderId?: string } | undefined
   [Screens.TuCOPRampUpdateCedulaScreen]: undefined
   [Screens.TuCOPRampOrdersScreen]: undefined

@@ -112,6 +112,7 @@ export enum Screens {
   WithdrawDestination = 'WithdrawDestination',
   WithdrawEnterAmount = 'WithdrawEnterAmount',
   WithdrawMethod = 'WithdrawMethod',
+  WithdrawRecipient = 'WithdrawRecipient',
   TuCOPRampOnrampFlow = 'TuCOPRampOnrampFlow',
   TuCOPRampUpdateCedulaScreen = 'TuCOPRampUpdateCedulaScreen',
   TuCOPRampOrdersScreen = 'TuCOPRampOrdersScreen',
