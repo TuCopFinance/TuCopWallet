@@ -7,8 +7,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 
-// Same on both ramps: the step bar when the flow knows it, and the action or
-// service name on its own line. The verb is the header title.
+// The step bar when the flow knows it, and the action or service name on its own line.
 export default function RampStepBadge({
   action,
   step,

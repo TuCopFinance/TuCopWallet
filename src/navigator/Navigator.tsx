@@ -172,7 +172,8 @@ const bridgeRampFlowHeader = ({
       ? i18n.t('rampProviders.onramp.title')
       : i18n.t('tokenDetails.actions.withdraw')) ?? '',
 })
-const depositHeader = (): NativeStackNavigationOptions => ({
+// P2P TuCOP buy opens from Recargar, as its sale keeps the Retirar title.
+const onrampHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('rampProviders.onramp.title') ?? '',
 })
@@ -183,6 +184,10 @@ const myMoneyHeader = (): NativeStackNavigationOptions => ({
 const payHeader = (): NativeStackNavigationOptions => ({
   ...headerWithBackButton,
   headerTitle: i18n.t('rampProviders.actions.pay') ?? '',
+})
+const ordersHeader = (): NativeStackNavigationOptions => ({
+  ...headerWithBackButton,
+  headerTitle: i18n.t('rampOrders.title') ?? '',
 })
 const ModalStack = createNativeStackNavigator<StackParamList>()
 const RootStack = createBottomSheetNavigator<StackParamList>()
@@ -709,7 +714,7 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.TuCOPRampOnrampFlow}
       component={TuCOPRampOnrampFlow}
-      options={depositHeader}
+      options={onrampHeader}
     />
     <Navigator.Screen
       name={Screens.TuCOPRampUpdateCedulaScreen}
@@ -719,7 +724,7 @@ const rampScreens = (Navigator: typeof Stack) => (
     <Navigator.Screen
       name={Screens.TuCOPRampOrdersScreen}
       component={TuCOPRampOrdersScreen}
-      options={headerWithBackButton}
+      options={ordersHeader}
     />
     <Navigator.Screen
       name={Screens.TuCOPRampOrderDetailScreen}

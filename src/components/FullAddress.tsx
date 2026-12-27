@@ -8,17 +8,25 @@ interface Props {
   // Bold first 6 and last 4 characters, the part people compare.
   emphasizeEnds?: boolean
   style?: StyleProp<TextStyle>
+  // Off inside a tap-to-copy row, where text selection would take the tap.
+  selectable?: boolean
   testID?: string
 }
 
 // A full 0x address on one line. It shrinks to fit instead of being cut, so
 // the whole address is always visible.
-export default function FullAddress({ address, emphasizeEnds, style, testID }: Props) {
+export default function FullAddress({
+  address,
+  emphasizeEnds,
+  style,
+  selectable = true,
+  testID,
+}: Props) {
   const textProps = {
     numberOfLines: 1,
     adjustsFontSizeToFit: true,
     minimumFontScale: 0.6,
-    selectable: true,
+    selectable,
     testID,
   }
   if (!emphasizeEnds || address.length <= 10) {

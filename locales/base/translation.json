@@ -2465,16 +2465,16 @@
     "depositTitle": "Deposited",
     "depositTitle_pesos": "Deposited Pesos",
     "depositTitle_dollars": "Deposited Dollars",
-    "depositSubtitle": "to {{txAppName}} Pool",
-    "depositSubtitle_noTxAppName": "to an app",
+    "depositSubtitle": "Investment in {{txAppName}}",
+    "depositSubtitle_noTxAppName": "Investment",
     "withdrawTitle": "Withdrew",
     "withdrawTitle_pesos": "Withdrew Pesos",
     "withdrawTitle_dollars": "Withdrew Dollars",
-    "withdrawSubtitle": "from {{txAppName}} Pool",
-    "withdrawSubtitle_noTxAppName": "from an app",
+    "withdrawSubtitle": "From your investment in {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "From an investment",
     "claimRewardTitle": "Collected",
-    "claimRewardSubtitle": "from {{txAppName}} Pool",
-    "claimRewardSubtitle_noTxAppName": "from an app",
+    "claimRewardSubtitle": "From your investment in {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "From an investment",
     "allTransactionsShown": "You've reached the end of your transaction history.",
     "fetchErrorRetry": "Try again",
     "error": {
@@ -2485,16 +2485,16 @@
   "transactionDetails": {
     "descriptionLabel": "Details",
     "depositTitle": "Deposited",
-    "depositSubtitle": "Deposited {{tokenSymbol}} to {{txAppName}} Pool",
-    "depositSubtitle_noTxAppName": "Deposited {{tokenSymbol}} to an app",
+    "depositSubtitle": "Invested {{tokenSymbol}} in {{txAppName}}",
+    "depositSubtitle_noTxAppName": "Invested {{tokenSymbol}}",
     "depositDetails": "Amount Deposited",
     "withdrawTitle": "Withdrew",
-    "withdrawSubtitle": "Withdrew {{tokenSymbol}} from {{txAppName}} Pool",
-    "withdrawSubtitle_noTxAppName": "Withdrew {{tokenSymbol}} from an app",
+    "withdrawSubtitle": "Withdrew {{tokenSymbol}} from your investment in {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "Withdrew {{tokenSymbol}} from an investment",
     "withdrawDetails": "Amount Withdrawn",
     "claimRewardTitle": "Collected",
-    "claimRewardSubtitle": "Collected {{tokenSymbol}} from {{txAppName}} Pool",
-    "claimRewardSubtitle_noTxAppName": "Collected {{tokenSymbol}} from an app",
+    "claimRewardSubtitle": "Earnings in {{tokenSymbol}} from your investment in {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "Earnings in {{tokenSymbol}} from an investment",
     "claimRewardDetails": "Amount Collected",
     "swap": "Swap",
     "network": "Network",
@@ -2826,22 +2826,22 @@
     },
     "transactionFeed": {
       "earnClaimTitle": "Collected",
-      "earnClaimSubtitle": "from {{providerName}} Pool",
+      "earnClaimSubtitle": "From your investment in {{providerName}}",
       "earnDepositTitle": "Deposited",
-      "earnDepositSubtitle": "to {{providerName}} Pool",
+      "earnDepositSubtitle": "Investment in {{providerName}}",
       "earnWithdrawTitle": "Withdrew",
-      "earnWithdrawSubtitle": "from {{providerName}} Pool"
+      "earnWithdrawSubtitle": "From your investment in {{providerName}}"
     },
     "transactionDetails": {
       "descriptionLabel": "Details",
       "earnClaimTitle": "Collected",
-      "earnClaimSubtitle": "Collected {{tokenSymbol}} from {{providerName}} Pool",
+      "earnClaimSubtitle": "Earnings in {{tokenSymbol}} from your investment in {{providerName}}",
       "earnClaimDetails": "Amount Collected",
       "earnDepositTitle": "Deposited",
-      "earnDepositSubtitle": "Deposited {{tokenSymbol}} to {{providerName}} Pool",
+      "earnDepositSubtitle": "Invested {{tokenSymbol}} in {{providerName}}",
       "earnDepositDetails": "Amount Deposited",
       "earnWithdrawTitle": "Withdrew",
-      "earnWithdrawSubtitle": "Withdrew {{tokenSymbol}} from {{providerName}} Pool",
+      "earnWithdrawSubtitle": "Withdrew {{tokenSymbol}} from your investment in {{providerName}}",
       "earnWithdrawDetails": "Amount Withdrawn",
       "swap": "Swap",
       "network": "Network",
@@ -3484,7 +3484,8 @@
   "duration_yearMonth_one": "1 year, 1 month",
   "duration_yearMonth_other": "{{count}} years, {{count2}} months",
   "tabHome": {
-    "totalWithoutGold": "Not counting your Gold: no gold price right now",
+    "totalWithoutGold": "Not counting your Gold: no price right now",
+    "totalWithoutDollars": "Only your Pesos: no dollar rate right now",
     "myWallet": "My Wallet",
     "availableBalance": "Available balance",
     "investmentsBalance": "Investments",
@@ -3558,7 +3559,8 @@
   "tokenEnterAmount": {
     "availableBalance": "Available: <0></0>",
     "selectToken": "Select token",
-    "fiatPriceUnavailable": "Price unavailable"
+    "fiatPriceUnavailable": "Price unavailable",
+    "fiatPriceOutdated": "Price out of date"
   },
   "ubiNotBeneficiary": "You are not eligible to receive the ReFi Colombia subsidy",
   "ubiAlreadyClaimed": "You have already claimed your UBI subsidy this week",
@@ -3702,8 +3704,8 @@
       "currentPrice": "Current Gold Price",
       "yourHoldings": "Your Holdings",
       "last24h": "last 24h",
-      "buy": "Buy Gold",
-      "sell": "Sell Gold",
+      "buy": "Buy",
+      "sell": "Sell",
       "priceAlerts": "Price Alerts",
       "yourGold": "Your gold",
       "ounces": "{{amount}} ounces",
@@ -3717,9 +3719,9 @@
       "emptyBody": "You don't need a whole ounce: with Pesos you can start from {{amount}}.",
       "valueUnavailable": "Value in pesos not available",
       "noPriceTitle": "We couldn't load the gold price",
-      "noPriceBody": "Your gold is safe. To buy or sell we need today's price.",
+      "noPriceBody": "Your gold is safe. You can sell in ounces and see what you get before confirming. To buy we need today's price.",
       "buyOffBody": "Buying gold is not available for now.",
-      "noPriceSellBody": "Your gold is safe. To sell we need today's price."
+      "noPriceSellBody": "Your gold is safe. You can sell in ounces and see what you get before confirming."
     },
     "buy": {
       "title": "Buy Gold",
@@ -4092,9 +4094,11 @@
     "checkingActiveOrder": "Checking your open orders...",
     "activeOrderExistsHeading": "You already have an active order",
     "activeOrderMissingMultisigBody": "You already have an order open with the operator. This wallet no longer has the deposit address for it, so you cannot resume the deposit from here.",
-    "activeOrderCancelHint": "You can cancel the order from here to free up your daily limit. If the deposit already left your wallet, you cannot cancel it: contact support with the reference id to request a refund.",
     "backCta": "Back",
     "activeOrder": {
+      "cancelFreesLimit": "Cancelling frees up your daily limit.",
+      "whenCancel": "When can I cancel?",
+      "whenCancelBody": "You can cancel while your Pesos have not left your wallet. Once they have, it cannot be cancelled: contact support with the reference id to request a refund.",
       "destinationSection": "Destination",
       "referenceSection": "Reference id",
       "amountLabel": "Amount to send",
@@ -4120,15 +4124,15 @@
     "amountDigitalPesos": "COP${{amount}}",
     "editCta": "Edit",
     "balanceErrors": {
-      "insufficientBalance": "You don't have enough digital pesos. Your balance is {{balance}} digital pesos.",
+      "insufficientBalance": "You don't have enough Pesos. Your balance is {{balance}}.",
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
-    "depositSubmittedBody": "Arrives in up to 24 hours.",
+    "depositSubmittedBody": "You can see its status in My orders.",
     "retryDepositCta": "Try again",
     "pollTimeout": {
       "heading": "Your order is still in progress",
-      "body": "Your order is still in progress; it can take up to 24 hours. Tap Refresh to see its status.",
+      "body": "Tap Refresh to see its status.",
       "refreshCta": "Refresh"
     },
     "rejected": "Payment rejected",
@@ -4168,7 +4172,7 @@
     "awaitingReviewLeaveHint": "You can leave: your order stays in My orders.",
     "updateDocumentLink": "Did your document change? Update it",
     "steps": {
-      "buyAmountTitle": "How many Pesos do you want to buy?",
+      "buyAmountTitle": "How much are you buying?",
       "amountAboveRemaining": "You have COP${{left}} left today. Enter a smaller amount.",
       "buyDocumentTitle": "Which document do you buy with?",
       "adultsOnly": "Adults only.",
@@ -4197,7 +4201,7 @@
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
       "emailOptional": "Optional: you can leave it empty.",
-      "sellAmountTitle": "How many Pesos do you want to withdraw?"
+      "sellAmountTitle": "How much are you withdrawing?"
     },
     "accountOwner": {
       "own": "Mine",

@@ -81,6 +81,14 @@ describe('SendSelectToken', () => {
     expect(getByTestId('SendTokenGroups/More')).toBeTruthy()
   })
 
+  it('shows the gold balance in ounces with 6 decimals, rounded down', () => {
+    const { getByText } = renderScreen([
+      pesos,
+      token(networkConfig.xaut0TokenId, 'XAUt0', 0.0123459, 4000),
+    ])
+    expect(getByText('sendFlow.token.goldOz, {"amount":"0,012345"}')).toBeTruthy()
+  })
+
   it('goes to the amount with the chosen token', () => {
     const { getByTestId } = renderScreen([pesos, usdc, gold])
     fireEvent.press(getByTestId('SendTokenGroups/Pesos'))

@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import RowDivider from 'src/components/RowDivider'
-import TokenDisplay from 'src/components/TokenDisplay'
+import TokenDisplay, { getTokenSymbol } from 'src/components/TokenDisplay'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -17,7 +17,7 @@ export function ClaimRewardContent({ transaction }: ClaimRewardProps) {
   const { t } = useTranslation()
   const txAppName = transaction.appName
   const tokenInfo = useTokenInfo(transaction.amount.tokenId)
-  const tokenSymbol = tokenInfo?.symbol ?? ''
+  const tokenSymbol = getTokenSymbol(t, tokenInfo?.symbol, tokenInfo?.tokenId) ?? ''
 
   return (
     <>

@@ -23,6 +23,7 @@ import {
   TransactionStatus,
 } from 'src/transactions/types'
 import { formatFeedTime } from 'src/utils/time'
+import { useFeedAmountSize } from 'src/transactions/feed/useFeedAmountSize'
 
 interface Props {
   transaction: EarnWithdraw | EarnDeposit | EarnClaimReward | EarnSwapDeposit
@@ -30,6 +31,7 @@ interface Props {
 
 export default function EarnFeedItem({ transaction }: Props) {
   const { t, i18n } = useTranslation()
+  const amountSize = useFeedAmountSize()
   const providerName = useEarnPositionProviderName(
     transaction.type === TokenTransactionTypeV2.EarnSwapDeposit
       ? transaction.deposit.providerId
@@ -105,6 +107,7 @@ export default function EarnFeedItem({ transaction }: Props) {
               showExplicitPositiveSign={true}
               style={[
                 styles.amount,
+                amountSize,
                 isFailed ? { color: Colors.gray3 } : isPositive && { color: Colors.accent },
               ]}
               testID={'EarnFeedItem/amount'}

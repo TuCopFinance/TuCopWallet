@@ -2231,13 +2231,13 @@
       "youSend": "Envías",
       "to": "Para",
       "total": "Sale de tus {{coin}}",
-      "totalDetail": "{{amount}} + tarifa de red",
+      "totalDetail": "{{amount}} + comisión de red",
       "cta": "Enviar {{amount}}",
       "coin": "Moneda",
       "network": "Red",
       "networkCelo": "Celo",
       "feeUnknown": "Sin calcular",
-      "feeError": "No pudimos calcular la tarifa de red. Tu plata no se movió.",
+      "feeError": "No pudimos calcular la comisión de red. Tu plata no se movió.",
       "fromCode": "El código ya traía el monto. Esto no se puede deshacer.",
       "changeAmount": "Cambiar monto"
     },
@@ -2351,8 +2351,8 @@
       "feeApprox": "Comisión de red ≈ {{amount}}",
       "overBalance": "No te alcanza: tienes {{amount}} en {{coin}}.",
       "useMax": "Usar máximo",
-      "missingFee": "Para la tarifa de red necesitas {{amount}} más en {{coin}}",
-      "noFeeBalance": "Necesitas saldo en {{coin}} para la tarifa de red",
+      "missingFee": "Para la comisión de red necesitas {{amount}} más en {{coin}}",
+      "noFeeBalance": "Necesitas saldo en {{coin}} para la comisión de red",
       "useAmount": "Usar {{amount}}",
       "prepareFailed": "No pudimos preparar el envío."
     },
@@ -2365,7 +2365,7 @@
       "title": "No pudimos enviar",
       "body": "Tu plata no se movió. Intenta de nuevo.",
       "bodyOffline": "Sin conexión. Revisa tu internet e intenta de nuevo. Tu plata no se movió.",
-      "bodyReverted": "Solo se cobró la tarifa de red. Intenta de nuevo."
+      "bodyReverted": "Solo se cobró la comisión de red. Intenta de nuevo."
     },
     "pending": {
       "title": "Tu envío sigue en curso",
@@ -2487,16 +2487,16 @@
     "depositTitle": "Depositaste",
     "depositTitle_pesos": "Depositaste Pesos",
     "depositTitle_dollars": "Depositaste Dólares",
-    "depositSubtitle": "en una pool de {{txAppName}}",
-    "depositSubtitle_noTxAppName": "a app desconocida",
+    "depositSubtitle": "Inversión en {{txAppName}}",
+    "depositSubtitle_noTxAppName": "Inversión",
     "withdrawTitle": "Retiraste",
     "withdrawTitle_pesos": "Retiraste Pesos",
     "withdrawTitle_dollars": "Retiraste Dólares",
-    "withdrawSubtitle": "de la pool de {{txAppName}}",
-    "withdrawSubtitle_noTxAppName": "desde pool no identificada",
+    "withdrawSubtitle": "De tu inversión en {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "De una inversión",
     "claimRewardTitle": "Ganancias recibidas",
-    "claimRewardSubtitle": "de la pool de {{txAppName}}",
-    "claimRewardSubtitle_noTxAppName": "desde pool no identificada",
+    "claimRewardSubtitle": "De tu inversión en {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "De una inversión",
     "allTransactionsShown": "Has llegado al final de tu historial de transacciones.",
     "fetchErrorRetry": "Inténtalo de nuevo",
     "error": {
@@ -2507,16 +2507,16 @@
   "transactionDetails": {
     "descriptionLabel": "Detalles",
     "depositTitle": "Fondos depositados",
-    "depositSubtitle": "{{tokenSymbol}} depositados en la pool de {{txAppName}}",
-    "depositSubtitle_noTxAppName": "{{tokenSymbol}} depositados en una app no identificada",
+    "depositSubtitle": "{{tokenSymbol}} invertidos en {{txAppName}}",
+    "depositSubtitle_noTxAppName": "{{tokenSymbol}} invertidos",
     "depositDetails": "Monto depositado",
     "withdrawTitle": "Fondos retirados",
-    "withdrawSubtitle": "{{tokenSymbol}} retirados de la pool de {{txAppName}}",
-    "withdrawSubtitle_noTxAppName": "{{tokenSymbol}} retirados de una app no identificada",
+    "withdrawSubtitle": "{{tokenSymbol}} retirados de tu inversión en {{txAppName}}",
+    "withdrawSubtitle_noTxAppName": "{{tokenSymbol}} retirados de una inversión",
     "withdrawDetails": "Monto retirado",
     "claimRewardTitle": "Ganancias recibidas",
-    "claimRewardSubtitle": "{{tokenSymbol}} recibidos de la pool {{txAppName}}",
-    "claimRewardSubtitle_noTxAppName": "{{tokenSymbol}} recibido de una app desconocida",
+    "claimRewardSubtitle": "Ganancias en {{tokenSymbol}} de tu inversión en {{txAppName}}",
+    "claimRewardSubtitle_noTxAppName": "Ganancias en {{tokenSymbol}} de una inversión",
     "claimRewardDetails": "Monto recibido",
     "swap": "Cambio",
     "network": "Red",
@@ -2845,22 +2845,22 @@
     },
     "transactionFeed": {
       "earnClaimTitle": "Ganancias recibidas",
-      "earnClaimSubtitle": "de la pool {{providerName}}",
+      "earnClaimSubtitle": "De tu inversión en {{providerName}}",
       "earnDepositTitle": "Fondos depositados",
-      "earnDepositSubtitle": "en la pool {{providerName}}",
+      "earnDepositSubtitle": "Inversión en {{providerName}}",
       "earnWithdrawTitle": "Fondos retirados",
-      "earnWithdrawSubtitle": "de la pool {{providerName}}"
+      "earnWithdrawSubtitle": "De tu inversión en {{providerName}}"
     },
     "transactionDetails": {
       "descriptionLabel": "Detalles",
       "earnClaimTitle": "Ganancias recibidas",
-      "earnClaimSubtitle": "{{tokenSymbol}} recibidos de la pool {{providerName}}",
+      "earnClaimSubtitle": "Ganancias en {{tokenSymbol}} de tu inversión en {{providerName}}",
       "earnClaimDetails": "Monto recibido",
       "earnDepositTitle": "Fondos depositados",
-      "earnDepositSubtitle": "{{tokenSymbol}} depositados en la pool {{providerName}}",
+      "earnDepositSubtitle": "{{tokenSymbol}} invertidos en {{providerName}}",
       "earnDepositDetails": "Monto depositado",
       "earnWithdrawTitle": "Fondos retirados",
-      "earnWithdrawSubtitle": "{{tokenSymbol}} retirados de la pool {{providerName}}",
+      "earnWithdrawSubtitle": "{{tokenSymbol}} retirados de tu inversión en {{providerName}}",
       "earnWithdrawDetails": "Monto retirado",
       "swap": "Cambio",
       "network": "Red",
@@ -3505,12 +3505,14 @@
   "tokenEnterAmount": {
     "availableBalance": "Disponible: <0></0>",
     "selectToken": "Selecciona un token",
-    "fiatPriceUnavailable": "Precio no disponible"
+    "fiatPriceUnavailable": "Precio no disponible",
+    "fiatPriceOutdated": "Precio desactualizado"
   },
   "celoDollarAmount": "<0></0> Dólar",
   "celoDollarAmount_plural": "<0></0> Dólares",
   "tabHome": {
-    "totalWithoutGold": "Sin contar tu Oro: no hay precio del oro ahora",
+    "totalWithoutGold": "Sin contar tu Oro: no hay precio ahora",
+    "totalWithoutDollars": "Solo tus Pesos: no hay tasa del dólar",
     "myWallet": "Mi billetera",
     "availableBalance": "Saldo disponible",
     "investmentsBalance": "En inversiones",
@@ -3762,8 +3764,8 @@
       "currentPrice": "Precio del oro hoy",
       "yourHoldings": "Tu saldo",
       "last24h": "24h",
-      "buy": "Comprar Oro",
-      "sell": "Vender Oro",
+      "buy": "Comprar",
+      "sell": "Vender",
       "priceAlerts": "Alertas de precio",
       "yourGold": "Tu oro",
       "ounces": "{{amount}} onzas",
@@ -3777,9 +3779,9 @@
       "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
       "valueUnavailable": "Valor en pesos no disponible",
       "noPriceTitle": "No pudimos cargar el precio del oro",
-      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy.",
+      "noPriceBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar. Para comprar necesitamos el precio de hoy.",
       "buyOffBody": "Por ahora no se puede comprar oro.",
-      "noPriceSellBody": "Tu oro está seguro. Para vender necesitamos el precio de hoy."
+      "noPriceSellBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar."
     },
     "buy": {
       "title": "Comprar Oro",
@@ -4124,9 +4126,11 @@
     "checkingActiveOrder": "Revisando tus órdenes abiertas...",
     "activeOrderExistsHeading": "Ya tienes una orden activa",
     "activeOrderMissingMultisigBody": "Tu orden anterior sigue abierta con el operador y no se puede retomar desde aquí.",
-    "activeOrderCancelHint": "Puedes cancelar la orden desde aquí para liberar tu cupo diario. Si el depósito ya salió de tu billetera, no podrás cancelarla: contacta a soporte con el id de referencia para pedir el reembolso.",
     "backCta": "Volver",
     "activeOrder": {
+      "cancelFreesLimit": "Cancelar libera tu cupo del día.",
+      "whenCancel": "¿Cuándo puedo cancelar?",
+      "whenCancelBody": "Puedes cancelar mientras tus Pesos no hayan salido de tu billetera. Si ya salieron, no se puede cancelar: escribe a soporte con el id de referencia para pedir el reembolso.",
       "destinationSection": "Destino",
       "referenceSection": "Id de referencia",
       "amountLabel": "Monto a enviar",
@@ -4156,11 +4160,11 @@
       "needDecreaseForGas": "Tu saldo no alcanza para el monto más la comisión de red. Reduce el monto e intenta de nuevo.",
       "notEnoughForGas": "No tienes saldo suficiente para pagar la comisión de red."
     },
-    "depositSubmittedBody": "Llega en hasta 24 horas.",
+    "depositSubmittedBody": "Puedes ver su estado en Mis órdenes.",
     "retryDepositCta": "Intentar de nuevo",
     "pollTimeout": {
       "heading": "Tu orden sigue en proceso",
-      "body": "Tu orden sigue en proceso; puede tardar hasta 24 horas. Toca Actualizar para ver su estado.",
+      "body": "Toca Actualizar para ver su estado.",
       "refreshCta": "Actualizar"
     },
     "rejected": "Pago rechazado",
@@ -4200,7 +4204,7 @@
     "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
     "updateDocumentLink": "¿Cambió tu documento? Actualízalo",
     "steps": {
-      "buyAmountTitle": "¿Cuántos Pesos quieres comprar?",
+      "buyAmountTitle": "¿Cuánto compras?",
       "amountAboveRemaining": "Hoy te quedan COP${{left}}. Escribe un monto menor.",
       "buyDocumentTitle": "¿Con qué documento compras?",
       "adultsOnly": "Solo personas mayores de edad.",
@@ -4229,7 +4233,7 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío.",
-      "sellAmountTitle": "¿Cuántos Pesos quieres retirar?"
+      "sellAmountTitle": "¿Cuánto retiras?"
     },
     "accountOwner": {
       "own": "Mía",
