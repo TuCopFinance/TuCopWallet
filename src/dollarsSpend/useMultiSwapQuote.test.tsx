@@ -5,6 +5,7 @@ import { Provider } from 'react-redux'
 import { useMultiSwapQuote } from 'src/dollarsSpend/useMultiSwapQuote'
 import { isNoGoodPriceError, SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
 import { SpendStep } from 'src/dollarsSpend/types'
+import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/swap/useSwapQuote', () => ({
@@ -60,9 +61,12 @@ describe('useMultiSwapQuote', () => {
       await waitFor(() => expect(result.current.loading).toBe(false))
       expect(fetchSwapQuote).toHaveBeenCalledTimes(2)
       expect(result.current.perStepQuotes).toHaveLength(2)
-      // Every leg stops on the loss it shows.
+      // Every leg stops on the loss it shows, measured at the signing slippage.
       for (const [args] of fetchSwapQuote.mock.calls) {
         expect(args.shownCostDecides).toBe(true)
+        expect(args.slippagePercentage).toBe(MULTI_SWAP_SLIPPAGE_PERCENTAGE)
+        expect(args.slippagePercentage).toBe('1.5')
+        expect(args.maxSlippagePercent).toBe(SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent)
       }
     } finally {
       jest.useRealTimers()
