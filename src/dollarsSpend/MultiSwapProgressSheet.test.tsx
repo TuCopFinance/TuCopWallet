@@ -42,7 +42,7 @@ describe('MultiSwapProgressSheet', () => {
       </Provider>
     )
     expect(
-      getByText('dollarsSpend.stepProgress, {"index":1,"total":3,"symbol":"USAT"}')
+      getByText('dollarsSpend.stepProgress, {"index":1,"total":3,"symbol":"Dólares"}')
     ).toBeTruthy()
   })
 
@@ -63,7 +63,7 @@ describe('MultiSwapProgressSheet', () => {
       </Provider>
     )
     expect(
-      getByText('dollarsSpend.stepProgress, {"index":2,"total":3,"symbol":"USAT"}')
+      getByText('dollarsSpend.stepProgress, {"index":2,"total":3,"symbol":"Dólares"}')
     ).toBeTruthy()
   })
 

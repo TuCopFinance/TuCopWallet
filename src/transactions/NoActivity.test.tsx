@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import NoActivity from './NoActivity'
 
@@ -32,5 +32,14 @@ describe('NoActivity Component', () => {
     expect(queryByTestId('NoActivity/Empty')).toBeNull()
     expect(getByText('errorLoadingActivity.0')).toBeTruthy()
     expect(getByText('errorLoadingActivity.1')).toBeTruthy()
+  })
+
+  it('offers a retry on the error', () => {
+    const onRetry = jest.fn()
+    const { getByTestId } = render(
+      <NoActivity error={new Error('Something went wrong')} onRetry={onRetry} />
+    )
+    fireEvent.press(getByTestId('NoActivity/Retry'))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 })

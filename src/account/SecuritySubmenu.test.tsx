@@ -363,6 +363,28 @@ describe('SecuritySubmenu', () => {
     expect(store.getActions()).toContainEqual(hideDeleteKeylessBackupError())
   })
 
+  it('mentions the number on Borrar only when one is verified', () => {
+    const unverified = render(
+      <Provider store={createMockStore({ app: { phoneNumberVerified: false } })}>
+        <MockedNavigator component={SecuritySubmenu}></MockedNavigator>
+      </Provider>
+    )
+    expect(unverified.getByTestId('DeleteAccount')).toHaveTextContent(
+      /securitySettings\.resetDetails/
+    )
+    expect(unverified.queryByText('securitySettings.deleteDetails')).toBeNull()
+    unverified.unmount()
+
+    const verified = render(
+      <Provider store={createMockStore({ app: { phoneNumberVerified: true } })}>
+        <MockedNavigator component={SecuritySubmenu}></MockedNavigator>
+      </Provider>
+    )
+    expect(verified.getByTestId('DeleteAccount')).toHaveTextContent(
+      /securitySettings\.deleteDetails/
+    )
+  })
+
   it('opens the removal intro from both removal rows', () => {
     const { getByTestId } = render(
       <Provider store={createMockStore()}>

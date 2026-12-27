@@ -3631,21 +3631,21 @@
     "confirmAggregate": "Vas a cambiar {{usdAmount}} en Dolares a {{toLabel}}",
     "expandedDetailHeader": "Detalle por token",
     "stepCount": "{{steps}} pasos",
-    "stepProgress": "Paso {{index}} de {{total}}: convirtiendo {{symbol}}",
+    "stepProgress": "Step {{index}} of {{total}}: swapping {{symbol}}",
     "atomicProgress": "Changing your Dollars to {{destination}}...",
     "transitioning": "Finishing your operation...",
     "partialSuccess": {
-      "title": "Completaste {{completed}} de {{total}} pasos",
-      "remaining": "Te quedan {{remainingUsd}} por convertir",
-      "retry": "Reintentar restante",
-      "cancel": "Dejar pendiente"
+      "title": "You finished {{completed}} of {{total}} steps",
+      "remaining": "You have {{remainingUsd}} left to swap",
+      "retry": "Retry the rest",
+      "cancel": "Leave it pending"
     },
     "atomicFailure": {
       "title": "Couldn't complete the exchange",
       "body": "The provider service is unavailable right now. Try again in a few minutes.",
       "bodyRateLimited": "The provider is temporarily overloaded. Try again in a few seconds.",
       "bodyRateLimitedWithCountdown": "The provider is temporarily overloaded. Try again in {{seconds}} seconds.",
-      "bodyFallbackUsdt": "This route is unavailable right now. Try again using USDT.",
+      "bodyFallbackUsdt": "This route is unavailable right now. Try again in a few minutes.",
       "bodyPriceMoved": "Prices changed while preparing the exchange. Try again, or use a smaller amount.",
       "retry": "Retry",
       "cancel": "Cancel"
@@ -3655,8 +3655,8 @@
       "body": "Your total Dollars balance is {{availableUsd}}. Add money or lower the amount."
     },
     "legList": {
-      "toggleDetail": "Ver detalles",
-      "retryBadge": "Intento {{attempt}}",
+      "toggleDetail": "See details",
+      "retryBadge": "Attempt {{attempt}}",
       "skipped": "Not attempted"
     },
     "pending": {
@@ -3728,7 +3728,7 @@
       "noTokensForGold": "You need Pesos or Dollars to buy gold. Add funds to your wallet to continue.",
       "continue": "Continue",
       "quoteErrorTitle": "No swap route available",
-      "quoteErrorDescription": "This token cannot be swapped directly for gold. Try using USDT instead.",
+      "quoteErrorDescription": "We can't swap this balance for gold right now. Try paying with Dollars.",
       "minimumAmountTitle": "Minimum amount required",
       "minimumAmountDescription": "The minimum amount to buy gold is {{minAmount}}.",
       "confirmTitle": "Confirm Purchase",
@@ -3846,7 +3846,8 @@
     "pin": {
       "buyPurpose": "You are buying {{amount}} of gold",
       "sellPurpose": "You are selling {{amount}} of gold"
-    }
+    },
+    "routeTryDollars": "This route is not available right now. Try with Dollars."
   },
   "preflight": {
     "advisory": "We're about to start your {{noun}}. Don't close the app and make sure you have good connection."
@@ -3895,8 +3896,8 @@
     "payoutMethodLabel": "Where do you receive?",
     "payoutMethod_bank_account": "Bank account",
     "payoutMethod_bre_b_key": "Bre-B key",
-    "payoutEta_bank_account": "We send the money from our bank account. It arrives in your account within 24 hours.",
-    "payoutEta_bre_b_key": "We send the money to your Bre-B key from our bank account. It arrives within 24 hours.",
+    "payoutEta_bank_account": "We send the money from our bank account. You can see its status in My orders.",
+    "payoutEta_bre_b_key": "We send the money to your Bre-B key from our bank account. You can see its status in My orders.",
     "payoutBankOnlyNotice": "For now withdrawals are paid out to a bank account only. Payout to a Bre-B key is temporarily off.",
     "breBKeyLabel": "Bre-B key",
     "breBKeyPlaceholder": "ID, mobile, email or @ alias",
@@ -3942,7 +3943,7 @@
     "payByLabel": "Pay and upload the receipt before",
     "paymentWindowClosed": "The time to pay has passed. We are checking your order's status; if you already paid, upload the receipt.",
     "awaitingReviewHeading": "Reviewing your transfer",
-    "awaitingReviewBody": "An operator will confirm your transfer and we will send the Pesos to your wallet. It can take up to 24 hours.",
+    "awaitingReviewBody": "We are confirming your transfer. Once we confirm it, we send you your Pesos.",
     "cancelOrderButton": "Cancel order",
     "cancelConfirmTitle": "Cancel this order?",
     "cancelConfirmBody": "We will cancel this order. You can create a new one later, but this one cannot be recovered.",
@@ -4389,14 +4390,14 @@
     "tucopramp": {
       "logo": "P2P",
       "name": "P2P TuCOP",
-      "timing": "Up to 24 hours",
+      "timing": "Not instant",
       "cost": "You see the fee before you confirm",
       "offramp": {
-        "tagline": "You send your Pesos and TuCOP pays your bank account or Bre-B key.",
-        "taglineBankOnly": "You send your Pesos and TuCOP pays your bank account."
+        "tagline": "You send your Pesos and we pay you in your bank account or Bre-B key.",
+        "taglineBankOnly": "You send your Pesos and we pay you in your bank account."
       },
       "onramp": {
-        "tagline": "You transfer via Bre-B and TuCOP sends your Pesos."
+        "tagline": "You transfer via Bre-B and we send you your Pesos."
       },
       "assets": "Pesos",
       "rows": {
@@ -4463,7 +4464,7 @@
       "p2p": {
         "headline": "Upload a receipt",
         "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
-        "line": "Up to 24 hours"
+        "line": "Not instant"
       },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
@@ -5405,7 +5406,7 @@
       "directVerify": "Verify my identity",
       "directAddKey": "Add this key",
       "p2pActive": "You already have a withdrawal in progress",
-      "p2pSummary": "Up to 24 hours",
+      "p2pSummary": "Not instant",
       "directSummary": "In minutes",
       "directVerifyFirst": "First you verify your identity, once",
       "directVerifyKey": "Verify your key with one tap",
@@ -5490,9 +5491,9 @@
     },
     "progress": {
       "title": "Your withdrawal is in progress",
-      "body": "You can leave: it stays in Activity. If the payment can't be made, your Pesos go back to your wallet.",
-      "bodyDollars": "You can leave: it stays in Activity. If the payment can't be made, your Dollars go back to your wallet.",
-      "bodyPesosToDollars": "You can leave: it stays in Activity. If it cannot be paid, the money comes back as Dollars.",
+      "body": "You can leave: it stays in My orders. If the payment can't be made, your Pesos go back to your wallet.",
+      "bodyDollars": "You can leave: it stays in My orders. If the payment can't be made, your Dollars go back to your wallet.",
+      "bodyPesosToDollars": "You can leave: it stays in My orders. If it cannot be paid, the money comes back as Dollars.",
       "titleDirect": "Your withdrawal is on its way"
     },
     "tl": {
@@ -5796,7 +5797,8 @@
     "orders": {
       "title": "Your purchases, sales and payments",
       "body": "They are in My orders, which opens with your PIN. That is why they are not in this list."
-    }
+    },
+    "retry": "Try again"
   },
   "settingsMenu": {
     "title": "Settings",
