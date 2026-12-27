@@ -4836,7 +4836,6 @@
       "payWith": "You pay with",
       "payWithPesos": "About {{pesos}} in Pesos",
       "payWithPesosDetail": "Changed to Dollars when you pay",
-      "feeRow": "Fee",
       "arrives": "Arrives"
     },
     "status": {
@@ -5697,7 +5696,6 @@
       "dollarPriceValue": "US$1 = {{amount}}",
       "networkFee": "Network fee",
       "approx": "≈ {{amount}}",
-      "total": "Total",
       "fromYour": "Comes from your {{token}}",
       "cta": "Swap {{amount}}",
       "feeInfoA11y": "Fee details",

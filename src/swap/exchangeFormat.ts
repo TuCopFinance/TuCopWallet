@@ -46,6 +46,3 @@ export function exchangeInputDecimals(token: Pick<TokenBalance, 'tokenId' | 'dec
   if (isDollarsToken(token.tokenId)) return 2
   return Math.min(token.decimals, 6)
 }
-
-// "Al menos 3,2% (COP$6.400)" while the loss is our own lower bound,
-// "3,2% (COP$6.400)" once the backend measured it.

@@ -570,26 +570,28 @@ export default function SwapReview({ route, navigation }: Props) {
                 testID="SwapReview/Total"
               />
             )}
-            <DetailLine
-              label={t('swapFlow.review.networkFee')}
-              titleIcon={
-                <Touchable
-                  onPress={() => {
-                    AppAnalytics.track(SwapEvents.swap_show_info, {
-                      type: SwapShowInfoType.FEES,
-                    })
-                    detailRef.current?.snapToIndex(0)
-                  }}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
-                  testID="SwapReview/FeeInfo"
-                >
-                  <InfoIcon size={16} color={Colors.gray4} />
-                </Touchable>
-              }
-              value={feeLabel}
-              testID="SwapReview/NetworkFee"
-            />
+            {!!feeLabel && (
+              <DetailLine
+                label={t('swapFlow.review.networkFee')}
+                titleIcon={
+                  <Touchable
+                    onPress={() => {
+                      AppAnalytics.track(SwapEvents.swap_show_info, {
+                        type: SwapShowInfoType.FEES,
+                      })
+                      detailRef.current?.snapToIndex(0)
+                    }}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
+                    testID="SwapReview/FeeInfo"
+                  >
+                    <InfoIcon size={16} color={Colors.gray4} />
+                  </Touchable>
+                }
+                value={feeLabel}
+                testID="SwapReview/NetworkFee"
+              />
+            )}
             {!!feeTokenName && (
               <Text style={styles.sub}>
                 {t('swapFlow.review.fromYour', { token: feeTokenName })}

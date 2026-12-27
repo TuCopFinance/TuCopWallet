@@ -364,25 +364,27 @@ export default function GoldSellConfirmation({ route }: Props) {
             {!!pricePerOunceLocal && (
               <DetailLine
                 label={t('goldFlow.review.goldPrice')}
-                value={localAmountLabel(localCurrencySymbol, pricePerOunceLocal)}
+                value={`${localAmountLabel(localCurrencySymbol, pricePerOunceLocal)} ${t('goldFlow.review.perOunce')}`}
                 testID="GoldSellConfirmation/GoldPrice"
               />
             )}
-            <DetailLine
-              label={t('swapFlow.review.networkFee')}
-              titleIcon={
-                <Touchable
-                  onPress={() => detailRef.current?.snapToIndex(0)}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
-                  testID="GoldSellConfirmation/FeeInfo"
-                >
-                  <InfoIcon size={16} color={Colors.gray4} />
-                </Touchable>
-              }
-              value={feeLabel}
-              testID="GoldSellConfirmation/NetworkFee"
-            />
+            {!!feeLabel && (
+              <DetailLine
+                label={t('swapFlow.review.networkFee')}
+                titleIcon={
+                  <Touchable
+                    onPress={() => detailRef.current?.snapToIndex(0)}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
+                    testID="GoldSellConfirmation/FeeInfo"
+                  >
+                    <InfoIcon size={16} color={Colors.gray4} />
+                  </Touchable>
+                }
+                value={feeLabel}
+                testID="GoldSellConfirmation/NetworkFee"
+              />
+            )}
             {!!feeTokenName && (
               <Text style={styles.sub}>
                 {t('swapFlow.review.fromYour', { token: feeTokenName })}

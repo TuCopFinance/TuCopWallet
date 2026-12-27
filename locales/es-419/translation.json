@@ -4966,7 +4966,6 @@
       "payWith": "Pagas con",
       "payWithPesos": "Unos {{pesos}} en Pesos",
       "payWithPesosDetail": "Se cambian a Dólares al pagar",
-      "feeRow": "Comisión",
       "arrives": "Llega"
     },
     "status": {
@@ -5784,7 +5783,6 @@
       "dollarPriceValue": "US$1 = {{amount}}",
       "networkFee": "Comisión de red",
       "approx": "≈ {{amount}}",
-      "total": "Total",
       "fromYour": "Sale de tus {{token}}",
       "cta": "Cambiar {{amount}}",
       "feeInfoA11y": "Detalle de la comisión",

@@ -68,6 +68,7 @@ export function ReviewDetails({
   testID: string
 }) {
   const { t } = useTranslation()
+  if (!unmeasured && !React.Children.toArray(children).length) return null
   return (
     <ExpandableRow title={t('swapFlow.review.details')} testID={testID}>
       {unmeasured && (

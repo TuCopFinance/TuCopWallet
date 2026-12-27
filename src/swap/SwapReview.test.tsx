@@ -252,12 +252,16 @@ describe('SwapReview', () => {
       lossToAccept: offer,
       canContinue: false,
     })
-    const { getByTestId, getByText } = renderScreen()
+    const { getByTestId, getByText, queryByTestId } = renderScreen()
     expect(getByText('swapFlow.review.youReceiveAtLeast')).toBeTruthy()
     expect(getByTestId('LineItemRow/SwapReview/YouReceive')).toHaveTextContent(/US\$23,50/)
     expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
       /swapFlow\.review\.lossValue.*"percent":"8,0"/
     )
+    // No fee is known yet: no blank fee line in the detail.
+    fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
+    expect(getByTestId('LineItemRow/SwapReview/LossAmount')).toBeTruthy()
+    expect(queryByTestId('LineItemRowTitle/SwapReview/NetworkFee')).toBeNull()
   })
 
   it('offers no Reintentar when the backend said the loss is too large', () => {
