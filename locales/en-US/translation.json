@@ -2887,10 +2887,10 @@
   "celoDollarAmount_plural": "<0></0> Dollars",
   "goldFlow": {
     "entrypoint": {
-      "title": "Digital Gold (Gold)"
+      "title": "Gold"
     },
     "info": {
-      "title": "Invest in Digital Gold",
+      "title": "Invest in Gold",
       "description": "Own real gold, stored securely in Swiss vaults, accessible directly from your wallet.",
       "details": {
         "backed": {
@@ -2912,7 +2912,7 @@
       }
     },
     "home": {
-      "title": "Digital Gold",
+      "title": "Gold",
       "currentPrice": "Current Gold Price",
       "yourHoldings": "Your Holdings",
       "last24h": "24h",
@@ -3195,7 +3195,7 @@
     },
     "goldBuy": {
       "title": "Gold purchase successful!",
-      "subtitle": "Your digital gold is now in your wallet"
+      "subtitle": "Your gold is now in your wallet"
     },
     "goldSell": {
       "title": "Gold sale successful!",

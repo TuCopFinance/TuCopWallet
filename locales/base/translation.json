@@ -3666,18 +3666,18 @@
     "gold": "Gold",
     "stalePriceBadge": "Outdated price",
     "entrypoint": {
-      "title": "Digital Gold",
-      "investTitle": "Invest in Digital Gold",
-      "subtitle": "Digital Gold by Tether",
+      "title": "Gold",
+      "investTitle": "Invest in Gold",
+      "subtitle": "Gold",
       "ouncePrice": "Ounce price: {{price}}"
     },
     "info": {
       "title": "Gold",
-      "description": "Invest in gold-backed digital gold directly from your wallet. Each unit represents 1 troy ounce of physical gold stored in secure vaults.",
+      "description": "Invest in gold directly from your wallet. Each unit represents 1 troy ounce of physical gold stored in secure vaults.",
       "details": {
         "backed": {
           "title": "Real Gold Backing",
-          "subtitle": "Every unit of digital gold is backed 1:1 by physical gold stored in secure vaults"
+          "subtitle": "Every unit of gold is backed 1:1 by physical gold stored in secure vaults"
         },
         "secure": {
           "title": "Easy Trading",
@@ -3694,7 +3694,7 @@
       }
     },
     "home": {
-      "title": "Digital Gold",
+      "title": "Gold",
       "currentPrice": "Current Gold Price",
       "yourHoldings": "Your Holdings",
       "last24h": "last 24h",
@@ -3708,7 +3708,7 @@
       "loading": "Checking your gold and today's price…",
       "changeToday": "{{change}} today",
       "movements": "Latest gold activity",
-      "whatIsGold": "What is digital gold?",
+      "whatIsGold": "What is gold?",
       "emptyTitle": "You don't have gold yet",
       "emptyBody": "You don't need a whole ounce: with Pesos you can start from {{amount}}.",
       "valueUnavailable": "Value in pesos not available",
@@ -3736,8 +3736,8 @@
       "swapProvider": "Provider",
       "estimatingFee": "Estimating...",
       "confirm": "Confirm Purchase",
-      "infoTitle": "About Digital Gold",
-      "infoDescription": "Each unit of Digital Gold represents physical gold stored in secure vaults. Prices may fluctuate based on market conditions.",
+      "infoTitle": "About Gold",
+      "infoDescription": "Each unit of Gold represents physical gold stored in secure vaults. Prices may fluctuate based on market conditions.",
       "errorTitle": "Transaction Failed",
       "error": "Failed to complete purchase. Please try again.",
       "successMessage": "Gold purchase successful!",
@@ -5585,7 +5585,6 @@
   "swapFlow": {
     "pair": {
       "title": "What do you want to swap?",
-      "flip": "Flip",
       "flipA11y": "Flip: swap {{to}} to {{from}}",
       "summary": "You will swap <0>{{from}}</0> to <0>{{to}}</0>."
     },
@@ -6153,7 +6152,6 @@
   },
   "tabInvest": {
     "title": "Invest",
-    "subtitle": "Your money that is not in Pesos or Dollars.",
     "gold": {
       "label": "Gold",
       "subtitle": "Buy or sell whenever you want"
