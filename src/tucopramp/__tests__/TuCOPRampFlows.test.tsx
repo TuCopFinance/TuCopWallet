@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import { i18n as i18nType } from 'i18next'
@@ -1972,6 +1973,29 @@ describe('TuCOPRampOnrampFlow', () => {
         expect(getByTestId('tucopramp-onramp-amount-continue')).toBeDisabled()
         fireEvent.press(getByTestId('tucopramp-onramp-level-link'))
         expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
+      } finally {
+        jest.mocked(useClientLimits).mockReturnValue(null)
+      }
+    })
+
+    it('keeps Continuar at the bottom for a blocked level, with no amount or keypad', () => {
+      jest.mocked(useClientLimits).mockReturnValue({
+        level: 1,
+        level_name: 'nuevo',
+        manual: false,
+        blocked: true,
+        next_level: null,
+        services: {},
+      })
+      try {
+        const { getByTestId, queryByTestId } = renderOnramp(
+          tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
+        )
+        expect(queryByTestId('tucopramp-onramp-amount')).toBeNull()
+        expect(queryByTestId('tucopramp-onramp-keypad')).toBeNull()
+        expect(
+          StyleSheet.flatten(getByTestId('tucopramp-onramp-amount-footer').props.style)
+        ).not.toHaveProperty('flexGrow')
       } finally {
         jest.mocked(useClientLimits).mockReturnValue(null)
       }

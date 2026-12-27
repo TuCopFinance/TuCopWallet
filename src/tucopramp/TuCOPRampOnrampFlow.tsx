@@ -481,6 +481,7 @@ function TuCOPRampOnrampFlow({ route }: Props) {
   }
 
   const formStepsOpen = buyEnabled && status === 'idle' && activeCheckStatus !== 'checking'
+  const amountFits = formStepsOpen && buyStep === 'amount' && !bounds.blocked
   useStepBack(
     formStepsOpen && buyStep !== 'amount'
       ? () =>
@@ -543,7 +544,8 @@ function TuCOPRampOnrampFlow({ route }: Props) {
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ScrollView
         // On the amount step the amount follows the content; the extra room goes above the keypad.
-        style={formStepsOpen && buyStep === 'amount' ? styles.scrollFit : undefined}
+        // A blocked level has no amount or keypad, so Continuar stays at the bottom.
+        style={amountFits ? styles.scrollFit : undefined}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -1275,7 +1277,10 @@ function TuCOPRampOnrampFlow({ route }: Props) {
       )}
 
       {formStepsOpen && buyStep === 'amount' && (
-        <View style={styles.amountFooter} testID="tucopramp-onramp-amount-footer">
+        <View
+          style={[styles.amountFooter, amountFits && styles.amountFooterGrow]}
+          testID="tucopramp-onramp-amount-footer"
+        >
           {!bounds.blocked && (
             // Its own height, so the keypad never sits on the amount or a two-line error.
             <View style={styles.amountArea}>
@@ -1515,12 +1520,8 @@ const styles = StyleSheet.create({
   },
   spinner: { marginVertical: Spacing.Thick24 },
   ctaSpacer: { marginTop: Spacing.Thick24 },
-  amountFooter: {
-    flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.Regular16,
-    gap: Spacing.Smallest8,
-  },
+  amountFooter: { paddingHorizontal: Spacing.Regular16, gap: Spacing.Smallest8 },
+  amountFooterGrow: { flexGrow: 1, justifyContent: 'space-between' },
   scrollFit: { flexGrow: 0 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   cancelOrderButton: { marginTop: Spacing.Regular16 },
