@@ -1,7 +1,7 @@
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
@@ -10,6 +10,7 @@ import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailabil
 import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
 import BottomSheet, { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import NumberKeypad from 'src/components/NumberKeypad'
 import Screen from 'src/components/Screen'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import TextButton from 'src/components/TextButton'
@@ -271,9 +272,18 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
 
   const dollarsEmpty = !usdc || usdc.balance.lte(0)
 
+  const typeKey = (next: string) => {
+    setChip(null)
+    setInput(cleanInput(next, currency, decimalSeparator))
+  }
+
   return (
     <Screen edges={['bottom']} padding={0}>
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <RampStepBadge action="withdraw" step={{ step: 1, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.amount.title')}</Text>
         {notice}
@@ -320,7 +330,8 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           placeholder={currency === 'pesos' ? 'COP$0' : 'US$0'}
           placeholderTextColor={Colors.gray3}
           keyboardType={currency === 'pesos' ? 'number-pad' : 'decimal-pad'}
-          autoFocus
+          // The in-app keypad below types the amount, as in the other amount steps.
+          showSoftInputOnFocus={false}
           style={styles.amount}
           accessibilityLabel={t('rampWithdraw.amount.title')}
           testID="WithdrawEnterAmount/Input"
@@ -348,14 +359,32 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         </View>
 
         {errorLine}
-      </View>
+      </ScrollView>
 
-      <EnterAmountOptions
-        onPressAmount={onChip}
-        selectedAmount={chip}
-        testID="WithdrawEnterAmount/AmountOptions"
-        flow="withdraw"
-      />
+      <View style={styles.footer} testID="WithdrawEnterAmount/Footer">
+        <EnterAmountOptions
+          inline
+          onPressAmount={onChip}
+          selectedAmount={chip}
+          testID="WithdrawEnterAmount/AmountOptions"
+          flow="withdraw"
+        />
+        <NumberKeypad
+          testID="WithdrawEnterAmount/Keypad"
+          onDigitPress={(digit) => typeKey(`${input === '0' ? '' : input}${digit}`)}
+          onBackspacePress={() => typeKey(input.slice(0, -1))}
+          onBackspaceLongPress={() => typeKey('')}
+          decimalSeparator={currency === 'pesos' ? undefined : decimalSeparator}
+          onDecimalPress={
+            currency === 'pesos'
+              ? undefined
+              : () => {
+                  if (!input.includes(decimalSeparator))
+                    typeKey(`${input || '0'}${decimalSeparator}`)
+                }
+          }
+        />
+      </View>
 
       <StickyCtaBottom>
         <Button
@@ -498,8 +527,14 @@ function CurrencyRow({
 }
 
 const styles = StyleSheet.create({
-  content: {
+  scroll: {
     flex: 1,
+  },
+  footer: {
+    paddingHorizontal: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  content: {
     paddingHorizontal: Spacing.Regular16,
     paddingTop: Spacing.Regular16,
   },

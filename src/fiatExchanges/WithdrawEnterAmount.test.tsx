@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { Provider } from 'react-redux'
@@ -141,6 +141,23 @@ describe('WithdrawEnterAmount', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.WithdrawDestination, {
       draft: { currency: 'pesos', amount: '150000' },
     })
+  })
+
+  it('types the amount with the in-app keypad, not the system keyboard', () => {
+    const { getByTestId } = renderScreen()
+    const input = getByTestId('WithdrawEnterAmount/Input')
+    expect(input.props.showSoftInputOnFocus).toBe(false)
+    for (const key of ['digit1', 'digit5', 'digit0', 'digit0', 'digit0', 'digit0']) {
+      fireEvent.press(getByTestId(key))
+    }
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('150000')
+    fireEvent.press(getByTestId('Backspace'))
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('15000')
+    expect(
+      within(getByTestId('WithdrawEnterAmount/Footer')).getByTestId(
+        'WithdrawEnterAmount/AmountOptions'
+      )
+    ).toBeTruthy()
   })
 
   it('blocks an amount above the balance and offers the maximum', () => {
