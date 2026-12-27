@@ -42,9 +42,7 @@ function run({
   jest
     .spyOn(client, 'getTransactionCount')
     .mockImplementation(async ({ blockTag }: any) => (blockTag === 'pending' ? pending : latest))
-  jest.mocked(signAndRelayDelegation).mockImplementation(function* () {
-    return relay
-  } as any)
+  jest.mocked(signAndRelayDelegation).mockReturnValue(relay as any)
   return expectSaga(activateForSwap, walletActivationStart({ id: 'a1' }))
     .withState(state(walletConnect))
     .provide([
@@ -119,5 +117,6 @@ describe('activateForSwap', () => {
     await run({ relay: false })
       .put(walletActivationFailed({ id: 'a1', reason: 'relay' }))
       .run()
+    expect(signAndRelayDelegation).toHaveBeenCalledWith(WALLET)
   })
 })

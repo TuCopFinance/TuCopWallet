@@ -8041,6 +8041,9 @@
         "State_14": {
             "additionalProperties": false,
             "properties": {
+                "lastUsedAt": {
+                    "type": "number"
+                },
                 "pendingActions": {
                     "items": {
                         "additionalProperties": false,
@@ -8123,9 +8126,6 @@
                         "$ref": "#/definitions/SessionTypes.Struct"
                     },
                     "type": "array"
-                },
-                "lastUsedAt": {
-                    "type": "number"
                 }
             },
             "required": [
@@ -8418,6 +8418,16 @@
         "State_19": {
             "additionalProperties": false,
             "properties": {
+                "activation": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/definitions/WalletActivation"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "currentSwap": {
                     "anyOf": [
                         {
@@ -8453,16 +8463,6 @@
                 "priceImpactWarningThreshold": {
                     "description": "In percentage, between 0 and 100",
                     "type": "number"
-                },
-                "activation": {
-                    "anyOf": [
-                        {
-                            "$ref": "#/definitions/WalletActivation"
-                        },
-                        {
-                            "type": "null"
-                        }
-                    ]
                 }
             },
             "required": [
@@ -10296,6 +10296,38 @@
             ],
             "type": "object"
         },
+        "WalletActivation": {
+            "additionalProperties": false,
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "enum": [
+                        "cancelled",
+                        "no_account",
+                        "other_code",
+                        "pending_tx",
+                        "relay",
+                        "wallet_connect"
+                    ],
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "done",
+                        "failed",
+                        "started"
+                    ],
+                    "type": "string"
+                }
+            },
+            "required": [
+                "id",
+                "status"
+            ],
+            "type": "object"
+        },
         "WithdrawQuote": {
             "additionalProperties": false,
             "properties": {
@@ -11303,41 +11335,6 @@
                     "type": "object"
                 }
             },
-            "type": "object"
-        },
-        "ActivationFailure": {
-            "enum": [
-                "cancelled",
-                "no_account",
-                "other_code",
-                "pending_tx",
-                "relay",
-                "wallet_connect"
-            ],
-            "type": "string"
-        },
-        "WalletActivation": {
-            "additionalProperties": false,
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "reason": {
-                    "$ref": "#/definitions/ActivationFailure"
-                },
-                "status": {
-                    "enum": [
-                        "done",
-                        "failed",
-                        "started"
-                    ],
-                    "type": "string"
-                }
-            },
-            "required": [
-                "id",
-                "status"
-            ],
             "type": "object"
         }
     },
