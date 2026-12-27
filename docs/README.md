@@ -2,6 +2,8 @@
 
 Documentation is organized following the [Diataxis framework](https://diataxis.fr/): four reader-intent categories (tutorials, how-to, reference, explanation) plus dedicated folders for decisions, plans, runbooks, and frozen historical material.
 
+**Building or changing the app? Read [BUILD.md](BUILD.md) first.** It lists the rules that win, the app map, the shared pieces to reuse and which document wins when two disagree.
+
 Start here when looking for something specific. Module-level READMEs live next to the code in [src/](../src/) and are linked from the relevant sections below.
 
 ---
@@ -70,12 +72,15 @@ Numbered ADRs in MADR format. Add a new one with the next number; reference supe
 
 Information-oriented material: what something is, how it is shaped, what the contract looks like.
 
-| Document                                                                 | Description                                                                         |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| [reference/DESIGN_SYSTEM.md](reference/DESIGN_SYSTEM.md)                 | StateCard + StickyCtaBottom usage guide                                             |
-| [reference/integrations.md](reference/integrations.md)                   | Every external service the wallet integrates with (20 services across 5 categories) |
-| [reference/celo-gas-optimization.md](reference/celo-gas-optimization.md) | Celo L2 gas estimation and EIP-1559 calibration                                     |
-| [reference/deeplinks.md](reference/deeplinks.md)                         | Deeplink schemes                                                                    |
+| Document                                                                 | Description                                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| [reference/product-rules.md](reference/product-rules.md)                 | Product decisions: wording, services, scope (wins over every other doc)                                |
+| [reference/DESIGN_SYSTEM.md](reference/DESIGN_SYSTEM.md)                 | The only design source for screens: words, type, spacing, rows, notices, more-info patterns, StateCard |
+| [reference/money-rules.md](reference/money-rules.md)                     | Swap order, quote guards, PIN, never fund twice, migrations                                            |
+| [reference/service-rules.md](reference/service-rules.md)                 | Feature gates and what to show when a service is unavailable                                           |
+| [reference/integrations.md](reference/integrations.md)                   | Every external service the wallet integrates with (20 services across 5 categories)                    |
+| [reference/celo-gas-optimization.md](reference/celo-gas-optimization.md) | Celo L2 gas estimation and EIP-1559 calibration                                                        |
+| [reference/deeplinks.md](reference/deeplinks.md)                         | Deeplink schemes                                                                                       |
 
 ## Guides
 
@@ -83,6 +88,7 @@ Task-oriented walkthroughs: how to accomplish a specific job.
 
 | Document                                                           | Description                                                 |
 | ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| [guides/pr-checklist.md](guides/pr-checklist.md)                   | What every PR needs before it merges, and who approves it   |
 | [guides/wallet-setup.md](guides/wallet-setup.md)                   | Development setup                                           |
 | [guides/phone-verification.md](guides/phone-verification.md)       | Phone verification how-to                                   |
 | [guides/connecting-dapps.md](guides/connecting-dapps.md)           | WalletConnect v2 integration                                |
