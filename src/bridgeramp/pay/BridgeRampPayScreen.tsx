@@ -315,8 +315,8 @@ export function payErrorMessage(t: TFunction, error: PayError, range: UsdcRange)
   if (serviceCopy) return withSupportCode(t, serviceCopy, error.requestId)
   const message = t(`bridgeRampPay.errors.${error.code}`, {
     defaultValue: t('bridgeRampPay.errors.generic', { code: error.code }),
-    min: range.min,
-    max: range.max,
+    min: usdLabel(range.min),
+    max: usdLabel(range.max),
     limit: error.limit ?? '',
   })
   const limitDetail =

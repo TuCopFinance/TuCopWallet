@@ -4,7 +4,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { WithdrawalPayoutStatus } from 'src/bridgeramp/api'
-import { copLabel, formatCop, usdLabel } from 'src/bridgeramp/display'
+import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { COPM_DECIMALS, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import { pollBridgeRampWithdrawal } from 'src/bridgeramp/saga'
 import {
@@ -134,7 +134,7 @@ export default function DirectWithdrawStatus({
               : keyMasked
                 ? t('rampWithdraw.done.bodyKeyNoAmount', { key: keyMasked })
                 : receivedCop
-                  ? t('bridgeramp.progress.completedBody', { amount: formatCop(receivedCop) })
+                  ? t('bridgeramp.progress.completedBody', { amount: copLabel(receivedCop) })
                   : undefined
           }
           testID={`${testIDPrefix}-terminal`}

@@ -380,8 +380,8 @@ describe('payErrorMessage', () => {
       { scope: 'quote', code: 'out_of_range' },
       { min: 20, max: 100 }
     )
-    expect(message).toContain('"min":20')
-    expect(message).toContain('"max":100')
+    expect(message).toContain('"min":"US$20,00"')
+    expect(message).toContain('"max":"US$100,00"')
   })
 })
 
@@ -958,6 +958,8 @@ describe('BridgeRampPayScreen review step', () => {
       expect(getByTestId('bridgeramppay-loss/Check').props.accessibilityState).toEqual({
         checked: true,
       })
+      // The ticked box never stands without the cost it accepts.
+      expect(getByTestId('bridgeramppay-review-price-cost')).toHaveTextContent(/"percent":"6,9"/)
       fireEvent.press(getByTestId('bridgeramppay-loss/Check'))
       expect(getPayState()).toMatchObject({ step: 'amount', copmAcceptedLoss: null, quote: null })
     })

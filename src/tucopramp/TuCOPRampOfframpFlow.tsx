@@ -154,6 +154,8 @@ import { prefillProfile } from 'src/tucopramp/profile'
 import { walletAddressSelector } from 'src/web3/selectors'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { p2pSellStep, retirarServiceStep } from 'src/fiatExchanges/rampSteps'
+import i18n from 'src/i18n'
+import { getDatetimeDisplayString } from 'src/utils/time'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOfframpFlow>
 
@@ -1261,12 +1263,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     {t('tucopramp.activeOrder.createdLabel')}
                   </Text>
                   <Text style={styles.activeOrderInlineValue}>
-                    {new Date(activeOrderDetail.created_at).toLocaleString('es-CO', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {getDatetimeDisplayString(
+                      new Date(activeOrderDetail.created_at).getTime(),
+                      i18n
+                    )}
                   </Text>
                 </View>
                 <View style={styles.activeOrderRowDivider} />
@@ -1275,12 +1275,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                     {t('tucopramp.activeOrder.expiresLabel')}
                   </Text>
                   <Text style={styles.activeOrderInlineValue}>
-                    {new Date(activeOrderDetail.expires_at).toLocaleString('es-CO', {
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    {getDatetimeDisplayString(
+                      new Date(activeOrderDetail.expires_at).getTime(),
+                      i18n
+                    )}
                   </Text>
                 </View>
                 <View style={styles.activeOrderRowDivider} />
