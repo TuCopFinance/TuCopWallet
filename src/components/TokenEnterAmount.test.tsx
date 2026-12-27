@@ -184,7 +184,7 @@ describe('TokenEnterAmount', () => {
 
       await act(async () => result.current.handleToggleAmountType())
       await act(async () => result.current.handleAmountInputChange('1234.67'))
-      await act(async () => result.current.handleAmountInputChange('1234.678'))
+      await act(async () => result.current.handleAmountInputChange('1.234,678'))
 
       expect(result.current.amount).toBe('1234.67')
       expect(result.current.processedAmounts).toStrictEqual({
