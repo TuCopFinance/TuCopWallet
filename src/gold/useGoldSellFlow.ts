@@ -16,16 +16,18 @@ import { SwapFeeAmount } from 'src/swap/types'
 import {
   FETCH_UPDATED_QUOTE_DEBOUNCE_TIME,
   SwapAmountIssue,
+  lossToAccept,
   pesosUnavailableHint,
   refusalIssue,
 } from 'src/swap/useSwapFlow'
+import { useLossAcceptance } from 'src/swap/useLossAcceptance'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesWithPositiveBalancesSelector } from 'src/tokens/selectors'
 import Logger from 'src/utils/Logger'
 import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
-import { isNoGoodPriceError } from 'src/swap/quoteGuards'
+import { isNoGoodPriceError, lossOffer } from 'src/swap/quoteGuards'
 
 const TAG = 'gold/useGoldSellFlow'
 
@@ -63,7 +65,16 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
   const [nonce, setNonce] = useState(0)
   const requestId = useRef(0)
 
-  const key = `${toTokenId}:${parsedOunces.toString()}`
+  const baseKey = `${toTokenId}:${parsedOunces.toString()}`
+  const offerSource = error?.key.startsWith(`${baseKey}|`) ? error : null
+  const offer =
+    !offerSource || fetching
+      ? null
+      : lossOffer(offerSource.value, xaut0Token, toToken, parsedOunces, DEFAULT_SLIPPAGE_PERCENTAGE)
+  const acceptance = useLossAcceptance(baseKey, offer, offerSource)
+  const acceptedBps = acceptance.accepted?.totalBps
+
+  const key = `${baseKey}|${acceptedBps ?? ''}`
   const quoteMatches = result?.key === key
   const errorMatches = error?.key === key
   const noFeeCurrency = feeCurrenciesWithBalance.length === 0
@@ -74,7 +85,13 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
     const timer = setTimeout(
       () => {
         setFetching(true)
-        getQuote({ fromToken: xaut0Token, toToken, amount: parsedOunces, direction: 'sell' })
+        getQuote({
+          fromToken: xaut0Token,
+          toToken,
+          amount: parsedOunces,
+          direction: 'sell',
+          acceptedLossBps: acceptedBps,
+        })
           .then((value) => {
             if (id !== requestId.current) return
             if (value) setResult({ key, value })
@@ -149,6 +166,15 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
     ) {
       return { kind: 'rateLimited', seconds: squidEnvelope.retry_after_seconds }
     }
+    if (offer && errorMatches) {
+      return {
+        kind: 'acceptLoss',
+        offer,
+        maxAmount: null,
+        pesos: pesosUnavailableHint(networkConfig.xaut0TokenId, toTokenId),
+        changed: acceptance.changed,
+      }
+    }
     // Selling counts in ounces, so no "try up to" in the received currency.
     const refusal = refusalIssue(quoteError, undefined, toTokenId)
     if (refusal) return refusal
@@ -183,6 +209,11 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
     slippagePercentage: DEFAULT_SLIPPAGE_PERCENTAGE,
     issue,
     canContinue,
+    canReview: canContinue || issue?.kind === 'acceptLoss',
+    lossToAccept: lossToAccept(issue, acceptance.accepted, quote?.quote.totalLossBps),
+    lossAccepted: !!acceptance.accepted,
+    acceptLoss: acceptance.accept,
+    unacceptLoss: acceptance.unaccept,
     quoteStamp: result as unknown,
     refresh,
   }

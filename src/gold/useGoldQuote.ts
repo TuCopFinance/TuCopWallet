@@ -13,6 +13,7 @@ import {
 import {
   guardSwapQuote,
   isSwapQuoteGuardError,
+  quoteTotalLossBps,
   reportQuoteRefusal,
   SwapPriceCost,
   swapPriceCost,
@@ -105,6 +106,8 @@ export interface GoldQuoteParams {
   toToken: TokenBalance
   amount: BigNumber
   direction: 'buy' | 'sell' // buy = fromToken -> XAUt0, sell = XAUt0 -> toToken
+  // Sent only after the person accepts the loss on the review.
+  acceptedLossBps?: number
 }
 
 export interface GoldQuoteResult {
@@ -124,6 +127,7 @@ interface BackendQuoteResult {
    */
   worstCaseSellAmount: string
   priceCost: SwapPriceCost | null
+  totalLossBps: number | null
   permit2?: UniswapV4Permit2Metadata
   batchCalls?: UniswapV4BatchCall[]
 }
@@ -137,7 +141,8 @@ async function fetchBackendQuote(
   toToken: TokenBalance,
   amount: BigNumber,
   walletAddress: string,
-  referencePrices?: SwapReferencePrices
+  referencePrices?: SwapReferencePrices,
+  acceptedLossBps?: number
 ): Promise<BackendQuoteResult> {
   // Get addresses from tokens (try address property first, then extract from tokenId)
   const sellTokenAddress = getTokenAddress(fromToken)
@@ -165,6 +170,7 @@ async function fetchBackendQuote(
     sellAmount: amountInWei.toFixed(0, BigNumber.ROUND_DOWN),
     userAddress: walletAddress,
     slippagePercentage: DEFAULT_SLIPPAGE_PERCENTAGE,
+    ...(acceptedLossBps !== undefined && { acceptedImpactBps: String(acceptedLossBps) }),
   }
 
   // createSwapTransactionsFromQuote wraps batchCalls in one BatchExecutor.execute.
@@ -216,6 +222,7 @@ async function fetchBackendQuote(
     sellAmount: params.sellAmount,
     sellIsNative: !!fromToken.isNative,
     priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+    acceptedLossBps,
   }
   guardSwapQuote(quote, guardRequest, 'gold')
 
@@ -233,6 +240,7 @@ async function fetchBackendQuote(
     permit2: quote.details.permit2,
     batchCalls: quote.details.batchCalls,
     priceCost: swapPriceCost(quote, guardRequest),
+    totalLossBps: quoteTotalLossBps(quote),
   }
 }
 
@@ -245,7 +253,8 @@ async function fetchSwapQuote(
   toToken: TokenBalance,
   amount: BigNumber,
   walletAddress: string,
-  referencePrices?: SwapReferencePrices
+  referencePrices?: SwapReferencePrices,
+  acceptedLossBps?: number
 ): Promise<BackendQuoteResult> {
   // Use backend API only - it handles routing through multiple sources internally
   // Direct Squid calls disabled to avoid rate limiting issues
@@ -255,7 +264,8 @@ async function fetchSwapQuote(
       toToken,
       amount,
       walletAddress,
-      referencePrices
+      referencePrices,
+      acceptedLossBps
     )
     return backendQuote
   } catch (backendError: unknown) {
@@ -407,7 +417,7 @@ export function useGoldQuote() {
 
   const getQuote = useAsyncCallback(
     async (params: GoldQuoteParams): Promise<GoldQuoteResult | null> => {
-      const { fromToken, toToken, amount, direction } = params
+      const { fromToken, toToken, amount, direction, acceptedLossBps } = params
 
       if (!walletAddress) {
         Logger.error(TAG, 'No wallet address found')
@@ -446,7 +456,15 @@ export function useGoldQuote() {
           permit2,
           batchCalls,
           priceCost,
-        } = await fetchSwapQuote(fromToken, toToken, amount, walletAddress, referencePrices)
+          totalLossBps,
+        } = await fetchSwapQuote(
+          fromToken,
+          toToken,
+          amount,
+          walletAddress,
+          referencePrices,
+          acceptedLossBps
+        )
 
         // Create transactions from the quote
         const { baseTransactions, amountToApprove } = await createSwapTransactionsFromQuote(
@@ -529,6 +547,8 @@ export function useGoldQuote() {
           swapProvider,
           appFeePercentageIncludedInPrice,
           priceCost,
+          acceptedLossBps,
+          totalLossBps,
           ...(permit2 && !batchCalls?.length && { permit2 }),
         }
 

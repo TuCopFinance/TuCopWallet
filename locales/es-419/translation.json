@@ -5801,7 +5801,7 @@
       "refresh": "Actualizar valor",
       "before": "Antes {{amount}}",
       "requoteFailed": "No pudimos confirmar el precio. Tu plata no se movió. Intenta de nuevo.",
-      "priceCost": "Cuesta por el precio",
+      "priceCost": "Costo del cambio",
       "priceCostAtLeast": "Al menos {{percent}}% ({{amount}})",
       "priceCostValue": "{{percent}}% ({{amount}})"
     },
@@ -5837,6 +5837,16 @@
     },
     "pin": {
       "purpose": "Vas a cambiar {{amount}} a {{token}}"
+    },
+    "loss": {
+      "amountLine": "Con este monto pierdes {{amount}} ({{percent}}%).",
+      "notice": "Pierdes {{amount}} ({{percent}}%) en este cambio",
+      "changed": "El precio cambió: ahora pierdes {{amount}} ({{percent}}%)",
+      "check": "Quiero seguir aunque pierda {{amount}}",
+      "sheetTitle": "Vas a perder {{amount}} ({{percent}}%)",
+      "sheetWait": "Si esperas a que haya más disponible, probablemente pierdas menos.",
+      "accept": "Acepto la pérdida",
+      "back": "Volver"
     }
   },
   "inProgress": {
