@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CopmOracleStatus, getCopmOracleStatus } from 'src/bridgeramp/mentoOracle'
 import Logger from 'src/utils/Logger'
 
@@ -22,32 +22,33 @@ export type BridgeRampAvailability =
 // A new attempt value restarts the check at once (the retry button).
 export function useBridgeRampAvailability(enabled: boolean, attempt = 0): BridgeRampAvailability {
   const [availability, setAvailability] = useState<BridgeRampAvailability>({ state: 'checking' })
-  const mounted = useRef(true)
 
   useEffect(() => {
-    mounted.current = true
     if (!enabled) {
       return
     }
     if (attempt > 0) setAvailability({ state: 'checking' })
 
+    // Per run: a check from an earlier run (still in its quiet wait) must not
+    // write over this one's answer.
+    let active = true
     let quietRetryUsed = false
     const check = async (): Promise<void> => {
       try {
         const oracle = await getCopmOracleStatus()
-        if (!mounted.current) return
+        if (!active) return
         setAvailability(
           oracle.fresh ? { state: 'available', oracle } : { state: 'unavailable', oracle }
         )
       } catch (error) {
-        if (!mounted.current) return
+        if (!active) return
         Logger.warn(TAG, 'Could not read the COPm oracle', error)
         // The first read after opening can hit a node or backend restart; one
         // quiet try later, still 'checking', before showing the error.
         if (!quietRetryUsed) {
           quietRetryUsed = true
           await new Promise((resolve) => setTimeout(resolve, BRIDGE_RAMP_QUIET_RETRY_MS))
-          if (!mounted.current) return
+          if (!active) return
           return check()
         }
         setAvailability({ state: 'error', error: error as Error })
@@ -62,7 +63,7 @@ export function useBridgeRampAvailability(enabled: boolean, attempt = 0): Bridge
     }, BRIDGE_RAMP_AVAILABILITY_POLL_MS)
 
     return () => {
-      mounted.current = false
+      active = false
       clearInterval(timer)
     }
   }, [enabled, attempt])

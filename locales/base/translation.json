@@ -4365,8 +4365,6 @@
       "onramp": {
         "tagline": "You transfer via Bre-B and receive digital pesos within minutes."
       },
-      "outsideHours": "Not available with Pesos right now. If you have Dollars, you can try with them, or use P2P TuCOP.",
-      "outsideHoursNoAlternative": "Not available with Pesos right now. If you have Dollars, you can try with them.",
       "unreachable": "We could not check availability. Retry or use P2P TuCOP.",
       "unreachableNoAlternative": "We could not check availability.",
       "assets": "Digital pesos or dollars",
@@ -4471,7 +4469,6 @@
     "amountPlaceholder": "Enter the amount",
     "rateLabel": "Conversion rate",
     "quoteNote": "Conversion rate right now. It does not include the payout rate or TuCOP's fee.",
-    "quoteError": "We could not get a quote. Try again.",
     "continueCta": "Continue",
     "insufficientBalance": "You do not have enough digital pesos. Your balance is {{balance}}.",
     "retry": "Retry",
@@ -4573,7 +4570,6 @@
       "notEnoughForGas": "You do not have enough balance to pay the network fee.",
       "confirmCta": "Confirm and sell",
       "cancelCta": "Cancel",
-      "marketClosed": "Not available with Pesos right now. If you have Dollars, you can try with them.",
       "quoteFailed": "We could not refresh the quote.",
       "prepareFailed": "We could not prepare the transaction.",
       "checkStatusCta": "Check status",
@@ -5360,9 +5356,7 @@
       "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
-      "range": "Between {{min}} and {{max}}",
-      "directClosed": "Rampa Externa is not available with Pesos right now. If you have Dollars, you can try with them, or withdraw with P2P TuCOP.",
-      "directClosedNoAlternative": "Rampa Externa is not available with Pesos right now. If you have Dollars, you can try with them."
+      "range": "Between {{min}} and {{max}}"
     },
     "currencySheet": {
       "title": "Choose the currency",
@@ -6176,5 +6170,12 @@
   },
   "numberKeypad": {
     "deleteDigit": "Delete digit"
+  },
+  "pesosUnavailable": {
+    "plain": "Not available with Pesos right now.",
+    "service": "Rampa Externa is not available with Pesos right now.",
+    "tryDollars": "If you have Dollars, you can try with them.",
+    "receiveDollars": "You can receive in Dollars.",
+    "orP2p": "You can also use P2P TuCOP."
   }
 }

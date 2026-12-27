@@ -4397,8 +4397,6 @@
       "onramp": {
         "tagline": "Transfieres por Bre-B y recibes tus Pesos en minutos."
       },
-      "outsideHours": "No disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos, o usar P2P TuCOP.",
-      "outsideHoursNoAlternative": "No disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos.",
       "unreachable": "No pudimos verificar la disponibilidad. Reintenta o usa P2P TuCOP.",
       "unreachableNoAlternative": "No pudimos verificar la disponibilidad.",
       "assets": "Pesos o Dólares",
@@ -4503,7 +4501,6 @@
     "amountPlaceholder": "Ingresa el monto",
     "rateLabel": "Tasa de conversión",
     "quoteNote": "Tasa de conversión en este momento. No incluye la tasa del pago ni la comisión de TuCOP.",
-    "quoteError": "No pudimos obtener la cotización. Intenta de nuevo.",
     "continueCta": "Continuar",
     "insufficientBalance": "No tienes suficientes Pesos. Tu saldo es {{balance}}.",
     "retry": "Reintentar",
@@ -4605,7 +4602,6 @@
       "notEnoughForGas": "No tienes saldo para pagar la comisión de red.",
       "confirmCta": "Confirmar y vender",
       "cancelCta": "Cancelar",
-      "marketClosed": "No disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos.",
       "quoteFailed": "No pudimos actualizar la cotización.",
       "prepareFailed": "No pudimos preparar la transacción.",
       "checkStatusCta": "Consultar estado",
@@ -5482,9 +5478,7 @@
       "fromDollars": "Sale de tus Dólares",
       "notEnough": "No te alcanza: tienes {{balance}} en Pesos.",
       "notEnoughDollars": "No te alcanza: tienes {{balance}} en Dólares.",
-      "range": "Entre {{min}} y {{max}}",
-      "directClosed": "Rampa Externa no está disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos, o retirar con P2P TuCOP.",
-      "directClosedNoAlternative": "Rampa Externa no está disponible con Pesos por ahora. Si tienes Dólares, puedes intentarlo con ellos."
+      "range": "Entre {{min}} y {{max}}"
     },
     "currencySheet": {
       "title": "Elige la moneda",
@@ -6257,5 +6251,12 @@
   },
   "numberKeypad": {
     "deleteDigit": "Borrar dígito"
+  },
+  "pesosUnavailable": {
+    "plain": "No disponible con Pesos por ahora.",
+    "service": "Rampa Externa no está disponible con Pesos por ahora.",
+    "tryDollars": "Si tienes Dólares, puedes intentarlo con ellos.",
+    "receiveDollars": "Puedes recibir en Dólares.",
+    "orP2p": "También puedes usar P2P TuCOP."
   }
 }

@@ -162,6 +162,9 @@ export function useClientLimitsState(
   const requested = useRef(false)
   const requestedAttempt = useRef(attempt)
   const mounted = useRef(true)
+  // Only the latest request may write: a retry must not be overwritten by an
+  // older one still in its quiet wait.
+  const latestRun = useRef(0)
 
   useEffect(
     () => () => {
@@ -179,6 +182,8 @@ export function useClientLimitsState(
     if (half === 'p2p' && !walletAddress) return
     if (half === 'direct' && !partySession) return
     requested.current = true
+    const run = ++latestRun.current
+    const current = () => mounted.current && latestRun.current === run
     setState({ limits: null, status: 'loading' })
     const load = () => loadClientLimitsHalf(half, walletAddress as Address | null, partySession)
     load()
@@ -187,15 +192,15 @@ export function useClientLimitsState(
         // A backend restart drops every request for about 15 s, longer than the
         // client's own retries; one more try later saves a false "not available".
         await new Promise((resolve) => setTimeout(resolve, CLIENT_LIMITS_QUIET_RETRY_MS))
-        if (!mounted.current) throw err
+        if (!current()) throw err
         return load()
       })
       .then((result) => {
-        if (mounted.current) setState({ limits: result, status: 'loaded' })
+        if (current()) setState({ limits: result, status: 'loaded' })
       })
       .catch((err) => {
         const expected = reportClientLimitsFetchError(err)
-        if (mounted.current) {
+        if (current()) {
           setState({ limits: null, status: expected ? 'loaded' : 'unreachable' })
         }
       })

@@ -51,6 +51,7 @@ import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.WithdrawMethod>
 
@@ -228,7 +229,7 @@ export default function WithdrawMethod({ route }: Props) {
       : !direct && !directSetup
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
         : bridgeOffHours
-          ? t('rampProviders.bridgeramp.outsideHoursNoAlternative')
+          ? pesosUnavailableText(t, 'offramp')
           : bridgeError
             ? t('rampProviders.unreachableShort')
             : outsideServiceLimits(

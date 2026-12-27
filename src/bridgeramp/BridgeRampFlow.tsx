@@ -34,6 +34,7 @@ import { useClientLimits } from 'src/tucopramp/clientLimits'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import UsdcRampPanel from 'src/usdcramp/UsdcRampPanel'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.BridgeRampFlow>
 
@@ -139,7 +140,7 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   const staleMessage =
     availability.state === 'error'
       ? t('rampProviders.bridgeramp.unreachable')
-      : t('rampProviders.bridgeramp.outsideHours')
+      : pesosUnavailableText(t, 'offramp', { p2p: true })
 
   useEffect(() => {
     dispatch(fetchBridgeRampParty())
