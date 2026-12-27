@@ -54,20 +54,7 @@ export default function UserSection({
       <View style={styles.header}>
         <View style={styles.userContainer}>
           <Text style={styles.sectionLabel}>{sectionLabel}</Text>
-          {addressOnly ? (
-            <>
-              {addressHasChanged && (
-                <Text style={styles.addressHasChanged} testID={'transferAddressChanged'}>
-                  {t('transferAddressChanged')}
-                </Text>
-              )}
-              <AccountNumber
-                address={address}
-                location={Screens.TransactionDetailsScreen}
-                oneLine
-              />
-            </>
-          ) : (
+          {!addressOnly && (
             <Touchable onPress={toggleExpanded} disabled={!expandable}>
               <>
                 <Expandable isExpandable={expandable && !displayNumber} isExpanded={expanded}>
@@ -88,6 +75,17 @@ export default function UserSection({
         </View>
         <View style={styles.avatarContainer}>{avatar}</View>
       </View>
+      {addressOnly && (
+        // Its own full-width row: at 320 pt the space beside the icon is too narrow.
+        <View style={styles.fullAddress}>
+          {addressHasChanged && (
+            <Text style={styles.addressHasChanged} testID={'transferAddressChanged'}>
+              {t('transferAddressChanged')}
+            </Text>
+          )}
+          <AccountNumber address={address} location={Screens.TransactionDetailsScreen} oneLine />
+        </View>
+      )}
       {expanded && !addressOnly && (
         <View style={styles.expandedContainer}>
           {addressHasChanged && (
@@ -130,6 +128,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   expandedContainer: {
+    marginTop: 8,
+  },
+  fullAddress: {
     marginTop: 8,
   },
   addressHasChanged: {
