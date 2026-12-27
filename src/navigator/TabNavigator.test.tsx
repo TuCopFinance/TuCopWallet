@@ -1,6 +1,7 @@
 import { CommonActions } from '@react-navigation/native'
 import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
+import { StyleSheet } from 'react-native'
 import { Provider } from 'react-redux'
 import { Screens } from 'src/navigator/Screens'
 import TabNavigator from 'src/navigator/TabNavigator'
@@ -31,6 +32,20 @@ describe('TabNavigator', () => {
       getByText('bottomTabsNavigator.activity.tabName')
     )
     expect(queryByText('bottomTabsNavigator.wallet.tabName')).toBeNull()
+  })
+
+  it('does not reserve the library icon box above each label', () => {
+    const store = createMockStore({})
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <MockedNavigator component={TabNavigator} />
+      </Provider>
+    )
+    const hidden = getByTestId('Tab/Home').findAll(
+      (node) =>
+        typeof node.type === 'string' && StyleSheet.flatten(node.props.style)?.display === 'none'
+    )
+    expect(hidden.length).toBeGreaterThan(0)
   })
 
   it.each([
