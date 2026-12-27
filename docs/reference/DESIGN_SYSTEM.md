@@ -99,7 +99,9 @@ Rule: the screen shows its one main thing. Anything that explains, details or li
 
 **Never hidden** (stay visible, small, right above the main button, before confirming): the total cost, what arrives, a wait of hours or days, and anything that cannot be undone. Use up to three `LineItemRow`s, label left and value right, no sentences ("Comisión de red / COP$1.200", "Llega / Hasta 24 horas").
 
-A swap whose price costs more than 2% shows the row "Cuesta por el precio" next to "Comisión de red": "Al menos 3,2% (COP$6.400)", money first and the % in brackets, without "Al menos" once the backend measures the loss against a named reference. It is never called "Comisión": that word is our fee. Tiers: money-rules.md, "Loss on a swap's price".
+Every swap with a price shows the row "Costo del cambio" next to "Comisión de red" (user, 2026-12-27: "Siempre hay que mostrar cuánto cuesta"): "Al menos 3,2% (COP$6.400)", the price and our fee together, money first and the % in brackets, without "Al menos" once the backend measures the loss against a named reference. The network fee stays in its own row. When nothing can be measured the row is left out, never shown as 0.
+
+From 5% to 15% the review adds a short `InLineNotification` warning under the title ("Pierdes COP$Y (X%) en este cambio") and, in the fixed footer above the main button, a checkbox "Quiero seguir aunque pierda COP$Y" (`LossCheck` in `src/swap/LossAcceptance.tsx`). Tapping it opens a `BottomSheet` with "Acepto la pérdida" / "Volver"; only "Acepto" ticks it, one tap unticks it. Tiers: money-rules.md, "Loss on a swap's price".
 
 ### 8.1 Question link: explains the screen or the choice
 

@@ -817,6 +817,59 @@ describe('price check', () => {
     })
   })
 
+  describe('an accepted loss', () => {
+    const buy = usdtFor(0)
+    const q = (impact: Record<string, unknown> | null) =>
+      quote({
+        tx: { buyAmount: buy },
+        details: { guaranteedBuyAmount: buy, price_impact: impact as any },
+      })
+    const accepting = (bps: number) => ({ ...priced(), acceptedLossBps: bps })
+
+    it('signs a measured total up to the loss accepted', () => {
+      const measured = q({ total_loss_bps: 880, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(measured, accepting(900)))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(measured, priced()))).toBe('price_too_far')
+    })
+
+    it('refuses a total over the loss accepted', () => {
+      const worse = q({ total_loss_bps: 950, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(worse, accepting(900)))).toBe('price_too_far')
+    })
+
+    it('never signs past 15%, whatever was accepted', () => {
+      const huge = q({ total_loss_bps: 1510, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(huge, accepting(2000)))).toBe('price_too_far')
+      const atStop = q({ total_loss_bps: 1500, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(atStop, accepting(1500)))).toBe(undefined)
+    })
+
+    it('refuses an accepted loss the backend did not measure', () => {
+      expect(reason(() => assertSwapQuoteSafe(q(null), accepting(900)))).toBe('price_unverifiable')
+      expect(
+        reason(() =>
+          assertSwapQuoteSafe(q({ total_loss_bps: null, reference: null }), accepting(900))
+        )
+      ).toBe('price_unverifiable')
+      expect(
+        reason(() =>
+          assertSwapQuoteSafe(q({ total_loss_bps: 700, reference: 'none' }), accepting(900))
+        )
+      ).toBe('price_unverifiable')
+    })
+
+    it('keeps the slippage checks with a loss accepted', () => {
+      const wide = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.9)}`,
+          price_impact: { total_loss_bps: 700, reference: 'oracle' },
+        },
+      })
+      expect(reason(() => assertSwapQuoteSafe(wide, accepting(900)))).toBe('slippage_too_wide')
+    })
+  })
+
   describe('between two dollar tokens', () => {
     const dollars = {
       walletAddress: WALLET,

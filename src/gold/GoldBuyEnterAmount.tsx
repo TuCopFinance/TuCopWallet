@@ -33,6 +33,7 @@ import EnterAmountOptions from 'src/send/EnterAmountOptions'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { lossAmountLabel, lossPercentLabel } from 'src/swap/LossAcceptance'
 import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import ExchangeTokenSheet from 'src/swap/ExchangeTokenSheet'
 import {
@@ -242,6 +243,30 @@ export default function GoldBuyEnterAmount({ route }: Props) {
       }
       case 'noPrice':
         return { kind: 'error', text: noPriceText(t, issue), action: retryAction }
+      case 'acceptLoss': {
+        const maxAmount = issue.maxAmount
+        return {
+          kind: 'error',
+          tone: 'warning',
+          text: t('swapFlow.loss.amountLine', {
+            amount: lossAmountLabel(issue.offer, amountToken, flow.xaut0Token),
+            percent: lossPercentLabel(issue.offer),
+          }),
+          action: maxAmount
+            ? {
+                label: t('swapFlow.amount.tryUpTo', {
+                  amount: exchangeAmountLabel(amountToken, maxAmount),
+                }),
+                onPress: () => {
+                  setSelectedPercentage(null)
+                  replaceAmount(maxAmount.toString())
+                },
+                testID: 'GoldBuyEnterAmount/TryUpTo',
+                below: true,
+              }
+            : undefined,
+        }
+      }
     }
   }
 
@@ -270,8 +295,11 @@ export default function GoldBuyEnterAmount({ route }: Props) {
   }, [goldPriceUsd, flow.parsedAmount, amountToken?.priceUsd, flow.receiveOunces])
 
   const onPressContinue = () => {
-    if (!flow.canContinue || !flow.receiveOunces) return
-    const xautAmount = flow.receiveOunces.decimalPlaces(XAUT0_DECIMALS, BigNumber.ROUND_DOWN)
+    if (!flow.canReview) return
+    const xautAmount = (flow.receiveOunces ?? new BigNumber(0)).decimalPlaces(
+      XAUT0_DECIMALS,
+      BigNumber.ROUND_DOWN
+    )
     AppAnalytics.track(GoldEvents.gold_buy_quote_received, {
       fromAmount: flow.parsedAmount.toString(),
       toAmount: xautAmount.toString(),
@@ -406,7 +434,7 @@ export default function GoldBuyEnterAmount({ route }: Props) {
           onPress={onPressContinue}
           text={t('continue')}
           size={BtnSizes.FULL}
-          disabled={!flow.canContinue}
+          disabled={!flow.canReview}
           testID="GoldBuyEnterAmount/Continue"
         />
       </View>

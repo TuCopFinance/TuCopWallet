@@ -68,28 +68,32 @@ const pesosToDollarsQuote = (guaranteedUsdt: number) =>
   quote({ sell: wei(400000, 18), buy: wei(99, 6), guaranteed: wei(guaranteedUsdt, 6) })
 
 describe('swapPriceCost', () => {
-  it('measures the loss on the guaranteed minimum, our fee left out, in Pesos', () => {
-    // US$96,50 of US$100 is 3,5%; less the 0,5% fee, 3%.
+  it('counts the cost on the guaranteed minimum, our fee in it, in Pesos', () => {
+    // US$96,50 of US$100 is 3,5% with the fee; the 5% stop counts 3% without it.
     expect(swapPriceCost(pesosToDollarsQuote(96.5), pesosToDollars)).toEqual({
-      percent: '3.0',
+      percent: '3.5',
+      limitPercent: '3.0',
       measured: false,
       side: 'sell',
-      amount: '12000',
+      amount: '14000',
     })
   })
 
   it('rounds the percent and the money up', () => {
-    // 2,56% less the fee is 2,06%: shown as 2,1% and COP$8.400.
+    // 2,56% is shown as 2,6% and COP$10.400; 2,06% without the fee as 2,1%.
     expect(swapPriceCost(pesosToDollarsQuote(97.44), pesosToDollars)).toMatchObject({
-      percent: '2.1',
-      amount: '8400',
+      percent: '2.6',
+      limitPercent: '2.1',
+      amount: '10400',
     })
   })
 
-  it('shows the row only past 2%', () => {
+  it('shows the row on every priced swap, never less than our fee', () => {
     expect(SWAP_LOSS_TIERS).toEqual({ costNoticePercent: 2, acceptPercent: 5, stopPercent: 15 })
-    expect(showsPriceCost(swapPriceCost(pesosToDollarsQuote(97.5), pesosToDollars))).toBe(false)
-    expect(showsPriceCost(swapPriceCost(pesosToDollarsQuote(97.49), pesosToDollars))).toBe(true)
+    expect(showsPriceCost(swapPriceCost(pesosToDollarsQuote(97.5), pesosToDollars))).toBe(true)
+    const fair = swapPriceCost(pesosToDollarsQuote(100), pesosToDollars)
+    expect(fair).toMatchObject({ percent: '0.5', amount: '2000' })
+    expect(showsPriceCost(fair)).toBe(true)
     expect(showsPriceCost(null)).toBe(false)
   })
 
@@ -99,13 +103,14 @@ describe('swapPriceCost', () => {
       buyToken: XAUT0,
       priceCheck: { sellPriceUsd: null, buyPriceUsd: null, sellDecimals: 18, buyDecimals: 6 },
     }
-    // 0,99 x 0,97 keeps 96,03%: 3,97% lost, shown as 4%.
+    // 0,99 x 0,97 keeps 96,03%: 3,97% lost to the price, 4,47% with the fee.
     const q = quote({ sell: wei(400000, 18), buy: '1000000', guaranteed: '990000', impact: '3' })
     expect(swapPriceCost(q, toGold)).toEqual({
-      percent: '4.0',
+      percent: '4.5',
+      limitPercent: '4.0',
       measured: false,
       side: 'sell',
-      amount: '16000',
+      amount: '18000',
     })
   })
 
@@ -119,11 +124,12 @@ describe('swapPriceCost', () => {
     }
     const received = wei(390000, 18)
     const q = quote({ sell: '100000', buy: received, guaranteed: received, impact: '2.5' })
-    // 390.000 is 97,5% of what a fair price gives: 10.000 Pesos short.
+    // 2,5% to the price and 0,5% fee: 3% of a fair amount, 390.000 x 3 / 97.
     expect(swapPriceCost(q, goldToPesos)).toMatchObject({
-      percent: '2.5',
+      percent: '3.0',
+      limitPercent: '2.5',
       side: 'buy',
-      amount: '10000',
+      amount: '12062',
     })
   })
 
@@ -137,15 +143,15 @@ describe('swapPriceCost', () => {
     }
     const q = quote({ sell: wei(100, 6), buy: '25000', guaranteed: '25000', impact: '2.37' })
     expect(swapPriceCost(q, dollarsToGold)).toMatchObject({
-      percent: '2.4',
+      percent: '2.9',
       side: 'sell',
-      amount: '2.4',
+      amount: '2.9',
     })
   })
 
   it('takes the backend measure only with a named reference, on the minimum', () => {
     // total_loss_bps includes our fee. 95,8% kept on the expected amount,
-    // times the 99% minimum, keeps 94,842%: 5,158% lost, 4,658% less the fee.
+    // times the 99% minimum, keeps 94,842%: 5,158% lost, 4,658% without the fee.
     const measured = quote({
       sell: wei(400000, 18),
       buy: wei(99, 6),
@@ -153,7 +159,8 @@ describe('swapPriceCost', () => {
       priceImpact: { total_loss_bps: 420, reference: 'oracle' },
     })
     expect(swapPriceCost(measured, pesosToDollars)).toMatchObject({
-      percent: '4.7',
+      percent: '5.2',
+      limitPercent: '4.7',
       measured: true,
     })
     const unnamed = quote({
@@ -163,7 +170,8 @@ describe('swapPriceCost', () => {
       priceImpact: { total_loss_bps: 420, reference: null },
     })
     expect(swapPriceCost(unnamed, pesosToDollars)).toMatchObject({
-      percent: '1.5',
+      percent: '2.0',
+      limitPercent: '1.5',
       measured: false,
     })
     const none = quote({
@@ -175,9 +183,16 @@ describe('swapPriceCost', () => {
     expect(swapPriceCost(none, pesosToDollars)).toMatchObject({ measured: false })
   })
 
-  it('has nothing to say between two dollar tokens or without any price', () => {
-    const dollars = { ...pesosToDollars, sellToken: USDM }
-    expect(swapPriceCost(pesosToDollarsQuote(90), dollars)).toBeNull()
+  it('counts Dolares pairs too, and has nothing to say without any price', () => {
+    const dollars: SwapQuoteRequest = {
+      walletAddress: WALLET,
+      sellToken: USDM,
+      buyToken: USDT,
+      sellAmount: wei(100, 18),
+      priceCheck: { sellPriceUsd: 1, buyPriceUsd: 1, sellDecimals: 18, buyDecimals: 6 },
+    }
+    const q = quote({ sell: wei(100, 18), buy: wei(99, 6), guaranteed: wei(99, 6) })
+    expect(swapPriceCost(q, dollars)).toMatchObject({ percent: '1.0', side: 'sell', amount: '1' })
     const blind = {
       ...pesosToDollars,
       priceCheck: { sellPriceUsd: null, buyPriceUsd: 1, sellDecimals: 18, buyDecimals: 6 },
@@ -189,7 +204,13 @@ describe('swapPriceCost', () => {
 describe('priceCostLabel', () => {
   const pesos = { tokenId: networkConfig.copmTokenId, symbol: 'COPm' }
   it('says "at least" until the backend measured the loss', () => {
-    const cost = { percent: '3.2', measured: false, side: 'sell' as const, amount: '6400' }
+    const cost = {
+      percent: '3.2',
+      limitPercent: '2.7',
+      measured: false,
+      side: 'sell' as const,
+      amount: '6400',
+    }
     expect(priceCostLabel(t, cost, pesos)).toContain('swapFlow.review.priceCostAtLeast')
     expect(priceCostLabel(t, { ...cost, measured: true }, pesos)).toContain(
       'swapFlow.review.priceCostValue'

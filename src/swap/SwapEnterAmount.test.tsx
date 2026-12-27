@@ -142,6 +142,7 @@ describe('SwapEnterAmount', () => {
       receiveAmount: new BigNumber(24.21),
       networkFeeLocal: new BigNumber(12),
       canContinue: true,
+      canReview: true,
     })
     const { getByTestId } = renderScreen()
     expect(getByTestId('SwapEnterAmount/LineInfo')).toHaveTextContent('swapFlow.amount.receive')

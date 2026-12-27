@@ -12,6 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -56,7 +57,7 @@ const OUNCES_DISPLAY_DECIMALS = 6
 
 // Comprar oro 3 de 3 (s5-09 family). Re-quotes on mount and on the CTA; a
 // moved value shows "Este valor venció" instead of buying at the old price.
-export default function GoldBuyConfirmation({ route }: Props) {
+export default function GoldBuyConfirmation({ route, navigation }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const { fromTokenId, fromAmount } = route.params
@@ -356,6 +357,15 @@ export default function GoldBuyConfirmation({ route }: Props) {
           <Text style={styles.title}>{t('goldFlow.review.buyTitle')}</Text>
           {!isExpired && <Text style={styles.subtitle}>{t('swapFlow.review.irreversible')}</Text>}
         </View>
+        {!!flow.lossToAccept && !isExpired && (
+          <LossNotice
+            offer={flow.lossToAccept}
+            changed={flow.issue?.kind === 'acceptLoss' && flow.issue.changed}
+            sellToken={flow.fromToken}
+            buyToken={flow.xaut0Token}
+            testID="GoldBuyConfirmation/Loss"
+          />
+        )}
         {reviewNotice && (
           <AmountLineView
             line={{
@@ -474,6 +484,32 @@ export default function GoldBuyConfirmation({ route }: Props) {
         <View style={styles.spacer} />
       </ScrollView>
       <StickyCtaBottom>
+        {!!flow.lossToAccept && !isExpired && (
+          <LossCheck
+            offer={flow.lossToAccept}
+            accepted={flow.lossAccepted}
+            sellToken={flow.fromToken}
+            buyToken={flow.xaut0Token}
+            pesos={flow.issue?.kind === 'acceptLoss' ? flow.issue.pesos : undefined}
+            tryUpTo={
+              flow.issue?.kind === 'acceptLoss' && flow.issue.maxAmount
+                ? {
+                    label: t('swapFlow.amount.tryUpTo', {
+                      amount: exchangeAmountLabel(flow.fromToken, flow.issue.maxAmount),
+                    }),
+                    onPress: () => {
+                      const maxAmount =
+                        flow.issue?.kind === 'acceptLoss' ? flow.issue.maxAmount : null
+                      if (maxAmount) navigation.setParams({ fromAmount: maxAmount.toString() })
+                    },
+                  }
+                : undefined
+            }
+            onAccept={flow.acceptLoss}
+            onUnaccept={flow.unacceptLoss}
+            testID="GoldBuyConfirmation/LossCheck"
+          />
+        )}
         <Button
           text={
             isExpired

@@ -15,6 +15,7 @@ import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
@@ -372,7 +373,16 @@ export default function GoldSellConfirmation({ route }: Props) {
             testID="GoldSellConfirmation/RequoteFailed"
           />
         )}
-        {flow.issue && !flow.loading && (
+        {!!flow.lossToAccept && !isExpired && (
+          <LossNotice
+            offer={flow.lossToAccept}
+            changed={flow.issue?.kind === 'acceptLoss' && flow.issue.changed}
+            sellToken={flow.xaut0Token}
+            buyToken={flow.toToken}
+            testID="GoldSellConfirmation/Loss"
+          />
+        )}
+        {flow.issue && !flow.loading && flow.issue.kind !== 'acceptLoss' && (
           <InLineNotification
             variant={NotificationVariant.Error}
             description={
@@ -392,6 +402,18 @@ export default function GoldSellConfirmation({ route }: Props) {
         <View style={styles.spacer} />
       </ScrollView>
       <StickyCtaBottom>
+        {!!flow.lossToAccept && !isExpired && (
+          <LossCheck
+            offer={flow.lossToAccept}
+            accepted={flow.lossAccepted}
+            sellToken={flow.xaut0Token}
+            buyToken={flow.toToken}
+            pesos={flow.issue?.kind === 'acceptLoss' ? flow.issue.pesos : undefined}
+            onAccept={flow.acceptLoss}
+            onUnaccept={flow.unacceptLoss}
+            testID="GoldSellConfirmation/LossCheck"
+          />
+        )}
         <Button
           text={
             isExpired
