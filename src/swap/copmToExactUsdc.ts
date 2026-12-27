@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import type { SwapPriceCost } from 'src/swap/quoteGuards'
 import {
   Address,
   decodeFunctionData,
@@ -65,6 +66,8 @@ export interface CopmToUsdcPlan {
   // [approve?, swap], fees prepared, ready for sendPreparedTransactions.
   transactions: TransactionRequest[]
   feeCurrency: TokenBalance
+  // What the price costs on this quote, or null when it cannot be told.
+  priceCost?: SwapPriceCost | null
 }
 
 export interface QuoteCopmForExactUsdcArgs {
@@ -255,6 +258,7 @@ export async function quoteCopmForExactUsdc(
         allowanceTarget,
         transactions: prepared.transactions,
         feeCurrency: prepared.feeCurrency,
+        priceCost: quote.priceCost ?? null,
       }
     }
     if (copmIn >= cap) {
@@ -340,6 +344,7 @@ export async function quoteCopmToUsdcExactIn(
     allowanceTarget,
     transactions: prepared.transactions,
     feeCurrency: prepared.feeCurrency,
+    priceCost: quote.priceCost ?? null,
   }
 }
 

@@ -116,6 +116,14 @@ describe('quoteWithdrawRoute', () => {
       "the backend's price_impact_too_high",
       new Error('SWAP_UPSTREAM_TRANSIENT:502:{"reason":"price_impact_too_high"}'),
     ],
+    [
+      "the backend's amount_too_large",
+      new Error('{"code":"swap_unavailable","reason_detail":"amount_too_large"}'),
+    ],
+    [
+      "the backend's loss_too_large",
+      new Error('{"code":"swap_unavailable","reason_detail":"loss_too_large"}'),
+    ],
   ])('never takes the on-chain market after %s', async (_name, refusal) => {
     mockBackend.mockRejectedValue(refusal)
     mockMento.mockResolvedValue(mentoQuote(now()))

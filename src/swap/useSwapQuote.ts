@@ -745,6 +745,8 @@ export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
 }
 
 export interface FetchSwapQuoteForExecutionResult extends FetchSwapQuoteResult {
+  // What the price costs on a Pesos or Oro pair, when it can be told.
+  priceCost?: SwapPriceCost | null
   preparedTransactions: PreparedTransactionsResult
   receivedAt: number
   appFeePercentageIncludedInPrice: string | undefined
@@ -829,18 +831,15 @@ export async function fetchSwapQuoteForExecution(
   }
 
   tagSwapSource(quote)
-  guardSwapQuote(
-    quote,
-    {
-      walletAddress,
-      sellToken: fromAddress,
-      buyToken: toAddress,
-      sellAmount: amount,
-      priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
-      maxSlippagePercent,
-    },
-    feature
-  )
+  const guardRequest: SwapQuoteRequest = {
+    walletAddress,
+    sellToken: fromAddress,
+    buyToken: toAddress,
+    sellAmount: amount,
+    priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+    maxSlippagePercent,
+  }
+  guardSwapQuote(quote, guardRequest, feature)
 
   const tx = quote.unvalidatedSwapTransaction
   // Defensive: a planning quote (quoteOnly=true) returns empty to/data/from
@@ -893,6 +892,7 @@ export async function fetchSwapQuoteForExecution(
     batchCalls: quote.details.batchCalls,
     guaranteedBuyAmount: quote.details.guaranteedBuyAmount ?? undefined,
     swapCall: { from: tx.from, to: tx.to, data: tx.data, value: tx.value, gas: tx.gas },
+    priceCost: swapPriceCost(quote, guardRequest),
   }
 }
 
