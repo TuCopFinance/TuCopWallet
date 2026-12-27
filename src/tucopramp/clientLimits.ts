@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useEffect, useRef, useState } from 'react'
 import { Address } from 'viem'
 import { dollarsLabel, pesosLabel } from 'src/bridgeramp/display'
+import { refreshDirectOpLimits } from 'src/bridgeramp/directOpLimits'
 import { bridgeRampSessionSelector } from 'src/bridgeramp/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -172,6 +173,12 @@ export function useClientLimitsState(
     },
     []
   )
+
+  // The dollar screens that read the person's level also refresh the tier's
+  // per-operation amounts with the same session.
+  useEffect(() => {
+    if (partySession) refreshDirectOpLimits(partySession).catch(() => undefined)
+  }, [partySession])
 
   useEffect(() => {
     if (requestedAttempt.current !== attempt) {
