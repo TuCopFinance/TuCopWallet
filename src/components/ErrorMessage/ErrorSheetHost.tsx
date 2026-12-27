@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { BottomSheetView } from '@gorhom/bottom-sheet'
 import { BottomSheetBackdrop } from '@gorhom/bottom-sheet'
 import type { BottomSheetDefaultBackdropProps } from '@gorhom/bottom-sheet/lib/typescript/components/bottomSheetBackdrop/types'
+import useSheetBackHandler from 'src/components/useSheetBackHandler'
 import ErrorSheet from 'src/components/ErrorMessage/ErrorSheet'
 import { subscribeToErrorMessages } from 'src/components/ErrorMessage/showErrorMessage'
 import { ClassifiedError } from 'src/components/ErrorMessage/types'
@@ -14,6 +15,7 @@ interface QueuedSheet {
 export default function ErrorSheetHost() {
   const sheetRef = useRef<BottomSheetModal>(null)
   const [active, setActive] = useState<QueuedSheet | null>(null)
+  const trackOpen = useSheetBackHandler(() => sheetRef.current?.dismiss())
 
   useEffect(() => {
     const unsubscribe = subscribeToErrorMessages(({ classified, variant }) => {
@@ -45,6 +47,7 @@ export default function ErrorSheetHost() {
       enablePanDownToClose
       backdropComponent={renderBackdrop}
       onDismiss={handleDismiss}
+      onChange={trackOpen}
     >
       <BottomSheetView>
         {active && (
