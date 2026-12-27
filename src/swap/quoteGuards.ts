@@ -145,7 +145,9 @@ function refusalBody(error: unknown): Record<string, any> | null {
 // A refusal over the 5% stop that the person may accept: the backend measured
 // the whole loss against a named reference, and it is at most the 15% stop.
 export interface LossOffer {
-  // The backend's whole loss, our fee in it. Sent back as acceptedImpactBps.
+  // What the person agrees to lose: the shown figure in bps, rounded up, at
+  // most the 15% stop. Sent back as acceptedImpactBps and checked against
+  // the row of the quote that is signed.
   totalBps: number
   // What the person may lose on the least the route guarantees: the backend's
   // total after the route's slippage, rounded up to one decimal. Same basis
@@ -184,10 +186,10 @@ export function lossOffer(
   const impact = body?.price_impact ?? body?.details?.price_impact
   const raw = Number(impact?.total_loss_bps)
   if (!Number.isFinite(raw) || !impact?.reference || impact.reference === 'none') return null
-  const totalBps = Math.ceil(raw)
+  const backendBps = Math.ceil(raw)
   if (
-    totalBps <= SWAP_LOSS_TIERS.acceptPercent * 100 ||
-    totalBps > SWAP_LOSS_TIERS.stopPercent * 100
+    backendBps <= SWAP_LOSS_TIERS.acceptPercent * 100 ||
+    backendBps > SWAP_LOSS_TIERS.stopPercent * 100
   ) {
     return null
   }
@@ -196,7 +198,7 @@ export function lossOffer(
   const slippage = new BigNumber(slippagePercent)
   if (!slippage.isFinite() || slippage.lt(0) || slippage.gte(100)) return null
   const kept = new BigNumber(1)
-    .minus(new BigNumber(totalBps).div(10_000))
+    .minus(new BigNumber(backendBps).div(10_000))
     .times(new BigNumber(1).minus(slippage.div(100)))
   const percent = new BigNumber(1)
     .minus(kept)
@@ -232,7 +234,20 @@ export function lossOffer(
   const receive = guaranteedRaw.isFinite()
     ? guaranteedRaw.shiftedBy(-buyToken.decimals).toFixed()
     : null
-  return { totalBps, percent: percent.toFixed(1), side, amount: amount.toFixed(), receive }
+  return {
+    totalBps: acceptedBpsOf(percent),
+    percent: percent.toFixed(1),
+    side,
+    amount: amount.toFixed(),
+    receive,
+  }
+}
+
+function acceptedBpsOf(percent: BigNumber.Value): number {
+  return Math.min(
+    new BigNumber(percent).times(100).integerValue(BigNumber.ROUND_UP).toNumber(),
+    SWAP_LOSS_TIERS.stopPercent * 100
+  )
 }
 
 // On a review with a measured quote, the notice and the checkbox show the
@@ -242,7 +257,13 @@ export function offerAtQuoteCost(
   cost: SwapPriceCost | null | undefined
 ): LossOffer {
   if (!cost?.measured) return offer
-  return { ...offer, percent: cost.percent, side: cost.side, amount: cost.amount }
+  return {
+    ...offer,
+    totalBps: acceptedBpsOf(cost.percent),
+    percent: cost.percent,
+    side: cost.side,
+    amount: cost.amount,
+  }
 }
 
 // The backend's measured whole loss on a quote it served, our fee in it.
@@ -800,21 +821,18 @@ function checkAcceptedLoss(
   if (!total || !impact?.reference || impact.reference === 'none') {
     fail('price_unverifiable', base, 'no total')
   }
+  const accepted = new BigNumber(acceptedLossBps).div(100)
+  // A total that moves but stays under the normal 5% stop still passes.
   const ceiling = BigNumber.min(
-    new BigNumber(acceptedLossBps).div(100),
+    BigNumber.max(accepted, SWAP_LOSS_TIERS.acceptPercent),
     SWAP_LOSS_TIERS.stopPercent
   )
   if (total.gt(ceiling)) fail('price_too_far', base, `total ${total.toFixed(2)}% over accepted`)
-  // The cost row counts the guaranteed minimum, so it sits above the backend's
-  // total by at most the route's slippage gap (already capped above).
+  // The row signed is at most the row accepted, and never past the 15% stop.
   const cost = swapPriceCost(quote, request)
-  const tx = quote.unvalidatedSwapTransaction
-  const guaranteed = quote.details.guaranteedBuyAmount
-  if (cost && guaranteed) {
-    const gap = gapPercent(new BigNumber(tx.buyAmount), new BigNumber(guaranteed))
-    // Never past the 15% stop on what the row shows.
+  if (cost) {
     const allowed = BigNumber.min(
-      ceiling.plus(gap).plus(SHOWN_ROUNDING_PERCENT),
+      accepted.plus(SHOWN_ROUNDING_PERCENT),
       SWAP_LOSS_TIERS.stopPercent
     )
     if (new BigNumber(cost.percent).gt(allowed)) {
@@ -861,7 +879,7 @@ function checkPriceCost(
     : null
   throw new SwapLossNeedsAcceptanceError(
     {
-      totalBps: Math.ceil(total.times(100).toNumber()),
+      totalBps: acceptedBpsOf(cost.percent),
       percent: cost.percent,
       side: cost.side,
       amount: cost.amount,

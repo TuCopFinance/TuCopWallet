@@ -847,6 +847,25 @@ describe('price check', () => {
       expect(reason(() => assertSwapQuoteSafe(atStop, accepting(1500)))).toBe(undefined)
     })
 
+    it('passes a total that moves but stays under 5%', () => {
+      const moved = q({ total_loss_bps: 440, reference: 'oracle' })
+      expect(reason(() => assertSwapQuoteSafe(moved, accepting(420)))).toBe(undefined)
+    })
+
+    it('refuses a row more than the rounding over the row accepted', () => {
+      const wide = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 880, reference: 'oracle' },
+        },
+      })
+      // 1 - 0.912 x 0.99 = 9.71%, shown 9.8.
+      expect(swapPriceCost(wide, priced())?.percent).toBe('9.8')
+      expect(reason(() => assertSwapQuoteSafe(wide, accepting(960)))).toBe('price_too_far')
+      expect(reason(() => assertSwapQuoteSafe(wide, accepting(970)))).toBe(undefined)
+    })
+
     it('refuses an accepted loss the backend did not measure', () => {
       expect(reason(() => assertSwapQuoteSafe(q(null), accepting(900)))).toBe('price_unverifiable')
       expect(
@@ -879,12 +898,12 @@ describe('price check', () => {
       }
       expect(isLossNeedsAcceptanceError(thrown)).toBe(true)
       expect((thrown as SwapLossNeedsAcceptanceError).offer).toMatchObject({
-        totalBps: 480,
+        totalBps: 580,
         percent: '5.8',
       })
       expect(isNoGoodPriceError(thrown)).toBe(true)
       // Accepted, the same quote signs.
-      expect(reason(() => assertSwapQuoteSafe(served, accepting(480)))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(served, accepting(580)))).toBe(undefined)
       const over = quote({
         tx: { buyAmount: buy },
         details: {

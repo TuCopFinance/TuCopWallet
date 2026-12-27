@@ -238,9 +238,7 @@ describe('SwapReview', () => {
     })
     const { getByTestId, getByText } = renderScreen()
     expect(getByText('swapFlow.review.youReceiveAtLeast')).toBeTruthy()
-    expect(getByTestId('LineItemRow/SwapReview/YouReceive')).toHaveTextContent('US3,50', {
-      exact: false,
-    })
+    expect(getByTestId('LineItemRow/SwapReview/YouReceive')).toHaveTextContent(/US\$23,50/)
     expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
       'swapFlow.review.priceCostValue',
       { normalizeWhitespace: true }

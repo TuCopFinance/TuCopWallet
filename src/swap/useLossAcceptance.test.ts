@@ -35,7 +35,7 @@ describe('lossOffer', () => {
 
   it('offers only over 5% and up to 15% of measured total', () => {
     expect(lossOffer(measured(500), copm, usdt, sell, 0)).toBeNull()
-    expect(lossOffer(measured(501), copm, usdt, sell, 0)?.totalBps).toBe(501)
+    expect(lossOffer(measured(501), copm, usdt, sell, 0)?.totalBps).toBe(510)
     expect(lossOffer(measured(1500), copm, usdt, sell, 0)?.totalBps).toBe(1500)
     expect(lossOffer(measured(1501), copm, usdt, sell, 0)).toBeNull()
   })
@@ -62,7 +62,7 @@ describe('lossOffer', () => {
 
   it('rounds the percent up to one decimal', () => {
     expect(lossOffer(measured(612.4), copm, usdt, sell, 0)).toMatchObject({
-      totalBps: 613,
+      totalBps: 620,
       percent: '6.2',
     })
   })
@@ -92,7 +92,7 @@ describe('lossOffer', () => {
   it('shows the loss on the guaranteed minimum, taking the slippage in full', () => {
     // 9% total, 1% slippage: 1 - 0.91 x 0.99 = 9.91%, shown 10.0%.
     expect(lossOffer(measured(900), copm, usdt, sell, '1')).toMatchObject({
-      totalBps: 900,
+      totalBps: 1000,
       percent: '10.0',
       amount: '20000',
     })
@@ -113,7 +113,7 @@ describe('lossOffer', () => {
       amount: '19200',
     }
     expect(offerAtQuoteCost(offer, row)).toMatchObject({
-      totalBps: 900,
+      totalBps: 960,
       percent: '9.6',
       amount: '19200',
     })
