@@ -115,7 +115,7 @@ export function PlazoRowStatus({ state, testID }: { state: PlazoState; testID?: 
               })
             : state.daysToRenew !== null
               ? t('earnFlow.plazo.renewsIn', { count: state.daysToRenew })
-              : t('earnFlow.holding.noCost')}
+              : t('earnFlow.plazo.noCostForNow')}
         </Text>
       </View>
     )

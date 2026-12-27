@@ -1150,7 +1150,7 @@
   "inviteWithoutPayment": "¡Hola! Estoy usando {{appName}} para enviar activo digital en todo el mundo. Es fácil de usar y me gustaría invitarte a probarla con este link: {{link}}",
   "inviteWithEscrowedPayment": "¡Hola! Estoy usando {{appName}} para enviar dinero en todo el mundo. Acabo de enviarte {{amount}} {{token}}. Puedes descargar la app de {{appName}} y reclamar tus {{token}} con este link: {{link}}",
   "inviteWithRewards": "¡Hola! 👋 Estoy usando la billetera activo digital de {{appName}}. Descargarla y conectar tu número es muy fácil, y si lo haces ahora ambos recibiremos un NFT como recompensa 💫 \n\nUsa este enlace: {{link}}",
-  "inviteWithRewardsCUSD": "¡Hola! Ahora ambos podemos obtener una recompensa gratuita de $0,50 si te registras, conectas tu número y agregas fondos en tu billetera {{appName}}. Yo la utilizo para hacer crecer mis ahorros en USD y activo digital, y puedes configurarla en segundos con sólo un número de teléfono. Asegúrate de registrarte con mi enlace de referencia aquí: \n\n{{link}} \n\nPero date prisa, la promoción de referencia termina pronto.",
+  "inviteWithRewardsCUSD": "¡Hola! Ahora ambos podemos obtener una recompensa gratuita de US$0,50 si te registras, conectas tu número y agregas fondos en tu billetera {{appName}}. Yo la utilizo para hacer crecer mis ahorros en USD y activo digital, y puedes configurarla en segundos con sólo un número de teléfono. Asegúrate de registrarte con mi enlace de referencia aquí: \n\n{{link}} \n\nPero date prisa, la promoción de referencia termina pronto.",
   "loadingContacts": "Estamos encontrando tus contactos",
   "myCode": "Mi código",
   "scanCode": "Escanear",
@@ -2101,13 +2101,9 @@
     },
     "importToken": "Importar",
     "balanceInLocalAmount": "Saldo en moneda local",
-    "mentoDollar": "Dólares",
     "pesos": "Pesos",
     "dollars": "Dólares",
     "gold": "Oro",
-    "tetherAmericaUsd": "Dólares",
-    "tetherUsd": "USDT",
-    "usdCoin": "USDC",
     "yourMoney": "Tu plata",
     "yourInvestments": "Tus inversiones",
     "otherInvestments": "Otras inversiones"
@@ -2540,14 +2536,14 @@
       "description": "Puedes encontrar tu nuevo NFT {{rewardName}} en tus \"Coleccionables\""
     },
     "rewardBottomSheet": {
-      "title": "Gana $5 de ETH",
-      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos $5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
+      "title": "Gana US$5 de ETH",
+      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos US$5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
       "expirationLabel": "Caduca en {{expirationLabelText}}",
       "cta": "Utiliza la recompensa"
     },
     "rewardReminderBottomSheet": {
-      "title": "No te lo pierdas, gana $5 de ETH",
-      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos $5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
+      "title": "No te lo pierdas, gana US$5 de ETH",
+      "description": "Deposita cualquier token de Ethereum antes del 4 de abril de 2024 a las 12:00 PM PDT, y te daremos US$5 de ETH el 5 de abril de 2024 antes de las 11:59 PM PDT.\n\nEsta es una oferta exclusiva por ser un explorador temprano de Ethereum.",
       "expirationLabel": "Caduca en {{expirationLabelText}}",
       "cta": "Utiliza la recompensa"
     }
@@ -3346,7 +3342,9 @@
       "letRenew": "Dejar que se renueve",
       "waitFree": "Si esperas al {{date}} retiras sin costo y con todo lo ganado.",
       "freeLeft_one": "Te queda {{count}} día, hasta el {{date}}.",
-      "freeLeft_other": "Te quedan {{count}} días, hasta el {{date}}."
+      "freeLeft_other": "Te quedan {{count}} días, hasta el {{date}}.",
+      "noCostLimited": "Sin costo por un tiempo limitado",
+      "noCostForNow": "Sin costo por ahora"
     }
   },
   "neeruVaults": {
