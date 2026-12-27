@@ -2480,7 +2480,8 @@
     "error": {
       "fetchError": "Oops, there was an issue refreshing your feed. Your transaction history may be incomplete for now."
     },
-    "noTransactions": "Congratulations, you've successfully created a {{appName}} wallet!"
+    "noTransactions": "The money that comes in and goes out of your account will show here.",
+    "noTransactionsTitle": "No movements yet"
   },
   "transactionDetails": {
     "descriptionLabel": "Details",
@@ -5209,7 +5210,13 @@
       "body": "Your orders are read with your wallet unlocked. Enter your PIN to see them."
     },
     "headerLink": "My orders",
-    "seeAll": "See all my orders"
+    "seeAll": "See all my orders",
+    "emptyBody": "Your purchases, sales and payments will show here.",
+    "emptyFiltered": {
+      "buy": "You have no purchases.",
+      "sell": "You have no sales.",
+      "pay": "You have no payments."
+    }
   },
   "rampPin": {
     "needed": "We need your PIN to continue."
@@ -6211,7 +6218,9 @@
       "title": "Partners",
       "intro": "Programs from organizations partnered with TuCOP.",
       "claim": "Claim",
-      "more": "More partners soon."
+      "more": "More partners soon.",
+      "emptyTitle": "No programs right now",
+      "emptyBody": "When there is one for you, you'll see it here."
     }
   },
   "myMoney": {
@@ -6230,6 +6239,10 @@
       "subtitlePesosOnly": "Grow your money in Pesos",
       "subtitleDollarsOnly": "Grow your money in Dollars",
       "subtitleNone": "See and withdraw what you already invested"
+    },
+    "empty": {
+      "title": "No investments yet",
+      "body": "Pick Gold or Investments to start."
     }
   },
   "numberKeypad": {

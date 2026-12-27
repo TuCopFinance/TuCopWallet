@@ -3719,6 +3719,11 @@
     "pinCancelled": {
       "title": "We could not open your order",
       "body": "Your order details are checked with your wallet unlocked. Enter your PIN to see them."
+    },
+    "emptyFiltered": {
+      "buy": "You have no purchases.",
+      "sell": "You have no sales.",
+      "pay": "You have no payments."
     }
   }
 }

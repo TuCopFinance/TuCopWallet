@@ -2502,7 +2502,8 @@
     "error": {
       "fetchError": "Vaya, hubo un problema al actualizar tu feed. Tu historial de transacciones puede estar incompleto por ahora."
     },
-    "noTransactions": "Aquí verás la plata que entra y sale de tu cuenta."
+    "noTransactions": "Aquí verás la plata que entra y sale de tu cuenta.",
+    "noTransactionsTitle": "Todavía no tienes movimientos"
   },
   "transactionDetails": {
     "descriptionLabel": "Detalles",
@@ -5339,7 +5340,13 @@
       "body": "Tus órdenes se consultan con tu billetera desbloqueada. Ingresa tu PIN para verlas."
     },
     "headerLink": "Mis órdenes",
-    "seeAll": "Ver todas mis órdenes"
+    "seeAll": "Ver todas mis órdenes",
+    "emptyBody": "Aquí verás tus compras, ventas y pagos.",
+    "emptyFiltered": {
+      "buy": "No tienes compras.",
+      "sell": "No tienes ventas.",
+      "pay": "No tienes pagos."
+    }
   },
   "rampPin": {
     "needed": "Necesitamos tu PIN para continuar."
@@ -6292,7 +6299,9 @@
       "title": "Alianzas",
       "intro": "Programas de organizaciones aliadas de TuCOP.",
       "claim": "Reclamar",
-      "more": "Pronto más aliados."
+      "more": "Pronto más aliados.",
+      "emptyTitle": "Por ahora no hay programas",
+      "emptyBody": "Cuando haya uno para ti, lo verás aquí."
     }
   },
   "myMoney": {
@@ -6311,6 +6320,10 @@
       "subtitlePesosOnly": "Haz crecer tu plata en Pesos",
       "subtitleDollarsOnly": "Haz crecer tu plata en Dólares",
       "subtitleNone": "Mira y retira lo que ya invertiste"
+    },
+    "empty": {
+      "title": "Todavía no tienes inversiones",
+      "body": "Elige Oro o Inversiones para empezar."
     }
   },
   "numberKeypad": {

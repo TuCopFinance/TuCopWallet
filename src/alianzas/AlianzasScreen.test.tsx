@@ -38,6 +38,17 @@ describe('AlianzasScreen', () => {
       .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_SUBSIDY)
   })
 
+  it('with no programs shows the empty state once, without "Pronto mas aliados"', () => {
+    jest.mocked(useFeatureGate).mockReturnValue(false)
+    const { getByTestId, queryByText } = renderScreen()
+    expect(getByTestId('Alianzas/Empty')).toBeTruthy()
+    expect(queryByText('alianzas.screen.more')).toBeNull()
+  })
+
+  it('keeps "Pronto mas aliados" under the programs', () => {
+    expect(renderScreen().getByText('alianzas.screen.more')).toBeTruthy()
+  })
+
   it('claims the subsidy in one tap when it is available', () => {
     mockSubsidy.status = 'claimable'
     const { getByTestId } = renderScreen()
