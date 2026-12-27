@@ -441,13 +441,14 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // already filled the form: neither is applied twice, so a late /me never undoes them.
   const ownerAnsweredFor = useRef<string | null>(null)
   const filledFrom = useRef<{ key: string; fullName: string; cedula: string } | null>(null)
-  const typeAppliedFor = useRef<string | null>(null)
 
   // A new account or key needs a new answer, and never keeps the last one's holder.
   const lastDestinationKey = useRef(destinationKey)
+  const typeAppliedFor = useRef<string | null>(null)
   useEffect(() => {
     if (lastDestinationKey.current === destinationKey) return
     lastDestinationKey.current = destinationKey
+    typeAppliedFor.current = null
     setDestHolder(EMPTY_HOLDER)
     if (ownerAnsweredFor.current === null) return
     ownerAnsweredFor.current = null
@@ -968,7 +969,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     ownerAnsweredFor.current = destinationKey
     setDestOwner(owner)
     // A late /me can empty a field behind this step: then Continuar goes back to it.
-    const next = nextStepAfter('owner', owner) ?? nextStepAfter(null, owner)
+    // formValid still sees the old answer here, so the fields are checked directly.
+    const fieldsValid = amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid
+    const next = nextStepAfter('owner', owner) ?? (fieldsValid ? null : nextStepAfter(null, owner))
     setStepHistory((h) => [...h, 'owner'])
     if (next && next !== 'owner') {
       setSellStep(next)
