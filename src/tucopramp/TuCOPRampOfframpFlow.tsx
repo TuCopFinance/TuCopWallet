@@ -11,7 +11,6 @@ import {
   AppState,
   Linking,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -70,6 +69,7 @@ import {
 import { ReviewCard, ReviewDivider, ReviewRow } from 'src/fiatExchanges/ReviewCard'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import TextButton from 'src/components/TextButton'
 import NumberKeypad, { SMALL_SCREEN_HEIGHT } from 'src/components/NumberKeypad'
@@ -1137,7 +1137,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView
+      <KeyboardAwareScrollView
         // On the amount step the amount follows the content; the extra room goes above the keypad.
         // A blocked level has no amount or keypad, so its button stays at the bottom.
         style={amountFits ? styles.scrollFit : undefined}
@@ -2133,7 +2133,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
             )}
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {stepsOpen && currentSellStep === 'details' && (
         <StickyCtaBottom>
           <Button

@@ -20,7 +20,7 @@ interface Props {
 
 // Smallest scale a title may shrink to when a very large system font leaves no
 // room. The layout below is what makes titles fit; this only covers extremes.
-const TITLE_MIN_FONT_SCALE = 0.75
+const TITLE_MIN_FONT_SCALE = 0.6
 
 // Title in the space between two side slots of equal width, so it stays
 // centered and the buttons can never cover it. Each slot is as wide as the

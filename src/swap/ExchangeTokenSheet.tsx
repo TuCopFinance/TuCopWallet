@@ -36,7 +36,7 @@ export function ExchangeTokenRow({
   const content = (
     <View style={[styles.row, boxed && styles.box, disabled && styles.disabled]}>
       <TokenIcon token={token} size={IconSize.MEDIUM} />
-      <Text style={styles.name} numberOfLines={1} testID={`${testID}/Name`}>
+      <Text style={styles.name} testID={`${testID}/Name`}>
         {exchangeTokenName(token)}
       </Text>
       <View style={styles.balance}>
@@ -152,9 +152,12 @@ const styles = StyleSheet.create({
     gap: Spacing.Smallest8,
     paddingBottom: Spacing.Regular16,
   },
+  // The currency name keeps its full width; when name and balance don't fit on one
+  // line (large text, small phone) the balance moves to the next line, right aligned.
   row: {
     minHeight: 56,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing.Small12,
     paddingVertical: Spacing.Smallest8,
@@ -169,10 +172,11 @@ const styles = StyleSheet.create({
   name: {
     ...typeScale.labelSemiBoldMedium,
     color: Colors.black,
-    flex: 1,
+    flexShrink: 0,
   },
   balance: {
     alignItems: 'flex-end',
+    marginLeft: 'auto',
   },
   amount: {
     ...typeScale.labelSemiBoldSmall,

@@ -2,7 +2,7 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { partyCanTransact } from 'src/bridgeramp/api'
 import { bridgeRampDestinationsSelector, bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import { registerBridgeRampDestination } from 'src/bridgeramp/saga'
@@ -10,6 +10,7 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import Touchable from 'src/components/Touchable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
@@ -139,8 +140,8 @@ export default function WithdrawAddBreBKey({ route }: Props) {
   }
 
   return (
-    <Screen edges={['bottom']} padding={0} keyboardAware>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <Screen edges={['bottom']} padding={0}>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.key.title')}</Text>
         <Text style={styles.subtitle}>{t('rampWithdraw.key.subtitle')}</Text>
@@ -185,7 +186,7 @@ export default function WithdrawAddBreBKey({ route }: Props) {
             {t('rampWithdraw.key.unverifiedWarning')}
           </Text>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <StickyCtaBottom>
         <Button
           text={verifiable ? t('rampWithdraw.key.verify') : t('rampWithdraw.key.save')}

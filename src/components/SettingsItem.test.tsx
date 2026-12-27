@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import 'react-native'
-import { View } from 'react-native'
+import { Dimensions, View } from 'react-native'
 import {
   SettingsItemCta,
   SettingsItemInput,
@@ -31,6 +31,51 @@ describe('SettingsItemTextValue', () => {
     )
     fireEvent.press(getByTestId(testID))
     expect(onPress).toHaveBeenCalled()
+  })
+
+  it('keeps the pill beside the title at the default text size', () => {
+    const real = Dimensions.get('window')
+    const spy = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...real, fontScale: 1 })
+    const { queryByTestId, getByText } = render(
+      <SettingsItemTextValue
+        testID={testID}
+        title="Frase de recuperación"
+        badge={<View />}
+        showChevron
+      />
+    )
+    expect(queryByTestId(`${testID}/stacked`)).toBeNull()
+    expect(getByText('Frase de recuperación')).toBeTruthy()
+    spy.mockRestore()
+  })
+
+  it('moves the pill and value under the title with large text so words never split', () => {
+    const real = Dimensions.get('window')
+    const spy = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...real, fontScale: 1.5 })
+    const { getByTestId } = render(
+      <SettingsItemTextValue
+        testID={testID}
+        title="Frase de recuperación"
+        details="details"
+        value={value}
+        badge={<View testID="pill" />}
+        showChevron
+      />
+    )
+    const stacked = getByTestId(`${testID}/stacked`)
+    expect(stacked).toHaveTextContent('Frase de recuperacióndetailsvalue')
+    expect(getByTestId('pill')).toBeTruthy()
+    spy.mockRestore()
+  })
+
+  it('does not stack a row with only a chevron', () => {
+    const real = Dimensions.get('window')
+    const spy = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...real, fontScale: 1.5 })
+    const { queryByTestId } = render(
+      <SettingsItemTextValue testID={testID} title={title} showChevron />
+    )
+    expect(queryByTestId(`${testID}/stacked`)).toBeNull()
+    spy.mockRestore()
   })
 })
 

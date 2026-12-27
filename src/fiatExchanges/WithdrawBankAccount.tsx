@@ -8,6 +8,7 @@ import Screen from 'src/components/Screen'
 import SearchInput from 'src/components/SearchInput'
 import SkeletonPlaceholder from 'src/components/SkeletonPlaceholder'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
+import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
 import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import Touchable from 'src/components/Touchable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
@@ -219,8 +220,8 @@ function AccountNumberStep({ draft, bankCode, bankName, accountType }: StepProps
   }
 
   return (
-    <Screen edges={['bottom']} padding={0} keyboardAware>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <Screen edges={['bottom']} padding={0}>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <RampStepBadge action="withdraw" step={{ step: 2, total: 4 }} />
         <Text style={styles.title}>{t('rampWithdraw.accountNumber.title')}</Text>
         <Text style={styles.subtitle}>
@@ -254,7 +255,7 @@ function AccountNumberStep({ draft, bankCode, bankName, accountType }: StepProps
             <Text style={styles.bankName}>{profile.full_name}</Text>
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <StickyCtaBottom>
         <Button
           text={t('rampWithdraw.accountNumber.save')}
