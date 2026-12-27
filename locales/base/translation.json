@@ -4383,7 +4383,7 @@
       "logo": "P2P",
       "name": "P2P TuCOP",
       "timing": "Up to 24 hours",
-      "cost": "You'll see the fee before confirming",
+      "cost": "You see the fee before you confirm",
       "offramp": {
         "tagline": "You send your digital pesos and TuCOP pays your bank account or Bre-B key.",
         "taglineBankOnly": "You send your digital pesos and TuCOP pays your bank account."
@@ -4401,10 +4401,10 @@
     "bridgeramp": {
       "logo": "TC",
       "name": "Rampa Externa",
-      "timing": "Arrives in minutes",
-      "cost": "Fees vary between 1.5% and 2%",
+      "timing": "In minutes",
+      "cost": "You see the fee before you confirm",
       "offramp": {
-        "tagline": "Withdraw from your digital pesos or your dollars and get pesos on your Bre-B key within minutes."
+        "tagline": "Withdraw from your Pesos or your Dollars and get pesos on your Bre-B key within minutes."
       },
       "onramp": {
         "tagline": "You transfer via Bre-B and receive digital pesos within minutes."
@@ -4451,13 +4451,13 @@
         "body": "Once, with photos. Then you use a key that is only yours.",
         "headlineReturning": "To your top-up key",
         "bodyReturning": "You already verified your identity. Transfer to your key whenever you want.",
-        "line": "Arrives in minutes · verify your identity once",
-        "lineReturning": "Arrives in minutes · to your top-up key"
+        "line": "In minutes",
+        "lineReturning": "In minutes"
       },
       "p2p": {
         "headline": "Upload a receipt",
         "body": "No selfie or ID photo. Only a photo of your receipt; a person reviews each payment.",
-        "line": "Up to 24 hours · upload the receipt, no photos"
+        "line": "Up to 24 hours"
       },
       "whichOne": "Which one suits me?",
       "loading": "Checking the options…",
@@ -5386,8 +5386,8 @@
       "directVerify": "Verify my identity",
       "directAddKey": "Add this key",
       "p2pActive": "You already have a withdrawal in progress",
-      "p2pSummary": "Up to 24 hours · No photos",
-      "directSummary": "Arrives in minutes · Fee between 1.5% and 2%",
+      "p2pSummary": "Up to 24 hours",
+      "directSummary": "In minutes",
       "directVerifyFirst": "First you verify your identity, once",
       "directVerifyKey": "Verify your key with one tap",
       "changeDestination": "Change destination"

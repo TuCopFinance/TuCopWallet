@@ -4415,7 +4415,7 @@
       "logo": "P2P",
       "name": "P2P TuCOP",
       "timing": "Hasta 24 horas",
-      "cost": "Verás la comisión antes de confirmar",
+      "cost": "Ves la comisión antes de confirmar",
       "offramp": {
         "tagline": "Envías tus Pesos y te pagamos en tu cuenta bancaria o llave Bre-B.",
         "taglineBankOnly": "Envías tus Pesos y te pagamos en tu cuenta bancaria."
@@ -4433,8 +4433,8 @@
     "bridgeramp": {
       "logo": "TC",
       "name": "Rampa Externa",
-      "timing": "Llega en minutos",
-      "cost": "Comisión entre 1,5% y 2%",
+      "timing": "En minutos",
+      "cost": "Ves la comisión antes de confirmar",
       "offramp": {
         "tagline": "Retira desde tus Pesos o tus Dólares y recibe en tu llave Bre-B en minutos."
       },
@@ -4483,13 +4483,13 @@
         "body": "Una vez, con fotos. Después usas una llave solo tuya.",
         "headlineReturning": "A tu llave de recarga",
         "bodyReturning": "Ya verificaste tu identidad. Transfieres a tu llave cuando quieras.",
-        "line": "Llega en minutos · verificas tu identidad una vez",
-        "lineReturning": "Llega en minutos · a tu llave de recarga"
+        "line": "En minutos",
+        "lineReturning": "En minutos"
       },
       "p2p": {
         "headline": "Sube un comprobante",
         "body": "Sin selfie ni foto de tu documento. Solo la foto de tu comprobante; una persona revisa cada pago.",
-        "line": "Hasta 24 horas · subes el comprobante, sin fotos"
+        "line": "Hasta 24 horas"
       },
       "whichOne": "¿Cuál me conviene?",
       "loading": "Consultando las opciones…",
@@ -5508,8 +5508,8 @@
       "directVerify": "Verificar mi identidad",
       "directAddKey": "Agregar esta llave",
       "p2pActive": "Ya tienes un retiro en curso",
-      "p2pSummary": "Hasta 24 horas · Sin fotos",
-      "directSummary": "Llega en minutos · Comisión entre 1,5% y 2%",
+      "p2pSummary": "Hasta 24 horas",
+      "directSummary": "En minutos",
       "directVerifyFirst": "Primero verificas tu identidad, una vez",
       "directVerifyKey": "Verifica tu llave con un toque",
       "changeDestination": "Cambiar destino"
