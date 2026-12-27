@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { AssetsEvents } from 'src/analytics/Events'
@@ -67,6 +67,9 @@ import { DOLLAR_TOKEN_IDS } from 'src/tokens/dollarGroup'
 type Props = NativeStackScreenProps<StackParamList, Screens.TokenDetails>
 
 const MAX_ACTION_BUTTONS = 3
+// Icon (24 + 4 margin), the widest label ("Comprar", ~66 at 16 pt) and the side padding
+// (14 + 16): below this slot width the icon is dropped so the label fits.
+const ACTION_WITH_ICON_MIN_WIDTH = 124
 
 export default function TokenDetailsScreen({ route }: Props) {
   const { tokenId } = route.params
@@ -333,15 +336,14 @@ function Actions({
       ? [...actions.slice(0, MAX_ACTION_BUTTONS - 1), moreAction]
       : actions
 
+  const gap = actionButtons.length === MAX_ACTION_BUTTONS ? Spacing.Smallest8 : Spacing.Regular16
+  const { width: screenWidth } = useWindowDimensions()
+  const slotWidth =
+    (screenWidth - 2 * Spacing.Regular16 - gap * (actionButtons.length - 1)) / actionButtons.length
+  const showIcons = slotWidth >= ACTION_WITH_ICON_MIN_WIDTH
+
   return (
-    <View
-      style={[
-        styles.actions,
-        {
-          gap: actionButtons.length === MAX_ACTION_BUTTONS ? Spacing.Smallest8 : Spacing.Regular16,
-        },
-      ]}
-    >
+    <View style={[styles.actions, { gap }]}>
       {/* Button's style prop does not reach its outer shadow wrapper, so each button
           gets its share of the row from a wrapping View (DESIGN_SYSTEM 13.4). */}
       {actionButtons.map((action) => (
@@ -355,9 +357,9 @@ function Actions({
               })
               action.onPress()
             }}
-            icon={<action.iconComponent color={Colors.white} />}
+            icon={showIcons ? <action.iconComponent color={Colors.white} /> : undefined}
             size={BtnSizes.FULL}
-            touchableStyle={styles.actionTouchable}
+            touchableStyle={showIcons ? styles.actionTouchable : styles.actionTouchableNoIcon}
             testID={`TokenDetails/Action/${action.name}`}
           />
         </View>
@@ -435,6 +437,11 @@ const styles = StyleSheet.create({
   actionTouchable: {
     paddingLeft: 14,
     paddingRight: Spacing.Regular16,
+    paddingVertical: Spacing.Regular16,
+    height: 56,
+  },
+  actionTouchableNoIcon: {
+    paddingHorizontal: Spacing.Smallest8,
     paddingVertical: Spacing.Regular16,
     height: 56,
   },
