@@ -3192,7 +3192,9 @@
       "swapLine": "Changed to Pesos · {{term}}",
       "available": "Available: {{amount}}",
       "invested": "Invested: {{amount}}",
-      "withEarnings": "With your earnings: {{amount}}"
+      "withEarnings": "With your earnings: {{amount}}",
+      "minLine": "Minimum {{amount}}",
+      "belowMin": "This term's minimum is {{amount}}."
     },
     "review": {
       "dollarsFlexible": "Flexible Dollars",

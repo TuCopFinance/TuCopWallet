@@ -3211,7 +3211,9 @@
       "swapLine": "Se cambian a Pesos · {{term}}",
       "available": "Disponible: {{amount}}",
       "invested": "Invertido: {{amount}}",
-      "withEarnings": "Con tus ganancias: {{amount}}"
+      "withEarnings": "Con tus ganancias: {{amount}}",
+      "minLine": "Mínimo {{amount}}",
+      "belowMin": "El mínimo de este plazo es {{amount}}."
     },
     "review": {
       "dollarsFlexible": "Dólares Flexible",
