@@ -2359,6 +2359,14 @@ describe('P2P refusals by the new client limit checks', () => {
 })
 
 describe('P2P TuCOP amounts on the app keypad', () => {
+  it('leaves the title to the header on the buy amount step', () => {
+    const { queryByTestId, getByTestId } = renderOnramp(
+      tucopramp((s) => (s.onramp.activeCheckStatus = 'done'))
+    )
+    expect(queryByTestId('ramp-title')).toBeNull()
+    expect(getByTestId('ramp-step-badge-step')).toBeTruthy()
+  })
+
   it('types the buy amount on the keypad, with Continuar in the footer', () => {
     const { getByTestId } = renderOnramp(tucopramp((s) => (s.onramp.activeCheckStatus = 'done')))
     expect(getByTestId('tucopramp-onramp-amount').props.showSoftInputOnFocus).toBe(false)

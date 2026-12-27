@@ -119,7 +119,7 @@ import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import RampStepBadge, { RampTitle } from 'src/fiatExchanges/RampStepBadge'
+import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { p2pBuyStep } from 'src/fiatExchanges/rampSteps'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOnrampFlow>
@@ -541,8 +541,12 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <RampTitle action="buy" style={styles.title} />
+      <ScrollView
+        // On the amount step the amount follows the content; the extra room goes above the keypad.
+        style={formStepsOpen && buyStep === 'amount' ? styles.scrollFit : undefined}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <RampStepBadge
           action="buy"
           label={t('rampProviders.tucopramp.name')}
@@ -1452,7 +1456,6 @@ function TuCOPRampOnrampFlow({ route }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
   content: { paddingHorizontal: Spacing.Regular16, paddingVertical: Spacing.Regular16 },
-  title: { ...typeScale.titleMedium, color: Colors.black, marginBottom: Spacing.Regular16 },
   stepTitle: { ...typeScale.titleSmall, color: Colors.black, marginBottom: Spacing.Small12 },
   stepInput: { marginTop: Spacing.Regular16 },
   deadline: { marginBottom: Spacing.Small12 },
@@ -1512,7 +1515,13 @@ const styles = StyleSheet.create({
   },
   spinner: { marginVertical: Spacing.Thick24 },
   ctaSpacer: { marginTop: Spacing.Thick24 },
-  amountFooter: { paddingHorizontal: Spacing.Regular16, gap: Spacing.Smallest8 },
+  amountFooter: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.Regular16,
+    gap: Spacing.Smallest8,
+  },
+  scrollFit: { flexGrow: 0 },
   centered: { alignItems: 'center', paddingVertical: Spacing.Thick24 },
   cancelOrderButton: { marginTop: Spacing.Regular16 },
   terminalBody: {

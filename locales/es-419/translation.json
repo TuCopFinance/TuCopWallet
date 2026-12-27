@@ -4200,7 +4200,7 @@
     "awaitingReviewLeaveHint": "Puedes salir: tu orden sigue en Mis órdenes.",
     "updateDocumentLink": "¿Cambió tu documento? Actualízalo",
     "steps": {
-      "buyAmountTitle": "¿Cuántos Pesos quieres comprar?",
+      "buyAmountTitle": "¿Cuánto compras?",
       "amountAboveRemaining": "Hoy te quedan COP${{left}}. Escribe un monto menor.",
       "buyDocumentTitle": "¿Con qué documento compras?",
       "adultsOnly": "Solo personas mayores de edad.",
@@ -4229,7 +4229,7 @@
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
       "emailOptional": "Es opcional: puedes dejarlo vacío.",
-      "sellAmountTitle": "¿Cuántos Pesos quieres retirar?"
+      "sellAmountTitle": "¿Cuánto retiras?"
     },
     "accountOwner": {
       "own": "Mía",

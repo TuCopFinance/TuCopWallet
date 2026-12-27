@@ -4120,7 +4120,7 @@
     "amountDigitalPesos": "COP${{amount}}",
     "editCta": "Edit",
     "balanceErrors": {
-      "insufficientBalance": "You don't have enough digital pesos. Your balance is {{balance}} digital pesos.",
+      "insufficientBalance": "You don't have enough Pesos. Your balance is {{balance}}.",
       "needDecreaseForGas": "Your balance does not cover the amount plus the network fee. Lower the amount and try again.",
       "notEnoughForGas": "You don't have enough balance to pay the network fee."
     },
@@ -4168,7 +4168,7 @@
     "awaitingReviewLeaveHint": "You can leave: your order stays in My orders.",
     "updateDocumentLink": "Did your document change? Update it",
     "steps": {
-      "buyAmountTitle": "How many Pesos do you want to buy?",
+      "buyAmountTitle": "How much are you buying?",
       "amountAboveRemaining": "You have COP${{left}} left today. Enter a smaller amount.",
       "buyDocumentTitle": "Which document do you buy with?",
       "adultsOnly": "Adults only.",
@@ -4197,7 +4197,7 @@
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
       "emailOptional": "Optional: you can leave it empty.",
-      "sellAmountTitle": "How many Pesos do you want to withdraw?"
+      "sellAmountTitle": "How much are you withdrawing?"
     },
     "accountOwner": {
       "own": "Mine",
