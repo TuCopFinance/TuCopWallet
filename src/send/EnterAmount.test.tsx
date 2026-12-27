@@ -225,6 +225,25 @@ describe('EnterAmount', () => {
     expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('10')
   })
 
+  it('offers Max beside the balance on short phones, with the same handler as the Max chip', () => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 })
+    const { getByTestId, queryByTestId } = renderAmount({
+      tokens: mockStoreBalancesToTokenBalances([mockStoreTokenBalances[mockCeloTokenId]]),
+    })
+    expect(queryByTestId('SendEnterAmount/AmountOptions')).toBeNull()
+    fireEvent.press(getByTestId('SendEnterAmount/Max'))
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('10')
+    dimensions.mockRestore()
+  })
+
+  it('shows no balance Max on tall phones, where the Max chip is there', () => {
+    const { getByTestId, queryByTestId } = renderAmount()
+    expect(getByTestId('SendEnterAmount/AmountOptions')).toBeTruthy()
+    expect(queryByTestId('SendEnterAmount/Max')).toBeNull()
+  })
+
   it('offers the amount that leaves room for the network fee', () => {
     const { getByTestId, queryByTestId } = renderAmount({
       tokens: [pesosToken, ...defaultTokens],
