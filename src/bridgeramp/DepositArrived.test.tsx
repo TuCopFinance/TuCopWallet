@@ -115,7 +115,7 @@ describe('DepositArrived', () => {
   it('shows the closed state before a tap when no route prices the conversion', () => {
     jest.mocked(useDepositRoute).mockReturnValue({ state: 'unavailable' })
     const { getByTestId, queryByTestId } = renderArrived(state())
-    expect(getByTestId('deposit-arrived-closed')).toHaveTextContent('pesosUnavailable.plain')
+    expect(getByTestId('deposit-arrived-closed')).toHaveTextContent('bridgeramp.v5.closed.body')
     expect(queryByTestId('deposit-arrived-convert')).toBeNull()
     // Keeping the dollars never depends on a quote.
     expect(getByTestId('deposit-arrived-keep')).toBeEnabled()

@@ -19,7 +19,6 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
-import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 import RampStepBadge from 'src/fiatExchanges/RampStepBadge'
 import { navigate, navigateHome } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -249,8 +248,9 @@ export default function DepositArrived(_props: Props) {
           <RampStepBadge action="buy" label={t('rampProviders.bridgeramp.name')} />
           <StateCard
             variant="warning"
+            compact
             title={t('bridgeramp.v5.closed.title')}
-            subtitle={`${t('bridgeramp.v5.closed.body', { usd })}\n${pesosUnavailableText(t, 'onramp')}`}
+            subtitle={t('bridgeramp.v5.closed.body', { usd })}
           />
         </View>
         <StickyCtaBottom>

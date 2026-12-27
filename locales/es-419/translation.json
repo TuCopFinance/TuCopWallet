@@ -4782,7 +4782,7 @@
       },
       "closed": {
         "title": "Tu plata ya llegó",
-        "body": "Tienes {{usd}} en tus Dólares.",
+        "body": "Tienes {{usd}} en tus Dólares. El cambio a Pesos no está disponible por ahora.",
         "later": "Cambiar después"
       },
       "convertFailed": {

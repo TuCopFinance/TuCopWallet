@@ -223,6 +223,16 @@ type DepositProbe =
   | { state: 'unavailable' }
   | { state: 'error' }
 
+// Only a request that got no answer is worth a "check your connection": a
+// backend or Mento that answered without a usable price means no Pesos now.
+function isNetworkFailure(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  if (['AbortError', 'TimeoutError', 'HttpRequestError'].includes(error.name)) return true
+  return /network request failed|network connection was lost|ECONNREFUSED|ENOTFOUND|timed out/i.test(
+    error.message
+  )
+}
+
 const probeCache = new Map<string, { at: number; result: DepositProbe }>()
 let probeQueue: Promise<unknown> = Promise.resolve()
 
@@ -247,11 +257,14 @@ export function probeDepositConversion(
         quote: await quoteDepositConversionRoute(walletAddress, usdcIn, tokens),
       }
     } catch (error) {
-      if (error instanceof MentoOracleUnavailableError) {
-        result = { state: 'unavailable' }
-      } else {
-        Logger.warn(TAG, 'deposit probe failed', error)
+      if (isNetworkFailure(error)) {
+        Logger.warn(TAG, 'deposit probe got no answer', error)
         result = { state: 'error' }
+      } else {
+        if (!(error instanceof MentoOracleUnavailableError)) {
+          Logger.warn(TAG, 'deposit probe found no price', error)
+        }
+        result = { state: 'unavailable' }
       }
     }
     probeCache.set(key, { at: Date.now(), result })

@@ -4750,7 +4750,7 @@
       },
       "closed": {
         "title": "Your money already arrived",
-        "body": "You have {{usd}} in your Dollars.",
+        "body": "You have {{usd}} in your Dollars. Converting to Pesos is not available right now.",
         "later": "Convert later"
       },
       "convertFailed": {

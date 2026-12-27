@@ -139,7 +139,9 @@ export default function DepositReceiveChoice({ navigation }: Props) {
           <ReceiveOption
             label={t('assets.pesos')}
             body={
-              pesosClosed ? pesosUnavailableText(t, 'onramp') : t('bridgeramp.v5.receive.pesosBody')
+              pesosClosed
+                ? t('pesosUnavailable.receiveDollars')
+                : t('bridgeramp.v5.receive.pesosBody')
             }
             icon={copm ? <TokenIcon token={copm} size={IconSize.MEDIUM} /> : null}
             selected={selected === 'pesos'}

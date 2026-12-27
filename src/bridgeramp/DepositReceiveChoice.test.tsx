@@ -109,7 +109,8 @@ describe('DepositReceiveChoice', () => {
 
     expect(getByTestId('deposit-receive-pesos')).toBeDisabled()
     expect(getByText('bridgeramp.v5.receive.closedNow')).toBeTruthy()
-    expect(getByText('pesosUnavailable.plain pesosUnavailable.receiveDollars')).toBeTruthy()
+    // The pill already says Pesos are not available: the line only gives the way out.
+    expect(getByText('pesosUnavailable.receiveDollars')).toBeTruthy()
     fireEvent.press(getByTestId('deposit-receive-continue'))
     expect(navigation.navigate).toHaveBeenCalledWith(Screens.DepositKey, { receive: 'dollars' })
   })

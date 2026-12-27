@@ -169,6 +169,24 @@ describe('probeDepositConversion', () => {
     expect(fetchSwapQuoteForExecution).toHaveBeenCalledTimes(2)
   })
 
+  it('blames the connection only when nothing answered', async () => {
+    jest
+      .mocked(fetchSwapQuoteForExecution)
+      .mockRejectedValue(new TypeError('Network request failed'))
+    jest.mocked(quoteMentoSwap).mockRejectedValue(new TypeError('Network request failed'))
+    await expect(probeDepositConversion(WALLET, USDC_IN, tokens)).resolves.toEqual({
+      state: 'error',
+    })
+  })
+
+  it('says unavailable when the backend answered without a price and Mento has none', async () => {
+    jest.mocked(fetchSwapQuoteForExecution).mockRejectedValue(new Error('{"error":"no_route"}'))
+    jest.mocked(quoteMentoSwap).mockRejectedValue(new Error('execution reverted'))
+    await expect(probeDepositConversion(WALLET, USDC_IN, tokens)).resolves.toEqual({
+      state: 'unavailable',
+    })
+  })
+
   it('says unavailable, not error, when no route prices it', async () => {
     jest.mocked(fetchSwapQuoteForExecution).mockRejectedValue(new Error('no route'))
     await expect(probeDepositConversion(WALLET, USDC_IN, tokens)).resolves.toEqual({
