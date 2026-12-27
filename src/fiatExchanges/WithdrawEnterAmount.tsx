@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { getNumberFormatSettings } from 'react-native-localize'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
-import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
+import { applyClientLimits, useUsdcTierRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
 import { usePrimaryWithdrawRoute, useWithdrawRouteTokens } from 'src/bridgeramp/withdrawRoute'
@@ -119,6 +119,7 @@ export default function WithdrawEnterAmount({
 
   const p2pLimits = useClientLimitsState('p2p', p2pShown)
   const directLimits = useClientLimitsState('direct', bridgeShown)
+  const tierRange = useUsdcTierRange('withdraw')
 
   // Rampa Externa swaps Pesos first: outside the on-chain market's hours only the primary
   // route can price them. Said here, before the amount, instead of on step 3.
@@ -138,7 +139,7 @@ export default function WithdrawEnterAmount({
   const directRange: DirectRangeInput | null =
     bridgeShown && !directClosed
       ? {
-          usd: applyClientLimits(usdcTierRange('withdraw'), directLimits.limits, 'withdraw'),
+          usd: applyClientLimits(tierRange, directLimits.limits, 'withdraw'),
           copPerUsd,
         }
       : null
