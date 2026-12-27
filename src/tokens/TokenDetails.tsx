@@ -38,6 +38,8 @@ import { StackParamList } from 'src/navigator/types'
 import PriceHistoryChart from 'src/priceHistory/PriceHistoryChart'
 import { useSelector } from 'src/redux/hooks'
 import { NETWORK_NAMES } from 'src/shared/conts'
+import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -219,7 +221,8 @@ export const useActions = (token: TokenBalance) => {
   const { swappableFromTokens } = useSwappableTokens()
   const cashInTokens = useCashInTokens()
   const cashOutTokens = useCashOutTokens()
-  const isSwapEnabled = useSelector(isAppSwapsEnabledSelector)
+  const showSwap = useFeatureGate(StatsigFeatureGates.SHOW_SWAP)
+  const isSwapEnabled = useSelector(isAppSwapsEnabledSelector) && showSwap
   const showWithdraw = !!cashOutTokens.find((tokenInfo) => tokenInfo.tokenId === token.tokenId)
   // Both ramps deliver and take COPm, so "Agregar" on COPm opens the ramp
   // chooser when a deposit ramp is on; other tokens keep the provider flow.

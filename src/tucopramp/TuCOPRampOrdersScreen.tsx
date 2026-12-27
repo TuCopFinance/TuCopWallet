@@ -60,7 +60,8 @@ function directEnabled() {
   return (
     getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_ONRAMP) ||
     getFeatureGate(StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP) ||
-    getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP)
+    getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP) ||
+    getFeatureGate(StatsigFeatureGates.SHOW_BREB_PAYMENTS)
   )
 }
 
@@ -95,7 +96,7 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
   const allItems = mergeHistory(p2p.orders.map(p2pItem), direct.items)
   const items = allItems.filter((item) => matchesOrderFilter(filter, item.kind))
   const filters = orderFilters(
-    getFeatureGate(StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP) ||
+    getFeatureGate(StatsigFeatureGates.SHOW_BREB_PAYMENTS) ||
       allItems.some((item) => item.kind === 'pay')
   )
   const chips: BooleanFilterChip<unknown>[] = filters.map((option) => ({

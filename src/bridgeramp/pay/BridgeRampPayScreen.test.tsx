@@ -16,6 +16,7 @@ import { useRampUnlock } from 'src/fiatExchanges/useRampUnlock'
 import { initialState as bridgerampInitialState } from 'src/bridgeramp/slice'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { ClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import { createMockStore } from 'test/utils'
 import * as clientLimitsModule from 'src/tucopramp/clientLimits'
@@ -931,6 +932,23 @@ describe('BridgeRampPayScreen pre-checks', () => {
     expect(queryByTestId('bridgeramppay-no-usdc-swap')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-no-usdc-topup'))
     expect(navigateToDeposit).toHaveBeenCalled()
+  })
+
+  it('offers only to top up when Cambiar is off', () => {
+    jest.mocked(getFeatureGate).mockImplementation((gate) => gate !== StatsigFeatureGates.SHOW_SWAP)
+    const { getByTestId, queryByTestId } = renderPay('0')
+    expect(queryByTestId('bridgeramppay-no-usdc-steps')).toBeNull()
+    expect(queryByTestId('bridgeramppay-no-usdc-swap')).toBeNull()
+    expect(getByTestId('bridgeramppay-no-usdc-topup')).toBeTruthy()
+  })
+
+  it('takes new payments with only its own switch on', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_BREB_PAYMENTS)
+    const { getByTestId, queryByTestId } = renderPay('5')
+    expect(queryByTestId('bridgeramppay-unavailable')).toBeNull()
+    expect(getByTestId('bridgeramppay-recipient')).toBeTruthy()
   })
 
   it('goes straight to the key with USDC', () => {

@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import React from 'react'
 import { Provider } from 'react-redux'
 import { AppUpdateContext } from 'src/app/AppUpdateContext'
-import SystemNotices from 'src/home/SystemNotices'
+import SystemNotices, { HomeNotice } from 'src/home/SystemNotices'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { NetworkId } from 'src/transactions/types'
@@ -38,7 +38,7 @@ function renderNotices({
   onDismissNotice = jest.fn(),
 }: {
   state?: Parameters<typeof createMockStore>[0]
-  notice?: 'invalidLink' | 'rampFailed'
+  notice?: HomeNotice
   updateInfo?: UpdateCheckResult | null
   onDismissNotice?: () => void
 }) {
@@ -90,6 +90,14 @@ describe('SystemNotices', () => {
     expect(getByText('systemNotices.rampFailed.title')).toBeTruthy()
     fireEvent.press(getByText('systemNotices.seeActivity'))
     expect(navigate).toHaveBeenCalledWith(Screens.TabActivity)
+  })
+
+  it('says that connecting apps is off', () => {
+    const onDismissNotice = jest.fn()
+    const { getByText } = renderNotices({ notice: 'connectionsOff', onDismissNotice })
+    expect(getByText('systemNotices.connectionsOff.title')).toBeTruthy()
+    fireEvent.press(getByText('close'))
+    expect(onDismissNotice).toHaveBeenCalled()
   })
 
   it('offers an optional update but not a forced one', () => {

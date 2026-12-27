@@ -18,13 +18,16 @@ describe('rampEntry', () => {
   beforeEach(() => jest.clearAllMocks())
 
   it('asks who gets the money when Pagar is on', () => {
-    enableGates([StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP])
+    enableGates([StatsigFeatureGates.SHOW_BREB_PAYMENTS])
     navigateToWithdraw()
     expect(navigate).toHaveBeenCalledWith(Screens.WithdrawRecipient)
   })
 
   it('goes straight to the Retirar chooser when Pagar is off', () => {
-    enableGates([StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP])
+    enableGates([
+      StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+    ])
     navigateToWithdraw()
     expect(navigate).toHaveBeenCalledWith(Screens.SelectRampProvider, { direction: 'offramp' })
   })
@@ -36,7 +39,7 @@ describe('rampEntry', () => {
 
   it('lets a link to the recipient question through when Pagar and a withdraw service are on', () => {
     enableGates([
-      StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+      StatsigFeatureGates.SHOW_BREB_PAYMENTS,
       StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
     ])
     expect(redirectGatedRampDeepLink(Screens.WithdrawRecipient, {})).toBe(false)

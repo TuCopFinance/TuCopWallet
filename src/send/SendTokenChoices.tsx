@@ -15,6 +15,8 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
 import { SendTokenOptions, hasSendableBalance, sumUsdValue } from 'src/send/sendTokenOptions'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -200,7 +202,8 @@ export function SendOtherTokens({
   const { t } = useTranslation()
   const localValue = useLocalValue()
   const tokenName = useSendTokenName()
-  const missing = dollarsOnly ? undefined : options.firstMissingDollar
+  const canSwap = getFeatureGate(StatsigFeatureGates.SHOW_SWAP)
+  const missing = dollarsOnly || !canSwap ? undefined : options.firstMissingDollar
   const rows = dollarsOnly ? options.dollars : options.sheet
   const pesosId = networkConfig.copmTokenId
 

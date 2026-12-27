@@ -3775,7 +3775,9 @@
       "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
       "valueUnavailable": "Valor en pesos no disponible",
       "noPriceTitle": "No pudimos cargar el precio del oro",
-      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy."
+      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy.",
+      "buyOffBody": "Por ahora no se puede comprar oro.",
+      "noPriceSellBody": "Tu oro está seguro. Para vender necesitamos el precio de hoy."
     },
     "buy": {
       "title": "Comprar Oro",
@@ -6189,6 +6191,10 @@
     "rampFailed": {
       "title": "Tu recarga no se completó",
       "body": "Revisa en Movimientos qué pasó antes de intentarlo otra vez."
+    },
+    "connectionsOff": {
+      "title": "No se pueden conectar apps nuevas por ahora",
+      "body": "Las que ya conectaste siguen funcionando."
     }
   },
   "legalScreen": {

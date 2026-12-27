@@ -43,6 +43,7 @@ import {
 } from 'src/i18n/selectors'
 import { navigate, navigateHome, navigateHomeWithNotice } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { redirectTurnedOffDeepLink } from 'src/navigator/serviceDeepLinks'
 import { StackParamList } from 'src/navigator/types'
 import { handleEnableHooksPreviewDeepLink } from 'src/positions/saga'
 import { allowHooksPreviewSelector } from 'src/positions/selectors'
@@ -366,7 +367,10 @@ export function* handleDeepLink(action: OpenDeepLink) {
           // A route that no longer exists (e.g. an old notification), or phone
           // verification while it is turned off
           navigateHome()
-        } else if (!redirectGatedRampDeepLink(params.screen, params)) {
+        } else if (
+          !redirectTurnedOffDeepLink(params.screen) &&
+          !redirectGatedRampDeepLink(params.screen, params)
+        ) {
           navigate(params.screen as keyof StackParamList, params)
         }
       } else if (

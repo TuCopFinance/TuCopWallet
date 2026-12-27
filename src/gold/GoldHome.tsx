@@ -41,6 +41,8 @@ import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -72,6 +74,7 @@ export default function GoldHome(_props: Props) {
   const money = useMoneyFormat()
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const transactions = useSelector(transactionsSelector)
+  const canBuy = useFeatureGate(StatsigFeatureGates.SHOW_GOLD)
   const { balance, refetch, loading: balanceLoading } = useXaut0Balance()
   const [refreshing, setRefreshing] = React.useState(false)
   const [balanceLoaded, setBalanceLoaded] = React.useState(!balanceLoading)
@@ -218,9 +221,13 @@ export default function GoldHome(_props: Props) {
               variant="info"
               icon={<GoldIconSelector size={40} />}
               title={t('goldFlow.home.emptyTitle')}
-              subtitle={t('goldFlow.home.emptyBody', {
-                amount: localAmountLabel(localCurrencySymbol, MIN_COPM_AMOUNT),
-              })}
+              subtitle={
+                canBuy
+                  ? t('goldFlow.home.emptyBody', {
+                      amount: localAmountLabel(localCurrencySymbol, MIN_COPM_AMOUNT),
+                    })
+                  : t('goldFlow.home.buyOffBody')
+              }
               testID="GoldHome/Empty"
             />
           </>
@@ -267,7 +274,9 @@ export default function GoldHome(_props: Props) {
           <InLineNotification
             variant={NotificationVariant.Error}
             title={t('goldFlow.home.noPriceTitle')}
-            description={t('goldFlow.home.noPriceBody')}
+            description={
+              canBuy ? t('goldFlow.home.noPriceBody') : t('goldFlow.home.noPriceSellBody')
+            }
             ctaLabel={t('swapFlow.retry')}
             onPressCta={() => dispatch(fetchGoldPrice())}
             testID="GoldHome/NoPrice"
@@ -286,15 +295,17 @@ export default function GoldHome(_props: Props) {
             testID="GoldHome/SellButton"
           />
         </View>
-        <View style={styles.button}>
-          <Button
-            onPress={onPressBuy}
-            text={t('goldFlow.home.buy')}
-            size={BtnSizes.FULL}
-            disabled={isLoading || noPrice}
-            testID="GoldHome/BuyButton"
-          />
-        </View>
+        {canBuy && (
+          <View style={styles.button}>
+            <Button
+              onPress={onPressBuy}
+              text={t('goldFlow.home.buy')}
+              size={BtnSizes.FULL}
+              disabled={isLoading || noPrice}
+              testID="GoldHome/BuyButton"
+            />
+          </View>
+        )}
       </View>
     </View>
   )

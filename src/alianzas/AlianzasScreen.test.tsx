@@ -5,6 +5,7 @@ import AlianzasScreen from 'src/alianzas/AlianzasScreen'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
 
@@ -32,7 +33,9 @@ describe('AlianzasScreen', () => {
     jest.clearAllMocks()
     mockSubsidy.status = 'loading'
     mockSubsidy.updating = false
-    jest.mocked(useFeatureGate).mockReturnValue(false)
+    jest
+      .mocked(useFeatureGate)
+      .mockImplementation((gate) => gate === StatsigFeatureGates.SHOW_SUBSIDY)
   })
 
   it('claims the subsidy in one tap when it is available', () => {
@@ -65,6 +68,15 @@ describe('AlianzasScreen', () => {
     expect(queryByText('tabHome.reFiColombiaSubsidies.claimedTitle')).toBeNull()
     fireEvent.press(getByTestId('Alianzas/Subsidy/Retry'))
     expect(mockSubsidy.retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('hides the subsidy when its switch is off', () => {
+    mockSubsidy.status = 'claimable'
+    jest.mocked(useFeatureGate).mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(getByTestId('AlianzasScreen')).toBeTruthy()
+    expect(queryByTestId('Alianzas/Subsidy')).toBeNull()
+    expect(queryByTestId('Alianzas/Subsidy/Claim')).toBeNull()
   })
 
   it('shows the donation only behind its flag', () => {

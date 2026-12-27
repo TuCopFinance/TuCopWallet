@@ -6,8 +6,10 @@ import { getDappRequestOrigin } from 'src/app/utils'
 import { DEEP_LINK_URL_SCHEME, WALLETCONNECT_UNIVERSAL_LINK } from 'src/config'
 import { activeDappSelector } from 'src/dapps/selectors'
 import { ActiveDapp } from 'src/dapps/types'
-import { navigate } from 'src/navigator/NavigationService'
+import { navigate, navigateHomeWithNotice } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Logger from 'src/utils/Logger'
 import { Actions } from 'src/walletConnect/actions'
 import { isPairingLoadingCancelled, startPairingLoading } from 'src/walletConnect/pairingState'
@@ -58,6 +60,13 @@ export function* handleWalletConnectDeepLink(deepLink: string) {
   link = decodeURIComponent(link)
   Logger.debug(TAG, '🔍 Link procesado:', link)
 
+  // A link with a symKey asks for a new connection; the rest are requests from apps already
+  // connected, which keep working.
+  if (isNewConnectionUri(link) && !getFeatureGate(StatsigFeatureGates.SHOW_WALLET_CONNECT)) {
+    navigateHomeWithNotice('connectionsOff')
+    return
+  }
+
   // Show loading screen if there is no pending state
   // Sometimes the WC request is received from the WebSocket before this deeplink
   // handler is called, so it's important we don't display the loading screen on top
@@ -83,6 +92,14 @@ export function* handleWalletConnectDeepLink(deepLink: string) {
   }
 
   // action request, we can do nothing
+}
+
+function isNewConnectionUri(link: string) {
+  try {
+    return !!parseUri(link).symKey
+  } catch {
+    return false
+  }
 }
 
 export function isWalletConnectDeepLink(deepLink: string) {

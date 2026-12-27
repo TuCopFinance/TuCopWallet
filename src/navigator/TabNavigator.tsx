@@ -13,6 +13,8 @@ import TabInvest from 'src/invest/TabInvest'
 import { tabHeader } from 'src/navigator/Headers'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
+import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import SwapScreen from 'src/swap/SwapScreen'
@@ -41,7 +43,10 @@ function TabLabel({ text, icon, color }: { text: string; icon: React.ReactNode; 
 }
 
 export default function TabNavigator({ route }: Props) {
-  const initialScreen = route.params?.initialScreen ?? Screens.TabHome
+  const showSwap = useFeatureGate(StatsigFeatureGates.SHOW_SWAP)
+  const requestedScreen = route.params?.initialScreen ?? Screens.TabHome
+  const initialScreen =
+    requestedScreen === Screens.TabSwap && !showSwap ? Screens.TabHome : requestedScreen
   const { t } = useTranslation()
   // Safe-area-aware bottom padding so the tab bar never sits under the
   // system nav (Android edge-to-edge or iOS home indicator).
@@ -101,21 +106,23 @@ export default function TabNavigator({ route }: Props) {
           tabBarButtonTestID: 'Tab/Home',
         }}
       />
-      <Tab.Screen
-        name={Screens.TabSwap}
-        component={SwapScreen}
-        options={{
-          headerShown: false,
-          tabBarLabel: ({ color }) => (
-            <TabLabel
-              text={t('bottomTabsNavigator.swap.tabName')}
-              icon={<SwapIcon size={24} color={color} />}
-              color={color}
-            />
-          ),
-          tabBarButtonTestID: 'Tab/Swap',
-        }}
-      />
+      {showSwap && (
+        <Tab.Screen
+          name={Screens.TabSwap}
+          component={SwapScreen}
+          options={{
+            headerShown: false,
+            tabBarLabel: ({ color }) => (
+              <TabLabel
+                text={t('bottomTabsNavigator.swap.tabName')}
+                icon={<SwapIcon size={24} color={color} />}
+                color={color}
+              />
+            ),
+            tabBarButtonTestID: 'Tab/Swap',
+          }}
+        />
+      )}
       <Tab.Screen
         name={Screens.TabInvest}
         component={TabInvest}

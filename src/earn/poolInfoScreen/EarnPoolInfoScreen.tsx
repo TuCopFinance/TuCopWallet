@@ -18,7 +18,7 @@ import Touchable from 'src/components/Touchable'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import RulesSteps from 'src/earn/components/RulesSteps'
 import { estimateEarnings, formatRate, usdToCop } from 'src/earn/investments'
-import { useDollarFunds } from 'src/earn/useInvestments'
+import { isPoolOffered, useDollarFunds } from 'src/earn/useInvestments'
 import { getTotalYieldRate } from 'src/earn/utils'
 import OpenLinkIcon from 'src/icons/actions/OpenLinkIcon'
 import { navigate } from 'src/navigator/NavigationService'
@@ -70,6 +70,7 @@ export default function EarnPoolInfoScreen({ navigation, route }: Props) {
       ? t('earnFlow.poolCard.percentageEa', { percentage: formatRate(rate) })
       : '--'
 
+  const offered = isPoolOffered(pool)
   const hasDepositToken = !!depositToken?.balance?.gt(0)
   const canSwapDeposit =
     getFeatureGate(StatsigFeatureGates.SHOW_SWAP_AND_DEPOSIT) &&
@@ -169,7 +170,7 @@ export default function EarnPoolInfoScreen({ navigation, route }: Props) {
             testID="WithdrawButton"
           />
         )}
-        {pool.availableShortcutIds.includes('deposit') && (
+        {offered && pool.availableShortcutIds.includes('deposit') && (
           <Button
             text={t('earnFlow.hub.investMore')}
             onPress={() => startDeposit({ current: 1, total: 2 })}
@@ -214,14 +215,16 @@ export default function EarnPoolInfoScreen({ navigation, route }: Props) {
     )
     footer = (
       <>
-        <Button
-          text={t('earnFlow.intro.ctaDollars')}
-          onPress={() => startDeposit({ current: 2, total: 3 })}
-          type={BtnTypes.PRIMARY}
-          size={BtnSizes.FULL}
-          disabled={!pool.availableShortcutIds.includes('deposit')}
-          testID="DepositButton"
-        />
+        {offered && (
+          <Button
+            text={t('earnFlow.intro.ctaDollars')}
+            onPress={() => startDeposit({ current: 2, total: 3 })}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            disabled={!pool.availableShortcutIds.includes('deposit')}
+            testID="DepositButton"
+          />
+        )}
         <Button
           text={t('earnFlow.fund.moreDetails')}
           onPress={openDetails}
