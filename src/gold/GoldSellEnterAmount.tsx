@@ -82,9 +82,13 @@ export default function GoldSellEnterAmount(_props: Props) {
 
   // A price that arrives after the screen opened moves the entry to pesos only
   // while nothing is typed, so a typed amount never changes meaning.
+  const hadPrice = useRef(hasPrice)
   useEffect(() => {
     if (!hasPrice && amountType === 'local') handleToggleAmountType()
-    if (hasPrice && amountType === 'token' && !amount) handleToggleAmountType()
+    if (hasPrice && !hadPrice.current && amountType === 'token' && !amount) {
+      handleToggleAmountType()
+    }
+    hadPrice.current = hasPrice
   }, [hasPrice])
 
   const ounces = useMemo(() => {

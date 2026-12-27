@@ -1,3 +1,4 @@
+import { formatNumber } from 'src/components/TokenEnterAmount'
 import { getNumberFormatSettings } from 'react-native-localize'
 import { fireEvent, render, within } from '@testing-library/react-native'
 import BigNumber from 'bignumber.js'
@@ -61,7 +62,7 @@ function renderScreen() {
 
 function typeDigits(getByTestId: (id: string) => any, value: string) {
   for (const digit of value.split('')) {
-    fireEvent.press(getByTestId(`digit${digit}`))
+    fireEvent.press(getByTestId(`digit${digit === '.' ? formatNumber('.') : digit}`))
   }
 }
 
@@ -190,6 +191,8 @@ describe.each([
 ])('GoldSellEnterAmount keypad with the phone in %s', (_locale, phone) => {
   beforeEach(() => {
     jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+    mockFeedPrice = FEED_PRICE_USD
+    mockFeedIsFallback = false
   })
 
   it.each([
