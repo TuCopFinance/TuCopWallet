@@ -23,7 +23,7 @@ import { FetchQuoteResponse } from 'src/swap/types'
 import networkConfig from 'src/web3/networkConfig'
 import { Hex, decodeFunctionData, erc20Abi, parseAbi, zeroAddress } from 'viem'
 import { SwapReferencePrices } from 'src/swap/referencePrices'
-import { isDollarTokenAddress, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
+import { isDollarTokenAddress, SWAP_LOSS_TIERS, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 
 export type { GuardedSwapProvider } from 'src/swap/swapContracts'
 
@@ -78,6 +78,48 @@ export function noGoodPriceMaxSellAmount(error: unknown): string | null {
   } catch {
     return null
   }
+}
+
+// Why the backend refused, when it says so. Only these are acted on; any
+// other value (or none) keeps today's texts. A closed market is never a
+// reason by itself: the real quote decides.
+export type QuoteRefusalDetail =
+  | 'amount_too_large'
+  | 'loss_too_large'
+  | 'no_price'
+  | 'provider_failure'
+const QUOTE_REFUSAL_DETAILS: readonly string[] = [
+  'amount_too_large',
+  'loss_too_large',
+  'no_price',
+  'provider_failure',
+]
+
+export function quoteRefusalDetail(error: unknown): QuoteRefusalDetail | null {
+  if (!(error instanceof Error) || !error.message) return null
+  const start = error.message.indexOf('{')
+  if (start < 0) return null
+  try {
+    const detail = JSON.parse(error.message.slice(start))?.reason_detail
+    return typeof detail === 'string' && QUOTE_REFUSAL_DETAILS.includes(detail)
+      ? (detail as QuoteRefusalDetail)
+      : null
+  } catch {
+    return null
+  }
+}
+
+// One count per backend refusal, so the price brakes can be tuned.
+export function reportQuoteRefusal(bodyText: string, flow: 'swap' | 'gold') {
+  const detail = quoteRefusalDetail(new Error(bodyText))
+  if (!detail && !NO_GOOD_PRICE_BACKEND_REASON.test(bodyText)) return
+  captureBusinessError(new Error('Swap quote refused'), {
+    feature: 'swap',
+    provider: 'internal',
+    action: 'price_guard',
+    errorCode: detail ?? 'price_impact_too_high',
+    extra: { flow },
+  })
 }
 
 // No route gives a fair price for this amount right now (our own check or
@@ -575,6 +617,7 @@ function checkPriceLoss(
     if (loss.gt(feePercentage.plus(pairLimit))) {
       fail('price_too_far', base, `loss ${loss.toFixed(2)}%`)
     }
+    checkPriceCost(quote, request, base)
     return
   }
 
@@ -585,6 +628,125 @@ function checkPriceLoss(
   const impact = new BigNumber(rawImpact)
   if (!impact.isFinite()) fail('price_unverifiable', base, 'impact')
   if (impact.abs().gt(pairLimit)) fail('price_too_far', base, `impact ${impact.toFixed(2)}%`)
+  checkPriceCost(quote, request, base)
+}
+
+// The stop holds on the backend's own figure (the whole loss, our fee in it)
+// and on the cost the review shows (on the least the route guarantees), so
+// nothing over it is signable by either measure.
+function checkPriceCost(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest,
+  base: { provider: string }
+) {
+  if (isDollarTokenAddress(request.sellToken) && isDollarTokenAddress(request.buyToken)) return
+  const total = bpsToPercent(quote.details.price_impact?.total_loss_bps)
+  if (total && total.gt(SWAP_LOSS_TIERS.acceptPercent)) {
+    fail('price_too_far', base, `total ${total.toFixed(2)}%`)
+  }
+  const cost = swapPriceCost(quote, request)
+  if (cost && new BigNumber(cost.percent).gt(SWAP_LOSS_TIERS.acceptPercent)) {
+    fail('price_too_far', base, `cost ${cost.percent}%`)
+  }
+}
+
+export interface SwapPriceCost {
+  // Lost to the price on the least the route guarantees, our fee left out.
+  // Percent, rounded up to one decimal.
+  percent: string
+  // Measured by the backend against a market reference. Otherwise it is a
+  // lower bound.
+  measured: boolean
+  side: 'sell' | 'buy'
+  // The same loss in whole units of that side's token, rounded up to what
+  // the screen shows.
+  amount: string
+}
+
+function bpsToPercent(raw: unknown): BigNumber | null {
+  if (typeof raw !== 'number' && typeof raw !== 'string') return null
+  const value = new BigNumber(raw)
+  return value.isFinite() && value.gte(0) ? value.div(100) : null
+}
+
+const COPM_ADDRESS = (networkConfig.copmTokenId.split(':')[1] ?? '').toLowerCase()
+
+// What the price costs on a Pesos or Oro pair, or null when it cannot be
+// told or the pair is two dollar tokens.
+export function swapPriceCost(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest
+): SwapPriceCost | null {
+  if (isDollarTokenAddress(request.sellToken) && isDollarTokenAddress(request.buyToken)) {
+    return null
+  }
+  const check = request.priceCheck
+  const tx = quote.unvalidatedSwapTransaction
+  const details = quote.details
+  if (!check || !tx) return null
+  const quotedSell = new BigNumber(tx.sellAmount)
+  const quotedBuy = new BigNumber(tx.buyAmount)
+  if (!quotedSell.isFinite() || !quotedSell.gt(0) || !quotedBuy.isFinite() || !quotedBuy.gt(0)) {
+    return null
+  }
+  const guaranteed = details.guaranteedBuyAmount
+    ? new BigNumber(details.guaranteedBuyAmount)
+    : quotedBuy
+  if (!guaranteed.isFinite() || !guaranteed.gt(0)) return null
+  const rawFee = feePercentageOf(quote)
+  const fee = rawFee.isFinite() && rawFee.gt(0) ? rawFee : new BigNumber(0)
+
+  let percent: BigNumber
+  let measured = false
+  const total = bpsToPercent(details.price_impact?.total_loss_bps)
+  const sellPrice = positivePrice(check.sellPriceUsd)
+  const buyPrice = positivePrice(check.buyPriceUsd)
+  // The backend sends reference 'none' when it found no market price.
+  const reference = details.price_impact?.reference
+  if (total && reference && reference !== 'none') {
+    // The backend measures the expected amount, and its total includes our
+    // fee: add the route's slippage, take the fee out once.
+    const kept = guaranteed.times(new BigNumber(1).minus(total.div(100))).div(quotedBuy)
+    percent = new BigNumber(1).minus(kept).times(100).minus(fee)
+    measured = true
+  } else if (sellPrice && buyPrice) {
+    const sellUsd = quotedSell.shiftedBy(-check.sellDecimals).times(sellPrice)
+    const guaranteedUsd = guaranteed.shiftedBy(-check.buyDecimals).times(buyPrice)
+    percent = sellUsd.minus(guaranteedUsd).div(sellUsd).times(100).minus(fee)
+  } else {
+    const rawImpact = tx.estimatedPriceImpact
+    if (rawImpact === null || rawImpact === undefined || rawImpact === '') return null
+    const impact = new BigNumber(rawImpact).abs()
+    if (!impact.isFinite()) return null
+    const kept = guaranteed.times(new BigNumber(1).minus(impact.div(100))).div(quotedBuy)
+    percent = new BigNumber(1).minus(kept).times(100)
+  }
+  if (!percent.isFinite() || percent.lte(0) || percent.gte(100)) return null
+  // Division leaves digits far past what matters; drop them before rounding up.
+  const shown = percent.decimalPlaces(8).decimalPlaces(1, BigNumber.ROUND_UP)
+
+  const sell = request.sellToken.toLowerCase()
+  const buy = request.buyToken.toLowerCase()
+  const side: 'sell' | 'buy' =
+    sell === COPM_ADDRESS
+      ? 'sell'
+      : buy === COPM_ADDRESS
+        ? 'buy'
+        : isDollarTokenAddress(sell) || !isDollarTokenAddress(buy)
+          ? 'sell'
+          : 'buy'
+  const sideAddress = side === 'sell' ? sell : buy
+  const lost =
+    side === 'sell'
+      ? quotedSell.shiftedBy(-check.sellDecimals).times(shown).div(100)
+      : guaranteed.shiftedBy(-check.buyDecimals).times(shown).div(new BigNumber(100).minus(shown))
+  const amount = lost.decimalPlaces(sideAddress === COPM_ADDRESS ? 0 : 2, BigNumber.ROUND_UP)
+  return { percent: shown.toFixed(1), measured, side, amount: amount.toFixed() }
+}
+
+// The review shows the cost only past the notice tier.
+export function showsPriceCost(cost: SwapPriceCost | null | undefined): cost is SwapPriceCost {
+  return !!cost && new BigNumber(cost.percent).gt(SWAP_LOSS_TIERS.costNoticePercent)
 }
 
 function isOurBuildTxUrl(url: string): boolean {

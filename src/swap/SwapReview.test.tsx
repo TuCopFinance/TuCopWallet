@@ -205,6 +205,23 @@ describe('SwapReview', () => {
     expect(getByTestId('SwapReview/PriceImpact')).toBeTruthy()
   })
 
+  it('shows what the price costs past 2%, as a lower bound', () => {
+    const priceCost = { percent: '3.2', measured: false, side: 'sell', amount: '6400' }
+    mockFlow({ quote: { ...quote(1), priceCost } })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
+      'swapFlow.review.priceCostAtLeast',
+      { normalizeWhitespace: true }
+    )
+  })
+
+  it('hides the price cost at 2% or less', () => {
+    const priceCost = { percent: '2.0', measured: false, side: 'sell', amount: '4000' }
+    mockFlow({ quote: { ...quote(1), priceCost } })
+    const { queryByTestId } = renderScreen()
+    expect(queryByTestId('LineItemRow/SwapReview/PriceCost')).toBeNull()
+  })
+
   it('shows the fee source under the fee when it is not the swapped currency', () => {
     const usdm = { ...usdt, tokenId: networkConfig.usdmTokenId, symbol: 'USDm' }
     mockFlow({ networkFee: { token: usdm, amount: new BigNumber(0.003) } })

@@ -33,7 +33,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
-import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
+import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
+import { showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { exchangeTokenName } from 'src/swap/useSwapFlow'
 
@@ -52,6 +53,7 @@ export default function GoldSellConfirmation({ route }: Props) {
   const sellToken = useGoldSellToken(priceUsd)
   const { balance } = useXaut0Balance()
   const flow = useGoldSellFlow({ toTokenId, xautAmount, immediate: true })
+  const priceCost = flow.quote?.quote.priceCost
   const sellStatus = useSelector(goldSellStatusSelector)
   const goldError = useSelector(goldErrorSelector)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
@@ -327,6 +329,15 @@ export default function GoldSellConfirmation({ route }: Props) {
                 <Text style={styles.sub}>{t('goldFlow.review.perOunce')}</Text>
               </View>
             </View>
+          )}
+          {showsPriceCost(priceCost) && (
+            <LineItemRow
+              title={t('swapFlow.review.priceCost')}
+              amount={priceCostLabel(t, priceCost, flow.toToken)}
+              textStyle={isExpired ? styles.stale : undefined}
+              isLoading={rowsLoading}
+              testID="GoldSellConfirmation/PriceCost"
+            />
           )}
           <View>
             <LineItemRow

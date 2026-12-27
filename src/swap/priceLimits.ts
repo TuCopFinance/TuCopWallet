@@ -18,6 +18,17 @@ export const SWAP_PRICE_LIMITS = {
   slippageRoundingPercent: 0.05,
 } as const
 
+// Pesos and Oro pairs, on the least the route guarantees. Dollar pairs keep
+// maxDollarToDollarPercent.
+export const SWAP_LOSS_TIERS = {
+  // Above this the review shows what the price costs.
+  costNoticePercent: 2,
+  // Above this nothing is signed unless the person accepts the loss.
+  acceptPercent: SWAP_PRICE_LIMITS.maxImpactPercent,
+  // Above this nothing is signed, accepted or not.
+  stopPercent: 15,
+} as const
+
 // Slippage asked for on each leg of the multi-coin Dolares swap. Lives here,
 // not in dollarsSpend/saga, because saga and saga7702 import each other and a
 // constant read across that cycle can be undefined at load time.

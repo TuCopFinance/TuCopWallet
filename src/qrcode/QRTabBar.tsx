@@ -75,7 +75,12 @@ export default function QRTabBar({
         />
       </View>
       {canSwitch ? (
-        <SegmentedControl values={values} selectedIndex={state.index} onChange={onChange} />
+        <SegmentedControl
+          values={values}
+          selectedIndex={state.index}
+          onChange={onChange}
+          invertOnCamera
+        />
       ) : (
         <View style={styles.headerTitleContainer}>
           <Text

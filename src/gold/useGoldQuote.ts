@@ -10,7 +10,15 @@ import {
   SquidDegradationErr,
   throwTransientError,
 } from 'src/swap/useSwapQuote'
-import { guardSwapQuote, isSwapQuoteGuardError, swapPriceCheck } from 'src/swap/quoteGuards'
+import {
+  guardSwapQuote,
+  isSwapQuoteGuardError,
+  reportQuoteRefusal,
+  SwapPriceCost,
+  swapPriceCost,
+  swapPriceCheck,
+  SwapQuoteRequest,
+} from 'src/swap/quoteGuards'
 import { fetchSwapQuoteAtomic, SWAP_QUOTE_TIMEOUT_MS } from 'src/swap/swapQuoteRequest'
 import {
   FetchQuoteResponse,
@@ -115,6 +123,7 @@ interface BackendQuoteResult {
    * shipped in swap flow; mirrored here so gold buy/sell also benefits.
    */
   worstCaseSellAmount: string
+  priceCost: SwapPriceCost | null
   permit2?: UniswapV4Permit2Metadata
   batchCalls?: UniswapV4BatchCall[]
 }
@@ -173,6 +182,7 @@ async function fetchBackendQuote(
     // typed SquidDegradationErr; the caller (GoldBuy screen) can extract
     // the envelope with extractSquidEnvelope and render the same banner
     // variants as SwapScreen instead of leaking raw JSON to the user.
+    if (response.status === 502) reportQuoteRefusal(errorText, 'gold')
     if (response.status === 429 || response.status === 502) {
       throwTransientError(response.status, errorText)
     }
@@ -199,18 +209,15 @@ async function fetchBackendQuote(
     throw new Error(`No quote: ${errors[0]?.message || 'Unknown'}`)
   }
 
-  guardSwapQuote(
-    quote,
-    {
-      walletAddress,
-      sellToken: sellTokenAddress,
-      buyToken: buyTokenAddress,
-      sellAmount: params.sellAmount,
-      sellIsNative: !!fromToken.isNative,
-      priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
-    },
-    'gold'
-  )
+  const guardRequest: SwapQuoteRequest = {
+    walletAddress,
+    sellToken: sellTokenAddress,
+    buyToken: buyTokenAddress,
+    sellAmount: params.sellAmount,
+    sellIsNative: !!fromToken.isNative,
+    priceCheck: swapPriceCheck(fromToken, toToken, referencePrices),
+  }
+  guardSwapQuote(quote, guardRequest, 'gold')
 
   Logger.debug(
     TAG,
@@ -225,6 +232,7 @@ async function fetchBackendQuote(
     worstCaseSellAmount: quote.details.worstCaseSellAmount,
     permit2: quote.details.permit2,
     batchCalls: quote.details.batchCalls,
+    priceCost: swapPriceCost(quote, guardRequest),
   }
 }
 
@@ -437,6 +445,7 @@ export function useGoldQuote() {
           worstCaseSellAmount,
           permit2,
           batchCalls,
+          priceCost,
         } = await fetchSwapQuote(fromToken, toToken, amount, walletAddress, referencePrices)
 
         // Create transactions from the quote
@@ -519,6 +528,7 @@ export function useGoldQuote() {
           ),
           swapProvider,
           appFeePercentageIncludedInPrice,
+          priceCost,
           ...(permit2 && !batchCalls?.length && { permit2 }),
         }
 

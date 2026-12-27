@@ -32,7 +32,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
-import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
+import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
+import { showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
 import { currentSwapSelector, priceImpactWarningThresholdSelector } from 'src/swap/selectors'
@@ -44,6 +45,7 @@ import {
   isPesosToken,
   useSwapFlowQuote,
   useSwapTokens,
+  noGoodPriceText,
   noPriceText,
 } from 'src/swap/useSwapFlow'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
@@ -128,6 +130,9 @@ export default function SwapReview({ route }: Props) {
   const fromName = exchangeTokenName(flow.fromToken)
   const toName = exchangeTokenName(flow.toToken)
   const amountLabel = exchangeAmountLabel(flow.fromToken, flow.parsedAmount)
+
+  const priceCost = flow.quote?.priceCost
+  const priceCostToken = priceCost?.side === 'buy' ? flow.quoteToToken : flow.fromToken
 
   const showPriceImpact =
     !!flow.quote?.estimatedPriceImpact &&
@@ -270,7 +275,7 @@ export default function SwapReview({ route }: Props) {
               : flow.issue.kind === 'rateLimited'
                 ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
                 : flow.issue.kind === 'noGoodPrice'
-                  ? t('swapFlow.amount.noGoodPrice')
+                  ? noGoodPriceText(t, flow.issue)
                   : noPriceText(t, flow.issue),
           retry: flow.issue.kind !== 'rateLimited',
           testID: 'SwapReview/Issue',
@@ -495,6 +500,15 @@ export default function SwapReview({ route }: Props) {
               textStyle={isExpired ? styles.stale : undefined}
               isLoading={rowsLoading}
               testID="SwapReview/DollarPrice"
+            />
+          )}
+          {showsPriceCost(priceCost) && (
+            <LineItemRow
+              title={t('swapFlow.review.priceCost')}
+              amount={priceCostLabel(t, priceCost, priceCostToken)}
+              textStyle={isExpired ? styles.stale : undefined}
+              isLoading={rowsLoading}
+              testID="SwapReview/PriceCost"
             />
           )}
           <View>

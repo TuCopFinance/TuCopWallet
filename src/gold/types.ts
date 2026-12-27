@@ -1,3 +1,4 @@
+import type { SwapPriceCost } from 'src/swap/quoteGuards'
 import { UniswapV4Permit2Metadata } from 'src/swap/types'
 import type { ExchangeOrigin } from 'src/swap/types'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
@@ -74,6 +75,8 @@ export interface GoldSwapQuote {
   // gold confirmation screens render this as a separate line so the user sees
   // it explicitly instead of only in the effective rate.
   appFeePercentageIncludedInPrice?: string
+  // What the price costs, when it can be told (see swapPriceCost).
+  priceCost?: SwapPriceCost | null
 }
 
 export interface GoldBuyInfo {

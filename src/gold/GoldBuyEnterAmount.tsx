@@ -41,7 +41,13 @@ import {
   exchangeInputDecimals,
   localAmountLabel,
 } from 'src/swap/exchangeFormat'
-import { exchangeTokenName, isPesosToken, SwapAmountIssue, noPriceText } from 'src/swap/useSwapFlow'
+import {
+  exchangeTokenName,
+  isPesosToken,
+  noGoodPriceText,
+  noPriceText,
+  SwapAmountIssue,
+} from 'src/swap/useSwapFlow'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { TokenBalance } from 'src/tokens/slice'
 import { getTokenDisplayName } from 'src/tokens/utils'
@@ -216,11 +222,11 @@ export default function GoldBuyEnterAmount({ route }: Props) {
       case 'noGoodPrice': {
         const maxAmount = issue.maxAmount
         if (!maxAmount) {
-          return { kind: 'error', text: t('swapFlow.amount.noGoodPrice'), action: retryAction }
+          return { kind: 'error', text: noGoodPriceText(t, issue), action: retryAction }
         }
         return {
           kind: 'error',
-          text: t('swapFlow.amount.tooLargeNow'),
+          text: noGoodPriceText(t, { ...issue, tooLarge: issue.tooLarge ?? 'amount' }),
           action: {
             label: t('swapFlow.amount.tryUpTo', {
               amount: exchangeAmountLabel(amountToken, maxAmount),

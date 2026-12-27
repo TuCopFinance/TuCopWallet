@@ -744,14 +744,77 @@ describe('price check', () => {
     })
   })
 
-  it('adds the quote fee to the limit', () => {
-    // The Squid fixture fee is 0.5%, so the limit is 5.5%.
+  it('leaves the quote fee out of the 5%, measured on the minimum', () => {
+    // The Squid fixture fee is 0.5% and its minimum is 0.5% under the quote:
+    // 4.9% on the quote costs 4.88% after the fee, 5.1% costs 5.07%.
     expect(
-      reason(() => assertSwapQuoteSafe(quote({ tx: { buyAmount: usdtFor(5.4) } }), priced()))
+      reason(() => assertSwapQuoteSafe(quote({ tx: { buyAmount: usdtFor(4.9) } }), priced()))
     ).toBe(undefined)
     expect(
-      reason(() => assertSwapQuoteSafe(quote({ tx: { buyAmount: usdtFor(5.6) } }), priced()))
+      reason(() => assertSwapQuoteSafe(quote({ tx: { buyAmount: usdtFor(5.1) } }), priced()))
     ).toBe('price_too_far')
+  })
+
+  describe('the cost on the guaranteed minimum', () => {
+    const unpriced = { ...request, priceCheck: swapPriceCheck(copm, usdt) }
+    const onMinimum = (buy: string, extra: Partial<FetchQuoteResponse['details']> = {}) => ({
+      guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+      ...extra,
+    })
+
+    it('refuses a priced loss under the limit whose minimum costs over 5%', () => {
+      // 5,2% on the quote passes the 5,5% limit; on the 99% minimum it costs 5,65%.
+      const buy = usdtFor(5.2)
+      const q = quote({ tx: { buyAmount: buy }, details: onMinimum(buy) })
+      expect(reason(() => assertSwapQuoteSafe(q, priced()))).toBe('price_too_far')
+    })
+
+    it('refuses an impact under 5% whose minimum costs over 5%', () => {
+      const buy = usdtFor(0)
+      const q = (impact: string) =>
+        quote({ tx: { buyAmount: buy, estimatedPriceImpact: impact }, details: onMinimum(buy) })
+      // 0,99 x 0,955 keeps 94,5%: 5,5% lost.
+      expect(reason(() => assertSwapQuoteSafe(q('4.5'), unpriced))).toBe('price_too_far')
+      expect(reason(() => assertSwapQuoteSafe(q('3.9'), unpriced))).toBe(undefined)
+    })
+
+    it('stops on the backend total as sent, our fee in it', () => {
+      const buy = usdtFor(0)
+      const q = (bps: number) =>
+        quote({
+          tx: { buyAmount: buy },
+          details: {
+            guaranteedBuyAmount: buy,
+            price_impact: { total_loss_bps: bps, reference: 'none' },
+          },
+        })
+      // 5,2% less the 0,5% fee would show 4,7%, but the whole loss is over 5%.
+      expect(reason(() => assertSwapQuoteSafe(q(520), priced()))).toBe('price_too_far')
+      expect(reason(() => assertSwapQuoteSafe(q(500), priced()))).toBe(undefined)
+    })
+
+    it('stops at a cost of 5,0% and refuses 5,1%', () => {
+      // 95 of 96 guaranteed, times the impact: 4% keeps 95% (5,0%), 4,1% keeps 94,9% (5,1%).
+      const q = (impact: string) =>
+        quote({
+          tx: { buyAmount: '96000000', estimatedPriceImpact: impact },
+          details: { guaranteedBuyAmount: '95000000' },
+        })
+      expect(reason(() => assertSwapQuoteSafe(q('4'), unpriced))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(q('4.1'), unpriced))).toBe('price_too_far')
+    })
+
+    it('refuses a measured total over 5% on the minimum (total includes fee)', () => {
+      const buy = usdtFor(0)
+      const q = (bps: number) =>
+        quote({
+          tx: { buyAmount: buy },
+          details: onMinimum(buy, { price_impact: { total_loss_bps: bps, reference: 'oracle' } }),
+        })
+      // 5,2% x the minimum is 6,15%, 5,65% less the fee; 4,2% gives 4,66%.
+      expect(reason(() => assertSwapQuoteSafe(q(520), priced()))).toBe('price_too_far')
+      expect(reason(() => assertSwapQuoteSafe(q(420), priced()))).toBe(undefined)
+    })
   })
 
   describe('between two dollar tokens', () => {
