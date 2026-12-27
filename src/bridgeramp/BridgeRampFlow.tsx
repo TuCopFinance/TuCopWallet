@@ -26,6 +26,7 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -34,6 +35,7 @@ import { useClientLimits } from 'src/tucopramp/clientLimits'
 import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import UsdcRampPanel from 'src/usdcramp/UsdcRampPanel'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.BridgeRampFlow>
 
@@ -138,8 +140,10 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
   // which is not the same as being outside banking hours.
   const staleMessage =
     availability.state === 'error'
-      ? t('rampProviders.bridgeramp.unreachable')
-      : t('rampProviders.bridgeramp.outsideHours')
+      ? getFeatureGate(StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP)
+        ? t('rampProviders.bridgeramp.unreachable')
+        : t('rampProviders.bridgeramp.unreachableNoAlternative')
+      : pesosUnavailableText(t, 'offramp', { p2p: true })
 
   useEffect(() => {
     dispatch(fetchBridgeRampParty())

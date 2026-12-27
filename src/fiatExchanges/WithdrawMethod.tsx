@@ -40,6 +40,7 @@ import { StackParamList } from 'src/navigator/types'
 import { useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
+import { USDC_RAMP_GATES } from 'src/usdcramp/gates'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -51,6 +52,7 @@ import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.WithdrawMethod>
 
@@ -228,7 +230,10 @@ export default function WithdrawMethod({ route }: Props) {
       : !direct && !directSetup
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
         : bridgeOffHours
-          ? t('rampProviders.bridgeramp.outsideHoursNoAlternative')
+          ? // The pill already says it is not available: the reason gives the way out.
+            getFeatureGate(USDC_RAMP_GATES.offramp)
+            ? t('pesosUnavailable.tryDollars')
+            : pesosUnavailableText(t, 'offramp')
           : bridgeError
             ? t('rampProviders.unreachableShort')
             : outsideServiceLimits(
@@ -319,7 +324,12 @@ export default function WithdrawMethod({ route }: Props) {
       }
     />
   ) : null
-  const rows = lastUsed === 'direct' ? [directRow, p2pRow] : [p2pRow, directRow]
+  // With one service unavailable the usable one goes first; otherwise the last used leads.
+  const p2pUsable = p2pShown && !p2pReason
+  const directUsable = bridgeShown && !directReason
+  const directFirst =
+    p2pShown && bridgeShown && p2pUsable !== directUsable ? directUsable : lastUsed === 'direct'
+  const rows = directFirst ? [directRow, p2pRow] : [p2pRow, directRow]
 
   return (
     <Screen edges={['bottom']} padding={0}>

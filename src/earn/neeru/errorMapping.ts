@@ -1,3 +1,5 @@
+import BigNumber from 'bignumber.js'
+
 // Stable enumeration of the wallet-facing trigger error codes emitted by the
 // backend post-2026-07-11 categoria cutover. Source of truth: backend
 // consumer spec section 8 (hooks-api triggerShortcut, bilateral doc).
@@ -33,4 +35,17 @@ export function extractNeeruErrorCode(error: Error | unknown): string | null {
     if (msg.includes(code)) return code
   }
   return null
+}
+
+/**
+ * The minimum the backend sent with AMOUNT_BELOW_MIN
+ * ({ error, minAmount: "<base units>", decimals }), in whole tokens, or null.
+ */
+export function extractNeeruMinAmount(error: Error | unknown): BigNumber | null {
+  if (!(error instanceof Error)) return null
+  const minAmount = error.message.match(/"minAmount"\s*:\s*"(\d+)"/)?.[1]
+  const decimals = error.message.match(/"decimals"\s*:\s*(\d+)/)?.[1]
+  if (!minAmount || decimals === undefined) return null
+  const amount = new BigNumber(minAmount).shiftedBy(-Number(decimals))
+  return amount.gt(0) ? amount : null
 }

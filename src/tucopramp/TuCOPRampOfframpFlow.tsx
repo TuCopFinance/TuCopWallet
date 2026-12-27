@@ -28,6 +28,17 @@ import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
+import {
+  AccountOwner,
+  EMPTY_HOLDER,
+  HolderFooter,
+  HolderForm,
+  holderFormValid,
+  holderReasonValid,
+  HolderStep,
+  orderSide,
+  OwnerChoiceStep,
+} from 'src/tucopramp/AccountOwnerSteps'
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
@@ -139,8 +150,18 @@ type Props = NativeStackScreenProps<StackParamList, Screens.TuCOPRampOfframpFlow
 
 // One question per screen. 'details' (amount and payout) is skipped when Retirar already chose
 // them; name, document and email are asked only when nothing saved fills them.
-type SellStep = 'details' | 'name' | 'document' | 'email'
-const SELL_STEPS: SellStep[] = ['details', 'name', 'document', 'email']
+type SellStep = 'details' | 'owner' | 'holder' | 'holderReason' | 'name' | 'document' | 'email'
+// Whose account receives comes last, so the client's own document is known when the holder's
+// is checked against it.
+const SELL_STEPS: SellStep[] = [
+  'details',
+  'name',
+  'document',
+  'email',
+  'owner',
+  'holder',
+  'holderReason',
+]
 
 // TuCOPRamp legal terms URL. Reuses the existing TuCop TOS since Legal has
 // not published a TuCOPRamp-specific version yet; when they do, update this
@@ -237,6 +258,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // null until the user acts: the screen then shows the first step still missing data.
   const [sellStep, setSellStep] = useState<SellStep | null>(prefill ? null : 'details')
   const [stepHistory, setStepHistory] = useState<SellStep[]>([])
+  // Whose account receives. Retirar > "A mi" already said it is the user's, unless the
+  // account turns out to be saved as another person's (see the destination match below).
+  const [destOwner, setDestOwner] = useState<AccountOwner | null>(prefill ? 'own' : null)
+  const [destHolder, setDestHolder] = useState<HolderForm>(EMPTY_HOLDER)
   const [emailAnswered, setEmailAnswered] = useState(false)
   const [openPicker, setOpenPicker] = useState<null | 'bank' | 'accountType' | 'docType'>(null)
   const [consentAccepted, setConsentAccepted] = useState<boolean>(false)
@@ -408,6 +433,29 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // user typed the same account before with different personal info and we
   // reuse it exactly. Bank_account_type is also overwritten because it
   // pairs 1:1 with the account number.
+  const destinationKey =
+    payoutMethod === 'bre_b_key'
+      ? `key:${breBKey.trim()}`
+      : `bank:${bankCode ?? ''}:${bankAccountNumber.trim()}`
+  const ownLast4 = userProfile?.cedula_last_4 ?? null
+  // The destination the user answered the owner question for, and the one whose saved data
+  // already filled the form: neither is applied twice, so a late /me never undoes them.
+  const ownerAnsweredFor = useRef<string | null>(null)
+  const filledFrom = useRef<{ key: string; fullName: string; cedula: string } | null>(null)
+
+  // A new account or key needs a new answer, and never keeps the last one's holder.
+  const lastDestinationKey = useRef(destinationKey)
+  const typeAppliedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (lastDestinationKey.current === destinationKey) return
+    lastDestinationKey.current = destinationKey
+    typeAppliedFor.current = null
+    setDestHolder(EMPTY_HOLDER)
+    if (ownerAnsweredFor.current === null) return
+    ownerAnsweredFor.current = null
+    setDestOwner(null)
+  }, [destinationKey])
+
   useEffect(() => {
     if (savedPayoutProfiles.length === 0) return
     const match = savedPayoutProfiles.find((p) => {
@@ -423,18 +471,66 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       )
     })
     if (!match) return
-    if (match.full_name) setFullName(normalizeFullName(match.full_name))
-    if (match.cedula) setCedula(match.cedula)
-    if (match.email) setEmail(match.email)
-    if (
-      match.method === 'bank_account' &&
-      match.bank_account_type &&
-      match.bank_account_type !== bankAccountType
-    ) {
-      setBankAccountType(match.bank_account_type as BankAccountType)
+    const firstForDestination = filledFrom.current?.key !== destinationKey
+    const answered = ownerAnsweredFor.current === destinationKey
+    // An account saved as another person's (no document kept, or a document that is not
+    // the user's) is asked again, never declared the user's own. Without the user's last 4
+    // digits the saved document cannot be told apart, so it is asked too.
+    const savedAsThirdParty = !match.cedula
+    const savedForAnotherPerson =
+      !sharedWallet && !!ownLast4 && !!match.cedula && !match.cedula.endsWith(ownLast4)
+    const ownerUnknown = !sharedWallet && !ownLast4
+    const askOwner = savedAsThirdParty || savedForAnotherPerson || ownerUnknown
+    if (!answered) {
+      // Retirar "A mi" stays the user's own once /me shows the saved document is theirs.
+      if (askOwner) setDestOwner(null)
+      else if (prefill) setDestOwner('own')
     }
+    // Once per account: a later run (a late /me) must not undo the type the user picked.
+    if (
+      typeAppliedFor.current !== destinationKey &&
+      match.method === 'bank_account' &&
+      match.bank_account_type
+    ) {
+      typeAppliedFor.current = destinationKey
+      if (match.bank_account_type !== bankAccountType) {
+        setBankAccountType(match.bank_account_type as BankAccountType)
+      }
+    }
+    // Until /me tells whose the saved data is, none of it goes into the client's fields: the
+    // user types their own name and document, and the saved data is used once /me arrives.
+    if (ownerUnknown) return
+    if (savedForAnotherPerson) {
+      if (!answered) {
+        setDestHolder((h) => ({
+          ...h,
+          fullName: match.full_name ? normalizeFullName(match.full_name) : h.fullName,
+          documentNumber: match.cedula ?? h.documentNumber,
+        }))
+      }
+      // That person's data may have filled the client's fields before /me said whose it is.
+      const filled = filledFrom.current
+      if (filled && filled.key === destinationKey) {
+        const ownName =
+          !sharedWallet && userProfile?.full_name ? normalizeFullName(userProfile.full_name) : ''
+        setFullName((f) => (f === filled.fullName ? ownName : f))
+        setCedula((c) => (c === filled.cedula ? '' : c))
+      }
+      filledFrom.current = { key: destinationKey, fullName: '', cedula: '' }
+    } else if (!savedAsThirdParty && firstForDestination) {
+      const name = match.full_name ? normalizeFullName(match.full_name) : ''
+      // Once the user answered, what they typed stays.
+      if (!answered) {
+        if (name) setFullName(name)
+        if (match.cedula) setCedula(match.cedula)
+      }
+      filledFrom.current = { key: destinationKey, fullName: name, cedula: match.cedula }
+    }
+    if (!firstForDestination) return
+    if (savedAsThirdParty) filledFrom.current = { key: destinationKey, fullName: '', cedula: '' }
+    if (match.email && !answered) setEmail(match.email)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [breBKey, bankAccountNumber, bankCode, payoutMethod, savedPayoutProfiles])
+  }, [destinationKey, savedPayoutProfiles, ownLast4, sharedWallet])
 
   // No bank is preselected: a first-time user must pick one ("Selecciona un
   // banco"), and a returning user gets the last payout's bank (see above).
@@ -655,12 +751,27 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // The ramp takes no email on a sale, or a valid one.
   const emailEmpty = email.trim().length === 0
   const emailValid = emailEmpty || isValidEmail(email)
-  const formValid = amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid
+  const ownerReady =
+    destOwner === 'own' || (destOwner === 'third_party' && holderFormValid(destHolder))
+  const formValid =
+    amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid && ownerReady
 
-  const stepNeeded = (step: SellStep) => {
+  const stepNeeded = (step: SellStep, owner?: AccountOwner | null) => {
     switch (step) {
       case 'details':
         return !prefill || !amountValid || !payoutFieldsValid
+      case 'owner':
+        return (owner === undefined ? destOwner : owner) === null
+      case 'holder':
+        return (
+          (owner === undefined ? destOwner : owner) === 'third_party' &&
+          !holderFormValid(destHolder)
+        )
+      case 'holderReason':
+        return (
+          (owner === undefined ? destOwner : owner) === 'third_party' &&
+          !holderReasonValid(destHolder.reason)
+        )
       case 'name':
         return !nameValid
       case 'document':
@@ -669,9 +780,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         return !emailValid || (emailEmpty && !emailAnswered)
     }
   }
-  const nextStepAfter = (step: SellStep | null): SellStep | null => {
+  const nextStepAfter = (step: SellStep | null, owner?: AccountOwner | null): SellStep | null => {
     const from = step === null ? 0 : SELL_STEPS.indexOf(step) + 1
-    return SELL_STEPS.slice(from).find(stepNeeded) ?? null
+    return SELL_STEPS.slice(from).find((s) => stepNeeded(s, owner)) ?? null
   }
   const currentSellStep = sellStep ?? nextStepAfter(null)
   // Typing pins the step, so it does not jump away once its field turns valid.
@@ -679,11 +790,21 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     if (sellStep === null && currentSellStep) setSellStep(currentSellStep)
   }
 
-  // Network fee: only shown when the estimated fee currency is COPm, so it
-  // reads as "X pesos" without any FX conversion (1 COPm = 1 COP). With CELO
-  // or USDT as fee currency the row is hidden rather than mixing units.
+  // Network fee in COPm, for the balance check (1 COPm = 1 COP, no conversion).
   const isFeeCopm = !!feeTokenInfo && feeTokenInfo.tokenId === COPM_TOKEN_ID_MAINNET
   const networkFeeCop = isFeeCopm && maxFeeAmount ? Math.ceil(maxFeeAmount.toNumber()) : null
+  // The review always shows the fee, in Pesos: converted when another token pays it. With no
+  // price for the conversion the row stays hidden rather than naming a token.
+  const copmPriceUsd = copmTokenInfo?.priceUsd
+  const networkFeeShownCop =
+    networkFeeCop !== null
+      ? networkFeeCop
+      : maxFeeAmount && feeTokenInfo?.priceUsd && copmPriceUsd?.gt(0)
+        ? Math.max(
+            1,
+            Math.ceil(maxFeeAmount.times(feeTokenInfo.priceUsd).dividedBy(copmPriceUsd).toNumber())
+          )
+        : null
 
   // Can the wallet pay the quoted COPm (plus gas when gas is paid in COPm)?
   // Checked on the confirm step so no order is created for a deposit that
@@ -768,8 +889,12 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     ((status === 'deposit-confirmed' || status === 'processing') &&
       (!!order || !!activeOrderDetail))
 
-  const onRequestQuote = () => {
-    if (!formValid) return
+  const onRequestQuote = () => onRequestQuoteWith(destOwner)
+  const onRequestQuoteWith = (owner: AccountOwner | null) => {
+    const ready = owner === 'own' || (owner === 'third_party' && holderFormValid(destHolder))
+    if (!(amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid && ready)) {
+      return
+    }
     dispatch(
       requestOfframpQuote({
         gross_amount_cop: amountNum,
@@ -798,8 +923,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     const step = currentSellStep
     if (!step) return
     if (step === 'email') setEmailAnswered(true)
-    const next = nextStepAfter(step)
-    if (next) {
+    // A field behind this step can turn invalid while the user is here (a late /me): Continuar
+    // then goes back to that step instead of doing nothing.
+    const next = nextStepAfter(step) ?? (formValid ? null : nextStepAfter(null))
+    if (next && next !== step) {
       setStepHistory((h) => [...h, step])
       setSellStep(next)
     } else {
@@ -809,7 +936,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   }
 
   const onSubmitOrder = () => {
-    if (!quote || !consentAccepted) return
+    if (!quote || !consentAccepted || !destOwner) return
     // An expired value is refreshed on screen first: the user confirms what they will receive.
     if (isPastDeadline(quoteDeadlineMs)) {
       onRequestQuote()
@@ -835,6 +962,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               }
             : { bre_b_key: breBKey.trim() }),
           consent_accepted: true,
+          destination: orderSide(destOwner, destHolder),
         },
       })
     )
@@ -846,6 +974,22 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const onRetryAfterError = () => {
     dispatch(offrampRetryAfterError())
     dispatch(checkActiveOfframpOrder())
+  }
+
+  const onOwnerChosen = (owner: AccountOwner) => {
+    ownerAnsweredFor.current = destinationKey
+    setDestOwner(owner)
+    // A late /me can empty a field behind this step: then Continuar goes back to it.
+    // formValid still sees the old answer here, so the fields are checked directly.
+    const fieldsValid = amountValid && cedulaValid && emailValid && payoutFieldsValid && nameValid
+    const next = nextStepAfter('owner', owner) ?? (fieldsValid ? null : nextStepAfter(null, owner))
+    setStepHistory((h) => [...h, 'owner'])
+    if (next && next !== 'owner') {
+      setSellStep(next)
+    } else {
+      setSellStep('owner')
+      onRequestQuoteWith(owner)
+    }
   }
 
   const onStepBack = () => {
@@ -1020,7 +1164,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   ? t('tucopramp.depositSubmittedHeading')
                   : t('tucopramp.activeOrderExistsHeading')}
               </Text>
-              <Text style={styles.activeOrderSubtitle}>
+              <Text style={depositTxHash ? styles.activeOrderHint : styles.activeOrderSubtitle}>
                 {depositTxHash
                   ? t('tucopramp.depositSubmittedBody')
                   : t('tucopramp.activeOrderMissingMultisigBody')}
@@ -1359,6 +1503,42 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
 
+        {formOpen && currentSellStep === 'owner' && (
+          <OwnerChoiceStep
+            direction="sell"
+            testID="tucopramp-offramp-step-owner"
+            onChoose={onOwnerChosen}
+          />
+        )}
+
+        {formOpen && currentSellStep === 'holder' && (
+          <HolderStep
+            direction="sell"
+            part="who"
+            holder={destHolder}
+            onChange={(h) => {
+              pinStep()
+              setDestHolder(h)
+            }}
+            client={{ documentType, documentNumber: cedula }}
+            testID="tucopramp-offramp-step-holder"
+          />
+        )}
+
+        {formOpen && currentSellStep === 'holderReason' && (
+          <HolderStep
+            direction="sell"
+            part="why"
+            holder={destHolder}
+            onChange={(h) => {
+              pinStep()
+              setDestHolder(h)
+            }}
+            client={{ documentType, documentNumber: cedula }}
+            testID="tucopramp-offramp-step-holder-reason"
+          />
+        )}
+
         {formOpen && currentSellStep === 'name' && (
           <View testID="tucopramp-offramp-step-name">
             {sharedWallet && (
@@ -1515,6 +1695,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               return (
                 <ReviewCard testID="tucopramp-offramp-review">
                   <ReviewRow label={t('rampWithdraw.youWithdraw')} value={pesos(amountNum)} />
+                  {destOwner === null ? null : destOwner === 'third_party' ? (
+                    <ReviewRow
+                      label={t('tucopramp.accountOwner.review.thirdPartyLabel')}
+                      value={normalizeFullName(destHolder.fullName)}
+                      testID="tucopramp-offramp-review-owner"
+                    />
+                  ) : (
+                    <ReviewRow
+                      label={t('tucopramp.accountOwner.review.ownLabel')}
+                      value={t('tucopramp.accountOwner.review.ownValue')}
+                      testID="tucopramp-offramp-review-owner"
+                    />
+                  )}
                   <ReviewRow
                     label={t('rampWithdraw.arrivesAt')}
                     value={
@@ -1538,11 +1731,23 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       }
                     />
                   )}
-                  {networkFeeCop !== null && (
+                  {/* Always shown once the fee is known: in Pesos when it can be, else only
+                      where it is paid from, never a token name. */}
+                  {!!maxFeeAmount && !!feeTokenInfo && (
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
-                      value={`\u2248 ${pesos(networkFeeCop)}`}
-                      sub={t('rampWithdraw.review.feeApart')}
+                      value={
+                        networkFeeShownCop !== null
+                          ? `\u2248 ${pesos(networkFeeShownCop)}`
+                          : t('rampCommon.networkFeeOtherBalance')
+                      }
+                      sub={
+                        networkFeeCop !== null
+                          ? t('rampWithdraw.review.feeApart')
+                          : networkFeeShownCop !== null
+                            ? t('rampCommon.networkFeeOtherBalance')
+                            : undefined
+                      }
                       testID="tucopramp-offramp-review-network-fee"
                     />
                   )}
@@ -1561,6 +1766,22 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 </ReviewCard>
               )
             })()}
+
+            {destOwner === null && (
+              // The screen came back with a quote but without the answer (it was not kept).
+              <OwnerChoiceStep
+                direction="sell"
+                testID="tucopramp-offramp-review-owner-choice"
+                onChoose={(owner) => {
+                  ownerAnsweredFor.current = destinationKey
+                  setDestOwner(owner)
+                  if (owner === 'third_party') {
+                    onEditRequest()
+                    setSellStep('holder')
+                  }
+                }}
+              />
+            )}
 
             {!!quoteBalanceIssue && (
               <InLineNotification
@@ -1633,7 +1854,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 <Text style={styles.statusHeading} testID="tucopramp-offramp-status-heading">
                   {t('rampWithdraw.progress.title')}
                 </Text>
-                <Text style={styles.body} testID="tucopramp-offramp-status-body">
+                <Text style={styles.leaveHint} testID="tucopramp-offramp-status-body">
                   {t('rampWithdraw.progress.body')}
                 </Text>
                 {errorCode === 'deposit_in_flight' && (
@@ -1903,6 +2124,19 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           </View>
         )}
       </ScrollView>
+      {formOpen && (currentSellStep === 'holder' || currentSellStep === 'holderReason') && (
+        <HolderFooter
+          part={currentSellStep === 'holder' ? 'who' : 'why'}
+          holder={destHolder}
+          client={{ documentType, documentNumber: cedula }}
+          onContinue={onStepContinue}
+          testID={
+            currentSellStep === 'holder'
+              ? 'tucopramp-offramp-step-holder'
+              : 'tucopramp-offramp-step-holder-reason'
+          }
+        />
+      )}
       {status === 'quote-ready' && quote && (
         <StickyCtaBottom testID="tucopramp-offramp-review-footer">
           {!quoteBalanceIssue && (
@@ -1955,7 +2189,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   onPress={onSubmitOrder}
                   size={BtnSizes.FULL}
                   type={BtnTypes.PRIMARY}
-                  disabled={!consentAccepted || !!quoteBalanceIssue}
+                  disabled={!consentAccepted || !!quoteBalanceIssue || !destOwner}
                   testID="tucopramp-offramp-confirm"
                   style={styles.confirmCta}
                 />
@@ -2100,6 +2334,11 @@ const styles = StyleSheet.create({
     color: Colors.black,
     marginBottom: Spacing.Smallest8,
   },
+  activeOrderHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    marginBottom: Spacing.Regular16,
+  },
   activeOrderSubtitle: {
     ...typeScale.bodyMedium,
     color: Colors.gray4,
@@ -2212,6 +2451,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.Thick24,
     paddingHorizontal: Spacing.Regular16,
+  },
+  leaveHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Regular16,
   },
   body: {
     ...typeScale.bodyMedium,

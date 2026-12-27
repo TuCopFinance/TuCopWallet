@@ -46,9 +46,9 @@ import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { useClientLimitsState } from 'src/tucopramp/clientLimits'
 import { parseInputAmount } from 'src/utils/parsing'
-import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
+import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 // Same debounce as Enviar: the fee estimate follows the typing without a request per key.
 const PREPARE_DEBOUNCE_MS = 250
@@ -193,20 +193,6 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount?.toString(), token?.tokenId, balance.toString()])
 
-  const { feeCurrency, maxFeeAmount } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
-  const feeText = useMemo(() => {
-    if (!feeCurrency || !maxFeeAmount) return null
-    if (feeCurrency.tokenId === networkConfig.copmTokenId) {
-      return currency === 'pesos' ? copLabel(maxFeeAmount.integerValue(BigNumber.ROUND_CEIL)) : null
-    }
-    const usd = maxFeeAmount.multipliedBy(feeCurrency.priceUsd ?? 0)
-    if (usd.lte(0)) return null
-    if (currency === 'dollars') return usdLabel(usd)
-    return usdToLocalRate
-      ? copLabel(usd.multipliedBy(usdToLocalRate).integerValue(BigNumber.ROUND_CEIL))
-      : null
-  }, [feeCurrency?.tokenId, maxFeeAmount?.toString(), currency, usdToLocalRate])
-
   const overBalance = !!amount && amount.gt(balance)
   const gasIssue =
     !overBalance && prepareTransactionsResult && prepareTransactionsResult.type !== 'possible'
@@ -295,28 +281,20 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
 
   const dollarsEmpty = !usdc || usdc.balance.lte(0)
 
-  const rangeLine = (
-    <View style={styles.feeRow}>
-      <Text
-        style={[styles.feeText, !!limitIssue && styles.rangeOut]}
-        accessibilityLiveRegion="polite"
-        testID="WithdrawEnterAmount/Range"
-      >
-        {range
-          ? rangeHint(t, range, currency)
-          : t(
-              currency === 'pesos'
-                ? 'rampWithdraw.amount.fromPesos'
-                : 'rampWithdraw.amount.fromDollars'
-            )}
-      </Text>
-      {feeText ? (
-        <Text style={styles.feeText} testID="WithdrawEnterAmount/Fee">
-          {t('rampCommon.networkFeeApprox', { amount: feeText })}
+  // The range is secondary: it shows only once the amount is outside it. The network fee
+  // is shown on the review, with the rest of the costs.
+  const rangeLine =
+    limitIssue && range ? (
+      <View style={styles.feeRow}>
+        <Text
+          style={[styles.feeText, styles.rangeOut]}
+          accessibilityLiveRegion="polite"
+          testID="WithdrawEnterAmount/Range"
+        >
+          {rangeHint(t, range, currency)}
         </Text>
-      ) : null}
-    </View>
-  )
+      </View>
+    ) : null
 
   const typeKey = (next: string) => {
     setChip(null)
@@ -339,11 +317,7 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
         {directClosed ? (
           <InLineNotification
             variant={NotificationVariant.Info}
-            description={t(
-              p2pShown
-                ? 'rampWithdraw.amount.directClosed'
-                : 'rampWithdraw.amount.directClosedNoAlternative'
-            )}
+            description={pesosUnavailableText(t, 'offramp', { service: true, p2p: true })}
             style={styles.notice}
             testID="WithdrawEnterAmount/DirectClosed"
           />

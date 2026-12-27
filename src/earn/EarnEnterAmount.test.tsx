@@ -165,6 +165,24 @@ const pesosStoreWith = (balance: string) =>
 
 const pesosStore = pesosStoreWith('948500')
 
+// Same store with the term minimum the catalogue sends: 10,000 Pesos in base units.
+const pesosStoreWithMin = (() => {
+  const base = pesosStoreWith('948500').getState() as any
+  return createMockStore({
+    ...base,
+    neeruConfig: {
+      catalogue: {
+        ...base.neeruConfig.catalogue,
+        categories: base.neeruConfig.catalogue.categories.map((c: any) => ({
+          ...c,
+          minAmount: '10000000000000000000000',
+        })),
+        token: { address: copmTokenId.split(':')[1], decimals: 18, symbol: 'COPm' },
+      },
+    },
+  } as any)
+})()
+
 const pesosPool = (category: number) => ({
   ...mockEarnPositions[0],
   appId: 'neeru-vaults',
@@ -539,6 +557,61 @@ describe('EarnEnterAmount', () => {
         'neeruVaults.errors.amountBelowMin'
       )
       expect(queryByTestId('EarnEnterAmount/SeeOtherTerms')).toBeNull()
+    })
+
+    it('shows the term minimum before an amount is typed', () => {
+      const { getByTestId } = renderScreen(
+        { pool: pesosPool(1), mode: 'deposit' },
+        pesosStoreWithMin
+      )
+
+      expect(getByTestId('EarnEnterAmount/LineFee')).toHaveTextContent(
+        /earnFlow.amountStep.minLine.*COP\$10[.,]000/
+      )
+    })
+
+    it('blocks an amount under the minimum without asking the backend', () => {
+      const { getByTestId } = renderScreen(
+        { pool: pesosPool(1), mode: 'deposit' },
+        pesosStoreWithMin
+      )
+
+      pressKeys(getByTestId, '5000')
+      jest.runOnlyPendingTimers()
+
+      expect(getByTestId('EarnEnterAmount/LineError')).toHaveTextContent(
+        /earnFlow.amountStep.belowMin.*COP\$10[.,]000/
+      )
+      expect(getByTestId('EarnEnterAmount/Continue')).toBeDisabled()
+      expect(refreshPreparedTransactionsSpy).not.toHaveBeenCalled()
+    })
+
+    it('lets the minimum itself through', () => {
+      const { getByTestId, queryByTestId } = renderScreen(
+        { pool: pesosPool(1), mode: 'deposit' },
+        pesosStoreWithMin
+      )
+
+      pressKeys(getByTestId, '10000')
+      jest.runOnlyPendingTimers()
+
+      expect(queryByTestId('EarnEnterAmount/LineError')).toBeNull()
+      expect(refreshPreparedTransactionsSpy).toHaveBeenCalled()
+    })
+
+    it('names the minimum the backend sent when the catalogue had none', () => {
+      prepareReturn({
+        prepareTransactionError: new Error(
+          'fetch failed: 400 {"error":"AMOUNT_BELOW_MIN","minAmount":"10000000000000000000000","decimals":18}'
+        ),
+      })
+      const { getByTestId } = renderScreen({ pool: pesosPool(1), mode: 'deposit' }, pesosStore)
+
+      pressKeys(getByTestId, '5')
+
+      expect(getByTestId('EarnEnterAmount/LineError')).toHaveTextContent(
+        /earnFlow.amountStep.belowMin.*COP\$10[.,]000/
+      )
     })
 
     it('falls back to the generic error for unknown failures', () => {
