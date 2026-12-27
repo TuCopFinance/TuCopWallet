@@ -401,6 +401,9 @@ export default function TokenEnterAmount({
                   <View style={styles.balanceRow}>
                     <Text
                       style={[styles.tokenBalance, styles.balanceText]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={AVAILABLE_MIN_SCALE}
                       testID={`${testID}/TokenBalance`}
                     >
                       {availableLabel ?? (
@@ -509,6 +512,9 @@ export default function TokenEnterAmount({
     </View>
   )
 }
+
+// "Disponible: ..." stays on one line at 320; 14px shrinks to 12px at most.
+const AVAILABLE_MIN_SCALE = 12 / 14
 
 const styles = StyleSheet.create({
   rowContainer: {

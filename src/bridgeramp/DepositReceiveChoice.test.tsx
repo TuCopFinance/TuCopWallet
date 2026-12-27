@@ -107,6 +107,8 @@ describe('DepositReceiveChoice', () => {
     expect(getByTestId('deposit-receive-pesos')).toBeDisabled()
     expect(getByText('bridgeramp.v5.receive.closedNow')).toBeTruthy()
     expect(getByText('bridgeramp.v5.receive.pesosClosed')).toBeTruthy()
+    // At 320 the long pill must wrap under the label instead of reaching the radio.
+    expect(getByTestId('deposit-receive-pesos-labelRow')).toHaveStyle({ flexWrap: 'wrap' })
     fireEvent.press(getByTestId('deposit-receive-continue'))
     expect(navigation.navigate).toHaveBeenCalledWith(Screens.DepositKey, { receive: 'dollars' })
   })

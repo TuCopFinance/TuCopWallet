@@ -23,6 +23,8 @@ interface Props {
   // reason replaces the body.
   disabledReason?: string | null
   disabledPill?: string | null
+  // Off with no reason line: the pill alone says it is not available.
+  disabled?: boolean
   onPress: () => void
   footer?: React.ReactNode
 }
@@ -38,15 +40,18 @@ export default function ChooserRow({
   pill,
   disabledReason,
   disabledPill,
+  disabled: disabledProp,
   onPress,
   footer,
 }: Props) {
-  const disabled = !!disabledReason
+  const disabled = !!disabledProp || !!disabledReason
   const short = !!summary
+  // The pill already says it is not available; a reason that only repeats it is dropped.
+  const reason = disabledReason && disabledReason !== disabledPill ? disabledReason : null
   const accessibilityLabel = [
     serviceName ?? headline,
     disabled ? disabledPill : pill,
-    ...(short ? [disabled ? disabledReason : summary] : [headline, body, disabledReason]),
+    ...(short ? [disabled ? reason : summary] : [headline, body, reason]),
   ]
     .filter(Boolean)
     .join('. ')
@@ -79,9 +84,14 @@ export default function ChooserRow({
               </View>
             ) : null}
             {short ? (
-              <Text style={styles.body} testID={disabled ? `${testID}-note` : `${testID}-summary`}>
-                {disabled ? disabledReason : summary}
-              </Text>
+              disabled && !reason ? null : (
+                <Text
+                  style={styles.summary}
+                  testID={disabled ? `${testID}-note` : `${testID}-summary`}
+                >
+                  {disabled ? reason : summary}
+                </Text>
+              )
             ) : (
               <>
                 {headline ? (
@@ -90,9 +100,9 @@ export default function ChooserRow({
                 <Text style={styles.body}>{body}</Text>
               </>
             )}
-            {!short && disabledReason ? (
+            {!short && reason ? (
               <Text style={styles.body} testID={`${testID}-note`}>
-                {disabledReason}
+                {reason}
               </Text>
             ) : null}
           </View>
@@ -147,6 +157,11 @@ const styles = StyleSheet.create({
   },
   body: {
     ...typeScale.bodySmall,
+    color: Colors.gray4,
+  },
+  // Secondary line of the short form: small and grey, so the service name leads.
+  summary: {
+    ...typeScale.bodyXSmall,
     color: Colors.gray4,
   },
   muted: {

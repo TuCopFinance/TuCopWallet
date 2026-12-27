@@ -359,7 +359,13 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
               <Text style={styles.tokenName}>
                 {t(currency === 'pesos' ? 'assets.pesos' : 'assets.dollars')}
               </Text>
-              <Text style={styles.available} testID="WithdrawEnterAmount/Available">
+              <Text
+                style={styles.available}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={AVAILABLE_MIN_SCALE}
+                testID="WithdrawEnterAmount/Available"
+              >
                 {t('rampWithdraw.amount.available', { amount: amountLabel(currency, balance) })}
               </Text>
             </View>
@@ -557,6 +563,9 @@ function CurrencyRow({
     </Touchable>
   )
 }
+
+// "Disponible: ..." stays on one line at 320; 14px shrinks to 12px at most.
+const AVAILABLE_MIN_SCALE = 12 / 14
 
 const styles = StyleSheet.create({
   scroll: {
