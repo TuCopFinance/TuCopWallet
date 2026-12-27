@@ -75,6 +75,23 @@ export const POLL_FAILURES_BEFORE_REPORT = 3
 // returns a new array that is the combination of the two transaction arrays, with
 // duplicated transactions removed. In the case of duplicate transactions, the
 // one from the incomingTx array is kept.
+type LocalValueAmounts = {
+  amount?: { localAmount?: unknown }
+  inAmount?: { localAmount?: unknown }
+  outAmount?: { localAmount?: unknown }
+}
+
+// The pesos value stored at the time of the transaction. Blockscout backfill
+// records never carry it, so without it the row falls back to today's rate.
+export function hasStoredLocalValue(tx: TokenTransaction): boolean {
+  const amounts = tx as LocalValueAmounts
+  return !!(
+    amounts.amount?.localAmount ||
+    amounts.inAmount?.localAmount ||
+    amounts.outAmount?.localAmount
+  )
+}
+
 export const deduplicateTransactions = (
   existingTxs: TokenTransaction[],
   incomingTxs: TokenTransaction[]
@@ -82,7 +99,21 @@ export const deduplicateTransactions = (
   const transactionsByTxHash: { [txHash: string]: TokenTransaction } = {}
   const combinedTxs = [...existingTxs, ...incomingTxs]
   combinedTxs.forEach((transaction) => {
-    transactionsByTxHash[transaction.transactionHash] = transaction
+    const known = transactionsByTxHash[transaction.transactionHash]
+    if (!known) {
+      transactionsByTxHash[transaction.transactionHash] = transaction
+      return
+    }
+    // Keep the record with the stored value whichever arrives last, so every
+    // list shows the same pesos amount for the same movement.
+    const keepKnown = hasStoredLocalValue(known) && !hasStoredLocalValue(transaction)
+    const kept = keepKnown ? known : transaction
+    const other = keepKnown ? transaction : known
+    // A final status from either copy wins over pending, never the reverse.
+    transactionsByTxHash[transaction.transactionHash] =
+      kept.status === TransactionStatus.Pending && other.status !== TransactionStatus.Pending
+        ? { ...kept, status: other.status }
+        : kept
   })
 
   return Object.values(transactionsByTxHash)
@@ -96,6 +127,10 @@ export function useAllowedNetworkIdsForTransfers() {
   return useMemo(() => {
     return allowedNetworkIdsString.split(',') as NetworkId[]
   }, [allowedNetworkIdsString])
+}
+
+function getStoredTransactions() {
+  return transactionsSelector(store.getState())
 }
 
 export function useFetchTransactions(): QueryHookResult {
@@ -222,7 +257,15 @@ export function useFetchTransactions(): QueryHookResult {
         // Redux mirror keeps the same non-clobbering slice so the persisted
         // feed matches the in-memory feed after reboot.
         const networkId = config.defaultNetworkId
-        dispatch(updateTransactions({ networkId, transactions: nonClobberingBlockscoutTxs }))
+        dispatch(
+          updateTransactions({
+            networkId,
+            transactions: deduplicateTransactions(
+              getStoredTransactions().filter((tx) => tx.networkId === networkId),
+              nonClobberingBlockscoutTxs
+            ),
+          })
+        )
       }
 
       setBlockscoutFetched(true)
@@ -303,6 +346,7 @@ export function useFetchTransactions(): QueryHookResult {
           completedTxHashesByNetwork,
           pendingTxHashesByNetwork,
           pendingStandbyTxHashesByNetwork,
+          getStoredTransactions,
           dispatch,
         }),
         setActiveRequests: setActivePollingRequests,
@@ -428,6 +472,7 @@ export function handlePollResponse({
   completedTxHashesByNetwork,
   pendingTxHashesByNetwork,
   pendingStandbyTxHashesByNetwork,
+  getStoredTransactions = () => [],
   dispatch,
 }: {
   pageInfo: { [key in NetworkId]?: PageInfo | null }
@@ -441,6 +486,8 @@ export function handlePollResponse({
   completedTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   pendingTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
   pendingStandbyTxHashesByNetwork: { [key in NetworkId]?: Set<string> }
+  // Read when the answer arrives: the backfill may have saved rows meanwhile.
+  getStoredTransactions?: () => TokenTransaction[]
   dispatch: AppDispatch
 }) {
   return function (networkId: NetworkId, result: QueryResponse | null) {
@@ -473,9 +520,18 @@ export function handlePollResponse({
       const pendingStandbyTransactionHashes = pendingStandbyTxHashesByNetwork[networkId]
       let shouldUpdateCachedTransactions = false
       let hasNewCompletedTransaction = false
+      const storedTransactions = getStoredTransactions().filter((tx) => tx.networkId === networkId)
+      const storedHashesWithoutLocalValue = new Set(
+        storedTransactions.filter((tx) => !hasStoredLocalValue(tx)).map((tx) => tx.transactionHash)
+      )
 
       // Compare the new tx hashes with the ones we already have in redux
       for (const tx of nonEmptyTransactions) {
+        // A stored copy without the value (from the backfill) gets the
+        // backend record on this fetch, no migration needed.
+        if (storedHashesWithoutLocalValue.has(tx.transactionHash) && hasStoredLocalValue(tx)) {
+          shouldUpdateCachedTransactions = true
+        }
         if (tx.status === TransactionStatus.Complete) {
           if (
             !knownCompletedTransactionHashes ||
@@ -493,6 +549,10 @@ export function handlePollResponse({
           ) {
             trackCrossChainSwapSuccess(tx)
           }
+        } else if (tx.status === TransactionStatus.Failed) {
+          if (knownPendingTransactionHashes?.has(tx.transactionHash)) {
+            shouldUpdateCachedTransactions = true
+          }
         } else if (tx.status === TransactionStatus.Pending) {
           if (
             !knownPendingTransactionHashes ||
@@ -504,7 +564,14 @@ export function handlePollResponse({
       }
       // If there are new transactions update transactions in redux and fetch balances
       if (shouldUpdateCachedTransactions) {
-        dispatch(updateTransactions({ networkId, transactions: nonEmptyTransactions }))
+        // Merge into what is stored: the first page alone would drop older
+        // and backfill-only movements from Inicio and the money details.
+        dispatch(
+          updateTransactions({
+            networkId,
+            transactions: deduplicateTransactions(storedTransactions, nonEmptyTransactions),
+          })
+        )
       }
       if (hasNewCompletedTransaction) {
         vibrateSuccess()

@@ -8,6 +8,7 @@ import { FetchMock } from 'jest-fetch-mock/types'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
 import {
   QueryResponse,
+  deduplicateTransactions,
   handlePollResponse,
   isTransactionEligible,
   queryChainTransactionsFeed,
@@ -76,6 +77,51 @@ const mockSwapTransaction: TokenExchange = {
   status: TransactionStatus.Complete,
   fees: [],
 }
+
+describe('deduplicateTransactions', () => {
+  const withValue = {
+    transactionHash: '0xsame',
+    type: TokenTransactionTypeV2.Received,
+    amount: {
+      value: '2.5',
+      tokenId: 'celo-mainnet:usdt',
+      localAmount: { value: '9508.26', currencyCode: 'COP', exchangeRate: '3803.3' },
+    },
+  } as unknown as TokenTransaction
+  const withoutValue = {
+    transactionHash: '0xsame',
+    type: TokenTransactionTypeV2.Received,
+    amount: { value: '2.5', tokenId: 'celo-mainnet:usdt' },
+  } as unknown as TokenTransaction
+
+  it('keeps the record with the stored value when the backfill copy comes later', () => {
+    expect(deduplicateTransactions([withValue], [withoutValue])).toEqual([withValue])
+  })
+
+  it('keeps the record with the stored value when it comes later', () => {
+    expect(deduplicateTransactions([withoutValue], [withValue])).toEqual([withValue])
+  })
+
+  it('takes the final status from the backfill copy when the stored record is pending', () => {
+    const pending = { ...withValue, status: TransactionStatus.Pending } as TokenTransaction
+    const confirmed = { ...withoutValue, status: TransactionStatus.Complete } as TokenTransaction
+    const expected = { ...withValue, status: TransactionStatus.Complete }
+    expect(deduplicateTransactions([pending], [confirmed])).toEqual([expected])
+    expect(deduplicateTransactions([confirmed], [pending])).toEqual([expected])
+  })
+
+  it('never goes back from a final status to pending', () => {
+    const failed = { ...withValue, status: TransactionStatus.Failed } as TokenTransaction
+    const pending = { ...withValue, status: TransactionStatus.Pending } as TokenTransaction
+    expect(deduplicateTransactions([failed], [pending])).toEqual([failed])
+    expect(deduplicateTransactions([pending], [failed])).toEqual([failed])
+  })
+
+  it('keeps the last record when neither has a stored value', () => {
+    const later = { ...withoutValue, timestamp: 2 } as TokenTransaction
+    expect(deduplicateTransactions([withoutValue], [later])).toEqual([later])
+  })
+})
 
 describe('handlePollResponse', () => {
   const dispatchSpy = jest.fn()
@@ -187,6 +233,118 @@ describe('handlePollResponse', () => {
     expect(dispatchSpy).toHaveBeenCalledTimes(1)
     expect(dispatchSpy).toHaveBeenCalledWith(
       updateTransactions({ networkId: NetworkId['celo-mainnet'], transactions: mockTransactions })
+    )
+  })
+
+  it('stores the backend record again when the stored copy has no value', () => {
+    const backendRecord = {
+      ...mockCompletedTransaction,
+      amount: {
+        value: '1',
+        tokenId: 'celo-mainnet:usdt',
+        localAmount: { value: '3800', currencyCode: 'COP', exchangeRate: '3800' },
+      },
+    } as unknown as TokenTransaction
+
+    handlePollResponse({
+      pageInfo: {},
+      setFetchedResult: jest.fn(),
+      completedTxHashesByNetwork: {
+        [NetworkId['celo-mainnet']]: new Set([mockCompletedTransaction.transactionHash]),
+      },
+      pendingTxHashesByNetwork: {},
+      pendingStandbyTxHashesByNetwork: {},
+      getStoredTransactions: () => [
+        { ...mockCompletedTransaction, networkId: NetworkId['celo-mainnet'] } as TokenTransaction,
+      ],
+      dispatch: dispatchSpy,
+    })(NetworkId['celo-mainnet'], mockQueryResponse([backendRecord]))
+
+    expect(vibrateSuccess).not.toHaveBeenCalled()
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      updateTransactions({ networkId: NetworkId['celo-mainnet'], transactions: [backendRecord] })
+    )
+  })
+
+  it('keeps the stored rows the page does not bring when it stores the page', () => {
+    const olderRow = {
+      transactionHash: '0xolder',
+      networkId: NetworkId['celo-mainnet'],
+      status: TransactionStatus.Complete,
+    } as TokenTransaction
+    const otherNetworkRow = {
+      transactionHash: '0xother',
+      networkId: NetworkId['ethereum-mainnet'],
+      status: TransactionStatus.Complete,
+    } as TokenTransaction
+    const newRow = {
+      ...mockCompletedTransaction,
+      networkId: NetworkId['celo-mainnet'],
+    } as TokenTransaction
+
+    handlePollResponse({
+      pageInfo: {},
+      setFetchedResult: jest.fn(),
+      completedTxHashesByNetwork: {},
+      pendingTxHashesByNetwork: {},
+      pendingStandbyTxHashesByNetwork: {},
+      getStoredTransactions: () => [olderRow, otherNetworkRow],
+      dispatch: dispatchSpy,
+    })(NetworkId['celo-mainnet'], mockQueryResponse([newRow]))
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      updateTransactions({ networkId: NetworkId['celo-mainnet'], transactions: [olderRow, newRow] })
+    )
+  })
+
+  it('merges into the stored rows as they are when the answer arrives', () => {
+    const backfillRow = {
+      transactionHash: '0xbackfill',
+      networkId: NetworkId['celo-mainnet'],
+      status: TransactionStatus.Complete,
+    } as TokenTransaction
+    const newRow = { ...mockCompletedTransaction, networkId: NetworkId['celo-mainnet'] }
+    let stored: TokenTransaction[] = []
+    const onResponse = handlePollResponse({
+      pageInfo: {},
+      setFetchedResult: jest.fn(),
+      completedTxHashesByNetwork: {},
+      pendingTxHashesByNetwork: {},
+      pendingStandbyTxHashesByNetwork: {},
+      getStoredTransactions: () => stored,
+      dispatch: dispatchSpy,
+    })
+    // The backfill saves its rows after the request started, before the answer.
+    stored = [backfillRow]
+    onResponse(NetworkId['celo-mainnet'], mockQueryResponse([newRow as TokenTransaction]))
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      updateTransactions({
+        networkId: NetworkId['celo-mainnet'],
+        transactions: [backfillRow, newRow],
+      })
+    )
+  })
+
+  it('stores a movement that was pending and came back failed', () => {
+    const failed = {
+      ...mockPendingTransaction,
+      status: TransactionStatus.Failed,
+    } as TokenTransaction
+    handlePollResponse({
+      pageInfo: {},
+      setFetchedResult: jest.fn(),
+      completedTxHashesByNetwork: {},
+      pendingTxHashesByNetwork: {
+        [NetworkId['celo-mainnet']]: new Set([mockPendingTransaction.transactionHash]),
+      },
+      pendingStandbyTxHashesByNetwork: {},
+      dispatch: dispatchSpy,
+    })(NetworkId['celo-mainnet'], mockQueryResponse([failed]))
+
+    expect(vibrateSuccess).not.toHaveBeenCalled()
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      updateTransactions({ networkId: NetworkId['celo-mainnet'], transactions: [failed] })
     )
   })
 
