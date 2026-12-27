@@ -60,7 +60,8 @@ function groupDigits(digits: string) {
 // formatted field value always look like this).
 function isAppGrouped(text: string) {
   const digits = text.replaceAll(GROUPING_SEPARATOR, '')
-  return /^\d+$/.test(digits) && groupDigits(digits) === text
+  // A leading zero ("0.125") is never how the app paints thousands.
+  return /^[1-9]\d*$/.test(digits) && groupDigits(digits) === text
 }
 
 function interpretPastedDots(segment: string) {

@@ -238,7 +238,7 @@ describe('EarnDepositReview', () => {
     )
     expect(getByTestId('EarnDepositReview/Swap/value')).toHaveTextContent(/US\$/)
     expect(getByTestId('EarnDepositReview/Price/value')).toHaveTextContent(/COP\$4\.130/)
-    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$103,250')
+    expect(getByTestId('EarnDepositReview/Invest/value')).toHaveTextContent('COP$103.250')
   })
 
   it('dispatches the deposit with the prepared transactions', () => {

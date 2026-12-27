@@ -153,7 +153,7 @@ describe('WithdrawEnterAmount', () => {
     }
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$150.000')
     fireEvent.press(getByTestId('Backspace'))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$15,000')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$15.000')
     expect(
       within(getByTestId('WithdrawEnterAmount/Footer')).getByTestId(
         'WithdrawEnterAmount/AmountOptions'
@@ -177,7 +177,7 @@ describe('WithdrawEnterAmount', () => {
     const { getByTestId } = renderScreen()
     // P2P TuCOP from COP$100,000; Rampa Externa US$50 to US$2.000 at COP$4.000, with margin.
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
-      'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$7,840,000"}'
+      'rampWithdraw.amount.range, {"min":"COP$100.000","max":"COP$7.840.000"}'
     )
   })
 
@@ -199,7 +199,7 @@ describe('WithdrawEnterAmount', () => {
     )
     // Only P2P TuCOP's range is left.
     expect(getByTestId('WithdrawEnterAmount/Range')).toHaveTextContent(
-      'rampWithdraw.amount.range, {"min":"COP$100,000","max":"COP$2,000,000"}'
+      'rampWithdraw.amount.range, {"min":"COP$100.000","max":"COP$2.000.000"}'
     )
   })
 
@@ -248,7 +248,7 @@ describe('WithdrawEnterAmount', () => {
     for (const key of ['digit2', 'digit0', 'digit,', 'digit5', 'digit,', 'digit1', 'digit9']) {
       fireEvent.press(getByTestId(key))
     }
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('US$20.51')
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('US$20,51')
   })
 
   it('keeps the range line above the keypad and drops the chips on short phones', () => {
@@ -267,26 +267,49 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe('COP$200.000')
     dimensions.mockRestore()
   })
-})
-
-describe.each([
-  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
-  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
-])('WithdrawEnterAmount keypad with the phone in %s', (_locale, phone) => {
-  beforeEach(() => {
-    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+  it.each([
+    ['50.5', 'US$50,5'],
+    ['50,5', 'US$50,5'],
+    ['0.005', 'US$0,00'],
+  ])('reads %s typed on the system keyboard in Dolares as a decimal', (typed, shown) => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    const { getByTestId } = renderScreen()
+    fireEvent.press(getByTestId('WithdrawEnterAmount/CurrencySheet/dollars'))
+    fireEvent.changeText(getByTestId('WithdrawEnterAmount/Input'), typed)
+    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe(shown)
   })
 
-  it.each([
-    ['100000', 'COP$100.000'],
-    ['150000', 'COP$150.000'],
-  ])('%s Pesos read the same on screen and in the draft', (keys, shown) => {
-    const { getByTestId } = renderScreen()
-    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
-    expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe(shown)
-    fireEvent.press(getByTestId('WithdrawEnterAmount/Continue'))
-    expect(navigate).toHaveBeenLastCalledWith(Screens.WithdrawDestination, {
-      draft: { currency: 'pesos', amount: keys },
+  describe.each([
+    ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+    ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+  ])('keypad with the phone in %s', (_locale, phone) => {
+    beforeEach(() => {
+      jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+    })
+
+    it.each([
+      ['100000', 'COP$100.000'],
+      ['150000', 'COP$150.000'],
+    ])('%s Pesos read the same on screen and in the draft', async (keys, shown) => {
+      setPrepared({ type: 'possible', transactions: [], feeCurrency: {} })
+      const { getByTestId } = renderScreen()
+      for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+      await act(async () => {
+        jest.advanceTimersByTime(300)
+      })
+      expect(getByTestId('WithdrawEnterAmount/Input').props.value).toBe(shown)
+      fireEvent.press(getByTestId('WithdrawEnterAmount/Continue'))
+      expect(navigate).toHaveBeenLastCalledWith(Screens.WithdrawDestination, {
+        draft: { currency: 'pesos', amount: keys },
+      })
     })
   })
 })

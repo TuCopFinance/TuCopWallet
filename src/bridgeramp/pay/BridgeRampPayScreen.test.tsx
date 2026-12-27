@@ -771,7 +771,7 @@ describe('BridgeRampPayScreen amount step', () => {
     const { getByTestId, queryByTestId } = renderPay('15')
     expect(queryByTestId('bridgeramppay-amount-options')).toBeNull()
     fireEvent.press(getByTestId('bridgeramppay-max'))
-    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15.00')
+    expect(getByTestId('bridgeramppay-amount-value')).toHaveTextContent('US$15,00')
     dimensions.mockRestore()
   })
 
@@ -832,7 +832,7 @@ describe('BridgeRampPayScreen review step', () => {
     expect(getByTestId('StepProgress')).toHaveTextContent(
       'registrationSteps, {"step":6,"totalSteps":6}'
     )
-    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20\.00/)
+    expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(/US\$20,00/)
     expect(getByTestId('bridgeramppay-review-send')).toHaveTextContent(
       /bridgeRampPay\.review\.feeIncluded/
     )

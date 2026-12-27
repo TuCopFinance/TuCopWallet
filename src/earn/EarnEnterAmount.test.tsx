@@ -246,7 +246,7 @@ describe('EarnEnterAmount', () => {
       fireEvent.press(getByTestId('digit,'))
       fireEvent.press(getByTestId('digit5'))
       fireEvent.press(getByTestId('digit,'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1.5')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1,5')
 
       await waitFor(() => expect(refreshPreparedTransactionsSpy).toHaveBeenCalledTimes(1))
       expect(refreshPreparedTransactionsSpy).toHaveBeenCalledWith({

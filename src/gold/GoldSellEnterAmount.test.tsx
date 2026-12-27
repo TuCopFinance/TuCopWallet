@@ -156,8 +156,8 @@ describe.each([
   })
 
   it.each([
-    ['1000', '1.000'],
-    ['50000', '50.000'],
+    ['1000', 'COP$1.000'],
+    ['50000', 'COP$50.000'],
   ])('%s Pesos quote the ounces for that many Pesos', (keys, shown) => {
     const { getByTestId, rate } = renderScreen()
     for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))

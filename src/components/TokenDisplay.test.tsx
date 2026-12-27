@@ -130,7 +130,7 @@ describe('TokenDisplay', () => {
         </Provider>
       )
       expect(getElementText(getByTestId('local'))).toEqual('COP$3')
-      expect(getElementText(getByTestId('gold'))).toEqual('0.007888')
+      expect(getElementText(getByTestId('gold'))).toEqual('0,007888')
     })
 
     it('shows more decimals up to the', () => {

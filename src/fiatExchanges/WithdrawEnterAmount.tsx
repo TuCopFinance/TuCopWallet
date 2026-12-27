@@ -2,7 +2,7 @@ import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
-import { getNumberFormatSettings } from 'src/utils/numberFormat'
+import { getNumberFormatSettings, normalizeTypedDecimal } from 'src/utils/numberFormat'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS } from 'src/bridgeramp/mentoRouter'
@@ -377,7 +377,15 @@ export default function WithdrawEnterAmount({ notice }: { notice?: React.ReactNo
           value={displayInput(input, currency, decimalSeparator, groupingSeparator)}
           onChangeText={(text) => {
             setChip(null)
-            setInput(cleanInput(text, currency, decimalSeparator))
+            // An English system keyboard types a dot for Dolares; read it as the decimal comma.
+            const typed =
+              currency === 'dollars'
+                ? normalizeTypedDecimal(
+                    text,
+                    displayInput(input, currency, decimalSeparator, groupingSeparator)
+                  )
+                : text
+            setInput(cleanInput(typed, currency, decimalSeparator))
           }}
           placeholder={currency === 'pesos' ? 'COP$0' : 'US$0'}
           placeholderTextColor={Colors.gray3}

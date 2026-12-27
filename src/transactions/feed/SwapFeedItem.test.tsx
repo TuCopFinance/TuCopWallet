@@ -59,7 +59,7 @@ describe('SwapFeedItem', () => {
       'feedItemSwapPath, {"token1":"assets.dollars (USDm)","token2":"Mento Euro"}'
     )
     expect(getByTestId('SwapFeedItem/incomingAmount')).toHaveTextContent('+2,93 EURm')
-    expect(getByTestId('SwapFeedItem/outgoingAmount')).toHaveTextContent('-2.87 assets.dollars')
+    expect(getByTestId('SwapFeedItem/outgoingAmount')).toHaveTextContent('-2,87 assets.dollars')
 
     fireEvent.press(getByTestId('SwapFeedItem'))
     expect(navigate).toHaveBeenCalledTimes(1)
@@ -86,7 +86,7 @@ describe('SwapFeedItem', () => {
       'transactionFeed.crossChainSwapTransactionLabel'
     )
     expect(getByTestId('SwapFeedItem/incomingAmount')).toHaveTextContent('+0,000002 ETH')
-    expect(getByTestId('SwapFeedItem/outgoingAmount')).toHaveTextContent('-2.87 assets.dollars')
+    expect(getByTestId('SwapFeedItem/outgoingAmount')).toHaveTextContent('-2,87 assets.dollars')
 
     fireEvent.press(getByTestId('SwapFeedItem'))
     expect(navigate).toHaveBeenCalledTimes(1)

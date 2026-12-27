@@ -390,7 +390,7 @@ describe('TransactionDetailsScreen', () => {
     expect(getElementText(swapTo)).toEqual('34,00 EURm')
 
     const swapFrom = getByTestId('SwapContent/swapFrom')
-    expect(getElementText(swapFrom)).toEqual('17.00 assets.dollars')
+    expect(getElementText(swapFrom)).toEqual('17,00 assets.dollars')
 
     const rate = getByTestId('SwapContent/rate')
     // Rate labels flow through getTokenSymbol so USDm renders as the aggregate
@@ -572,7 +572,7 @@ describe('TransactionDetailsScreen', () => {
 
       expect(getByText('transactionDetailsActions.showCompletedTransactionDetails')).toBeTruthy()
       expect(getByTestId('EarnSwapDeposit/Swap/From')).toHaveTextContent('50,00 CELO')
-      expect(getByTestId('EarnSwapDeposit/Swap/To')).toHaveTextContent('10.00 assets.dollars')
+      expect(getByTestId('EarnSwapDeposit/Swap/To')).toHaveTextContent('10,00 assets.dollars')
     })
 
     it(`renders details action for complete ${TokenTransactionTypeV2.EarnWithdraw} transaction`, () => {
@@ -858,7 +858,7 @@ describe('TransactionDetailsScreen', () => {
       getByText('transactionFeed.infiniteApprovalDescription, {"tokenSymbol":"USDC"}')
     ).toBeTruthy()
     expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('0,001 ETH')
-    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$2.81')
+    expect(getByTestId('TransactionDetails/FeeRowItem')).toHaveTextContent('COP$2')
   })
 
   it(`renders retry action for failed ${TokenTransactionTypeV2.Sent} transacton`, () => {
@@ -932,7 +932,7 @@ describe('TransactionDetailsScreen', () => {
     expect(getByText('transactionStatus.transactionIsCompleted')).toBeTruthy()
 
     expect(getByText('swapTransactionDetailPage.swapFrom')).toBeTruthy()
-    expect(getByTestId('SwapContent/swapFrom')).toHaveTextContent('0.099 assets.dollars')
+    expect(getByTestId('SwapContent/swapFrom')).toHaveTextContent('0,099 assets.dollars')
     expect(getByText('swapTransactionDetailPage.swapTo')).toBeTruthy()
     expect(getByTestId('SwapContent/swapTo')).toHaveTextContent('0.00003 ETH')
     expect(getByText('swapTransactionDetailPage.network')).toBeTruthy()

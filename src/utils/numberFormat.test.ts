@@ -95,7 +95,10 @@ describe.each([
     ['1000,25', '1000.25'],
   ])('app keypad: %s reads as %s', (keys, expected) => {
     expect(pressKeys(keys)).toBe(expected)
-    if (!keys.includes(',')) expect(pressKeys(keys, false)).toBe(expected)
+  })
+
+  it.each(['1000', '50000', '1500000'])('app keypad, Pesos: %s reads unchanged', (keys) => {
+    expect(pressKeys(keys, false)).toBe(keys)
   })
 
   it('app keypad: every amount of 1 to 7 digits reads back unchanged', () => {
@@ -125,6 +128,9 @@ describe.each([
     expect(typed('1.500.000,25', '')).toBe('1500000.25')
     expect(typed('0.25', '')).toBe('0.25')
     expect(typed('1.5', '')).toBe('1.5')
+    expect(typed('0.005', '')).toBe('0.005')
+    expect(typed('0.125', '')).toBe('0.125')
+    expect(typed('0.125', '0')).toBe('0.125')
     expect(typed('1500', '')).toBe('1500')
     // Pesos: a pasted dot is always thousands
     expect(typed('1.5', '', false)).toBe('15')

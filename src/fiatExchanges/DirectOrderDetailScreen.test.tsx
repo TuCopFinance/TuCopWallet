@@ -86,7 +86,7 @@ describe('DirectOrderDetailScreen', () => {
     await waitFor(() => expect(getByTestId('direct-order-sent')).toBeTruthy())
     expect(jest.mocked(getWithdrawal).mock.calls[0].slice(0, 2)).toEqual(['tok', 'wd_1'])
     expect(getByTestId('direct-order-sent')).toHaveTextContent(/100,24/)
-    expect(getByTestId('direct-order-received')).toHaveTextContent(/392,800/)
+    expect(getByTestId('direct-order-received')).toHaveTextContent(/392\.800/)
     expect(getByTestId('direct-order-id')).toHaveTextContent(/po_1/)
     expect(getByText(/rampOrders\.status\.paid/)).toBeTruthy()
   })
@@ -118,7 +118,7 @@ describe('DirectOrderDetailScreen', () => {
     await waitFor(() => expect(getByTestId('direct-order-sent')).toBeTruthy())
     expect(jest.mocked(getPayment).mock.calls[0].slice(0, 2)).toEqual(['tok', 'pay_7'])
     expect(getByTestId('direct-order-sent')).toHaveTextContent(/50,75/)
-    expect(getByTestId('direct-order-received')).toHaveTextContent(/200,000/)
+    expect(getByTestId('direct-order-received')).toHaveTextContent(/200\.000/)
     expect(getByText(/rampOrders\.status\.paid/)).toBeTruthy()
   })
 

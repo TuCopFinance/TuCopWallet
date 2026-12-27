@@ -185,7 +185,7 @@ describe('EnterAmount', () => {
     jest.useFakeTimers()
     const { getByTestId } = renderAmount()
     typeDigits(getByTestId, '1.5')
-    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('1.5')
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('1,5')
     void act(() => {
       jest.runOnlyPendingTimers()
     })
@@ -305,7 +305,7 @@ describe('EnterAmount', () => {
     )
     expect(queryByTestId('SendEnterAmount/ReviewButton')).toBeNull()
     fireEvent.press(getByTestId('SendEnterAmount/UseAmountForFee'))
-    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('948,488')
+    expect(getByTestId('SendEnterAmount/TokenAmountInput').props.value).toBe('948.488')
   })
 
   it('lowers the amount on the first max tap when the fee comes out of it', () => {
