@@ -21,7 +21,12 @@ import StepProgress from 'src/components/StepProgress'
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
 import { ouncesLabel } from 'src/gold/ounces'
 import CustomHeader from 'src/components/header/CustomHeader'
-import { lastSellReceiveSelector, xaut0TokenSelector } from 'src/gold/selectors'
+import {
+  goldPriceIsFallbackSelector,
+  goldPriceUsdSelector,
+  lastSellReceiveSelector,
+  xaut0TokenSelector,
+} from 'src/gold/selectors'
 import { XAUT0_DECIMALS } from 'src/gold/types'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
@@ -58,7 +63,17 @@ export default function GoldSellEnterAmount(_props: Props) {
   const inputRef = useRef<RNTextInput>(null)
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
 
-  const goldToken = useMemo(() => ({ ...xaut0Token, balance }), [xaut0Token, balance])
+  const goldPriceUsd = useSelector(goldPriceUsdSelector)
+  const goldPriceIsFallback = useSelector(goldPriceIsFallbackSelector)
+
+  // Same gold price as Inicio, Invertir and the Oro screen (the gold price feed),
+  // so the peso value shown here matches them; the token list price is only a fallback.
+  const goldToken = useMemo(() => {
+    const feedPrice = goldPriceUsd && !goldPriceIsFallback ? new BigNumber(goldPriceUsd) : null
+    return feedPrice
+      ? { ...xaut0Token, balance, priceUsd: feedPrice, lastKnownPriceUsd: feedPrice }
+      : { ...xaut0Token, balance }
+  }, [xaut0Token, balance, goldPriceUsd, goldPriceIsFallback])
 
   const {
     amount,
@@ -94,7 +109,7 @@ export default function GoldSellEnterAmount(_props: Props) {
 
   const balanceLocal = convertTokenToLocalAmount({
     tokenAmount: balance,
-    tokenInfo: xaut0Token,
+    tokenInfo: goldToken,
     usdToLocalRate,
   })
 
