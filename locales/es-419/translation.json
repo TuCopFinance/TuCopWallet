@@ -5328,7 +5328,12 @@
     },
     "headerLink": "Mis órdenes",
     "seeAll": "Ver todas mis órdenes",
-    "emptyBody": "Aquí verás tus compras, ventas y pagos."
+    "emptyBody": "Aquí verás tus compras, ventas y pagos.",
+    "emptyFiltered": {
+      "buy": "No tienes compras.",
+      "sell": "No tienes ventas.",
+      "pay": "No tienes pagos."
+    }
   },
   "rampPin": {
     "needed": "Necesitamos tu PIN para continuar."

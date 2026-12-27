@@ -112,7 +112,9 @@ export default function AlianzasScreen(_props: Props) {
           />
         )}
 
-        <Text style={styles.more}>{t('alianzas.screen.more')}</Text>
+        {(subsidyEnabled || donationEnabled) && (
+          <Text style={styles.more}>{t('alianzas.screen.more')}</Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   )

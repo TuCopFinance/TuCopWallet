@@ -8,11 +8,13 @@ import MoneyTile from 'src/components/MoneyTile'
 import GoldIconSelector from 'src/gold/GoldIconSelector'
 import { hasSeenGoldInfoSelector } from 'src/gold/selectors'
 import { fetchGoldPrice } from 'src/gold/slice'
-import { useMoneyBuckets } from 'src/home/useMoneyBuckets'
+import { useXaut0Balance } from 'src/gold/useXaut0Balance'
+import { SUPPORTED_INVESTMENT_APP_IDS, useMoneyBuckets } from 'src/home/useMoneyBuckets'
 import { useMoneyFormat } from 'src/home/useMoneyFormat'
 import Grow from 'src/icons/tab-home/Grow'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { positionsStatusSelector, positionsWithBalanceSelector } from 'src/positions/selectors'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -43,8 +45,19 @@ function TabInvest() {
           ? 'tabInvest.investments.subtitleDollarsOnly'
           : 'tabInvest.investments.subtitleNone'
 
+  // Real amounts, all loaded without error: a value of 0 in Pesos can also mean loading or no rate.
+  const { balance: goldBalance, loading: goldLoading, error: goldError } = useXaut0Balance()
+  const positionsStatus = useSelector(positionsStatusSelector)
+  const heldInvestments = useSelector(positionsWithBalanceSelector).filter((p) =>
+    SUPPORTED_INVESTMENT_APP_IDS.has(p.appId)
+  )
   const nothingYet =
-    !buckets.goldPriceMissing && buckets.goldLocal.isZero() && buckets.investedLocal.isZero()
+    buckets.loaded &&
+    !goldLoading &&
+    !goldError &&
+    goldBalance.isZero() &&
+    positionsStatus === 'success' &&
+    heldInvestments.length === 0
 
   const openGold = () => {
     AppAnalytics.track(GoldEvents.gold_entrypoint_press)

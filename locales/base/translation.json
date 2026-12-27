@@ -5198,7 +5198,12 @@
     },
     "headerLink": "My orders",
     "seeAll": "See all my orders",
-    "emptyBody": "Your purchases, sales and payments will show here."
+    "emptyBody": "Your purchases, sales and payments will show here.",
+    "emptyFiltered": {
+      "buy": "You have no purchases.",
+      "sell": "You have no sales.",
+      "pay": "You have no payments."
+    }
   },
   "rampPin": {
     "needed": "We need your PIN to continue."

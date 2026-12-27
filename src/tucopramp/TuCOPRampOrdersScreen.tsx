@@ -108,6 +108,9 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
     filterFn: () => true,
   }))
   const loading = p2p.status === 'loading' || direct.status === 'loading'
+  // "Nothing here" only after every service answered; a failed one shows its warning instead.
+  const allAnswered =
+    p2p.status === 'loaded' && (direct.status === 'loaded' || direct.status === 'off')
   const refresh = () => {
     if (canSign === false) {
       askPin()
@@ -199,7 +202,7 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
                 testID="ramp-orders-pin-required"
               />
             )}
-            {(direct.status === 'error' || (p2p.status === 'error' && items.length > 0)) && (
+            {(direct.status === 'error' || p2p.status === 'error') && (
               <InLineNotification
                 variant={NotificationVariant.Warning}
                 description={t(
@@ -216,7 +219,13 @@ function TuCOPRampOrdersScreen({ navigation }: Props) {
           </View>
         }
         ListEmptyComponent={
-          locked ? null : (
+          locked || !allAnswered ? null : filter !== 'all' && allItems.length > 0 ? (
+            <EmptyState
+              icon={<Activity color={Colors.primary} />}
+              title={t(`rampOrders.emptyFiltered.${filter}`)}
+              testID="p2p-orders-empty-filtered"
+            />
+          ) : (
             <EmptyState
               icon={<Activity color={Colors.primary} />}
               title={t('rampOrders.empty')}

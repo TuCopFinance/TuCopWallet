@@ -11,20 +11,25 @@ describe('NoActivity Component', () => {
     expect(getByText('transactionFeed.noTransactions')).toBeTruthy()
   })
 
-  it('renders loading indicator when loading is true', () => {
-    const { getByTestId, getByText } = render(<NoActivity loading error={undefined} />)
+  it('shows only the spinner while loading, never the empty state', () => {
+    const { getByTestId, queryByTestId, queryByText } = render(
+      <NoActivity loading error={undefined} />
+    )
 
     expect(getByTestId('NoActivity/loading')).toBeTruthy()
-    expect(getByText('transactionFeed.noTransactions')).toBeTruthy()
+    expect(queryByTestId('NoActivity/Empty')).toBeNull()
+    expect(queryByText('transactionFeed.noTransactions')).toBeNull()
   })
 
   it('renders error message when error exists', () => {
-    const { getByText, queryByText, queryByTestId } = render(
+    const { getByText, getByTestId, queryByText, queryByTestId } = render(
       <NoActivity error={new Error('Something went wrong')} loading />
     )
 
     expect(queryByTestId('NoActivity/loading')).toBeFalsy()
     expect(queryByText('transactionFeed.noTransactions')).toBeFalsy()
+    expect(getByTestId('NoActivity/Error')).toBeTruthy()
+    expect(queryByTestId('NoActivity/Empty')).toBeNull()
     expect(getByText('errorLoadingActivity.0')).toBeTruthy()
     expect(getByText('errorLoadingActivity.1')).toBeTruthy()
   })

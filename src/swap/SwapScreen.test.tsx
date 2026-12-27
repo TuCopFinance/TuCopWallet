@@ -57,8 +57,12 @@ function mockTokens({ pesos = 948500, dollars = 85.2 }: { pesos?: number; dollar
   } as unknown as ReturnType<typeof useSwapTokens>)
 }
 
-function renderScreen(params?: Record<string, unknown>, lastPair: unknown = null) {
-  const store = createMockStore({ swap: { lastPair } as never })
+function renderScreen(
+  params?: Record<string, unknown>,
+  lastPair: unknown = null,
+  tokens?: Record<string, unknown>
+) {
+  const store = createMockStore({ swap: { lastPair } as never, ...(tokens && { tokens }) })
   return render(
     <Provider store={store}>
       <MockedNavigator component={SwapScreen} params={params} />
@@ -153,5 +157,25 @@ describe('SwapScreen (pair step)', () => {
     expect(getByTestId('SwapScreen/Empty')).toBeTruthy()
     fireEvent.press(getByTestId('SwapScreen/Empty/Receive'))
     expect(navigate).toHaveBeenCalledWith(Screens.QRNavigator, { screen: Screens.QRCode })
+  })
+
+  it('shows the spinner, not the empty state, while balances have not loaded', () => {
+    mockTokens({ pesos: 0, dollars: 0 })
+    const { getByTestId, queryByTestId } = renderScreen(undefined, null, {
+      tokenBalances: {},
+      error: false,
+    })
+    expect(getByTestId('SwapScreen/Loading')).toBeTruthy()
+    expect(queryByTestId('SwapScreen/Empty')).toBeNull()
+  })
+
+  it('says the balances failed, not that there is nothing, when the first load fails', () => {
+    mockTokens({ pesos: 0, dollars: 0 })
+    const { getByTestId, queryByTestId } = renderScreen(undefined, null, {
+      tokenBalances: {},
+      error: true,
+    })
+    expect(getByTestId('SwapScreen/Loading/Error')).toBeTruthy()
+    expect(queryByTestId('SwapScreen/Empty')).toBeNull()
   })
 })

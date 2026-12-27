@@ -82,8 +82,17 @@ function withStore(node: React.ReactElement) {
   return <Provider store={createMockStore({ web3: { account: USER } })}>{node}</Provider>
 }
 
+function mockDirect(status: string, items: unknown[] = []) {
+  jest
+    .mocked(useDirectHistory)
+    .mockImplementation(() => ({ items, status, refresh: jest.fn() }) as never)
+}
+
 describe('TuCOPRampOrdersScreen', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockDirect('off')
+  })
 
   it('keeps payments to keys under Pagos, apart from Ventas', () => {
     expect(matchesOrderFilter('pay', 'pay')).toBe(true)
@@ -191,6 +200,53 @@ describe('TuCOPRampOrdersScreen', () => {
       )
     )
     expect(await findByTestId('p2p-orders-empty')).toBeTruthy()
+  })
+
+  it('warns instead of saying there are none when P2P TuCOP fails and Rampa Externa is empty', async () => {
+    mockDirect('loaded')
+    jest
+      .mocked(listOrders)
+      .mockRejectedValue(
+        new TucopRampError({ httpStatus: 500, code: 'internal', message: '', envelope: {} })
+      )
+    const { findByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('ramp-orders-partial-error')).toHaveTextContent(
+      'rampOrders.partialError.p2p'
+    )
+    expect(queryByTestId('p2p-orders-empty')).toBeNull()
+  })
+
+  it('warns instead of saying there are none when Rampa Externa fails', async () => {
+    mockDirect('error')
+    jest.mocked(listOrders).mockResolvedValue({ orders: [], next_cursor: null })
+    const { findByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('ramp-orders-partial-error')).toHaveTextContent(
+      'rampOrders.partialError.direct'
+    )
+    expect(queryByTestId('p2p-orders-empty')).toBeNull()
+  })
+
+  it('with a filter on, says there are none of that type', async () => {
+    jest.mocked(listOrders).mockResolvedValue({ orders: [summary], next_cursor: null })
+    const { findByTestId, getByText, getByTestId, queryByTestId } = render(
+      withStore(
+        <TuCOPRampOrdersScreen {...getMockStackScreenProps(Screens.TuCOPRampOrdersScreen)} />
+      )
+    )
+    expect(await findByTestId('p2p-order-ord-1')).toBeTruthy()
+    fireEvent.press(getByText('rampOrders.filters.buy'))
+    expect(getByTestId('p2p-orders-empty-filtered')).toHaveTextContent(
+      'rampOrders.emptyFiltered.buy'
+    )
+    expect(queryByTestId('p2p-orders-empty')).toBeNull()
   })
 
   it('asks for the PIN instead of failing when it is cancelled, then loads', async () => {

@@ -2,11 +2,11 @@ import { type SerializedError } from '@reduxjs/toolkit'
 import { type FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import EmptyState from 'src/components/EmptyState'
 import Activity from 'src/icons/features/Activity'
+import ErrorIcon from 'src/icons/status/Error'
 import colors from 'src/styles/colors'
-import { typeScale } from 'src/styles/fonts'
 interface Props {
   loading?: boolean
   error?: Error | FetchBaseQueryError | SerializedError | undefined
@@ -18,8 +18,25 @@ function NoActivity({ loading, error }: Props) {
   if (error) {
     return (
       <View style={styles.container} testID="NoActivity/error">
-        <Text style={styles.text}>{t('errorLoadingActivity.0')}</Text>
-        <Text style={styles.text}>{t('errorLoadingActivity.1')}</Text>
+        <EmptyState
+          icon={<ErrorIcon width={32} color={colors.errorDark} />}
+          title={t('errorLoadingActivity.0')}
+          body={t('errorLoadingActivity.1')}
+          testID="NoActivity/Error"
+        />
+      </View>
+    )
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator
+          style={styles.icon}
+          size="large"
+          color={colors.accent}
+          testID="NoActivity/loading"
+        />
       </View>
     )
   }
@@ -32,14 +49,6 @@ function NoActivity({ loading, error }: Props) {
         body={t('transactionFeed.noTransactions')}
         testID="NoActivity/Empty"
       />
-      {loading && (
-        <ActivityIndicator
-          style={styles.icon}
-          size="large"
-          color={colors.accent}
-          testID="NoActivity/loading"
-        />
-      )}
     </View>
   )
 }
@@ -56,10 +65,6 @@ const styles = StyleSheet.create({
     marginVertical: 20,
     height: 108,
     width: 108,
-  },
-  text: {
-    ...typeScale.bodyLarge,
-    color: colors.gray3,
   },
 })
 
