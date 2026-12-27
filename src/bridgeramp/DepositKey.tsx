@@ -289,7 +289,7 @@ function DepositKeyBody({
         <View style={styles.content} testID="deposit-key-waiting">
           <RampStepBadge action="buy" label={serviceName} step={waitStep} />
           <Text style={styles.title}>{t('bridgeramp.v5.waiting.title')}</Text>
-          <Text style={styles.subtitle}>
+          <Text style={styles.leaveHint}>
             {pesos ? t('bridgeramp.v5.waiting.body') : t('bridgeramp.v5.waiting.bodyDollars')}
           </Text>
           <StatusTimeline
@@ -456,7 +456,8 @@ const styles = StyleSheet.create({
   stateContent: { flex: 1, justifyContent: 'center', padding: Spacing.Regular16 },
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
-  info: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
+  leaveHint: { ...typeScale.bodyXSmall, color: Colors.gray4, marginBottom: Spacing.Small12 },
+  info: { ...typeScale.bodyXSmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   secondary: { marginTop: Spacing.Small12 },
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
   linkContainer: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },

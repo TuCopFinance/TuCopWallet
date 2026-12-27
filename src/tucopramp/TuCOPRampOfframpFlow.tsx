@@ -1144,7 +1144,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   ? t('tucopramp.depositSubmittedHeading')
                   : t('tucopramp.activeOrderExistsHeading')}
               </Text>
-              <Text style={styles.activeOrderSubtitle}>
+              <Text style={depositTxHash ? styles.activeOrderHint : styles.activeOrderSubtitle}>
                 {depositTxHash
                   ? t('tucopramp.depositSubmittedBody')
                   : t('tucopramp.activeOrderMissingMultisigBody')}
@@ -1822,7 +1822,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                 <Text style={styles.statusHeading} testID="tucopramp-offramp-status-heading">
                   {t('rampWithdraw.progress.title')}
                 </Text>
-                <Text style={styles.body} testID="tucopramp-offramp-status-body">
+                <Text style={styles.leaveHint} testID="tucopramp-offramp-status-body">
                   {t('rampWithdraw.progress.body')}
                 </Text>
                 {errorCode === 'deposit_in_flight' && (
@@ -2302,6 +2302,11 @@ const styles = StyleSheet.create({
     color: Colors.black,
     marginBottom: Spacing.Smallest8,
   },
+  activeOrderHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    marginBottom: Spacing.Regular16,
+  },
   activeOrderSubtitle: {
     ...typeScale.bodyMedium,
     color: Colors.gray4,
@@ -2414,6 +2419,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.Thick24,
     paddingHorizontal: Spacing.Regular16,
+  },
+  leaveHint: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Regular16,
   },
   body: {
     ...typeScale.bodyMedium,
