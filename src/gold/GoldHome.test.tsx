@@ -60,9 +60,10 @@ describe('GoldHome', () => {
     })
 
     it('does not invite a user without gold to buy', () => {
-      const { getByText, queryByText } = renderGold(0)
+      const { getByText, queryByText, queryByTestId } = renderGold(0)
       expect(getByText('goldFlow.home.buyOffBody')).toBeTruthy()
       expect(queryByText(/goldFlow.home.emptyBody/)).toBeNull()
+      expect(queryByTestId('GoldHome/SellButton')).toBeNull()
     })
   })
 

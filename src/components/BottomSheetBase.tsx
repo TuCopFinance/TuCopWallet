@@ -3,6 +3,7 @@ import { BottomSheetDefaultBackdropProps } from '@gorhom/bottom-sheet/lib/typesc
 import React, { useCallback, useEffect } from 'react'
 import { Keyboard, StyleSheet } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
+import useSheetBackHandler from 'src/components/useSheetBackHandler'
 import Colors from 'src/styles/colors'
 
 interface BottomSheetBaseProps {
@@ -29,6 +30,15 @@ const BottomSheetBase = ({
   handleIndicatorStyle = styles.handle,
 }: BottomSheetBaseProps) => {
   const reduceMotionEnabled = useReducedMotion()
+  const trackOpen = useSheetBackHandler(() => forwardedRef.current?.close())
+
+  const handleChange = useCallback(
+    (index: number) => {
+      trackOpen(index)
+      onChange?.(index)
+    },
+    [trackOpen, onChange]
+  )
 
   const renderBackdrop = useCallback(
     (props: BottomSheetDefaultBackdropProps) => (
@@ -68,7 +78,7 @@ const BottomSheetBase = ({
       backgroundStyle={backgroundStyle}
       onAnimate={handleAnimate}
       onDismiss={onClose}
-      onChange={onChange}
+      onChange={handleChange}
       enableOverDrag={false}
       animateOnMount={!reduceMotionEnabled}
       enableDismissOnClose={false}

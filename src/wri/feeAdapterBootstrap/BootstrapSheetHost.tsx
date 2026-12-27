@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import useSheetBackHandler from 'src/components/useSheetBackHandler'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
@@ -60,6 +61,12 @@ export default function BootstrapSheetHost() {
     }
   }, [pending?.visible])
 
+  // Back while the activation is in flight is swallowed, like the disabled
+  // swipe; otherwise it closes the sheet through the same path as the swipe.
+  const trackOpen = useSheetBackHandler(() => {
+    if (!inFlight) sheetRef.current?.dismiss()
+  })
+
   const renderBackdrop = useCallback(
     (props: BottomSheetDefaultBackdropProps) => (
       <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} />
@@ -101,6 +108,7 @@ export default function BootstrapSheetHost() {
       enablePanDownToClose={!inFlight}
       backdropComponent={renderBackdrop}
       onDismiss={handleSheetDismiss}
+      onChange={trackOpen}
     >
       <BottomSheetView>
         <View style={styles.container} testID="BootstrapSheet">

@@ -4047,8 +4047,12 @@
       "cedula_change_requires_support": "You can't change your ID number from the app. Write to TuCOP support to do it.",
       "document_already_registered": "That ID number is already registered to someone else. Check the number, or write to TuCOP support if it's yours.",
       "p2p_mode_not_enabled": "This service isn't available right now. Try again later.",
-      "holder_required": "This purchase can only go to your own wallet. Close this screen and start again from your wallet.",
-      "onramp_destination_mismatch": "This purchase can only go to your own wallet. Close this screen and start again from your wallet."
+      "holder_required": "The account owner is missing. Choose «Mine» or fill in their details.",
+      "onramp_destination_mismatch": "This purchase can only go to your own wallet. Close this screen and start again from your wallet.",
+      "holder_is_client": "That ID is yours. If the account is yours, go back and choose «Mine».",
+      "holder_full_name_incomplete": "Enter the account owner's first and last name.",
+      "holder_document_invalid_format": "Check the account owner's ID number.",
+      "ownership_required": "We couldn't save the account details. Try again."
     },
     "settings": {
       "updateCedula": {
@@ -4195,6 +4199,46 @@
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
       "emailOptional": "Optional: you can leave it empty."
+    },
+    "accountOwner": {
+      "own": "Mine",
+      "thirdParty": "Someone else's",
+      "buy": {
+        "title": "Which account will you pay from?",
+        "ownLine": "The account is in your name",
+        "thirdPartyLine": "A relative, your partner or your company",
+        "reasonLabel": "Why are you paying from this person's account?"
+      },
+      "sell": {
+        "title": "Whose account receives the money?",
+        "ownLine": "The pesos go to your account or key",
+        "thirdPartyLine": "The pesos go to someone else's account or key",
+        "reasonLabel": "Why are you sending to this person?"
+      },
+      "holder": {
+        "title": "Who owns the account?",
+        "subtitle": "We ask for this to follow payment rules in Colombia.",
+        "nameLabel": "Full name",
+        "nameHelper": "As it appears on their ID",
+        "documentTypeLabel": "ID type",
+        "documentType": {
+          "CC": "Citizen ID (CC)",
+          "CE": "Foreigner ID (CE)"
+        },
+        "documentNumberLabel": "ID number",
+        "documentNumberHelper": "Numbers only",
+        "reasonHelper": "For example: she's my mom, she lends me her account"
+      },
+      "review": {
+        "ownLabel": "Account",
+        "ownValue": "Yours",
+        "thirdPartyLabel": "Account of"
+      },
+      "errors": {
+        "holderIsClient": "That ID is yours. If the account is yours, go back and choose «Mine».",
+        "fullNameIncomplete": "Enter first and last name.",
+        "reasonLength": "Use 3 to 200 characters."
+      }
     },
     "orderCheckFailedTitle": "We could not load your order",
     "orderCheckFailedBody": "Check your internet and try again."
@@ -4366,8 +4410,6 @@
       "onramp": {
         "tagline": "You transfer via Bre-B and receive digital pesos within minutes."
       },
-      "outsideHours": "Available during banking hours. You can use P2P TuCOP for now.",
-      "outsideHoursNoAlternative": "Available during banking hours. Please try again later.",
       "unreachable": "We could not check availability. Retry or use P2P TuCOP.",
       "unreachableNoAlternative": "We could not check availability.",
       "assets": "Digital pesos or dollars",
@@ -4427,8 +4469,8 @@
         "body": "Both services are off right now. Come back later.",
         "bodyUnreachable": "{{service}} is not responding right now. Try again in a few minutes.",
         "bodyUnreachableBoth": "P2P TuCOP and Rampa Externa are not responding right now. Try again in a few minutes.",
-        "bodyOffHours": "Rampa Externa works during banking hours. Come back later.",
-        "bodyOffHoursP2pDown": "Rampa Externa works during banking hours and P2P TuCOP is not responding right now. Try again in a few minutes.",
+        "bodyOffHours": "Rampa Externa is not available right now. Try again later.",
+        "bodyOffHoursP2pDown": "Rampa Externa is not available right now and P2P TuCOP is not responding. Try again in a few minutes.",
         "home": "Back to home"
       },
       "sheet": {
@@ -4446,7 +4488,7 @@
         "p2pHowOfframp": "You send your Pesos and a person pays your account"
       },
       "viewLevel": "See your level and limits",
-      "opensInBankingHours": "Opens in banking hours",
+      "opensInBankingHours": "Not available right now",
       "notResponding": "Not responding now"
     },
     "pinReason": {
@@ -4472,7 +4514,6 @@
     "amountPlaceholder": "Enter the amount",
     "rateLabel": "Conversion rate",
     "quoteNote": "Conversion rate right now. It does not include the payout rate or TuCOP's fee.",
-    "quoteError": "We could not get a quote. Try again.",
     "continueCta": "Continue",
     "insufficientBalance": "You do not have enough digital pesos. Your balance is {{balance}}.",
     "retry": "Retry",
@@ -4574,7 +4615,6 @@
       "notEnoughForGas": "You do not have enough balance to pay the network fee.",
       "confirmCta": "Confirm and sell",
       "cancelCta": "Cancel",
-      "marketClosed": "The conversion market is closed right now. Try again during banking hours.",
       "quoteFailed": "We could not refresh the quote.",
       "prepareFailed": "We could not prepare the transaction.",
       "checkStatusCta": "Check status",
@@ -4589,7 +4629,7 @@
       "invalid_recipient": "The operation does not match the withdrawal. We stopped before moving anything.",
       "generic": "The conversion failed. Try again.",
       "receipt_unknown": "Still confirming: we sent the transaction and the network has not confirmed it yet. Check its status; we never send it twice.",
-      "market_closed": "We will make the conversion when the market opens. Your balance is safe in your wallet; keep this screen open or come back later.",
+      "market_closed": "We could not make the change to Pesos right now. Your balance is safe in your wallet; keep this screen open or come back later.",
       "insufficient_gas": "You do not have enough balance to pay the network fee for the conversion. Your balance did not move.",
       "insufficient_usdc": "Your wallet does not hold enough dollars to finish this withdrawal. Nothing more was sent."
     },
@@ -4663,8 +4703,8 @@
         "subtitle": "You transfer pesos from your bank.",
         "pesosBody": "When your money arrives, move it to Pesos with one tap.",
         "dollarsBody": "It stays in your Dollars.",
-        "pesosClosed": "Changing to Pesos opens during banking hours.",
-        "closedNow": "Closed now",
+        "pesosClosed": "Receiving in Pesos is not available right now.",
+        "closedNow": "Not available right now",
         "priceErrorTitle": "We could not check the price",
         "priceErrorBody": "Check your connection and try again."
       },
@@ -5361,9 +5401,7 @@
       "fromDollars": "From your Dollars",
       "notEnough": "Not enough: you have {{balance}} in Pesos.",
       "notEnoughDollars": "Not enough: you have {{balance}} in Dollars.",
-      "range": "Between {{min}} and {{max}}",
-      "directClosed": "Rampa Externa opens during banking hours. You can withdraw now with P2P TuCOP.",
-      "directClosedNoAlternative": "Rampa Externa opens during banking hours. Try again later."
+      "range": "Between {{min}} and {{max}}"
     },
     "currencySheet": {
       "title": "Choose the currency",
@@ -6168,14 +6206,25 @@
     "title": "Invest",
     "gold": {
       "label": "Gold",
-      "subtitle": "Buy or sell whenever you want"
+      "subtitle": "Buy or sell whenever you want",
+      "subtitleSellOnly": "Sell whenever you want"
     },
     "investments": {
       "label": "Investments",
-      "subtitle": "Grow your money in Pesos or Dollars"
+      "subtitle": "Grow your money in Pesos or Dollars",
+      "subtitlePesosOnly": "Grow your money in Pesos",
+      "subtitleDollarsOnly": "Grow your money in Dollars",
+      "subtitleNone": "See and withdraw what you already invested"
     }
   },
   "numberKeypad": {
     "deleteDigit": "Delete digit"
+  },
+  "pesosUnavailable": {
+    "plain": "Not available with Pesos right now.",
+    "service": "Rampa Externa is not available with Pesos right now.",
+    "tryDollars": "If you have Dollars, you can try with them.",
+    "receiveDollars": "You can receive in Dollars.",
+    "orP2p": "You can also use P2P TuCOP."
   }
 }

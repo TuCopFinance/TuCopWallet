@@ -284,29 +284,33 @@ export default function GoldHome(_props: Props) {
         </View>
       )}
 
-      <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}>
-        <View style={styles.button}>
-          <Button
-            onPress={onPressSell}
-            text={t('goldFlow.home.sell')}
-            type={BtnTypes.SECONDARY}
-            size={BtnSizes.FULL}
-            disabled={isLoading || balance.isZero()}
-            testID="GoldHome/SellButton"
-          />
-        </View>
-        {canBuy && (
+      {(canBuy || !balance.isZero()) && (
+        <View
+          style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}
+        >
           <View style={styles.button}>
             <Button
-              onPress={onPressBuy}
-              text={t('goldFlow.home.buy')}
+              onPress={onPressSell}
+              text={t('goldFlow.home.sell')}
+              type={canBuy ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
               size={BtnSizes.FULL}
-              disabled={isLoading || noPrice || priceIsFallback}
-              testID="GoldHome/BuyButton"
+              disabled={isLoading || balance.isZero()}
+              testID="GoldHome/SellButton"
             />
           </View>
-        )}
-      </View>
+          {canBuy && (
+            <View style={styles.button}>
+              <Button
+                onPress={onPressBuy}
+                text={t('goldFlow.home.buy')}
+                size={BtnSizes.FULL}
+                disabled={isLoading || noPrice || priceIsFallback}
+                testID="GoldHome/BuyButton"
+              />
+            </View>
+          )}
+        </View>
+      )}
     </View>
   )
 }

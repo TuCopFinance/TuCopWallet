@@ -46,7 +46,7 @@ import reducer, {
   State,
 } from 'src/tucopramp/slice'
 import {
-  OfframpOrderRequest,
+  OfframpOrderCreateBody,
   OfframpOrderResponse,
   OnrampOrderResponse,
   OrderDetail,
@@ -358,7 +358,7 @@ describe('onrampReset', () => {
 })
 
 describe('orderRequestFingerprint', () => {
-  const body: OfframpOrderRequest = {
+  const body: OfframpOrderCreateBody = {
     gross_amount_cop: 150_000,
     cedula: '1017123456',
     full_name: 'Ana Perez',
@@ -366,6 +366,7 @@ describe('orderRequestFingerprint', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
+    destination: { ownership: 'own' },
   }
 
   it('ignores key order', () => {
@@ -380,10 +381,28 @@ describe('orderRequestFingerprint', () => {
       orderRequestFingerprint(body)
     )
   })
+
+  it('changes when the receiving account changes owner', () => {
+    const thirdParty: OfframpOrderCreateBody = {
+      ...body,
+      destination: {
+        ownership: 'third_party',
+        holder: {
+          full_name: 'Rosa Gomez',
+          document_type: 'CC',
+          document_number: '52123456',
+          reason: 'es mi mama',
+        },
+      },
+    }
+    expect(orderRequestFingerprint(thirdParty)).not.toBe(orderRequestFingerprint(body))
+    // The holder is not kept in clear inside the fingerprint.
+    expect(orderRequestFingerprint(thirdParty)).not.toContain('Rosa')
+  })
 })
 
 describe('submitOfframpOrderSaga idempotency', () => {
-  const body: OfframpOrderRequest = {
+  const body: OfframpOrderCreateBody = {
     gross_amount_cop: 150_000,
     cedula: '1017123456',
     full_name: 'Ana Perez',
@@ -391,6 +410,7 @@ describe('submitOfframpOrderSaga idempotency', () => {
     payout_method: 'bre_b_key',
     bre_b_key: '@ana',
     consent_accepted: true,
+    destination: { ownership: 'own' },
   }
 
   async function submittedKey(state: ReturnType<typeof rootState>) {
@@ -1349,6 +1369,7 @@ describe('error reporting', () => {
           payout_method: 'bre_b_key',
           bre_b_key: '@a',
           consent_accepted: true,
+          destination: { ownership: 'own' },
         },
       },
     })

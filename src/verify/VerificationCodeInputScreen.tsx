@@ -1,4 +1,3 @@
-import { useHeaderHeight } from '@react-navigation/elements'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +15,7 @@ import { StackParamList } from 'src/navigator/types'
 import colors from 'src/styles/colors'
 import { useVerifyPhoneNumber } from 'src/verify/hooks'
 import VerificationCodeInput from 'src/verify/VerificationCodeInput'
+import { useStackHeaderHeight } from 'src/navigator/StackHeader'
 
 function VerificationCodeInputScreen({
   route,
@@ -25,7 +25,7 @@ function VerificationCodeInputScreen({
   const [showHelpDialog, setShowHelpDialog] = useState(false)
 
   const { t } = useTranslation()
-  const headerHeight = useHeaderHeight()
+  const headerHeight = useStackHeaderHeight()
   const { resendSms, setSmsCode, verificationStatus } = useVerifyPhoneNumber(
     route.params.e164Number,
     route.params.countryCallingCode

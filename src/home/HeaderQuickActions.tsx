@@ -4,10 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { TabHomeEvents } from 'src/analytics/Events'
 import { navigateToDeposit, navigateToWithdraw } from 'src/fiatExchanges/rampEntry'
-import QuickActionsWithdraw from 'src/icons/quick-actions/Withdraw'
-import Receive from 'src/icons/tab-home/Receive'
-import Recharge from 'src/icons/tab-home/Recharge'
-import Send from 'src/icons/tab-home/Send'
+import { moneyActionIcon } from 'src/components/moneyActionIcons'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import Colors from 'src/styles/colors'
@@ -48,9 +45,7 @@ export default function HeaderQuickActions() {
     <View style={styles.row}>
       <Touchable style={styles.item} onPress={onPressSendMoney} testID="Header/SendMoney">
         <View style={styles.itemInner}>
-          <View style={styles.iconWrap}>
-            <Send size={24} />
-          </View>
+          <View style={styles.iconWrap}>{moneyActionIcon('send')}</View>
           <Text style={styles.label} numberOfLines={1}>
             {t('tabHome.sendMoney')}
           </Text>
@@ -58,9 +53,7 @@ export default function HeaderQuickActions() {
       </Touchable>
       <Touchable style={styles.item} onPress={onPressReceiveMoney} testID="Header/ReceiveMoney">
         <View style={styles.itemInner}>
-          <View style={styles.iconWrap}>
-            <Receive size={24} />
-          </View>
+          <View style={styles.iconWrap}>{moneyActionIcon('receive')}</View>
           <Text style={styles.label} numberOfLines={1}>
             {t('tabHome.receiveMoney')}
           </Text>
@@ -68,9 +61,7 @@ export default function HeaderQuickActions() {
       </Touchable>
       <Touchable style={styles.item} onPress={onPressRecharge} testID="Header/AddCOPm">
         <View style={styles.itemInner}>
-          <View style={styles.iconWrap}>
-            <Recharge size={24} />
-          </View>
+          <View style={styles.iconWrap}>{moneyActionIcon('recharge')}</View>
           <Text style={styles.label} numberOfLines={1}>
             {t('tabHome.addCOPm')}
           </Text>
@@ -78,9 +69,7 @@ export default function HeaderQuickActions() {
       </Touchable>
       <Touchable style={styles.item} onPress={onPressWithdraw} testID="Header/SpendMoney">
         <View style={styles.itemInner}>
-          <View style={styles.iconWrap}>
-            <QuickActionsWithdraw color={Colors.primary} />
-          </View>
+          <View style={styles.iconWrap}>{moneyActionIcon('withdraw')}</View>
           <Text style={styles.label} numberOfLines={1}>
             {t('tabHome.spendMoney')}
           </Text>
