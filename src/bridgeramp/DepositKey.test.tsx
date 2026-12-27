@@ -236,7 +236,7 @@ describe('DepositKey', () => {
 
   it('keeps retry disabled on identity_rate_limited until Retry-After, with no time shown', () => {
     forgetIdentityLimit()
-    rememberIdentityLimit('identity_rate_limited', 60)
+    rememberIdentityLimit('identity_rate_limited', 60, 'direct')
     const { getByTestId, store } = renderKey(
       'pesos',
       depositState({

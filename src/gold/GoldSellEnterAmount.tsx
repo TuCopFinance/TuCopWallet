@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { noPriceText } from 'src/swap/useSwapFlow'
+import { noGoodPriceText, noPriceText } from 'src/swap/useSwapFlow'
 import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -172,7 +172,7 @@ export default function GoldSellEnterAmount(_props: Props) {
             text: t('swapFlow.amount.rateLimited', { seconds: issue.seconds }),
           }
         case 'noGoodPrice':
-          return { kind: 'error', text: t('swapFlow.amount.noGoodPrice'), action: retryAction }
+          return { kind: 'error', text: noGoodPriceText(t, issue), action: retryAction }
         case 'noPrice':
           return {
             kind: 'error',

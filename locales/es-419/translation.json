@@ -5753,10 +5753,12 @@
       "feeShort": "Para la comisión de red necesitas {{amount}} más en {{token}}.",
       "noPrice": "No pudimos cargar el precio. Tu plata no se movió.",
       "noGoodPrice": "No hay un buen precio para ese monto ahora. Prueba con otro monto.",
-      "tooLargeNow": "Ese monto es muy grande para cambiarlo a buen precio ahora.",
+      "tooLargeNow": "Este monto es muy grande para cambiarlo ahora.",
+      "tryAnother": "Prueba con otro monto.",
       "tryUpTo": "Prueba con hasta {{amount}}",
       "offline": "Sin conexión. Revisa tu internet e intenta de nuevo.",
-      "rateLimited": "El servicio está saturado. Intenta de nuevo en {{seconds}} s."
+      "rateLimited": "El servicio está saturado. Intenta de nuevo en {{seconds}} s.",
+      "lossTooLarge": "No permitimos cambios con una pérdida tan grande."
     },
     "retry": "Reintentar",
     "review": {
@@ -5780,7 +5782,10 @@
       "expiredBody": "Actualízalo para ver el valor de ahora. Tu plata no se movió.",
       "refresh": "Actualizar valor",
       "before": "Antes {{amount}}",
-      "requoteFailed": "No pudimos confirmar el precio. Tu plata no se movió. Intenta de nuevo."
+      "requoteFailed": "No pudimos confirmar el precio. Tu plata no se movió. Intenta de nuevo.",
+      "priceCost": "Cuesta por el precio",
+      "priceCostAtLeast": "Al menos {{percent}}% ({{amount}})",
+      "priceCostValue": "{{percent}}% ({{amount}})"
     },
     "detail": {
       "titleSwap": "Detalle del cambio",
@@ -6317,6 +6322,7 @@
     "plain": "No disponible con Pesos por ahora.",
     "service": "Rampa Externa no está disponible con Pesos por ahora.",
     "tryDollars": "Si tienes Dólares, puedes intentarlo con ellos.",
+    "later": "Inténtalo más tarde.",
     "receiveDollars": "Puedes recibir en Dólares.",
     "orP2p": "También puedes usar P2P TuCOP."
   }

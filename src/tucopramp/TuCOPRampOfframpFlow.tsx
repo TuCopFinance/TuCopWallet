@@ -45,6 +45,8 @@ import {
 import { addConsentBreadcrumb } from 'src/tucopramp/consentBreadcrumb'
 import { clientLimitCopyForCode, useClientLimits } from 'src/tucopramp/clientLimits'
 import ErrorFooter from 'src/tucopramp/ErrorFooter'
+import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
+import { useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { errorMessageKey, isPersonLimitCode } from 'src/tucopramp/errorCopy'
 import { formatCop } from 'src/tucopramp/format'
 import { copBalanceLabel } from 'src/bridgeramp/display'
@@ -959,6 +961,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     }
   }
 
+  const orderLocked = useIdentityLimitLock('p2p')
   const onSubmitOrder = () => {
     if (!quote || !consentAccepted || !destOwner) return
     // An expired value is refreshed on screen first: the user confirms what they will receive.
@@ -1687,6 +1690,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           <View style={smallScreen ? undefined : styles.confirmView}>
             <Text style={styles.reviewTitle}>{t('rampWithdraw.review.title')}</Text>
             <Text style={styles.confirmSubtitle}>{t('rampWithdraw.review.subtitle')}</Text>
+            <IdentityLimitNotice group="p2p" style={styles.identityNotice} />
 
             {(() => {
               // TuCOP absorbs the fee whenever the net amount the user receives is greater than
@@ -2339,7 +2343,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   onPress={onSubmitOrder}
                   size={BtnSizes.FULL}
                   type={BtnTypes.PRIMARY}
-                  disabled={!consentAccepted || !!quoteBalanceIssue || !destOwner}
+                  disabled={!consentAccepted || !!quoteBalanceIssue || !destOwner || orderLocked}
                   testID="tucopramp-offramp-confirm"
                   style={styles.confirmCta}
                 />
@@ -2461,6 +2465,9 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 const MONO_FONT = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' })
 
 const styles = StyleSheet.create({
+  identityNotice: {
+    marginBottom: Spacing.Regular16,
+  },
   container: { flex: 1, backgroundColor: Colors.white },
   content: { paddingHorizontal: Spacing.Regular16, paddingVertical: Spacing.Regular16 },
   label: {

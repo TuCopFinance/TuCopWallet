@@ -29,6 +29,7 @@ import {
   SwapAmountIssue,
   suggestedSmallerAmount,
   pesosUnavailableHint,
+  refusalIssue,
 } from 'src/swap/useSwapFlow'
 import { extractSquidEnvelope } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -235,6 +236,13 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
     ) {
       return { kind: 'rateLimited', seconds: squidEnvelope.retry_after_seconds }
     }
+    const refusal = refusalIssue(
+      quoteError,
+      isVirtualDolares ? undefined : fromToken,
+      networkConfig.xaut0TokenId,
+      parsedAmount
+    )
+    if (refusal) return refusal
     if (isNoGoodPriceError(quoteError)) {
       return {
         kind: 'noGoodPrice',
