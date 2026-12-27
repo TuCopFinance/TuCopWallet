@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import BigNumber from 'bignumber.js'
 import { i18n as i18nType } from 'i18next'
 import * as React from 'react'
 import { Provider } from 'react-redux'
@@ -20,6 +21,7 @@ import { OfframpOrderResponse, OnrampOrderResponse, OrderDetail } from 'src/tuco
 import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { navigateToURI } from 'src/utils/linking'
+import { getFeeCurrencyAndAmounts } from 'src/viem/prepareTransactions'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 import { mockCeloTokenId, mockTokenBalances } from 'test/values'
 
@@ -35,6 +37,12 @@ jest.mock('src/web3/contracts', () => ({
 jest.mock('src/tucopramp/clientLimits', () => ({
   ...jest.requireActual('src/tucopramp/clientLimits'),
   useClientLimits: jest.fn(() => null),
+}))
+jest.mock('src/viem/prepareTransactions', () => ({
+  ...jest.requireActual('src/viem/prepareTransactions'),
+  getFeeCurrencyAndAmounts: jest.fn(
+    jest.requireActual('src/viem/prepareTransactions').getFeeCurrencyAndAmounts
+  ),
 }))
 jest.mock('src/send/usePrepareSendTransactions', () => ({
   usePrepareSendTransactions: () => ({
@@ -700,10 +708,30 @@ describe('TuCOPRampOfframpFlow', () => {
         keyPrefill
       )
       expect(queryByTestId('tucopramp-offramp-quote-balance-error')).toBeNull()
-      expect(getByTestId('tucopramp-offramp-consent')).toBeTruthy()
+      expect(getByTestId('tucopramp-offramp-review-footer')).toContainElement(
+        getByTestId('tucopramp-offramp-consent')
+      )
       expect(getByTestId('tucopramp-offramp-review-footer')).toContainElement(
         getByTestId('tucopramp-offramp-confirm')
       )
+    })
+
+    it('says on the network fee row that it is charged apart from the Pesos', () => {
+      const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
+      const actual = feeMock.getMockImplementation()
+      feeMock.mockReturnValue({
+        maxFeeAmount: new BigNumber(1200),
+        estimatedFeeAmount: new BigNumber(1000),
+        feeCurrency: { tokenId: COPM_TOKEN_ID_MAINNET },
+      } as unknown as ReturnType<typeof getFeeCurrencyAndAmounts>)
+      try {
+        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const row = getByTestId('tucopramp-offramp-review-network-fee')
+        expect(row).toHaveTextContent(/rampWithdraw\.review\.feeApart/)
+        expect(row).toHaveTextContent(/rampCommon\.networkFee/)
+      } finally {
+        feeMock.mockImplementation(actual)
+      }
     })
 
     it('refreshes a value that expired while on screen instead of creating the order', () => {
