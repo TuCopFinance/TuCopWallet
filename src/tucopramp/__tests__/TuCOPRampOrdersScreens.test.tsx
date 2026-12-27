@@ -320,6 +320,24 @@ describe('TuCOPRampOrderDetailScreen', () => {
     await waitFor(() => expect(queryByTestId('ProofViewer/Image')).toBeNull())
   })
 
+  it('shows a dash for a missing amount and keeps a real 0', async () => {
+    jest
+      .mocked(getOrder)
+      .mockResolvedValue(detail({ net_amount_to_user_cop: null as unknown as number }))
+    const missing = renderDetail()
+    const missingRow = await missing.findByTestId('p2p-order-net-short')
+    expect(missingRow).toHaveTextContent('-')
+    expect(missingRow).not.toHaveTextContent('NaN')
+    expect(missingRow).not.toHaveTextContent('bridgeramp.units')
+    missing.unmount()
+
+    jest.mocked(getOrder).mockResolvedValue(detail({ net_amount_to_user_cop: 0 }))
+    const zero = renderDetail()
+    expect(await zero.findByTestId('p2p-order-net-short')).toHaveTextContent(
+      'bridgeramp.units.pesos, {"amount":"0"}'
+    )
+  })
+
   it('shows why a refund is owed', async () => {
     jest.mocked(getOrder).mockResolvedValue(
       detail({
