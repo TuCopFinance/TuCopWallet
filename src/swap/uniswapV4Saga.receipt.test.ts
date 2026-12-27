@@ -79,6 +79,10 @@ const providers = (receipt: any) => [
   [matchers.call.fn(readLiveFeeCurrencyBalances), []],
   [matchers.call.fn(sendPreparedTransactions), [swapHash]],
   [matchers.call.fn(publicClient[Network.Celo].waitForTransactionReceipt), receipt],
+  [
+    matchers.call.fn(publicClient[Network.Celo].getCode),
+    `0xef0100${networkConfig.batchExecutorAddressCelo.slice(2).toLowerCase()}`,
+  ],
 ]
 
 beforeEach(() => {
@@ -164,6 +168,20 @@ describe('uniswapV4SwapSubmitSaga with batch calls', () => {
       data: baseTransactions[0].data as `0x${string}`,
     })
     expect(args[0]).toHaveLength(batchCalls.length)
+  })
+})
+
+describe('uniswapV4SwapSubmitSaga on a wallet without our code', () => {
+  it('sends nothing and fails the swap', async () => {
+    await expectSaga(uniswapV4SwapSubmitSaga, action)
+      .withState(store.getState())
+      .provide([
+        [matchers.call.fn(publicClient[Network.Celo].getCode), '0x'],
+        ...providers({ status: 'success', transactionHash: swapHash, blockNumber: BigInt(1) }),
+      ] as any)
+      .not.call.fn(sendPreparedTransactions)
+      .put(swapError('v4-swap-id'))
+      .run()
   })
 })
 

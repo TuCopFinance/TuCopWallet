@@ -18,6 +18,7 @@ import {
   multiSwapTransitionComplete,
 } from 'src/dollarsSpend/slice'
 import { DOLARES_VIRTUAL_TOKEN_ID, SpendStep } from 'src/dollarsSpend/types'
+import { ActivationCheck, checkActivation, isOnTarget } from 'src/swap/activation/check'
 import { classifyError } from 'src/lib/errors'
 import { navigate } from 'src/navigator/NavigationService'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -46,14 +47,13 @@ import { addStandbyTransaction } from 'src/transactions/slice'
 import { newTransactionContext, TokenTransactionTypeV2 } from 'src/transactions/types'
 import { Network, NetworkId } from 'src/transactions/types'
 import { fetchWithTimeout } from 'src/utils/fetchWithTimeout'
+import { delegateRelayHeaders } from 'src/wri/relayHeaders'
 import Logger from 'src/utils/Logger'
-import { publicClient } from 'src/viem'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { Address } from 'viem'
 import { withPin } from 'src/tucopramp/pinSaga'
 import { swapReferencePricesSelector } from 'src/swap/referencePrices'
 import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
@@ -149,13 +149,9 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
   if (sevenSevenZeroTwoOn) {
     const walletAddress = yield* select(walletAddressSelector)
     if (walletAddress) {
-      const expectedDesignator = `0xef0100${networkConfig.batchExecutorAddressCelo
-        .slice(2)
-        .toLowerCase()}`
-      const code = yield* call(() =>
-        publicClient[Network.Celo].getCode({ address: walletAddress as Address })
-      )
-      let isOurDelegation = (code ?? '').toLowerCase() === expectedDesignator
+      const check: ActivationCheck = yield* call(checkActivation, walletAddress)
+      let isOurDelegation = check === 'ready'
+      let relaySent = false
 
       // If not delegated yet, ask the backend's sponsored-relay endpoint to
       // submit the type-0x04 setup tx. The relay pays gas in CELO from a
@@ -165,7 +161,8 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
       // Any failure (rate limit, hot wallet down, signing issue) silently
       // falls through to the legacy multi-step path so the user always
       // gets a working flow.
-      if (!isOurDelegation) {
+      // No new delegations without an approved target: the legacy loop runs.
+      if (check === 'activate' && networkConfig.activationTargetCelo) {
         try {
           const wallet = yield* call(getViemWallet, networkConfig.viemChain[Network.Celo])
           if (wallet.account) {
@@ -177,7 +174,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
             const auth = yield* call(() =>
               wallet.signAuthorization({
                 account: wallet.account!,
-                contractAddress: networkConfig.batchExecutorAddressCelo,
+                contractAddress: networkConfig.activationTargetCelo!,
               })
             )
             // viem's authorization object uses bigint fields; serialize for JSON.
@@ -185,7 +182,7 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
               userAddress: walletAddress,
               signedAuthorization: {
                 chainId: `0x${auth.chainId.toString(16)}`,
-                address: networkConfig.batchExecutorAddressCelo,
+                address: networkConfig.activationTargetCelo!,
                 nonce: `0x${auth.nonce.toString(16)}`,
                 yParity: auth.yParity === 0 ? '0x0' : '0x1',
                 r: auth.r,
@@ -193,9 +190,8 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
               },
             }
 
-            // Backend spec: happy path 3-7s; recommend 20s client timeout to
-            // cover worst-case mining variance + safety margin.
-            const RELAY_TIMEOUT_MS = 20_000
+            // The relay may queue up to 15 s and wait up to 30 s for the receipt.
+            const RELAY_TIMEOUT_MS = 60_000
             const RELAY_MAX_ATTEMPTS = 3
 
             // Try the relay up to RELAY_MAX_ATTEMPTS times. We hand-roll the
@@ -206,14 +202,16 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
             //     since the delegation tx may have mined despite the relay's
             //     verification step failing
             //   - 503/400: do not retry; fall through to legacy
+            const relayHeaders = yield* call(delegateRelayHeaders, walletAddress)
             let attempt = 0
+            relaySent = true
             while (attempt < RELAY_MAX_ATTEMPTS && !isOurDelegation) {
               const res = yield* call(
                 fetchWithTimeout,
                 networkConfig.wriDelegateRelayUrl,
                 {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: relayHeaders,
                   body: JSON.stringify(relayBody),
                 },
                 RELAY_TIMEOUT_MS
@@ -245,10 +243,8 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
                 // mined by now. Re-check before retrying so we don't re-sign
                 // a duplicate authorization.
                 Logger.warn(TAG, `relay 502; rechecking on-chain delegation`)
-                const recheckCode = yield* call(() =>
-                  publicClient[Network.Celo].getCode({ address: walletAddress as Address })
-                )
-                if ((recheckCode ?? '').toLowerCase() === expectedDesignator) {
+                const onTarget = yield* call(isOnTarget, walletAddress)
+                if (onTarget) {
                   Logger.info(TAG, `delegation now present on-chain after 502; proceeding`)
                   isOurDelegation = true
                   break
@@ -284,6 +280,14 @@ export function* executeMultiSwapSaga(action: PayloadAction<ExecuteMultiSwapPayl
               err instanceof Error ? err.message : String(err)
             }`
           )
+          // A timeout after the request left: the relay may still have mined it.
+          if (relaySent) {
+            try {
+              isOurDelegation = yield* call(isOnTarget, walletAddress)
+            } catch {
+              isOurDelegation = false
+            }
+          }
         }
       }
 

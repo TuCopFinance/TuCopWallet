@@ -5,6 +5,7 @@ import { dynamic, throwError } from 'redux-saga-test-plan/providers'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { decodeFunctionData } from 'viem'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
+import { checkActivation } from 'src/swap/activation/check'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
 import {
@@ -195,6 +196,47 @@ function quoteArgs(result: { effects: { call?: any[] } }): { atomicBatch?: boole
 describe('dollarsSpend saga dispatcher (flag-gated)', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  it('batches with no relay call when the shared check says the wallet is ready', async () => {
+    await expectSaga(
+      executeMultiSwapSaga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.call.fn(getFeatureGate), true],
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(checkActivation), 'ready'],
+        [matchers.call.fn(executeDollarsSpend7702Saga), undefined],
+      ])
+      .call.fn(executeDollarsSpend7702Saga)
+      .not.call.fn(getViemWallet)
+      .not.put(multiSwapStarted({ steps: [stepUsat], destinationLabel: 'Pesos' }))
+      .silentRun()
+  })
+
+  it('keeps the old loop when the shared check refuses (other code, dapp use, pending tx)', async () => {
+    await expectSaga(
+      executeMultiSwapSaga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.call.fn(getFeatureGate), true],
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.select.selector(tokensByIdSelector), mockTokensById],
+        [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative]],
+        [matchers.call.fn(fetchSwapQuoteForExecution), mockQuoteResult],
+        [matchers.call.fn(checkActivation), 'wallet_connect'],
+        {
+          race: () => ({
+            success: { type: 'swap/swapSuccess', payload: { swapId: 'mocked-1' } },
+          }),
+        },
+      ])
+      .not.call.fn(executeDollarsSpend7702Saga)
+      .not.call.fn(getViemWallet)
+      .put(multiSwapStarted({ steps: [stepUsat], destinationLabel: 'Pesos' }))
+      .silentRun()
   })
 
   it('when WRI_DOLLARS_SPEND_7702_V1 is off, runs the legacy sequential saga (no 7702 calls)', async () => {

@@ -5757,6 +5757,13 @@
       "sheetWait": "If you wait until more is available, you will probably lose less.",
       "accept": "I accept the loss",
       "back": "Back"
+    },
+    "activation": {
+      "notice": "To make the exchange in one step, we turn on a feature of your wallet. Only your wallet can use it.",
+      "failedPending": "You have another transaction in progress. Wait for it to finish and try again.",
+      "failedWallet": "With this wallet we can't make this exchange in one step. Try another amount.",
+      "failedRelay": "We couldn't make the exchange now. Your money didn't move. Try again or try another amount.",
+      "feeLater": "Worked out when you confirm"
     }
   },
   "inProgress": {

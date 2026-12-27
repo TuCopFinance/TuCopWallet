@@ -2291,4 +2291,16 @@ export const migrations = {
       },
     }
   },
+  265: (state: any) => ({
+    ...state,
+    swap: { ...state.swap, activation: null },
+    // Sessions still stored already block activation; with none stored the
+    // last use is unknown before this version.
+    walletConnect: state.walletConnect
+      ? {
+          ...state.walletConnect,
+          ...((state.walletConnect.sessions ?? []).length > 0 && { lastUsedAt: Date.now() }),
+        }
+      : state.walletConnect,
+  }),
 }

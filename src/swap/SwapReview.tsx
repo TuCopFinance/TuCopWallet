@@ -39,7 +39,7 @@ import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
 import { currentSwapSelector, priceImpactWarningThresholdSelector } from 'src/swap/selectors'
-import { swapCancel, swapStart } from 'src/swap/slice'
+import { ActivationFailure, swapCancel, swapStart, walletActivationStart } from 'src/swap/slice'
 import { Field, UNISWAP_V4_PROVIDER } from 'src/swap/types'
 import {
   exchangeTokenName,
@@ -55,7 +55,21 @@ import { v4 as uuidv4 } from 'uuid'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.SwapReview>
 
-type Phase = 'review' | 'confirming' | 'expired'
+type Phase = 'review' | 'activating' | 'confirming' | 'expired'
+
+// After activation the fresh quote is sent with no new tap only if it is not
+// worse than what the person confirmed.
+function activatedQuoteHolds(
+  confirmedGuaranteed: string | null,
+  confirmedRow: string | null,
+  quote: { guaranteedBuyAmount?: string; priceCost?: { percent: string } | null } | null
+) {
+  const guaranteed = quote?.guaranteedBuyAmount
+  const row = quote?.priceCost?.percent
+  if (!confirmedGuaranteed || !guaranteed || !confirmedRow || !row) return false
+  if (BigInt(guaranteed) < BigInt(confirmedGuaranteed)) return false
+  return new BigNumber(row).lte(new BigNumber(confirmedRow).plus(0.1))
+}
 
 // Review step of Cambiar (s4-09 family). Re-quotes on mount and again on the
 // CTA; when the value the user saw moved, it shows "Este valor venció"
@@ -82,6 +96,15 @@ export default function SwapReview({ route, navigation }: Props) {
 
   const swapStatus = swapId && currentSwap?.id === swapId ? currentSwap.status : null
 
+  // One confirmation even when the wallet must be activated first: the same
+  // press activates, asks the price again and sends, unless the price moved.
+  const activation = useSelector((state) => state.swap.activation)
+  const activationId = useRef<string | null>(null)
+  const confirmedGuaranteed = useRef<string | null>(null)
+  const confirmedRow = useRef<string | null>(null)
+  const [activated, setActivated] = useState(false)
+  const [activationFailure, setActivationFailure] = useState<ActivationFailure | null>(null)
+
   const receiveLabel = flow.receiveAmount
     ? exchangeAmountLabel(flow.quoteToToken, flow.receiveAmount)
     : null
@@ -98,9 +121,52 @@ export default function SwapReview({ route, navigation }: Props) {
   // After the CTA re-quote lands: same value -> send; moved -> expired.
   const pressedStamp = useRef<unknown>(null)
   useEffect(() => {
+    if (phase !== 'activating' || !activation || activation.id !== activationId.current) return
+    if (activation.status === 'done') {
+      setActivated(true)
+      pressedStamp.current = quoteStamp
+      setPhase('confirming')
+      flow.refresh()
+    } else if (activation.status === 'failed') {
+      setActivated(false)
+      setActivationFailure(
+        activation.reason === 'cancelled' ? null : (activation.reason ?? 'relay')
+      )
+      setPhase('review')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activation?.status, activation?.id, phase])
+
+  useEffect(() => {
     if (phase !== 'confirming' || flow.loading || quoteStamp === pressedStamp.current) return
+    const wasActivated = activated
+    setActivated(false)
     if (!flow.canContinue || !receiveLabel) {
       setRequoteFailed(true)
+      setPhase('review')
+      return
+    }
+    if (wasActivated) {
+      // Still not runnable in one transaction: stop, nothing signed.
+      if (flow.quote?.needsActivation) {
+        setActivationFailure('relay')
+        setPhase('review')
+        return
+      }
+      // Sent with no new tap only when the guaranteed amount is not lower and
+      // the loss row is not more than 0.1 point higher than what was
+      // confirmed. Anything unknown asks again.
+      if (!activatedQuoteHolds(confirmedGuaranteed.current, confirmedRow.current, flow.quote)) {
+        setPreviousReceiveLabel(shownReceiveLabel)
+        setPhase('expired')
+        return
+      }
+      submit()
+      setPhase('review')
+      return
+    }
+    // A quote that needs activation is never signed: show it for a press.
+    if (flow.quote?.needsActivation) {
       setPhase('review')
       return
     }
@@ -183,7 +249,15 @@ export default function SwapReview({ route, navigation }: Props) {
     const quote = flow.quote
     const fromToken = quote && flow.tokensById[quote.fromTokenId]
     const toToken = quote && flow.tokensById[quote.toTokenId]
-    if (!quote || !fromToken || !toToken || quote.preparedTransactions.type !== 'possible') return
+    if (
+      !quote ||
+      !fromToken ||
+      !toToken ||
+      quote.needsActivation ||
+      quote.preparedTransactions.type !== 'possible'
+    ) {
+      return
+    }
 
     const { estimatedPriceImpact, price, allowanceTarget, appFeePercentageIncludedInPrice } = quote
     AppAnalytics.track(SwapEvents.swap_review_submit, {
@@ -247,7 +321,7 @@ export default function SwapReview({ route, navigation }: Props) {
   }
 
   const onPressCta = () => {
-    if (phase === 'confirming') return
+    if (phase === 'confirming' || phase === 'activating') return
     if (phase === 'expired') {
       setShownReceiveLabel(null)
       setPhase('review')
@@ -255,6 +329,17 @@ export default function SwapReview({ route, navigation }: Props) {
       return
     }
     setRequoteFailed(false)
+    setActivationFailure(null)
+    setActivated(false)
+    if (flow.quote?.needsActivation) {
+      const id = uuidv4()
+      activationId.current = id
+      confirmedGuaranteed.current = flow.quote.guaranteedBuyAmount ?? null
+      confirmedRow.current = flow.quote.priceCost?.percent ?? null
+      setPhase('activating')
+      dispatch(walletActivationStart({ id }))
+      return
+    }
     pressedStamp.current = quoteStamp
     setPhase('confirming')
     flow.refresh()
@@ -262,6 +347,7 @@ export default function SwapReview({ route, navigation }: Props) {
 
   const onRetryQuote = () => {
     setRequoteFailed(false)
+    setActivationFailure(null)
     flow.refresh()
   }
 
@@ -284,13 +370,25 @@ export default function SwapReview({ route, navigation }: Props) {
             !(flow.issue.kind === 'noGoodPrice' && flow.issue.tooLarge),
           testID: 'SwapReview/Issue',
         }
-      : requoteFailed && !flow.issue && !flow.loading
+      : activationFailure && !flow.loading
         ? {
-            text: t('swapFlow.review.requoteFailed'),
-            retry: true,
-            testID: 'SwapReview/RequoteFailed',
+            text: t(
+              activationFailure === 'pending_tx'
+                ? 'swapFlow.activation.failedPending'
+                : activationFailure === 'wallet_connect' || activationFailure === 'other_code'
+                  ? 'swapFlow.activation.failedWallet'
+                  : 'swapFlow.activation.failedRelay'
+            ),
+            retry: activationFailure === 'pending_tx' || activationFailure === 'relay',
+            testID: 'SwapReview/ActivationFailed',
           }
-        : null
+        : requoteFailed && !flow.issue && !flow.loading
+          ? {
+              text: t('swapFlow.review.requoteFailed'),
+              retry: true,
+              testID: 'SwapReview/RequoteFailed',
+            }
+          : null
 
   const onCancel = () => {
     if (swapId) dispatch(swapCancel(swapId))
@@ -377,7 +475,9 @@ export default function SwapReview({ route, navigation }: Props) {
   }
 
   const isExpired = phase === 'expired'
-  const busy = phase === 'confirming' || !!multiSwapInFlight || multiSwapPending
+  const busy =
+    phase === 'confirming' || phase === 'activating' || !!multiSwapInFlight || multiSwapPending
+  const needsActivation = !!flow.quote?.needsActivation && !isExpired
   const rowsLoading = flow.loading && phase !== 'confirming'
   const shownOffer =
     flow.lossToAccept && !isExpired ? offerAtQuoteCost(flow.lossToAccept, priceCost) : null
@@ -399,11 +499,13 @@ export default function SwapReview({ route, navigation }: Props) {
     !!flow.networkFee &&
     (flow.networkFee.token?.tokenId === flow.fromToken?.tokenId ||
       (flow.isVirtualDolares && isDollarsToken(flow.networkFee.token?.tokenId)))
-  const feeLabel = flow.networkFeeLocal
-    ? t('swapFlow.review.approx', {
-        amount: localAmountLabel(localCurrencySymbol, flow.networkFeeLocal),
-      })
-    : undefined
+  const feeLabel = flow.quote?.needsActivation
+    ? t('swapFlow.activation.feeLater')
+    : flow.networkFeeLocal
+      ? t('swapFlow.review.approx', {
+          amount: localAmountLabel(localCurrencySymbol, flow.networkFeeLocal),
+        })
+      : undefined
   const feeTokenName = flow.networkFee ? exchangeTokenName(flow.networkFee.token) : ''
   const totalLabel = (() => {
     if (!feeIsFromToken || !flow.networkFee) return null
@@ -481,6 +583,13 @@ export default function SwapReview({ route, navigation }: Props) {
             sellToken={flow.fromToken}
             buyToken={flow.quoteToToken}
             testID="SwapReview/Loss"
+          />
+        )}
+        {needsActivation && !activationFailure && (
+          <InLineNotification
+            variant={NotificationVariant.Info}
+            description={t('swapFlow.activation.notice')}
+            testID="SwapReview/ActivationNotice"
           />
         )}
         {isExpired && (

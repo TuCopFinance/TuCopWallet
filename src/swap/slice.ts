@@ -65,8 +65,24 @@ export interface SwapFeeMetadata {
   recordedAt: number
 }
 
+export type ActivationFailure =
+  | 'no_account'
+  | 'other_code'
+  | 'wallet_connect'
+  | 'pending_tx'
+  | 'cancelled'
+  | 'relay'
+
+export interface WalletActivation {
+  id: string
+  status: 'started' | 'done' | 'failed'
+  reason?: ActivationFailure
+}
+
 export interface State {
   currentSwap: SwapTask | null
+  // Activation for a one-transaction swap, tied to one press of Confirmar.
+  activation: WalletActivation | null
   /**
    * In percentage, between 0 and 100
    */
@@ -92,6 +108,7 @@ const MAX_FEE_METADATA_ENTRIES = 500
 
 const initialState: State = {
   currentSwap: null,
+  activation: null,
   priceImpactWarningThreshold: 4, // 4% by default
   lastSwapped: [],
   feeMetadataByTxHash: {},
@@ -129,6 +146,20 @@ export const slice = createSlice({
   name: 'swap',
   initialState,
   reducers: {
+    walletActivationStart: (state, action: PayloadAction<{ id: string }>) => {
+      state.activation = { id: action.payload.id, status: 'started' }
+    },
+    walletActivationDone: (state, action: PayloadAction<{ id: string }>) => {
+      if (state.activation?.id === action.payload.id) state.activation.status = 'done'
+    },
+    walletActivationFailed: (
+      state,
+      action: PayloadAction<{ id: string; reason: ActivationFailure }>
+    ) => {
+      if (state.activation?.id !== action.payload.id) return
+      state.activation.status = 'failed'
+      state.activation.reason = action.payload.reason
+    },
     swapStart: (state, action: PayloadAction<SwapInfo>) => {
       state.currentSwap = {
         id: action.payload.swapId,
@@ -202,6 +233,9 @@ export const slice = createSlice({
 })
 
 export const {
+  walletActivationStart,
+  walletActivationDone,
+  walletActivationFailed,
   swapStart,
   swapSuccess,
   swapError,

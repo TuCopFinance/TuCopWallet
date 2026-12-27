@@ -47,6 +47,10 @@ export enum StatsigFeatureGates {
   SHOW_NEERU_VAULTS = 'show_neeru_vaults',
   WRI_PREFLIGHT_SWAP_SIMULATION = 'wri_preflight_swap_simulation',
   WRI_DOLLARS_SPEND_7702_V1 = 'wri_dollars_spend_7702_v1',
+  // Cambiar may activate the wallet (EIP-7702, via the relay) inside the
+  // person's one confirmation, so a two-contract route runs as one batch.
+  // Off stops only new activations.
+  SWAP_ONE_STEP_ACTIVATION = 'swap_one_step_activation',
   // Flip the transaction feed source from Valora's getWalletTransactions to
   // TuCop's own indexer (which classifies EIP-7702 atomic batches that Valora
   // ignores). Coordinated with backend's INDEXER_ENABLED=true; do not roll
