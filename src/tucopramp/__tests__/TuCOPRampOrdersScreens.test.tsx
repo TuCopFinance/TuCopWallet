@@ -1,3 +1,4 @@
+import Clipboard from '@react-native-clipboard/clipboard'
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as React from 'react'
 import { Alert, Linking } from 'react-native'
@@ -510,6 +511,44 @@ describe('TuCOPRampOrderDetailScreen', () => {
     expect(
       await findByText('p2pOrders.bankAccountEnding, {"bank":"Bancolombia","last4":"4321"}')
     ).toBeTruthy()
+  })
+
+  it('shows the whole hash of the Pesos sent, behind the detail, and copies it', async () => {
+    const hash = '0x' + 'ab'.repeat(32)
+    jest.mocked(getOrder).mockResolvedValue(detail({ status: 'AWAITING_DEPOSIT' }))
+    const { findByTestId, getByTestId, queryByTestId } = render(
+      <Provider
+        store={createMockStore({
+          web3: { account: USER },
+          sentTransactionLog: {
+            byFlow: {
+              'offramp-deposit-ord-1': [
+                { flowId: 'offramp-deposit-ord-1', index: 0, nonce: 1, hash, status: 'pending' },
+              ],
+            },
+          },
+        })}
+      >
+        <TuCOPRampOrderDetailScreen
+          {...getMockStackScreenProps(Screens.TuCOPRampOrderDetailScreen, { orderId: 'ord-1' })}
+        />
+      </Provider>
+    )
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    const value = getByTestId('p2p-order-sent-hash/Value')
+    // Two halves of 33 for display; the label and the copy carry the whole hash.
+    expect(value.props.children).toBe(`${hash.slice(0, 33)}\n${hash.slice(33)}`)
+    expect(value.props.accessibilityLabel).toBe(hash)
+    fireEvent.press(getByTestId('p2p-order-sent-hash/Copy'))
+    expect(Clipboard.setString).toHaveBeenCalledWith(hash)
+    expect(queryByTestId('p2p-order-sent-hash')).toBeTruthy()
+  })
+
+  it('shows no sent hash when this wallet has no record of the send', async () => {
+    jest.mocked(getOrder).mockResolvedValue(detail())
+    const { findByTestId, queryByTestId } = renderDetail()
+    fireEvent.press(await findByTestId('p2p-order-show-detail'))
+    expect(queryByTestId('p2p-order-sent-hash')).toBeNull()
   })
 
   it('opens support with the order id', async () => {

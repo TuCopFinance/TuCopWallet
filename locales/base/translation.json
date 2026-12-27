@@ -4327,7 +4327,9 @@
     "reference": "Order {{id}}",
     "uploadNewProofCta": "Upload a new receipt",
     "continuePayCta": "Pay and upload receipt",
-    "feeLabel": "Fee ({{percent}} %)"
+    "feeLabel": "Fee ({{percent}} %)",
+    "sentHash": "Your Pesos transfer",
+    "sentHashCopied": "Copied"
   },
   "usdcRamp": {
     "source": {
