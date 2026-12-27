@@ -565,6 +565,8 @@ export async function prepareTransactions({
     maxGasFeeInDecimal: BigNumber
     estimatedGasFeeInDecimal: BigNumber
   }> = []
+  let skippedFeeCurrencyError: unknown
+  let estimatesAnswered = 0
   for (const feeCurrency of feeCurrencies) {
     if (feeCurrency.balance.isLessThanOrEqualTo(0) && !isGasSubsidized) {
       // No balance, try next fee currency
@@ -575,12 +577,25 @@ export async function prepareTransactions({
       !!spendToken &&
       spendToken.tokenId === feeCurrency.tokenId &&
       spendTokenAmount.isGreaterThan(0)
-    const estimatedTransactions = await tryEstimateTransactions(
-      baseTransactions,
-      feeCurrency,
-      isGasSubsidized,
-      spendsFeeCurrency ? spendTokenAmount : undefined
-    )
+    let estimatedTransactions: TransactionRequest[] | null
+    try {
+      estimatedTransactions = await tryEstimateTransactions(
+        baseTransactions,
+        feeCurrency,
+        isGasSubsidized,
+        spendsFeeCurrency ? spendTokenAmount : undefined
+      )
+    } catch (error) {
+      // A non-native fee currency can fail on its own (gas price or estimate
+      // in that currency); the next candidate may still work. If none of them
+      // answers, the first error is rethrown below, so a real revert is not
+      // reported as a missing network fee.
+      if (feeCurrency.isNative) throw error
+      Logger.warn(TAG, `Skipping fee currency ${feeCurrency.symbol}: estimate failed`, error)
+      if (skippedFeeCurrencyError === undefined) skippedFeeCurrencyError = error
+      continue
+    }
+    estimatesAnswered += 1
     if (!estimatedTransactions) {
       // Not enough balance to pay for gas, try next fee currency
       continue
@@ -642,6 +657,10 @@ export async function prepareTransactions({
       transactions: estimatedTransactions,
       feeCurrency,
     } satisfies PreparedTransactionsPossible
+  }
+
+  if (skippedFeeCurrencyError !== undefined && estimatesAnswered === 0) {
+    throw skippedFeeCurrencyError
   }
 
   if (feeCurrencies.length > 0) {
