@@ -68,7 +68,7 @@ export default function WithdrawAddBreBKey({ route }: Props) {
   const goBackWith = (choice: WithdrawDestinationChoice) => {
     if (done.current) return
     done.current = true
-    popToScreen(Screens.WithdrawDestination, { draft, added: choice })
+    popToScreen(Screens.WithdrawDestination, { draft, added: choice, addNew: false })
   }
 
   useEffect(() => {

@@ -52,7 +52,6 @@ import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.WithdrawMethod>
 
@@ -81,6 +80,7 @@ export default function WithdrawMethod({ route }: Props) {
 
   const copm = useTokenInfo(networkConfig.copmTokenId)
   const usdc = useTokenInfo(networkConfig.usdcTokenId)
+  const hasDollars = !!usdc && usdc.balance.gt(0)
   const amount = new BigNumber(draft.amount)
   const amountText = draft.currency === 'pesos' ? copLabel(amount) : usdLabel(amount)
   const destination = draft.destination
@@ -231,10 +231,11 @@ export default function WithdrawMethod({ route }: Props) {
       : !direct && !directSetup
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
         : bridgeOffHours
-          ? // The pill already says it is not available: the reason gives the way out.
-            getFeatureGate(USDC_RAMP_GATES.offramp)
+          ? // The pill already says it is not available: the reason gives the way out, and
+            // points to Dolares only when the user has some.
+            getFeatureGate(USDC_RAMP_GATES.offramp) && hasDollars
             ? t('pesosUnavailable.tryDollars')
-            : pesosUnavailableText(t, 'offramp')
+            : t('pesosUnavailable.plain')
           : bridgeError
             ? t('rampProviders.unreachableShort')
             : outsideServiceLimits(
@@ -276,8 +277,7 @@ export default function WithdrawMethod({ route }: Props) {
     bridgeShown &&
     bridgeOffHours &&
     getFeatureGate(USDC_RAMP_GATES.offramp) &&
-    !!usdc &&
-    usdc.balance.gt(0)
+    hasDollars
   const loading = !unlocked || directChecking
 
   const p2pRow = p2pShown ? (

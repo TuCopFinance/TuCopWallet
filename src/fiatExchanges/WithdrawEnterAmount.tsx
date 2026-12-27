@@ -93,7 +93,8 @@ function toInput(value: BigNumber, currency: WithdrawCurrency, decimalSeparator:
 export default function WithdrawEnterAmount({
   notice,
   useDollarsAt,
-}: { notice?: React.ReactNode; useDollarsAt?: number } = {}) {
+  onUsedDollars,
+}: { notice?: React.ReactNode; useDollarsAt?: number; onUsedDollars?: () => void } = {}) {
   const { t } = useTranslation()
   const { decimalSeparator, groupingSeparator } = getNumberFormatSettings()
   // Under 740 pt the chips go and the range or error line moves into the fixed footer, so the
@@ -239,7 +240,9 @@ export default function WithdrawEnterAmount({
 
   // Step 3 sends the user back here in Dolares when Pesos cannot go out (a new value each time).
   useEffect(() => {
-    if (useDollarsAt && dollarsShown) chooseCurrency('dollars')
+    if (!useDollarsAt) return
+    if (dollarsShown) chooseCurrency('dollars')
+    onUsedDollars?.()
   }, [useDollarsAt])
 
   const onContinue = () => {

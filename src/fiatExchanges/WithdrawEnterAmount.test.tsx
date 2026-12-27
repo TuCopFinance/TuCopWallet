@@ -79,10 +79,14 @@ function renderScreen(copm = '200000', usdc = '100') {
   )
 }
 
-function renderWith(store: ReturnType<typeof createMockStore>, useDollarsAt?: number) {
+function renderWith(
+  store: ReturnType<typeof createMockStore>,
+  useDollarsAt?: number,
+  onUsedDollars?: () => void
+) {
   return (
     <Provider store={store}>
-      <WithdrawEnterAmount useDollarsAt={useDollarsAt} />
+      <WithdrawEnterAmount useDollarsAt={useDollarsAt} onUsedDollars={onUsedDollars} />
     </Provider>
   )
 }
@@ -264,8 +268,11 @@ describe('WithdrawEnterAmount', () => {
     })
     const { getByTestId, rerender } = render(renderWith(store))
     expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.pesos')
-    rerender(renderWith(store, 1))
+    const onUsedDollars = jest.fn()
+    rerender(renderWith(store, 1, onUsedDollars))
     expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
+    // Cleared once used, so the amount step does not switch by itself when it opens again.
+    expect(onUsedDollars).toHaveBeenCalledTimes(1)
   })
 
   it('switches to Dolares with one tap when Rampa Externa cannot price Pesos', () => {

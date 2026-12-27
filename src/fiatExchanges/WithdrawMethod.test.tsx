@@ -448,6 +448,9 @@ describe('WithdrawMethod', () => {
     await flush()
     expect(getByTestId('WithdrawMethod/Direct')).toBeDisabled()
     expect(getByTestId('WithdrawMethod/P2P')).toBeDisabled()
+    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent('pesosUnavailable.tryDollars', {
+      exact: false,
+    })
     // Nothing to choose, so the help link gives its room to the rows.
     expect(queryByTestId('WithdrawMethod/WhichOne')).toBeNull()
     expect(queryByTestId('WithdrawMethod/ChangeAmount')).toBeNull()
@@ -456,6 +459,27 @@ describe('WithdrawMethod', () => {
       direction: 'offramp',
       useDollars: expect.any(Number),
     })
+    mockPrimaryRoute.mockReturnValue(null)
+  })
+
+  it('without Dolares says only that Pesos are not available, with no Dolares way out', async () => {
+    enableGates([...OFFRAMP_GATES, USDC_RAMP_GATES.offramp])
+    jest.mocked(getCopmOracleStatus).mockResolvedValue({ ...freshOracle, fresh: false })
+    mockPrimaryRoute.mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen(pesosDirectDraft, [], {
+      offramp: { activeCheckStatus: 'done', activeOrderId: 'ord_1' },
+    })
+    await flush()
+    expect(getByTestId('WithdrawMethod/Direct')).toHaveTextContent('pesosUnavailable.plain', {
+      exact: false,
+    })
+    expect(getByTestId('WithdrawMethod/Direct')).not.toHaveTextContent(
+      'pesosUnavailable.tryDollars',
+      {
+        exact: false,
+      }
+    )
+    expect(queryByTestId('WithdrawMethod/UseDollars')).toBeNull()
     mockPrimaryRoute.mockReturnValue(null)
   })
 

@@ -45,7 +45,10 @@ function StateScreen({ children }: { children: React.ReactNode }) {
 
 // Retirar entry: amount first, with one-line notices for withdrawals in flight. The wallet is unlocked
 // on entry because the active order check is signed; nothing signed runs before that.
-export default function WithdrawChooser({ useDollarsAt }: { useDollarsAt?: number } = {}) {
+export default function WithdrawChooser({
+  useDollarsAt,
+  onUsedDollars,
+}: { useDollarsAt?: number; onUsedDollars?: () => void } = {}) {
   const { t } = useTranslation()
   const { status: unlockStatus, retry: retryUnlock } = useRampUnlock(
     'rampProviders.pinReason.withdraw'
@@ -251,6 +254,7 @@ export default function WithdrawChooser({ useDollarsAt }: { useDollarsAt?: numbe
   return (
     <WithdrawEnterAmount
       useDollarsAt={useDollarsAt}
+      onUsedDollars={onUsedDollars}
       notice={
         directNotice ? (
           directNotice
