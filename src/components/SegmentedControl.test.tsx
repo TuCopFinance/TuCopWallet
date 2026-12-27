@@ -29,9 +29,7 @@ describe(SegmentedControl, () => {
   })
 
   it('keeps a black pill and a fixed size on the second tab', () => {
-    const { getByTestId } = render(
-      <SegmentedControl values={['Tab1', 'Tab2']} selectedIndex={1} />
-    )
+    const { getByTestId } = render(<SegmentedControl values={['Tab1', 'Tab2']} selectedIndex={1} />)
     const container = getByTestId('SegmentedControl')
     fireEvent(container, 'layout', { nativeEvent: { layout: { width: 200 } } })
 
