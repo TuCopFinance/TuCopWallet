@@ -141,7 +141,7 @@ describe('quoteCopmForExactUsdc', () => {
     expect(() =>
       assertCopmSwapTransactions([{ from: WALLET, to: ROUTER, data: '0x' } as any], {
         walletAddress: WALLET,
-        copmAddress: COPM,
+        sellTokenAddress: COPM,
         allowanceTarget: ROUTER,
         copmIn: BigInt(1),
       })
@@ -193,7 +193,7 @@ describe('quoteCopmForExactUsdc', () => {
 describe('assertCopmSwapTransactions', () => {
   const expected = {
     walletAddress: WALLET,
-    copmAddress: COPM,
+    sellTokenAddress: COPM,
     allowanceTarget: ROUTER,
     copmIn: BigInt(10),
   }
@@ -217,7 +217,7 @@ describe('assertCopmSwapTransactions', () => {
     ).toThrow('approve spender is not the quote router')
     expect(() =>
       assertCopmSwapTransactions([approveTx(ROUTER, BigInt(11)), swapTx()], expected)
-    ).toThrow('approve above the COPm sold')
+    ).toThrow('approve above the amount sold')
   })
 
   it('rejects a swap from another account or carrying CELO', () => {

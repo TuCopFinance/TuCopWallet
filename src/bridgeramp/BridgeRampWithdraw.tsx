@@ -547,16 +547,6 @@ export function RetirarStartFailed({
           {t('bridgeramp.supportCode', { requestId })}
         </Text>
       )}
-      {!!onRetry && (
-        <Button
-          text={t('bridgeramp.retry')}
-          onPress={onRetry}
-          type={BtnTypes.SECONDARY}
-          size={BtnSizes.FULL}
-          style={styles.cta}
-          testID="withdraw-start-failed-retry"
-        />
-      )}
       {p2pShown && (
         <Button
           text={t('rampWithdraw.start.withP2P')}
@@ -567,16 +557,29 @@ export function RetirarStartFailed({
           testID="withdraw-start-failed-p2p"
         />
       )}
-      <Button
-        text={t('rampWithdraw.method.changeAmount')}
-        onPress={() =>
-          leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
-        }
-        type={p2pShown ? BtnTypes.SECONDARY : BtnTypes.PRIMARY}
-        size={BtnSizes.FULL}
-        style={p2pShown ? styles.secondaryCta : styles.cta}
-        testID="withdraw-start-failed-amount"
-      />
+      {/* Two actions at most: with P2P TuCOP shown, back already changes the amount. */}
+      {!p2pShown && (
+        <Button
+          text={t('rampWithdraw.method.changeAmount')}
+          onPress={() =>
+            leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
+          }
+          type={BtnTypes.PRIMARY}
+          size={BtnSizes.FULL}
+          style={styles.cta}
+          testID="withdraw-start-failed-amount"
+        />
+      )}
+      {!!onRetry && (
+        <Button
+          text={t('bridgeramp.retry')}
+          onPress={onRetry}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondaryCta}
+          testID="withdraw-start-failed-retry"
+        />
+      )}
     </View>
   )
 }
