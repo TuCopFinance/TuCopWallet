@@ -296,8 +296,12 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
           {t('bridgeramp.amountOutOfRangeUsd', {
             min: usdLabel(range.min),
             max: usdLabel(range.max),
-            minCop: copLabel(quoteState.quote.copPerUsd.times(range.min)),
-            maxCop: copLabel(quoteState.quote.copPerUsd.times(range.max)),
+            minCop: copLabel(
+              quoteState.quote.copPerUsd.times(range.min).integerValue(BigNumber.ROUND_CEIL)
+            ),
+            maxCop: copLabel(
+              quoteState.quote.copPerUsd.times(range.max).integerValue(BigNumber.ROUND_FLOOR)
+            ),
           })}
         </Text>
       )}
@@ -507,8 +511,12 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
             ? t('bridgeramp.amountOutOfRangeUsd', {
                 min: usdLabel(range.min),
                 max: usdLabel(range.max),
-                minCop: copLabel(quoteState.quote.copPerUsd.times(range.min)),
-                maxCop: copLabel(quoteState.quote.copPerUsd.times(range.max)),
+                minCop: copLabel(
+                  quoteState.quote.copPerUsd.times(range.min).integerValue(BigNumber.ROUND_CEIL)
+                ),
+                maxCop: copLabel(
+                  quoteState.quote.copPerUsd.times(range.max).integerValue(BigNumber.ROUND_FLOOR)
+                ),
               })
             : quoteState.state === 'price-refused'
               ? rampPriceRefusalText(t, quoteState.refusal)
@@ -1180,7 +1188,9 @@ function ReviewStep({
           variant={NotificationVariant.Warning}
           description={
             belowFloor && minCop
-              ? t('bridgeramp.review.rateMoved', { min: copLabel(minCop) })
+              ? t('bridgeramp.review.rateMoved', {
+                  min: copLabel(new BigNumber(minCop).integerValue(BigNumber.ROUND_CEIL)),
+                })
               : t('bridgeramp.review.rateMovedUsd', {
                   min: usdLabel(range.min),
                   max: usdLabel(range.max),
