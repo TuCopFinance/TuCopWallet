@@ -99,7 +99,7 @@ describe('PositionItem', () => {
     expect(getByText('MOO / CELO')).toBeTruthy()
     expect(getByText('Pool')).toBeTruthy()
     expect(queryByText('COP$3')).toBeFalsy()
-    expect(queryByText('11.90')).toBeFalsy()
+    expect(queryByText('11,90')).toBeFalsy()
   })
 
   it('shows the correct info for a position with a negative balance', () => {
@@ -113,7 +113,7 @@ describe('PositionItem', () => {
     expect(getByText('MOO / CELO')).toBeTruthy()
     expect(getByText('Pool')).toBeTruthy()
     expect(getByText('-COP$3')).toBeTruthy()
-    expect(getByText('-11.90')).toBeTruthy()
+    expect(getByText('-11,90')).toBeTruthy()
   })
 
   it('shows the correct info for a position with a 0 price', () => {

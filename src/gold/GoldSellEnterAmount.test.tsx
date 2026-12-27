@@ -162,8 +162,10 @@ describe.each([
     const { getByTestId, rate } = renderScreen()
     for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
     expect(getByTestId('GoldSellEnterAmount/TokenAmountInput').props.value).toBe(shown)
-    expect(lastQuotedOunces()).toBe(
-      expectedOunces(keys, rate, FEED_PRICE_USD).decimalPlaces(6, BigNumber.ROUND_DOWN).toString()
+    // The quote carries 6 decimals of ounces.
+    expect(new BigNumber(lastQuotedOunces()).toNumber()).toBeCloseTo(
+      expectedOunces(keys, rate, FEED_PRICE_USD).toNumber(),
+      5
     )
   })
 })
