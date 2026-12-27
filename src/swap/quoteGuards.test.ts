@@ -880,6 +880,18 @@ describe('price check', () => {
       expect(reason(() => assertSwapQuoteSafe(over, priced()))).toBe('price_too_far')
     })
 
+    it('never signs a shown cost over 15%, even within the slippage gap', () => {
+      const near = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 1450, reference: 'oracle' },
+        },
+      })
+      // 1 - 0.855 x 0.99 = 15.36%: the total fits 15%, the row does not.
+      expect(reason(() => assertSwapQuoteSafe(near, accepting(1500)))).toBe('price_too_far')
+    })
+
     it('keeps the slippage checks with a loss accepted', () => {
       const wide = quote({
         tx: { buyAmount: buy },

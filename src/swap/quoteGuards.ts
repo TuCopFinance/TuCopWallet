@@ -792,7 +792,11 @@ function checkAcceptedLoss(
   const guaranteed = quote.details.guaranteedBuyAmount
   if (cost && guaranteed) {
     const gap = gapPercent(new BigNumber(tx.buyAmount), new BigNumber(guaranteed))
-    const allowed = ceiling.plus(gap).plus(SHOWN_ROUNDING_PERCENT)
+    // Never past the 15% stop on what the row shows.
+    const allowed = BigNumber.min(
+      ceiling.plus(gap).plus(SHOWN_ROUNDING_PERCENT),
+      SWAP_LOSS_TIERS.stopPercent
+    )
     if (new BigNumber(cost.percent).gt(allowed)) {
       fail('price_too_far', base, `cost ${cost.percent}% over accepted`)
     }
