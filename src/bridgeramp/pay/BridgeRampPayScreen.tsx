@@ -1235,14 +1235,14 @@ function ReviewRow({
   value: string
   detail?: string | null
   muted?: boolean
-  // The value keeps its one line and the label wraps first.
+  // When label and value do not fit on one line, the value goes under the label whole.
   valueFirst?: boolean
   onInfo?: () => void
   infoLabel?: string
   testID: string
 }) {
   return (
-    <View style={styles.reviewRow} testID={testID}>
+    <View style={[styles.reviewRow, valueFirst && styles.reviewRowWrap]} testID={testID}>
       {onInfo ? (
         <Touchable
           onPress={onInfo}
@@ -1257,7 +1257,7 @@ function ReviewRow({
           </View>
         </Touchable>
       ) : (
-        <Text style={[styles.reviewLabel, valueFirst && styles.reviewLabelShrink]}>{label}</Text>
+        <Text style={styles.reviewLabel}>{label}</Text>
       )}
       <View style={valueFirst ? styles.reviewValueFirst : styles.reviewValue}>
         <Text style={[styles.reviewValueText, muted && styles.muted]}>{value}</Text>
@@ -1906,8 +1906,8 @@ const styles = StyleSheet.create({
   reviewLabel: { ...typeScale.bodyMedium, color: Colors.gray4 },
   reviewLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.Tiny4 },
   reviewValue: { flex: 1, alignItems: 'flex-end' },
-  reviewLabelShrink: { flex: 1 },
-  reviewValueFirst: { flexShrink: 0, alignItems: 'flex-end' },
+  reviewRowWrap: { flexWrap: 'wrap', rowGap: 0 },
+  reviewValueFirst: { flexShrink: 1, marginLeft: 'auto', alignItems: 'flex-end' },
   reviewValueText: { ...typeScale.labelSemiBoldMedium, color: Colors.black, textAlign: 'right' },
   reviewDetail: { ...typeScale.bodySmall, color: Colors.gray4, textAlign: 'right' },
   muted: { color: Colors.gray4 },
