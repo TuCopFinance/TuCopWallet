@@ -3509,7 +3509,7 @@
   "celoDollarAmount": "<0></0> Dólar",
   "celoDollarAmount_plural": "<0></0> Dólares",
   "tabHome": {
-    "totalWithoutGold": "Sin contar tu Oro: no hay precio del oro ahora",
+    "totalWithoutGold": "Sin contar tu Oro: no hay precio ahora",
     "myWallet": "Mi billetera",
     "availableBalance": "Saldo disponible",
     "investmentsBalance": "En inversiones",
@@ -3776,9 +3776,9 @@
       "emptyBody": "No necesitas comprar una onza entera: con Pesos puedes empezar desde {{amount}}.",
       "valueUnavailable": "Valor en pesos no disponible",
       "noPriceTitle": "No pudimos cargar el precio del oro",
-      "noPriceBody": "Tu oro está seguro. Para comprar o vender necesitamos el precio de hoy.",
+      "noPriceBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar. Para comprar necesitamos el precio de hoy.",
       "buyOffBody": "Por ahora no se puede comprar oro.",
-      "noPriceSellBody": "Tu oro está seguro. Para vender necesitamos el precio de hoy."
+      "noPriceSellBody": "Tu oro está seguro. Puedes vender en onzas y ves lo que recibes antes de confirmar."
     },
     "buy": {
       "title": "Comprar Oro",

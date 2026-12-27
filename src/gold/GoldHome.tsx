@@ -96,9 +96,9 @@ export default function GoldHome(_props: Props) {
   }
 
   const localPrice = useMemo(() => {
-    if (!goldPriceUsd || !usdToLocalRate || priceIsFallback) return null
+    if (!goldPriceUsd || !usdToLocalRate) return null
     return new BigNumber(goldPriceUsd).multipliedBy(usdToLocalRate)
-  }, [goldPriceUsd, usdToLocalRate, priceIsFallback])
+  }, [goldPriceUsd, usdToLocalRate])
 
   const movements = useMemo(
     () =>
@@ -161,7 +161,7 @@ export default function GoldHome(_props: Props) {
           )}
         </View>
       )}
-      {priceIsDegraded && !priceIsFallback && !!localPrice && (
+      {(priceIsDegraded || priceIsFallback) && !!localPrice && (
         <Text style={styles.stale}>{t('goldFlow.stalePriceBadge')}</Text>
       )}
     </Card>
@@ -291,7 +291,7 @@ export default function GoldHome(_props: Props) {
             text={t('goldFlow.home.sell')}
             type={BtnTypes.SECONDARY}
             size={BtnSizes.FULL}
-            disabled={isLoading || noPrice || balance.isZero()}
+            disabled={isLoading || balance.isZero()}
             testID="GoldHome/SellButton"
           />
         </View>
@@ -301,7 +301,7 @@ export default function GoldHome(_props: Props) {
               onPress={onPressBuy}
               text={t('goldFlow.home.buy')}
               size={BtnSizes.FULL}
-              disabled={isLoading || noPrice}
+              disabled={isLoading || noPrice || priceIsFallback}
               testID="GoldHome/BuyButton"
             />
           </View>
