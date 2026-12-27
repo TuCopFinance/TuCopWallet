@@ -20,6 +20,8 @@ import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/loca
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useSelector } from 'src/redux/hooks'
+import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
@@ -161,6 +163,7 @@ function useBankActions(): { recharge: Action; withdraw: Action; receive: Action
 
 export function PesosDetails({ token }: { token: TokenBalance }) {
   const { t } = useTranslation()
+  const showSwap = useFeatureGate(StatsigFeatureGates.SHOW_SWAP)
   const money = useMoneyFormat()
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const { recharge, withdraw, receive } = useBankActions()
@@ -189,7 +192,7 @@ export function PesosDetails({ token }: { token: TokenBalance }) {
         actions={hasBalance ? [recharge, withdraw, send, receive] : [recharge, receive]}
         analyticsProps={getTokenAnalyticsProps(token)}
       />
-      {hasBalance && (
+      {hasBalance && showSwap && (
         <SwapRow
           toName={t('assets.dollars')}
           onPress={() =>
@@ -214,6 +217,7 @@ export function PesosDetails({ token }: { token: TokenBalance }) {
 
 export function DollarsDetails() {
   const { t } = useTranslation()
+  const showSwap = useFeatureGate(StatsigFeatureGates.SHOW_SWAP)
   const money = useMoneyFormat()
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol) ?? ''
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
@@ -258,7 +262,7 @@ export function DollarsDetails() {
             tokenId: 'dolares',
           }}
         />
-        {hasBalance && (
+        {hasBalance && showSwap && (
           <SwapRow
             toName={t('assets.pesos')}
             onPress={() =>

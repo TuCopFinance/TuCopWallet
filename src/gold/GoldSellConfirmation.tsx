@@ -20,6 +20,7 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
 import { goldErrorSelector, goldSellStatusSelector } from 'src/gold/selectors'
 import { resetGoldFlow, sellGoldStart } from 'src/gold/slice'
+import { useGoldSellToken } from 'src/gold/goldSellPrice'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { useXaut0Balance } from 'src/gold/useXaut0Balance'
 import InfoIcon from 'src/icons/status/InfoIcon'
@@ -46,7 +47,8 @@ const OUNCES_DISPLAY_DECIMALS = 6
 export default function GoldSellConfirmation({ route }: Props) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const { toTokenId, xautAmount } = route.params
+  const { toTokenId, xautAmount, priceUsd } = route.params
+  const sellToken = useGoldSellToken(priceUsd)
   const { balance } = useXaut0Balance()
   const flow = useGoldSellFlow({ toTokenId, xautAmount, immediate: true })
   const sellStatus = useSelector(goldSellStatusSelector)
@@ -91,10 +93,10 @@ export default function GoldSellConfirmation({ route }: Props) {
     () =>
       convertTokenToLocalAmount({
         tokenAmount: flow.parsedOunces,
-        tokenInfo: flow.xaut0Token,
+        tokenInfo: sellToken,
         usdToLocalRate,
       }),
-    [usdToLocalRate, flow.xaut0Token, flow.parsedOunces]
+    [usdToLocalRate, sellToken, flow.parsedOunces]
   )
   const sellLabel = sellLocal ? localAmountLabel(localCurrencySymbol, sellLocal) : ''
 

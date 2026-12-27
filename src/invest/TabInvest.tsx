@@ -13,6 +13,8 @@ import Grow from 'src/icons/tab-home/Grow'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useDispatch, useSelector } from 'src/redux/hooks'
+import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
@@ -29,10 +31,17 @@ function TabInvest() {
     dispatch(fetchGoldPrice())
   }, [dispatch])
 
+  const canBuyGold = useFeatureGate(StatsigFeatureGates.SHOW_GOLD)
+
   const openGold = () => {
     AppAnalytics.track(GoldEvents.gold_entrypoint_press)
     // Same rule as the old Inicio card: the intro only until the user has gold or has seen it.
-    navigate(buckets.goldLocal.gt(0) || hasSeenGoldInfo ? Screens.GoldHome : Screens.GoldInfoScreen)
+    // The intro invites to buy, so it is skipped while buying is off.
+    navigate(
+      buckets.goldLocal.gt(0) || hasSeenGoldInfo || !canBuyGold
+        ? Screens.GoldHome
+        : Screens.GoldInfoScreen
+    )
   }
 
   return (
@@ -45,7 +54,7 @@ function TabInvest() {
           full
           kind="gold"
           label={t('tabInvest.gold.label')}
-          value={money.local(buckets.goldLocal)}
+          value={buckets.goldPriceMissing ? '--' : money.local(buckets.goldLocal)}
           subtitle={t('tabInvest.gold.subtitle')}
           icon={<GoldIconSelector size={32} />}
           onPress={openGold}

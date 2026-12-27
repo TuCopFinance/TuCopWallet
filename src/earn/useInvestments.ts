@@ -61,19 +61,24 @@ export interface DollarFund {
   earnedUsd: BigNumber | null
 }
 
-export function useEarnPools(): EarnPosition[] {
-  const allPools = useSelector(earnPositionsSelector)
-  const neeruEnabled = getFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
-  return useMemo(
-    () => (neeruEnabled ? allPools : allPools.filter((p) => !isPesosTermPool(p))),
-    [allPools, neeruEnabled]
+// Whether the user can put new money in this pool.
+export function isPoolOffered(pool: EarnPosition): boolean {
+  return getFeatureGate(
+    isPesosTermPool(pool)
+      ? StatsigFeatureGates.SHOW_NEERU_VAULTS
+      : StatsigFeatureGates.SHOW_DOLLAR_FUNDS
   )
+}
+
+// Every pool, whatever its gate says: the gates stop new deposits (isPoolOffered), and
+// what the user already invested must stay visible and withdrawable.
+export function useEarnPools(): EarnPosition[] {
+  return useSelector(earnPositionsSelector)
 }
 
 // Settled positions exclude pending deposits and a position being closed, so the
 // totals never count money that is still moving.
 export function useNeeruHoldings() {
-  const neeruEnabled = getFeatureGate(StatsigFeatureGates.SHOW_NEERU_VAULTS)
   const allNeeruPositions = useSelector(neeruPositionsSelector)
   const closeStatus = useSelector(neeruCloseStatusSelector)
   const closingPositionId = useSelector(neeruClosingPositionIdSelector)
@@ -82,17 +87,15 @@ export function useNeeruHoldings() {
       ? allNeeruPositions.find((p) => p.positionId === closingPositionId)
       : undefined
   const pendingDeposits = useMemo(
-    () => (neeruEnabled ? allNeeruPositions.filter((p) => p.optimistic) : []),
-    [allNeeruPositions, neeruEnabled]
+    () => allNeeruPositions.filter((p) => p.optimistic),
+    [allNeeruPositions]
   )
   const settledPositions = useMemo(
     () =>
-      neeruEnabled
-        ? allNeeruPositions.filter(
-            (p) => !p.optimistic && p.positionId !== closingPosition?.positionId
-          )
-        : [],
-    [allNeeruPositions, closingPosition, neeruEnabled]
+      allNeeruPositions.filter(
+        (p) => !p.optimistic && p.positionId !== closingPosition?.positionId
+      ),
+    [allNeeruPositions, closingPosition]
   )
   return { pendingDeposits, settledPositions, closingPosition }
 }

@@ -118,6 +118,19 @@ export enum StatsigFeatureGates {
   // Default OFF: stays off until the backend gas relay for these flows is
   // reviewed. Off shows the existing not-enough-for-fee blocker.
   SPONSORED_NETWORK_FEE = 'sponsored_network_fee',
+  // Paying another person's Bre-B key (Pagar). Follows SHOW_USDCRAMP_OFFRAMP while Statsig
+  // has no value for it.
+  SHOW_BREB_PAYMENTS = 'show_breb_payments',
+  // Off switches, ON by default (see serviceGates.ts). Off stops new operations only: what
+  // the user already has stays visible and can always be taken out.
+  SHOW_SWAP = 'show_swap',
+  // Buying gold. Selling stays.
+  SHOW_GOLD = 'show_gold',
+  // Investing in dollar funds. SHOW_NEERU_VAULTS covers the Pesos terms.
+  SHOW_DOLLAR_FUNDS = 'show_dollar_funds',
+  SHOW_SUBSIDY = 'show_subsidy',
+  // Connecting new apps. Apps already connected keep working.
+  SHOW_WALLET_CONNECT = 'show_wallet_connect',
 }
 
 export enum StatsigExperiments {

@@ -103,20 +103,22 @@ export default function EarnBeforeDepositScreen({ navigation, route }: Props) {
             testID="EarnBeforeDeposit/SwapAndDeposit"
           />
         )}
-        <OptionRow
-          icon={<SwapArrows color={Colors.primary} />}
-          title={t('homeActions.swap')}
-          subtitle={
-            isPesosPool
-              ? t('earnFlow.noBalance.swapSub', { amount: usdLabel(dollarUsd) })
-              : t('earnFlow.noBalance.swapSubDollars')
-          }
-          onPress={() => {
-            track('Swap')
-            navigate(Screens.SwapScreenWithBack, { toTokenId: pool.dataProps.depositTokenId })
-          }}
-          testID="EarnBeforeDeposit/Swap"
-        />
+        {getFeatureGate(StatsigFeatureGates.SHOW_SWAP) && (
+          <OptionRow
+            icon={<SwapArrows color={Colors.primary} />}
+            title={t('homeActions.swap')}
+            subtitle={
+              isPesosPool
+                ? t('earnFlow.noBalance.swapSub', { amount: usdLabel(dollarUsd) })
+                : t('earnFlow.noBalance.swapSubDollars')
+            }
+            onPress={() => {
+              track('Swap')
+              navigate(Screens.SwapScreenWithBack, { toTokenId: pool.dataProps.depositTokenId })
+            }}
+            testID="EarnBeforeDeposit/Swap"
+          />
+        )}
         <OptionRow
           icon={<QuickActionsAdd color={Colors.primary} />}
           title={t('rampProviders.onramp.title')}

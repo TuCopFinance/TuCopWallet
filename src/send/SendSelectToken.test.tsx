@@ -12,6 +12,7 @@ import { COPmFirstTokensListSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import networkConfig from 'src/web3/networkConfig'
+import { getFeatureGate } from 'src/statsig'
 import { createMockStore, getMockStackScreenProps } from 'test/utils'
 
 jest.mock('src/tokens/selectors', () => ({
@@ -63,6 +64,8 @@ function renderScreen(tokens: TokenBalance[], storeOverrides: object = loadedSto
   )
   return { ...tree, props, store }
 }
+
+jest.mock('src/statsig')
 
 describe('SendSelectToken', () => {
   beforeEach(() => {
@@ -122,6 +125,15 @@ describe('SendSelectToken', () => {
       fromTokenId: networkConfig.copmTokenId,
       toTokenId: networkConfig.usdtTokenId,
     })
+  })
+
+  it('does not send to the exchange when Cambiar is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const { getByTestId, queryByTestId } = renderScreen([pesos, usdc, usdm, usdt, gold])
+    fireEvent.press(getByTestId('SendTokenGroups/More'))
+    expect(getByTestId('SendOtherTokens/USDT')).toBeDisabled()
+    expect(queryByTestId('SendOtherTokens/Missing')).toBeNull()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
   })
 
   it('skips to the amount when only one token has balance', () => {

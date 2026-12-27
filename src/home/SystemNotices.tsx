@@ -10,7 +10,7 @@ import { Spacing } from 'src/styles/styles'
 import Logger from 'src/utils/Logger'
 import { navigateToAppStore } from 'src/utils/appUpdateChecker'
 
-export type HomeNotice = 'invalidLink' | 'rampFailed'
+export type HomeNotice = 'invalidLink' | 'rampFailed' | 'connectionsOff'
 
 interface Props {
   notice?: HomeNotice
@@ -66,6 +66,19 @@ export default function SystemNotices({ notice, onDismissNotice }: Props) {
         ctaLabel={t('systemNotices.seeActivity')}
         onPressCta={seeActivity}
         testID="SystemNotices/RampFailed"
+      />
+    )
+  }
+  if (notice === 'connectionsOff') {
+    notices.push(
+      <InLineNotification
+        key="connectionsOff"
+        variant={NotificationVariant.Warning}
+        title={t('systemNotices.connectionsOff.title')}
+        description={t('systemNotices.connectionsOff.body')}
+        ctaLabel={t('close')}
+        onPressCta={onDismissNotice}
+        testID="SystemNotices/ConnectionsOff"
       />
     )
   }

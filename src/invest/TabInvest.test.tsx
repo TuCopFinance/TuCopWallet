@@ -7,9 +7,12 @@ import { useMoneyBuckets } from 'src/home/useMoneyBuckets'
 import TabInvest from 'src/invest/TabInvest'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/home/useMoneyBuckets')
+jest.mock('src/statsig')
 
 const zero = new BigNumber(0)
 
@@ -18,11 +21,13 @@ function renderInvest({
   investedLocal = new BigNumber(250000),
   hasSeenGoldInfo = false,
   hideBalances = false,
+  goldPriceMissing = false,
 }: {
   goldLocal?: BigNumber
   investedLocal?: BigNumber
   hasSeenGoldInfo?: boolean
   hideBalances?: boolean
+  goldPriceMissing?: boolean
 } = {}) {
   jest.mocked(useMoneyBuckets).mockReturnValue({
     loaded: true,
@@ -30,6 +35,7 @@ function renderInvest({
     dollarsUsd: zero,
     dollarsLocal: zero,
     goldLocal,
+    goldPriceMissing,
     investedLocal,
     totalLocal: goldLocal.plus(investedLocal),
     usdToLocalRate: new BigNumber(4000),
@@ -57,6 +63,12 @@ describe('TabInvest', () => {
     expect(store.getActions()).toContainEqual(fetchGoldPrice())
   })
 
+  it('shows -- for Oro, not a zero value, when there is no gold price', () => {
+    const { getByTestId } = renderInvest({ goldLocal: new BigNumber(0), goldPriceMissing: true })
+    expect(getByTestId('TabInvest/Gold')).toHaveTextContent(/--/)
+    expect(getByTestId('TabInvest/Gold')).not.toHaveTextContent(/\$0\.00/)
+  })
+
   it('masks the values when balances are hidden', () => {
     const { getByTestId } = renderInvest({ hideBalances: true })
     expect(getByTestId('TabInvest/Investments')).toHaveTextContent(/XX\.XX/)
@@ -76,6 +88,14 @@ describe('TabInvest', () => {
 
   it('opens gold directly once the intro was seen', () => {
     const { getByTestId } = renderInvest({ hasSeenGoldInfo: true })
+    fireEvent.press(getByTestId('TabInvest/Gold'))
+    expect(navigate).toHaveBeenCalledWith(Screens.GoldHome)
+  })
+
+  it('skips the intro, which invites to buy, when buying gold is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValueOnce(false).mockReturnValueOnce(false)
+    const { getByTestId } = renderInvest()
+    expect(getFeatureGate).toHaveBeenCalledWith(StatsigFeatureGates.SHOW_GOLD)
     fireEvent.press(getByTestId('TabInvest/Gold'))
     expect(navigate).toHaveBeenCalledWith(Screens.GoldHome)
   })

@@ -9,6 +9,8 @@ import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { useTokenInfo } from 'src/tokens/hooks'
+import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
+import { localAmountLabel } from 'src/swap/exchangeFormat'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
 import networkConfig from 'src/web3/networkConfig'
@@ -47,11 +49,11 @@ const dolares = {
   lastKnownPriceUsd: new BigNumber(1),
 } as TokenBalance
 
-function renderScreen(lastSellReceive: 'pesos' | 'dolares' | null = null) {
+function renderScreen(lastSellReceive: 'pesos' | 'dolares' | null = null, priceUsd?: string) {
   const store = createMockStore({ gold: { lastSellReceive } } as any)
   const tree = render(
     <Provider store={store}>
-      <MockedNavigator component={GoldSellReceive} params={{ xautAmount: '0.1' }} />
+      <MockedNavigator component={GoldSellReceive} params={{ xautAmount: '0.1', priceUsd }} />
     </Provider>
   )
   return { ...tree, store }
@@ -67,6 +69,23 @@ describe('GoldSellReceive', () => {
       canContinue: true,
       receiveAmount: new BigNumber(400),
     } as unknown as ReturnType<typeof useGoldSellFlow>)
+  })
+
+  it('shows the pesos sold with the gold price from step 1 and passes it on', () => {
+    const { store, getByText, getByTestId } = renderScreen(null, '4000')
+    const rate = new BigNumber(usdToLocalCurrencyRateSelector(store.getState()) ?? 0)
+    const symbol = getLocalCurrencySymbol(store.getState())
+    const label = localAmountLabel(
+      symbol,
+      new BigNumber('0.1').multipliedBy(4000).multipliedBy(rate)
+    )
+    expect(getByText(new RegExp(label.replace(/[.$]/g, '\\$&')))).toBeTruthy()
+
+    fireEvent.press(getByTestId('GoldSellReceive/pesos'))
+    expect(navigate).toHaveBeenCalledWith(
+      Screens.GoldSellConfirmation,
+      expect.objectContaining({ xautAmount: '0.1', priceUsd: '4000' })
+    )
   })
 
   it('shows both receive options with their own quote', () => {

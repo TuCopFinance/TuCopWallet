@@ -5,6 +5,7 @@ import { openUrl } from 'src/app/actions'
 import NotificationBox from 'src/home/NotificationBox'
 import { ensurePincode, navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
+import { getFeatureGate } from 'src/statsig'
 import { createMockStore } from 'test/utils'
 import { mockE164Number, mockTokenBalances } from 'test/values'
 import { ONBOARDING_FEATURES_ENABLED } from 'src/config'
@@ -14,6 +15,7 @@ import { isPhoneVerificationEnabled } from 'src/verify/phoneVerificationEnabled'
 const TWO_DAYS_MS = 2 * 24 * 60 * 1000
 const BACKUP_TIME = new Date().getTime() - TWO_DAYS_MS
 
+jest.mock('src/statsig')
 jest.mock('src/config', () => ({
   ...jest.requireActual('src/config'),
   ONBOARDING_FEATURES_ENABLED: { CloudBackup: false },
@@ -128,6 +130,21 @@ describe('NotificationBox', () => {
     expect(getByText('whatIsGold')).toBeTruthy()
     // Functionality disabled for now
     // expect(getByText('inviteAnyone')).toBeTruthy()
+  })
+
+  it('hides the gold education when buying gold is off', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(false)
+    const store = createMockStore({
+      ...storeDataNotificationsDisabled,
+      account: { ...storeDataNotificationsDisabled.account, celoEducationCompleted: false },
+    })
+    const { queryByText } = render(
+      <Provider store={store}>
+        <NotificationBox showOnlyHomeScreenNotifications={false} />
+      </Provider>
+    )
+    expect(queryByText('whatIsGold')).toBeNull()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
   })
 
   it('renders verification reminder when not verified', () => {

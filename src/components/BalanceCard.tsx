@@ -151,6 +151,8 @@ export default function BalanceCard({ testID }: Props) {
       visible: boolean
       label: string
       amount: BigNumber
+      // Held, but there is no price or rate to value it: shown as "--", never as 0.
+      missing?: boolean
       symbol?: string
       textColor: string
       expandable: boolean
@@ -172,6 +174,7 @@ export default function BalanceCard({ testID }: Props) {
       visible: true,
       label: t('tabHome.goldBalance'),
       amount: goldLocalValue,
+      missing: !goldBalance.isZero() && (!goldPriceUsd || !usdToLocalRate),
       textColor: Colors.balanceCardGoldStart,
       expandable: true,
       gradient: {
@@ -259,7 +262,9 @@ export default function BalanceCard({ testID }: Props) {
           {meta.label}
         </Text>
         <Text style={[styles.behindAmount, { color: meta.textColor }]} numberOfLines={1}>
-          {renderAmount(meta.amount, meta.symbol ?? localCurrencySymbol)}
+          {meta.missing && !hideBalances
+            ? '--'
+            : renderAmount(meta.amount, meta.symbol ?? localCurrencySymbol)}
         </Text>
       </View>
     )
@@ -418,7 +423,9 @@ export default function BalanceCard({ testID }: Props) {
             style={[styles.frontAmount, { color: meta.textColor }]}
             testID={`BalanceCard/${activeCard}/Front`}
           >
-            {renderAmount(meta.amount, meta.symbol ?? localCurrencySymbol)}
+            {meta.missing && !hideBalances
+              ? '--'
+              : renderAmount(meta.amount, meta.symbol ?? localCurrencySymbol)}
           </Text>
         </Touchable>
 

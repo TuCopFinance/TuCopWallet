@@ -26,6 +26,7 @@ type Props = NativeStackScreenProps<StackParamList, Screens.Alianzas>
 export default function AlianzasScreen(_props: Props) {
   const { t } = useTranslation()
   const { status, updating, retry } = useSubsidyCardStatus()
+  const subsidyEnabled = useFeatureGate(StatsigFeatureGates.SHOW_SUBSIDY)
   const donationEnabled = useFeatureGate(StatsigFeatureGates.SHOW_EARTHQUAKE_DONATION_2026_08)
 
   function onPressSubsidy() {
@@ -57,35 +58,37 @@ export default function AlianzasScreen(_props: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.intro}>{t('alianzas.screen.intro')}</Text>
 
-        <View>
-          <OptionRow
-            variant="card"
-            icon={logo}
-            title={subsidyTitle}
-            subtitle={subsidySubtitle}
-            onPress={onPressSubsidy}
-            chevron={status !== 'claimable'}
-            right={
-              status === 'claimable' ? (
-                <Touchable
-                  onPress={onPressSubsidy}
-                  style={styles.claimButton}
-                  borderRadius={20}
-                  testID="Alianzas/Subsidy/Claim"
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.claimText}>{t('alianzas.screen.claim')}</Text>
-                </Touchable>
-              ) : undefined
-            }
-            testID="Alianzas/Subsidy"
-          />
-          {status === 'error' && (
-            <TextButton onPress={retry} style={styles.retry} testID="Alianzas/Subsidy/Retry">
-              {t('tabHome.reFiColombiaSubsidies.retry')}
-            </TextButton>
-          )}
-        </View>
+        {subsidyEnabled && (
+          <View>
+            <OptionRow
+              variant="card"
+              icon={logo}
+              title={subsidyTitle}
+              subtitle={subsidySubtitle}
+              onPress={onPressSubsidy}
+              chevron={status !== 'claimable'}
+              right={
+                status === 'claimable' ? (
+                  <Touchable
+                    onPress={onPressSubsidy}
+                    style={styles.claimButton}
+                    borderRadius={20}
+                    testID="Alianzas/Subsidy/Claim"
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.claimText}>{t('alianzas.screen.claim')}</Text>
+                  </Touchable>
+                ) : undefined
+              }
+              testID="Alianzas/Subsidy"
+            />
+            {status === 'error' && (
+              <TextButton onPress={retry} style={styles.retry} testID="Alianzas/Subsidy/Retry">
+                {t('tabHome.reFiColombiaSubsidies.retry')}
+              </TextButton>
+            )}
+          </View>
+        )}
 
         {donationEnabled && (
           <OptionRow

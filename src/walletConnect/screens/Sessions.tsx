@@ -18,6 +18,8 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { networkConnectedSelector } from 'src/networkInfo/selectors'
 import { useSelector } from 'src/redux/hooks'
+import { useFeatureGate } from 'src/statsig/hooks'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -28,6 +30,11 @@ import { selectSessions } from 'src/walletConnect/selectors'
 type Props = NativeStackScreenProps<StackParamList, Screens.WalletConnectSessions>
 
 export const openScanner = () => navigate(Screens.QRNavigator, { screen: Screens.QRScanner })
+
+function ScanToConnectButton() {
+  const canConnect = useFeatureGate(StatsigFeatureGates.SHOW_WALLET_CONNECT)
+  return canConnect ? <QrScanButton testID="ScanButton" /> : null
+}
 
 function SessionRow({ session }: { session: SessionTypes.Struct }) {
   const { metadata } = session.peer
@@ -57,6 +64,7 @@ function SessionRow({ session }: { session: SessionTypes.Struct }) {
 function Sessions({ route, navigation }: Props) {
   const { t } = useTranslation()
   const { sessions } = useSelector(selectSessions)
+  const canConnect = useFeatureGate(StatsigFeatureGates.SHOW_WALLET_CONNECT)
   const isConnected = useSelector(networkConnectedSelector)
   const [notice] = useRouteNotice(route.params?.notice, () =>
     navigation.setParams({ notice: undefined })
@@ -99,18 +107,22 @@ function Sessions({ route, navigation }: Props) {
           {noticeView}
           <View style={styles.emptyCenter} testID="WalletConnectSessions/Empty">
             <Text style={styles.emptyTitle}>{t('connectedApps.empty.title')}</Text>
-            <Text style={styles.emptyBody}>{t('connectedApps.empty.body')}</Text>
+            <Text style={styles.emptyBody}>
+              {canConnect ? t('connectedApps.empty.body') : t('systemNotices.connectionsOff.title')}
+            </Text>
           </View>
         </ScrollView>
-        <StickyCtaBottom>
-          <Button
-            text={t('connectedApps.scan')}
-            onPress={openScanner}
-            size={BtnSizes.FULL}
-            type={BtnTypes.PRIMARY}
-            testID="WalletConnectSessions/Scan"
-          />
-        </StickyCtaBottom>
+        {canConnect && (
+          <StickyCtaBottom>
+            <Button
+              text={t('connectedApps.scan')}
+              onPress={openScanner}
+              size={BtnSizes.FULL}
+              type={BtnTypes.PRIMARY}
+              testID="WalletConnectSessions/Scan"
+            />
+          </StickyCtaBottom>
+        )}
       </SafeAreaView>
     )
   }
@@ -124,15 +136,17 @@ function Sessions({ route, navigation }: Props) {
           <SessionRow key={session.topic} session={session} />
         ))}
       </ScrollView>
-      <StickyCtaBottom>
-        <Button
-          text={t('connectedApps.connectAnother')}
-          onPress={openScanner}
-          size={BtnSizes.FULL}
-          type={BtnTypes.SECONDARY}
-          testID="WalletConnectSessions/ConnectAnother"
-        />
-      </StickyCtaBottom>
+      {canConnect && (
+        <StickyCtaBottom>
+          <Button
+            text={t('connectedApps.connectAnother')}
+            onPress={openScanner}
+            size={BtnSizes.FULL}
+            type={BtnTypes.SECONDARY}
+            testID="WalletConnectSessions/ConnectAnother"
+          />
+        </StickyCtaBottom>
+      )}
     </SafeAreaView>
   )
 }
@@ -140,7 +154,7 @@ function Sessions({ route, navigation }: Props) {
 Sessions.navigationOptions = () => {
   return {
     ...headerWithBackButton,
-    headerRight: () => <QrScanButton testID="ScanButton" />,
+    headerRight: () => <ScanToConnectButton />,
   }
 }
 

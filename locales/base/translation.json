@@ -286,20 +286,20 @@
   "backupPhrasePlaceholder": "horse leopard dog monkey shark tiger lemur whale squid wolf squirrel mouse lion elephant cat shrimp bear penguin deer turtle fox zebra goat giraffe",
   "guide": [
     {
-      "title": "Your Recovery Phrase is a special kind of password",
-      "text": "Your Recovery Phrase is the one and only way to access your account."
+      "title": "Your recovery phrase is a special kind of password",
+      "text": "Your recovery phrase is the one and only way to access your account."
     },
     {
-      "title": "Without your Recovery Phrase, you can lose access forever",
-      "text": "If you lose your phone, you must have your Recovery Phrase to get your account back. Nobody, not even {{appName}}, will be able to recover your funds without it."
+      "title": "Without your recovery phrase, you can lose access forever",
+      "text": "If you lose your phone, you must have your recovery phrase to get your account back. Nobody, not even {{appName}}, will be able to recover your funds without it."
     },
     {
       "title": "Write it down",
-      "text": "Write down your Recovery Phrase and store it in a safe place. Do not save it in your phone."
+      "text": "Write down your recovery phrase and store it in a safe place. Do not save it in your phone."
     },
     {
-      "title": "Keep your Phrase private",
-      "text": "Anyone with your Phrase will have access to your account and all of its funds. Don't share it with others."
+      "title": "Keep your phrase private",
+      "text": "Anyone with your phrase will have access to your account and all of its funds. Don't share it with others."
     }
   ],
   "consumerIncentivesTitle": "Supercharge is ending",
@@ -3051,6 +3051,8 @@
       "howItWorks": "How do investments work?",
       "emptyWalletTitle": "Your wallet is empty",
       "emptyWalletBody": "To invest you need Pesos or Dollars in your wallet. Today you have {{amount}}.",
+      "noneOfferedTitle": "No new investments for now",
+      "noneOfferedBody": "What you already invested stays the same: see it and withdraw it in Your investments.",
       "seeAvailable": "See available",
       "totalInvested": "You have invested",
       "totalEarned": "You have earned {{amount}}",
@@ -3481,6 +3483,7 @@
   "duration_yearMonth_one": "1 year, 1 month",
   "duration_yearMonth_other": "{{count}} years, {{count2}} months",
   "tabHome": {
+    "totalWithoutGold": "Not counting your Gold: no gold price right now",
     "myWallet": "My Wallet",
     "availableBalance": "Available balance",
     "investmentsBalance": "Investments",
@@ -3713,7 +3716,9 @@
       "emptyBody": "You don't need a whole ounce: with Pesos you can start from {{amount}}.",
       "valueUnavailable": "Value in pesos not available",
       "noPriceTitle": "We couldn't load the gold price",
-      "noPriceBody": "Your gold is safe. To buy or sell we need today's price."
+      "noPriceBody": "Your gold is safe. To buy or sell we need today's price.",
+      "buyOffBody": "Buying gold is not available for now.",
+      "noPriceSellBody": "Your gold is safe. To sell we need today's price."
     },
     "buy": {
       "title": "Buy Gold",
@@ -4189,7 +4194,9 @@
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
       "emailOptional": "Optional: you can leave it empty."
-    }
+    },
+    "orderCheckFailedTitle": "We could not load your order",
+    "orderCheckFailedBody": "Check your internet and try again."
   },
   "p2pOrders": {
     "entry": "View my P2P TuCOP orders",
@@ -4674,7 +4681,9 @@
         "pinTitle": "We need your PIN",
         "pinBody": "We need your PIN to show your top-up key.",
         "pausedTitle": "Your top-ups are paused",
-        "wrongWalletTitle": "Do not use this key"
+        "wrongWalletTitle": "Do not use this key",
+        "unavailableTitle": "Top up isn't available right now",
+        "unavailableBody": "Try again later. Your money didn't move."
       },
       "supportCodeLabel": "Support code",
       "supportCodeCopied": "Code copied",
@@ -6098,6 +6107,10 @@
     "rampFailed": {
       "title": "Your top-up was not completed",
       "body": "Check in Activity what happened before trying again."
+    },
+    "connectionsOff": {
+      "title": "New apps can't be connected for now",
+      "body": "The ones you already connected keep working."
     }
   },
   "legalScreen": {

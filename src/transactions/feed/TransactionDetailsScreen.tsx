@@ -8,6 +8,8 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { coinbasePaySendersSelector, rewardsSendersSelector } from 'src/recipients/reducer'
 import { useSelector } from 'src/redux/hooks'
+import { getFeatureGate } from 'src/statsig'
+import { StatsigFeatureGates } from 'src/statsig/types'
 import { useTokenInfo } from 'src/tokens/hooks'
 import TransactionDetails from 'src/transactions/feed/TransactionDetails'
 import { ClaimRewardContent } from 'src/transactions/feed/detailContent/ClaimRewardContent'
@@ -123,7 +125,9 @@ function TransactionDetailsScreen({ route }: Props) {
     case TokenTransactionTypeV2.CrossChainSwapTransaction:
     case TokenTransactionTypeV2.SwapTransaction:
       content = <SwapContent transaction={transaction} />
-      retryHandler = () => navigate(Screens.SwapEnterAmount, swapRetryParams(transaction))
+      if (canRetrySwap(transaction)) {
+        retryHandler = () => navigate(Screens.SwapEnterAmount, swapRetryParams(transaction))
+      }
       break
     case TokenTransactionTypeV2.Deposit:
     case TokenTransactionTypeV2.Withdraw:
@@ -165,6 +169,17 @@ export default TransactionDetailsScreen
 
 // A failed swap retries with the same pair and amount; an atomic batch that
 // spent several dollars retries as one Dólares amount.
+function canRetrySwap({ inAmount, outAmount }: TokenExchange) {
+  if (outAmount.tokenId === networkConfig.xaut0TokenId) {
+    return true // selling gold is never turned off
+  }
+  return getFeatureGate(
+    inAmount.tokenId === networkConfig.xaut0TokenId
+      ? StatsigFeatureGates.SHOW_GOLD
+      : StatsigFeatureGates.SHOW_SWAP
+  )
+}
+
 function swapRetryParams(transaction: TokenExchange) {
   const legs = transaction.fromTokenAmounts ?? []
   const isBatch = legs.length > 1

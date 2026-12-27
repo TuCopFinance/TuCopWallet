@@ -16,6 +16,7 @@ import { OnboardingEvents } from 'src/analytics/Events'
 import { ScrollDirection } from 'src/analytics/types'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Pagination from 'src/components/Pagination'
+import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import BackChevron from 'src/icons/navigation/BackChevron'
 import Times from 'src/icons/navigation/Times'
 import { navigateBack } from 'src/navigator/NavigationService'
@@ -23,6 +24,7 @@ import { TopBarIconButton } from 'src/navigator/TopBarButton'
 import colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import progressDots from 'src/styles/progressDots'
+import { Spacing } from 'src/styles/styles'
 import variables from 'src/styles/variables'
 
 export enum EducationTopic {
@@ -153,6 +155,8 @@ const Education = (props: Props) => {
             </ScrollView>
           ))}
         </ScrollView>
+      </View>
+      <StickyCtaBottom testID="Education/footer">
         <Pagination
           style={styles.pagination}
           count={stepInfo.length}
@@ -160,16 +164,14 @@ const Education = (props: Props) => {
           dotStyle={dotStyle}
           activeDotStyle={activeDotStyle}
         />
-        <View style={styles.buttonContainer}>
-          <Button
-            testID="Education/progressButton"
-            onPress={nextStep}
-            text={currentIndex === stepInfo.length - 1 ? finalButtonText : buttonText}
-            type={currentIndex === stepInfo.length - 1 ? finalButtonType : buttonType}
-            size={BtnSizes.FULL}
-          />
-        </View>
-      </View>
+        <Button
+          testID="Education/progressButton"
+          onPress={nextStep}
+          text={currentIndex === stepInfo.length - 1 ? finalButtonText : buttonText}
+          type={currentIndex === stepInfo.length - 1 ? finalButtonType : buttonType}
+          size={BtnSizes.FULL}
+        />
+      </StickyCtaBottom>
     </SafeAreaView>
   )
 }
@@ -182,51 +184,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexGrow: 1,
-    paddingHorizontal: 12,
   },
   container: {
     flex: 1,
-    paddingBottom: 24,
   },
   heading: {
-    marginTop: 24,
     ...typeScale.titleSmall,
+    color: colors.black,
     textAlign: 'center',
+    marginTop: Spacing.Thick24,
   },
   headingTop: {
-    ...typeScale.titleMedium,
-    marginTop: 26,
+    ...typeScale.titleSmall,
+    color: colors.black,
+    marginTop: Spacing.Thick24,
     alignSelf: 'flex-start',
   },
   bodyText: {
     ...typeScale.bodyMedium,
+    color: colors.gray4,
     textAlign: 'center',
-    paddingTop: 16,
-    marginBottom: 24,
+    marginTop: Spacing.Small12,
   },
   bodyImage: {
     alignSelf: 'center',
-    marginBottom: 24,
   },
   swipedContent: {
-    width: variables.width - 2 * variables.contentPadding,
-    margin: variables.contentPadding,
+    width: variables.width,
+    paddingHorizontal: Spacing.Regular16,
   },
   swipedContentInner: {
     flex: 1,
     justifyContent: 'center',
   },
   top: {
-    paddingLeft: variables.contentPadding,
-    paddingVertical: 16,
+    paddingHorizontal: Spacing.Regular16,
+    paddingVertical: Spacing.Regular16,
     flexDirection: 'row',
     width: '100%',
   },
   pagination: {
-    paddingBottom: variables.contentPadding,
-  },
-  buttonContainer: {
-    paddingHorizontal: variables.contentPadding,
+    paddingBottom: Spacing.Regular16,
   },
 })
 
