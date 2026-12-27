@@ -48,6 +48,9 @@ interface RawPosition {
   categoryLabel: string
   amount: string
   accruedInterest: string | null
+  originalAmount?: string | null
+  capitalizedInterestTotal?: string | null
+  renewalCount?: number | null
   rateValue: string
   monthlyRatePercentage: number
   startTs: number
@@ -105,6 +108,9 @@ export function adaptNeeruPosition(raw: RawPosition): NeeruIndividualPosition {
     categoryLabel: String(raw.categoryLabel),
     amount: new BigNumber(raw.amount).toFixed(),
     accruedInterest: raw.accruedInterest ?? null,
+    originalAmount: raw.originalAmount ?? null,
+    capitalizedInterestTotal: raw.capitalizedInterestTotal ?? null,
+    renewalCount: typeof raw.renewalCount === 'number' ? raw.renewalCount : null,
     rateValue: raw.rateValue,
     monthlyRatePercentage: raw.monthlyRatePercentage,
     startTs: raw.startTs,

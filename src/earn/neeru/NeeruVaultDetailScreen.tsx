@@ -24,6 +24,7 @@ import {
   formatRate,
   nextExit,
   copOrDash,
+  positionBreakdown,
   positionValue,
   sumPositions,
   termDays,
@@ -107,8 +108,8 @@ export function PositionRows({
       {positions.map((position) => {
         const date = formatDayMonthYear(position.startTs * 1000, i18n)
         const total = copOrDash(positionValue(position), copBalanceLabel)
-        const interest =
-          position.accruedInterest != null ? new BigNumber(position.accruedInterest) : null
+        const breakdown = positionBreakdown(position)
+        const interest = breakdown.interest
         return (
           <InvestmentRow
             key={position.positionId}
@@ -116,12 +117,20 @@ export function PositionRows({
             icon={icon}
             title={date}
             amount={total}
-            detail={t('earnFlow.holding.investedAmount', {
-              amount: copBalanceLabel(position.amount || 0),
-            })}
+            detail={t(
+              breakdown.kind === 'renewedTerm'
+                ? 'earnFlow.holding.renewedHad'
+                : 'earnFlow.holding.investedAmount',
+              { amount: copBalanceLabel(breakdown.base) }
+            )}
             earned={
               interest?.gt(0)
-                ? t('earnFlow.plazo.earned', { amount: copLabel(interest) })
+                ? t(
+                    breakdown.kind === 'renewedTerm'
+                      ? 'earnFlow.plazo.earnedThisTerm'
+                      : 'earnFlow.plazo.earned',
+                    { amount: copLabel(interest) }
+                  )
                 : undefined
             }
             footer={
@@ -244,7 +253,10 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
     ) : null
   } else if (hasPositions) {
     const { total, earned } = sumPositions(positions)
-    const invested = positions.reduce((acc, p) => acc.plus(p.amount || 0), new BigNumber(0))
+    const invested = positions.reduce(
+      (acc, p) => acc.plus(positionBreakdown(p).base),
+      new BigNumber(0)
+    )
     const next = isFlexible ? null : nextExit(positions, Math.floor(Date.now() / 1000))
     const rows: ReviewBoxRow[] = [
       {
@@ -253,7 +265,11 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
         strong: true,
         testID: 'NeeruVaultDetail/Total',
       },
-      { label: t('earnFlow.holding.invested'), value: copBalanceLabel(invested) },
+      {
+        label: t('earnFlow.holding.invested'),
+        value: copBalanceLabel(invested),
+        testID: 'NeeruVaultDetail/Invested',
+      },
       {
         label: t('earnFlow.holding.earned'),
         value: earned ? `+${copLabel(earned)}` : '--',
