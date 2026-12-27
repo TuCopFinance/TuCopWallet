@@ -1,5 +1,4 @@
 import BigNumber from 'bignumber.js'
-import type { TFunction } from 'i18next'
 import React, { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
@@ -25,20 +24,6 @@ export function lossAmountLabel(offer: LossOffer, sellToken: SideToken, buyToken
 
 export function lossPercentLabel(offer: LossOffer) {
   return new BigNumber(offer.percent).toFormat()
-}
-
-// While the offer has no quote behind it yet, the review still shows what the
-// person gets and what it costs, from the offer itself.
-export function offerCostLabel(
-  t: TFunction,
-  offer: LossOffer,
-  sellToken: SideToken,
-  buyToken: SideToken
-) {
-  return t('swapFlow.review.priceCostValue', {
-    percent: new BigNumber(offer.percent).toFormat(1),
-    amount: lossAmountLabel(offer, sellToken, buyToken),
-  })
 }
 
 // The short notice under the review title.

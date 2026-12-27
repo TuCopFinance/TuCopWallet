@@ -15,7 +15,7 @@ import {
 import { bridgeRampDepositSelector, bridgeRampSwapSelector } from 'src/bridgeramp/selectors'
 import { depositDoneDismissed } from 'src/bridgeramp/slice'
 import { useDepositRoute } from 'src/bridgeramp/depositRoute'
-import { rampPriceCostLabel } from 'src/bridgeramp/priceRefusal'
+import { lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { showsPriceCost } from 'src/swap/quoteGuards'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Screen from 'src/components/Screen'
@@ -286,6 +286,10 @@ export default function DepositArrived(_props: Props) {
     )
   }
 
+  const readyCost =
+    routeQuote.state === 'ready' && showsPriceCost(routeQuote.quote.priceCost)
+      ? routeQuote.quote.priceCost
+      : null
   const approx =
     routeQuote.state === 'ready'
       ? copLabel(new BigNumber(routeQuote.quote.amountOut.toString()).shiftedBy(-COPM_DECIMALS))
@@ -307,10 +311,10 @@ export default function DepositArrived(_props: Props) {
           note={t('bridgeramp.v5.arrived.atRateNow')}
           testID="deposit-arrived-approx"
         />
-        {routeQuote.state === 'ready' && showsPriceCost(routeQuote.quote.priceCost) && (
+        {readyCost && (
           <AmountRow
-            label={t('swapFlow.review.priceCost')}
-            value={rampPriceCostLabel(t, routeQuote.quote.priceCost)}
+            label={t('swapFlow.review.loss')}
+            value={lossRowLabel(t, readyCost)}
             testID="deposit-arrived-price-cost"
           />
         )}
@@ -319,6 +323,9 @@ export default function DepositArrived(_props: Props) {
           value={usd}
           testID="deposit-arrived-usd"
         />
+        {routeQuote.state === 'ready' && (
+          <ReviewDetails unmeasured={!readyCost} testID="deposit-arrived-details" />
+        )}
       </View>
       <StickyCtaBottom>
         <Button

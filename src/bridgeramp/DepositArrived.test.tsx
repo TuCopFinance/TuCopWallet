@@ -94,16 +94,21 @@ describe('DepositArrived', () => {
         },
       } as any,
     })
-    const { getByTestId, unmount } = renderArrived(state())
+    const { getByTestId, queryByTestId, unmount } = renderArrived(state())
     expect(getByTestId('deposit-arrived-price-cost/Value')).toHaveTextContent(
-      /swapFlow\.review\.priceCostAtLeast.*COP\$640/
+      /swapFlow\.review\.lossAtLeast.*"percent":"0,8"/
     )
+    // A measured loss leaves nothing for the detail, so it is not shown.
+    expect(queryByTestId('deposit-arrived-details/Toggle')).toBeNull()
     unmount()
     jest.mocked(useDepositRoute).mockReturnValue({
       state: 'ready',
       quote: { amountOut: BigInt('79000000000000000000000'), priceCost: null } as any,
     })
-    expect(renderArrived(state()).queryByTestId('deposit-arrived-price-cost')).toBeNull()
+    const blind = renderArrived(state())
+    expect(blind.queryByTestId('deposit-arrived-price-cost')).toBeNull()
+    fireEvent.press(blind.getByTestId('deposit-arrived-details/Toggle'))
+    expect(blind.getByTestId('LineItemRow/deposit-arrived-details/LossUnmeasured')).toBeTruthy()
   })
 
   it('converts only on the tap (the saga asks for the PIN)', () => {

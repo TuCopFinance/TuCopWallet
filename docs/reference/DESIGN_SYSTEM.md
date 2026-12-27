@@ -97,9 +97,9 @@ Sources, in order of weight: product decisions, then research on other wallets, 
 
 Rule: the screen shows its one main thing. Anything that explains, details or lists goes one tap away, using one of three existing patterns. The same case always uses the same pattern.
 
-**Never hidden** (stay visible, small, right above the main button, before confirming): the total cost, what arrives, a wait of hours or days, and anything that cannot be undone. Use up to three `LineItemRow`s, label left and value right, no sentences ("Comisión de red / COP$1.200", "Llega / Hasta 24 horas").
+**Never hidden** (stay visible, small, right above the main button, before confirming): the total cost, the loss percentage, what arrives, a wait of hours or days, and anything that cannot be undone. Use up to three `LineItemRow`s, label left and value right, no sentences ("Comisión de red / COP$1.200", "Llega / Hasta 24 horas").
 
-Every swap with a price shows the row "Costo del cambio" next to "Comisión de red" (user, 2026-12-27: "Siempre hay que mostrar cuánto cuesta"): "Al menos 3,2% (COP$6.400)", the price and our fee together, money first and the % in brackets, without "Al menos" once the backend measures the loss against a named reference. The network fee stays in its own row. When nothing can be measured the row is left out, never shown as 0.
+Every review with a currency change shows three rows, Pagas (Retiras on Retirar) / Recibes aprox. / Pérdida, and an `ExpandableRow` "Ver detalle" with the rest (Precio del dólar or del oro, Comisión de red, Rampa Externa costs) (user, 2026-12-27: "Solo muestra pagas recibes y como un % de perdida"). The loss is a percent only: no money line for it on a review (user, 2026-12-27: "Qué es eso de perdida en plata? Eso no"). "Ver detalle" is left out when it would open empty. Pérdida is the percentage of the same cost that decides the 5% / 15% limits, 1 decimal rounded up, the way the limits read it: "1,2%", or "Al menos 1,2%" when only a lower bound is known. When nothing can be measured the row is left out and "Ver detalle" says "Pérdida: No se pudo medir" first, never 0 or a dash. Pagas is everything that leaves the wallet, the network fee included when it comes from the same token. Never "deslizamiento", "impacto" or "slippage" on screen. Shared pieces: `src/swap/ReviewDetails.tsx` (`lossRowLabel`, `ReviewDetails`, `DetailLine`). Screens that must also show who gets the money or where it lands (Retirar "Llega a", Pagar "Para", "Llega") keep those rows visible: they cannot be undone.
 
 From 5% to 15% the review adds a short `InLineNotification` warning under the title ("Pierdes COP$Y (X%) en este cambio") and, in the fixed footer above the main button, a checkbox "Quiero seguir aunque pierda COP$Y" (`LossCheck` in `src/swap/LossAcceptance.tsx`). Tapping it opens a `BottomSheet` with "Acepto la pérdida" / "Volver"; only "Acepto" ticks it, one tap unticks it. Tiers: money-rules.md, "Loss on a swap's price".
 
@@ -124,7 +124,7 @@ From 5% to 15% the review adds a short `InLineNotification` warning under the ti
 - When: a total is shown and the parts are only for those who want them (fee breakdown, legs of a swap, a long reference).
 - Look: `Expandable` (chevron, same row grows in place). Collapsed by default.
 - Not for: explanations (8.1/8.2) or anything from the "never hidden" list.
-- Current uses: `UserSection` (movement detail), `MultiSwapLegList`.
+- Current uses: `UserSection` (movement detail), `MultiSwapLegList`, "Ver detalle" on every review with a currency change (`ReviewDetails`: dollar or gold price, Comisión de red with its info icon, Rampa Externa costs).
 - Row that opens in place: `ExpandableRow` (title + short lines, optional extra content such as links). Touchable 48 high, `labelMedium` black title, `gray4` chevron next to it (points up when open), body `bodySmall` `gray4` with gap 8 and 16 below, 1px `gray2` line under the row. Starts closed; `accessibilityRole` button with `accessibilityState.expanded`. Use it for the conditions of a product (Invertir detail: Penalidad, Renovación, Sobre el proveedor, Condiciones), at most two lines per row.
 
 ### 8.4 Where other secondary information goes
@@ -132,7 +132,7 @@ From 5% to 15% the review adds a short `InLineNotification` warning under the ti
 | Information                        | Where                                                                                                                                   |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Time a service takes               | `ChooserRow` subtitle (short) and the review step                                                                                       |
-| Fee                                | review step `LineItemRow`; the breakdown in 8.3                                                                                         |
+| Fee                                | review step: inside Pagas when it comes from the same token, its line under "Ver detalle" (8.3)                                         |
 | Limits                             | not shown until the amount breaks one; then one `bodyXSmall` line under the amount with the live value. Full list in Ajustes > Tu nivel |
 | How a service works, what it is    | 8.1 sheet                                                                                                                               |
 | Reference, dates, account, address | the detail screen ("Ver detalle"), not the status screen                                                                                |
