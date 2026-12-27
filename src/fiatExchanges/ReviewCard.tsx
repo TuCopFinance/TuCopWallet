@@ -24,6 +24,7 @@ export function ReviewRow({
   muted,
   onInfo,
   infoLabel,
+  wrap,
   testID,
 }: {
   label: string
@@ -33,11 +34,13 @@ export function ReviewRow({
   muted?: boolean
   onInfo?: () => void
   infoLabel?: string
+  // A long value that must stay whole: it goes under the label when both do not fit.
+  wrap?: boolean
   testID?: string
 }) {
   return (
-    <View style={styles.row} testID={testID}>
-      <View style={styles.labelBlock}>
+    <View style={[styles.row, wrap && styles.rowWrap]} testID={testID}>
+      <View style={wrap ? styles.labelBlockWrap : styles.labelBlock}>
         {onInfo ? (
           <Touchable
             onPress={onInfo}
@@ -57,7 +60,11 @@ export function ReviewRow({
         {!!sub && <Text style={styles.sub}>{sub}</Text>}
       </View>
       <Text
-        style={[emphasis ? styles.totalValue : styles.value, muted && styles.mutedValue]}
+        style={[
+          emphasis ? styles.totalValue : styles.value,
+          muted && styles.mutedValue,
+          wrap && styles.valueWrap,
+        ]}
         testID={testID ? `${testID}-value` : undefined}
       >
         {value}
@@ -86,6 +93,17 @@ const styles = StyleSheet.create({
   labelBlock: {
     flex: 1,
     marginRight: Spacing.Small12,
+  },
+  rowWrap: {
+    flexWrap: 'wrap',
+  },
+  labelBlockWrap: {
+    marginRight: Spacing.Small12,
+  },
+  valueWrap: {
+    flexShrink: 1,
+    marginLeft: 'auto',
+    textAlign: 'right',
   },
   labelRow: {
     flexDirection: 'row',

@@ -14,6 +14,8 @@ import { ErrorSheetHost } from 'src/components/ErrorMessage'
 import ToastHost from 'src/components/ToastHost'
 import i18n from 'src/i18n'
 import NavigatorWrapper from 'src/navigator/NavigatorWrapper'
+import { AppLockOverlay, HiddenWhileLocked } from 'src/pincode/AppLock'
+import { AppLockProvider } from 'src/pincode/appLockContext'
 import { persistor, store } from 'src/redux/store'
 import Logger from 'src/utils/Logger'
 import BootstrapSheetHost from 'src/wri/feeAdapterBootstrap/BootstrapSheetHost'
@@ -74,12 +76,17 @@ export class App extends React.Component<Props> {
                 <StatusBar backgroundColor="transparent" barStyle="dark-content" />
                 <ErrorBoundary>
                   <GestureHandlerRootView style={{ flex: 1 }}>
-                    <BottomSheetModalProvider>
-                      <NavigatorWrapper />
-                      <ErrorSheetHost />
-                      <BootstrapSheetHost />
-                      <ToastHost />
-                    </BottomSheetModalProvider>
+                    <AppLockProvider>
+                      <HiddenWhileLocked>
+                        <BottomSheetModalProvider>
+                          <NavigatorWrapper />
+                          <ErrorSheetHost />
+                          <BootstrapSheetHost />
+                          <ToastHost />
+                        </BottomSheetModalProvider>
+                      </HiddenWhileLocked>
+                      <AppLockOverlay />
+                    </AppLockProvider>
                   </GestureHandlerRootView>
                 </ErrorBoundary>
               </AppInitGate>

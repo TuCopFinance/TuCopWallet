@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useAppLocked } from 'src/pincode/appLockContext'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -33,6 +34,7 @@ export interface ConfirmationSheetProps {
 }
 
 export function ConfirmationSheet(props: ConfirmationSheetProps) {
+  const locked = useAppLocked()
   const { t } = useTranslation()
   const [showAdvisory, setShowAdvisory] = useState(false)
 
@@ -89,7 +91,7 @@ export function ConfirmationSheet(props: ConfirmationSheetProps) {
         <Text style={styles.cancelButtonText}>{t('cancel', { defaultValue: 'Cancelar' })}</Text>
       </Pressable>
       <Modal
-        visible={showAdvisory}
+        visible={showAdvisory && !locked}
         transparent
         animationType="fade"
         onRequestClose={handleAdvisoryCancel}

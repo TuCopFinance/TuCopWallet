@@ -742,6 +742,7 @@ export function* copmRouteError(usdc: string, scope: 'quote' | 'send') {
     .integerValue(BigNumber.ROUND_CEIL)
     .toFixed(0)
   const quoted = yield* call(quoteMissingUsdc, amount)
+  updatePayState({ copmPriceCost: quoted.plan?.priceCost ?? null })
   if (!quoted.error) return null as PayError | null
   const code =
     quoted.error === 'insufficient_copm' ||

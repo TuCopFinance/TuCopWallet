@@ -4,6 +4,8 @@ import * as React from 'react'
 import { Linking } from 'react-native'
 import { Provider } from 'react-redux'
 import NavigatorWrapper from 'src/navigator/NavigatorWrapper'
+import { AppLockOverlay } from 'src/pincode/AppLock'
+import { AppLockProvider } from 'src/pincode/appLockContext'
 import { getDynamicConfigParams } from 'src/statsig'
 import { StatsigDynamicConfigs } from 'src/statsig/types'
 import { createMockStore } from 'test/utils'
@@ -75,6 +77,33 @@ describe('NavigatorWrapper', () => {
       )
 
       expect(getByText('upgradeV5.title')).toBeTruthy()
+    } finally {
+      ;(globalThis as unknown as { __DEV__: boolean }).__DEV__ = originalDev
+    }
+  })
+
+  it('keeps a forced update over the app lock', () => {
+    const originalDev = (globalThis as unknown as { __DEV__: boolean }).__DEV__
+    ;(globalThis as unknown as { __DEV__: boolean }).__DEV__ = false
+    try {
+      jest.mocked(getDynamicConfigParams).mockImplementation(({ configName }) => {
+        if (configName === StatsigDynamicConfigs.APP_CONFIG) {
+          return { minRequiredVersion: '2.0.0' }
+        }
+        return {} as any
+      })
+
+      const { getByText, queryByTestId } = render(
+        <Provider store={createMockStore({ app: { locked: true } })}>
+          <AppLockProvider>
+            <NavigatorWrapper />
+            <AppLockOverlay />
+          </AppLockProvider>
+        </Provider>
+      )
+
+      expect(getByText('upgradeV5.title')).toBeTruthy()
+      expect(queryByTestId('AppLockOverlay')).toBeNull()
     } finally {
       ;(globalThis as unknown as { __DEV__: boolean }).__DEV__ = originalDev
     }

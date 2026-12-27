@@ -91,6 +91,7 @@ No quote that loses more than the allowed limit is signed, in any flow (Cambiar,
 - No measurable price: nothing is signed. A closed market is never a reason by itself: the live quote decides. No day or hour rules of our own.
 - Retirar, Pagar and Recargar legs that swap Pesos keep the 5% refusal until they get the same acceptance step. They use the same rule: `guardSwapQuote` throws `SwapLossNeedsAcceptanceError`, `lossOffer` turns it into the offer, `acceptedLossBps` on the request signs it.
 - On those legs a price refusal says why, with the same texts as Cambiar (`rampPriceRefusal` in `src/bridgeramp/priceRefusal.ts`): too large now, loss too large, or no good price, plus another amount or a real "Prueba con hasta" amount. After such a refusal the wallet's own Mento quote is never tried. A backend with no price, or with every provider failing, still says Pesos are not available now.
+- Every priced Pesos leg shows "Costo del cambio" (price and our fee, counted once) before the person confirms: the Retirar review, the Pagar review with Pesos, and the Recargar "convert to Pesos" screen (`rampPriceCostLabel`). Only a quote that can tell it shows it; the wallet's own Mento quote has no market reference, so no row is shown, never a made-up 0.
 
 ## 6. Service switches
 

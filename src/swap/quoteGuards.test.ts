@@ -847,9 +847,17 @@ describe('price check', () => {
       expect(reason(() => assertSwapQuoteSafe(atStop, accepting(1500)))).toBe(undefined)
     })
 
-    it('passes a total that moves but stays under 5%', () => {
-      const moved = q({ total_loss_bps: 440, reference: 'oracle' })
-      expect(reason(() => assertSwapQuoteSafe(moved, accepting(420)))).toBe(undefined)
+    it('passes a total that moves but stays under 5%, with the row inside the rounding', () => {
+      // Accepted at a 6,0% row; the re-quote total is 4,9% (row 5,9%), still under 5%.
+      const moved = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 490, reference: 'oracle' },
+        },
+      })
+      expect(swapPriceCost(moved, priced())?.percent).toBe('5.9')
+      expect(reason(() => assertSwapQuoteSafe(moved, accepting(600)))).toBe(undefined)
     })
 
     it('refuses a row more than the rounding over the row accepted', () => {
@@ -864,6 +872,35 @@ describe('price check', () => {
       expect(swapPriceCost(wide, priced())?.percent).toBe('9.8')
       expect(reason(() => assertSwapQuoteSafe(wide, accepting(960)))).toBe('price_too_far')
       expect(reason(() => assertSwapQuoteSafe(wide, accepting(970)))).toBe(undefined)
+      // A worse row asks again with its own figure.
+      let thrown: unknown
+      try {
+        assertSwapQuoteSafe(wide, accepting(960))
+      } catch (error) {
+        thrown = error
+      }
+      expect((thrown as SwapLossNeedsAcceptanceError).offer).toMatchObject({
+        totalBps: 980,
+        percent: '9.8',
+      })
+    })
+
+    it('refuses with no offer when the worse row passes 15%', () => {
+      const over = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.99)}`,
+          price_impact: { total_loss_bps: 1450, reference: 'oracle' },
+        },
+      })
+      let thrown: unknown
+      try {
+        assertSwapQuoteSafe(over, accepting(1400))
+      } catch (error) {
+        thrown = error
+      }
+      expect(isLossNeedsAcceptanceError(thrown)).toBe(true)
+      expect((thrown as SwapLossNeedsAcceptanceError).offer).toBeNull()
     })
 
     it('refuses an accepted loss the backend did not measure', () => {
@@ -892,7 +929,7 @@ describe('price check', () => {
       expect(swapPriceCost(served, priced())?.percent).toBe('5.8')
       let thrown: unknown
       try {
-        assertSwapQuoteSafe(served, priced())
+        assertSwapQuoteSafe(served, { ...priced(), shownCostDecides: true })
       } catch (error) {
         thrown = error
       }
@@ -912,6 +949,25 @@ describe('price check', () => {
         },
       })
       expect(reason(() => assertSwapQuoteSafe(over, priced()))).toBe('price_too_far')
+    })
+
+    it('keeps the stop on the backend total where no checkbox can show (multi-coin legs)', () => {
+      // 4,5% total at 1,5% slippage: row 6,0%, served as today on both preview and execution.
+      const leg = quote({
+        tx: { buyAmount: buy },
+        details: {
+          guaranteedBuyAmount: `${Math.round(Number(buy) * 0.985)}`,
+          price_impact: { total_loss_bps: 450, reference: 'oracle' },
+        },
+      })
+      const legRequest = { ...priced(), maxSlippagePercent: 1.5 }
+      expect(reason(() => assertSwapQuoteSafe(leg, legRequest))).toBe(undefined)
+      expect(reason(() => assertSwapQuoteSafe(leg, { ...legRequest, priceCheck: undefined }))).toBe(
+        undefined
+      )
+      expect(
+        reason(() => assertSwapQuoteSafe(leg, { ...legRequest, shownCostDecides: true }))
+      ).toBe('price_too_far')
     })
 
     it('serves a measured quote whose row stays at 5%', () => {

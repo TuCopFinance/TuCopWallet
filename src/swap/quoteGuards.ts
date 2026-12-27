@@ -324,6 +324,10 @@ export interface SwapQuoteRequest {
   // accepted for this request (sent as acceptedImpactBps). Lifts the 5% stop
   // up to it, never past SWAP_LOSS_TIERS.stopPercent. Never saved.
   acceptedLossBps?: number
+  // Screens that can show the loss checkbox: a measured cost row over 5%
+  // needs the loss accepted. Others (the multi-coin legs) keep the stop on
+  // the backend's total.
+  shownCostDecides?: boolean
 }
 
 export interface SwapQuotePriceCheck {
@@ -833,17 +837,63 @@ function checkAcceptedLoss(
     BigNumber.max(accepted, SWAP_LOSS_TIERS.acceptPercent),
     SWAP_LOSS_TIERS.stopPercent
   )
-  if (total.gt(ceiling)) fail('price_too_far', base, `total ${total.toFixed(2)}% over accepted`)
-  // The row signed is at most the row accepted, and never past the 15% stop.
   const cost = swapPriceCost(quote, request)
+  if (total.gt(ceiling)) {
+    // A worse price asks again, with the new figure; over 15% it is refused.
+    askAgain(quote, request, cost, total, base, `total ${total.toFixed(2)}% over accepted`)
+  }
+  // The row signed is at most the row accepted, and never past the 15% stop.
   if (cost) {
     const allowed = BigNumber.min(
       accepted.plus(SHOWN_ROUNDING_PERCENT),
       SWAP_LOSS_TIERS.stopPercent
     )
     if (new BigNumber(cost.percent).gt(allowed)) {
-      fail('price_too_far', base, `cost ${cost.percent}% over accepted`)
+      askAgain(quote, request, cost, total, base, `cost ${cost.percent}% over accepted`)
     }
+  }
+}
+
+function askAgain(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest,
+  cost: SwapPriceCost | null,
+  total: BigNumber,
+  base: { provider: string },
+  detail: string
+): never {
+  if (!cost?.measured) fail('price_too_far', base, detail)
+  throw new SwapLossNeedsAcceptanceError(
+    rowOffer(quote, request, cost, total),
+    base.provider,
+    detail
+  )
+}
+
+// The offer at the cost row's own figure, or null over the 15% stop.
+function rowOffer(
+  quote: FetchQuoteResponse,
+  request: SwapQuoteRequest,
+  cost: SwapPriceCost,
+  total: BigNumber | null
+): LossOffer | null {
+  if (
+    !total ||
+    total.gt(SWAP_LOSS_TIERS.stopPercent) ||
+    new BigNumber(cost.percent).gt(SWAP_LOSS_TIERS.stopPercent)
+  ) {
+    return null
+  }
+  const guaranteed = quote.details.guaranteedBuyAmount ?? quote.unvalidatedSwapTransaction.buyAmount
+  const receive = request.priceCheck
+    ? new BigNumber(guaranteed).shiftedBy(-request.priceCheck.buyDecimals).toFixed()
+    : null
+  return {
+    totalBps: acceptedBpsOf(cost.percent),
+    percent: cost.percent,
+    side: cost.side,
+    amount: cost.amount,
+    receive,
   }
 }
 
@@ -872,25 +922,12 @@ function checkPriceCost(
     }
     return
   }
+  if (!request.shownCostDecides) return
   // Measured: the row the person sees decides both lines (coordinator,
   // 2026-12-27): over 5% only with an accepted loss, over 15% never.
-  const shown = new BigNumber(cost.percent)
-  if (!shown.gt(SWAP_LOSS_TIERS.acceptPercent)) return
-  if (shown.gt(SWAP_LOSS_TIERS.stopPercent) || !total) {
-    throw new SwapLossNeedsAcceptanceError(null, base.provider, `cost ${cost.percent}%`)
-  }
-  const guaranteed = quote.details.guaranteedBuyAmount ?? quote.unvalidatedSwapTransaction.buyAmount
-  const receive = request.priceCheck
-    ? new BigNumber(guaranteed).shiftedBy(-request.priceCheck.buyDecimals).toFixed()
-    : null
+  if (!new BigNumber(cost.percent).gt(SWAP_LOSS_TIERS.acceptPercent)) return
   throw new SwapLossNeedsAcceptanceError(
-    {
-      totalBps: acceptedBpsOf(cost.percent),
-      percent: cost.percent,
-      side: cost.side,
-      amount: cost.amount,
-      receive,
-    },
+    rowOffer(quote, request, cost, total),
     base.provider,
     `cost ${cost.percent}%`
   )
