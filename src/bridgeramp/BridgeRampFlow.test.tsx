@@ -476,6 +476,23 @@ describe('BridgeRampFlow', () => {
       })
     })
 
+    it.each([false, true])(
+      'offers Cambiar monto, not Reintentar, when the amount itself was refused (P2P shown: %s)',
+      (p2p) => {
+        jest.mocked(getFeatureGate).mockReturnValue(p2p)
+        const { getByTestId, queryByTestId } = render(
+          <Provider store={createMockStore()}>
+            <RetirarStartFailed reason="too large" amountRefused />
+          </Provider>
+        )
+        expect(queryByTestId('withdraw-start-failed-retry')).toBeNull()
+        fireEvent.press(getByTestId('withdraw-start-failed-amount'))
+        expect(popToScreen).toHaveBeenCalledWith(Screens.SelectRampProvider, {
+          direction: 'offramp',
+        })
+      }
+    )
+
     it('offers the amount as the way out when P2P TuCOP is off', () => {
       jest.mocked(getFeatureGate).mockReturnValue(false)
       const { getByTestId, queryByTestId } = renderFlow(

@@ -345,7 +345,9 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
               : undefined
           }
           onPressCta={
-            quoteState.maxAmount ? () => setAmountCop(quoteState.maxAmount!.toFixed(0)) : undefined
+            quoteState.maxAmount
+              ? () => setAmountCop(quoteState.maxAmount!.toFixed(0, BigNumber.ROUND_DOWN))
+              : undefined
           }
           style={styles.notice}
           testID="bridgeramp-price-refused"
@@ -507,13 +509,19 @@ function RetirarStart({ oracleStale, staleMessage }: Props) {
               : marketBlocked && staleMessage
                 ? staleMessage
                 : pesosUnavailableText(t, 'offramp')
+    const amountRefused = withdraw.status !== 'start_failed' && quoteState.state === 'price-refused'
     const retryQuote =
-      withdraw.status !== 'start_failed' && !exceedsBalance && !outOfRange && pesosUnpriced
+      withdraw.status !== 'start_failed' &&
+      !exceedsBalance &&
+      !outOfRange &&
+      pesosUnpriced &&
+      !amountRefused
     return (
       <RetirarStartFailed
         reason={reason}
         requestId={withdraw.status === 'start_failed' ? withdraw.errorRequestId : null}
         onRetry={retryQuote ? () => setRetryKey((k) => k + 1) : undefined}
+        amountRefused={amountRefused}
       />
     )
   }
@@ -558,10 +566,13 @@ export function RetirarStartFailed({
   reason,
   requestId,
   onRetry,
+  amountRefused = false,
 }: {
   reason: string
   requestId?: string | null
   onRetry?: () => void
+  // The amount itself was refused: the same amount would be refused again.
+  amountRefused?: boolean
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -603,6 +614,16 @@ export function RetirarStartFailed({
           size={BtnSizes.FULL}
           style={p2pShown ? styles.secondaryCta : styles.cta}
           testID="withdraw-start-failed-retry"
+        />
+      )}
+      {amountRefused && p2pShown && (
+        <Button
+          text={t('rampWithdraw.method.changeAmount')}
+          onPress={changeAmount}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondaryCta}
+          testID="withdraw-start-failed-amount"
         />
       )}
       {!p2pShown &&
