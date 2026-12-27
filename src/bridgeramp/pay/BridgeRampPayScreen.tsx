@@ -76,7 +76,6 @@ import { formatHourMinute, formatShortDayMonth } from 'src/utils/time'
 import { walletAddressSelector } from 'src/web3/selectors'
 import StepProgress from 'src/components/StepProgress'
 import MaxAmountButton from 'src/components/MaxAmountButton'
-import { useKeepInView } from 'src/components/useKeepInView'
 import { unformatNumberForProcessing } from 'src/components/TokenEnterAmount'
 import EnterAmountOptions from 'src/send/EnterAmountOptions'
 import { ExchangeTokenRow } from 'src/swap/ExchangeTokenSheet'
@@ -1121,7 +1120,28 @@ function AmountStep() {
     }
   }
 
-  const amountInView = useKeepInView(small, { keepTop: true })
+  const topScrollRef = useRef<ScrollView>(null)
+  const amountText = (
+    <Text
+      style={[
+        styles.amount,
+        small && styles.amountSmall,
+        (!!limit || exceedsBalance) && styles.amountError,
+      ]}
+      testID="bridgeramppay-amount-value"
+    >
+      {usdLabel(usdc ?? 0)}
+    </Text>
+  )
+  const levelCard = canViewLimits && showLevel && (
+    <View
+      onLayout={(event) => {
+        if (small) topScrollRef.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true })
+      }}
+    >
+      <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
+    </View>
+  )
 
   const selectPercentage = (percentage: number) => {
     setSelected(percentage)
@@ -1149,19 +1169,23 @@ function AmountStep() {
         </Text>
       )}
       {small && (
+        <Text style={styles.helper} testID="bridgeramppay-available">
+          {availableText}
+        </Text>
+      )}
+      {small && (
         <View style={styles.availableRow}>
-          <Text style={[styles.helper, styles.availableText]} testID="bridgeramppay-available">
-            {availableText}
-          </Text>
+          <View style={styles.availableText}>{amountText}</View>
           <MaxAmountButton onPress={() => selectPercentage(1)} testID="bridgeramppay-max" />
         </View>
       )}
+      {/* Short phones: the amount stays fixed and its messages scroll right under it, so a
+          new error, limit or loss offer shows at the top of the scroll. */}
       <ScrollView
-        ref={amountInView.scrollRef}
+        ref={topScrollRef}
         style={styles.amountTop}
-        onLayout={amountInView.onViewportLayout}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={small}
       >
         {!small && (
           <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
@@ -1173,20 +1197,9 @@ function AmountStep() {
             </Text>
           </>
         )}
-        {canViewLimits && showLevel && (
-          <ClientLevelCard limits={clientLimits} services={['pay']} testID="bridgeramppay-level" />
-        )}
-        <View onLayout={amountInView.onTargetLayout}>
-          <Text
-            style={[
-              styles.amount,
-              small && styles.amountSmall,
-              (!!limit || exceedsBalance) && styles.amountError,
-            ]}
-            testID="bridgeramppay-amount-value"
-          >
-            {usdLabel(usdc ?? 0)}
-          </Text>
+        {!small && levelCard}
+        <View>
+          {!small && amountText}
           {!!estimate && !limit && !(small && exceedsBalance) && (
             <Text style={styles.helper} testID="bridgeramppay-estimate">
               {t('bridgeRampPay.amount.estimateLine', { name, amount: copLabel(estimate) })}
@@ -1266,6 +1279,7 @@ function AmountStep() {
             </View>
           )}
         </View>
+        {small && levelCard}
       </ScrollView>
       <View style={styles.amountSpacer} />
       {!small && (
