@@ -530,6 +530,13 @@ function EarnEnterAmount({ route }: Props) {
 
   const allowDecimal = !isPesos
 
+  // Small phones: the line sits in the footer, so the end of the scroll is the amount
+  // itself and the typed digits are never cut.
+  const keepAmountInView = () =>
+    small || line.kind === 'error'
+      ? scrollRef.current?.scrollToEnd({ animated: false })
+      : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
+
   return (
     <Screen padding={0}>
       <CustomHeader
@@ -544,11 +551,8 @@ function EarnEnterAmount({ route }: Props) {
         // When the fixed footer leaves too little room for the whole top part, start the
         // view at the currency row so the amount right below it stays visible.
         // An error line can run several lines, so it wins over the currency row.
-        onContentSizeChange={() =>
-          line.kind === 'error'
-            ? scrollRef.current?.scrollToEnd({ animated: false })
-            : scrollRef.current?.scrollTo({ y: amountY.current, animated: false })
-        }
+        onContentSizeChange={keepAmountInView}
+        onLayout={keepAmountInView}
         keyboardShouldPersistTaps="handled"
       >
         <StepProgress
