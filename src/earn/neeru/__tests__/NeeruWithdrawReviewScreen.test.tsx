@@ -149,6 +149,12 @@ describe('NeeruWithdrawReviewScreen', () => {
     const { getByText, getByTestId } = renderScreen(p)
     expect(getByText('earnFlow.review.titleWithdrawEarly')).toBeTruthy()
     expect(getByTestId('NeeruWithdrawReview/EarlyCharge/value')).toHaveTextContent('-COP$17')
+    expect(getByTestId('NeeruWithdrawReview/EarlyCharge')).toHaveTextContent(
+      /earnFlow\.review\.earlyChargeSub, \{"percentage":"20"\}/
+    )
+    expect(
+      getByText(/earnFlow\.review\.withdrawSubProvider, .*"provider":"earnFlow\.intro\.byProvider/)
+    ).toBeTruthy()
     expect(getByTestId('NeeruWithdrawReview/FreeFrom')).toBeTruthy()
     fireEvent.press(getByTestId('NeeruWithdrawReview/NotYet'))
     expect(navigateBack).toHaveBeenCalled()
@@ -198,6 +204,9 @@ describe('NeeruWithdrawReviewScreen', () => {
   it('shows -- for what is lost on the deposit-only withdraw when the interest is unknown', () => {
     const { getByTestId } = renderScreen(position({ accruedInterest: null }), {}, true)
     expect(getByTestId('NeeruWithdrawReview/Lose/value')).toHaveTextContent('--')
+    expect(getByTestId('NeeruWithdrawReview/LoseWarning')).toHaveTextContent(
+      'earnFlow.review.loseWarningNoAmount'
+    )
     expect(getByTestId('NeeruWithdrawReview/YouGet/value')).toHaveTextContent('COP$10.000')
   })
 

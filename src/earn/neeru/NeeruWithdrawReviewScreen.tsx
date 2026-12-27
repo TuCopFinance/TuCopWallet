@@ -15,7 +15,7 @@ import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ReviewBox, { ReviewBoxRow } from 'src/earn/components/ReviewBox'
 import { feeLabels } from 'src/earn/feeLabels'
-import { copOrDash, FLEXIBLE_CATEGORY } from 'src/earn/investments'
+import { copOrDash, FLEXIBLE_CATEGORY, termLabel } from 'src/earn/investments'
 import {
   NEERU_ALREADY_CLOSED_ERROR,
   NEERU_LOW_POOL_ERROR,
@@ -39,6 +39,7 @@ import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruCloseFee } from 'src/earn/neeru/useCloseFee'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
+import { investmentProvider } from 'src/earn/providers'
 import { goToActivity, goToMyInvestments, useResultBackGuard } from 'src/earn/resultNavigation'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import i18n from 'src/i18n'
@@ -302,6 +303,13 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     )
   }
 
+  const provider = investmentProvider(route.params.pool)
+  const withdrawSub = provider
+    ? t('earnFlow.review.withdrawSubProvider', {
+        term: termLabel(t, position.category, route.params.pool),
+        provider: t('earnFlow.intro.byProvider', { provider: provider.name }),
+      })
+    : null
   let heading: string
   let subtitle: string
   if (amountOnly) {
@@ -309,9 +317,11 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     subtitle = t('neeruVaults.emergencyCloseSheet.subtitle')
   } else if (isEarly) {
     heading = t('earnFlow.review.titleWithdrawEarly')
-    subtitle = t('earnFlow.review.earlySub', {
-      date: formatDayMonthYear(Date.now(), i18n),
-    })
+    subtitle =
+      withdrawSub ??
+      t('earnFlow.review.earlySub', {
+        date: formatDayMonthYear(Date.now(), i18n),
+      })
   } else if (isFlexUnder24h) {
     heading = t('earnFlow.review.titleWithdraw')
     subtitle = t('earnFlow.review.openedWhen', {
@@ -319,7 +329,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
     })
   } else {
     heading = t('earnFlow.review.titleWithdraw')
-    subtitle = t('earnFlow.review.withdrawWholeSub')
+    subtitle = withdrawSub ?? t('earnFlow.review.withdrawWholeSub')
   }
 
   const rows: ReviewBoxRow[] = [
@@ -443,9 +453,11 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
         {amountOnly && (
           <InLineNotification
             variant={NotificationVariant.Error}
-            description={t('earnFlow.review.loseWarning', {
-              amount: copOrDash(lostEarnings, copLabel),
-            })}
+            description={
+              lostEarnings
+                ? t('earnFlow.review.loseWarning', { amount: copLabel(lostEarnings) })
+                : t('earnFlow.review.loseWarningNoAmount')
+            }
             testID="NeeruWithdrawReview/LoseWarning"
           />
         )}

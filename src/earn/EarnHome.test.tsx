@@ -243,6 +243,12 @@ describe('EarnHome', () => {
     expect(getByTestId('EarnHome/Holding/Term/1/plazo')).toHaveTextContent(
       /earnFlow\.plazo\.rowRunning/
     )
+    expect(getByTestId('EarnHome/Holding/Term/1/provider')).toHaveTextContent(
+      'earnFlow.intro.byProvider, {"provider":"Neeru Finance"}'
+    )
+    expect(getByTestId('EarnHome/Holding/Term/1').props.accessibilityLabel).toMatch(
+      /earnFlow\.plazo\.earned.*Neeru Finance/
+    )
 
     fireEvent.press(getByTestId('EarnHome/Holding/Term/1'))
     expect(navigate).toHaveBeenCalledWith(Screens.NeeruManagePosition, {

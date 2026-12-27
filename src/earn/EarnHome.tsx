@@ -28,6 +28,7 @@ import {
   usdToCop,
 } from 'src/earn/investments'
 import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
+import { useRefreshPositionsOnReturn } from 'src/earn/neeru/useRefreshPositionsOnReturn'
 import { investmentProvider } from 'src/earn/providers'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
 import { PlazoRowStatus } from 'src/earn/neeru/PlazoParts'
@@ -509,6 +510,15 @@ function HoldingsTab({
 
   const heldTerms = pesosTerms.filter((term) => term.positions.length > 0)
   const heldFunds = dollarFunds.filter((fund) => fund.balanceUsd.gt(0))
+  useRefreshPositionsOnReturn(
+    heldTerms
+      .flatMap((term) => term.positions)
+      .map(
+        (p) =>
+          `${nowSeconds >= p.endTs ? 1 : 0}${p.freeUntilTs !== undefined && nowSeconds >= p.freeUntilTs ? 1 : 0}`
+      )
+      .join('')
+  )
   const { total, earned } = investmentTotals({
     pesosTerms,
     dollarFunds,
@@ -670,6 +680,7 @@ function HoldingsTab({
                 />
               )
             }
+            const byProvider = providerLabel(t, term.pool)
             return (
               <InvestmentRow
                 key={term.categoryId}
@@ -680,12 +691,21 @@ function HoldingsTab({
                 detail={detail}
                 earned={
                   term.earned?.gt(0)
-                    ? t('earnFlow.plazo.earned', { amount: copLabel(term.earned) })
+                    ? t('earnFlow.plazo.earnedShort', { amount: copLabel(term.earned) })
                     : undefined
                 }
+                provider={byProvider}
                 footer={footer}
                 onPress={() => openPesosTerm(term)}
-                accessibilityLabel={[term.label, copOrDash(term.total, copBalanceLabel), detail]
+                accessibilityLabel={[
+                  term.label,
+                  copOrDash(term.total, copBalanceLabel),
+                  detail,
+                  term.earned?.gt(0)
+                    ? t('earnFlow.plazo.earned', { amount: copLabel(term.earned) })
+                    : undefined,
+                  byProvider,
+                ]
                   .filter(Boolean)
                   .join(', ')}
                 testID={`EarnHome/Holding/Term/${term.categoryId}`}
