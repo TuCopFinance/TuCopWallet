@@ -783,11 +783,21 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     if (sellStep === null && currentSellStep) setSellStep(currentSellStep)
   }
 
-  // Network fee: only shown when the estimated fee currency is COPm, so it
-  // reads as "X pesos" without any FX conversion (1 COPm = 1 COP). With CELO
-  // or USDT as fee currency the row is hidden rather than mixing units.
+  // Network fee in COPm, for the balance check (1 COPm = 1 COP, no conversion).
   const isFeeCopm = !!feeTokenInfo && feeTokenInfo.tokenId === COPM_TOKEN_ID_MAINNET
   const networkFeeCop = isFeeCopm && maxFeeAmount ? Math.ceil(maxFeeAmount.toNumber()) : null
+  // The review always shows the fee, in Pesos: converted when another token pays it. With no
+  // price for the conversion the row stays hidden rather than naming a token.
+  const copmPriceUsd = copmTokenInfo?.priceUsd
+  const networkFeeShownCop =
+    networkFeeCop !== null
+      ? networkFeeCop
+      : maxFeeAmount && feeTokenInfo?.priceUsd && copmPriceUsd?.gt(0)
+        ? Math.max(
+            1,
+            Math.ceil(maxFeeAmount.times(feeTokenInfo.priceUsd).dividedBy(copmPriceUsd).toNumber())
+          )
+        : null
 
   // Can the wallet pay the quoted COPm (plus gas when gas is paid in COPm)?
   // Checked on the confirm step so no order is created for a deposit that
@@ -1711,10 +1721,10 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                       }
                     />
                   )}
-                  {networkFeeCop !== null && (
+                  {networkFeeShownCop !== null && (
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
-                      value={`\u2248 ${pesos(networkFeeCop)}`}
+                      value={`\u2248 ${pesos(networkFeeShownCop)}`}
                       sub={t('rampWithdraw.review.feeApart')}
                       testID="tucopramp-offramp-review-network-fee"
                     />

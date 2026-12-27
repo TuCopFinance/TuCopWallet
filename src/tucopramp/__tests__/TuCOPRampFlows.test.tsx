@@ -1006,6 +1006,24 @@ describe('TuCOPRampOfframpFlow', () => {
       }
     })
 
+    it('shows the network fee in Pesos when another token pays it', () => {
+      const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
+      const actual = feeMock.getMockImplementation()
+      feeMock.mockReturnValue({
+        maxFeeAmount: new BigNumber('0.01'),
+        estimatedFeeAmount: new BigNumber('0.008'),
+        feeCurrency: { tokenId: 'celo-mainnet:native', symbol: 'CELO', priceUsd: new BigNumber(1) },
+      } as unknown as ReturnType<typeof getFeeCurrencyAndAmounts>)
+      try {
+        const { getByTestId } = renderOfframp(reviewState(quote), undefined, keyPrefill)
+        const row = getByTestId('tucopramp-offramp-review-network-fee')
+        expect(row).toHaveTextContent(/rampCommon\.networkFee/)
+        expect(row).not.toHaveTextContent(/CELO/)
+      } finally {
+        feeMock.mockImplementation(actual)
+      }
+    })
+
     it('keeps Editar in the footer as a text link on small phones', () => {
       mockWindowHeight = 568
       try {

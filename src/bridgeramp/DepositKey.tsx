@@ -374,11 +374,13 @@ function DepositKeyBody({
           label={t('rampCommon.fee')}
           value={t('usdcRamp.percent', { value: percentLabel(feeBps, i18n.language) })}
         />
-        <Text style={styles.info} testID="deposit-key-window">
-          {t('bridgeramp.v5.key.window')}
-        </Text>
       </View>
       <StickyCtaBottom>
+        {/* A deadline: always in sight, right above the button. The service sends no expiry
+            for the key, so the window is the fixed one it documents. */}
+        <Text style={styles.deadline} testID="deposit-key-window">
+          {t('bridgeramp.v5.key.window')}
+        </Text>
         <Button
           text={t('rampCommon.iTransferred')}
           onPress={() => setWaiting(true)}
@@ -457,6 +459,12 @@ const styles = StyleSheet.create({
   title: { ...typeScale.titleMedium, color: Colors.black },
   subtitle: { ...typeScale.bodyMedium, color: Colors.gray4, marginBottom: Spacing.Smallest8 },
   leaveHint: { ...typeScale.bodyXSmall, color: Colors.gray4, marginBottom: Spacing.Small12 },
+  deadline: {
+    ...typeScale.bodyXSmall,
+    color: Colors.gray4,
+    textAlign: 'center',
+    marginBottom: Spacing.Smallest8,
+  },
   info: { ...typeScale.bodyXSmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
   secondary: { marginTop: Spacing.Small12 },
   link: { ...typeScale.labelSemiBoldMedium, color: Colors.primary },
