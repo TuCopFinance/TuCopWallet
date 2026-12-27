@@ -380,8 +380,8 @@ describe('payErrorMessage', () => {
       { scope: 'quote', code: 'out_of_range' },
       { min: 20, max: 100 }
     )
-    expect(message).toContain('"min":20')
-    expect(message).toContain('"max":100')
+    expect(message).toContain('"min":"US$20,00"')
+    expect(message).toContain('"max":"US$100,00"')
   })
 })
 

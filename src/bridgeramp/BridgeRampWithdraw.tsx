@@ -14,13 +14,7 @@ import {
 import { v4 as uuidv4 } from 'uuid'
 import { Address } from 'viem'
 import { Destination, Withdrawal, partyCanTransact } from 'src/bridgeramp/api'
-import {
-  copLabel,
-  feeUnitLabel,
-  formatCop,
-  formatCopBalance,
-  usdLabel,
-} from 'src/bridgeramp/display'
+import { copLabel, feeUnitLabel, formatCopBalance, usdLabel } from 'src/bridgeramp/display'
 import { usdcInRange, useUsdcRange } from 'src/bridgeramp/limits'
 import { COPM_DECIMALS, USDC_ADDRESS_CELO, USDC_DECIMALS } from 'src/bridgeramp/mentoRouter'
 import DirectWithdrawStatus from 'src/bridgeramp/DirectWithdrawStatus'
@@ -436,7 +430,11 @@ function startErrorCopy(
       : null) ??
     t(`bridgeramp.withdraw.startError.${withdraw.errorCode}`, {
       defaultValue: t('bridgeramp.withdraw.startFailed', { code: withdraw.errorCode }),
-      min: formatCop(withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0),
+      min: copLabel(
+        new BigNumber(
+          withdraw.withdrawal?.deposit.minimum_destination_amount?.amount ?? 0
+        ).integerValue(BigNumber.ROUND_CEIL)
+      ),
       minUsd: usdLabel(range.min),
       maxUsd: usdLabel(range.max),
     })

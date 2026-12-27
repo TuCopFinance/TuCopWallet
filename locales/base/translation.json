@@ -3000,7 +3000,6 @@
       "success": "Success",
       "successMessage": "Your stake has been withdrawn successfully",
       "earlyWithdrawTitle": "Early Withdrawal Confirmation",
-      "earlyWithdrawConfirmation": "You are withdrawing {{amount}} Pesos before the end of the staking period ({{days}} days remaining). A 20% penalty of {{penalty}} Pesos will be applied. You will receive {{finalAmount}} Pesos. Do you want to continue?",
       "connectRequired": "Wallet Connection Required",
       "connectToStake": "You need to connect a wallet to stake tokens.",
       "withdrawSuccess": "Withdrawal Successful",
@@ -3370,7 +3369,6 @@
     },
     "detail": {
       "header": "Your {{categoryLabel}} positions",
-      "aggregateBalance": "Total in {{categoryLabel}}: {{amount}} Pesos",
       "monthlyRate": "{{rate, number(maximumFractionDigits: 2)}}% monthly",
       "depositCta": "Deposit",
       "descriptionByCategory": {
@@ -3393,8 +3391,6 @@
       }
     },
     "positionRow": {
-      "amount": "Deposited: {{amount}} Pesos",
-      "interest": "Earned: {{amount}} Pesos",
       "availableAt": "Available {{date}}",
       "flexible": "No minimum time",
       "depositedAt": "Deposited on {{date}}",
@@ -3407,7 +3403,6 @@
     "positionCard": {
       "capital": "Capital",
       "interestEarned": "Interest earned",
-      "pesosAmount": "{{amount}} Pesos",
       "rate": "Rate",
       "annualRate": "{{percentage}}% APR",
       "monthlyRate": "Equivalent to {{percentage}}% monthly",
@@ -3441,7 +3436,6 @@
     "emergencyCloseSheet": {
       "title": "Right now only what you invested comes out",
       "subtitle": "Right now the fund can't pay what you earned.",
-      "explanation": "You can recover your deposit of {{amount}} Pesos now, but you will forfeit the {{interest}} Pesos of interest you earned. This is irreversible.",
       "alternative": "If you can wait, the fund usually recovers within a few hours.",
       "primaryCta": "Wait and try again later",
       "secondaryCta": "Withdraw only {{amount}}",
@@ -4601,7 +4595,7 @@
         "provider_rejected": "We could not process the request. Try again and, if it keeps happening, write to support@tucop.org.",
         "quote_expired": "The quote expired. Try again to get a new one.",
         "quote_failed": "We could not get the rate. Try again in a few minutes.",
-        "amount_below_minimum": "At the current rate that amount does not reach the minimum payout of {{min}} pesos. Try a larger amount.",
+        "amount_below_minimum": "At the current rate that amount does not reach the minimum payout of {{min}}. Try a larger amount.",
         "amount_below_minimum_usd": "Each withdrawal must be at least {{minUsd}}. Try a larger amount.",
         "rate_limited_consumer": "There is a lot of traffic right now. Wait a minute and try again.",
         "rate_unavailable": "We could not fetch the rate right now. Try again in a few minutes.",
@@ -4696,9 +4690,6 @@
       "paused": "This account is paused for now. Do not send money to it."
     },
     "units": {
-      "digitalPesos": "{{amount}} Pesos",
-      "pesos": "{{amount}} pesos",
-      "dollars": "{{amount}} dollars",
       "pesosWord": "pesos",
       "dollarsWord": "dollars",
       "rate": "{{rate}} pesos per dollar"
@@ -4811,7 +4802,6 @@
       "title": "How much are you paying {{name}}?",
       "label": "Amount in dollars",
       "balance": "You have {{amount}}",
-      "limits": "You can pay between {{min}} and {{max}} dollars per payment.",
       "exceedsBalance": "You do not have enough dollars.",
       "estimate": "They receive about",
       "estimateNote": "This is an estimate. You will see the exact amount before confirming.",
@@ -4929,7 +4919,7 @@
       "provider_unavailable": "The payment service is not available. Try again later.",
       "quote_failed": "We could not calculate the amount. Please try again.",
       "quote_expired": "The amount expired. Calculate it again to continue.",
-      "out_of_range": "You can pay between {{min}} and {{max}} dollars per payment.",
+      "out_of_range": "You can pay between {{min}} and {{max}} per payment.",
       "pay_limit_exceeded": "This amount is above the payment limit.",
       "amount_below_minimum": "The amount is below the minimum allowed.",
       "open_payment": "You already have a payment in progress. Wait until it finishes (or is canceled) before making another one.",
