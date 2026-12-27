@@ -20,7 +20,8 @@ export default function DollarsBreakdownSheet({
   const { t } = useTranslation()
   const rows = useDollarTokensWithBalance()
   const total = rows.reduce((sum, row) => sum.plus(row.usdValue), new BigNumber(0))
-  const usd = (value: BigNumber) => (hideBalances ? '••••' : `US$${value.toFormat(2)}`)
+  const usd = (value: BigNumber) =>
+    hideBalances ? '••••' : `US$${value.toFormat(2, BigNumber.ROUND_DOWN)}`
 
   return (
     <BottomSheet

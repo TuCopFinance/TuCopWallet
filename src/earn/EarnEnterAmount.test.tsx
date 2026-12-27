@@ -243,7 +243,7 @@ describe('EarnEnterAmount', () => {
       expect(getByTestId('EarnEnterAmount/TokenSelect')).toHaveTextContent('Dólares')
       expect(getByTestId('EarnEnterAmount/TokenSelect')).toBeDisabled()
       expect(getByTestId('EarnEnterAmount/TokenBalance')).toHaveTextContent(
-        'earnFlow.amountStep.available, {"amount":"US$10.00"}'
+        'earnFlow.amountStep.available, {"amount":"US$10,00"}'
       )
       expect(getByTestId('EarnEnterAmount/LineInfo')).toHaveTextContent(
         /earnFlow.amountStep.termRate.*earnFlow.review.dollarsFlexible/
@@ -261,10 +261,10 @@ describe('EarnEnterAmount', () => {
       const { getByTestId } = renderScreen(depositParams)
 
       fireEvent.press(getByTestId('digit1'))
-      fireEvent.press(getByTestId('digit.'))
+      fireEvent.press(getByTestId('digit,'))
       fireEvent.press(getByTestId('digit5'))
-      fireEvent.press(getByTestId('digit.'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1.5')
+      fireEvent.press(getByTestId('digit,'))
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1,5')
 
       await waitFor(() => expect(refreshPreparedTransactionsSpy).toHaveBeenCalledTimes(1))
       expect(refreshPreparedTransactionsSpy).toHaveBeenCalledWith({
@@ -284,7 +284,7 @@ describe('EarnEnterAmount', () => {
       })
 
       fireEvent.press(getByTestId('Backspace'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1.')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1,')
     })
 
     it('applies the max option and prepares with useMax', async () => {
@@ -408,11 +408,11 @@ describe('EarnEnterAmount', () => {
       fireEvent.press(getByTestId('digit0'))
 
       expect(getByTestId('EarnEnterAmount/LineError')).toHaveTextContent(
-        'amountStep.feeShort, {"amount":"US$0.50"}'
+        'amountStep.feeShort, {"amount":"US$0,50"}'
       )
       expect(getByTestId('EarnEnterAmount/Continue')).toBeDisabled()
       fireEvent.press(getByTestId('EarnEnterAmount/UseMax'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9.5')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9,5')
     })
 
     it('lowers the amount on the first max tap when the fee comes out of it', async () => {
@@ -432,7 +432,7 @@ describe('EarnEnterAmount', () => {
 
       fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
       await waitFor(() =>
-        expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9.5')
+        expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('9,5')
       )
     })
 
@@ -468,7 +468,7 @@ describe('EarnEnterAmount', () => {
       expect(getByTestId('EarnEnterAmount/LineInfo')).toHaveTextContent(
         /earnFlow.amountStep.termRate.*12[.,]68%/
       )
-      expect(queryByTestId('digit.')).toBeNull()
+      expect(queryByTestId('digit,')).toBeNull()
       expect(queryByTestId('EarnEnterAmount/ExchangeAmount')).toBeNull()
     })
 
@@ -478,7 +478,7 @@ describe('EarnEnterAmount', () => {
         pesosStoreWith('948500.75')
       )
       fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('948,500')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('948.500')
     })
 
     it('rounds 25% down to whole pesos', () => {
@@ -488,7 +488,7 @@ describe('EarnEnterAmount', () => {
           'percentage, {"percentage":25}'
         )
       )
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('237,125')
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('237.125')
     })
 
     it('shows the estimated earnings for a fixed term', async () => {
@@ -647,7 +647,7 @@ describe('EarnEnterAmount', () => {
 
       expect(getByText('earnFlow.enterAmount.titleWithdraw')).toBeTruthy()
       expect(getByTestId('EarnEnterAmount/TokenBalance')).toHaveTextContent(
-        'earnFlow.amountStep.invested, {"amount":"US$11.00"}'
+        'earnFlow.amountStep.invested, {"amount":"US$11,00"}'
       )
       fireEvent.press(within(getByTestId('EarnEnterAmount/AmountOptions')).getByText('maxSymbol'))
       expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('11')
@@ -711,23 +711,46 @@ describe('EarnEnterAmount', () => {
   describe.each([
     { decimal: '.', group: ',' },
     { decimal: ',', group: '.' },
-  ])('with decimal separator "$decimal"', ({ decimal, group }) => {
-    it('keeps the amount in processing format', async () => {
+  ])('with the phone decimal separator "$decimal"', ({ decimal, group }) => {
+    it('uses the Colombian comma and keeps the amount in processing format', async () => {
       jest
         .mocked(getNumberFormatSettings)
         .mockReturnValue({ decimalSeparator: decimal, groupingSeparator: group })
       const { getByTestId } = renderScreen({ ...params, mode: 'deposit' })
 
       fireEvent.press(getByTestId('digit1'))
-      fireEvent.press(getByTestId(`digit${decimal}`))
+      fireEvent.press(getByTestId('digit,'))
       fireEvent.press(getByTestId('digit2'))
 
-      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe(`1${decimal}2`)
+      expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe('1,2')
       await waitFor(() =>
         expect(refreshPreparedTransactionsSpy).toHaveBeenCalledWith(
           expect.objectContaining({ amount: '1.2' })
         )
       )
     })
+  })
+})
+
+describe.each([
+  ['en-US', { decimalSeparator: '.', groupingSeparator: ',' }],
+  ['es-CO', { decimalSeparator: ',', groupingSeparator: '.' }],
+])('EarnEnterAmount keypad with the phone in %s', (_locale, phone) => {
+  const refreshSpy = jest.fn()
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(getNumberFormatSettings).mockReturnValue(phone)
+    prepareReturn({ refreshPreparedTransactions: refreshSpy })
+  })
+
+  it.each([
+    ['1000', '1.000'],
+    ['50000', '50.000'],
+  ])('%s Pesos reach the prepare call unchanged', async (keys, shown) => {
+    const { getByTestId } = renderScreen({ pool: pesosPool(1), mode: 'deposit' }, pesosStore)
+    for (const key of keys) fireEvent.press(getByTestId(`digit${key}`))
+    expect(getByTestId('EarnEnterAmount/TokenAmountInput').props.value).toBe(shown)
+    await waitFor(() => expect(refreshSpy).toHaveBeenCalled())
+    expect(refreshSpy).toHaveBeenLastCalledWith(expect.objectContaining({ amount: keys }))
   })
 })

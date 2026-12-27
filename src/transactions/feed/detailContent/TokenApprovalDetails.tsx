@@ -2,7 +2,7 @@ import BigNumber from 'bignumber.js'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { formatValueToDisplay } from 'src/components/TokenDisplay'
+import { formatTokenAmountToDisplay } from 'src/components/TokenDisplay'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -32,7 +32,10 @@ export default function TokenApprovalDetails({ transaction }: Props) {
     } else if (tokenDecimals) {
       description = t('transactionFeed.finiteApprovalDescription', {
         tokenSymbol,
-        approvedAmount: formatValueToDisplay(new BigNumber(transaction.approvedAmount)),
+        approvedAmount: formatTokenAmountToDisplay(
+          new BigNumber(transaction.approvedAmount),
+          tokenSymbol
+        ),
       })
     }
   }

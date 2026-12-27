@@ -38,7 +38,7 @@ describe('TokenBalanceItem', () => {
     )
 
     expect(getByText('Celo Dollar')).toBeTruthy()
-    expect(getByText('10.00 assets.dollars')).toBeTruthy()
+    expect(getByText('10,00 assets.dollars')).toBeTruthy()
     expect(queryByTestId('BridgeLabel')).toBeFalsy()
   })
 
@@ -50,7 +50,7 @@ describe('TokenBalanceItem', () => {
     )
 
     expect(getByText('Celo Dollar')).toBeTruthy()
-    expect(queryByText('10.00 assets.dollars')).toBeFalsy()
+    expect(queryByText('10,00 assets.dollars')).toBeFalsy()
     expect(queryByTestId('BridgeLabel')).toBeFalsy()
   })
 
@@ -63,7 +63,7 @@ describe('TokenBalanceItem', () => {
     )
 
     expect(getByText('Celo Dollar')).toBeTruthy()
-    expect(getByText('10.00 assets.dollars')).toBeTruthy()
+    expect(getByText('10,00 assets.dollars')).toBeTruthy()
     expect(getByTestId('BridgeLabel')).toBeTruthy()
   })
 
@@ -75,7 +75,7 @@ describe('TokenBalanceItem', () => {
     )
 
     expect(getByText('Celo Dollar')).toBeTruthy()
-    expect(getByText('10.00 assets.dollars')).toBeTruthy()
+    expect(getByText('10,00 assets.dollars')).toBeTruthy()
   })
 
   it('correctly triggers optional onPress prop', () => {

@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { EarthquakeDonationEvents } from 'src/analytics/Events'
-import { copLabel } from 'src/bridgeramp/display'
+import { copBalanceLabel, copLabel } from 'src/bridgeramp/display'
 import BackButton from 'src/components/BackButton'
 import Button, { BtnSizes } from 'src/components/Button'
 import NumberKeypad from 'src/components/NumberKeypad'
@@ -147,7 +147,7 @@ export default function EarthquakeDonationAmountScreen(_props: Props) {
           onInputChange={handleAmountInputChange}
           amountType={amountType}
           hasError={overBalance}
-          availableLabel={t('earnFlow.amountStep.available', { amount: copLabel(balance) })}
+          availableLabel={t('earnFlow.amountStep.available', { amount: copBalanceLabel(balance) })}
           showSoftInputOnFocus={false}
           showExchangeAmount={false}
         />

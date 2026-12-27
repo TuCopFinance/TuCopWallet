@@ -29,6 +29,7 @@ import {
   decodePayment,
   decodeTypedDataAllowance,
   describeAllowance,
+  formatFeeAmount,
   formatPaymentAmount,
   tokenName,
 } from 'src/walletConnect/decodePayment'
@@ -270,7 +271,7 @@ function ActionRequest({
     if (fee) {
       details.push({
         label: t('dappRequest.pay.fee'),
-        value: `${APPROX_SYMBOL} ${formatPaymentAmount(t, fee.token, fee.amount)}`,
+        value: `${APPROX_SYMBOL} ${formatFeeAmount(t, fee.token, fee.amount)}`,
       })
     }
     if (payment && fee && fee.token.tokenId === payment.token.tokenId) {

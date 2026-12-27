@@ -11,7 +11,7 @@ import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import StateCard from 'src/components/StateCard'
 import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
-import { formatValueToDisplay } from 'src/components/TokenDisplay'
+import { formatLocalValueToDisplay } from 'src/components/TokenDisplay'
 import CustomHeader from 'src/components/header/CustomHeader'
 import ChooserRow from 'src/fiatExchanges/ChooserRow'
 import { navigateToDeposit, navigateToWithdraw } from 'src/fiatExchanges/rampEntry'
@@ -53,7 +53,7 @@ function useLastSentLine(info: LastSentInfo | undefined) {
     return null
   }
   return t('sendFlow.recipient.lastSent', {
-    amount: `${symbol}${formatValueToDisplay(local)}`,
+    amount: `${symbol}${formatLocalValueToDisplay(local, symbol)}`,
     date: formatShortDayMonth(info.timestamp, i18n),
   })
 }
