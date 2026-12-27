@@ -28,6 +28,18 @@
     {
       "pattern": "tarifa de red",
       "why": "Say comision de red"
+    },
+    {
+      "pattern": "tucop solutions",
+      "why": "No provider names on screens"
+    },
+    {
+      "pattern": "d[ií]as? h[aá]bil(es)?",
+      "why": "No schedules of our own; the quote decides"
+    },
+    {
+      "pattern": "business days?",
+      "why": "No schedules of our own; the quote decides"
     }
   ],
   "words": [
@@ -41,6 +53,10 @@
     },
     {
       "pattern": "Mento",
+      "why": "No provider names on screens"
+    },
+    {
+      "pattern": "Uniswap",
       "why": "No provider names on screens"
     },
     {
