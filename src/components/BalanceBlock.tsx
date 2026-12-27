@@ -5,6 +5,7 @@ import Touchable from 'src/components/Touchable'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
+import { TITLE_MAX_FONT_SCALE } from 'src/styles/screenSize'
 import { Spacing } from 'src/styles/styles'
 
 export interface BalanceBlockAction {
@@ -69,6 +70,7 @@ export default function BalanceBlock({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.6}
+        maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
         testID={testID ? `${testID}/Amount` : undefined}
       >
         {amount}
@@ -112,7 +114,11 @@ export default function BalanceBlock({
                 >
                   <View style={styles.actionInner}>
                     <View style={styles.actionIcon}>{action.icon}</View>
-                    <Text style={styles.actionLabel} numberOfLines={1}>
+                    <Text
+                      style={styles.actionLabel}
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
+                    >
                       {action.label}
                     </Text>
                   </View>

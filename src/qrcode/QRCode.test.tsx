@@ -1,5 +1,5 @@
 import Clipboard from '@react-native-clipboard/clipboard'
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
@@ -80,5 +80,21 @@ describe('QRCode (Recibir)', () => {
     expect(navigate).toHaveBeenCalledWith(Screens.ReceiveFromExchange)
     fireEvent.press(getByTestId('QRCode/Recargar'))
     expect(navigateToDeposit).toHaveBeenCalled()
+  })
+
+  it('gives each button half of the row on short screens so both stay on screen', () => {
+    const rn = jest.requireActual('react-native')
+    const spy = jest
+      .spyOn(rn, 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 })
+    const { getByTestId } = renderQR()
+    for (const [slot, button] of [
+      ['QRCode/ShareSlot', 'QRCode/Share'],
+      ['QRCode/CopySlot', 'copyButton'],
+    ]) {
+      expect(getByTestId(slot)).toHaveStyle({ flex: 1 })
+      expect(within(getByTestId(slot)).getByTestId(button)).toBeTruthy()
+    }
+    spy.mockRestore()
   })
 })

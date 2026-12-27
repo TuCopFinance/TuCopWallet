@@ -74,6 +74,7 @@ import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
+import { isCompactScreen } from 'src/styles/screenSize'
 import { Spacing } from 'src/styles/styles'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
@@ -995,6 +996,14 @@ function ReviewStep({
     )
   }
 
+  const cancelReview = () => {
+    dispatch(withdrawReset())
+    // Nothing moved: back to step 3, where the draft is still chosen. From the home card
+    // there is no draft, so a new withdrawal starts at Retirar.
+    if (prefill) navigateBack()
+    else replace(Screens.SelectRampProvider, { direction: 'offramp' })
+  }
+
   return (
     <View testID="bridgeramp-review">
       {marketBlocked && quoteState.state !== 'loading' && (
@@ -1201,21 +1210,27 @@ function ReviewStep({
           testID="bridgeramp-confirm"
         />
       )}
-      <Button
-        text={t('bridgeramp.review.cancelCta')}
-        onPress={() => {
-          dispatch(withdrawReset())
-          // Nothing moved: back to step 3, where the draft is still chosen. From the home card
-          // there is no draft, so a new withdrawal starts at Retirar.
-          if (prefill) navigateBack()
-          else replace(Screens.SelectRampProvider, { direction: 'offramp' })
-        }}
-        disabled={submitting || receiptUnknown}
-        type={BtnTypes.SECONDARY}
-        size={BtnSizes.FULL}
-        style={styles.secondaryCta}
-        testID="bridgeramp-cancel"
-      />
+      {isCompactScreen ? (
+        <TextButton
+          onPress={cancelReview}
+          disabled={submitting || receiptUnknown}
+          style={styles.cancelLink}
+          containerStyle={styles.cancelLinkContainer}
+          testID="bridgeramp-cancel"
+        >
+          {t('bridgeramp.review.cancelCta')}
+        </TextButton>
+      ) : (
+        <Button
+          text={t('bridgeramp.review.cancelCta')}
+          onPress={cancelReview}
+          disabled={submitting || receiptUnknown}
+          type={BtnTypes.SECONDARY}
+          size={BtnSizes.FULL}
+          style={styles.secondaryCta}
+          testID="bridgeramp-cancel"
+        />
+      )}
     </View>
   )
 }
@@ -1316,6 +1331,8 @@ const styles = StyleSheet.create({
   countdown: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Regular16 },
   cta: { marginTop: Spacing.Thick24 },
   secondaryCta: { marginTop: Spacing.Small12 },
+  cancelLink: { textAlign: 'center' },
+  cancelLinkContainer: { alignSelf: 'center', paddingVertical: Spacing.Smallest8 },
   link: { ...typeScale.labelSemiBoldSmall, color: Colors.primary },
   linkContainer: {
     alignSelf: 'center',

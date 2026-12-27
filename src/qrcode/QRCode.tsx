@@ -62,7 +62,6 @@ export default function QRCodeDisplay({ qrSvgRef, onPressCopy }: Props) {
       text={shortScreen ? t('receiveFlow.shareShort') : t('receiveFlow.share')}
       onPress={onShare}
       size={BtnSizes.FULL}
-      style={shortScreen ? styles.half : undefined}
       testID="QRCode/Share"
     />
   )
@@ -72,7 +71,6 @@ export default function QRCodeDisplay({ qrSvgRef, onPressCopy }: Props) {
       onPress={onCopy}
       type={BtnTypes.SECONDARY}
       size={BtnSizes.FULL}
-      style={shortScreen ? styles.half : undefined}
       testID="copyButton"
     />
   )
@@ -115,8 +113,14 @@ export default function QRCodeDisplay({ qrSvgRef, onPressCopy }: Props) {
       <StickyCtaBottom>
         {shortScreen ? (
           <View style={styles.row}>
-            {shareButton}
-            {copyButton}
+            {/* Button's outer shadow wrapper ignores its style prop, so flex
+                must sit on a parent or the first button takes the whole row. */}
+            <View style={styles.half} testID="QRCode/ShareSlot">
+              {shareButton}
+            </View>
+            <View style={styles.half} testID="QRCode/CopySlot">
+              {copyButton}
+            </View>
           </View>
         ) : (
           <View style={styles.column}>
