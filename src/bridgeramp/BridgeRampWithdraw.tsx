@@ -63,14 +63,15 @@ import PartySection from 'src/bridgeramp/party/PartySection'
 import { withSupportCode } from 'src/bridgeramp/supportCode'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
-import { rampPriceCostLabel, rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
+import { rampPriceRefusalText } from 'src/bridgeramp/priceRefusal'
 import {
   acceptRampLoss,
   rampLossChanged,
   unacceptRampLoss,
   useRampAcceptedLoss,
 } from 'src/bridgeramp/lossAcceptance'
-import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { getFeatureGate } from 'src/statsig'
@@ -981,7 +982,6 @@ function ReviewStep({
   const swap = useSelector(bridgeRampSwapSelector)
   const walletAddress = useSelector(walletAddressSelector)
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
-  const usdcTokenInfo = useTokenInfo(networkConfig.usdcTokenId)
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
@@ -1037,6 +1037,10 @@ function ReviewStep({
   // A loss still to accept has no quote behind it: the rows come from the offer, so the
   // person sees what they withdraw, what it costs and about what arrives before deciding.
   const shownOffer = quoteState.state === 'price-refused' ? quoteState.offer : null
+  const readyCost =
+    quoteState.state === 'ready' && showsPriceCost(quoteState.quote.priceCost)
+      ? quoteState.quote.priceCost
+      : null
   const rowsCop =
     quoteState.state === 'ready'
       ? estimatedCop
@@ -1245,32 +1249,6 @@ function ReviewStep({
               testID="bridgeramp-review-destination"
             />
           )}
-          {quoteState.state === 'ready' && showsPriceCost(quoteState.quote.priceCost) && (
-            <ReviewRow
-              label={t('swapFlow.review.priceCost')}
-              value={rampPriceCostLabel(t, quoteState.quote.priceCost)}
-              muted={expired}
-              wrap
-              testID="bridgeramp-review-price-cost"
-            />
-          )}
-          {!!shownOffer && (
-            <ReviewRow
-              label={t('swapFlow.review.priceCost')}
-              value={offerCostLabel(t, shownOffer, copmTokenInfo, usdcTokenInfo)}
-              muted={expired}
-              wrap
-              testID="bridgeramp-review-price-cost"
-            />
-          )}
-          {!!costs && (
-            <ReviewRow
-              label={t('rampWithdraw.review.costs')}
-              value={costs}
-              muted={expired}
-              testID="bridgeramp-review-costs"
-            />
-          )}
           {rowsCop !== null && <ReviewDivider />}
           {rowsCop !== null && (
             <ReviewRow
@@ -1289,6 +1267,34 @@ function ReviewStep({
               testID="bridgeramp-review-receive"
             />
           )}
+          {readyCost && (
+            <ReviewRow
+              label={t('swapFlow.review.loss')}
+              value={lossRowLabel(t, readyCost)}
+              muted={expired}
+              testID="bridgeramp-review-price-cost"
+            />
+          )}
+          {!!shownOffer && (
+            <ReviewRow
+              label={t('swapFlow.review.loss')}
+              value={lossRowLabel(t, shownOffer)}
+              muted={expired}
+              testID="bridgeramp-review-price-cost"
+            />
+          )}
+          <ReviewDetails
+            unmeasured={quoteState.state === 'ready' && !readyCost}
+            testID="bridgeramp-review-details"
+          >
+            {!!costs && (
+              <DetailLine
+                label={t('swapFlow.review.rampCosts')}
+                value={costs}
+                testID="bridgeramp-review-costs"
+              />
+            )}
+          </ReviewDetails>
         </ReviewCard>
       )}
       {(quoteState.state === 'ready' || (!!shownOffer && !receiptUnknown)) && quote && (

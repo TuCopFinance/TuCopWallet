@@ -4836,7 +4836,6 @@
       "payWith": "You pay with",
       "payWithPesos": "About {{pesos}} in Pesos",
       "payWithPesosDetail": "Changed to Dollars when you pay",
-      "feeRow": "Fee",
       "arrives": "Arrives"
     },
     "status": {
@@ -5697,7 +5696,6 @@
       "dollarPriceValue": "US$1 = {{amount}}",
       "networkFee": "Network fee",
       "approx": "≈ {{amount}}",
-      "total": "Total",
       "fromYour": "Comes from your {{token}}",
       "cta": "Swap {{amount}}",
       "feeInfoA11y": "Fee details",
@@ -5707,10 +5705,15 @@
       "refresh": "Refresh value",
       "before": "Before {{amount}}",
       "requoteFailed": "We could not confirm the price. Your money did not move. Try again.",
-      "priceCost": "Swap cost",
-      "priceCostAtLeast": "At least {{percent}}% ({{amount}})",
-      "priceCostValue": "{{percent}}% ({{amount}})",
-      "youReceiveAtLeast": "You get at least"
+      "youReceiveAtLeast": "You get at least",
+      "youPay": "You pay",
+      "loss": "Loss",
+      "lossValue": "{{percent}}%",
+      "lossAtLeast": "At least {{percent}}%",
+      "lossUnder": "Under 0.1%",
+      "lossUnmeasured": "Could not be measured",
+      "details": "See details",
+      "rampCosts": "External Ramp costs"
     },
     "detail": {
       "titleSwap": "Swap details",

@@ -15,7 +15,7 @@ import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StepProgress from 'src/components/StepProgress'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
-import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
@@ -34,7 +34,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
-import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
+import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
+import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { exchangeTokenName } from 'src/swap/useSwapFlow'
@@ -287,17 +288,19 @@ export default function GoldSellConfirmation({ route }: Props) {
         <View style={styles.box}>
           <View>
             <LineItemRow
-              title={t('goldFlow.sell.youSell')}
-              amount={sellLabel}
+              title={t('swapFlow.review.youPay')}
+              amount={t('goldFlow.review.ouncesOfGold', {
+                amount: flow.parsedOunces.toFormat(OUNCES_DISPLAY_DECIMALS, BigNumber.ROUND_DOWN),
+              })}
               testID="GoldSellConfirmation/YouSell"
             />
-            <View style={styles.subContainer}>
-              <Text style={styles.sub}>
-                {t('goldFlow.review.ouncesOfGold', {
-                  amount: flow.parsedOunces.toFormat(OUNCES_DISPLAY_DECIMALS, BigNumber.ROUND_DOWN),
-                })}
-              </Text>
-            </View>
+            {sellLocal && (
+              <View style={styles.subContainer}>
+                <Text style={styles.sub} testID="GoldSellConfirmation/YouSellLocal">
+                  {t('swapFlow.review.approx', { amount: sellLabel })}
+                </Text>
+              </View>
+            )}
           </View>
           <View>
             <LineItemRow
@@ -310,13 +313,6 @@ export default function GoldSellConfirmation({ route }: Props) {
               testID="GoldSellConfirmation/YouReceive"
             />
             <View style={styles.subContainer}>
-              {!!minReceive && (
-                <Text style={styles.sub}>
-                  {t('goldFlow.review.minimum', {
-                    amount: exchangeAmountLabel(flow.toToken, minReceive),
-                  })}
-                </Text>
-              )}
               {!!previousReceive && !isExpired && (
                 <Text style={styles.before} testID="GoldSellConfirmation/Before">
                   {t('swapFlow.review.before', { amount: previousReceive })}
@@ -324,63 +320,64 @@ export default function GoldSellConfirmation({ route }: Props) {
               )}
             </View>
           </View>
-          <View style={styles.divider} />
-          {!!pricePerOunceLocal && (
-            <View>
-              <LineItemRow
-                title={t('goldFlow.review.goldPrice')}
-                amount={localAmountLabel(localCurrencySymbol, pricePerOunceLocal)}
-                textStyle={isExpired ? styles.stale : undefined}
-                isLoading={rowsLoading}
-                testID="GoldSellConfirmation/GoldPrice"
-              />
-              <View style={styles.subContainer}>
-                <Text style={styles.sub}>{t('goldFlow.review.perOunce')}</Text>
-              </View>
-            </View>
-          )}
           {offerOnly && shownOffer ? (
             <LineItemRow
-              title={t('swapFlow.review.priceCost')}
-              amount={offerCostLabel(t, shownOffer, flow.xaut0Token, flow.toToken)}
+              title={t('swapFlow.review.loss')}
+              amount={lossRowLabel(t, shownOffer)}
               testID="GoldSellConfirmation/PriceCost"
             />
           ) : (
             showsPriceCost(priceCost) && (
               <LineItemRow
-                title={t('swapFlow.review.priceCost')}
-                amount={priceCostLabel(t, priceCost, flow.toToken)}
+                title={t('swapFlow.review.loss')}
+                amount={lossRowLabel(t, priceCost)}
                 textStyle={isExpired ? styles.stale : undefined}
                 isLoading={rowsLoading}
                 testID="GoldSellConfirmation/PriceCost"
               />
             )
           )}
-          <View>
-            <LineItemRow
-              title={t('swapFlow.review.networkFee')}
-              titleIcon={
-                <Touchable
-                  onPress={() => detailRef.current?.snapToIndex(0)}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
-                  testID="GoldSellConfirmation/FeeInfo"
-                >
-                  <InfoIcon size={16} color={Colors.gray4} />
-                </Touchable>
-              }
-              amount={feeLabel}
-              isLoading={rowsLoading || offerOnly}
-              testID="GoldSellConfirmation/NetworkFee"
-            />
-            {!!feeTokenName && (
-              <View style={styles.subContainer}>
-                <Text style={styles.sub}>
-                  {t('swapFlow.review.fromYour', { token: feeTokenName })}
-                </Text>
-              </View>
+          <ReviewDetails
+            unmeasured={!offerOnly && !rowsLoading && !showsPriceCost(priceCost)}
+            testID="GoldSellConfirmation/Details"
+          >
+            {!!minReceive && (
+              <DetailLine
+                label={t('swapFlow.detail.minReceive')}
+                value={exchangeAmountLabel(flow.toToken, minReceive)}
+                testID="GoldSellConfirmation/MinReceive"
+              />
             )}
-          </View>
+            {!!pricePerOunceLocal && (
+              <DetailLine
+                label={t('goldFlow.review.goldPrice')}
+                value={`${localAmountLabel(localCurrencySymbol, pricePerOunceLocal)} ${t('goldFlow.review.perOunce')}`}
+                testID="GoldSellConfirmation/GoldPrice"
+              />
+            )}
+            {!!feeLabel && (
+              <DetailLine
+                label={t('swapFlow.review.networkFee')}
+                titleIcon={
+                  <Touchable
+                    onPress={() => detailRef.current?.snapToIndex(0)}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
+                    testID="GoldSellConfirmation/FeeInfo"
+                  >
+                    <InfoIcon size={16} color={Colors.gray4} />
+                  </Touchable>
+                }
+                value={feeLabel}
+                testID="GoldSellConfirmation/NetworkFee"
+              />
+            )}
+            {!!feeTokenName && (
+              <Text style={styles.sub}>
+                {t('swapFlow.review.fromYour', { token: feeTokenName })}
+              </Text>
+            )}
+          </ReviewDetails>
         </View>
         {requoteFailed && !flow.issue && !flow.loading && (
           <InLineNotification
@@ -506,10 +503,6 @@ const styles = StyleSheet.create({
   },
   stale: {
     color: Colors.gray4,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.gray2,
   },
   spacer: {
     flex: 1,

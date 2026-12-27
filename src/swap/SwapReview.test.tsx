@@ -143,14 +143,22 @@ describe('SwapReview', () => {
   })
 
   it('shows the rows, the total from Pesos and the CTA with the amount', () => {
-    const { getByTestId, getByText } = renderScreen()
+    const { getByTestId, getByText, queryByTestId } = renderScreen()
     expect(getByText('swapFlow.review.title', { exact: false })).toBeTruthy()
     expect(getByText('swapFlow.review.irreversible', { exact: false })).toBeTruthy()
     expect(getByTestId('LineItemRow/SwapReview/YouSwap')).toBeTruthy()
     expect(getByTestId('LineItemRow/SwapReview/YouReceive')).toBeTruthy()
     expect(getByText('swapFlow.review.arrivesAs', { exact: false })).toBeTruthy()
+    // Pagas holds everything that leaves the wallet; the parts are one tap away.
+    expect(getByTestId('LineItemRowTitle/SwapReview/YouSwap')).toHaveTextContent(
+      'swapFlow.review.youPay'
+    )
+    expect(queryByTestId('LineItemRow/SwapReview/DollarPrice')).toBeNull()
+    expect(queryByTestId('LineItemRow/SwapReview/NetworkFee')).toBeNull()
+    fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
     expect(getByTestId('LineItemRow/SwapReview/DollarPrice')).toBeTruthy()
     expect(getByTestId('LineItemRow/SwapReview/Total')).toBeTruthy()
+    expect(getByTestId('LineItemRow/SwapReview/NetworkFee')).toBeTruthy()
     expect(getByTestId('SwapReview/Confirm')).toHaveTextContent('swapFlow.review.cta')
   })
 
@@ -205,24 +213,30 @@ describe('SwapReview', () => {
     expect(getByTestId('SwapReview/PriceImpact')).toBeTruthy()
   })
 
-  it('shows what the price costs past 2%, as a lower bound', () => {
+  it('shows the loss as a lower bound when only that is known', () => {
     const priceCost = { percent: '3.2', measured: false, side: 'sell', amount: '6400' }
     mockFlow({ quote: { ...quote(1), priceCost } })
-    const { getByTestId } = renderScreen()
-    expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
-      'swapFlow.review.priceCostAtLeast',
-      { normalizeWhitespace: true }
+    const { getByTestId, queryByTestId } = renderScreen()
+    expect(getByTestId('LineItemRowTitle/SwapReview/PriceCost')).toHaveTextContent(
+      'swapFlow.review.loss'
     )
+    expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
+      /swapFlow\.review\.lossAtLeast.*"percent":"3,2"/
+    )
+    fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
+    expect(queryByTestId('LineItemRow/SwapReview/LossAmount')).toBeNull()
   })
 
   it('shows the cost on every priced swap, also at 2% or less', () => {
     const priceCost = { percent: '0.6', measured: true, side: 'sell', amount: '1200' }
     mockFlow({ quote: { ...quote(1), priceCost } })
-    const { getByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
-      'swapFlow.review.priceCostValue',
-      { normalizeWhitespace: true }
+      /swapFlow\.review\.lossValue.*"percent":"0,6"/
     )
+    // The loss is a percent only, never in money (user, 2026-12-27).
+    fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
+    expect(queryByTestId('LineItemRow/SwapReview/LossAmount')).toBeNull()
   })
 
   it('before the loss is accepted, shows what the person gets at least and what it costs', () => {
@@ -236,13 +250,15 @@ describe('SwapReview', () => {
       lossToAccept: offer,
       canContinue: false,
     })
-    const { getByTestId, getByText } = renderScreen()
+    const { getByTestId, getByText, queryByTestId } = renderScreen()
     expect(getByText('swapFlow.review.youReceiveAtLeast')).toBeTruthy()
     expect(getByTestId('LineItemRow/SwapReview/YouReceive')).toHaveTextContent(/US\$23,50/)
     expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
-      'swapFlow.review.priceCostValue',
-      { normalizeWhitespace: true }
+      /swapFlow\.review\.lossValue.*"percent":"8,0"/
     )
+    // No fee and no money line: nothing left for the detail, so it is not shown.
+    expect(queryByTestId('SwapReview/Details/Toggle')).toBeNull()
+    expect(queryByTestId('LineItemRowTitle/SwapReview/NetworkFee')).toBeNull()
   })
 
   it('offers no Reintentar when the backend said the loss is too large', () => {
@@ -258,16 +274,21 @@ describe('SwapReview', () => {
     expect(queryByTestId('SwapReview/Retry')).toBeNull()
   })
 
-  it('leaves the cost row out when nothing could be measured', () => {
+  it('leaves the loss row out when nothing could be measured and says so in the detail', () => {
     mockFlow({ quote: { ...quote(1), priceCost: null } })
-    const { queryByTestId } = renderScreen()
+    const { getByTestId, queryByTestId } = renderScreen()
     expect(queryByTestId('LineItemRow/SwapReview/PriceCost')).toBeNull()
+    fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
+    expect(getByTestId('LineItemRow/SwapReview/Details/LossUnmeasured')).toHaveTextContent(
+      'swapFlow.review.lossUnmeasured'
+    )
   })
 
   it('shows the fee source under the fee when it is not the swapped currency', () => {
     const usdm = { ...usdt, tokenId: networkConfig.usdmTokenId, symbol: 'USDm' }
     mockFlow({ networkFee: { token: usdm, amount: new BigNumber(0.003) } })
-    const { getByText, queryByTestId } = renderScreen()
+    const { getByTestId, getByText, queryByTestId } = renderScreen()
+    fireEvent.press(getByTestId('SwapReview/Details/Toggle'))
     expect(queryByTestId('LineItemRow/SwapReview/Total')).toBeNull()
     expect(getByText('swapFlow.review.fromYour', { exact: false })).toBeTruthy()
   })

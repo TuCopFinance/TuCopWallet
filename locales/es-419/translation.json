@@ -4966,7 +4966,6 @@
       "payWith": "Pagas con",
       "payWithPesos": "Unos {{pesos}} en Pesos",
       "payWithPesosDetail": "Se cambian a Dólares al pagar",
-      "feeRow": "Comisión",
       "arrives": "Llega"
     },
     "status": {
@@ -5784,7 +5783,6 @@
       "dollarPriceValue": "US$1 = {{amount}}",
       "networkFee": "Comisión de red",
       "approx": "≈ {{amount}}",
-      "total": "Total",
       "fromYour": "Sale de tus {{token}}",
       "cta": "Cambiar {{amount}}",
       "feeInfoA11y": "Detalle de la comisión",
@@ -5794,10 +5792,15 @@
       "refresh": "Actualizar valor",
       "before": "Antes {{amount}}",
       "requoteFailed": "No pudimos confirmar el precio. Tu plata no se movió. Intenta de nuevo.",
-      "priceCost": "Costo del cambio",
-      "priceCostAtLeast": "Al menos {{percent}}% ({{amount}})",
-      "priceCostValue": "{{percent}}% ({{amount}})",
-      "youReceiveAtLeast": "Recibes al menos"
+      "youReceiveAtLeast": "Recibes al menos",
+      "youPay": "Pagas",
+      "loss": "Pérdida",
+      "lossValue": "{{percent}}%",
+      "lossAtLeast": "Al menos {{percent}}%",
+      "lossUnder": "Menos de 0,1%",
+      "lossUnmeasured": "No se pudo medir",
+      "details": "Ver detalle",
+      "rampCosts": "Costos de la Rampa Externa"
     },
     "detail": {
       "titleSwap": "Detalle del cambio",

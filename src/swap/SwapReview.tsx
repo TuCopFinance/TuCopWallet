@@ -12,7 +12,7 @@ import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import AmountLineView from 'src/swap/AmountLine'
-import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
 import LineItemRow from 'src/components/LineItemRow'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
@@ -33,7 +33,8 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
-import { exchangeAmountLabel, localAmountLabel, priceCostLabel } from 'src/swap/exchangeFormat'
+import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
+import { DetailLine, lossRowLabel, ReviewDetails } from 'src/swap/ReviewDetails'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { finishExchange } from 'src/swap/finishExchange'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
@@ -134,7 +135,6 @@ export default function SwapReview({ route, navigation }: Props) {
 
   const priceCost = flow.quote?.priceCost
   const rowCost = flow.isVirtualDolares ? flow.multiSwapQuote.priceCost : priceCost
-  const priceCostToken = rowCost?.side === 'buy' ? flow.quoteToToken : flow.fromToken
 
   const showPriceImpact =
     !!flow.quote?.estimatedPriceImpact &&
@@ -493,8 +493,9 @@ export default function SwapReview({ route, navigation }: Props) {
         )}
         <View style={styles.box}>
           <LineItemRow
-            title={t('swapFlow.review.youSwap')}
-            amount={amountLabel}
+            title={t('swapFlow.review.youPay')}
+            amount={totalLabel ?? amountLabel}
+            isLoading={!!totalLabel && rowsLoading}
             testID="SwapReview/YouSwap"
           />
           <View>
@@ -516,78 +517,71 @@ export default function SwapReview({ route, navigation }: Props) {
               )}
             </View>
           </View>
-          {!!dollarPrice && !!usdToLocalRate && (
-            <LineItemRow
-              title={t('swapFlow.review.dollarPrice')}
-              amount={t('swapFlow.review.dollarPriceValue', {
-                amount: localAmountLabel(localCurrencySymbol, dollarPrice),
-              })}
-              textStyle={isExpired ? styles.stale : undefined}
-              isLoading={rowsLoading}
-              testID="SwapReview/DollarPrice"
-            />
-          )}
           {offerOnly && shownOffer ? (
             <LineItemRow
-              title={t('swapFlow.review.priceCost')}
-              amount={offerCostLabel(t, shownOffer, flow.fromToken, flow.quoteToToken)}
+              title={t('swapFlow.review.loss')}
+              amount={lossRowLabel(t, shownOffer)}
               testID="SwapReview/PriceCost"
             />
           ) : (
             showsPriceCost(rowCost) && (
               <LineItemRow
-                title={t('swapFlow.review.priceCost')}
-                amount={priceCostLabel(t, rowCost, priceCostToken)}
+                title={t('swapFlow.review.loss')}
+                amount={lossRowLabel(t, rowCost)}
                 textStyle={isExpired ? styles.stale : undefined}
                 isLoading={rowsLoading}
                 testID="SwapReview/PriceCost"
               />
             )
           )}
-          <View>
-            <LineItemRow
-              title={t('swapFlow.review.networkFee')}
-              titleIcon={
-                <Touchable
-                  onPress={() => {
-                    AppAnalytics.track(SwapEvents.swap_show_info, {
-                      type: SwapShowInfoType.FEES,
-                    })
-                    detailRef.current?.snapToIndex(0)
-                  }}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
-                  testID="SwapReview/FeeInfo"
-                >
-                  <InfoIcon size={16} color={Colors.gray4} />
-                </Touchable>
-              }
-              amount={feeLabel}
-              isLoading={rowsLoading || offerOnly}
-              testID="SwapReview/NetworkFee"
-            />
-            {!totalLabel && !!feeTokenName && (
-              <View style={styles.subContainer}>
-                <Text style={styles.sub}>
-                  {t('swapFlow.review.fromYour', { token: feeTokenName })}
-                </Text>
-              </View>
+          <ReviewDetails
+            unmeasured={!offerOnly && !rowsLoading && !showsPriceCost(rowCost)}
+            testID="SwapReview/Details"
+          >
+            {!!dollarPrice && !!usdToLocalRate && (
+              <DetailLine
+                label={t('swapFlow.review.dollarPrice')}
+                value={t('swapFlow.review.dollarPriceValue', {
+                  amount: localAmountLabel(localCurrencySymbol, dollarPrice),
+                })}
+                testID="SwapReview/DollarPrice"
+              />
             )}
-          </View>
-          {!!totalLabel && (
-            <>
-              <View style={styles.divider} />
-              <LineItemRow
-                title={t('swapFlow.review.total')}
-                amount={totalLabel}
-                isLoading={rowsLoading}
+            {!!totalLabel && (
+              <DetailLine
+                label={t('swapFlow.review.youSwap')}
+                value={amountLabel}
                 testID="SwapReview/Total"
               />
-              <View style={styles.subContainer}>
-                <Text style={styles.sub}>{t('swapFlow.review.fromYour', { token: fromName })}</Text>
-              </View>
-            </>
-          )}
+            )}
+            {!!feeLabel && (
+              <DetailLine
+                label={t('swapFlow.review.networkFee')}
+                titleIcon={
+                  <Touchable
+                    onPress={() => {
+                      AppAnalytics.track(SwapEvents.swap_show_info, {
+                        type: SwapShowInfoType.FEES,
+                      })
+                      detailRef.current?.snapToIndex(0)
+                    }}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    accessibilityLabel={t('swapFlow.review.feeInfoA11y')}
+                    testID="SwapReview/FeeInfo"
+                  >
+                    <InfoIcon size={16} color={Colors.gray4} />
+                  </Touchable>
+                }
+                value={feeLabel}
+                testID="SwapReview/NetworkFee"
+              />
+            )}
+            {!!feeTokenName && (
+              <Text style={styles.sub}>
+                {t('swapFlow.review.fromYour', { token: feeTokenName })}
+              </Text>
+            )}
+          </ReviewDetails>
         </View>
         <View style={styles.spacer} />
         {!isExpired && showPriceImpact && (
@@ -731,10 +725,6 @@ const styles = StyleSheet.create({
   },
   stale: {
     color: Colors.gray4,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: Colors.gray2,
   },
   spacer: {
     flex: 1,
