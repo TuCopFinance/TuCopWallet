@@ -71,9 +71,13 @@ export default function FullAddress({
     <View onLayout={onLayout} style={styles.box} testID={testID ? `${testID}/Box` : undefined}>
       {emphasize ? (
         <Text {...textProps} style={[baseStyle, sized]}>
-          <Text style={[styles.end, sized]}>{address.slice(0, 6)}</Text>
+          <Text allowFontScaling={false} style={[styles.end, sized]}>
+            {address.slice(0, 6)}
+          </Text>
           {address.slice(6, -4)}
-          <Text style={[styles.end, sized]}>{address.slice(-4)}</Text>
+          <Text allowFontScaling={false} style={[styles.end, sized]}>
+            {address.slice(-4)}
+          </Text>
         </Text>
       ) : (
         <Text {...textProps} style={[baseStyle, sized]}>
