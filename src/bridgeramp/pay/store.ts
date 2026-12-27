@@ -1,3 +1,4 @@
+import type { SwapPriceCost } from 'src/swap/quoteGuards'
 import { useSyncExternalStore } from 'react'
 import { Destination } from 'src/bridgeramp/api'
 import { Payment, PayQuote } from 'src/bridgeramp/pay/api'
@@ -93,6 +94,8 @@ interface PayState {
   sendPhase: PaySendPhase | null
   // Only one of Pesos and Dolares had a balance, so the pick was skipped.
   fundingSkipped: boolean
+  // What the Pesos swap for this quote costs, when the quote could tell it.
+  copmPriceCost: SwapPriceCost | null
 }
 
 export const initialPayState: PayState = {
@@ -112,6 +115,7 @@ export const initialPayState: PayState = {
   problem: null,
   sendPhase: null,
   fundingSkipped: false,
+  copmPriceCost: null,
 }
 
 let state: PayState = initialPayState

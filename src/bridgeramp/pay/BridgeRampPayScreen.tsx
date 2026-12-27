@@ -1,4 +1,6 @@
 import BigNumber from 'bignumber.js'
+import { rampPriceCostLabel } from 'src/bridgeramp/priceRefusal'
+import { showsPriceCost } from 'src/swap/quoteGuards'
 import type { TFunction } from 'i18next'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useNavigation } from '@react-navigation/native'
@@ -1355,6 +1357,13 @@ function ReviewStep() {
             />
           )}
           {pay.funding === 'copm' && <PayWithRow usdc={toSend} />}
+          {pay.funding === 'copm' && showsPriceCost(pay.copmPriceCost) && (
+            <ReviewRow
+              label={t('swapFlow.review.priceCost')}
+              value={rampPriceCostLabel(t, pay.copmPriceCost)}
+              testID="bridgeramppay-review-price-cost"
+            />
+          )}
           <ReviewRow
             label={t('bridgeRampPay.review.recipient')}
             value={destination.holder?.name ?? destination.owner_name ?? '-'}

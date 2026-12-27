@@ -847,6 +847,31 @@ describe('BridgeRampPayScreen review step', () => {
     )
   })
 
+  it('shows what the Pesos swap costs when paying with Pesos, and nothing it cannot tell', () => {
+    updatePayState({
+      step: 'review',
+      destination: HOLDER,
+      quote: quote(),
+      usdc: '20',
+      funding: 'copm',
+      copmPriceCost: {
+        percent: '1.4',
+        limitPercent: '0.9',
+        measured: true,
+        side: 'sell',
+        amount: '1150',
+      },
+    })
+    const { getByTestId, unmount } = renderPay('0')
+    expect(getByTestId('bridgeramppay-review-price-cost')).toHaveTextContent(
+      /swapFlow\.review\.priceCost.*swapFlow\.review\.priceCostValue.*"percent":"1,4".*COP\$1\.150/
+    )
+    unmount()
+    updatePayState({ copmPriceCost: null })
+    const { queryByTestId } = renderPay('0')
+    expect(queryByTestId('bridgeramppay-review-price-cost')).toBeNull()
+  })
+
   it('keeps what they receive above Pagar on short phones', () => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')

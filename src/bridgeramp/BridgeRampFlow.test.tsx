@@ -270,6 +270,13 @@ const backendPlan = (): CopmToUsdcExactInPlan => {
       },
     ] as CopmToUsdcExactInPlan['transactions'],
     feeCurrency: { ...mockTokenBalances[mockCeloTokenId], balance: new BigNumber(1) } as any,
+    priceCost: {
+      percent: '1.2',
+      limitPercent: '0.7',
+      measured: true,
+      side: 'sell',
+      amount: '9600',
+    },
   }
 }
 
@@ -1216,6 +1223,9 @@ describe('BridgeRampFlow', () => {
       await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
       expect(mockQuote).not.toHaveBeenCalled()
       expect(mockPrepare).not.toHaveBeenCalled()
+      expect(getByTestId('bridgeramp-review-price-cost')).toHaveTextContent(
+        /swapFlow\.review\.priceCostValue.*"percent":"1,2".*COP\$9\.600/
+      )
       // No provider name on screen.
       expect(getByTestId('bridgeramp-review')).not.toHaveTextContent(/squid|mento/i)
 
@@ -1411,7 +1421,7 @@ describe('BridgeRampFlow', () => {
 
     it('shows a retry when Mento cannot quote the review', async () => {
       mockQuote.mockRejectedValueOnce(new MentoOracleUnavailableError())
-      const { getByTestId } = renderFlow('offramp', reviewState())
+      const { getByTestId, queryByTestId } = renderFlow('offramp', reviewState())
       await act(async () => {
         jest.advanceTimersByTime(500)
       })
@@ -1424,6 +1434,8 @@ describe('BridgeRampFlow', () => {
       })
       await waitFor(() => expect(getByTestId('bridgeramp-confirm')).toBeEnabled())
       expect(mockQuote).toHaveBeenCalledTimes(2)
+      // The on-chain market has no market reference: no cost is made up.
+      expect(queryByTestId('bridgeramp-review-price-cost')).toBeNull()
     })
 
     it('says why the review price was refused and offers to start over', async () => {
