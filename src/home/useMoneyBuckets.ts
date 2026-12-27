@@ -18,6 +18,8 @@ export interface MoneyBuckets {
   goldLocal: BigNumber
   // Gold is held but there is no gold price (or rate): goldLocal is 0 and not counted.
   goldPriceMissing: boolean
+  // Dollars are held but there is no dollar rate: dollarsLocal is 0 and not counted.
+  dollarsRateMissing: boolean
   investedLocal: BigNumber
   totalLocal: BigNumber
   usdToLocalRate: BigNumber | null
@@ -57,6 +59,7 @@ export function useMoneyBuckets(): MoneyBuckets {
     dollarsLocal,
     goldLocal,
     goldPriceMissing: !goldBalance.isZero() && (!goldPriceUsd || !usdToLocalRate),
+    dollarsRateMissing: !dollarsUsd.isZero() && !usdToLocalRate,
     investedLocal,
     totalLocal,
     usdToLocalRate: usdToLocalRate ? new BigNumber(usdToLocalRate) : null,

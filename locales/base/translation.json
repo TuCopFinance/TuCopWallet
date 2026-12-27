@@ -3484,6 +3484,7 @@
   "duration_yearMonth_other": "{{count}} years, {{count2}} months",
   "tabHome": {
     "totalWithoutGold": "Not counting your Gold: no price right now",
+    "totalWithoutDollars": "Only your Pesos: no dollar rate right now",
     "myWallet": "My Wallet",
     "availableBalance": "Available balance",
     "investmentsBalance": "Investments",

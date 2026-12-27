@@ -203,6 +203,14 @@ describe('TabHome', () => {
     expect(navigate).toHaveBeenLastCalledWith('EarnHome')
   })
 
+  it('says the total only counts Pesos when there is no dollar rate', () => {
+    const { getByTestId } = renderScreen({
+      localCurrency: { usdToLocalRate: null },
+    } as never)
+    expect(getByTestId('TabHome/BalanceBlock')).toHaveTextContent(/tabHome\.totalWithoutDollars/)
+    expect(getByTestId('MoneyTile/dollars')).toBeTruthy()
+  })
+
   it('opens Alianzas from its row', () => {
     const { getByTestId } = renderScreen()
     fireEvent.press(getByTestId('AlianzasRow'))
