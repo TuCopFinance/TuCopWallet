@@ -266,7 +266,10 @@ function AmountStep({ oracleStale, staleMessage }: Props) {
   }
 
   const showMarketClosed =
-    marketBlocked && quoteState.state !== 'idle' && quoteState.state !== 'loading'
+    marketBlocked &&
+    quoteState.state !== 'idle' &&
+    quoteState.state !== 'loading' &&
+    quoteState.state !== 'price-refused'
 
   return (
     <View>
@@ -1034,9 +1037,16 @@ function ReviewStep({
     )
   }
 
+  const startOver = () => {
+    dispatch(withdrawReset())
+    // From the home card there is no draft: a new withdrawal starts at Retirar.
+    if (prefill) popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })
+    else replace(Screens.SelectRampProvider, { direction: 'offramp' })
+  }
+
   return (
     <View testID="bridgeramp-review">
-      {marketBlocked && quoteState.state !== 'loading' && (
+      {marketBlocked && quoteState.state !== 'loading' && quoteState.state !== 'price-refused' && (
         <MarketClosedNotice message={staleMessage} />
       )}
       <Text style={styles.stepTitle}>{t('rampWithdraw.review.title')}</Text>
@@ -1115,6 +1125,16 @@ function ReviewStep({
           testID="bridgeramp-review-market-closed"
         />
       )}
+      {quoteState.state === 'price-refused' && !receiptUnknown && (
+        <InLineNotification
+          variant={NotificationVariant.Warning}
+          description={rampPriceRefusalText(t, quoteState.refusal)}
+          ctaLabel={t('bridgeramp.review.startOver')}
+          onPressCta={startOver}
+          style={styles.noticeTop}
+          testID="bridgeramp-review-price-refused"
+        />
+      )}
       {quoteState.state === 'error' && !receiptUnknown && (
         <InLineNotification
           variant={NotificationVariant.Error}
@@ -1155,16 +1175,7 @@ function ReviewStep({
                 })
           }
           ctaLabel={receiptUnknown ? undefined : t('bridgeramp.review.startOver')}
-          onPressCta={
-            receiptUnknown
-              ? undefined
-              : () => {
-                  dispatch(withdrawReset())
-                  // From the home card there is no draft: a new withdrawal starts at Retirar.
-                  if (prefill) popToScreen(Screens.SelectRampProvider, { direction: 'offramp' })
-                  else replace(Screens.SelectRampProvider, { direction: 'offramp' })
-                }
-          }
+          onPressCta={receiptUnknown ? undefined : startOver}
           style={styles.noticeTop}
           testID="bridgeramp-rate-moved"
         />

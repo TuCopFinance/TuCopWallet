@@ -1426,6 +1426,28 @@ describe('BridgeRampFlow', () => {
       expect(mockQuote).toHaveBeenCalledTimes(2)
     })
 
+    it('says why the review price was refused and offers to start over', async () => {
+      mockBackend.mockRejectedValue(
+        new Error('{"code":"swap_unavailable","reason_detail":"loss_too_large"}')
+      )
+      mockQuote.mockResolvedValue(withdrawQuote)
+      const { getByTestId, queryByTestId, store } = renderFlow('offramp', reviewState())
+      await act(async () => {
+        jest.advanceTimersByTime(500)
+      })
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-review-price-refused')).toHaveTextContent(
+          /swapFlow\.amount\.lossTooLarge/
+        )
+      )
+      expect(queryByTestId('bridgeramp-review-market-closed')).toBeNull()
+      expect(mockQuote).not.toHaveBeenCalled()
+      expect(mockPrepare).not.toHaveBeenCalled()
+      expect(getByTestId('bridgeramp-confirm')).toBeDisabled()
+      fireEvent.press(getByTestId('bridgeramp-review-price-refused/bridgeramp.review.startOver'))
+      expect(store.getActions()).toContainEqual(withdrawReset())
+    })
+
     it('shows a retry when pricing the transaction fails', async () => {
       mockQuote.mockResolvedValue(withdrawQuote)
       mockPrepare.mockRejectedValueOnce(new Error('estimateGas failed'))

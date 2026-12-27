@@ -1017,7 +1017,9 @@ function AmountStep() {
       : null
   const name = firstName(pay)
   const limit = limitLine(t, pay.error, rangeError, range)
-  const pesosUnavailable = pay.error?.code === 'copm_unavailable'
+  const pesosUnavailable =
+    pay.error?.code === 'copm_unavailable' ||
+    (!!pay.error && PRICE_REFUSAL_PAY_CODES.includes(pay.error.code))
   // "Ver limites" only with client levels active and a limit line or level refusal shown.
   const clientLimits = useContext(ClientLimitsContext)
   const [showLevel, setShowLevel] = useState(false)
