@@ -123,7 +123,7 @@ describe('TokenDisplay', () => {
           <TokenDisplay
             showLocalAmount={false}
             showSymbol={false}
-            amount={0,007888}
+            amount={0.007888}
             tokenId={networkConfig.xaut0TokenId}
             testID="gold"
           />

@@ -136,9 +136,7 @@ describe('FeeDrawer', () => {
         isExchange: true,
         exchangeFee: new BigNumber(0.001),
       })
-      expect(getElementText(getByTestId('feeDrawer/SendConfirmation/totalFee'))).toEqual(
-        'COP$1'
-      )
+      expect(getElementText(getByTestId('feeDrawer/SendConfirmation/totalFee'))).toEqual('COP$1')
       expect(getElementText(getByTestId('feeDrawer/SendConfirmation/securityFee'))).toEqual(
         'COP$0.00025'
       )
