@@ -18,7 +18,6 @@ const TAG = 'gold/api'
 
 // Fallback API: DIA Data for XAUt specific pricing (provides 24h change).
 // Documentation: https://www.diadata.org/
-
 const DIA_XAUT_API_URL =
   'https://api.diadata.org/v1/assetQuotation/Ethereum/0x68749665FF8D2d112Fa859AA293F07A622782F38'
 

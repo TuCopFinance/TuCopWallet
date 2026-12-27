@@ -31,6 +31,26 @@ function renderGold(balance: number, gold: Record<string, unknown> = {}) {
 }
 
 describe('GoldHome', () => {
+  it('shows ounces, not 0 pesos, when the dollar rate is missing', () => {
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+    jest.mocked(useXaut0Balance).mockReturnValue({
+      balance: new BigNumber(1),
+      loading: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useXaut0Balance>)
+    const store = createMockStore({
+      gold: { goldPriceUsd: 4000, priceFetchStatus: 'success' },
+      localCurrency: { usdToLocalRate: null },
+    } as never)
+    const { getByTestId, queryByTestId } = render(
+      <Provider store={store}>
+        <MockedNavigator component={GoldHome} />
+      </Provider>
+    )
+    expect(getByTestId('GoldHome/OuncesOnly')).toBeTruthy()
+    expect(queryByTestId('GoldHome/Value')).toBeNull()
+  })
+
   beforeEach(() => {
     jest.clearAllMocks()
     jest.mocked(getFeatureGate).mockReturnValue(true)
@@ -76,6 +96,11 @@ describe('GoldHome', () => {
       expect(getByTestId('GoldHome/BuyButton')).toBeDisabled()
       fireEvent.press(getByTestId('GoldHome/SellButton'))
       expect(navigate).toHaveBeenCalledWith(Screens.GoldSellEnterAmount)
+    })
+
+    it('puts the old-price notice in the price row', () => {
+      const { getByTestId } = renderGold(1, { goldPriceProviderSource: 'hardcoded' })
+      expect(getByTestId('GoldHome/StalePrice')).toBeTruthy()
     })
 
     it('with no saved price still lets the user sell, in ounces', () => {

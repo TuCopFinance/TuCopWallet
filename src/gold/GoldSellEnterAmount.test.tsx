@@ -106,22 +106,30 @@ describe('GoldSellEnterAmount', () => {
   it.each([
     ['missing', null, false],
     ['the hardcoded fallback', FEED_PRICE_USD, true],
-  ])('falls back to the token list price when the feed price is %s', (_, price, fallback) => {
-    mockFeedPrice = price
-    mockFeedIsFallback = fallback
-    const { getByTestId, rate } = renderScreen()
-    typeDigits(getByTestId, '10000')
+  ])(
+    'never converts with another price when the feed price is %s: the sale is in ounces',
+    (_, price, fallback) => {
+      mockFeedPrice = price
+      mockFeedIsFallback = fallback
+      const { getByTestId, getByText } = renderScreen()
+      typeDigits(getByTestId, '0.01')
+      expect(lastQuotedOunces()).toBe('0.01')
+      expect(getByText(/swapFlow\.amount\.available/)).toHaveTextContent(/goldFlow\.home\.ounces/)
+    }
+  )
 
-    // Same conversion as the screen up to the last unit of the 6th decimal.
-    const quoted = new BigNumber(lastQuotedOunces())
-    const withTokenPrice = expectedOunces(10000, rate, TOKEN_LIST_PRICE_USD)
-    expect(quoted.minus(withTokenPrice).abs().lte('0.000001')).toBe(true)
-    expect(
-      quoted
-        .minus(expectedOunces(10000, rate, FEED_PRICE_USD))
-        .abs()
-        .gt('0.001')
-    ).toBe(true)
+  it('is entered in ounces when the dollar rate is missing', () => {
+    const store = createMockStore({
+      gold: { lastSellReceive: null },
+      localCurrency: { usdToLocalRate: null },
+    } as any)
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <MockedNavigator component={GoldSellEnterAmount} />
+      </Provider>
+    )
+    typeDigits(getByTestId, '0.01')
+    expect(lastQuotedOunces()).toBe('0.01')
   })
 
   it('shows the same gold value as Inicio, Invertir and Oro: balance x feed price x peso rate', () => {

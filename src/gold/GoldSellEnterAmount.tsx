@@ -70,14 +70,14 @@ export default function GoldSellEnterAmount(_props: Props) {
     handleSelectPercentageAmount,
   } = useEnterAmount({ token: goldToken, inputRef })
 
-  // Typed in pesos by default.
+  // Without a real gold price or the dollar rate pesos cannot become ounces:
+  // the entry is in ounces then, and in pesos otherwise.
+  const hasPrice = !!goldToken.priceUsd && !!usdToLocalRate
   useEffect(() => {
-    if (amountType === 'token' && goldToken.priceUsd) handleToggleAmountType()
+    if (amountType === 'token' && hasPrice) handleToggleAmountType()
     AppAnalytics.track(GoldEvents.gold_sell_start)
   }, [])
 
-  // Without a real gold price pesos cannot become ounces: the entry switches to ounces.
-  const hasPrice = !!goldToken.priceUsd
   useEffect(() => {
     if (!hasPrice && amountType === 'local') handleToggleAmountType()
   }, [hasPrice])

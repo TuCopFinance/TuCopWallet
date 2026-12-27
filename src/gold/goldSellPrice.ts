@@ -17,13 +17,11 @@ export function pickGoldSellPriceUsd({
   feedPriceUsd,
   feedIsFallback,
   feedFetchedAt,
-  tokenListPriceUsd,
   now = Date.now(),
 }: {
   feedPriceUsd: number | null
   feedIsFallback: boolean
   feedFetchedAt: number | null
-  tokenListPriceUsd: BigNumber | null | undefined
   now?: number
 }): BigNumber | null {
   const feedIsFresh =
@@ -31,16 +29,14 @@ export function pickGoldSellPriceUsd({
     !feedIsFallback &&
     !!feedFetchedAt &&
     now - feedFetchedAt <= GOLD_SELL_FEED_MAX_AGE_MS
-  if (feedIsFresh) return new BigNumber(feedPriceUsd)
-  if (tokenListPriceUsd && tokenListPriceUsd.gt(0)) return tokenListPriceUsd
-  return null
+  return feedIsFresh ? new BigNumber(feedPriceUsd) : null
 }
 
 /**
  * The gold token the Vender oro steps convert with: the gold price feed (same as
- * Inicio, Invertir and Oro) when it is fresh and real, else the token list price,
- * else no price. Steps 2 and 3 pass the price step 1 used, so all three agree
- * until the quote takes over.
+ * Inicio, Invertir and Oro) when it is fresh and real, else no price, and the
+ * amount is entered in ounces. Steps 2 and 3 pass the price step 1 used, so all
+ * three agree until the quote takes over.
  */
 export function useGoldSellToken(stepOnePriceUsd?: string): TokenBalance {
   const xaut0Token = useSelector(xaut0TokenSelector)
@@ -56,7 +52,6 @@ export function useGoldSellToken(stepOnePriceUsd?: string): TokenBalance {
           feedPriceUsd,
           feedIsFallback: feedIsFallback || feedIsDegraded,
           feedFetchedAt,
-          tokenListPriceUsd: xaut0Token.priceUsd,
         })
     return { ...xaut0Token, priceUsd, lastKnownPriceUsd: priceUsd }
   }, [xaut0Token, feedPriceUsd, feedIsFallback, feedIsDegraded, feedFetchedAt, stepOnePriceUsd])
