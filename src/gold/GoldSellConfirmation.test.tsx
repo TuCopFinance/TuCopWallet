@@ -88,7 +88,10 @@ describe('GoldSellConfirmation', () => {
   it('shows the review rows', () => {
     const { getByTestId, getByText, queryByTestId } = renderScreen()
     expect(getByText('goldFlow.review.sellTitle', { exact: false })).toBeTruthy()
-    expect(getByTestId('LineItemRow/GoldSellConfirmation/YouSell')).toBeTruthy()
+    // A sale gives gold: the row is the ounces, the pesos only a sub-line.
+    expect(getByTestId('LineItemRow/GoldSellConfirmation/YouSell')).toHaveTextContent(
+      'goldFlow.review.ouncesOfGold'
+    )
     expect(getByTestId('LineItemRow/GoldSellConfirmation/YouReceive')).toBeTruthy()
     expect(queryByTestId('LineItemRow/GoldSellConfirmation/NetworkFee')).toBeNull()
     fireEvent.press(getByTestId('GoldSellConfirmation/Details/Toggle'))

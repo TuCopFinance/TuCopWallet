@@ -289,16 +289,18 @@ export default function GoldSellConfirmation({ route }: Props) {
           <View>
             <LineItemRow
               title={t('swapFlow.review.youPay')}
-              amount={sellLabel}
+              amount={t('goldFlow.review.ouncesOfGold', {
+                amount: flow.parsedOunces.toFormat(OUNCES_DISPLAY_DECIMALS, BigNumber.ROUND_DOWN),
+              })}
               testID="GoldSellConfirmation/YouSell"
             />
-            <View style={styles.subContainer}>
-              <Text style={styles.sub}>
-                {t('goldFlow.review.ouncesOfGold', {
-                  amount: flow.parsedOunces.toFormat(OUNCES_DISPLAY_DECIMALS, BigNumber.ROUND_DOWN),
-                })}
-              </Text>
-            </View>
+            {sellLocal && (
+              <View style={styles.subContainer}>
+                <Text style={styles.sub} testID="GoldSellConfirmation/YouSellLocal">
+                  {t('swapFlow.review.approx', { amount: sellLabel })}
+                </Text>
+              </View>
+            )}
           </View>
           <View>
             <LineItemRow
