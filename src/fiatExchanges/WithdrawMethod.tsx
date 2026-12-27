@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FiatExchangeEvents } from 'src/analytics/Events'
 import { partyCanTransact } from 'src/bridgeramp/api'
-import { applyClientLimits, usdcTierRange } from 'src/bridgeramp/limits'
+import { applyClientLimits, useUsdcTierRange } from 'src/bridgeramp/limits'
 import { copLabel, usdLabel } from 'src/bridgeramp/display'
 import { bridgeRampPartySelector } from 'src/bridgeramp/selectors'
 import { useBridgeRampAvailability } from 'src/bridgeramp/useBridgeRampAvailability'
@@ -52,7 +52,6 @@ import { offrampSavedPayoutProfilesSelector } from 'src/tucopramp/selectors'
 import { unlockWallet } from 'src/tucopramp/unlock'
 import networkConfig from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
-import { pesosUnavailableText } from 'src/fiatExchanges/pesosUnavailable'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.WithdrawMethod>
 
@@ -75,11 +74,14 @@ export default function WithdrawMethod({ route }: Props) {
   const unlocked = unlockStatus === 'unlocked'
   const p2pLimits = useClientLimitsState('p2p', unlocked && p2pShown)
   const directLimits = useClientLimitsState('direct', unlocked && bridgeShown)
+  const tierRange = useUsdcTierRange('withdraw')
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0)
   const sheetRef = useRef<BottomSheetModalRefType>(null)
   const opening = useRef(false)
 
   const copm = useTokenInfo(networkConfig.copmTokenId)
+  const usdc = useTokenInfo(networkConfig.usdcTokenId)
+  const hasDollars = !!usdc && usdc.balance.gt(0)
   const amount = new BigNumber(draft.amount)
   const amountText = draft.currency === 'pesos' ? copLabel(amount) : usdLabel(amount)
   const destination = draft.destination
@@ -230,10 +232,11 @@ export default function WithdrawMethod({ route }: Props) {
       : !direct && !directSetup
         ? t('rampWithdraw.method.directNeedsVerifiedKey')
         : bridgeOffHours
-          ? // The pill already says it is not available: the reason gives the way out.
-            getFeatureGate(USDC_RAMP_GATES.offramp)
+          ? // The pill already says it is not available: the reason gives the way out, and
+            // points to Dolares only when the user has some.
+            getFeatureGate(USDC_RAMP_GATES.offramp) && hasDollars
             ? t('pesosUnavailable.tryDollars')
-            : pesosUnavailableText(t, 'offramp')
+            : t('pesosUnavailable.plain')
           : bridgeError
             ? t('rampProviders.unreachableShort')
             : outsideServiceLimits(
@@ -242,11 +245,7 @@ export default function WithdrawMethod({ route }: Props) {
                   directLimits.limits?.services.withdraw
                 ) ||
                 outsideDirectRange(amount, draft.currency, {
-                  usd: applyClientLimits(
-                    usdcTierRange('withdraw'),
-                    directLimits.limits,
-                    'withdraw'
-                  ),
+                  usd: applyClientLimits(tierRange, directLimits.limits, 'withdraw'),
                   copPerUsd:
                     copm?.priceUsd && copm.priceUsd.gt(0)
                       ? new BigNumber(1).dividedBy(copm.priceUsd)
@@ -268,6 +267,14 @@ export default function WithdrawMethod({ route }: Props) {
     t('rampWithdraw.method.p2pBankOnly'),
   ]
   const exitToDestination = noneUsable && shown.some((r) => destinationReasons.includes(r!))
+  // Pesos cannot be priced now but Dolares can go out: the way out is one tap to step 1 in Dolares.
+  const exitToDollars =
+    noneUsable &&
+    draft.currency === 'pesos' &&
+    bridgeShown &&
+    bridgeOffHours &&
+    getFeatureGate(USDC_RAMP_GATES.offramp) &&
+    hasDollars
   const loading = !unlocked || directChecking
 
   const p2pRow = p2pShown ? (
@@ -358,22 +365,38 @@ export default function WithdrawMethod({ route }: Props) {
             ) : null}
           </View>
         )}
-        <Touchable
-          onPress={() => sheetRef.current?.snapToIndex(0)}
-          accessibilityRole="button"
-          accessibilityLabel={t('rampProviders.v5.whichOne')}
-          style={styles.linkContainer}
-          testID="WithdrawMethod/WhichOne"
-        >
-          <View style={styles.linkRow}>
-            <Help size={16} color={Colors.primary} />
-            <Text style={styles.link}>{t('rampProviders.v5.whichOne')}</Text>
-          </View>
-        </Touchable>
+        {/* With no service usable there is nothing to choose, and the rows need the room at 320. */}
+        {noneUsable && !loading ? null : (
+          <Touchable
+            onPress={() => sheetRef.current?.snapToIndex(0)}
+            accessibilityRole="button"
+            accessibilityLabel={t('rampProviders.v5.whichOne')}
+            style={styles.linkContainer}
+            testID="WithdrawMethod/WhichOne"
+          >
+            <View style={styles.linkRow}>
+              <Help size={16} color={Colors.primary} />
+              <Text style={styles.link}>{t('rampProviders.v5.whichOne')}</Text>
+            </View>
+          </Touchable>
+        )}
       </ScrollView>
       {noneUsable && !loading ? (
         <StickyCtaBottom>
-          {exitToDestination ? (
+          {exitToDollars ? (
+            <Button
+              text={t('rampWithdraw.amount.useDollars')}
+              onPress={() =>
+                popToScreen(Screens.SelectRampProvider, {
+                  direction: 'offramp',
+                  useDollars: Date.now(),
+                })
+              }
+              type={BtnTypes.PRIMARY}
+              size={BtnSizes.FULL}
+              testID="WithdrawMethod/UseDollars"
+            />
+          ) : exitToDestination ? (
             <Button
               text={t('rampWithdraw.method.changeDestination')}
               onPress={() => popToScreen(Screens.WithdrawDestination, { draft })}

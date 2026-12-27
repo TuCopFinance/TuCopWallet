@@ -80,6 +80,18 @@ function renderScreen(copm = '200000', usdc = '100') {
   )
 }
 
+function renderWith(
+  store: ReturnType<typeof createMockStore>,
+  useDollarsAt?: number,
+  onUsedDollars?: () => void
+) {
+  return (
+    <Provider store={store}>
+      <WithdrawEnterAmount useDollarsAt={useDollarsAt} onUsedDollars={onUsedDollars} />
+    </Provider>
+  )
+}
+
 const p2pLimits = {
   level: 1,
   level_name: 'nuevo',
@@ -228,6 +240,40 @@ describe('WithdrawEnterAmount', () => {
     expect(getByTestId('WithdrawEnterAmount/UseDollars')).toHaveTextContent(
       'rampWithdraw.amount.useDollars'
     )
+  })
+
+  it('opens in Dolares when step 3 sends the user back for them', () => {
+    jest
+      .mocked(getFeatureGate)
+      .mockImplementation((gate) =>
+        [
+          StatsigFeatureGates.SHOW_TUCOPRAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_BRIDGERAMP_OFFRAMP,
+          StatsigFeatureGates.SHOW_USDCRAMP_OFFRAMP,
+        ].includes(gate)
+      )
+    const store = createMockStore({
+      web3: { account: mockAccount },
+      tokens: {
+        tokenBalances: {
+          [networkConfig.copmTokenId]: token(
+            networkConfig.copmTokenId,
+            'COPm',
+            18,
+            '200000',
+            '0.00025'
+          ),
+          [networkConfig.usdcTokenId]: token(networkConfig.usdcTokenId, 'USDC', 6, '100'),
+        },
+      },
+    })
+    const { getByTestId, rerender } = render(renderWith(store))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.pesos')
+    const onUsedDollars = jest.fn()
+    rerender(renderWith(store, 1, onUsedDollars))
+    expect(getByTestId('WithdrawEnterAmount/Currency')).toHaveTextContent('assets.dollars')
+    // Cleared once used, so the amount step does not switch by itself when it opens again.
+    expect(onUsedDollars).toHaveBeenCalledTimes(1)
   })
 
   it('switches to Dolares with one tap when Rampa Externa cannot price Pesos', () => {

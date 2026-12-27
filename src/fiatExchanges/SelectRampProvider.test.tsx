@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 import * as React from 'react'
 import SelectRampProvider from 'src/fiatExchanges/SelectRampProvider'
 import { Screens } from 'src/navigator/Screens'
@@ -12,7 +12,12 @@ jest.mock('src/fiatExchanges/OnrampChooser', () => {
 jest.mock('src/fiatExchanges/WithdrawChooser', () => {
   const { createElement } = jest.requireActual('react')
   const { Text } = jest.requireActual('react-native')
-  return () => createElement(Text, { testID: 'withdraw-chooser' })
+  return (props: { useDollarsAt?: number; onUsedDollars?: () => void }) =>
+    createElement(Text, {
+      testID: 'withdraw-chooser',
+      onPress: props.onUsedDollars,
+      children: String(props.useDollarsAt ?? ''),
+    })
 })
 
 describe('SelectRampProvider', () => {
@@ -39,5 +44,16 @@ describe('SelectRampProvider', () => {
         headerRight: expect.any(Function),
       })
     )
+  })
+
+  it('hands the Dolares switch to Retirar and clears it once used', () => {
+    const props = getMockStackScreenProps(Screens.SelectRampProvider, {
+      direction: 'offramp',
+      useDollars: 42,
+    })
+    const { getByTestId } = render(<SelectRampProvider {...props} />)
+    expect(getByTestId('withdraw-chooser')).toHaveTextContent('42')
+    fireEvent.press(getByTestId('withdraw-chooser'))
+    expect(props.navigation.setParams).toHaveBeenCalledWith({ useDollars: undefined })
   })
 })
