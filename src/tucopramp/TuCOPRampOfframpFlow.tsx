@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
 import Dialog from 'src/components/Dialog'
+import InfoBottomSheet from 'src/components/InfoBottomSheet'
 import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { navigate, navigateBack, navigateHome } from 'src/navigator/NavigationService'
@@ -234,6 +235,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const errorCode = useSelector(offrampErrorCodeSelector)
 
   const prefillAccount = prefill?.payout.method === 'bank_account' ? prefill.payout : null
+  const [networkFeeInfoOpen, setNetworkFeeInfoOpen] = useState(false)
   const [amount, setAmount] = useState(() =>
     prefill ? sanitizeAmountDigits(prefill.amountCop.split('.')[0]) : ''
   )
@@ -1463,14 +1465,17 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               </View>
             )}
 
-            <Text
-              style={styles.consentLink}
-              onPress={() => navigate(Screens.RampLevelScreen)}
-              accessibilityRole="link"
-              testID="tucopramp-offramp-level-link"
-            >
-              {t('rampCommon.limits.viewLevel')}
-            </Text>
+            {/* The level link only shows with a limit error, not on the normal form. */}
+            {amountNum > limits.max_order_cop && (
+              <Text
+                style={styles.consentLink}
+                onPress={() => navigate(Screens.RampLevelScreen)}
+                accessibilityRole="link"
+                testID="tucopramp-offramp-level-link"
+              >
+                {t('rampCommon.limits.viewLevel')}
+              </Text>
+            )}
             <Button
               text={t('continue')}
               onPress={onStepContinue}
@@ -1735,6 +1740,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
                   {!!maxFeeAmount && !!feeTokenInfo && (
                     <ReviewRow
                       label={t('rampCommon.networkFee')}
+                      onInfo={() => setNetworkFeeInfoOpen(true)}
+                      infoLabel={t('rampCommon.networkFeeInfoA11y')}
                       value={
                         networkFeeShownCop !== null
                           ? `\u2248 ${pesos(networkFeeShownCop)}`
@@ -2291,6 +2298,13 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       >
         {t('tucopramp.cancelConfirmBody')}
       </Dialog>
+      <InfoBottomSheet
+        isVisible={networkFeeInfoOpen}
+        onDismiss={() => setNetworkFeeInfoOpen(false)}
+        title={t('rampCommon.networkFee')}
+        body={t('rampCommon.networkFeeInfo')}
+        testID="tucopramp-offramp-network-fee-sheet"
+      />
     </SafeAreaView>
   )
 }

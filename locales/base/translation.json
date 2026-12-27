@@ -3962,7 +3962,7 @@
     "expiredBody": "This order expired before it was completed. You can create a new one whenever you want.",
     "lateProof": {
       "heading": "Your order expired",
-      "body": "If you already paid, upload the receipt and we will review it. You can upload it until {{date}}. If you did not pay, do not pay this order: start a new purchase.",
+      "until": "You can upload it until {{date}}.",
       "bodyNoDate": "If you already paid, upload the receipt and we will review it. If you did not pay, do not pay this order: start a new purchase.",
       "uploadCta": "Upload receipt"
     },
@@ -4528,8 +4528,8 @@
           "body": "To use Rampa Externa you still need to finish the identity verification. Continue it on the secure page and come back to the app."
         },
         "under_review": {
-          "title": "We are reviewing your identity",
-          "body": "Your verification is under review. It usually takes a few minutes and we will email you. Once it is approved you can use Rampa Externa."
+          "title": "Your verification is under review",
+          "body": "We will email you when it is approved."
         },
         "tos_pending": {
           "title": "Accept the terms of service",
@@ -5338,6 +5338,8 @@
     "feeForYou": "{{amount}} for you",
     "feeTucopPays": "TuCOP pays {{amount}}",
     "networkFee": "Network fee",
+    "networkFeeInfoA11y": "Network fee details",
+    "networkFeeInfo": "It is what the network charges to process your withdrawal. It is paid apart from the amount you withdraw.",
     "youReceive": "You receive",
     "feePercent": "{{percent}}%",
     "techDetail": "See technical detail",

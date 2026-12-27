@@ -875,13 +875,16 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(body).toHaveTextContent(/clientLimits.errors.resetsAt/)
   })
 
-  it('opens the level from the amount step instead of a level card', () => {
+  it('opens the level from the amount limit error instead of a level card', () => {
     const { getByTestId, queryByTestId } = renderOfframp(
       tucopramp((s) => {
         s.offramp.activeCheckStatus = 'done'
       })
     )
     expect(queryByTestId('client-level-card')).toBeNull()
+    expect(queryByTestId('tucopramp-offramp-level-link')).toBeNull()
+    fireEvent.changeText(getByTestId('tucopramp-offramp-amount'), '999999999')
+    expect(getByTestId('tucopramp-offramp-amount-above-max')).toBeTruthy()
     fireEvent.press(getByTestId('tucopramp-offramp-level-link'))
     expect(navigate).toHaveBeenCalledWith(Screens.RampLevelScreen)
   })
@@ -1092,6 +1095,28 @@ describe('TuCOPRampOfframpFlow', () => {
         const row = getByTestId('tucopramp-offramp-review-network-fee')
         expect(row).toHaveTextContent(/rampWithdraw\.review\.feeApart/)
         expect(row).toHaveTextContent(/rampCommon\.networkFee/)
+      } finally {
+        feeMock.mockImplementation(actual)
+      }
+    })
+
+    it('explains the network fee from the info icon on its row', () => {
+      const feeMock = jest.mocked(getFeeCurrencyAndAmounts)
+      const actual = feeMock.getMockImplementation()
+      feeMock.mockReturnValue({
+        maxFeeAmount: new BigNumber(1200),
+        estimatedFeeAmount: new BigNumber(1000),
+        feeCurrency: { tokenId: COPM_TOKEN_ID_MAINNET },
+      } as unknown as ReturnType<typeof getFeeCurrencyAndAmounts>)
+      try {
+        const { getByTestId, queryByText } = renderOfframp(
+          reviewState(quote),
+          undefined,
+          keyPrefill
+        )
+        expect(queryByText('rampCommon.networkFeeInfo')).toBeNull()
+        fireEvent.press(getByTestId('tucopramp-offramp-review-network-fee-info'))
+        expect(queryByText('rampCommon.networkFeeInfo')).toBeTruthy()
       } finally {
         feeMock.mockImplementation(actual)
       }
@@ -1787,7 +1812,7 @@ describe('TuCOPRampOnrampFlow', () => {
       )
       const appI18n = { language: 'en' } as unknown as i18nType
       const until = Date.parse(twoHourOrder.expires_at) + 7 * 24 * 60 * 60 * 1000
-      expect(getByTestId('tucopramp-onramp-late-proof-body')).toHaveTextContent(
+      expect(getByTestId('tucopramp-onramp-late-proof-until')).toHaveTextContent(
         `${formatShortDayMonth(until, appI18n)}, ${formatHourMinute(until, appI18n)}`
       )
       expect(getByTestId('tucopramp-onramp-late-upload')).not.toBeDisabled()

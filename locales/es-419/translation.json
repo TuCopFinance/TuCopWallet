@@ -3994,7 +3994,7 @@
     "expiredBody": "Esta orden se venció antes de completarse. Puedes crear una nueva cuando quieras.",
     "lateProof": {
       "heading": "Tu orden venció",
-      "body": "Si ya pagaste, sube el comprobante y lo revisamos. Puedes subirlo hasta el {{date}}. Si no pagaste, no pagues esta orden: haz una compra nueva.",
+      "until": "Puedes subirlo hasta el {{date}}.",
       "bodyNoDate": "Si ya pagaste, sube el comprobante y lo revisamos. Si no pagaste, no pagues esta orden: haz una compra nueva.",
       "uploadCta": "Subir comprobante"
     },
@@ -4560,8 +4560,8 @@
           "body": "Para usar Rampa Externa te falta terminar la verificación de identidad. Continúala en la página segura y vuelve a la app."
         },
         "under_review": {
-          "title": "Estamos revisando tu identidad",
-          "body": "Tu verificación está en revisión. Suele tardar unos minutos y te avisamos por correo. Cuando quede aprobada podrás usar Rampa Externa."
+          "title": "Tu verificación está en revisión",
+          "body": "Te avisamos por correo cuando quede aprobada."
         },
         "tos_pending": {
           "title": "Acepta los términos del servicio",
@@ -5459,7 +5459,9 @@
     "useMax": "Usar máximo",
     "feeForYou": "{{amount}} para ti",
     "feeTucopPays": "TuCOP paga {{amount}}",
-    "networkFee": "Tarifa de red",
+    "networkFee": "Comisión de red",
+    "networkFeeInfoA11y": "Detalle de la comisión de red",
+    "networkFeeInfo": "Es lo que cobra la red para procesar tu retiro. Se paga aparte del monto que retiras.",
     "youReceive": "Recibes",
     "feePercent": "{{percent}}%",
     "techDetail": "Ver detalle técnico",
