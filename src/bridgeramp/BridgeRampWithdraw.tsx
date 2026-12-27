@@ -78,7 +78,7 @@ import {
   unacceptRampLoss,
   useRampAcceptedLoss,
 } from 'src/bridgeramp/lossAcceptance'
-import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice, offerCostLabel } from 'src/swap/LossAcceptance'
 import { SWAP_LOSS_TIERS } from 'src/swap/priceLimits'
 import { offerAtQuoteCost, showsPriceCost } from 'src/swap/quoteGuards'
 import { getFeatureGate } from 'src/statsig'
@@ -711,7 +711,9 @@ export function RetirarStartFailed({
     leave(() => popToScreen(Screens.SelectRampProvider, { direction: 'offramp' }))
   return (
     <View testID="withdraw-start-failed">
-      <Text style={styles.stepTitle}>{t('rampWithdraw.start.failedTitle')}</Text>
+      <Text style={styles.stepTitle}>
+        {t(loss ? 'rampWithdraw.start.lossTitle' : 'rampWithdraw.start.failedTitle')}
+      </Text>
       {loss ?? (
         <Text style={styles.body} testID="withdraw-start-failed-reason">
           {reason}
@@ -975,6 +977,7 @@ function ReviewStep({
   const swap = useSelector(bridgeRampSwapSelector)
   const walletAddress = useSelector(walletAddressSelector)
   const copmTokenInfo = useTokenInfo(COPM_TOKEN_ID_MAINNET)
+  const usdcTokenInfo = useTokenInfo(networkConfig.usdcTokenId)
   const feeCurrencies = useSelector((state) =>
     feeCurrenciesSelector(state, NetworkId['celo-mainnet'])
   )
@@ -1027,6 +1030,15 @@ function ReviewStep({
           withdrawal.fee_bps ?? 0
         )
       : null
+  // A loss still to accept has no quote behind it: the rows come from the offer, so the
+  // person sees what they withdraw, what it costs and about what arrives before deciding.
+  const shownOffer = quoteState.state === 'price-refused' ? quoteState.offer : null
+  const rowsCop =
+    quoteState.state === 'ready'
+      ? estimatedCop
+      : shownOffer?.receive && quote
+        ? estimateWithdrawCop(shownOffer.receive, quote.rate.value, withdrawal.fee_bps ?? 0)
+        : null
   const floorAmount = withdrawal.deposit.minimum_destination_amount?.amount
   const minCop = floorAmount ? new BigNumber(floorAmount) : null
   const belowFloor = estimatedCop !== null && minCop !== null && estimatedCop.isLessThan(minCop)
@@ -1210,11 +1222,15 @@ function ReviewStep({
         />
       )}
       {quoteState.state === 'loading' && <ActivityIndicator style={styles.spinner} />}
-      {quoteState.state === 'ready' && quote && (
+      {(quoteState.state === 'ready' || (!!shownOffer && !receiptUnknown)) && quote && (
         <ReviewCard testID="bridgeramp-review-rows">
           <ReviewRow
             label={t('rampWithdraw.youWithdraw')}
-            value={copLabel(quoteState.quote.amountInWhole)}
+            value={copLabel(
+              quoteState.state === 'ready'
+                ? quoteState.quote.amountInWhole
+                : new BigNumber(withdraw.copmAmountIn ?? 0).shiftedBy(-COPM_DECIMALS)
+            )}
             muted={expired}
           />
           {!!destination && (
@@ -1225,10 +1241,19 @@ function ReviewStep({
               testID="bridgeramp-review-destination"
             />
           )}
-          {showsPriceCost(quoteState.quote.priceCost) && (
+          {quoteState.state === 'ready' && showsPriceCost(quoteState.quote.priceCost) && (
             <ReviewRow
               label={t('swapFlow.review.priceCost')}
               value={rampPriceCostLabel(t, quoteState.quote.priceCost)}
+              muted={expired}
+              wrap
+              testID="bridgeramp-review-price-cost"
+            />
+          )}
+          {!!shownOffer && (
+            <ReviewRow
+              label={t('swapFlow.review.priceCost')}
+              value={offerCostLabel(t, shownOffer, copmTokenInfo, usdcTokenInfo)}
               muted={expired}
               wrap
               testID="bridgeramp-review-price-cost"
@@ -1245,7 +1270,7 @@ function ReviewStep({
           <ReviewDivider />
           <ReviewRow
             label={t('rampWithdraw.review.receiveApprox')}
-            value={copLabel(estimatedCop ?? 0)}
+            value={copLabel(rowsCop ?? 0)}
             sub={
               withdrawal.settlement_time
                 ? t('rampWithdraw.review.window', {
@@ -1260,7 +1285,7 @@ function ReviewStep({
           />
         </ReviewCard>
       )}
-      {quoteState.state === 'ready' && quote && (
+      {(quoteState.state === 'ready' || (!!shownOffer && !receiptUnknown)) && quote && (
         <Text style={styles.quoteNote} testID="bridgeramp-review-rate">
           {t('rampWithdraw.review.rateLine', { cop: copLabel(quote.rate.value) })}
         </Text>

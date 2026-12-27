@@ -1496,6 +1496,12 @@ describe('BridgeRampFlow', () => {
         jest.advanceTimersByTime(500)
       })
       await waitFor(() => expect(getByTestId('withdraw-loss-notice')).toBeTruthy())
+      // Before deciding, the person sees what they withdraw, what it costs and about what arrives.
+      expect(getByTestId('bridgeramp-review-price-cost')).toHaveTextContent(
+        /swapFlow\.review\.priceCostValue.*"percent":"7,2"/
+      )
+      expect(getByTestId('bridgeramp-review-receive')).not.toHaveTextContent(/COP\$0$/)
+      expect(getByTestId('bridgeramp-review-rows')).toHaveTextContent(/rampWithdraw\.youWithdraw/)
       // The generic refusal and the on-chain market are not shown or asked.
       expect(queryByTestId('bridgeramp-review-price-refused')).toBeNull()
       expect(mockQuote).not.toHaveBeenCalled()
