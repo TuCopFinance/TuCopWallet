@@ -938,17 +938,23 @@ function AmountStep() {
     min: usdLabel(range.min),
     max: usdLabel(range.max),
   })
+  // Pagar spends only USDC (plus Pesos when chosen), so the line says what can be paid, not
+  // the user's whole Dolares.
   const availableText = withPesos
-    ? t('bridgeRampPay.amount.availableWithPesos', {
-        dollars: usdLabel(usdcBalance),
-        pesos: copLabel(copmToken?.balance ?? 0),
-      })
-    : t('sendFlow.amount.available', { amount: usdLabel(balance) })
+    ? small
+      ? t('bridgeRampPay.amount.availableWithPesosShort', { amount: usdLabel(balance) })
+      : t('bridgeRampPay.amount.availableWithPesos', { amount: usdLabel(balance) })
+    : t('bridgeRampPay.amount.available', { amount: usdLabel(balance) })
 
   const changeAmount = (next: string) => {
     setAmount(next)
     setRangeError(null)
     if (pay.error) updatePayState({ error: null })
+  }
+
+  const topScrollRef = useRef<ScrollView>(null)
+  const keepTopEndInView = () => {
+    if (small) topScrollRef.current?.scrollToEnd({ animated: false })
   }
 
   const selectPercentage = (percentage: number) => {
@@ -970,17 +976,25 @@ function AmountStep() {
   return (
     <View style={styles.amountStep} testID="bridgeramppay-amount">
       <ScrollView
+        ref={topScrollRef}
         style={styles.amountTop}
+        // Short phones: show the end of the top part (balance and Max) whole, not a cut line.
+        onContentSizeChange={keepTopEndInView}
+        onLayout={keepTopEndInView}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.stepTitle}>{t('bridgeRampPay.amount.title', { name })}</Text>
         {small ? (
           <View style={styles.availableRow}>
-            <Text style={[styles.helper, styles.availableText]}>
-              <Text testID="bridgeramppay-range">{rangeText}</Text>
-              {' · '}
-              <Text testID="bridgeramppay-available">{availableText}</Text>
+            {/* One line only: a wrapped line gets cut by the pinned scroll. The range still
+                shows as the error when Revisar is pressed out of range. */}
+            <Text
+              style={[styles.helper, styles.availableText]}
+              numberOfLines={1}
+              testID="bridgeramppay-available"
+            >
+              {availableText}
             </Text>
             <MaxAmountButton onPress={() => selectPercentage(1)} testID="bridgeramppay-max" />
           </View>
@@ -1022,13 +1036,11 @@ function AmountStep() {
             <Text style={[styles.fieldError, styles.errorLineText]}>
               {withPesos
                 ? t('bridgeRampPay.amount.overBalanceWithPesos', { amount: usdLabel(balance) })
-                : t('sendFlow.amount.overBalance', {
-                    amount: usdLabel(balance),
-                    coin: t('sendFlow.token.dollars'),
-                  })}
+                : t('bridgeRampPay.amount.overBalance', { amount: usdLabel(balance) })}
             </Text>
             <Text
-              style={styles.link}
+              style={[styles.link, styles.noShrink]}
+              numberOfLines={1}
               onPress={() =>
                 changeAmount(
                   balance.decimalPlaces(PERCENT_DECIMALS, BigNumber.ROUND_DOWN).toFixed()
@@ -1681,6 +1693,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.Tiny4,
   },
   errorLineText: { flexShrink: 1, marginTop: 0 },
+  noShrink: { flexShrink: 0 },
   limitActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.Regular16 },
   link: {
     ...typeScale.labelSemiBoldSmall,

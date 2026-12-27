@@ -344,6 +344,11 @@ export default function EnterAmount({
 
   const name = recipientName || null
 
+  const retryPrepare = () => {
+    const tokenAmount = processedAmounts.token.bignum
+    if (tokenAmount?.gt(0)) onRefreshPreparedTransactions(tokenAmount, token, feeCurrencies)
+  }
+
   // Under 740 pt the line sits at the top of the fixed footer, so it stays visible with the
   // keypad and the end of the scroll is the amount itself.
   const amountLine = showLowerAmountError ? (
@@ -360,6 +365,18 @@ export default function EnterAmount({
         testID="SendEnterAmount/UseMax"
       >
         <Text style={styles.lineActionText}>{t('sendFlow.amount.useMax')}</Text>
+      </Touchable>
+    </View>
+  ) : small && prepareTransactionError ? (
+    // The technical banner does not fit above the keypad; the retry does.
+    <View style={styles.lineRow} testID="SendEnterAmount/PrepareFailed">
+      <Text style={[styles.lineText, styles.errorText]}>{t('sendFlow.amount.prepareFailed')}</Text>
+      <Touchable
+        onPress={retryPrepare}
+        style={styles.lineAction}
+        testID="SendEnterAmount/PrepareRetry"
+      >
+        <Text style={styles.lineActionText}>{t('common.retry')}</Text>
       </Touchable>
     </View>
   ) : decreaseForFee && missingForFee ? (
@@ -447,7 +464,7 @@ export default function EnterAmount({
 
         {!small && amountLine}
 
-        {prepareTransactionError && (
+        {prepareTransactionError && !small && (
           <ErrorMessage
             error={prepareTransactionError}
             context={{ screen: 'SendEnterAmount', action: 'prepareTransaction' }}
