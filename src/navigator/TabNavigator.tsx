@@ -15,7 +15,7 @@ import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
 import { useFeatureGate } from 'src/statsig/hooks'
 import { StatsigFeatureGates } from 'src/statsig/types'
-import { TITLE_MAX_FONT_SCALE } from 'src/styles/screenSize'
+import { LABEL_MAX_FONT_SCALE } from 'src/styles/screenSize'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
@@ -43,7 +43,9 @@ function TabLabel({ text, icon, color }: { text: string; icon: React.ReactNode; 
       <Text
         style={[styles.tabText, { color }]}
         numberOfLines={1}
-        maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        maxFontSizeMultiplier={LABEL_MAX_FONT_SCALE}
       >
         {text}
       </Text>

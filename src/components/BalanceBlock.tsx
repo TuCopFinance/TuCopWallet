@@ -5,7 +5,7 @@ import Touchable from 'src/components/Touchable'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Layout } from 'src/styles/layout'
-import { TITLE_MAX_FONT_SCALE } from 'src/styles/screenSize'
+import { compact, LABEL_MAX_FONT_SCALE, TITLE_MAX_FONT_SCALE } from 'src/styles/screenSize'
 import { Spacing } from 'src/styles/styles'
 
 export interface BalanceBlockAction {
@@ -117,7 +117,9 @@ export default function BalanceBlock({
                     <Text
                       style={styles.actionLabel}
                       numberOfLines={1}
-                      maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                      maxFontSizeMultiplier={LABEL_MAX_FONT_SCALE}
                     >
                       {action.label}
                     </Text>
@@ -206,7 +208,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionLabel: {
-    ...typeScale.labelSemiBoldSmall,
+    ...compact(typeScale.labelSemiBoldSmall, typeScale.labelSemiBoldXSmall),
     color: Colors.white,
   },
   emptyBox: {

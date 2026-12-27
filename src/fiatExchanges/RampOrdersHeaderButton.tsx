@@ -16,6 +16,8 @@ export default function RampOrdersHeaderButton() {
       title={t('rampOrders.headerLink')}
       onPress={() => navigate(Screens.TuCOPRampOrdersScreen)}
       titleStyle={styles.title}
+      // The screen title gets the room first: "Recargar" is cut at 320 when this grows.
+      maxFontSizeMultiplier={1}
       style={styles.button}
       testID="ramp-orders"
     />

@@ -16,6 +16,8 @@ export function compact<T>(normal: T, small: T): T {
 // Caps on the phone's large-text setting. Titles and short labels in fixed-width
 // places stop at 1.3x so they do not cut; body text can grow to 1.5x.
 export const TITLE_MAX_FONT_SCALE = 1.3
+// One-line labels in fixed columns (balance actions, tab bar): a narrower cap.
+export const LABEL_MAX_FONT_SCALE = 1.15
 export const BODY_MAX_FONT_SCALE = 1.5
 
 // Text.defaultProps is honoured by React 18's jsx runtime; React 19 drops it for

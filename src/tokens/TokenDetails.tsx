@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { AssetsEvents } from 'src/analytics/Events'
@@ -315,8 +315,6 @@ function Actions({
   const { t } = useTranslation()
   const cashOutTokens = useCashOutTokens()
   const showWithdraw = !!cashOutTokens.find((tokenInfo) => tokenInfo.tokenId === token.tokenId)
-  const { width: screenWidth } = useWindowDimensions()
-  const actionsContainerWidth = screenWidth / 2 - Spacing.Thick24
 
   const moreAction = {
     name: TokenActionName.More,
@@ -340,29 +338,30 @@ function Actions({
       style={[
         styles.actions,
         {
-          width: actionsContainerWidth,
-          maxWidth: actionsContainerWidth,
           gap: actionButtons.length === MAX_ACTION_BUTTONS ? Spacing.Smallest8 : Spacing.Regular16,
         },
       ]}
     >
+      {/* Button's style prop does not reach its outer shadow wrapper, so each button
+          gets its share of the row from a wrapping View (DESIGN_SYSTEM 13.4). */}
       {actionButtons.map((action) => (
-        <Button
-          key={action.name}
-          text={action.title}
-          onPress={() => {
-            AppAnalytics.track(AssetsEvents.tap_token_details_action, {
-              action: action.name,
-              ...getTokenAnalyticsProps(token),
-            })
-            action.onPress()
-          }}
-          icon={<action.iconComponent color={Colors.white} />}
-          style={styles.actionButton}
-          size={BtnSizes.FULL}
-          touchableStyle={styles.actionTouchable}
-          testID={`TokenDetails/Action/${action.name}`}
-        />
+        <View key={action.name} style={styles.actionSlot}>
+          <Button
+            text={action.title}
+            onPress={() => {
+              AppAnalytics.track(AssetsEvents.tap_token_details_action, {
+                action: action.name,
+                ...getTokenAnalyticsProps(token),
+              })
+              action.onPress()
+            }}
+            icon={<action.iconComponent color={Colors.white} />}
+            style={styles.actionButton}
+            size={BtnSizes.FULL}
+            touchableStyle={styles.actionTouchable}
+            testID={`TokenDetails/Action/${action.name}`}
+          />
+        </View>
       ))}
     </View>
   )
@@ -430,6 +429,9 @@ const styles = StyleSheet.create({
     marginTop: 40,
     paddingHorizontal: Spacing.Regular16, // Mantenemos el padding
     marginBottom: Spacing.Regular16,
+  },
+  actionSlot: {
+    flex: 1,
   },
   actionButton: {
     flexGrow: 1,
