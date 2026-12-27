@@ -24,6 +24,16 @@ describe('p2pFeeSplit', () => {
     ).toEqual({ user: 4_000, tucop: 6_000 })
   })
 
+  it("shows the fee as the person's when the amounts are missing", () => {
+    expect(
+      p2pFeeSplit({
+        ...base,
+        fee_absorbed_by: 'tucop',
+        net_amount_to_user_cop: undefined as unknown as number,
+      })
+    ).toEqual({ user: 10_000, tucop: 0 })
+  })
+
   it('never returns a negative fee', () => {
     expect(
       p2pFeeSplit({
