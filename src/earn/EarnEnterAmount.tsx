@@ -34,9 +34,16 @@ import {
   termRateEa,
   usdToCop,
 } from 'src/earn/investments'
-import { neeruCatalogueCategoryByIdSelector } from 'src/earn/neeru/configSelectors'
+import {
+  neeruCatalogueCategoryByIdSelector,
+  neeruCategoryMinAmountSelector,
+} from 'src/earn/neeru/configSelectors'
 import { categoryIdFromPositionId } from 'src/earn/neeru/constants'
-import { extractNeeruErrorCode, mapNeeruErrorToI18nKey } from 'src/earn/neeru/errorMapping'
+import {
+  extractNeeruErrorCode,
+  extractNeeruMinAmount,
+  mapNeeruErrorToI18nKey,
+} from 'src/earn/neeru/errorMapping'
 import { EarnTabType } from 'src/earn/types'
 import { getSwapToAmountInDecimals, getTotalYieldRate } from 'src/earn/utils'
 import Warning from 'src/icons/status/Warning'
@@ -164,6 +171,17 @@ function EarnEnterAmount({ route }: Props) {
   )
 
   const isPesos = getTokenDisplayName(inputToken.symbol) === 'Pesos'
+  // Only a direct Pesos deposit is compared here; a deposit that first changes
+  // dollars to Pesos is checked by the backend on the Pesos it gets.
+  const minDepositText = useSelector((state) =>
+    categoryId !== null && mode === 'deposit'
+      ? neeruCategoryMinAmountSelector(state, categoryId)
+      : null
+  )
+  const minDeposit = useMemo(
+    () => (minDepositText && isPesos ? new BigNumber(minDepositText) : null),
+    [minDepositText, isPesos]
+  )
 
   // Withdrawals are entered in the deposit token, the pool balance is in shares.
   const balanceInInputToken = useMemo(
@@ -207,11 +225,19 @@ function EarnEnterAmount({ route }: Props) {
   } = usePrepareEnterAmountTransactionsCallback(mode)
 
   const isOverBalance = !!tokenAmount && tokenAmount.gt(balanceInInputToken)
+  const isBelowMin =
+    !!minDeposit && !!tokenAmount && tokenAmount.gt(0) && tokenAmount.lt(minDeposit)
 
   useEffect(() => {
     clearPreparedTransactions()
 
-    if (!tokenAmount || !transactionTokenAmount || tokenAmount.lte(0) || isOverBalance) {
+    if (
+      !tokenAmount ||
+      !transactionTokenAmount ||
+      tokenAmount.lte(0) ||
+      isOverBalance ||
+      isBelowMin
+    ) {
       return
     }
     if (!walletAddress || !isAddress(walletAddress)) {
@@ -235,6 +261,7 @@ function EarnEnterAmount({ route }: Props) {
 
   const transactionIsPossible =
     !isOverBalance &&
+    !isBelowMin &&
     !prepareTransactionError &&
     prepareTransactionsResult?.type === 'possible' &&
     prepareTransactionsResult.transactions.length > 0
@@ -355,6 +382,11 @@ function EarnEnterAmount({ route }: Props) {
           term: termName,
           rate: termRate !== null ? `${formatRate(termRate)}%` : '--',
         }),
+        right: minDeposit
+          ? t('earnFlow.amountStep.minLine', {
+              amount: copLabel(minDeposit.integerValue(BigNumber.ROUND_UP)),
+            })
+          : undefined,
       }
     }
     const dollarRate = getTotalYieldRate(pool).toNumber()
@@ -422,9 +454,29 @@ function EarnEnterAmount({ route }: Props) {
     if (isOverBalance) {
       return { kind: 'error', text: t('amountStep.notEnough'), action: useMaxAction }
     }
+    if (isBelowMin && minDeposit) {
+      return {
+        kind: 'error',
+        text: t('earnFlow.amountStep.belowMin', {
+          amount: copLabel(minDeposit.integerValue(BigNumber.ROUND_UP)),
+        }),
+      }
+    }
     if (prepareTransactionError) {
       if (isWithdrawal) return { kind: 'error', text: t('neeruVaults.errors.closeFailed') }
       const code = categoryId !== null ? extractNeeruErrorCode(prepareTransactionError) : null
+      const backendMin =
+        code === 'AMOUNT_BELOW_MIN'
+          ? (extractNeeruMinAmount(prepareTransactionError) ?? minDeposit)
+          : null
+      if (backendMin) {
+        return {
+          kind: 'error',
+          text: t('earnFlow.amountStep.belowMin', {
+            amount: copLabel(backendMin.integerValue(BigNumber.ROUND_UP)),
+          }),
+        }
+      }
       return {
         kind: 'error',
         text: t(mapNeeruErrorToI18nKey(code)),
