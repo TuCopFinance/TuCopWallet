@@ -86,6 +86,7 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import { clientLimitErrorMessage, useClientLimitsState } from 'src/tucopramp/clientLimits'
+import { useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import { useTokenInfo } from 'src/tokens/hooks'
@@ -1012,7 +1013,8 @@ function AmountStep() {
   const clientLimits = useContext(ClientLimitsContext)
   const [showLevel, setShowLevel] = useState(false)
   const canViewLimits = !!clientLimits && (!!limit || pay.error?.code === CLIENT_LIMIT_EXCEEDED)
-  const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy
+  const reviewLocked = useIdentityLimitLock(pay.error?.code)
+  const canContinue = !!usdc && !exceedsBalance && !limit && !pay.busy && !reviewLocked
   // Small phones: the amount and its error stay visible above the keypad and Revisar.
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   // Pagar spends only USDC (plus Pesos when chosen), so the line says what can be paid, not
