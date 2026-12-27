@@ -379,6 +379,17 @@ describe('sendPreparedTransactions fee currency at send time', () => {
     expect(result.returnValue).toEqual([keccak256('0x0002')])
   })
 
+  it('keeps a refused send as pending when the node cannot say whether it has it', async () => {
+    liveReads = [feeCurrencies({ CELO: 0, COPm: 100, USDm: 100 })]
+    sendResults = [new Error('fee currency not whitelisted')]
+    lookups = ['unknown']
+
+    const result = await run([swapTx])
+
+    expect(signed.map((tx) => tx.feeCurrency)).toEqual([COPM])
+    expect(result.returnValue).toEqual([keccak256('0x0001')])
+  })
+
   it('does not retry a fee currency refusal when paying with CELO', async () => {
     liveReads = [feeCurrencies({ CELO: 1, COPm: 100 })]
     sendResults = [new Error('fee currency not whitelisted')]
