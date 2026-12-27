@@ -182,6 +182,7 @@ function Pincode({
           onDigitPress={onDigitPress}
           onBackspacePress={onBackspacePress}
           compact={short}
+          variant="round"
         />
         {linkLabel && onPressLink ? (
           <Touchable onPress={onPressLink} style={styles.link} testID="Pincode/Link">

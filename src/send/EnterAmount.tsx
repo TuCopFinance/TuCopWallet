@@ -12,7 +12,6 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SendEvents } from 'src/analytics/Events'
 import { copLabel } from 'src/bridgeramp/display'
@@ -176,7 +175,6 @@ export default function EnterAmount({
   initialAmount,
 }: Props) {
   const { t } = useTranslation()
-  const insets = useSafeAreaInsets()
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const [token, setToken] = useState<TokenBalance>(() => defaultToken ?? tokens[0])
   const [selectedPercentage, setSelectedPercentage] = useState<number | null>(null)
@@ -476,10 +474,7 @@ export default function EnterAmount({
       </ScrollView>
 
       {/* Fixed footer as in Pagar: keypad and button never scroll off screen. */}
-      <View
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.Regular16) }]}
-        testID="SendEnterAmount/Footer"
-      >
+      <View style={styles.footer} testID="SendEnterAmount/Footer">
         {small && amountLine}
         {!small && (
           <EnterAmountOptions
@@ -496,7 +491,9 @@ export default function EnterAmount({
           amount={amount}
           onChange={setAmountFromKeypad}
           allowDecimal={!isPesos}
-          compact={small}
+          // Always compact, as in Pagar: the full keypad spacing pushed the amount card out of
+          // view on 6.1-6.3 inch phones (402x874 with safe areas).
+          compact
         />
 
         {amountForFee && amountForFee.gt(0) ? (
@@ -603,12 +600,14 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
+  // Screen already pads the bottom safe area; adding insets here doubled it.
   footer: {
     paddingHorizontal: Spacing.Regular16,
+    paddingBottom: Spacing.Regular16,
     gap: Spacing.Smallest8,
   },
   reviewButton: {
-    paddingTop: Spacing.Regular16,
+    paddingTop: Spacing.Smallest8,
   },
 })
 
