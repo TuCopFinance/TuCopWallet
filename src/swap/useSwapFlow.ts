@@ -8,7 +8,6 @@ import {
   useDollarBalanceSnapshots,
   useMultiSwapQuote,
 } from 'src/dollarsSpend'
-import { copFxWeekendPauseEndsAt } from 'src/dollarsSpend/fxMarket'
 import { useConnectivityState } from 'src/lib/connectivity/useConnectivityState'
 import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { useSelector } from 'src/redux/hooks'
@@ -121,7 +120,6 @@ export function useSwapTokens() {
 }
 
 export type SwapAmountIssue =
-  | { kind: 'paused'; endsAt: Date }
   | { kind: 'overBalance'; balance: BigNumber }
   | { kind: 'belowMin'; minAmount: BigNumber }
   | { kind: 'feeShort'; decreasedSpendAmount: BigNumber }
@@ -357,9 +355,6 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
   }, [isVirtualDolares, fromToken?.priceUsd, fromTokenId])
 
   const issue: SwapAmountIssue | null = (() => {
-    if (isVirtualDolares && multiSwapQuote.marketPaused) {
-      return { kind: 'paused', endsAt: copFxWeekendPauseEndsAt() }
-    }
     if (!parsedAmount.gt(0)) return null
     const overBalance = isVirtualDolares
       ? !!multiSwapPlan && multiSwapPlan.shortfall.gt(0)

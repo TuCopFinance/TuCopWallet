@@ -21,8 +21,6 @@ import StepProgress from 'src/components/StepProgress'
 import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
 import CustomHeader from 'src/components/header/CustomHeader'
-import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
-import { isCopFxWeekendPause } from 'src/dollarsSpend/fxMarket'
 import { goldPriceUsdSelector } from 'src/gold/selectors'
 import { XAUT0_DECIMALS } from 'src/gold/types'
 import { useDolaresPayToken, useGoldBuyFlow } from 'src/gold/useGoldBuyFlow'
@@ -42,7 +40,6 @@ import {
   exchangeInputDecimals,
   localAmountLabel,
 } from 'src/swap/exchangeFormat'
-import { pauseEndsParams } from 'src/swap/pauseCopy'
 import { exchangeTokenName, isPesosToken, SwapAmountIssue } from 'src/swap/useSwapFlow'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { TokenBalance } from 'src/tokens/slice'
@@ -60,7 +57,7 @@ export default function GoldBuyEnterAmount({ route }: Props) {
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const scrollRef = useRef<ScrollView>(null)
   const amountY = useRef(0)
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
   const goldPriceUsd = useSelector(goldPriceUsdSelector)
 
@@ -151,11 +148,6 @@ export default function GoldBuyEnterAmount({ route }: Props) {
 
   const issueLine = (issue: SwapAmountIssue): AmountLine => {
     switch (issue.kind) {
-      case 'paused':
-        return {
-          kind: 'error',
-          text: t('goldFlow.buy.pauseBody', pauseEndsParams(issue.endsAt, i18n)),
-        }
       case 'overBalance':
         return {
           kind: 'error',
@@ -398,7 +390,6 @@ export default function GoldBuyEnterAmount({ route }: Props) {
         otherTokens={[]}
         origin={TokenPickerOrigin.Send}
         onSelect={onSelectToken}
-        dolaresDisabled={isCopFxWeekendPause() && fromTokenId !== DOLARES_VIRTUAL_TOKEN_ID}
       />
     </Screen>
   )

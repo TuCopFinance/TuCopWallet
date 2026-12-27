@@ -1748,10 +1748,6 @@
   },
   "dappNotListed": "Esta aplicación no se encuentra entre las seleccionadas por {{appName}}. Las aplicaciones son aplicaciones de terceros. Utilízalas bajo tu propia responsabilidad.",
   "swapScreen": {
-    "copFxWeekendPause": {
-      "title": "Cambio en pausa por el fin de semana",
-      "body": "Los cambios entre dólares y pesos descansan los sábados y domingos. Vuelve de lunes a viernes."
-    },
     "title": "Cambiar",
     "balance": "Saldo",
     "review": "Revisar",
@@ -3809,8 +3805,6 @@
       "pendingTitle": "Tu compra sigue en proceso",
       "pendingBody": "La enviamos, pero aún no tenemos la confirmación. Revisa Actividad antes de intentar de nuevo.",
       "payWithTitle": "¿Con qué quieres pagar?",
-      "pauseTitle": "Dólares en pausa",
-      "pauseBody": "Pagar con Dólares está en pausa hasta el {{day}} a las {{time}}. Con Pesos puedes comprar ya.",
       "emptyTitle": "Todavía no tienes plata para comprar oro",
       "emptyBody": "Recarga tu billetera y vuelve para comprar.",
       "amountTitle": "¿Cuánto quieres comprar?",
@@ -5688,10 +5682,6 @@
       "title": "Elige la moneda",
       "more": "Ver otras monedas",
       "moreTitle": "Otras monedas"
-    },
-    "pause": {
-      "title": "Cambio en pausa",
-      "body": "Cambiar {{from}} a {{to}} está en pausa hasta el {{day}} a las {{time}}."
     },
     "empty": {
       "title": "Todavía no tienes plata para cambiar",

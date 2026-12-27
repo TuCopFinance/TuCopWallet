@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AppAnalytics from 'src/analytics/AppAnalytics'
-import { GoldEvents, SwapEvents } from 'src/analytics/Events'
+import { GoldEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
@@ -37,7 +37,6 @@ import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
 import { finishExchange } from 'src/swap/finishExchange'
-import { pauseEndsParams } from 'src/swap/pauseCopy'
 import { AppFeeAmount } from 'src/swap/types'
 import { exchangeTokenName, isDollarsToken } from 'src/swap/useSwapFlow'
 import networkConfig from 'src/web3/networkConfig'
@@ -51,7 +50,7 @@ const OUNCES_DISPLAY_DECIMALS = 6
 // Comprar oro 3 de 3 (s5-09 family). Re-quotes on mount and on the CTA; a
 // moved value shows "Este valor venció" instead of buying at the old price.
 export default function GoldBuyConfirmation({ route }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const dispatch = useDispatch()
   const { fromTokenId, fromAmount } = route.params
   const flow = useGoldBuyFlow({ fromTokenId, amount: fromAmount })
@@ -109,13 +108,6 @@ export default function GoldBuyConfirmation({ route }: Props) {
   useEffect(() => {
     if (isFocused && !multiSwapInFlight) setMultiSwapPending(false)
   }, [isFocused])
-
-  const pausedTracked = useRef(false)
-  useEffect(() => {
-    if (flow.issue?.kind !== 'paused' || pausedTracked.current) return
-    pausedTracked.current = true
-    AppAnalytics.track(SwapEvents.swap_cop_fx_paused_shown, { context: 'gold_buy' })
-  }, [flow.issue?.kind])
 
   const fromName = exchangeTokenName(flow.fromToken)
   const amountLabel = exchangeAmountLabel(flow.fromToken, flow.parsedAmount)
@@ -423,7 +415,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
         )}
         {flow.issue &&
           !flow.loading &&
-          ['offline', 'rateLimited', 'paused', 'noPrice'].includes(flow.issue.kind) && (
+          ['offline', 'rateLimited', 'noPrice'].includes(flow.issue.kind) && (
             <InLineNotification
               variant={NotificationVariant.Error}
               description={
@@ -431,9 +423,7 @@ export default function GoldBuyConfirmation({ route }: Props) {
                   ? t('swapFlow.amount.offline')
                   : flow.issue.kind === 'rateLimited'
                     ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
-                    : flow.issue.kind === 'paused'
-                      ? t('goldFlow.buy.pauseBody', pauseEndsParams(flow.issue.endsAt, i18n))
-                      : t('swapFlow.amount.noPrice')
+                    : t('swapFlow.amount.noPrice')
               }
               testID="GoldBuyConfirmation/Issue"
             />

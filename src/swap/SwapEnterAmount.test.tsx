@@ -212,21 +212,6 @@ describe('SwapEnterAmount', () => {
     expect(queryByTestId('SwapEnterAmount/Retry')).toBeNull()
   })
 
-  it('shows the weekend pause on the Dolares to Pesos pair', () => {
-    mockFlow({
-      fromToken: dolares,
-      toToken: pesos,
-      isVirtualDolares: true,
-      issue: { kind: 'paused', endsAt: new Date('2026-12-21T00:00:00Z') },
-    })
-    const { getByTestId } = renderScreen({
-      fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
-      toTokenId: pesos.tokenId,
-    })
-    expect(getByTestId('SwapEnterAmount/LineError')).toHaveTextContent('swapFlow.pause.body')
-    expect(getByTestId('SwapEnterAmount/Continue')).toBeDisabled()
-  })
-
   it('has no decimal key for Pesos and one for Dolares', () => {
     const pesosTree = renderScreen()
     expect(pesosTree.queryByTestId('digit.')).toBeNull()

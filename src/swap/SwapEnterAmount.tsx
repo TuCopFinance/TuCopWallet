@@ -34,7 +34,6 @@ import { Spacing } from 'src/styles/styles'
 import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import ExchangeTokenSheet from 'src/swap/ExchangeTokenSheet'
 import { Field } from 'src/swap/types'
-import { pauseEndsParams } from 'src/swap/pauseCopy'
 import {
   exchangeAmountLabel,
   exchangeInputDecimals,
@@ -60,7 +59,7 @@ export default function SwapEnterAmount({ route }: Props) {
   const small = useWindowDimensions().height < SMALL_SCREEN_HEIGHT
   const scrollRef = useRef<ScrollView>(null)
   const amountY = useRef(0)
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { origin, totalSteps = 3 } = route.params
   const step = totalSteps === 3 ? 2 : 1
 
@@ -114,13 +113,6 @@ export default function SwapEnterAmount({ route }: Props) {
   useEffect(() => {
     setAmountForQuote(tokenAmount && tokenAmount.gt(0) ? tokenAmount.toString() : '')
   }, [tokenAmount?.toString()])
-
-  const pausedTracked = useRef(false)
-  useEffect(() => {
-    if (flow.issue?.kind !== 'paused' || pausedTracked.current) return
-    pausedTracked.current = true
-    AppAnalytics.track(SwapEvents.swap_cop_fx_paused_shown, { context: 'swap' })
-  }, [flow.issue?.kind])
 
   // Máx leaves room for the fee: when the quote says the max amount cannot
   // pay the fee, replace it with the lowered amount in one tap.
@@ -196,15 +188,6 @@ export default function SwapEnterAmount({ route }: Props) {
 
   const issueLine = (issue: SwapAmountIssue): AmountLine => {
     switch (issue.kind) {
-      case 'paused':
-        return {
-          kind: 'error',
-          text: t('swapFlow.pause.body', {
-            from: fromName,
-            to: toName,
-            ...pauseEndsParams(issue.endsAt, i18n),
-          }),
-        }
       case 'overBalance':
         return {
           kind: 'error',

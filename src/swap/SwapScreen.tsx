@@ -7,7 +7,6 @@ import { SwapEvents } from 'src/analytics/Events'
 import BackButton from 'src/components/BackButton'
 import { BottomSheetModalRefType } from 'src/components/BottomSheet'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
-import InLineNotification, { NotificationVariant } from 'src/components/InLineNotification'
 import Screen from 'src/components/Screen'
 import StateCard from 'src/components/StateCard'
 import StepProgress from 'src/components/StepProgress'
@@ -16,7 +15,6 @@ import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
-import { copFxWeekendPauseEndsAt, isCopFxWeekendPause } from 'src/dollarsSpend/fxMarket'
 import { navigateToDeposit } from 'src/fiatExchanges/rampEntry'
 import SwapArrows from 'src/icons/actions/SwapArrows'
 import CircledIcon from 'src/icons/ui/CircledIcon'
@@ -28,15 +26,9 @@ import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
 import ExchangeTokenSheet, { ExchangeTokenRow } from 'src/swap/ExchangeTokenSheet'
-import { pauseEndsParams } from 'src/swap/pauseCopy'
 import { lastPairSelector } from 'src/swap/selectors'
 import { ExchangeOrigin, Field } from 'src/swap/types'
-import {
-  exchangeTokenName,
-  isDollarsToken,
-  isPesosToken,
-  useSwapTokens,
-} from 'src/swap/useSwapFlow'
+import { exchangeTokenName, isPesosToken, useSwapTokens } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
 import networkConfig from 'src/web3/networkConfig'
 
@@ -48,7 +40,7 @@ type Side = 'from' | 'to'
 // review are SwapEnterAmount and SwapReview.
 export default function SwapScreen({ route }: Props) {
   const isTab = route.name === Screens.TabSwap
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const lastPair = useSelector(lastPairSelector)
   const { pickerFromTokens, pickerToTokens, areSwapTokensShuffled } = useSwapTokens()
   const pickerRef = useRef<BottomSheetModalRefType>(null)
@@ -102,14 +94,6 @@ export default function SwapScreen({ route }: Props) {
     if (isEmpty) AppAnalytics.track(SwapEvents.swap_show_fund_your_wallet)
   }, [isEmpty])
 
-  const isPaused = isCopFxWeekendPause() && isDollarsToken(fromTokenId) && isPesosToken(toTokenId)
-  const pausedTracked = useRef(false)
-  useEffect(() => {
-    if (!isPaused || pausedTracked.current) return
-    pausedTracked.current = true
-    AppAnalytics.track(SwapEvents.swap_cop_fx_paused_shown, { context: 'swap' })
-  }, [isPaused])
-
   const flip = () => {
     AppAnalytics.track(SwapEvents.swap_switch_tokens, { fromTokenId, toTokenId })
     setFromTokenId(toTokenId)
@@ -160,7 +144,7 @@ export default function SwapScreen({ route }: Props) {
         : 'home'
 
   const onContinue = () => {
-    if (!fromTokenId || !toTokenId || isPaused) return
+    if (!fromTokenId || !toTokenId) return
     navigate(Screens.SwapEnterAmount, { fromTokenId, toTokenId, origin, totalSteps: 3 })
   }
 
@@ -263,25 +247,13 @@ export default function SwapScreen({ route }: Props) {
         </Text>
 
         <View style={styles.spacer} />
-        {isPaused && (
-          <InLineNotification
-            variant={NotificationVariant.Warning}
-            title={t('swapFlow.pause.title')}
-            description={t('swapFlow.pause.body', {
-              from: fromName,
-              to: toName,
-              ...pauseEndsParams(copFxWeekendPauseEndsAt(), i18n),
-            })}
-            testID="SwapScreen/Paused"
-          />
-        )}
       </ScrollView>
       <StickyCtaBottom>
         <Button
           text={t('continue')}
           onPress={onContinue}
           size={BtnSizes.FULL}
-          disabled={!fromToken || !toToken || isPaused}
+          disabled={!fromToken || !toToken}
           testID="SwapScreen/Continue"
         />
       </StickyCtaBottom>

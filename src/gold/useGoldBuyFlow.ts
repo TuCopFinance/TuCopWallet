@@ -9,7 +9,6 @@ import {
   useDollarBalanceSnapshots,
   useMultiSwapQuote,
 } from 'src/dollarsSpend'
-import { copFxWeekendPauseEndsAt } from 'src/dollarsSpend/fxMarket'
 import { MIN_AMOUNT_USD, MIN_COPM_AMOUNT } from 'src/gold/consts'
 import { xaut0TokenSelector } from 'src/gold/selectors'
 import { XAUT0_DECIMALS } from 'src/gold/types'
@@ -209,9 +208,6 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
     : parsedAmount.lt(MIN_COPM_AMOUNT)
 
   const issue: SwapAmountIssue | null = (() => {
-    if (isVirtualDolares && multiSwapQuote.marketPaused) {
-      return { kind: 'paused', endsAt: copFxWeekendPauseEndsAt() }
-    }
     if (!parsedAmount.gt(0)) return null
     const overBalance = isVirtualDolares
       ? !!multiSwapPlan && multiSwapPlan.shortfall.gt(0)

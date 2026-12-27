@@ -1798,10 +1798,6 @@
   },
   "dappNotListed": "This app is not listed in {{appName}}. apps are third party applications. Use at your own risk.",
   "swapScreen": {
-    "copFxWeekendPause": {
-      "title": "Exchange paused for the weekend",
-      "body": "Dollar to peso exchanges rest on Saturdays and Sundays. Come back Monday through Friday."
-    },
     "title": "Swap",
     "review": "Review",
     "confirmSwap": "Confirm Swap",

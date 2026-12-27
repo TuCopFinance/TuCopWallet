@@ -4,7 +4,6 @@ import React from 'react'
 import { Provider } from 'react-redux'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SwapEvents } from 'src/analytics/Events'
-import { isCopFxWeekendPause } from 'src/dollarsSpend/fxMarket'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend/types'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -17,10 +16,6 @@ import MockedNavigator from 'test/MockedNavigator'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/statsig')
-jest.mock('src/dollarsSpend/fxMarket', () => ({
-  ...jest.requireActual('src/dollarsSpend/fxMarket'),
-  isCopFxWeekendPause: jest.fn(() => false),
-}))
 jest.mock('src/swap/useSwapFlow', () => ({
   ...jest.requireActual('src/swap/useSwapFlow'),
   useSwapTokens: jest.fn(),
@@ -69,7 +64,6 @@ function renderScreen(params?: Record<string, unknown>, lastPair: unknown = null
 describe('SwapScreen (pair step)', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    jest.mocked(isCopFxWeekendPause).mockReturnValue(false)
     mockTokens({})
   })
 
@@ -134,17 +128,22 @@ describe('SwapScreen (pair step)', () => {
     )
   })
 
-  it('pauses Dólares -> Pesos on the weekend', () => {
-    jest.mocked(isCopFxWeekendPause).mockReturnValue(true)
-    const { getByTestId } = renderScreen({
-      fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
-      toTokenId: networkConfig.copmTokenId,
-    })
-    expect(getByTestId('SwapScreen/Paused')).toBeTruthy()
-    expect(getByTestId('SwapScreen/Continue')).toBeDisabled()
-    expect(AppAnalytics.track).toHaveBeenCalledWith(SwapEvents.swap_cop_fx_paused_shown, {
-      context: 'swap',
-    })
+  it('lets Dólares -> Pesos continue on a Saturday: the quote decides', () => {
+    jest.useFakeTimers({ now: new Date('2026-12-26T15:00:00Z') })
+    try {
+      const { getByTestId } = renderScreen({
+        fromTokenId: DOLARES_VIRTUAL_TOKEN_ID,
+        toTokenId: networkConfig.copmTokenId,
+      })
+      expect(getByTestId('SwapScreen/Continue')).toBeEnabled()
+      fireEvent.press(getByTestId('SwapScreen/Continue'))
+      expect(navigate).toHaveBeenCalledWith(
+        Screens.SwapEnterAmount,
+        expect.objectContaining({ fromTokenId: DOLARES_VIRTUAL_TOKEN_ID })
+      )
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('shows the empty state when there is nothing to swap', () => {

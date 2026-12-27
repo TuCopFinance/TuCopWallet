@@ -33,7 +33,6 @@ import { Spacing } from 'src/styles/styles'
 import ExchangeDetailSheet from 'src/swap/ExchangeDetailSheet'
 import { exchangeAmountLabel, localAmountLabel } from 'src/swap/exchangeFormat'
 import { finishExchange } from 'src/swap/finishExchange'
-import { pauseEndsParams } from 'src/swap/pauseCopy'
 import { getSwapTxsAnalyticsProperties } from 'src/swap/getSwapTxsAnalyticsProperties'
 import { currentSwapSelector, priceImpactWarningThresholdSelector } from 'src/swap/selectors'
 import { swapCancel, swapStart } from 'src/swap/slice'
@@ -56,7 +55,7 @@ type Phase = 'review' | 'confirming' | 'expired'
 // CTA; when the value the user saw moved, it shows "Este valor venció"
 // instead of sending the old quote.
 export default function SwapReview({ route }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const dispatch = useDispatch()
   const { fromTokenId, toTokenId, amount, origin, totalSteps = 3 } = route.params
   const flow = useSwapFlowQuote({ fromTokenId, toTokenId, amount })
@@ -514,13 +513,7 @@ export default function SwapReview({ route }: Props) {
                 ? t('swapFlow.amount.offline')
                 : flow.issue.kind === 'rateLimited'
                   ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
-                  : flow.issue.kind === 'paused'
-                    ? t('swapFlow.pause.body', {
-                        from: fromName,
-                        to: toName,
-                        ...pauseEndsParams(flow.issue.endsAt, i18n),
-                      })
-                    : t('swapFlow.amount.noPrice')
+                  : t('swapFlow.amount.noPrice')
             }
             testID="SwapReview/Issue"
           />

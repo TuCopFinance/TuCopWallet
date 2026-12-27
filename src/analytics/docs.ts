@@ -513,7 +513,6 @@ export const eventDocs: Record<AnalyticsEventType, string> = {
   [CoinbasePayEvents.coinbase_pay_flow_start]: `When user is navigated to Coinbase Pay experience`,
   [CoinbasePayEvents.coinbase_pay_flow_exit]: `When user exits Coinbase Pay`,
   [SwapEvents.swap_screen_open]: `When the screen is mounted`,
-  [SwapEvents.swap_cop_fx_paused_shown]: `The COP FX weekend pause blocked a Dolares conversion surface (confirm off + weekend notice shown). Context says which screen.`,
   [SwapEvents.swap_screen_select_token]: `When a user selects a token, prompting the token select bottom sheet`,
   [SwapEvents.swap_screen_confirm_token]: `When a user selects a token from the bottom sheet`,
   [SwapEvents.swap_screen_percentage_selected]: `When the user selects a pre-defined percentage of their balance to transact with`,
