@@ -42,7 +42,7 @@ import { Network, TokenTransactionTypeV2 } from 'src/transactions/types'
 import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
 import { publicClient } from 'src/viem'
 import { SerializableTransactionRequest } from 'src/viem/preparedTransactionSerialization'
-import { sendPreparedTransactions } from 'src/viem/saga'
+import { sendPreparedTransactions, UnresolvedTransactionError } from 'src/viem/saga'
 import {
   SentTxRecord,
   clearFlow,
@@ -952,6 +952,31 @@ describe('pesos withdraw through the wallet', () => {
 
     it('reuses the approve when it still covers the spender and the amount', async () => {
       expect(await runRetry(true)).toEqual(['send'])
+    })
+
+    it('never clears an approve whose swap may still land, and reports it unconfirmed', async () => {
+      // The swap left and only its receipt wait failed: it may have spent the
+      // approve, so the flow is kept and the send refuses to sign over it.
+      await expectSaga(executeBridgeRampSwapSaga, executeBridgeRampSwap(squidPayload))
+        .withReducer(rootReducer, state())
+        .provide([
+          [
+            matchers.select.selector(findRecordByIndexSelector),
+            dynamic(({ args: [, index] }) =>
+              index === 0
+                ? approveRecord
+                : { ...approveRecord, index: 1, hash: '0xlost', status: 'failed' }
+            ),
+          ],
+          [
+            matchers.call.fn(sendPreparedTransactions),
+            throwError(new UnresolvedTransactionError('0xlost')),
+          ],
+        ])
+        .not.call.fn(approveStillCovers)
+        .not.put(clearFlow({ flowId: 'bridgeramp-wdr_1:a1' }))
+        .put(swapFailed({ code: 'receipt_unknown' }))
+        .run()
     })
 
     it('reads the allowance on chain for the approve spender and amount', async () => {

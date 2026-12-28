@@ -455,8 +455,10 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
 
     // An approve left by an earlier try (the app closed before the swap went
     // out) is only reused when it still covers this pair's spender and amount.
+    // With a swap logged the approve may already be spent by it: the send
+    // resolves that swap first, so the flow is never cleared here.
     const approveRecord = yield* select(findRecordByIndexSelector, logFlowId, 0)
-    if (approveRecord && transactions.length === 2) {
+    if (approveRecord && !alreadySent && transactions.length === 2) {
       const covered = yield* call(approveStillCovers, transactions[0])
       if (!covered) yield* put(clearFlow({ flowId: logFlowId }))
     }
@@ -526,8 +528,9 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
     } catch (err) {
       // If the swap itself made it out before the error, it may still land:
       // keep its record and report it as unconfirmed, never as "not sent".
+      // A 'failed' record left too: only its receipt wait failed.
       const sentSwap = yield* select(findRecordByIndexSelector, logFlowId, SWAP_TX_INDEX)
-      const broadcast = !!sentSwap && sentSwap.status !== 'failed'
+      const broadcast = !!sentSwap
       yield* fail(
         broadcast ? 'receipt_unknown' : 'broadcast_failed',
         err instanceof Error ? err : new Error(String(err)),
@@ -1300,7 +1303,8 @@ export function* convertBridgeDepositSaga(
         walletAddress as Address,
         quote.router
       )
-      if (allowance < quote.amountIn || approveRecord.status === 'failed') {
+      // A logged swap may have spent the approve: never clear its record.
+      if (!alreadySent && (allowance < quote.amountIn || approveRecord.status === 'failed')) {
         yield* put(clearFlow({ flowId: logFlowId }))
       }
     }

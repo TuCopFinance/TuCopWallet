@@ -45,7 +45,7 @@ import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, delay, put, select } from 'typed-redux-saga'
-import { Address, Hash } from 'viem'
+import { Address, Hash, TransactionReceiptNotFoundError } from 'viem'
 import { getTransactionCount } from 'viem/actions'
 
 const TAG = 'viem/saga'
@@ -297,6 +297,45 @@ export function* sendWithFeeCurrencyFallback({
  * same as before. Pass a stable id (e.g. a swap/earn flow id) to opt into the
  * resume-on-restart behaviour described above.
  */
+export class UnresolvedTransactionError extends Error {
+  constructor(readonly hash: string) {
+    super(`an earlier transaction of this flow may still land: ${hash}`)
+    this.name = 'UnresolvedTransactionError'
+  }
+}
+
+async function hasReceipt(network: Network, hash: string): Promise<boolean> {
+  try {
+    await publicClient[network].getTransactionReceipt({ hash: hash as Hash })
+    return true
+  } catch (err) {
+    if (err instanceof TransactionReceiptNotFoundError) return false
+    throw err
+  }
+}
+
+// Whether a sent transaction whose receipt wait failed was mined, can no
+// longer land (its nonce went to another transaction) or is still unknown.
+// Any failed read counts as unknown.
+export async function resolveFailedRecord(
+  network: Network,
+  address: Address,
+  record: { hash: string; nonce: number }
+): Promise<'mined' | 'replaced' | 'unknown'> {
+  try {
+    if (await hasReceipt(network, record.hash)) return 'mined'
+    const latest = await publicClient[network].getTransactionCount({
+      address,
+      blockTag: 'latest',
+    })
+    if (latest <= record.nonce) return 'unknown'
+    // The nonce is used: read the receipt once more in case this node lagged.
+    return (await hasReceipt(network, record.hash)) ? 'mined' : 'replaced'
+  } catch {
+    return 'unknown'
+  }
+}
+
 export function* sendPreparedTransactions(
   serializablePreparedTransactions: SerializableTransactionRequest[],
   networkId: NetworkId,
@@ -385,7 +424,18 @@ export function* sendPreparedTransactions(
         txHashes.push(existing.hash as Hash)
         continue
       }
-      // existing.status === 'failed' falls through to a fresh attempt below.
+      if (existing && existing.status === 'failed') {
+        // 'failed' only means the receipt wait threw: the transaction left and
+        // may still land. Sign again only once its nonce went to another one.
+        const outcome = yield* call(resolveFailedRecord, network, account, existing)
+        if (outcome !== 'replaced') {
+          if (outcome === 'mined') yield* put(markConfirmed({ flowId, hash: existing.hash }))
+          else throw new UnresolvedTransactionError(existing.hash)
+          nonce = Math.max(nonce, existing.nonce + 1)
+          txHashes.push(existing.hash as Hash)
+          continue
+        }
+      }
 
       const txNonce = nonce++
       const { hash, tx: sentTransaction } = yield* call(sendWithFeeCurrencyFallback, {

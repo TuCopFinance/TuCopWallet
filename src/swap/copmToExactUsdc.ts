@@ -3,6 +3,7 @@ import type { SwapPriceCost } from 'src/swap/quoteGuards'
 import {
   Address,
   decodeFunctionData,
+  Hex,
   encodeFunctionData,
   erc20Abi,
   getAddress,
@@ -329,8 +330,24 @@ export async function preparePermit2SwapPlan(args: {
   amountIn: bigint
   feeCurrencies: TokenBalance[]
 }): Promise<PreparedTransactionsResult> {
-  const from = args.walletAddress as Address
   const gas = BigInt(args.quote.swapCall.gas)
+  return prepareApproveAndSwap({
+    ...args,
+    spender: PERMIT2,
+    swap: { to: UNISWAP_UNIVERSAL_ROUTER, data: '0x', value: BigInt(0), gas },
+  })
+}
+
+// Exact approve to the spender, then the swap call, priced together.
+async function prepareApproveAndSwap(args: {
+  walletAddress: string
+  sellToken: TokenBalance
+  amountIn: bigint
+  feeCurrencies: TokenBalance[]
+  spender: Address
+  swap: { to: Address; data: Hex; value: bigint; gas: bigint }
+}): Promise<PreparedTransactionsResult> {
+  const from = args.walletAddress as Address
   const live = await withLiveSpendBalances({
     network: Network.Celo,
     spendToken: args.sellToken,
@@ -348,17 +365,10 @@ export async function preparePermit2SwapPlan(args: {
         data: encodeFunctionData({
           abi: erc20Abi,
           functionName: 'approve',
-          args: [PERMIT2, args.amountIn],
+          args: [args.spender, args.amountIn],
         }),
       },
-      {
-        from,
-        to: UNISWAP_UNIVERSAL_ROUTER,
-        data: '0x',
-        value: BigInt(0),
-        gas,
-        _estimatedGasUse: gas,
-      },
+      { from, ...args.swap, _estimatedGasUse: args.swap.gas },
     ],
     throwOnSpendTokenAmountExceedsBalance: false,
     origin: 'bridge-ramp',
@@ -379,9 +389,33 @@ function permit2MinOut(quote: ExecutionQuote, minOut: bigint): bigint {
 async function planTransactions(
   quote: ExecutionQuote,
   args: { walletAddress: string; copmToken: TokenBalance; feeCurrencies: TokenBalance[] },
-  copmIn: bigint
+  copmIn: bigint,
+  approvePair = false
 ): Promise<PreparedTransactionsResult> {
-  if (!quote.permit2) return quote.preparedTransactions
+  if (!quote.permit2) {
+    const prepared = quote.preparedTransactions
+    // The quote leaves the approve out when the allowance already covers it.
+    // Retirar keeps a fixed [approve, swap] pair so its sent log stays by
+    // index, and decides on chain whether a logged approve is reused.
+    if (!approvePair || prepared.type !== 'possible' || prepared.transactions.length !== 1) {
+      return prepared
+    }
+    const swap = prepared.transactions[0]
+    if (!swap.to || !swap.data || !swap.gas) return prepared
+    return prepareApproveAndSwap({
+      walletAddress: args.walletAddress,
+      sellToken: args.copmToken,
+      amountIn: copmIn,
+      feeCurrencies: args.feeCurrencies,
+      spender: getAddress(quote.allowanceTarget),
+      swap: {
+        to: swap.to,
+        data: swap.data,
+        value: BigInt(swap.value ?? 0),
+        gas: BigInt(swap.gas),
+      },
+    })
+  }
   return preparePermit2SwapPlan({
     quote,
     walletAddress: args.walletAddress,
@@ -394,7 +428,12 @@ async function planTransactions(
 function assertPlanTransactions(
   quote: ExecutionQuote,
   transactions: TransactionRequest[],
-  expected: { walletAddress: string; sellTokenAddress: string; copmIn: bigint }
+  expected: {
+    walletAddress: string
+    sellTokenAddress: string
+    copmIn: bigint
+    exactApprove?: boolean
+  }
 ) {
   if (quote.permit2) {
     assertPermit2SwapTransactions(transactions, {
@@ -588,7 +627,7 @@ export async function quoteCopmToUsdcExactIn(
       minBuyAmount: minUsdcOut,
     })
   }
-  const prepared = await planTransactions(quote, args, copmIn)
+  const prepared = await planTransactions(quote, args, copmIn, true)
   if (prepared.type !== 'possible') {
     throw new CopmSwapError(
       prepared.type === 'need-decrease-spend-amount-for-gas'

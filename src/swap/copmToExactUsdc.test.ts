@@ -400,6 +400,30 @@ describe('quoteCopmToUsdcExactIn', () => {
     expect(plan.transactions).toHaveLength(2)
   })
 
+  it('adds the exact approve when the allowance already covers the swap', async () => {
+    // The shared quote leaves the approve out when the old allowance covers it;
+    // Retirar keeps its [approve, swap] pair so its sent log stays by index.
+    const swap = { ...swapTx(), gas: BigInt(300_000) }
+    fetchQuote.mockResolvedValue(
+      exactQuote({
+        preparedTransactions: { type: 'possible', transactions: [swap], feeCurrency: copmToken },
+      })
+    )
+    const plan = await quoteCopmToUsdcExactIn(exactIn)
+    expect(plan.transactions).toHaveLength(2)
+    const [approve, routed] = plan.transactions
+    expect(approve.to).toBe(COPM)
+    expect(decodeFunctionData({ abi: erc20Abi, data: approve.data! }).args).toEqual([
+      expect.stringMatching(new RegExp(ROUTER, 'i')),
+      copmIn,
+    ])
+    expect(routed).toMatchObject({ to: ROUTER, data: '0xdeadbeef', gas: BigInt(300_000) })
+    expect(jest.mocked(prepareTransactions).mock.calls[0][0]).toMatchObject({
+      spendTokenAmount: new BigNumber(copmIn.toString()),
+      origin: 'bridge-ramp',
+    })
+  })
+
   it('never guarantees more than the route expects', async () => {
     fetchQuote.mockResolvedValue(
       exactQuote({

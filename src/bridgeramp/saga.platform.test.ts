@@ -941,6 +941,33 @@ describe('convertBridgeDepositSaga', () => {
     expect(cleared.storeState.sentTransactionLog.byFlow['bridgeramp-dep_1']).toBeUndefined()
   })
 
+  it('keeps an approve whose swap may still land, even with the allowance spent', async () => {
+    // The swap left and only its receipt wait failed: if it landed it spent the
+    // approve, so clearing here would let the retry swap a second time.
+    jest.mocked(quoteMentoSwap).mockResolvedValue(depositQuote)
+    jest.mocked(prepareBridgeRampCalls).mockResolvedValue(prepared)
+    const records = [
+      { flowId: 'bridgeramp-dep_1', index: 0, nonce: 3, hash: '0xa', status: 'confirmed' as const },
+      { flowId: 'bridgeramp-dep_1', index: 1, nonce: 4, hash: '0xb', status: 'failed' as const },
+    ]
+    const { storeState } = await expectSaga(
+      convertBridgeDepositSaga,
+      convertBridgeDeposit({ usdcAmount: '100000000', flowId: 'dep_1' })
+    )
+      .withReducer(rootReducer, {
+        ...root(initialState),
+        sentTransactionLog: { byFlow: { 'bridgeramp-dep_1': records } },
+      })
+      .provide([
+        ...providers,
+        [matchers.call.fn(fetchUsdcAllowanceOnChain), BigInt(0)],
+        [matchers.call.fn(executeBridgeRampSwapSaga), undefined],
+      ])
+      .call.fn(executeBridgeRampSwapSaga)
+      .run()
+    expect(storeState.sentTransactionLog.byFlow['bridgeramp-dep_1']).toEqual(records)
+  })
+
   it('fails closed when gas cannot be paid', async () => {
     jest.mocked(quoteMentoSwap).mockResolvedValue(depositQuote)
     jest.mocked(prepareBridgeRampCalls).mockResolvedValue({

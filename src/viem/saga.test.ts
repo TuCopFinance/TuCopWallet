@@ -16,7 +16,11 @@ import { readLiveFeeCurrencyBalances } from 'src/viem/feeCurrencyAtSend'
 import { ViemWallet } from 'src/viem/getLockableWallet'
 import { TransactionRequest } from 'src/viem/prepareTransactions'
 import { getSerializablePreparedTransactions } from 'src/viem/preparedTransactionSerialization'
-import { sendPreparedTransactions } from 'src/viem/saga'
+import {
+  resolveFailedRecord,
+  sendPreparedTransactions,
+  UnresolvedTransactionError,
+} from 'src/viem/saga'
 import { markConfirmed, recordSent } from 'src/viem/sentTransactionLog'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig from 'src/web3/networkConfig'
@@ -29,6 +33,7 @@ import {
   mockCusdTokenId,
   mockQRCodeRecipient,
 } from 'test/values'
+import { TransactionReceiptNotFoundError } from 'viem'
 import { getTransactionCount } from 'viem/actions'
 
 const preparedTransactions: TransactionRequest[] = [
@@ -332,6 +337,92 @@ describe('sendPreparedTransactions', () => {
     // No new submissions should have happened — both indices were already confirmed.
     expect(mockViemWallet.signTransaction).not.toHaveBeenCalled()
     expect(mockViemWallet.sendRawTransaction).not.toHaveBeenCalled()
+  })
+
+  describe('a record whose receipt wait failed', () => {
+    const flowId = 'test-flow-failed-reentry'
+    const failedState = () =>
+      createMockStore({
+        sentTransactionLog: {
+          byFlow: {
+            [flowId]: [{ flowId, index: 0, nonce: 10, hash: '0xlost', status: 'failed' as const }],
+          },
+        },
+      }).getState()
+    const runWith = (outcome: 'mined' | 'replaced' | 'unknown') =>
+      expectSaga(
+        sendPreparedTransactions,
+        [serializablePreparedTransactions[0]],
+        networkConfig.defaultNetworkId,
+        [mockCreateBaseStandbyTransactions[0]],
+        false,
+        flowId
+      )
+        .withState(failedState())
+        .provide([[matchers.call.fn(resolveFailedRecord), outcome], ...createDefaultProviders()])
+
+    it('reuses it when it was mined, and signs nothing', async () => {
+      await runWith('mined')
+        .put(markConfirmed({ flowId, hash: '0xlost' }))
+        .returns(['0xlost'])
+        .run()
+      expect(mockViemWallet.sendRawTransaction).not.toHaveBeenCalled()
+    })
+
+    it('signs nothing and throws while it may still land', async () => {
+      await expect(runWith('unknown').run()).rejects.toBeInstanceOf(UnresolvedTransactionError)
+      expect(mockViemWallet.signTransaction).not.toHaveBeenCalled()
+      expect(mockViemWallet.sendRawTransaction).not.toHaveBeenCalled()
+    })
+
+    it('sends again only once its nonce went to another transaction', async () => {
+      await runWith('replaced')
+        .put(recordSent({ flowId, index: 0, nonce: 10, hash: '0xmockTxHash1' }))
+        .returns(['0xmockTxHash1'])
+        .run()
+      expect(mockViemWallet.sendRawTransaction).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('resolveFailedRecord', () => {
+    const client = publicClient[Network.Celo]
+    const notFound = () => new TransactionReceiptNotFoundError({ hash: '0xlost' })
+    const record = { hash: '0xlost', nonce: 10 }
+    afterEach(() => jest.restoreAllMocks())
+
+    it('is mined when the receipt exists', async () => {
+      jest.spyOn(client, 'getTransactionReceipt').mockResolvedValueOnce({} as any)
+      await expect(resolveFailedRecord(Network.Celo, '0xabc', record)).resolves.toBe('mined')
+    })
+
+    it('is unknown while the nonce is not used yet', async () => {
+      jest.spyOn(client, 'getTransactionReceipt').mockRejectedValueOnce(notFound())
+      jest.spyOn(client, 'getTransactionCount').mockResolvedValueOnce(10)
+      await expect(resolveFailedRecord(Network.Celo, '0xabc', record)).resolves.toBe('unknown')
+    })
+
+    it('is replaced when the nonce is used and the receipt is still missing', async () => {
+      jest
+        .spyOn(client, 'getTransactionReceipt')
+        .mockRejectedValueOnce(notFound())
+        .mockRejectedValueOnce(notFound())
+      jest.spyOn(client, 'getTransactionCount').mockResolvedValueOnce(11)
+      await expect(resolveFailedRecord(Network.Celo, '0xabc', record)).resolves.toBe('replaced')
+    })
+
+    it('is mined when the second read finds the receipt', async () => {
+      jest
+        .spyOn(client, 'getTransactionReceipt')
+        .mockRejectedValueOnce(notFound())
+        .mockResolvedValueOnce({} as any)
+      jest.spyOn(client, 'getTransactionCount').mockResolvedValueOnce(11)
+      await expect(resolveFailedRecord(Network.Celo, '0xabc', record)).resolves.toBe('mined')
+    })
+
+    it('is unknown when a read fails', async () => {
+      jest.spyOn(client, 'getTransactionReceipt').mockRejectedValueOnce(new Error('rpc down'))
+      await expect(resolveFailedRecord(Network.Celo, '0xabc', record)).resolves.toBe('unknown')
+    })
   })
 
   it('waits for receipt on reentry when records are pending instead of re-sending', async () => {
