@@ -4181,8 +4181,12 @@
       "sellNameTitle": "What is your name?",
       "sellDocumentTitle": "What is your document?",
       "sellEmailTitle": "Which email should we notify?",
-      "emailOptional": "Optional: you can leave it empty.",
-      "sellAmountTitle": "How much are you withdrawing?"
+      "sellAmountTitle": "How much are you withdrawing?",
+      "emailHelper": "We will let you know about your withdrawal there.",
+      "emailInvalid": "Check your email, something is missing.",
+      "emailConfirmTitle": "Should we let you know at this email?",
+      "emailConfirmHelper": "If it changed, type it again.",
+      "emailPlaceholder": "you@example.com"
     },
     "accountOwner": {
       "own": "Mine",

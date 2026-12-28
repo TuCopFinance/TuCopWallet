@@ -4213,8 +4213,12 @@
       "sellNameTitle": "¿Cómo te llamas?",
       "sellDocumentTitle": "¿Cuál es tu documento?",
       "sellEmailTitle": "¿A qué correo te avisamos?",
-      "emailOptional": "Es opcional: puedes dejarlo vacío.",
-      "sellAmountTitle": "¿Cuánto retiras?"
+      "sellAmountTitle": "¿Cuánto retiras?",
+      "emailHelper": "Te avisamos ahí de tu retiro.",
+      "emailInvalid": "Revisa tu correo, le falta algo.",
+      "emailConfirmTitle": "¿Te avisamos a este correo?",
+      "emailConfirmHelper": "Si cambió, escríbelo de nuevo.",
+      "emailPlaceholder": "tucorreo@ejemplo.com"
     },
     "accountOwner": {
       "own": "Mía",
