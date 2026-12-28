@@ -151,6 +151,7 @@ From 5% to 15% the review adds a short `InLineNotification` warning under the ti
 
 - No scroll at 402x874 for the main decision. At 320x568 the content may scroll but the main button stays fixed.
 - One question per step.
+- Email step: never optional. Email keyboard, no auto-capitals, `keepEndInView`, the field grows to 2 lines instead of cutting the address. Filled (the service already has it): "¿Te avisamos a este correo?" + "Si cambió, escríbelo de nuevo.", Continuar on. Empty: "¿A qué correo te avisamos?" + placeholder "tucorreo@ejemplo.com" + one helper line, Continuar off until valid. Wrong format, after leaving the field: "Revisa tu correo, le falta algo." in error color under the field.
 
 ## 11. Switch
 

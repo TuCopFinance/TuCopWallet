@@ -239,6 +239,13 @@ beforeEach(() => {
   jest.mocked(getFeatureGate).mockReturnValue(true)
 })
 
+// The email step always shows on a sale: type one when it is empty, then go on.
+function confirmEmail(getByTestId: (id: string) => any, value = 'ana@correo.com') {
+  const input = getByTestId('tucopramp-offramp-email')
+  if (!input.props.value) fireEvent.changeText(input, value)
+  fireEvent.press(getByTestId('tucopramp-offramp-get-quote'))
+}
+
 describe('TuCOPRampOfframpFlow', () => {
   it('catches a blocked level on the sale amount step and offers support', () => {
     jest.mocked(useClientLimits).mockReturnValue({
@@ -385,6 +392,64 @@ describe('TuCOPRampOfframpFlow', () => {
     expect(getByTestId('tucopramp-offramp-prefill-summary')).toHaveTextContent(/@ju\*\*\*ez/)
   })
 
+  describe('email step', () => {
+    const keyOnly = {
+      prefill: { amountCop: '150000', payout: { method: 'bre_b_key', breBKey: '@anaperez' } },
+    } as const
+
+    it('comes filled in to confirm when the ramp has the email, and stays editable', () => {
+      const { getByTestId, queryByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+          s.userProfile = profile
+        }),
+        undefined,
+        keyOnly
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+      fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      expect(getByTestId('tucopramp-offramp-step-email')).toHaveTextContent(
+        /tucopramp\.steps\.emailConfirmTitle/
+      )
+      expect(getByTestId('tucopramp-offramp-step-email')).toHaveTextContent(
+        /tucopramp\.steps\.emailConfirmHelper/
+      )
+      expect(getByTestId('tucopramp-offramp-email').props.value).toBe('ana@example.com')
+      expect(getByTestId('tucopramp-offramp-get-quote')).not.toBeDisabled()
+      fireEvent.changeText(getByTestId('tucopramp-offramp-email'), 'ana@')
+      expect(getByTestId('tucopramp-offramp-get-quote')).toBeDisabled()
+      expect(queryByTestId('tucopramp-offramp-email-invalid')).toBeNull()
+      fireEvent(getByTestId('tucopramp-offramp-email'), 'blur')
+      expect(getByTestId('tucopramp-offramp-email-invalid')).toHaveTextContent(
+        'tucopramp.steps.emailInvalid'
+      )
+    })
+
+    it('comes empty with no way past it when the ramp has no email', () => {
+      const { getByTestId, store } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+          s.userProfile = { ...profile, primary_email: null } as any
+        }),
+        undefined,
+        keyOnly
+      )
+      fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
+      fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      expect(getByTestId('tucopramp-offramp-step-email')).toHaveTextContent(
+        /tucopramp\.steps\.sellEmailTitle/
+      )
+      expect(getByTestId('tucopramp-offramp-step-email')).toHaveTextContent(
+        /tucopramp\.steps\.emailHelper/
+      )
+      expect(getByTestId('tucopramp-offramp-email').props.value).toBe('')
+      expect(getByTestId('tucopramp-offramp-get-quote')).toBeDisabled()
+      fireEvent.press(getByTestId('tucopramp-offramp-get-quote'))
+      expect(getByTestId('tucopramp-offramp-step-email')).toBeTruthy()
+      expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
+    })
+  })
+
   it('asks one missing question per screen and needs a name of two words', () => {
     const { getByTestId, queryByTestId, store } = renderOfframp(
       tucopramp((s) => (s.offramp.activeCheckStatus = 'done')),
@@ -402,11 +467,12 @@ describe('TuCOPRampOfframpFlow', () => {
     fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1020304050')
     fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
 
+    // A new client must give an email: no skip, and only a valid one goes on.
     expect(getByTestId('tucopramp-offramp-step-email')).toBeTruthy()
-    expect(getByTestId('tucopramp-offramp-get-quote')).not.toBeDisabled()
+    expect(getByTestId('tucopramp-offramp-get-quote')).toBeDisabled()
     fireEvent.changeText(getByTestId('tucopramp-offramp-email'), 'juana@')
     expect(getByTestId('tucopramp-offramp-get-quote')).toBeDisabled()
-    fireEvent.changeText(getByTestId('tucopramp-offramp-email'), '')
+    fireEvent.changeText(getByTestId('tucopramp-offramp-email'), '  juana@correo.com ')
     fireEvent.press(getByTestId('tucopramp-offramp-get-quote'))
     expect(store.getActions()).toContainEqual(
       expect.objectContaining({
@@ -439,6 +505,7 @@ describe('TuCOPRampOfframpFlow', () => {
     )
     fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
     fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+    confirmEmail(getByTestId)
     expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
     fireEvent.press(getByTestId('tucopramp-offramp-step-owner/third_party'))
     expect(getByTestId('tucopramp-offramp-step-holder/name').props.value).toBe('Rosa Gomez')
@@ -473,6 +540,7 @@ describe('TuCOPRampOfframpFlow', () => {
     )
     fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
     fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+    confirmEmail(getByTestId)
     expect(getByTestId('tucopramp-offramp-step-owner')).toBeTruthy()
     expect(store.getActions().map((a) => a.type)).not.toContain('tucopramp/requestOfframpQuote')
     fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
@@ -565,6 +633,7 @@ describe('TuCOPRampOfframpFlow', () => {
       )
       fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
       fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      confirmEmail(getByTestId)
       fireEvent.press(getByTestId('tucopramp-offramp-step-owner/third_party'))
       fireEvent.press(getByTestId('tucopramp-offramp-step-holder/continue'))
       fireEvent.changeText(getByTestId('tucopramp-offramp-step-holder-reason/reason'), 'es mi mama')
@@ -589,6 +658,7 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(getByTestId('tucopramp-offramp-cedula').props.value).toBe('')
       fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
       fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      fireEvent.changeText(getByTestId('tucopramp-offramp-email'), 'ana@correo.com')
       fireEvent.press(getByTestId('tucopramp-offramp-get-quote'))
       fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
       const quoteCall = store.getActions().find((a) => a.type === 'tucopramp/requestOfframpQuote')
@@ -627,6 +697,7 @@ describe('TuCOPRampOfframpFlow', () => {
       )
       fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
       fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      confirmEmail(getByTestId)
       expect(getByTestId('tucopramp-offramp-step-owner')).toBeTruthy()
       // /me answers that the wallet is shared: the prefilled name is taken back out.
       swapState(withState((s) => (s.userProfile = { ...profile, persons_count: 2 } as any)))
@@ -648,6 +719,7 @@ describe('TuCOPRampOfframpFlow', () => {
       fireEvent.press(getByTestId('tucopramp-offramp-details-continue'))
       fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
       fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      confirmEmail(getByTestId)
       fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
       expect(store.getActions().map((a) => a.type)).toContain('tucopramp/requestOfframpQuote')
     })
@@ -723,6 +795,7 @@ describe('TuCOPRampOfframpFlow', () => {
       fireEvent.press(getByTestId('tucopramp-offramp-details-continue'))
       fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
       fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      confirmEmail(getByTestId)
       fireEvent.press(getByTestId('tucopramp-offramp-step-owner/third_party'))
       expect(getByTestId('tucopramp-offramp-step-holder/name').props.value).toBe('')
       expect(getByTestId('tucopramp-offramp-step-holder/document').props.value).toBe('')
@@ -744,6 +817,7 @@ describe('TuCOPRampOfframpFlow', () => {
       fireEvent.press(getByTestId('tucopramp-offramp-details-continue'))
       fireEvent.changeText(getByTestId('tucopramp-offramp-cedula'), '1012345678')
       fireEvent.press(getByTestId('tucopramp-offramp-document-continue'))
+      confirmEmail(getByTestId)
       fireEvent.press(getByTestId('tucopramp-offramp-step-owner/own'))
       // Android back runs the same step back as the header button.
       const pressStepBack = async () => {
@@ -1410,10 +1484,14 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(store.getActions().map((a) => a.type)).toContain('tucopramp/offrampEditRequest')
     })
 
-    it('creates the sale without an email when none was given', () => {
+    it('always sends the email on the sale', () => {
       const { getByTestId, store } = renderOfframp(
         tucopramp((s) => {
-          s.userProfile = { ...profile, cedula_last_4: '4050', primary_email: null } as any
+          s.userProfile = {
+            ...profile,
+            cedula_last_4: '4050',
+            primary_email: 'juana@correo.com',
+          } as any
           s.offramp.status = 'quote-ready'
           s.offramp.activeCheckStatus = 'done'
           s.offramp.lastQuote = { ...quote, expires_at: '2099-01-01T00:00:00Z' }
@@ -1440,11 +1518,11 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(submit?.payload.body).toEqual(
         expect.objectContaining({ full_name: 'Juana Perez', cedula: '1020304050' })
       )
-      expect(submit?.payload.body).not.toHaveProperty('email')
+      expect(submit?.payload.body).toEqual(expect.objectContaining({ email: 'juana@correo.com' }))
     })
 
     it('asks for the value by itself when the personal data is already known', () => {
-      const { store } = renderOfframp(
+      const { getByTestId, store } = renderOfframp(
         tucopramp((s) => {
           s.offramp.activeCheckStatus = 'done'
           // The saved document ends in the user's last 4 digits: the account is the user's own.
@@ -1466,6 +1544,8 @@ describe('TuCOPRampOfframpFlow', () => {
         undefined,
         keyPrefill
       )
+      expect(getByTestId('tucopramp-offramp-step-email')).toBeTruthy()
+      confirmEmail(getByTestId)
       expect(store.getActions()).toContainEqual(
         expect.objectContaining({
           type: 'tucopramp/requestOfframpQuote',

@@ -275,6 +275,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const [documentType, setDocumentType] = useState<DocumentType>('CC')
   const [cedula, setCedula] = useState<string>('')
   const [email, setEmail] = useState<string>('')
+  const [emailLeft, setEmailLeft] = useState(false)
+  const [emailConfirmed, setEmailConfirmed] = useState(false)
   const [fullName, setFullName] = useState<string>('')
   // null until the user acts: the screen then shows the first step still missing data.
   const [sellStep, setSellStep] = useState<SellStep | null>(prefill ? null : 'amount')
@@ -283,7 +285,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // account turns out to be saved as another person's (see the destination match below).
   const [destOwner, setDestOwner] = useState<AccountOwner | null>(prefill ? 'own' : null)
   const [destHolder, setDestHolder] = useState<HolderForm>(EMPTY_HOLDER)
-  const [emailAnswered, setEmailAnswered] = useState(false)
   const [openPicker, setOpenPicker] = useState<null | 'bank' | 'accountType' | 'docType'>(null)
   const [consentAccepted, setConsentAccepted] = useState<boolean>(false)
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState<boolean>(false)
@@ -775,9 +776,11 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
   const nameValid = isValidFullName(fullName)
   const cedulaValid = isValidDocument(documentType, cedula)
-  // The ramp takes no email on a sale, or a valid one.
+  // The email is always asked and sent. What the ramp has (/me, never the phone's saved data)
+  // decides whether it comes filled in to confirm.
   const emailEmpty = email.trim().length === 0
-  const emailValid = emailEmpty || isValidEmail(email)
+  const emailValid = isValidEmail(email.trim())
+  const rampHasEmail = !!prefillProfile(userProfile)?.primary_email
   const ownerReady =
     destOwner === 'own' || (destOwner === 'third_party' && holderFormValid(destHolder))
   const formValid =
@@ -806,7 +809,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
       case 'document':
         return !cedulaValid
       case 'email':
-        return !emailValid || (emailEmpty && !emailAnswered)
+        return !emailValid || !emailConfirmed
     }
   }
   const nextStepAfter = (step: SellStep | null, owner?: AccountOwner | null): SellStep | null => {
@@ -951,7 +954,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   const onStepContinue = () => {
     const step = currentSellStep
     if (!step) return
-    if (step === 'email') setEmailAnswered(true)
+    if (step === 'email') setEmailConfirmed(true)
     // A field behind this step can turn invalid while the user is here (a late /me): Continuar
     // then goes back to that step instead of doing nothing.
     const next = nextStepAfter(step) ?? (formValid ? null : nextStepAfter(null))
@@ -982,7 +985,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
           cedula,
           document_type: documentType,
           full_name: normalizeFullName(fullName),
-          ...(emailEmpty ? {} : { email: email.trim() }),
+          email: email.trim(),
           payout_method: payoutMethod,
           ...(payoutMethod === 'bank_account'
             ? {
@@ -1143,6 +1146,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
         style={amountFits ? styles.scrollFit : undefined}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keepEndInView={stepsOpen && currentSellStep === 'email'}
       >
         {/* Hide the outer page title when the missing-multisig block is on,
             since that block already owns the H1. Prevents the double-title
@@ -1658,23 +1662,43 @@ function TuCOPRampOfframpFlow({ route }: Props) {
 
         {stepsOpen && currentSellStep === 'email' && (
           <View testID="tucopramp-offramp-step-email">
-            <Text style={styles.stepTitle}>{t('tucopramp.steps.sellEmailTitle')}</Text>
-            <Text style={styles.helper}>{t('tucopramp.steps.emailOptional')}</Text>
+            <Text style={styles.stepTitle}>
+              {t(
+                rampHasEmail
+                  ? 'tucopramp.steps.emailConfirmTitle'
+                  : 'tucopramp.steps.sellEmailTitle'
+              )}
+            </Text>
+            <Text style={styles.helper}>
+              {t(
+                rampHasEmail ? 'tucopramp.steps.emailConfirmHelper' : 'tucopramp.steps.emailHelper'
+              )}
+            </Text>
             <TextInput
               style={styles.input}
-              placeholder={t('tucopramp.emailLabel') ?? ''}
+              placeholder={t('tucopramp.steps.emailPlaceholder') ?? ''}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              // Grows to a second line instead of cutting a long address.
+              multiline
+              scrollEnabled={false}
+              blurOnSubmit
+              returnKeyType="done"
               value={email}
               onFocus={pinStep}
+              onBlur={() => setEmailLeft(true)}
               onChangeText={(v) => {
                 pinStep()
-                setEmail(v)
+                setEmail(v.replace(/\s*\n\s*/g, ''))
               }}
               testID="tucopramp-offramp-email"
             />
-            {!emailValid && <Text style={styles.helperError}>{t('tucopramp.emailInvalid')}</Text>}
+            {emailLeft && !emailEmpty && !emailValid && (
+              <Text style={styles.helperError} testID="tucopramp-offramp-email-invalid">
+                {t('tucopramp.steps.emailInvalid')}
+              </Text>
+            )}
           </View>
         )}
 
