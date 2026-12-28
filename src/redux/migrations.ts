@@ -2303,5 +2303,7 @@ export const migrations = {
         }
       : state.walletConnect,
   }),
-  266: (state: any) => _.omit(state, 'wriFeeAdapterBootstrap'),
+  266: (state: any) => ({
+    ...(_.omit(state, 'wriFeeAdapterBootstrap') as any),
+  }),
 }
