@@ -580,8 +580,6 @@ export default function SwapReview({ route, navigation }: Props) {
           <LossNotice
             offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             changed={flow.issue?.kind === 'acceptLoss' && flow.issue.changed}
-            sellToken={flow.fromToken}
-            buyToken={flow.quoteToToken}
             testID="SwapReview/Loss"
           />
         )}
@@ -715,8 +713,6 @@ export default function SwapReview({ route, navigation }: Props) {
           <LossCheck
             offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             accepted={flow.lossAccepted}
-            sellToken={flow.fromToken}
-            buyToken={flow.quoteToToken}
             pesos={flow.issue?.kind === 'acceptLoss' ? flow.issue.pesos : undefined}
             tryUpTo={
               flow.issue?.kind === 'acceptLoss' && flow.issue.maxAmount

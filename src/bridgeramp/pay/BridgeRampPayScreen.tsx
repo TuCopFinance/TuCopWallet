@@ -358,32 +358,20 @@ const PRICE_REFUSAL_PAY_CODES: readonly string[] = [
   'copm_no_good_price',
 ]
 
-function usePayLossTokens() {
-  return {
-    copmToken: useTokenInfo(networkConfig.copmTokenId),
-    usdcToken: useTokenInfo(networkConfig.usdcTokenId),
-  }
-}
-
 // Over 5% with Pesos: the notice and the checkbox; accepting asks for the quote again.
 function PayLossAccept({ onAccept }: { onAccept(offer: LossOffer): void }) {
   const { copmLossOffer, copmLossChanged } = usePayState()
-  const { copmToken, usdcToken } = usePayLossTokens()
   if (!copmLossOffer) return null
   return (
     <View style={styles.lossBlock}>
       <LossNotice
         offer={copmLossOffer}
         changed={copmLossChanged}
-        sellToken={copmToken}
-        buyToken={usdcToken}
         testID="bridgeramppay-loss-notice"
       />
       <LossCheck
         offer={copmLossOffer}
         accepted={false}
-        sellToken={copmToken}
-        buyToken={usdcToken}
         onAccept={onAccept}
         onUnaccept={() => undefined}
         testID="bridgeramppay-loss"
@@ -395,14 +383,11 @@ function PayLossAccept({ onAccept }: { onAccept(offer: LossOffer): void }) {
 // The review keeps the box ticked on the figure of this quote. Unticking goes back to the amount.
 function AcceptedLossCheck({ accepted }: { accepted: LossOffer }) {
   const { copmPriceCost } = usePayState()
-  const { copmToken, usdcToken } = usePayLossTokens()
   return (
     <View style={styles.lossBlock}>
       <LossCheck
         offer={offerAtQuoteCost(accepted, copmPriceCost)}
         accepted
-        sellToken={copmToken}
-        buyToken={usdcToken}
         onAccept={(next) => updatePayState({ copmAcceptedLoss: next })}
         onUnaccept={() =>
           updatePayState({ copmAcceptedLoss: null, step: 'amount', quote: null, error: null })

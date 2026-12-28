@@ -13,7 +13,7 @@ import { lastSellReceiveSelector } from 'src/gold/selectors'
 import { GoldSellReceive as ReceiveOption, setLastSellReceive } from 'src/gold/slice'
 import { useDolaresPayToken } from 'src/gold/useGoldBuyFlow'
 import { useGoldSellFlow } from 'src/gold/useGoldSellFlow'
-import { lossAmountLabel, lossPercentLabel } from 'src/swap/LossAcceptance'
+import { lossPercentLabel } from 'src/swap/LossAcceptance'
 import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
@@ -62,7 +62,6 @@ function ReceiveRow({
       ? t('swapFlow.amount.noPrice')
       : loss
         ? t('swapFlow.loss.amountLine', {
-            amount: lossAmountLabel(loss, flow.xaut0Token, flow.toToken),
             percent: lossPercentLabel(loss),
           })
         : t('goldFlow.sell.receiveApprox')

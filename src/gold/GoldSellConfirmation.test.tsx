@@ -104,7 +104,7 @@ describe('GoldSellConfirmation', () => {
     mockFlow({ quote: { quote: { id: 'q', priceCost } } })
     const { getByTestId, queryByTestId } = renderScreen()
     expect(getByTestId('LineItemRow/GoldSellConfirmation/PriceCost')).toHaveTextContent(
-      /swapFlow\.review\.lossValue.*"percent":"4,0"/
+      /swapFlow\.review\.lossValue.*"percent":"4"/
     )
     fireEvent.press(getByTestId('GoldSellConfirmation/Details/Toggle'))
     expect(queryByTestId('LineItemRow/GoldSellConfirmation/LossAmount')).toBeNull()

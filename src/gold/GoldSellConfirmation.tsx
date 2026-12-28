@@ -390,8 +390,6 @@ export default function GoldSellConfirmation({ route }: Props) {
           <LossNotice
             offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             changed={flow.issue?.kind === 'acceptLoss' && flow.issue.changed}
-            sellToken={flow.xaut0Token}
-            buyToken={flow.toToken}
             testID="GoldSellConfirmation/Loss"
           />
         )}
@@ -419,8 +417,6 @@ export default function GoldSellConfirmation({ route }: Props) {
           <LossCheck
             offer={offerAtQuoteCost(flow.lossToAccept, priceCost)}
             accepted={flow.lossAccepted}
-            sellToken={flow.xaut0Token}
-            buyToken={flow.toToken}
             pesos={flow.issue?.kind === 'acceptLoss' ? flow.issue.pesos : undefined}
             onAccept={flow.acceptLoss}
             onUnaccept={flow.unacceptLoss}

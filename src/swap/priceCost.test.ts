@@ -210,7 +210,7 @@ describe('loss labels', () => {
     expect(row('-0.3', true)).toMatch(/^swapFlow\.review\.lossValue.*"percent":"0"/)
     expect(row('1.2', false)).toMatch(/^swapFlow\.review\.lossAtLeast.*"percent":"1,2"/)
     // An offer is always measured.
-    expect(row('8')).toMatch(/^swapFlow\.review\.lossValue.*"percent":"8,0"/)
+    expect(row('8')).toMatch(/^swapFlow\.review\.lossValue.*"percent":"8"/)
   })
 })
 
