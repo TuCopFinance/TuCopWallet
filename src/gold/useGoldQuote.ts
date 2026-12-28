@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js'
+import type { FeeShortfall } from 'src/tokens/feeMissingText'
 import { useAsyncCallback } from 'react-async-hook'
 import { goldPriceUsdSelector } from 'src/gold/selectors'
 import { GoldSwapQuote } from 'src/gold/types'
@@ -403,7 +404,7 @@ export class GoldLowerAmountForFeeError extends Error {
 
 // No fee currency can pay the network fee (or the node refused every estimate).
 export class GoldNotEnoughForFeeError extends Error {
-  constructor() {
+  constructor(readonly shortfall?: FeeShortfall) {
     super('gold_not_enough_for_fee')
     this.name = 'GoldNotEnoughForFeeError'
   }
@@ -526,7 +527,11 @@ export function useGoldQuote() {
           if (preparedTransactions.type === 'need-decrease-spend-amount-for-gas') {
             throw new GoldLowerAmountForFeeError(preparedTransactions.decreasedSpendAmount)
           }
-          throw new GoldNotEnoughForFeeError()
+          throw new GoldNotEnoughForFeeError(
+            preparedTransactions.type === 'not-enough-balance-for-gas'
+              ? preparedTransactions.shortfall
+              : undefined
+          )
         }
 
         // Calculate estimated gas fee from transactions

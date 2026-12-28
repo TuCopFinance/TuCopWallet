@@ -249,7 +249,11 @@ export function useGoldBuyFlow({ fromTokenId, amount }: Args) {
       return { kind: 'feeShort', decreasedSpendAmount: quoteError.decreasedSpendAmount }
     }
     if (quoteError instanceof GoldNotEnoughForFeeError) {
-      return { kind: 'feeMissing', feeTokens: availableFeeCurrencies.map((c) => c.symbol) }
+      return {
+        kind: 'feeMissing',
+        feeTokens: availableFeeCurrencies.map((c) => c.symbol),
+        shortfall: quoteError.shortfall,
+      }
     }
     if (!isConnected && (quoteError || receiveOunces === null)) return { kind: 'offline' }
     if (

@@ -11,6 +11,7 @@ import {
 } from 'src/dollarsSpend'
 import { useConnectivityState } from 'src/lib/connectivity/useConnectivityState'
 import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
+import type { FeeShortfall } from 'src/tokens/feeMissingText'
 import { useSelector } from 'src/redux/hooks'
 import { getDynamicConfigParams } from 'src/statsig'
 import { DynamicConfigs } from 'src/statsig/constants'
@@ -253,7 +254,7 @@ export type SwapAmountIssue =
   | { kind: 'overBalance'; balance: BigNumber }
   | { kind: 'belowMin'; minAmount: BigNumber }
   | { kind: 'feeShort'; decreasedSpendAmount: BigNumber }
-  | { kind: 'feeMissing'; feeTokens: string[] }
+  | { kind: 'feeMissing'; feeTokens: string[]; shortfall?: FeeShortfall }
   | { kind: 'offline' }
   | { kind: 'rateLimited'; seconds: number }
   // tooLarge: the backend said the amount is too large for what is available
@@ -552,6 +553,7 @@ export function useSwapFlowQuote({ fromTokenId, toTokenId, amount }: Args) {
       return {
         kind: 'feeMissing',
         feeTokens: singleQuote.preparedTransactions.feeCurrencies.map((c) => c.symbol),
+        shortfall: singleQuote.preparedTransactions.shortfall,
       }
     }
     if (loading) return null

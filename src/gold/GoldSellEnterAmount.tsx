@@ -40,6 +40,7 @@ import { Spacing } from 'src/styles/styles'
 import { lossPercentLabel } from 'src/swap/LossAcceptance'
 import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import { localAmountLabel, localBalanceLabel } from 'src/swap/exchangeFormat'
+import { feeMissingText } from 'src/tokens/feeMissingText'
 import networkConfig from 'src/web3/networkConfig'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldSellEnterAmount>
@@ -161,8 +162,10 @@ export default function GoldSellEnterAmount(_props: Props) {
         case 'feeMissing':
           return {
             kind: 'error',
-            text: t('swapScreen.notEnoughBalanceForGas.description', {
-              feeCurrencies: `${t('assets.pesos')} / ${t('assets.dollars')}`,
+            text: feeMissingText(t, {
+              feeSymbols: issue.feeTokens,
+              usdToLocalRate,
+              localCurrencySymbol,
             }),
           }
         case 'offline':

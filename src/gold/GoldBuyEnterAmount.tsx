@@ -24,7 +24,7 @@ import CustomHeader from 'src/components/header/CustomHeader'
 import { goldPriceUsdSelector } from 'src/gold/selectors'
 import { XAUT0_DECIMALS } from 'src/gold/types'
 import { useDolaresPayToken, useGoldBuyFlow } from 'src/gold/useGoldBuyFlow'
-import { getLocalCurrencySymbol } from 'src/localCurrency/selectors'
+import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -51,7 +51,7 @@ import {
 } from 'src/swap/useSwapFlow'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { TokenBalance } from 'src/tokens/slice'
-import { getTokenDisplayName } from 'src/tokens/utils'
+import { feeMissingText } from 'src/tokens/feeMissingText'
 import networkConfig from 'src/web3/networkConfig'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.GoldBuyEnterAmount>
@@ -67,6 +67,7 @@ export default function GoldBuyEnterAmount({ route }: Props) {
   const amountY = useRef(0)
   const { t } = useTranslation()
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
+  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
   const goldPriceUsd = useSelector(goldPriceUsdSelector)
 
   const [fromTokenId, setFromTokenId] = useState(
@@ -206,11 +207,11 @@ export default function GoldBuyEnterAmount({ route }: Props) {
       case 'feeMissing':
         return {
           kind: 'error',
-          text: t('swapFlow.amount.feeShort', {
-            amount: flow.networkFeeLocal
-              ? localAmountLabel(localCurrencySymbol, flow.networkFeeLocal)
-              : '',
-            token: issue.feeTokens.map((symbol) => getTokenDisplayName(symbol)).join(' / '),
+          text: feeMissingText(t, {
+            feeSymbols: issue.feeTokens,
+            shortfall: issue.shortfall,
+            usdToLocalRate,
+            localCurrencySymbol,
           }),
         }
       case 'offline':

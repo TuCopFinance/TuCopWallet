@@ -22,7 +22,7 @@ import { TokenPickerOrigin } from 'src/components/TokenBottomSheet'
 import TokenEnterAmount, { formatNumber, useEnterAmount } from 'src/components/TokenEnterAmount'
 import CustomHeader from 'src/components/header/CustomHeader'
 import { DOLARES_VIRTUAL_TOKEN_ID } from 'src/dollarsSpend'
-import { getLocalCurrencySymbol } from 'src/localCurrency/selectors'
+import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { navigate } from 'src/navigator/NavigationService'
 import { Screens } from 'src/navigator/Screens'
 import { StackParamList } from 'src/navigator/types'
@@ -51,7 +51,7 @@ import {
   noPriceText,
 } from 'src/swap/useSwapFlow'
 import { TokenBalance } from 'src/tokens/slice'
-import { getTokenDisplayName } from 'src/tokens/utils'
+import { feeMissingText } from 'src/tokens/feeMissingText'
 import networkConfig from 'src/web3/networkConfig'
 
 type Props = NativeStackScreenProps<StackParamList, Screens.SwapEnterAmount>
@@ -73,6 +73,7 @@ export default function SwapEnterAmount({ route }: Props) {
   const inputRef = useRef<RNTextInput>(null)
   const pickerRef = useRef<BottomSheetModalRefType>(null)
   const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
+  const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
 
   const { pickerFromTokens, areSwapTokensShuffled } = useSwapTokens()
   const fallbackToken = pickerFromTokens[0]
@@ -242,11 +243,11 @@ export default function SwapEnterAmount({ route }: Props) {
       case 'feeMissing':
         return {
           kind: 'error',
-          text: t('swapFlow.amount.feeShort', {
-            amount: flow.networkFeeLocal
-              ? localAmountLabel(localCurrencySymbol, flow.networkFeeLocal)
-              : '',
-            token: issue.feeTokens.map((symbol) => getTokenDisplayName(symbol)).join(' / '),
+          text: feeMissingText(t, {
+            feeSymbols: issue.feeTokens,
+            shortfall: issue.shortfall,
+            usdToLocalRate,
+            localCurrencySymbol,
           }),
         }
       case 'offline':
