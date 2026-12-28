@@ -171,6 +171,19 @@ describe('GoldSellConfirmation', () => {
     expect(finishExchange).toHaveBeenCalledWith('gold')
   })
 
+  it('says how much is missing for the network fee', () => {
+    mockFlow({
+      canContinue: false,
+      issue: {
+        kind: 'feeMissing',
+        feeTokens: ['COPm'],
+        shortfall: { feeCurrency: pesos, amount: new BigNumber(2000) },
+      },
+    })
+    const { getByTestId } = renderScreen()
+    expect(getByTestId('GoldSellConfirmation/Issue')).toHaveTextContent(/feeMissing\.withAmount/)
+  })
+
   it('disables the CTA when the quote cannot continue', () => {
     mockFlow({ canContinue: false, issue: { kind: 'noPrice' } })
     const { getByTestId } = renderScreen()

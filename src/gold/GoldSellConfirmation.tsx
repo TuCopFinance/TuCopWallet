@@ -405,6 +405,7 @@ export default function GoldSellConfirmation({ route }: Props) {
                   : flow.issue.kind === 'feeMissing'
                     ? feeMissingText(t, {
                         feeSymbols: flow.issue.feeTokens,
+                        shortfall: flow.issue.shortfall,
                         usdToLocalRate,
                         localCurrencySymbol,
                       })
