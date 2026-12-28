@@ -962,6 +962,9 @@ describe('BridgeRampFlow', () => {
       expect(queryByTestId('bridgeramp-onboarding-create')).toBeNull()
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '493027')
       await waitFor(() => expect(getByTestId('bridgeramp-onboarding-create')).toBeTruthy())
+      expect(getByTestId('bridgeramp-onboarding-email-confirmed')).toHaveTextContent(
+        'bridgeramp.onboarding.emailConfirmed'
+      )
       // PIN cancelled or the create failed: the spent code is not asked again.
       expect(getByTestId('bridgeramp-onboarding-code')).toHaveProp('editable', false)
       expect(queryByTestId('bridgeramp-onboarding-resend')).toBeNull()
@@ -1064,34 +1067,39 @@ describe('BridgeRampFlow', () => {
       expect(createdRequest(store)).not.toHaveProperty('nationality')
     })
 
-    it('sends the user back to the document step when the server refuses the document', () => {
-      const { getByTestId } = renderFlow(
-        'offramp',
-        readyState({
-          party: {
-            ...onboardingParty.party,
-            onboarding: {
-              status: 'error',
-              errorCode: 'invalid_document',
-              errorRequestId: 'req_7',
+    it.each(['invalid_document', 'party_identity_not_proven'])(
+      'sends the user back to the document step on %s',
+      (errorCode) => {
+        const { getByTestId } = renderFlow(
+          'offramp',
+          readyState({
+            party: {
+              ...onboardingParty.party,
+              onboarding: {
+                status: 'error',
+                errorCode,
+                errorRequestId: 'req_7',
+              },
             },
-          },
-        })
-      )
-      // The form starts on step 1; walk to the last step to see the refusal.
-      fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana')
-      fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Perez')
-      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
-      fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), '1017123456')
-      fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
-      expect(getByTestId('bridgeramp-onboarding-error')).toHaveTextContent(
-        /bridgeramp.onboarding.error.invalid_document/
-      )
-      expect(getByTestId('bridgeramp-onboarding-error')).toHaveTextContent(/req_7/)
-      fireEvent.press(getByTestId('bridgeramp-onboarding-error/bridgeramp.onboarding.fixDocument'))
-      expect(getByTestId('bridgeramp-onboarding-step-document')).toBeTruthy()
-      expect(getByTestId('bridgeramp-onboarding-document')).toHaveProp('value', '1017123456')
-    })
+          })
+        )
+        // The form starts on step 1; walk to the last step to see the refusal.
+        fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana')
+        fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Perez')
+        fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+        fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), '1017123456')
+        fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+        expect(getByTestId('bridgeramp-onboarding-error')).toHaveTextContent(
+          `bridgeramp.onboarding.error.${errorCode}`
+        )
+        expect(getByTestId('bridgeramp-onboarding-error')).toHaveTextContent(/req_7/)
+        fireEvent.press(
+          getByTestId('bridgeramp-onboarding-error/bridgeramp.onboarding.fixDocument')
+        )
+        expect(getByTestId('bridgeramp-onboarding-step-document')).toBeTruthy()
+        expect(getByTestId('bridgeramp-onboarding-document')).toHaveProp('value', '1017123456')
+      }
+    )
 
     it('shows the pending verification with the KYC link once the party exists', () => {
       const { getByTestId, queryByTestId, store } = renderFlow(

@@ -79,6 +79,8 @@ describe('emailCheck', () => {
       ['email_not_allowed', 422, { kind: 'notAllowed' }],
       ['email_domain_not_allowed', 400, { kind: 'notAllowed' }],
       ['email_not_sent', 502, { kind: 'notSent' }],
+      ['turnstile_required', 400, { kind: 'notSent' }],
+      ['turnstile_failed', 403, { kind: 'notSent' }],
       ['something_new', 400, { kind: 'other', code: 'something_new' }],
     ])('maps %s', (code, status, problem) => {
       expect(emailCodeProblem(rampError(status, code), now)).toEqual(problem)

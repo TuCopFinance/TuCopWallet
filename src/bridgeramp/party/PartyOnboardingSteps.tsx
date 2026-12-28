@@ -59,6 +59,8 @@ const DOCUMENT_ERROR_CODES: ReadonlySet<string> = new Set([
   'invalid_document',
   'invalid_country',
   'invalid_nationality',
+  // The document belongs to an account this wallet is not attached to.
+  'party_identity_not_proven',
 ])
 
 // Letters (with Spanish accents), spaces, apostrophes, hyphens and dots, as on
@@ -528,6 +530,11 @@ export default function PartyOnboardingSteps() {
                 {problemText(codeProblem)}
               </Text>
             )}
+            {codeOk && !submitting && (
+              <Text style={styles.confirmed} testID="bridgeramp-onboarding-email-confirmed">
+                {t('bridgeramp.onboarding.emailConfirmed')}
+              </Text>
+            )}
             {submitting && (
               <Text style={styles.helper} testID="bridgeramp-onboarding-creating">
                 {t('bridgeramp.onboarding.creatingAccount')}
@@ -631,6 +638,7 @@ const styles = StyleSheet.create({
   inputError: { borderColor: Colors.error },
   fieldGap: { marginTop: Spacing.Regular16 },
   helper: { ...typeScale.bodySmall, color: Colors.gray4, marginTop: Spacing.Smallest8 },
+  confirmed: { ...typeScale.bodySmall, color: Colors.successDark, marginTop: Spacing.Smallest8 },
   helperError: { ...typeScale.bodySmall, color: Colors.error, marginTop: Spacing.Smallest8 },
   pickerValue: { ...typeScale.bodyMedium, color: Colors.black },
   consentRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: Spacing.Regular16 },
