@@ -9,6 +9,7 @@ import { StackParamList } from 'src/navigator/types'
 import { RootState } from 'src/redux/reducers'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
+import Colors from 'src/styles/colors'
 import { NetworkId } from 'src/transactions/types'
 import TuCOPRampOfframpFlow from 'src/tucopramp/TuCOPRampOfframpFlow'
 import TuCOPRampOnrampFlow from 'src/tucopramp/TuCOPRampOnrampFlow'
@@ -423,6 +424,52 @@ describe('TuCOPRampOfframpFlow', () => {
       expect(getByTestId('tucopramp-offramp-email-invalid')).toHaveTextContent(
         'tucopramp.steps.emailInvalid'
       )
+      expect(getByTestId('tucopramp-offramp-email')).toHaveStyle({ borderColor: Colors.error })
+    })
+
+    const savedKeyWithEmail = {
+      method: 'bre_b_key',
+      bre_b_key: '@anaperez',
+      bank_code: null,
+      bank_account_type: null,
+      bank_account_number: null,
+      full_name: 'Ana Maria Perez Gomez',
+      cedula: '1012345678',
+      email: 'guardado@correo.com',
+      lastUsedAt: 1,
+    }
+
+    it('keeps the ramp email over one saved on the phone for that key', () => {
+      const { getByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+          s.userProfile = profile
+          s.offramp.savedPayoutProfiles = [savedKeyWithEmail] as any
+        }),
+        undefined,
+        keyOnly
+      )
+      expect(getByTestId('tucopramp-offramp-step-email')).toHaveTextContent(
+        /tucopramp\.steps\.emailConfirmTitle/
+      )
+      expect(getByTestId('tucopramp-offramp-email').props.value).toBe('ana@example.com')
+    })
+
+    it('leaves the field empty when only the phone has an email saved', () => {
+      const { getByTestId } = renderOfframp(
+        tucopramp((s) => {
+          s.offramp.activeCheckStatus = 'done'
+          s.userProfile = { ...profile, primary_email: null } as any
+          s.offramp.savedPayoutProfiles = [savedKeyWithEmail] as any
+        }),
+        undefined,
+        keyOnly
+      )
+      expect(getByTestId('tucopramp-offramp-step-email')).toHaveTextContent(
+        /tucopramp\.steps\.sellEmailTitle/
+      )
+      expect(getByTestId('tucopramp-offramp-email').props.value).toBe('')
+      expect(getByTestId('tucopramp-offramp-get-quote')).toBeDisabled()
     })
 
     it('comes empty with no way past it when the ramp has no email', () => {

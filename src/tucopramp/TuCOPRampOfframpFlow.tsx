@@ -455,7 +455,8 @@ function TuCOPRampOfframpFlow({ route }: Props) {
   // Destination-match override. As the user types a Bre-B key or a full bank
   // account, look for a saved payout profile that shares the destination.
   // When a match hits, OVERWRITE the personal info (nombres, apellidos,
-  // cedula, email) with the ones tied to that specific destination. This
+  // cedula) with the ones tied to that specific destination. The email is
+  // never taken from here: only what the ramp has (/me) fills it. This
   // handles the "one wallet, many beneficiaries" case: e.g. sending to
   // spouse's account should not carry over the /me profile's name; the
   // user typed the same account before with different personal info and we
@@ -556,7 +557,6 @@ function TuCOPRampOfframpFlow({ route }: Props) {
     }
     if (!firstForDestination) return
     if (savedAsThirdParty) filledFrom.current = { key: destinationKey, fullName: '', cedula: '' }
-    if (match.email && !answered) setEmail(match.email)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destinationKey, savedPayoutProfiles, ownLast4, sharedWallet])
 
@@ -1675,7 +1675,7 @@ function TuCOPRampOfframpFlow({ route }: Props) {
               )}
             </Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, emailLeft && !emailEmpty && !emailValid && styles.inputError]}
               placeholder={t('tucopramp.steps.emailPlaceholder') ?? ''}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -2502,6 +2502,7 @@ const styles = StyleSheet.create({
     color: Colors.black,
     minHeight: 44,
   },
+  inputError: { borderColor: Colors.error },
   helper: {
     ...typeScale.bodySmall,
     color: Colors.gray4,
