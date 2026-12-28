@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { feeMissingText } from 'src/tokens/feeMissingText'
 import { convertTokenToLocalAmount } from 'src/tokens/utils'
 import BigNumber from 'bignumber.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -402,8 +403,10 @@ export default function GoldSellConfirmation({ route }: Props) {
                 : flow.issue.kind === 'rateLimited'
                   ? t('swapFlow.amount.rateLimited', { seconds: flow.issue.seconds })
                   : flow.issue.kind === 'feeMissing'
-                    ? t('swapScreen.notEnoughBalanceForGas.description', {
-                        feeCurrencies: `${t('assets.pesos')} / ${t('assets.dollars')}`,
+                    ? feeMissingText(t, {
+                        feeSymbols: flow.issue.feeTokens,
+                        usdToLocalRate,
+                        localCurrencySymbol,
                       })
                     : t('goldFlow.sell.noPrice')
             }
