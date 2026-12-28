@@ -1,7 +1,8 @@
 import { expectSaga } from 'redux-saga-test-plan'
 import { call, put } from 'redux-saga/effects'
-import { setLoading } from 'src/home/actions'
-import { withLoading } from 'src/home/saga'
+import { refreshAllBalances, setLoading } from 'src/home/actions'
+import { refreshBalancesOnReconnect, withLoading } from 'src/home/saga'
+import { setNetworkConnectivity } from 'src/networkInfo/actions'
 
 beforeAll(() => {
   jest.useRealTimers()
@@ -30,5 +31,46 @@ describe('withLoading Saga', () => {
         .put(setLoading(false))
         .run()
     ).rejects.toEqual(expect.any(Error))
+  })
+})
+
+describe('refreshBalancesOnReconnect', () => {
+  const withConnected = (connected: boolean, error = false) =>
+    ({ networkInfo: { connected }, tokens: { error } }) as any
+
+  it('refreshes balances when the connection comes back', async () => {
+    const { effects } = await expectSaga(refreshBalancesOnReconnect)
+      .withState(withConnected(false))
+      .dispatch(setNetworkConnectivity(true))
+      .silentRun(50)
+    expect(effects.put).toEqual([put(refreshAllBalances())])
+  })
+
+  it('does not refresh while the connection stays up or when it drops', async () => {
+    const { effects } = await expectSaga(refreshBalancesOnReconnect)
+      .withState(withConnected(true))
+      .dispatch(setNetworkConnectivity(true))
+      .dispatch(setNetworkConnectivity(false))
+      .silentRun(50)
+    expect(effects.put).toBeUndefined()
+  })
+
+  it('refreshes again after the next drop and return', async () => {
+    const { effects } = await expectSaga(refreshBalancesOnReconnect)
+      .withState(withConnected(true))
+      .dispatch(setNetworkConnectivity(false))
+      .dispatch(setNetworkConnectivity(true))
+      .dispatch(setNetworkConnectivity(false))
+      .dispatch(setNetworkConnectivity(true))
+      .silentRun(50)
+    expect(effects.put).toEqual([put(refreshAllBalances()), put(refreshAllBalances())])
+  })
+
+  it('tries again on a later online event while the balances still failed', async () => {
+    const { effects } = await expectSaga(refreshBalancesOnReconnect)
+      .withState(withConnected(true, true))
+      .dispatch(setNetworkConnectivity(true))
+      .silentRun(50)
+    expect(effects.put).toEqual([put(refreshAllBalances())])
   })
 })
