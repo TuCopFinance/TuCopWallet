@@ -19,6 +19,7 @@ import {
   SWAP_RECEIPT_TIMEOUT_MS,
   assertRampTransactions,
   assertBackendRampTransactions,
+  approveStillCovers,
   checkWithdrawSwapSaga,
   executeBridgeRampSwap,
   executeBridgeRampSwapSaga,
@@ -894,6 +895,82 @@ describe('pesos withdraw through the wallet', () => {
         .not.call.fn(signAndBuildUniswapV4SwapTx)
         .not.call.fn(sendPreparedTransactions)
         .run()
+    })
+  })
+
+  describe('a retry after the app closed between the approve and the swap', () => {
+    const approveRecord = {
+      flowId: 'bridgeramp-wdr_1:a1',
+      index: 0,
+      nonce: 7,
+      hash: '0xa',
+      status: 'confirmed',
+    }
+    const records = [
+      matchers.select.selector(findRecordByIndexSelector),
+      dynamic(({ args: [, index] }) => (index === 0 ? approveRecord : undefined)),
+    ] as const
+    const receipt = [
+      call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+        hash: '0x2',
+        timeout: SWAP_RECEIPT_TIMEOUT_MS,
+      }),
+      { status: 'success', logs: [usdcTransferLog(USER, BigInt(53_950_000))] },
+    ] as const
+
+    async function runRetry(covers: boolean) {
+      const seen: string[] = []
+      await expectSaga(executeBridgeRampSwapSaga, executeBridgeRampSwap(squidPayload))
+        .withReducer((s: any, a: any) => {
+          seen.push(a.type)
+          return rootReducer(s, a)
+        }, state())
+        .provide([
+          records as any,
+          [matchers.call.fn(approveStillCovers), covers],
+          [
+            matchers.call.fn(sendPreparedTransactions),
+            dynamic(({ args: [txs] }) => {
+              seen.push('send')
+              return (txs as any[]).map((_tx, i) => `0x${i + 1}`)
+            }),
+          ],
+          receipt as any,
+          [matchers.call.fn(sendUsdcToBridgeWithdrawalSaga), undefined],
+        ])
+        .call(approveStillCovers, squidTxs[0])
+        .run()
+      return seen
+        .slice(0, seen.indexOf('send') + 1)
+        .filter((t) => t === clearFlow.type || t === 'send')
+    }
+
+    it('signs the approve again when the new quote names another spender', async () => {
+      // The flow is cleared before sending, so index 0 is signed fresh.
+      expect(await runRetry(false)).toEqual([clearFlow.type, 'send'])
+    })
+
+    it('reuses the approve when it still covers the spender and the amount', async () => {
+      expect(await runRetry(true)).toEqual(['send'])
+    })
+
+    it('reads the allowance on chain for the approve spender and amount', async () => {
+      const read = jest.spyOn(publicClient[Network.Celo], 'readContract')
+      read.mockResolvedValueOnce(SQUID_COPM_IN)
+      await expect(approveStillCovers(squidTxs[0])).resolves.toBe(true)
+      expect(read).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          address: COPM_ADDRESS_CELO,
+          functionName: 'allowance',
+          args: [USER, SQUID_ROUTER_CELO],
+        })
+      )
+      // The old approve went to another spender: nothing set for this one.
+      read.mockResolvedValueOnce(BigInt(0))
+      await expect(approveStillCovers(squidTxs[0])).resolves.toBe(false)
+      read.mockRejectedValueOnce(new Error('rpc down'))
+      await expect(approveStillCovers(squidTxs[0])).resolves.toBe(false)
+      read.mockRestore()
     })
   })
 

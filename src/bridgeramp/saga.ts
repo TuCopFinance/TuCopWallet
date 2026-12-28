@@ -291,6 +291,29 @@ export function assertBackendRampTransactions(
   }
 }
 
+// Reads the allowance the approve call sets, for its own token, owner and
+// spender. A read that fails counts as not covered, so the approve is signed again.
+export async function approveStillCovers(
+  approveTx: Pick<SerializableTransactionRequest, 'from' | 'to' | 'data'>
+): Promise<boolean> {
+  try {
+    const decoded = decodeFunctionData({ abi: erc20Abi, data: (approveTx.data ?? '0x') as Hex })
+    if (decoded.functionName !== 'approve' || !approveTx.from || !approveTx.to) return false
+    const [spender, amount] = decoded.args as readonly [Address, bigint]
+    const allowance = await publicClient[
+      networkIdToNetwork[NetworkId['celo-mainnet']]
+    ].readContract({
+      address: approveTx.to as Address,
+      abi: erc20Abi,
+      functionName: 'allowance',
+      args: [approveTx.from as Address, spender],
+    })
+    return allowance >= amount
+  } catch {
+    return false
+  }
+}
+
 function tokenIdsFor(direction: MentoDirection): { inTokenId: string; outTokenId: string } {
   return direction === 'copmToUsdc'
     ? { inTokenId: networkConfig.copmTokenId, outTokenId: networkConfig.usdcTokenId }
@@ -428,6 +451,14 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
         'swap_guard_rejected'
       )
       return
+    }
+
+    // An approve left by an earlier try (the app closed before the swap went
+    // out) is only reused when it still covers this pair's spender and amount.
+    const approveRecord = yield* select(findRecordByIndexSelector, logFlowId, 0)
+    if (approveRecord && transactions.length === 2) {
+      const covered = yield* call(approveStillCovers, transactions[0])
+      if (!covered) yield* put(clearFlow({ flowId: logFlowId }))
     }
 
     const networkId = NetworkId['celo-mainnet']
