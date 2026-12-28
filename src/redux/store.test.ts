@@ -143,7 +143,7 @@ describe('store state', () => {
       {
         "_persist": {
           "rehydrated": true,
-          "version": 265,
+          "version": 266,
         },
         "account": {
           "acceptedTerms": false,
@@ -559,23 +559,6 @@ describe('store state', () => {
         },
         "web3": {
           "account": "0x0000000000000000000000000000000000007E57",
-        },
-        "wriFeeAdapterBootstrap": {
-          "byAdapter": {
-            "USDC": {
-              "bootstrapped": false,
-              "lastAttemptAt": null,
-              "lastError": null,
-              "lastSuccessAt": null,
-            },
-            "USDT": {
-              "bootstrapped": false,
-              "lastAttemptAt": null,
-              "lastError": null,
-              "lastSuccessAt": null,
-            },
-          },
-          "pending": null,
         },
       }
     `)

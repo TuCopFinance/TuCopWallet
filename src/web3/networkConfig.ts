@@ -111,11 +111,6 @@ interface NetworkConfig {
   wriDelegateRelayUrl: string
   wriTxFeedUrl: string
   wriTxWatchUrl: string
-  wriFeeAdapterBootstrapUrl: string
-  wriFeeAdapterAddresses: {
-    USDC: Address
-    USDT: Address
-  }
   tucopBackendApiUrl: string
 }
 
@@ -370,18 +365,6 @@ const WRI_DELEGATE_RELAY_URL = `${TUCOP_BACKEND_BASE}/api/wri/delegate-relay`
 // tracks them going forward.
 const WRI_TX_FEED_URL = `${TUCOP_BACKEND_BASE}/api/transactions/feed`
 const WRI_TX_WATCH_URL = `${TUCOP_BACKEND_BASE}/api/transactions/watch`
-// Pre-authorization endpoint for the CIP-64 fee adapters (gated by
-// WRI_COPM_FEE_BOOTSTRAP_V1). Mints one-time MAX_UINT256 approvals on the
-// underlying USDC/USDT so users without CELO or Mento stables can still pay
-// gas. Adapter addresses are sourced from celopedia (canonical Mento list).
-const WRI_FEE_ADAPTER_BOOTSTRAP_URL = `${TUCOP_BACKEND_BASE}/api/wri/fee-adapter-bootstrap`
-// Canonical CIP-64 fee adapter addresses on Celo mainnet, verified via the
-// celopedia-skill builder guide (Allowed Fee Currencies table). Used by the
-// fee-bootstrap flow to grant infinite approval on the underlying token. The
-// adapter ABI is non-standard (no token()/owner() getters) so we don't read
-// the underlying on-chain — celopedia is the source of truth.
-const WRI_FEE_ADAPTER_USDC = '0x2F25deB3848C207fc8E0c34035B3Ba7fC157602B'
-const WRI_FEE_ADAPTER_USDT = '0x0e2a3e05bc9a16f5292a6170456a710cb89c6f72'
 const BLOCKSCOUT_PROXY_BASE = `${TUCOP_BACKEND_BASE}/api/v2`
 
 const networkConfig: NetworkConfig = {
@@ -507,11 +490,6 @@ const networkConfig: NetworkConfig = {
   wriDelegateRelayUrl: WRI_DELEGATE_RELAY_URL,
   wriTxFeedUrl: WRI_TX_FEED_URL,
   wriTxWatchUrl: WRI_TX_WATCH_URL,
-  wriFeeAdapterBootstrapUrl: WRI_FEE_ADAPTER_BOOTSTRAP_URL,
-  wriFeeAdapterAddresses: {
-    USDC: WRI_FEE_ADAPTER_USDC,
-    USDT: WRI_FEE_ADAPTER_USDT,
-  },
   tucopBackendApiUrl: TUCOP_BACKEND_BASE,
 }
 

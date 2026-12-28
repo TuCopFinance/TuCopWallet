@@ -76,6 +76,7 @@ import {
   v263Schema,
   v264Schema,
   v265Schema,
+  v266Schema,
   v28Schema,
   v2Schema,
   v35Schema,
@@ -2043,6 +2044,16 @@ describe('Redux persist migrations', () => {
     withSession.walletConnect.sessions = [{ topic: 't' }]
     expect(migrations[265](withSession).walletConnect.lastUsedAt).toBe(1_800_000_000_000)
     jest.restoreAllMocks()
+  })
+
+  it('works from 265 to 266: drops the fee adapter bootstrap state', () => {
+    const oldSchema: any = _.cloneDeep(v265Schema)
+    const migratedSchema = migrations[266](oldSchema)
+    expect(migratedSchema).toStrictEqual({
+      ..._.cloneDeep(v266Schema),
+      _persist: oldSchema._persist,
+    })
+    expect(migratedSchema).not.toHaveProperty('wriFeeAdapterBootstrap')
   })
 
   it('works from the 1.118.13 store (255) up to 261', () => {

@@ -4157,6 +4157,14 @@ export const v265Schema = {
   },
 }
 
+export const v266Schema = {
+  ..._.omit(v265Schema, 'wriFeeAdapterBootstrap'),
+  _persist: {
+    ...v265Schema._persist,
+    version: 266,
+  },
+}
+
 export function getLatestSchema(): Partial<RootState> {
-  return v265Schema as Partial<RootState>
+  return v266Schema as Partial<RootState>
 }

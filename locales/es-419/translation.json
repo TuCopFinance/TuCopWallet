@@ -2685,17 +2685,6 @@
       }
     }
   },
-  "feeAdapterBootstrap": {
-    "title": "Activar Dólares para pagar tarifas",
-    "body": "Para enviar y cambiar con tus Dólares hacemos una activación. Es una sola vez.",
-    "reassure": "Después solo se descuenta lo justo de tarifa en cada operación. Nunca más de eso.",
-    "activate": "Activar Dólares",
-    "later": "Ahora no",
-    "progressTitle": "Activando tus Dólares...",
-    "progressBody": "No cierres la app.",
-    "doneTitle": "Dólares activados",
-    "doneBody": "Ya puedes enviar y cambiar con tus Dólares."
-  },
   "earnFlow": {
     "gasSubsidized": "Las comisiones de red están cubiertas por un tiempo limitado",
     "addCryptoBottomSheet": {
