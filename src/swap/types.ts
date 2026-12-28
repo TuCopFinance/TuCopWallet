@@ -131,7 +131,12 @@ export type UniswapV4Direction = 'USDT_TO_COPM' | 'COPM_TO_USDT'
  * quote response).
  */
 export interface UniswapV4BuildTxRequest {
-  direction: UniswapV4Direction
+  // Single-pool USDT<->COPm bodies carry a direction; the two-pool body
+  // carries route 'v4_v3' with the two tokens instead.
+  direction?: UniswapV4Direction
+  route?: 'v4_v3'
+  sellToken?: string
+  buyToken?: string
   userAddress: string
   sellAmount: string
   minBuyAmount: string

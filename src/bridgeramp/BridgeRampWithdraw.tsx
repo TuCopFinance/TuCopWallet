@@ -1179,6 +1179,7 @@ function ReviewStep({
         serializablePreparedTransactions: getSerializablePreparedTransactions(
           prepared.transactions
         ),
+        ...(q.backend?.permit2 && { permit2: q.backend.permit2 }),
       })
     )
   }

@@ -7,7 +7,8 @@ Rules every change that touches money must keep. If a change breaks one, it need
 - Every app swap (Cambiar, Oro, Dolares, pay with Pesos, withdraw with Pesos) asks the backend quote first (`/api/swap/quote`). The backend tries providers in a strict order: Squid, then Uniswap (V4, then V3), then Mento. A later provider is used only when the earlier one has no price or fails. Providers are never compared against each other.
 - The wallet's own Mento path (`src/bridgeramp/mentoRouter.ts`) is only a fallback for when the backend cannot be reached.
 - batchCalls-only rule: when a quote carries `batchCalls`, that batch is the whole execution. Never mix it with `transaction`, `approveTransaction` or a Permit2 flow.
-- Pay and withdraw run their transactions one after the other. They refuse Permit2 and batchCalls quotes as `no_route`, and they never send `atomicBatch`. Only a path that really runs one atomic batch executor may send `atomicBatch`.
+- Pay, withdraw and the Recargar conversion run their transactions one after the other. They refuse batchCalls quotes as `no_route` and never send `atomicBatch`. Only a path that really runs one atomic batch executor may send `atomicBatch`.
+- On a wallet without code they take the Permit2 route (`details.permit2`, Uniswap two-pool): the plan is an exact approve of the amount sold to Permit2, then a Universal Router call with data `0x`. Right before sending, `fillPermit2Swap` checks the permit (Permit2 domain on Celo, spender the router, token and amount exactly the ones sold, body for this wallet with a minimum at or above the plan's), signs it, posts `buildTxRequest` as it came to `buildTxUrl`, and refuses an answer that is not the router, carries value or is not from this wallet. The plan never counts on more than the body's `minBuyAmount`.
 
 ## 2. Quote guards
 

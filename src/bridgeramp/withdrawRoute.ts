@@ -26,6 +26,7 @@ import {
   CopmSwapError,
   CopmToUsdcExactInPlan,
   assertCopmSwapTransactions,
+  assertPermit2SwapTransactions,
   isAllowedCopmSwapRouter,
   quoteCopmToUsdcExactIn,
 } from 'src/swap/copmToExactUsdc'
@@ -135,15 +136,25 @@ export function buildWithdrawRouteCalls(
   if (quote.route === 'backend' && quote.backend) {
     if (now - quote.quotedAt > BRIDGE_RAMP_QUOTE_TTL_SECONDS) throw new StaleQuoteError()
     const plan = quote.backend
-    if (!isAllowedCopmSwapRouter(plan.provider, plan.allowanceTarget)) {
-      throw new Error(`router not allowed for ${plan.provider}`)
+    if (plan.permit2) {
+      // The router call is built by the signing saga after the signature.
+      assertPermit2SwapTransactions(plan.transactions, {
+        walletAddress: user,
+        sellTokenAddress: COPM_ADDRESS_CELO,
+        amountIn: quote.amountIn,
+        built: false,
+      })
+    } else {
+      if (!isAllowedCopmSwapRouter(plan.provider, plan.allowanceTarget)) {
+        throw new Error(`router not allowed for ${plan.provider}`)
+      }
+      assertCopmSwapTransactions(plan.transactions, {
+        walletAddress: user,
+        sellTokenAddress: COPM_ADDRESS_CELO,
+        allowanceTarget: plan.allowanceTarget,
+        copmIn: quote.amountIn,
+      })
     }
-    assertCopmSwapTransactions(plan.transactions, {
-      walletAddress: user,
-      sellTokenAddress: COPM_ADDRESS_CELO,
-      allowanceTarget: plan.allowanceTarget,
-      copmIn: quote.amountIn,
-    })
     return plan.transactions.map((tx) => ({
       to: tx.to as Address,
       data: tx.data as Hex,

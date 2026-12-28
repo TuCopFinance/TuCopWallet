@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { expectSaga } from 'redux-saga-test-plan'
-import { encodeAbiParameters, encodeEventTopics, erc20Abi } from 'viem'
+import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, erc20Abi } from 'viem'
 import { USDC_ADDRESS_CELO } from 'src/bridgeramp/mentoRouter'
 import * as payApi from 'src/bridgeramp/pay/api'
 import { Payment, PayQuote } from 'src/bridgeramp/pay/api'
@@ -17,6 +17,9 @@ import { bridgeRampPendingPaymentSelector } from 'src/bridgeramp/selectors'
 import { payPendingCleared, payPendingSaved, payRecordDropped } from 'src/bridgeramp/slice'
 import { CopmSwapError, copmInOfRefusal, quoteCopmForExactUsdc } from 'src/swap/copmToExactUsdc'
 import { LossOffer, SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
+import { PERMIT2, UNISWAP_UNIVERSAL_ROUTER } from 'src/swap/swapContracts'
+import { signAndBuildUniswapV4SwapTx } from 'src/swap/uniswapV4Saga'
+import { Network } from 'src/transactions/types'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
@@ -163,6 +166,8 @@ interface Options {
 
 // What the sagas signed and prepared, in order.
 let sent: string[] = []
+let sentSwapTxs: any[] = []
+const BUILT_SWAP_DATA = '0x3593564c00'
 let transfers: any[] = []
 
 function providers({
@@ -177,6 +182,9 @@ function providers({
     call(effect: any, next: () => any) {
       if (effect.fn && effect.fn.name === 'delayP') return undefined
       if (effect.fn === ensurePartySession) return 'tps_1'
+      if (effect.fn === signAndBuildUniswapV4SwapTx) {
+        return { from: USER, to: UNISWAP_UNIVERSAL_ROUTER, data: BUILT_SWAP_DATA, value: BigInt(0) }
+      }
       if (effect.fn === withLiveSpendBalances) {
         const spend = effect.args[0].spendToken
         const balance =
@@ -193,6 +201,7 @@ function providers({
       if (effect.fn === sendPreparedTransactions) {
         sent.push(effect.args[4])
         if (effect.args[4] === SWAP_FLOW) {
+          sentSwapTxs = effect.args[0]
           swapped = true
           return ['0xapprove', '0xswap']
         }
@@ -241,6 +250,7 @@ function sentFlows() {
 beforeEach(() => {
   jest.clearAllMocks()
   sent = []
+  sentSwapTxs = []
   transfers = []
   resetPayState()
   quoteCopm.mockResolvedValue(plan as any)
@@ -284,6 +294,72 @@ describe('paying with pesos', () => {
     })
     expect(getPayState().step).toBe('done')
     expect(api.cancelPayment).not.toHaveBeenCalled()
+  })
+
+  it('pays with pesos from a wallet without code through one Permit2 signature', async () => {
+    const copmIn = plan.copmIn
+    quoteCopm.mockResolvedValue({
+      ...plan,
+      allowanceTarget: PERMIT2,
+      transactions: [
+        {
+          from: USER,
+          to: copmToken.address,
+          data: encodeFunctionData({
+            abi: erc20Abi,
+            functionName: 'approve',
+            args: [PERMIT2, copmIn],
+          }),
+        },
+        { from: USER, to: UNISWAP_UNIVERSAL_ROUTER, data: '0x', gas: BigInt(650000) },
+      ],
+      permit2: {
+        typedData: {
+          domain: {
+            name: 'Permit2',
+            chainId: networkConfig.viemChain[Network.Celo].id,
+            verifyingContract: PERMIT2,
+          },
+          types: {},
+          primaryType: 'PermitSingle',
+          message: {
+            details: { token: copmToken.address, amount: copmIn.toString() },
+            spender: UNISWAP_UNIVERSAL_ROUTER,
+          },
+        },
+        existingAllowance: { amount: '0', expiration: 0, nonce: 0 },
+        buildTxUrl: '/api/swap/build-tx',
+        buildTxRequest: {
+          route: 'v4_v3',
+          userAddress: USER,
+          sellAmount: copmIn.toString(),
+          minBuyAmount: plan.minUsdcOut.toString(),
+          deadline: '1',
+          permitToken: copmToken.address,
+          permitAmount: copmIn.toString(),
+          permitExpiration: 1,
+          permitNonce: 0,
+          permitSigDeadline: '1',
+        },
+      },
+    } as any)
+    review('copm')
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment
+      .mockResolvedValueOnce(payment())
+      .mockResolvedValueOnce(payment({ status: 'completed' }))
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide(providers({ usdcBefore: 0, usdcAfter: 51 }))
+      .run()
+    expect(sentFlows()).toEqual([SWAP_FLOW, PAY_FLOW])
+    expect(sentSwapTxs).toHaveLength(2)
+    expect(sentSwapTxs[1]).toMatchObject({
+      to: UNISWAP_UNIVERSAL_ROUTER,
+      data: BUILT_SWAP_DATA,
+      gas: '650000',
+    })
+    expect(transfers[0]).toMatchObject({ toWalletAddress: DEPOSIT, amount: BigInt(50_000_000) })
+    expect(getPayState().step).toBe('done')
   })
 
   it('swaps only what the dollars do not cover', async () => {

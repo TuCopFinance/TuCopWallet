@@ -53,6 +53,7 @@ import {
   quoteCopmForExactUsdc,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
+import { fillPermit2Swap } from 'src/swap/permit2SwapCall'
 import { isPriceRefusal, isSwapQuoteGuardError, lossOffer } from 'src/swap/quoteGuards'
 import { RampPriceRefusal, rampPriceRefusal } from 'src/bridgeramp/priceRefusal'
 import { isServiceErrorCode } from 'src/tucopramp/serviceErrors'
@@ -842,9 +843,18 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
     const creators: ((hash: string, feeCurrencyId?: string) => BaseStandbyTransaction)[] =
       plan.transactions.length === 2 ? [createApprove, createSwap] : [createSwap]
     try {
+      let transactions = getSerializablePreparedTransactions(plan.transactions)
+      if (plan.permit2) {
+        transactions = yield* call(fillPermit2Swap, transactions, plan.permit2, {
+          walletAddress,
+          sellTokenAddress: copmToken.address,
+          amountIn: plan.copmIn,
+          minBuyAmount: plan.minUsdcOut,
+        })
+      }
       const hashes = yield* call(
         sendPreparedTransactions,
-        getSerializablePreparedTransactions(plan.transactions),
+        transactions,
         networkId,
         creators,
         false,

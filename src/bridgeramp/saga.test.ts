@@ -34,6 +34,9 @@ import bridgerampReducer, {
   withdrawTransferPlanned,
 } from 'src/bridgeramp/slice'
 import { buildBridgeDepositConversionCalls } from 'src/bridgeramp/swapCalls'
+import { PERMIT2, UNISWAP_UNIVERSAL_ROUTER } from 'src/swap/swapContracts'
+import { UniswapV4Permit2Metadata } from 'src/swap/types'
+import { signAndBuildUniswapV4SwapTx } from 'src/swap/uniswapV4Saga'
 import { Network, TokenTransactionTypeV2 } from 'src/transactions/types'
 import { sendUsdcToBridgeWithdrawal, sendUsdcToBridgeWithdrawalSaga } from 'src/usdcramp/saga'
 import { publicClient } from 'src/viem'
@@ -782,6 +785,116 @@ describe('pesos withdraw through the wallet', () => {
       .not.call.fn(sendPreparedTransactions)
       .not.put(withdrawTransferPlanned({ usdc: TRANSFER_USDC }))
       .run()
+  })
+
+  describe('on a wallet without code (Permit2 two-pool route)', () => {
+    const permit2: UniswapV4Permit2Metadata = {
+      typedData: {
+        domain: {
+          name: 'Permit2',
+          chainId: networkConfig.viemChain[Network.Celo].id,
+          verifyingContract: PERMIT2,
+        },
+        types: {},
+        primaryType: 'PermitSingle',
+        message: {
+          details: { token: COPM_ADDRESS_CELO, amount: SQUID_COPM_IN.toString() },
+          spender: UNISWAP_UNIVERSAL_ROUTER,
+          sigDeadline: '1',
+        },
+      },
+      existingAllowance: { amount: '0', expiration: 0, nonce: 0 },
+      buildTxUrl: '/api/swap/build-tx',
+      buildTxRequest: {
+        route: 'v4_v3',
+        userAddress: USER,
+        sellAmount: SQUID_COPM_IN.toString(),
+        minBuyAmount: TRANSFER_USDC,
+        deadline: '1',
+        permitToken: COPM_ADDRESS_CELO,
+        permitAmount: SQUID_COPM_IN.toString(),
+        permitExpiration: 1,
+        permitNonce: 0,
+        permitSigDeadline: '1',
+      },
+    }
+    const permit2Txs = toSerializable([
+      {
+        to: COPM_ADDRESS_CELO,
+        data: encodeFunctionData({
+          abi: erc20Abi,
+          functionName: 'approve',
+          args: [PERMIT2, SQUID_COPM_IN],
+        }),
+      },
+      { to: UNISWAP_UNIVERSAL_ROUTER, data: '0x' },
+    ])
+    const permit2Payload: ExecuteBridgeRampSwapPayload = {
+      ...squidPayload,
+      provider: 'uniswap-v4',
+      serializablePreparedTransactions: permit2Txs,
+      permit2,
+    }
+    const built = {
+      from: USER,
+      to: UNISWAP_UNIVERSAL_ROUTER,
+      data: '0x3593564c00',
+      value: BigInt(0),
+    }
+
+    it('signs the permit, sends the built router call, then the reviewed USDC', async () => {
+      let sentTxs: any[] = []
+      await expectSaga(executeBridgeRampSwapSaga, executeBridgeRampSwap(permit2Payload))
+        .withReducer(rootReducer, state())
+        .provide([
+          [matchers.call.fn(signAndBuildUniswapV4SwapTx), built],
+          [
+            matchers.call.fn(sendPreparedTransactions),
+            dynamic(({ args: [txs] }) => {
+              sentTxs = txs as any[]
+              return ['0x1', '0x2']
+            }),
+          ],
+          [
+            call([publicClient[Network.Celo], 'waitForTransactionReceipt'], {
+              hash: '0x2',
+              timeout: SWAP_RECEIPT_TIMEOUT_MS,
+            }),
+            { status: 'success', logs: [usdcTransferLog(USER, BigInt(53_950_000))] },
+          ],
+          [matchers.call.fn(sendUsdcToBridgeWithdrawalSaga), undefined],
+        ])
+        .call(signAndBuildUniswapV4SwapTx, permit2, Network.Celo)
+        .put(swapConfirmed({ confirmedAt: NOW }))
+        .call(sendUsdcToBridgeWithdrawalSaga, sendUsdcToBridgeWithdrawal({ amount: TRANSFER_USDC }))
+        .run()
+      expect(sentTxs).toEqual([permit2Txs[0], { ...permit2Txs[1], data: '0x3593564c00' }])
+    })
+
+    it.each([
+      ['another target', { ...built, to: SQUID_ROUTER_CELO }],
+      ['a value', { ...built, value: BigInt(1) }],
+    ])('sends nothing when build-tx answers with %s', async (_label, answer) => {
+      await expectSaga(executeBridgeRampSwapSaga, executeBridgeRampSwap(permit2Payload))
+        .withReducer(rootReducer, state())
+        .provide([[matchers.call.fn(signAndBuildUniswapV4SwapTx), answer]])
+        .put(swapFailed({ code: 'broadcast_failed' }))
+        .not.call.fn(sendPreparedTransactions)
+        .not.put(withdrawTransferPlanned({ usdc: TRANSFER_USDC }))
+        .run()
+    })
+
+    it('signs nothing when the permit would pay out less than the reviewed USDC', async () => {
+      await expectSaga(
+        executeBridgeRampSwapSaga,
+        executeBridgeRampSwap({ ...permit2Payload, transferUsdc: '53700001' })
+      )
+        .withReducer(rootReducer, state())
+        .put(swapFailed({ code: 'broadcast_failed' }))
+        .not.call.fn(signAndBuildUniswapV4SwapTx)
+        .not.call.fn(sendPreparedTransactions)
+        .run()
+    })
   })
 
   it('after a restart, the automatic check only waits for the swap and never sends', async () => {
