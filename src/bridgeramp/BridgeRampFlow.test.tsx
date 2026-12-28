@@ -945,6 +945,94 @@ describe('BridgeRampFlow', () => {
       expect(createdRequest(store)).toMatchObject({ email: 'ana@gmail.com' })
     })
 
+    async function toCodeStep(getByTestId: (id: string) => any, email = 'ana@example.com') {
+      toEmailStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), email)
+      fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-step-code')).toBeTruthy())
+    }
+
+    it('retries the account with Crear cuenta after a right code, without a new code', async () => {
+      const { getByTestId, queryByTestId, store } = renderFlow(
+        'offramp',
+        readyState(onboardingParty)
+      )
+      await toCodeStep(getByTestId)
+      expect(queryByTestId('bridgeramp-onboarding-create')).toBeNull()
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '493027')
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-create')).toBeTruthy())
+      // PIN cancelled or the create failed: the spent code is not asked again.
+      expect(getByTestId('bridgeramp-onboarding-code')).toHaveProp('editable', false)
+      expect(queryByTestId('bridgeramp-onboarding-resend')).toBeNull()
+      fireEvent.press(getByTestId('bridgeramp-onboarding-create'))
+      const creates = store.getActions().filter((a: any) => a.type === createBridgeRampParty.type)
+      expect(creates).toHaveLength(2)
+      expect(creates[1].payload.request).toMatchObject({ email: 'ana@example.com' })
+      expect(confirmCode).toHaveBeenCalledTimes(1)
+      expect(sendCode).toHaveBeenCalledTimes(1)
+    })
+
+    it('hides Cambiar correo while the code is checked', async () => {
+      let answer: () => void = () => undefined
+      confirmCode.mockReturnValue(new Promise<void>((resolve) => (answer = resolve)))
+      const { getByTestId, queryByTestId, store } = renderFlow(
+        'offramp',
+        readyState(onboardingParty)
+      )
+      await toCodeStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '493027')
+      expect(queryByTestId('bridgeramp-onboarding-change-email')).toBeNull()
+      await act(async () => {
+        answer()
+      })
+      expect(createdRequest(store)).toMatchObject({ email: 'ana@example.com' })
+    })
+
+    it('says the code could not be checked on a network failure, with normal boxes', async () => {
+      confirmCode.mockRejectedValue(new Error('offline'))
+      const { getByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      await toCodeStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '493027')
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-onboarding-code-error')).toHaveTextContent(
+          'bridgeramp.onboarding.codeError.notChecked'
+        )
+      )
+      expect(getByTestId('bridgeramp-onboarding-code')).toHaveProp('editable', true)
+    })
+
+    it('opens resend at once after a code that could not be sent', async () => {
+      const { getByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      await toCodeStep(getByTestId)
+      expect(getByTestId('bridgeramp-onboarding-resend')).toBeDisabled()
+      sendCode.mockRejectedValueOnce(rampError(502, 'email_not_sent'))
+      // Resend is off for 60 s; once it fails it opens again at once.
+      await act(async () => {
+        jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+      })
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-resend')).toBeEnabled())
+      fireEvent.press(getByTestId('bridgeramp-onboarding-resend'))
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-onboarding-code-error')).toHaveTextContent(
+          'bridgeramp.onboarding.codeError.notSent'
+        )
+      )
+      expect(getByTestId('bridgeramp-onboarding-resend')).toBeEnabled()
+      jest.mocked(Date.now).mockRestore()
+    })
+
+    it('keeps a refused email only under the field', async () => {
+      sendCode.mockRejectedValue(rampError(400, 'email_domain_not_allowed'))
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      toEmailStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@mailinator.com')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-email-refused')).toBeTruthy())
+      expect(queryByTestId('bridgeramp-onboarding-send-error')).toBeNull()
+    })
+
     it('leaves the nationality out for a foreigner document and never offers TI', async () => {
       jest.mocked(isEmailVerified).mockReturnValue(true)
       const { getByTestId, queryByTestId, store } = renderFlow(

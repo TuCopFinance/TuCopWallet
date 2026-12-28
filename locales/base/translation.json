@@ -4684,8 +4684,10 @@
         "dailyLimit": "We can't send more codes today. Try again after {{time}}.",
         "dailyLimitNoTime": "We can't send more codes today. Try again later.",
         "notSent": "We couldn't send you the code. Try again in a moment.",
-        "other": "We couldn't send you the code ({{code}}). Try again."
-      }
+        "other": "We couldn't send you the code ({{code}}). Try again.",
+        "notChecked": "We could not check the code. Try again."
+      },
+      "createAccount": "Create account"
     },
     "deposit": {
       "keyCopied": "Key copied",

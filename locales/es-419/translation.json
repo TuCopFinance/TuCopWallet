@@ -4716,8 +4716,10 @@
         "dailyLimit": "Por hoy no podemos enviar más códigos. Intenta después de las {{time}}.",
         "dailyLimitNoTime": "Por hoy no podemos enviar más códigos. Intenta de nuevo más tarde.",
         "notSent": "No pudimos enviarte el código. Intenta de nuevo en un momento.",
-        "other": "No pudimos enviarte el código ({{code}}). Intenta de nuevo."
-      }
+        "other": "No pudimos enviarte el código ({{code}}). Intenta de nuevo.",
+        "notChecked": "No pudimos revisar el código. Intenta de nuevo."
+      },
+      "createAccount": "Crear cuenta"
     },
     "deposit": {
       "keyCopied": "Llave copiada",

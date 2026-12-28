@@ -71,9 +71,12 @@ type OnboardingStep = 1 | 2 | 3 | 4
 const EMAIL_CODE_LENGTH = 6
 const RESEND_DELAY_MS = 60 * 1000
 
+// A failed check that is not about the code itself (network, server).
+type CodeProblem = EmailCodeProblem | { kind: 'notChecked' }
+
 // The code step takes no code while a wait the server set lasts, or for the
 // rest of the day once today's codes are used up.
-function codeLocked(problem: EmailCodeProblem | null, now = Date.now()): boolean {
+function codeLocked(problem: CodeProblem | null, now = Date.now()): boolean {
   if (!problem) return false
   if (problem.kind === 'dailyLimit') return true
   return problem.kind === 'tooMany' && now < problem.until
@@ -111,7 +114,11 @@ export default function PartyOnboardingSteps() {
   const [refusedEmail, setRefusedEmail] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [checking, setChecking] = useState(false)
-  const [codeProblem, setCodeProblem] = useState<EmailCodeProblem | null>(null)
+  const [codeProblem, setCodeProblem] = useState<CodeProblem | null>(null)
+  // The code was right: the account can be created (or retried) without a new code.
+  const [codeOk, setCodeOk] = useState(false)
+  const sentToRef = useRef<string | null>(null)
+  sentToRef.current = sentTo
   const [, setTick] = useState(0)
   const mounted = useRef(true)
   useEffect(
@@ -171,6 +178,7 @@ export default function PartyOnboardingSteps() {
       setSentTo(target)
       setCode('')
       setCodeProblem(null)
+      setCodeOk(false)
       setStep(4)
     } catch (err) {
       if (!mounted.current) return
@@ -201,30 +209,38 @@ export default function PartyOnboardingSteps() {
   const onChangeEmail = () => {
     setCode('')
     setCodeProblem(null)
+    setCodeOk(false)
     setSentTo(null)
     setStep(3)
   }
 
   // Six digits check the code at once; a good one creates the account.
   useEffect(() => {
-    if (step !== 4 || !sentTo || checking || code.length !== EMAIL_CODE_LENGTH) return
+    if (step !== 4 || !sentTo || checking || codeOk || code.length !== EMAIL_CODE_LENGTH) return
     if (codeLocked(codeProblem)) return
+    const target = sentTo
     setChecking(true)
     setCodeProblem(null)
-    confirmEmailCode(sentTo, code).then(
+    confirmEmailCode(target, code).then(
       () => {
         if (!mounted.current) return
         setChecking(false)
-        submitParty(sentTo)
+        // The person changed the email while this code was checked.
+        if (sentToRef.current !== target) return
+        setCodeOk(true)
+        submitParty(target)
       },
       (err) => {
         if (!mounted.current) return
         setChecking(false)
+        if (sentToRef.current !== target) return
         setCode('')
         const problem = emailCodeProblem(err)
         if (problem.kind === 'notAllowed') {
-          setRefusedEmail(normalizeEmail(sentTo))
+          setRefusedEmail(normalizeEmail(target))
           setStep(3)
+        } else if (problem.kind === 'other' || problem.kind === 'notSent') {
+          setCodeProblem({ kind: 'notChecked' })
         } else {
           setCodeProblem(problem)
         }
@@ -241,8 +257,10 @@ export default function PartyOnboardingSteps() {
     return () => clearTimeout(timer)
   }, [codeProblem])
 
-  const problemText = (problem: EmailCodeProblem): string => {
+  const problemText = (problem: CodeProblem): string => {
     switch (problem.kind) {
+      case 'notChecked':
+        return t('bridgeramp.onboarding.codeError.notChecked')
       case 'wrong':
         return t('bridgeramp.onboarding.codeError.wrong')
       case 'tooMany':
@@ -262,9 +280,11 @@ export default function PartyOnboardingSteps() {
     }
   }
   const locked = codeLocked(codeProblem)
+  // Only a problem with the code itself marks the boxes; a send or network
+  // problem is the red line alone.
   const codeStatus = checking
     ? CodeInputStatus.Processing
-    : codeProblem
+    : codeProblem?.kind === 'wrong' || codeProblem?.kind === 'tooMany'
       ? CodeInputStatus.Error
       : CodeInputStatus.Inputting
 
@@ -458,7 +478,7 @@ export default function PartyOnboardingSteps() {
               </View>
             </TouchableOpacity>
 
-            {!!sendProblem && (
+            {!!sendProblem && sendProblem.kind !== 'notAllowed' && (
               <InLineNotification
                 variant={NotificationVariant.Error}
                 description={problemText(sendProblem)}
@@ -488,7 +508,7 @@ export default function PartyOnboardingSteps() {
               onInputChange={(value) =>
                 setCode(value.replace(/\D/g, '').slice(0, EMAIL_CODE_LENGTH))
               }
-              editable={!locked && !checking && !submitting}
+              editable={!locked && !checking && !submitting && !codeOk}
               testID="bridgeramp-onboarding-code"
             />
             {!!codeProblem && (
@@ -501,7 +521,7 @@ export default function PartyOnboardingSteps() {
                 {t('bridgeramp.onboarding.creatingAccount')}
               </Text>
             )}
-            {!submitting && (
+            {!submitting && !checking && (
               <TextButton
                 onPress={onChangeEmail}
                 style={styles.back}
@@ -511,18 +531,21 @@ export default function PartyOnboardingSteps() {
                 {t('bridgeramp.onboarding.changeEmail')}
               </TextButton>
             )}
-            <View style={styles.resend}>
-              <ResendButtonWithDelay
-                onPress={onResend}
-                delayMs={RESEND_DELAY_MS}
-                label={t('bridgeramp.onboarding.resendCode')}
-                waitingLabel={(secondsRemaining) =>
-                  t('bridgeramp.onboarding.resendIn', { secondsRemaining })
-                }
-                disabled={locked || checking || submitting}
-                testID="bridgeramp-onboarding-resend"
-              />
-            </View>
+            {!codeOk && (
+              <View style={styles.resend}>
+                <ResendButtonWithDelay
+                  onPress={onResend}
+                  // After a code that could not be sent, resend is open at once.
+                  delayMs={codeProblem?.kind === 'notSent' ? 0 : RESEND_DELAY_MS}
+                  label={t('bridgeramp.onboarding.resendCode')}
+                  waitingLabel={(secondsRemaining) =>
+                    t('bridgeramp.onboarding.resendIn', { secondsRemaining })
+                  }
+                  disabled={locked || checking || submitting}
+                  testID="bridgeramp-onboarding-resend"
+                />
+              </View>
+            )}
             <Text style={styles.spam}>{t('bridgeramp.onboarding.codeSpam')}</Text>
             {accountNotice}
           </View>
@@ -550,6 +573,18 @@ export default function PartyOnboardingSteps() {
             type={BtnTypes.PRIMARY}
             size={BtnSizes.FULL}
             testID="bridgeramp-onboarding-submit"
+          />
+        ) : codeOk ? (
+          // Shown when the PIN was cancelled or the account could not be
+          // created: the code is spent, so this retries without a new one.
+          <Button
+            text={t('bridgeramp.onboarding.createAccount')}
+            onPress={() => sentTo && submitParty(sentTo)}
+            disabled={submitLocked}
+            showLoading={submitting}
+            type={BtnTypes.PRIMARY}
+            size={BtnSizes.FULL}
+            testID="bridgeramp-onboarding-create"
           />
         ) : null}
         {step > 1 && step < 4 && !submitting && (
