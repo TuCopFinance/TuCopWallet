@@ -299,6 +299,7 @@ These do not change: Layout.screenMargin 16 (one margin across the app), cardGap
 - Rows wrap, they don't cut. A label/value row puts the value under the label when both don't fit on one line. Never use numberOfLines on money, dates or penalty text.
 - Words never split. A settings row (`SettingsItemTextValue`) with a pill or value puts them under the title whenever the phone's text is larger than default.
 - A form field being typed in stays above the keyboard: put the form in `KeyboardAwareScrollView` (with `KeyboardSpacer` after the footer on screens that have one) or `Screen keyboardAware`, never a plain ScrollView.
+- A short form whose field is the last thing on the screen (Bre-B key in Retirar and Pagar) also sets `keepEndInView`: while the keyboard is open, the helper, notice or error under the field stays fully visible above the footer button, also when it appears while typing (iPhone SE). No per-screen offsets.
 - Screens scroll. The fixed footer holds only the button, the acceptance line and, on compact, the figure plus fee (rule 5).
 
 ### 13.7 How to check (per PR touching screens)
