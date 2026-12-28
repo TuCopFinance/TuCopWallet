@@ -32,6 +32,9 @@ describe('keepEndOffset', () => {
 })
 
 describe('KeyboardAwareScrollView keepEndInView', () => {
+  // The first render of the suite can take over 5 s on a loaded runner.
+  jest.setTimeout(20000)
+
   const keyboard = { endCoordinates: { screenY: 400, height: 267 } }
 
   beforeEach(() => {

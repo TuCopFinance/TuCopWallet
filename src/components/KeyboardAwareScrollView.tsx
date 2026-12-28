@@ -57,7 +57,7 @@ export default class KeyboardAwareScrollView extends React.Component<Props> {
     const inner = scroll?.getInnerViewNode()
     const keyboardTop = this.keyboardTop
     if (!this.props.keepEndInView || keyboardTop === null || !scroll || !end || !inner) return
-    scroll.measureInWindow((_x, scrollTop, _width, scrollHeight) => {
+    ;(scroll as unknown as View).measureInWindow((_x, scrollTop, _width, scrollHeight) => {
       // Android already shrinks the scroll above the keyboard; iOS keeps its
       // height and insets it instead.
       const visibleHeight = Math.min(scrollHeight, keyboardTop - scrollTop)
