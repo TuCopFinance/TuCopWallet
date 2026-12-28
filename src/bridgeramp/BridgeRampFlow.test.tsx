@@ -969,6 +969,9 @@ describe('BridgeRampFlow', () => {
       const creates = store.getActions().filter((a: any) => a.type === createBridgeRampParty.type)
       expect(creates).toHaveLength(2)
       expect(creates[1].payload.request).toMatchObject({ email: 'ana@example.com' })
+      // Same key and consent time: a create whose answer was lost is not made twice.
+      expect(creates[1].payload.idempotencyKey).toBe(creates[0].payload.idempotencyKey)
+      expect(creates[1].payload.request).toEqual(creates[0].payload.request)
       expect(confirmCode).toHaveBeenCalledTimes(1)
       expect(sendCode).toHaveBeenCalledTimes(1)
     })

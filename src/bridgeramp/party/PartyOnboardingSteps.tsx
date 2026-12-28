@@ -138,25 +138,40 @@ export default function PartyOnboardingSteps() {
   const canSendCode =
     namesValid && documentValid && emailValid && consent && !emailRefused && !sending && !submitting
 
+  // A retry of the same identity and email reuses the key and the consent
+  // time, so a create whose answer was lost can never make a second party.
+  const lastCreate = useRef<{ identity: string; key: string; acceptedAt: string } | null>(null)
+
   const submitParty = (verifiedEmail: string) => {
+    const identity = {
+      type: 'individual' as const,
+      country: 'COL' as const,
+      first_names: cleanName(firstNames),
+      last_names: cleanName(lastNames),
+      ...(COLOMBIAN_ONLY_DOCUMENTS.has(documentType) ? { nationality: 'COL' } : {}),
+      document_type: documentType,
+      document_number: documentNumber,
+      email: verifiedEmail,
+    }
+    const signature = JSON.stringify(identity)
+    if (lastCreate.current?.identity !== signature) {
+      lastCreate.current = {
+        identity: signature,
+        key: uuidv4(),
+        acceptedAt: new Date().toISOString(),
+      }
+    }
     dispatch(
       createBridgeRampParty({
         request: {
-          type: 'individual',
-          country: 'COL',
-          first_names: cleanName(firstNames),
-          last_names: cleanName(lastNames),
-          ...(COLOMBIAN_ONLY_DOCUMENTS.has(documentType) ? { nationality: 'COL' } : {}),
-          document_type: documentType,
-          document_number: documentNumber,
-          email: verifiedEmail,
+          ...identity,
           consent: {
             version: BRIDGE_RAMP_CONSENT_VERSION,
-            accepted_at: new Date().toISOString(),
+            accepted_at: lastCreate.current.acceptedAt,
           },
           redirect_url: BRIDGE_RAMP_KYC_REDIRECT_URL,
         },
-        idempotencyKey: uuidv4(),
+        idempotencyKey: lastCreate.current.key,
       })
     )
   }
