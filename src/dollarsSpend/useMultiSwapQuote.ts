@@ -88,9 +88,9 @@ export function useMultiSwapQuote(
         if (!stale) setBatchPlan(value)
       })
       .catch(() => {
-        // Only reached with the 7702 gate on. The backend adds the Mento fee
-        // only for a delegated wallet, so the batch quote is never too high.
-        if (!stale) setBatchPlan('ready')
+        // An unread wallet is unknown, never activated: no batch quote and no
+        // activateFirst. The saga sends nothing on the same failed read.
+        if (!stale) setBatchPlan('none')
       })
     return () => {
       stale = true

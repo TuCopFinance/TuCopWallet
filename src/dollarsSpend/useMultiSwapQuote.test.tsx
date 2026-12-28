@@ -127,14 +127,18 @@ describe('useMultiSwapQuote', () => {
     }
   })
 
-  it('asks the batch quote when the wallet check fails', async () => {
+  it('neither batches nor activates when the wallet check fails', async () => {
     dollarsSpendBatchPlan.mockRejectedValue(new Error('rpc down'))
     fetchSwapQuote.mockImplementation(quoteOk)
     const { result } = renderWithStore(() =>
       useMultiSwapQuote([stepUsat, stepUsdm], 'celo-mainnet:copm', 0)
     )
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(fetchSwapQuote.mock.calls[0][0].atomicBatch).toBe(true)
+    expect(fetchSwapQuote).toHaveBeenCalled()
+    for (const [args] of fetchSwapQuote.mock.calls) {
+      expect(args.atomicBatch).toBe(false)
+      expect(args.activateFirst).toBe(false)
+    }
   })
 
   it('asks for every quote on a Saturday too', async () => {
