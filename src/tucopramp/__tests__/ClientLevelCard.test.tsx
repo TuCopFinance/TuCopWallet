@@ -217,22 +217,86 @@ describe('ClientLevelCard with five levels', () => {
     expect(queryByTestId('client-level-card-unproven')).toBeNull()
   })
 
-  it('shows one short line per service under the service name in compact mode', () => {
+  it('shows the per-operation max and what is left under the service name in compact mode', () => {
     const { getByTestId } = render(
       <ClientLevelCard limits={HALF} services={['withdraw', 'pay']} serviceName="Rampa Externa" />
     )
     expect(getByTestId('client-level-card-level')).toHaveTextContent(
       'clientLimits.titleService, {"service":"Rampa Externa","level":"clientLimits.levels.nuevo"}'
     )
-    const withdraw = getByTestId('client-level-card-withdraw')
-    expect(withdraw).toHaveTextContent(
-      /^clientLimits\.services\.withdraw: clientLimits\.short\.maxAndDay/
+    expect(getByTestId('client-level-card-withdraw')).toHaveTextContent(
+      /^clientLimits\.services\.withdraw/
     )
-    expect(withdraw).toHaveTextContent(/500,00/)
-    expect(withdraw).toHaveTextContent(/800,00/)
-    expect(withdraw).not.toHaveTextContent(/clientLimits\.perOperation/)
-    expect(getByTestId('client-level-card-pay')).toHaveTextContent(
-      'clientLimits.services.pay: clientLimits.short.notAvailable'
+    const perOp = getByTestId('client-level-card-withdraw-line0')
+    expect(perOp).toHaveTextContent(/^clientLimits\.short\.perOperation/)
+    expect(perOp).toHaveTextContent(/"noun":"clientLimits\.short\.nouns\.withdraw"/)
+    expect(perOp).toHaveTextContent(/500,00/)
+    const left = getByTestId('client-level-card-withdraw-line1')
+    expect(left).toHaveTextContent(/^clientLimits\.short\.leftToday/)
+    expect(left).toHaveTextContent(/800,00/)
+    expect(left).not.toHaveTextContent(/1\.000,00/)
+    expect(getByTestId('client-level-card-withdraw')).not.toHaveTextContent(
+      /clientLimits\.perOperation/
     )
+    expect(getByTestId('client-level-card-pay-line0')).toHaveTextContent(
+      'clientLimits.short.notAvailable'
+    )
+  })
+
+  it('says what is left this month without a day limit, and when it is used up', () => {
+    const withdraw = HALF.services.withdraw!
+    const render2 = (w: typeof withdraw) =>
+      render(
+        <ClientLevelCard
+          limits={{ ...HALF, services: { ...HALF.services, withdraw: w } }}
+          services={['withdraw']}
+          serviceName="Rampa Externa"
+        />
+      )
+    const month = render2({ ...withdraw, day: null })
+    expect(month.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      /^clientLimits\.short\.leftMonth.*2\.800,00/
+    )
+    const usedDay = render2({ ...withdraw, day: { limit: '1000', used: '1000', remaining: '0' } })
+    expect(usedDay.getByTestId('client-level-card-withdraw-line0')).toHaveTextContent(
+      /^clientLimits\.short\.perOperation/
+    )
+    expect(usedDay.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      'clientLimits.short.usedToday'
+    )
+    const usedMonth = render2({
+      ...withdraw,
+      day: null,
+      month: { limit: '3000', used: '3000', remaining: '0' },
+    })
+    expect(usedMonth.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      'clientLimits.short.usedMonth'
+    )
+    const monthSmaller = render2({
+      ...withdraw,
+      day: { limit: '1000', used: '0', remaining: '1000' },
+      month: { limit: '3000', used: '2700', remaining: '300' },
+    })
+    expect(monthSmaller.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      /^clientLimits\.short\.leftMonth.*300,00/
+    )
+    const monthUsed = render2({
+      ...withdraw,
+      day: { limit: '1000', used: '0', remaining: '1000' },
+      month: { limit: '3000', used: '3000', remaining: '0' },
+    })
+    expect(monthUsed.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      'clientLimits.short.usedMonth'
+    )
+    const equal = render2({
+      ...withdraw,
+      day: { limit: '1000', used: '700', remaining: '300' },
+      month: { limit: '3000', used: '2700', remaining: '300' },
+    })
+    expect(equal.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      /^clientLimits\.short\.leftToday.*300,00/
+    )
+    const maxOnly = render2({ ...withdraw, day: null, month: null })
+    expect(maxOnly.queryByTestId('client-level-card-withdraw-line1')).toBeNull()
   })
 })

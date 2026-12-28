@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js'
 import React from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -31,20 +32,51 @@ function moneyLabel(limit: ClientServiceLimits, amount: string) {
   return limit.currency === 'USDC' ? usdLabel(amount) : copLabel(amount)
 }
 
-// "Compras: hasta COP$2.000.000 · hoy COP$1.500.000"
-function shortLine(t: TFunction, limit: ClientServiceLimits): string | null {
-  if (!limit.available) return t('clientLimits.short.notAvailable')
+// Tu nivel lines under the service name: the most for one operation, and what
+// is LEFT today or this month (day/month.remaining), never the period's limit.
+function shortLines(
+  t: TFunction,
+  service: ClientLimitService,
+  limit: ClientServiceLimits
+): string[] {
+  if (!limit.available) return [t('clientLimits.short.notAvailable')]
   const pausedUntil = resetsAtLabel(limit.paused_until)
-  if (pausedUntil) return t('clientLimits.short.paused', { time: pausedUntil })
-  const max = limit.max_per_operation ? moneyLabel(limit, limit.max_per_operation) : null
-  const day = limit.day ? moneyLabel(limit, limit.day.remaining) : null
-  const month = limit.month ? moneyLabel(limit, limit.month.remaining) : null
-  if (max && day) return t('clientLimits.short.maxAndDay', { max, day })
-  if (max && month) return t('clientLimits.short.maxAndMonth', { max, month })
-  if (max) return t('clientLimits.short.max', { max })
-  if (day) return t('clientLimits.short.day', { day })
-  if (month) return t('clientLimits.short.month', { month })
-  return null
+  if (pausedUntil) return [t('clientLimits.short.paused', { time: pausedUntil })]
+  const lines: string[] = []
+  if (limit.max_per_operation) {
+    lines.push(
+      t('clientLimits.short.perOperation', {
+        noun: t(`clientLimits.short.nouns.${service}`),
+        amount: moneyLabel(limit, limit.max_per_operation),
+      })
+    )
+  }
+  // With both, the smaller remaining is what can really be used.
+  const period =
+    limit.day && limit.month
+      ? new BigNumber(limit.month.remaining).lt(limit.day.remaining)
+        ? 'month'
+        : 'day'
+      : limit.day
+        ? 'day'
+        : limit.month
+          ? 'month'
+          : null
+  if (period) {
+    const remaining = limit[period]!.remaining
+    if (new BigNumber(remaining).lte(0)) {
+      lines.push(
+        t(period === 'day' ? 'clientLimits.short.usedToday' : 'clientLimits.short.usedMonth')
+      )
+    } else {
+      lines.push(
+        t(period === 'day' ? 'clientLimits.short.leftToday' : 'clientLimits.short.leftMonth', {
+          amount: moneyLabel(limit, remaining),
+        })
+      )
+    }
+  }
+  return lines
 }
 
 // "Tu nivel": the person's own level, what they can move per operation and
@@ -84,11 +116,20 @@ export default function ClientLevelCard({
           </Text>
         ) : (
           shown.map((service) => {
-            const line = shortLine(t, limits.services[service]!)
-            return line ? (
-              <Text key={service} style={styles.line} testID={`${testID}-${service}`}>
-                {`${t(`clientLimits.services.${service}`)}: ${line}`}
-              </Text>
+            const lines = shortLines(t, service, limits.services[service]!)
+            return lines.length > 0 ? (
+              <View key={service} style={styles.service} testID={`${testID}-${service}`}>
+                <Text style={styles.serviceName}>{t(`clientLimits.services.${service}`)}</Text>
+                {lines.map((line, index) => (
+                  <Text
+                    key={index}
+                    style={styles.line}
+                    testID={`${testID}-${service}-line${index}`}
+                  >
+                    {line}
+                  </Text>
+                ))}
+              </View>
             ) : null
           })
         )}

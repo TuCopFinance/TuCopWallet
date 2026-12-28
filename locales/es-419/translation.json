@@ -5257,11 +5257,18 @@
     "short": {
       "notAvailable": "Todavía no en tu nivel",
       "paused": "En pausa hasta el {{time}}",
-      "maxAndDay": "hasta {{max}} · hoy {{day}}",
-      "maxAndMonth": "hasta {{max}} · este mes {{month}}",
-      "max": "hasta {{max}}",
-      "day": "hoy {{day}}",
-      "month": "este mes {{month}}"
+      "perOperation": "Por {{noun}}: hasta {{amount}}",
+      "leftToday": "Te queda hoy: {{amount}}",
+      "leftMonth": "Te queda este mes: {{amount}}",
+      "usedToday": "Hoy ya usaste todo tu cupo.",
+      "usedMonth": "Este mes ya usaste todo tu cupo.",
+      "nouns": {
+        "p2p_onramp": "compra",
+        "p2p_offramp": "venta",
+        "pay": "pago",
+        "withdraw": "venta",
+        "deposit": "compra"
+      }
     },
     "blockedShort": "Por ahora tu cuenta no puede operar",
     "notAvailableShort": "No disponible en tu nivel"

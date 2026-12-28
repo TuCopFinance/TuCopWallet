@@ -5127,11 +5127,18 @@
     "short": {
       "notAvailable": "Not yet at your level",
       "paused": "Paused until {{time}}",
-      "maxAndDay": "up to {{max}} · today {{day}}",
-      "maxAndMonth": "up to {{max}} · this month {{month}}",
-      "max": "up to {{max}}",
-      "day": "today {{day}}",
-      "month": "this month {{month}}"
+      "perOperation": "Per {{noun}}: up to {{amount}}",
+      "leftToday": "Left today: {{amount}}",
+      "leftMonth": "Left this month: {{amount}}",
+      "usedToday": "You have used all of today's allowance.",
+      "usedMonth": "You have used all of this month's allowance.",
+      "nouns": {
+        "p2p_onramp": "purchase",
+        "p2p_offramp": "sale",
+        "pay": "payment",
+        "withdraw": "sale",
+        "deposit": "purchase"
+      }
     },
     "blockedShort": "For now your account can't make operations",
     "notAvailableShort": "Not available at your level"
