@@ -565,7 +565,11 @@ export default function PartyOnboardingSteps() {
                 />
               </View>
             )}
-            <Text style={styles.spam}>{t('bridgeramp.onboarding.codeSpam')}</Text>
+            {!codeOk && (
+              <Text style={styles.spam} testID="bridgeramp-onboarding-code-spam">
+                {t('bridgeramp.onboarding.codeSpam')}
+              </Text>
+            )}
             {accountNotice}
           </View>
         )}
