@@ -213,6 +213,9 @@ export interface Permit2SwapExpectation {
   amountIn: bigint
   // The least buy token the plan relies on (a payment, a transfer, a minimum).
   minBuyAmount: bigint
+  // What the route expects to deliver. The body's minimum must stay under it:
+  // a minimum equal to the exact output reverts on the router's rounding.
+  expectedBuyAmount?: bigint
 }
 
 // The signature may only let the Universal Router pull exactly the amount sold
@@ -245,6 +248,9 @@ export function assertPermit2SwapRequest(
   if (toBigIntOrNull(body.permitAmount) !== expected.amountIn) fail('body permits another amount')
   const minBuy = toBigIntOrNull(body.minBuyAmount)
   if (minBuy === null || minBuy < expected.minBuyAmount) fail('body minimum is under the plan')
+  if (expected.expectedBuyAmount !== undefined && minBuy! >= expected.expectedBuyAmount) {
+    fail('body minimum leaves no slippage margin')
+  }
 }
 
 // A Permit2 plan is exactly [approve amountIn of the sold token to Permit2,
@@ -450,6 +456,10 @@ function assertPlanTransactions(
   })
 }
 
+function expectedOut(quote: ExecutionQuote): bigint {
+  return BigInt(new BigNumber(quote.swapAmount.TO).integerValue(BigNumber.ROUND_FLOOR).toFixed(0))
+}
+
 function guaranteedUsdcOut(
   quote: ExecutionQuote,
   copmIn: bigint,
@@ -531,6 +541,7 @@ export async function quoteCopmForExactUsdc(
           sellTokenAddress: copmToken.address,
           amountIn: copmIn,
           minBuyAmount: minOut,
+          expectedBuyAmount: expectedOut(quote),
         })
       }
       const prepared = await planTransactions(quote, args, copmIn)
@@ -613,9 +624,7 @@ export async function quoteCopmToUsdcExactIn(
   if (BigInt(quote.sellAmount) !== copmIn) {
     throw new CopmSwapError('invalid_quote', 'quote sells another amount')
   }
-  const usdcOut = BigInt(
-    new BigNumber(quote.swapAmount.TO).integerValue(BigNumber.ROUND_FLOOR).toFixed(0)
-  )
+  const usdcOut = expectedOut(quote)
   let minUsdcOut = permit2MinOut(quote, guaranteedUsdcOut(quote, copmIn, copmToken, usdcToken))
   if (minUsdcOut > usdcOut) minUsdcOut = usdcOut
   if (minUsdcOut <= BigInt(0)) throw new CopmSwapError('no_route', 'quote guarantees no USDC')
@@ -625,6 +634,7 @@ export async function quoteCopmToUsdcExactIn(
       sellTokenAddress: copmToken.address,
       amountIn: copmIn,
       minBuyAmount: minUsdcOut,
+      expectedBuyAmount: usdcOut,
     })
   }
   const prepared = await planTransactions(quote, args, copmIn, true)

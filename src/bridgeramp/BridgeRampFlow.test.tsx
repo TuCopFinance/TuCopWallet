@@ -960,11 +960,13 @@ describe('BridgeRampFlow', () => {
       )
       await toCodeStep(getByTestId)
       expect(queryByTestId('bridgeramp-onboarding-create')).toBeNull()
+      expect(getByTestId('bridgeramp-onboarding-code-spam')).toBeTruthy()
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '493027')
       await waitFor(() => expect(getByTestId('bridgeramp-onboarding-create')).toBeTruthy())
       expect(getByTestId('bridgeramp-onboarding-email-confirmed')).toHaveTextContent(
         'bridgeramp.onboarding.emailConfirmed'
       )
+      expect(queryByTestId('bridgeramp-onboarding-code-spam')).toBeNull()
       // PIN cancelled or the create failed: the spent code is not asked again.
       expect(getByTestId('bridgeramp-onboarding-code')).toHaveProp('editable', false)
       expect(queryByTestId('bridgeramp-onboarding-resend')).toBeNull()
