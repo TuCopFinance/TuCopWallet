@@ -31,7 +31,7 @@ import TokenEnterAmount, {
 } from 'src/components/TokenEnterAmount'
 import Touchable from 'src/components/Touchable'
 import CustomHeader from 'src/components/header/CustomHeader'
-import { usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
+import { getLocalCurrencySymbol, usdToLocalCurrencyRateSelector } from 'src/localCurrency/selectors'
 import { useSelector } from 'src/redux/hooks'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import EnterAmountOptions from 'src/send/EnterAmountOptions'
@@ -47,6 +47,7 @@ import { AmountEnteredIn } from 'src/send/types'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
+import { feeMissingText } from 'src/tokens/feeMissingText'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { convertTokenToLocalAmount } from 'src/tokens/utils'
@@ -182,6 +183,7 @@ export default function EnterAmount({
   const [feeAdjusted, setFeeAdjusted] = useState(false)
   const feeCurrencies = useSelector((state) => feeCurrenciesSelector(state, token.networkId))
   const usdToLocalRate = useSelector(usdToLocalCurrencyRateSelector)
+  const localCurrencySymbol = useSelector(getLocalCurrencySymbol)
   const { maxFeeAmount, feeCurrency } = getFeeCurrencyAndAmounts(prepareTransactionsResult)
   const feeToken = feeCurrency ?? feeCurrencies[0]
   const tokenName = useSendTokenName()
@@ -392,8 +394,11 @@ export default function EnterAmount({
       style={[styles.lineText, styles.errorText, styles.lineRow]}
       testID="SendEnterAmount/NotEnoughForGasWarning"
     >
-      {t('sendFlow.amount.noFeeBalance', {
-        coin: tokenName(noFeeBalance.feeCurrencies[0]),
+      {feeMissingText(t, {
+        feeSymbols: noFeeBalance.feeCurrencies.map((c) => c.symbol),
+        shortfall: noFeeBalance.shortfall,
+        usdToLocalRate,
+        localCurrencySymbol,
       })}
     </Text>
   ) : (

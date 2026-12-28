@@ -333,7 +333,7 @@ describe('EnterAmount', () => {
     })
     typeDigits(getByTestId, '1')
     expect(getByTestId('SendEnterAmount/NotEnoughForGasWarning')).toHaveTextContent(
-      /sendFlow\.amount\.noFeeBalance/
+      /feeMissing\.withoutAmount/
     )
     expect(getByTestId('SendEnterAmount/ReviewButton')).toBeDisabled()
   })

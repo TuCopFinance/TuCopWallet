@@ -2344,7 +2344,6 @@
       "overBalance": "No te alcanza: tienes {{amount}} en {{coin}}.",
       "useMax": "Usar máximo",
       "missingFee": "Para la comisión de red necesitas {{amount}} más en {{coin}}",
-      "noFeeBalance": "Necesitas saldo en {{coin}} para la comisión de red",
       "useAmount": "Usar {{amount}}",
       "prepareFailed": "No pudimos preparar el envío."
     },
@@ -6346,5 +6345,9 @@
     "later": "Inténtalo más tarde.",
     "receiveDollars": "Puedes recibir en Dólares.",
     "orP2p": "También puedes usar P2P TuCOP."
+  },
+  "feeMissing": {
+    "withAmount": "Para la comisión de red necesitas {{amount}} más en {{coin}}.",
+    "withoutAmount": "Para la comisión de red necesitas saldo en {{coins}}."
   }
 }

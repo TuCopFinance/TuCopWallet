@@ -2322,7 +2322,6 @@
       "overBalance": "Not enough: you have {{amount}} in {{coin}}.",
       "useMax": "Use maximum",
       "missingFee": "For the network fee you need {{amount}} more in {{coin}}",
-      "noFeeBalance": "You need a balance in {{coin}} for the network fee",
       "useAmount": "Use {{amount}}",
       "prepareFailed": "Could not prepare the transfer."
     },
@@ -6265,5 +6264,9 @@
     "later": "Try again later.",
     "receiveDollars": "You can receive in Dollars.",
     "orP2p": "You can also use P2P TuCOP."
+  },
+  "feeMissing": {
+    "withAmount": "For the network fee you need {{amount}} more in {{coin}}.",
+    "withoutAmount": "For the network fee you need a balance in {{coins}}."
   }
 }

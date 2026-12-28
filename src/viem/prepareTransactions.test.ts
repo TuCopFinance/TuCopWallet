@@ -282,6 +282,29 @@ describe('prepareTransactions module', () => {
       })
       expect(AppAnalytics.track).not.toHaveBeenCalled()
     })
+    it('adds the smallest priced top-up of a held non-native fee currency', async () => {
+      mocked(estimateFeesPerGas).mockResolvedValue({
+        maxFeePerGas: BigInt(100),
+        maxPriorityFeePerGas: BigInt(2),
+        baseFeePerGas: BigInt(80),
+      })
+      mocked(estimateGas).mockResolvedValue(BigInt(1_500))
+      const pricedErc20 = { ...mockErc20FeeCurrency, priceUsd: new BigNumber(1) }
+
+      const result = await prepareTransactions({
+        feeCurrencies: [mockNativeFeeCurrency, pricedErc20],
+        spendToken: mockSpendToken,
+        spendTokenAmount: new BigNumber(45_000),
+        decreasedAmountGasFeeMultiplier: 1,
+        baseTransactions: [{ from: '0xfrom' as Address, to: '0xto' as Address, data: '0xdata' }],
+        origin: 'send',
+      })
+      expect(result.type).toBe('not-enough-balance-for-gas')
+      const shortfall = result.type === 'not-enough-balance-for-gas' ? result.shortfall : undefined
+      expect(shortfall?.feeCurrency).toBe(pricedErc20)
+      expect(shortfall?.amount.gt(0)).toBe(true)
+    })
+
     it("returns a 'not-enough-balance-for-gas' result when gas estimation throws error due to insufficient funds", async () => {
       mocked(estimateFeesPerGas).mockResolvedValue({
         maxFeePerGas: BigInt(100),

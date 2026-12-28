@@ -72,6 +72,9 @@ interface PreparedTransactionsNeedDecreaseSpendAmountForGas {
 export interface PreparedTransactionsNotEnoughBalanceForGas {
   type: 'not-enough-balance-for-gas'
   feeCurrencies: TokenBalance[]
+  // Display only: the smallest top-up (in that token) that would cover the
+  // max network fee, among non-native fee currencies the user already holds.
+  shortfall?: { feeCurrency: TokenBalance; amount: BigNumber }
 }
 
 export type PreparedTransactionsResult =
@@ -106,6 +109,22 @@ export function getEstimatedGasFee(txs: TransactionRequest[]): BigNumber {
       estimatedGas * (expectedFeePerGas < tx.maxFeePerGas ? expectedFeePerGas : tx.maxFeePerGas)
   }
   return new BigNumber(estimatedGasFee.toString())
+}
+
+function smallestFeeShortfall(
+  gasFees: Array<{ feeCurrency: TokenBalance; maxGasFeeInDecimal: BigNumber }>,
+  spendToken: TokenBalance | undefined
+): { feeCurrency: TokenBalance; amount: BigNumber } | undefined {
+  let best: { feeCurrency: TokenBalance; amount: BigNumber; usd: BigNumber } | undefined
+  for (const { feeCurrency, maxGasFeeInDecimal } of gasFees) {
+    if (feeCurrency.isNative || feeCurrency.tokenId === spendToken?.tokenId) continue
+    if (!feeCurrency.priceUsd) continue
+    const amount = maxGasFeeInDecimal.minus(feeCurrency.balance)
+    if (!amount.gt(0)) continue
+    const usd = amount.times(feeCurrency.priceUsd)
+    if (!best || usd.lt(best.usd)) best = { feeCurrency, amount, usd }
+  }
+  return best && { feeCurrency: best.feeCurrency, amount: best.amount }
 }
 
 export function getFeeCurrencyAddress(feeCurrency: TokenBalance): Address | undefined {
@@ -714,9 +733,11 @@ export async function prepareTransactions({
     result.maxGasFeeInDecimal.isGreaterThan(result.feeCurrency.balance)
   ) {
     // Can't decrease the spend amount
+    const shortfall = smallestFeeShortfall(gasFees, spendToken)
     return {
       type: 'not-enough-balance-for-gas',
       feeCurrencies,
+      ...(shortfall && { shortfall }),
     } satisfies PreparedTransactionsNotEnoughBalanceForGas
   }
 
