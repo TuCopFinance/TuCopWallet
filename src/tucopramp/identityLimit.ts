@@ -38,6 +38,17 @@ export function identityLimitGroup(method: string, path: string): IdentityLimitG
   return LIMITED_WRITE_PATHS[path] ?? null
 }
 
+// The email code calls have their own counter upstream: a 429 there says
+// nothing about the person's writes, so it must not hold any group.
+const OWN_COUNTER_PATHS: ReadonlySet<string> = new Set([
+  '/sessions/email-otp',
+  '/sessions/email-otp/verify',
+])
+
+export function holdsIdentityLimit(path: string): boolean {
+  return !OWN_COUNTER_PATHS.has(path)
+}
+
 // Called by the ramp clients right before they throw. A refusal on a call
 // outside the three groups holds all of them: the backend gave no group.
 export function rememberIdentityLimit(

@@ -582,6 +582,32 @@ describe('429 identity_rate_limited', () => {
     expect(captureBusinessError).not.toHaveBeenCalled()
   })
 
+  it.each(['/sessions/email-otp', '/sessions/email-otp/verify'])(
+    'a refusal on %s holds no group',
+    async (path) => {
+      const fetchImpl = jest
+        .fn()
+        .mockResolvedValueOnce(limited())
+        .mockResolvedValue(response(201, { id: 'x' }))
+      await expect(
+        platformFetch({ method: 'POST', path, body: {}, baseUrl: BASE, fetchImpl })
+      ).rejects.toMatchObject({ code: 'identity_rate_limited', retryAfterSeconds: 120 })
+      expect(isIdentityLimitLocked('party')).toBe(false)
+      expect(isIdentityLimitLocked('p2p')).toBe(false)
+      expect(isIdentityLimitLocked('direct')).toBe(false)
+      await platformFetch({
+        method: 'POST',
+        path: '/parties',
+        body: {},
+        partySession: 'tps_1',
+        idempotencyKey: 'k-party',
+        baseUrl: BASE,
+        fetchImpl,
+      })
+      expect(fetchImpl).toHaveBeenCalledTimes(2)
+    }
+  )
+
   it('holds only the group that was refused', async () => {
     const fetchImpl = jest.fn(() => Promise.resolve(response(201, { id: 'x' })))
     const create = (path: string) =>

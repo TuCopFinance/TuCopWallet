@@ -4655,7 +4655,8 @@
         "rate_limited_email": "We sent too many emails to that address. Wait a few minutes and try again.",
         "rate_limited_party_session": "Too many attempts in a row. Wait a few minutes and try again.",
         "provider_unavailable": "The verification service is not available right now. Try again in a few minutes.",
-        "redirect_url_not_allowed": "We could not open the verification. Update the app and try again."
+        "redirect_url_not_allowed": "We could not open the verification. Update the app and try again.",
+        "email_not_verified_here": "Confirm your email with the code before creating the account."
       },
       "nameTitle": "What is your name?",
       "nameBody": "Write it as it appears on your ID.",
@@ -4666,7 +4667,27 @@
       "fixDocument": "Fix document",
       "next": "Continue",
       "back": "Back",
-      "pinReason": "To create your Rampa Externa account"
+      "pinReason": "To create your Rampa Externa account",
+      "sendCode": "Send code",
+      "codeTitle": "Check your email",
+      "codeBody": "We sent a 6-digit code to <0>{{email}}</0>.",
+      "codePlaceholder": "6-digit code",
+      "changeEmail": "Change email",
+      "codeSpam": "If you don't see it, check your spam folder.",
+      "resendCode": "Resend code",
+      "resendIn": "Resend in {{secondsRemaining}} s",
+      "creatingAccount": "Creating your account...",
+      "emailNotAllowed": "We can't use that email. Use another one.",
+      "codeError": {
+        "wrong": "That code doesn't work. Check it or ask for a new one.",
+        "tooMany": "Too many tries. Wait {{minutes}} min and ask for a new code.",
+        "dailyLimit": "We can't send more codes today. Try again after {{time}}.",
+        "dailyLimitNoTime": "We can't send more codes today. Try again later.",
+        "notSent": "We couldn't send you the code. Try again in a moment.",
+        "other": "We couldn't send you the code ({{code}}). Try again.",
+        "notChecked": "We could not check the code. Try again."
+      },
+      "createAccount": "Create account"
     },
     "deposit": {
       "keyCopied": "Key copied",

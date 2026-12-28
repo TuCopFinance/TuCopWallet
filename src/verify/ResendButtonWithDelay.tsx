@@ -7,15 +7,29 @@ const RESEND_DELAY_TIME = 30 * 1000 // recommended timeout for Twilio in millise
 
 interface Props {
   onPress(): void
+  delayMs?: number
+  // Texts for another flow; the phone verification ones by default.
+  label?: string
+  waitingLabel?: (secondsRemaining: number) => string
+  // Off for a reason of the caller's own, besides the delay.
+  disabled?: boolean
+  testID?: string
 }
 
-function ResendButtonWithDelay({ onPress }: Props) {
+function ResendButtonWithDelay({
+  onPress,
+  delayMs = RESEND_DELAY_TIME,
+  label,
+  waitingLabel,
+  disabled: disabledByCaller = false,
+  testID = 'PhoneVerificationResendSmsBtn',
+}: Props) {
   const { t } = useTranslation()
   // Used for re-rendering, actual value unused
   const [, setTimer] = useState(0)
 
   const startTime = useRef(Date.now())
-  const endTime = useMemo(() => startTime.current + RESEND_DELAY_TIME, [startTime.current])
+  const endTime = useMemo(() => startTime.current + delayMs, [startTime.current, delayMs])
   const secondsRemaining = Math.ceil((endTime - Date.now()) / 1000)
 
   const handleOnPress = () => {
@@ -35,10 +49,11 @@ function ResendButtonWithDelay({ onPress }: Props) {
     return () => clearInterval(interval)
   }, [secondsRemaining < 0])
 
-  const disabled = secondsRemaining > 0
+  const waiting = secondsRemaining > 0
+  const disabled = waiting || disabledByCaller
   return (
     <TextButton
-      testID="PhoneVerificationResendSmsBtn"
+      testID={testID}
       disabled={disabled}
       style={{
         color: disabled ? colors.gray2 : colors.gray4,
@@ -46,9 +61,10 @@ function ResendButtonWithDelay({ onPress }: Props) {
       }}
       onPress={handleOnPress}
     >
-      {disabled
-        ? t('phoneVerificationInput.resendButtonNotYetAvailable', { secondsRemaining })
-        : t('phoneVerificationInput.resendButton')}
+      {waiting
+        ? (waitingLabel?.(secondsRemaining) ??
+          t('phoneVerificationInput.resendButtonNotYetAvailable', { secondsRemaining }))
+        : (label ?? t('phoneVerificationInput.resendButton'))}
     </TextButton>
   )
 }
