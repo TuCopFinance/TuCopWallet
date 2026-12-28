@@ -37,7 +37,7 @@ import EnterAmountOptions from 'src/send/EnterAmountOptions'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { lossAmountLabel, lossPercentLabel } from 'src/swap/LossAcceptance'
+import { lossPercentLabel } from 'src/swap/LossAcceptance'
 import AmountLineView, { AmountLine, LineAction } from 'src/swap/AmountLine'
 import { localAmountLabel, localBalanceLabel } from 'src/swap/exchangeFormat'
 import networkConfig from 'src/web3/networkConfig'
@@ -183,7 +183,6 @@ export default function GoldSellEnterAmount(_props: Props) {
             kind: 'error',
             tone: 'warning',
             text: t('swapFlow.loss.amountLine', {
-              amount: lossAmountLabel(issue.offer, flow.xaut0Token, flow.toToken),
               percent: lossPercentLabel(issue.offer),
             }),
           }

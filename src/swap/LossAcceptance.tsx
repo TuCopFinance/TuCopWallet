@@ -1,4 +1,3 @@
-import BigNumber from 'bignumber.js'
 import React, { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
@@ -10,41 +9,28 @@ import CheckBox from 'src/icons/ui/CheckBox'
 import Colors from 'src/styles/colors'
 import { typeScale } from 'src/styles/fonts'
 import { Spacing } from 'src/styles/styles'
-import { exchangeAmountLabel } from 'src/swap/exchangeFormat'
 import { LossOffer } from 'src/swap/quoteGuards'
+import { lossPercentText } from 'src/swap/ReviewDetails'
 import type { PesosUnavailableHint } from 'src/swap/useSwapFlow'
-import { TokenBalance } from 'src/tokens/slice'
 
-type SideToken = Pick<TokenBalance, 'tokenId' | 'symbol'> | undefined
-
-export function lossAmountLabel(offer: LossOffer, sellToken: SideToken, buyToken: SideToken) {
-  const token = offer.side === 'sell' ? sellToken : buyToken
-  return exchangeAmountLabel(token, offer.amount)
-}
-
+// Loss is only ever shown as a percent (user 2026-12-27, "solo %"). Same figure
+// as the review row, so the notice, the checkbox and the sheet always agree.
 export function lossPercentLabel(offer: LossOffer) {
-  return new BigNumber(offer.percent).toFormat()
+  return lossPercentText(offer.percent)
 }
 
 // The short notice under the review title.
 export function LossNotice({
   offer,
   changed,
-  sellToken,
-  buyToken,
   testID,
 }: {
   offer: LossOffer
   changed: boolean
-  sellToken: SideToken
-  buyToken: SideToken
   testID: string
 }) {
   const { t } = useTranslation()
-  const values = {
-    amount: lossAmountLabel(offer, sellToken, buyToken),
-    percent: lossPercentLabel(offer),
-  }
+  const values = { percent: lossPercentLabel(offer) }
   return (
     <InLineNotification
       variant={NotificationVariant.Warning}
@@ -60,8 +46,6 @@ export function LossNotice({
 export function LossCheck({
   offer,
   accepted,
-  sellToken,
-  buyToken,
   pesos,
   tryUpTo,
   onAccept,
@@ -70,8 +54,6 @@ export function LossCheck({
 }: {
   offer: LossOffer
   accepted: boolean
-  sellToken: SideToken
-  buyToken: SideToken
   pesos?: PesosUnavailableHint
   tryUpTo?: { label: string; onPress(): void }
   onAccept(offer: LossOffer): void
@@ -80,7 +62,7 @@ export function LossCheck({
 }) {
   const { t } = useTranslation()
   const sheetRef = useRef<BottomSheetModalRefType>(null)
-  const amount = lossAmountLabel(offer, sellToken, buyToken)
+  const percent = lossPercentLabel(offer)
 
   const onPressCheck = () => {
     if (accepted) onUnaccept()
@@ -97,12 +79,12 @@ export function LossCheck({
       >
         <View style={styles.checkRow}>
           <CheckBox checked={accepted} checkedColor={Colors.primary} testID={`${testID}/Box`} />
-          <Text style={styles.checkLabel}>{t('swapFlow.loss.check', { amount })}</Text>
+          <Text style={styles.checkLabel}>{t('swapFlow.loss.check', { percent })}</Text>
         </View>
       </Touchable>
       <BottomSheet
         forwardedRef={sheetRef}
-        title={t('swapFlow.loss.sheetTitle', { amount, percent: lossPercentLabel(offer) })}
+        title={t('swapFlow.loss.sheetTitle', { percent })}
         testId={`${testID}/Sheet`}
       >
         <View style={styles.sheetBody}>

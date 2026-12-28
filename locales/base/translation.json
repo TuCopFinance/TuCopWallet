@@ -5749,11 +5749,11 @@
       "purpose": "You are swapping {{amount}} to {{token}}"
     },
     "loss": {
-      "amountLine": "With this amount you lose {{amount}} ({{percent}}%).",
-      "notice": "You lose {{amount}} ({{percent}}%) on this swap",
-      "changed": "The price changed: now you lose {{amount}} ({{percent}}%)",
-      "check": "I want to go on even if I lose {{amount}}",
-      "sheetTitle": "You will lose {{amount}} ({{percent}}%)",
+      "amountLine": "With this amount you lose {{percent}}%.",
+      "notice": "You lose {{percent}}% on this swap",
+      "changed": "The price changed: now you lose {{percent}}%",
+      "check": "I want to go on even if I lose {{percent}}%",
+      "sheetTitle": "You will lose {{percent}}%",
       "sheetWait": "If you wait until more is available, you will probably lose less.",
       "accept": "I accept the loss",
       "back": "Back"

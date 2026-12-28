@@ -255,7 +255,7 @@ describe('SwapReview', () => {
     expect(getByText('swapFlow.review.youReceiveAtLeast')).toBeTruthy()
     expect(getByTestId('LineItemRow/SwapReview/YouReceive')).toHaveTextContent(/US\$23,50/)
     expect(getByTestId('LineItemRow/SwapReview/PriceCost')).toHaveTextContent(
-      /swapFlow\.review\.lossValue.*"percent":"8,0"/
+      /swapFlow\.review\.lossValue.*"percent":"8"/
     )
     // No fee and no money line: nothing left for the detail, so it is not shown.
     expect(queryByTestId('SwapReview/Details/Toggle')).toBeNull()

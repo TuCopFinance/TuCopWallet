@@ -1,11 +1,8 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import React, { useState } from 'react'
-import { LossCheck, LossNotice } from 'src/swap/LossAcceptance'
+import { LossCheck, LossNotice, lossPercentLabel } from 'src/swap/LossAcceptance'
 import { LossOffer } from 'src/swap/quoteGuards'
-import networkConfig from 'src/web3/networkConfig'
 
-const pesos = { tokenId: networkConfig.copmTokenId, symbol: 'COPm' }
-const dollars = { tokenId: networkConfig.usdtTokenId, symbol: 'USDT' }
 const offer: LossOffer = {
   totalBps: 900,
   percent: '9.0',
@@ -20,8 +17,6 @@ function Harness({ onTry }: { onTry?: () => void }) {
     <LossCheck
       offer={offer}
       accepted={accepted}
-      sellToken={pesos}
-      buyToken={dollars}
       pesos="tryDollars"
       tryUpTo={onTry ? { label: 'try', onPress: onTry } : undefined}
       onAccept={() => setAccepted(true)}
@@ -47,10 +42,11 @@ describe('LossCheck', () => {
     expect(queryByTestId('Loss/Box/checked')).toBeNull()
   })
 
-  it('shows the loss, the wait hint and the Dolares hint in the sheet', () => {
-    const { getByText } = render(<Harness />)
-    expect(getByText(/swapFlow.loss.check/)).toBeTruthy()
-    expect(getByText(/swapFlow.loss.sheetTitle/)).toBeTruthy()
+  it('shows the loss only as a percent, plus the wait hint and the Dolares hint in the sheet', () => {
+    const { getByText, queryByText } = render(<Harness />)
+    expect(getByText(/swapFlow\.loss\.check.*"percent":"9"/)).toBeTruthy()
+    expect(getByText(/swapFlow\.loss\.sheetTitle.*"percent":"9"/)).toBeTruthy()
+    expect(queryByText(/amount|18000|18\.000/)).toBeNull()
     expect(getByText('swapFlow.loss.sheetWait')).toBeTruthy()
     expect(getByText('pesosUnavailable.tryDollars')).toBeTruthy()
   })
@@ -67,11 +63,16 @@ describe('LossCheck', () => {
 
 describe('LossNotice', () => {
   it('says the new loss after a worse price', () => {
-    const { getByText, rerender } = render(
-      <LossNotice offer={offer} changed={false} sellToken={pesos} buyToken={dollars} testID="N" />
-    )
-    expect(getByText(/swapFlow.loss.notice/)).toBeTruthy()
-    rerender(<LossNotice offer={offer} changed sellToken={pesos} buyToken={dollars} testID="N" />)
-    expect(getByText(/swapFlow.loss.changed/)).toBeTruthy()
+    const { getByText, rerender } = render(<LossNotice offer={offer} changed={false} testID="N" />)
+    expect(getByText(/swapFlow\.loss\.notice.*"percent":"9"/)).toBeTruthy()
+    rerender(<LossNotice offer={offer} changed testID="N" />)
+    expect(getByText(/swapFlow\.loss\.changed.*"percent":"9"/)).toBeTruthy()
+  })
+})
+
+describe('lossPercentLabel', () => {
+  it('uses the review row figure: one decimal, comma, no trailing zero', () => {
+    expect(lossPercentLabel({ ...offer, percent: '12.5' })).toBe('12,5')
+    expect(lossPercentLabel({ ...offer, percent: '9.0' })).toBe('9')
   })
 })

@@ -90,7 +90,7 @@ import { clientLimitCopyForCode } from 'src/tucopramp/clientLimits'
 import { isIdentityRateLimited, useIdentityLimitLock } from 'src/tucopramp/identityLimit'
 import IdentityLimitNotice from 'src/tucopramp/IdentityLimitNotice'
 import { serviceErrorCopy } from 'src/tucopramp/serviceErrors'
-import networkConfig, { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
+import { COPM_TOKEN_ID_MAINNET } from 'src/web3/networkConfig'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { formatPesos } from 'src/utils/numberFormat'
 
@@ -626,8 +626,6 @@ function WithdrawLossAccept({
   onTryUpTo?: (max: BigNumber) => void
 }) {
   const { t } = useTranslation()
-  const copmToken = useTokenInfo(COPM_TOKEN_ID_MAINNET)
-  const usdcToken = useTokenInfo(networkConfig.usdcTokenId)
   const accepted = useRampAcceptedLoss(lossKey)
   const offer = quoteState.state === 'price-refused' ? quoteState.offer : null
   const maxAmount = quoteState.state === 'price-refused' ? quoteState.maxAmount : null
@@ -642,15 +640,11 @@ function WithdrawLossAccept({
         <LossNotice
           offer={offer}
           changed={rampLossChanged(lossKey, offer)}
-          sellToken={copmToken}
-          buyToken={usdcToken}
           testID="withdraw-loss-notice"
         />
         <LossCheck
           offer={offer}
           accepted={false}
-          sellToken={copmToken}
-          buyToken={usdcToken}
           tryUpTo={
             onTryUpTo && maxAmount
               ? {
@@ -676,8 +670,6 @@ function WithdrawLossAccept({
         <LossCheck
           offer={offerAtQuoteCost(accepted, quoteState.quote.priceCost)}
           accepted
-          sellToken={copmToken}
-          buyToken={usdcToken}
           onAccept={(next) => acceptRampLoss(lossKey, next)}
           onUnaccept={() => unacceptRampLoss(lossKey)}
           testID="withdraw-loss"

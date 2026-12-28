@@ -5836,11 +5836,11 @@
       "purpose": "Vas a cambiar {{amount}} a {{token}}"
     },
     "loss": {
-      "amountLine": "Con este monto pierdes {{amount}} ({{percent}}%).",
-      "notice": "Pierdes {{amount}} ({{percent}}%) en este cambio",
-      "changed": "El precio cambió: ahora pierdes {{amount}} ({{percent}}%)",
-      "check": "Quiero seguir aunque pierda {{amount}}",
-      "sheetTitle": "Vas a perder {{amount}} ({{percent}}%)",
+      "amountLine": "Con este monto pierdes {{percent}}%.",
+      "notice": "Pierdes {{percent}}% en este cambio",
+      "changed": "El precio cambió: ahora pierdes {{percent}}%",
+      "check": "Quiero seguir aunque pierda {{percent}}%",
+      "sheetTitle": "Vas a perder {{percent}}%",
       "sheetWait": "Si esperas a que haya más disponible, probablemente pierdas menos.",
       "accept": "Acepto la pérdida",
       "back": "Volver"

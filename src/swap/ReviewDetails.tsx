@@ -11,15 +11,19 @@ type LossFigure = { percent: string; measured?: boolean }
 
 // The one loss figure a review shows: the same percent that decides the
 // 5% / 15% limits, price and our fee counted once.
+export function lossPercentText(value: BigNumber.Value): string {
+  return new BigNumber(value).toFormat(1).replace(/[.,]0$/, '')
+}
+
 export function lossRowLabel(t: TFunction, figure: LossFigure): string {
   const percent = new BigNumber(figure.percent)
   if (!percent.isFinite()) return ''
   if (figure.measured === false) {
-    return t('swapFlow.review.lossAtLeast', { percent: percent.toFormat(1) })
+    return t('swapFlow.review.lossAtLeast', { percent: lossPercentText(percent) })
   }
   if (!percent.gt(0)) return t('swapFlow.review.lossValue', { percent: '0' })
   if (percent.lt(0.1)) return t('swapFlow.review.lossUnder')
-  return t('swapFlow.review.lossValue', { percent: percent.toFormat(1) })
+  return t('swapFlow.review.lossValue', { percent: lossPercentText(percent) })
 }
 
 export function DetailLine({
