@@ -27,6 +27,8 @@ export interface ScreenProps {
   padding?: SpacingToken | 0
   scroll?: boolean
   keyboardAware?: boolean
+  // With keyboardAware: see KeyboardAwareScrollView keepEndInView.
+  keepEndInView?: boolean
   background?: string
   style?: StyleProp<ViewStyle>
   contentContainerStyle?: StyleProp<ViewStyle>
@@ -47,6 +49,7 @@ export default function Screen({
   padding = 'Regular16',
   scroll = false,
   keyboardAware = false,
+  keepEndInView = false,
   background = Colors.white,
   style,
   contentContainerStyle,
@@ -65,6 +68,7 @@ export default function Screen({
           // No KeyboardSpacer here: on iOS the inset is what lets the focused field scroll above
           // the keyboard. Android resizes the window (adjustResize).
           automaticallyAdjustKeyboardInsets
+          keepEndInView={keepEndInView}
           contentContainerStyle={[styles.grow, inner]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

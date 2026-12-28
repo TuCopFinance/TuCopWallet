@@ -289,6 +289,7 @@ function BridgeRampPayScreen() {
       edges={['bottom']}
       padding="Regular16"
       keyboardAware={pay.step !== 'amount' && pay.step !== 'review'}
+      keepEndInView={pay.step === 'recipient'}
       scroll={pay.step !== 'amount' && pay.step !== 'review'}
       contentContainerStyle={
         pay.step === 'amount' || pay.step === 'problem' || pay.step === 'review'
