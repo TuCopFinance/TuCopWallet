@@ -10,7 +10,7 @@ import {
 } from 'src/home/actions'
 import { CleverTapInboxMessage, cleverTapInboxMessagesChannel } from 'src/home/cleverTapInbox'
 import { fetchLocalCurrencyRateSaga } from 'src/localCurrency/saga'
-import { Actions as NetworkInfoActions } from 'src/networkInfo/actions'
+import { Actions as NetworkInfoActions, setNetworkConnectivity } from 'src/networkInfo/actions'
 import { networkConnectedSelector } from 'src/networkInfo/selectors'
 import { fetchPositionsSaga, fetchShortcutsSaga } from 'src/positions/saga'
 import { executeShortcutSuccess } from 'src/positions/slice'
@@ -19,6 +19,7 @@ import { Actions as SendActions } from 'src/send/actions'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { swapSuccess } from 'src/swap/slice'
 import { fetchTokenBalancesSaga } from 'src/tokens/saga'
+import { tokenFetchErrorSelector } from 'src/tokens/selectors'
 import { updateFeedFirstPage, updateTransactions } from 'src/transactions/slice'
 import Logger from 'src/utils/Logger'
 import { safely } from 'src/utils/safely'
@@ -89,14 +90,17 @@ export function* watchRefreshBalances() {
 }
 
 // A balance fetch that failed offline keeps the offline bar up until one
-// succeeds, so fetch again as soon as the connection is back.
+// succeeds, so fetch again as soon as the connection is back. NetInfo sends
+// another event once the internet answers, so a refresh that went out too
+// early is tried again on it while the error is still set.
 export function* refreshBalancesOnReconnect() {
   let wasConnected = yield* select(networkConnectedSelector)
   while (true) {
-    const { connected } = (yield* take(NetworkInfoActions.SET_CONNECTED)) as {
-      connected: boolean
-    }
-    if (connected && !wasConnected) {
+    const { connected } = yield* take<ReturnType<typeof setNetworkConnectivity>>(
+      NetworkInfoActions.SET_CONNECTED
+    )
+    const balancesFailed = yield* select(tokenFetchErrorSelector)
+    if (connected && (!wasConnected || balancesFailed)) {
       yield* put(refreshAllBalancesAction())
     }
     wasConnected = connected

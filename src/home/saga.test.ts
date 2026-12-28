@@ -35,7 +35,8 @@ describe('withLoading Saga', () => {
 })
 
 describe('refreshBalancesOnReconnect', () => {
-  const withConnected = (connected: boolean) => ({ networkInfo: { connected } }) as any
+  const withConnected = (connected: boolean, error = false) =>
+    ({ networkInfo: { connected }, tokens: { error } }) as any
 
   it('refreshes balances when the connection comes back', async () => {
     const { effects } = await expectSaga(refreshBalancesOnReconnect)
@@ -63,5 +64,13 @@ describe('refreshBalancesOnReconnect', () => {
       .dispatch(setNetworkConnectivity(true))
       .silentRun(50)
     expect(effects.put).toEqual([put(refreshAllBalances()), put(refreshAllBalances())])
+  })
+
+  it('tries again on a later online event while the balances still failed', async () => {
+    const { effects } = await expectSaga(refreshBalancesOnReconnect)
+      .withState(withConnected(true, true))
+      .dispatch(setNetworkConnectivity(true))
+      .silentRun(50)
+    expect(effects.put).toEqual([put(refreshAllBalances())])
   })
 })
