@@ -69,6 +69,7 @@ import { signAndBuildUniswapV4SwapTx } from 'src/swap/uniswapV4Saga'
 import { revertNameForSelector } from 'src/viem/revertNames'
 import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { SPEND_BALANCE_SHORT } from 'src/gold/consts'
+import { DEFAULT_SLIPPAGE_PERCENTAGE } from 'src/gold/useGoldQuote'
 import { getPreparedTransactions } from 'src/viem/preparedTransactionSerialization'
 import { SendPreparedTransactionsOptions, sendPreparedTransactions } from 'src/viem/saga'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
@@ -184,6 +185,9 @@ function* submitGoldTxsWithOpRethRetry({
         feeCurrencies,
         feature: 'gold' as const,
         shownCostDecides: true,
+        // The reviewed quote's own parameters (useGoldQuote fetchBackendQuote).
+        slippagePercentage: DEFAULT_SLIPPAGE_PERCENTAGE,
+        atomicBatch: true,
         ...(quote.acceptedLossBps !== undefined && { acceptedLossBps: quote.acceptedLossBps }),
       })
     } catch (refetchErr) {

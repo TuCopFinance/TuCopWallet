@@ -182,6 +182,8 @@ export interface FetchSwapQuoteArgs {
   shownCostDecides?: boolean
   /** Slippage cap for the guard; pass the signing quote's so both agree. */
   maxSlippagePercent?: number
+  /** Only when the signing quote is a batch one too, so both price the same fee. */
+  atomicBatch?: boolean
 }
 
 export interface FetchSwapQuoteResult {
@@ -332,6 +334,7 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     priceCheck,
     shownCostDecides,
     maxSlippagePercent,
+    atomicBatch = false,
   } = args
 
   // Token IDs are in the form "networkId:0xaddress"
@@ -357,8 +360,10 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     // get the real prepared transactions.
     ...(quoteOnly && { quoteOnly: 'true' }),
   }
-  const response = await fetchSwapQuoteAtomic(params, (url) =>
-    fetchSwapQuoteWithBackoff(url, signal)
+  const response = await fetchSwapQuoteAtomic(
+    params,
+    (url) => fetchSwapQuoteWithBackoff(url, signal),
+    { atomicBatch }
   )
 
   if (!response.ok) {
@@ -824,8 +829,6 @@ export interface FetchSwapQuoteForExecutionArgs extends FetchSwapQuoteArgs {
   toToken?: TokenBalance
   referencePrices?: SwapReferencePrices
   feeCurrencies: TokenBalance[]
-  /** Only for callers that run batchCalls inside one BatchExecutor.execute. */
-  atomicBatch?: boolean
   feature?: BusinessFeature
   // The loss the person accepted for this amount (see SwapQuoteRequest.acceptedLossBps).
   acceptedLossBps?: number

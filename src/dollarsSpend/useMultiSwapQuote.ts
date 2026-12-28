@@ -1,5 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { useEffect, useState } from 'react'
+import { dollarsSpendRunsBatch } from 'src/dollarsSpend/batchQuote'
 import { SpendStep } from 'src/dollarsSpend/types'
 import Logger from 'src/utils/Logger'
 import { useSelector } from 'src/redux/hooks'
@@ -9,6 +10,7 @@ import {
   SwapPriceCost,
   swapPriceCheck,
 } from 'src/swap/quoteGuards'
+import { walletConnectBlocksActivation } from 'src/swap/activation/eligibility'
 import { swapReferencePricesSelector } from 'src/swap/referencePrices'
 import { MULTI_SWAP_SLIPPAGE_PERCENTAGE, SWAP_PRICE_LIMITS } from 'src/swap/priceLimits'
 import { FetchSwapQuoteResult, fetchSwapQuote } from 'src/swap/useSwapQuote'
@@ -59,6 +61,9 @@ export function useMultiSwapQuote(
     tokensByIdSelector(state, [networkConfig.defaultNetworkId])
   )
   const referencePrices = useSelector(swapReferencePricesSelector)
+  const walletConnectBlocks = useSelector((state) => walletConnectBlocksActivation(state))
+  // Unknown until the wallet's code is read; no quote is asked before.
+  const [runsBatch, setRunsBatch] = useState<boolean | null>(null)
   const [priceCost, setPriceCost] = useState<SwapPriceCost | null>(null)
   const [loading, setLoading] = useState(steps.length > 0)
   const [error, setError] = useState<Error | undefined>(undefined)
@@ -73,6 +78,24 @@ export function useMultiSwapQuote(
   // Depend on the serialized list of (tokenId, amount) pairs so the effect
   // re-fires only when the steps actually change.
   const stepsKey = steps.map((s) => `${s.tokenId}:${s.amountTokenWhole.toString()}`).join(',')
+
+  useEffect(() => {
+    if (!walletAddress) return
+    let stale = false
+    setRunsBatch(null)
+    dollarsSpendRunsBatch(walletAddress, walletConnectBlocks)
+      .then((value) => {
+        if (!stale) setRunsBatch(value)
+      })
+      .catch(() => {
+        // Only reached with the 7702 gate on. The backend adds the Mento fee
+        // only for a delegated wallet, so the batch quote is never too high.
+        if (!stale) setRunsBatch(true)
+      })
+    return () => {
+      stale = true
+    }
+  }, [walletAddress, walletConnectBlocks])
 
   useEffect(() => {
     if (steps.length === 0 || !walletAddress) {
@@ -91,6 +114,7 @@ export function useMultiSwapQuote(
     setLoading(true)
     setPriceCost(null)
     setError(undefined)
+    if (runsBatch === null) return
 
     // AbortController is shared across all N parallel quotes for this effect
     // cycle. When the user keeps typing (or unmounts), the cleanup function
@@ -133,6 +157,8 @@ export function useMultiSwapQuote(
             // guaranteed minimum, so a different slippage moves the figure.
             slippagePercentage: MULTI_SWAP_SLIPPAGE_PERCENTAGE,
             maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
+            // Same as the signing legs: the batch asks atomicBatch, the leg loop does not.
+            atomicBatch: runsBatch,
           })
         })
       ).then((settled) => {
@@ -211,7 +237,7 @@ export function useMultiSwapQuote(
       controller.abort()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepsKey, toTokenId, walletAddress, refreshNonce])
+  }, [stepsKey, toTokenId, walletAddress, refreshNonce, runsBatch])
 
   return {
     loading,
