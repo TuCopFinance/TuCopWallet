@@ -150,13 +150,15 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
   const issue: SwapAmountIssue | null = (() => {
     if (!parsedOunces.gt(0)) return null
     if (overBalance && balance) return { kind: 'overBalance', balance }
+    // Without any fee coin there is nothing to estimate the fee with, so no amount.
     if (noFeeCurrency) return { kind: 'feeMissing', feeTokens: [] }
     if (loading) return null
-    if (
-      quoteError instanceof GoldNotEnoughForFeeError ||
-      quoteError instanceof GoldLowerAmountForFeeError
-    ) {
-      return { kind: 'feeMissing', feeTokens: [] }
+    const feeTokens = feeCurrenciesWithBalance.map((c) => c.symbol)
+    if (quoteError instanceof GoldNotEnoughForFeeError) {
+      return { kind: 'feeMissing', feeTokens, shortfall: quoteError.shortfall }
+    }
+    if (quoteError instanceof GoldLowerAmountForFeeError) {
+      return { kind: 'feeMissing', feeTokens }
     }
     if (!isConnected && (quoteError || !receiveAmount)) return { kind: 'offline' }
     if (

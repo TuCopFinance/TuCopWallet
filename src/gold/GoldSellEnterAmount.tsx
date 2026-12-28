@@ -164,6 +164,7 @@ export default function GoldSellEnterAmount(_props: Props) {
             kind: 'error',
             text: feeMissingText(t, {
               feeSymbols: issue.feeTokens,
+              shortfall: issue.shortfall,
               usdToLocalRate,
               localCurrencySymbol,
             }),
