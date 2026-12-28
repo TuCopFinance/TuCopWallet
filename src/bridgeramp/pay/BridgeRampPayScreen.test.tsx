@@ -1090,6 +1090,28 @@ describe('BridgeRampPayScreen pre-checks', () => {
     expect(navigateBack).toHaveBeenCalled()
   })
 
+  it('keeps the end above the keyboard on the key step only, never on the identity form', () => {
+    // The scroll gets onContentSizeChange only with keepEndInView.
+    const keyStep = renderPay()
+    expect(keyStep.getByTestId('bridgeramppay-recipient')).toBeTruthy()
+    expect(keyStep.getByTestId('KeyboardAwareScrollView').props.onContentSizeChange).toBeInstanceOf(
+      Function
+    )
+    keyStep.unmount()
+
+    const identity = renderPay('0', [], {
+      status: 'loaded',
+      value: null,
+      needsOnboarding: true,
+      errorCode: null,
+      onboarding: { status: 'idle', errorCode: null, errorRequestId: null },
+    } as RootState['bridgeramp']['party'])
+    expect(identity.getByTestId('bridgeramppay-identity')).toBeTruthy()
+    expect(
+      identity.getByTestId('KeyboardAwareScrollView').props.onContentSizeChange
+    ).toBeUndefined()
+  })
+
   it('asks for identity first, before the dollars check, with no step', () => {
     const { getByTestId, queryByTestId } = renderPay('0', [], {
       status: 'loaded',

@@ -221,6 +221,8 @@ function BridgeRampPayScreen() {
     (!!recipientError && NO_RESPONSE_CODES.has(recipientError))
 
   let content: React.ReactNode
+  // Only the key step has its field last; the identity form under 'recipient' does not.
+  let keyStepShown = false
   if (!enabled || pay.unavailable) {
     content = <UnavailableState />
   } else if (!unlocked) {
@@ -240,6 +242,7 @@ function BridgeRampPayScreen() {
           content = <NoResponseState />
         } else {
           content = <KeyStep />
+          keyStepShown = true
         }
         break
       case 'name':
@@ -289,7 +292,7 @@ function BridgeRampPayScreen() {
       edges={['bottom']}
       padding="Regular16"
       keyboardAware={pay.step !== 'amount' && pay.step !== 'review'}
-      keepEndInView={pay.step === 'recipient'}
+      keepEndInView={keyStepShown}
       scroll={pay.step !== 'amount' && pay.step !== 'review'}
       contentContainerStyle={
         pay.step === 'amount' || pay.step === 'problem' || pay.step === 'review'
