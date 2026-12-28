@@ -51,7 +51,17 @@ function shortLines(
       })
     )
   }
-  const period = limit.day ? 'day' : limit.month ? 'month' : null
+  // With both, the smaller remaining is what can really be used.
+  const period =
+    limit.day && limit.month
+      ? new BigNumber(limit.month.remaining).lt(limit.day.remaining)
+        ? 'month'
+        : 'day'
+      : limit.day
+        ? 'day'
+        : limit.month
+          ? 'month'
+          : null
   if (period) {
     const remaining = limit[period]!.remaining
     if (new BigNumber(remaining).lte(0)) {

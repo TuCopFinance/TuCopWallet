@@ -272,6 +272,30 @@ describe('ClientLevelCard with five levels', () => {
     expect(usedMonth.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
       'clientLimits.short.usedMonth'
     )
+    const monthSmaller = render2({
+      ...withdraw,
+      day: { limit: '1000', used: '0', remaining: '1000' },
+      month: { limit: '3000', used: '2700', remaining: '300' },
+    })
+    expect(monthSmaller.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      /^clientLimits\.short\.leftMonth.*300,00/
+    )
+    const monthUsed = render2({
+      ...withdraw,
+      day: { limit: '1000', used: '0', remaining: '1000' },
+      month: { limit: '3000', used: '3000', remaining: '0' },
+    })
+    expect(monthUsed.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      'clientLimits.short.usedMonth'
+    )
+    const equal = render2({
+      ...withdraw,
+      day: { limit: '1000', used: '700', remaining: '300' },
+      month: { limit: '3000', used: '2700', remaining: '300' },
+    })
+    expect(equal.getByTestId('client-level-card-withdraw-line1')).toHaveTextContent(
+      /^clientLimits\.short\.leftToday.*300,00/
+    )
     const maxOnly = render2({ ...withdraw, day: null, month: null })
     expect(maxOnly.queryByTestId('client-level-card-withdraw-line1')).toBeNull()
   })
