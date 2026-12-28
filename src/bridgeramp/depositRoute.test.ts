@@ -127,7 +127,9 @@ describe('quoteDepositConversionRoute', () => {
   })
 
   describe('on a wallet without code (Permit2 two-pool route)', () => {
-    const permit2 = (over: { spender?: string; userAddress?: string } = {}) => ({
+    const permit2 = (
+      over: { spender?: string; userAddress?: string; minBuyAmount?: string } = {}
+    ) => ({
       typedData: {
         domain: {
           name: 'Permit2',
@@ -153,7 +155,7 @@ describe('quoteDepositConversionRoute', () => {
         route: 'v4_v3',
         userAddress: over.userAddress ?? WALLET,
         sellAmount: USDC_IN.toString(),
-        minBuyAmount: COPM_MIN.toFixed(0),
+        minBuyAmount: over.minBuyAmount ?? COPM_MIN.toFixed(0),
         deadline: '1',
         permitToken: USDC_ADDRESS_CELO,
         permitAmount: USDC_IN.toString(),
@@ -162,7 +164,9 @@ describe('quoteDepositConversionRoute', () => {
         permitSigDeadline: '1',
       },
     })
-    const permit2Quote = (over: { spender?: string; userAddress?: string } = {}) =>
+    const permit2Quote = (
+      over: { spender?: string; userAddress?: string; minBuyAmount?: string } = {}
+    ) =>
       backendQuote({
         provider: 'uniswap-v4',
         allowanceTarget: PERMIT2,
@@ -196,6 +200,7 @@ describe('quoteDepositConversionRoute', () => {
     it.each([
       ['a permit for another spender', { spender: '0x1111111111111111111111111111111111111111' }],
       ['a body for another wallet', { userAddress: '0x1111111111111111111111111111111111111111' }],
+      ['a body minimum equal to the exact output', { minBuyAmount: COPM_OUT.toFixed(0) }],
     ])('falls back to Mento on %s', async (_label, over) => {
       jest.mocked(fetchSwapQuoteForExecution).mockResolvedValue(permit2Quote(over) as any)
       jest.mocked(quoteMentoSwap).mockResolvedValue(mentoQuote)
