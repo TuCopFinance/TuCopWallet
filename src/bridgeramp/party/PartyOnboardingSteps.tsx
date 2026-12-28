@@ -138,9 +138,10 @@ export default function PartyOnboardingSteps() {
   const canSendCode =
     namesValid && documentValid && emailValid && consent && !emailRefused && !sending && !submitting
 
-  // A retry of the same identity and email reuses the key and the consent
-  // time, so a create whose answer was lost can never make a second party.
-  const lastCreate = useRef<{ identity: string; key: string; acceptedAt: string } | null>(null)
+  // A retry of the same identity and email keeps the consent time, so the
+  // body is the same and platformFetch sends a lost create with its first
+  // key. Each tap still gets a new key: the ramp stores final refusals per key.
+  const lastCreate = useRef<{ identity: string; acceptedAt: string } | null>(null)
 
   const submitParty = (verifiedEmail: string) => {
     const identity = {
@@ -155,11 +156,7 @@ export default function PartyOnboardingSteps() {
     }
     const signature = JSON.stringify(identity)
     if (lastCreate.current?.identity !== signature) {
-      lastCreate.current = {
-        identity: signature,
-        key: uuidv4(),
-        acceptedAt: new Date().toISOString(),
-      }
+      lastCreate.current = { identity: signature, acceptedAt: new Date().toISOString() }
     }
     dispatch(
       createBridgeRampParty({
@@ -171,7 +168,7 @@ export default function PartyOnboardingSteps() {
           },
           redirect_url: BRIDGE_RAMP_KYC_REDIRECT_URL,
         },
-        idempotencyKey: lastCreate.current.key,
+        idempotencyKey: uuidv4(),
       })
     )
   }
