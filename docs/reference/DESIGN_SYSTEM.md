@@ -301,6 +301,7 @@ These do not change: Layout.screenMargin 16 (one margin across the app), cardGap
 - Rows wrap, they don't cut. A label/value row puts the value under the label when both don't fit on one line. Never use numberOfLines on money, dates or penalty text.
 - Words never split. A settings row (`SettingsItemTextValue`) with a pill or value puts them under the title whenever the phone's text is larger than default.
 - A form field being typed in stays above the keyboard: put the form in `KeyboardAwareScrollView` (with `KeyboardSpacer` after the footer on screens that have one) or `Screen keyboardAware`, never a plain ScrollView.
+- Android 15+ (targetSdk 35+, edge to edge) no longer resizes the window for the keyboard. MainActivity pads the app content by the keyboard inset, so adjustResize behaves as before on every Android version, and `KeyboardSpacer` stays at 0 there. Never add per-screen Android keyboard offsets.
 - A short form whose field is the last thing on the screen (Bre-B key in Retirar and Pagar) also sets `keepEndInView`: while the keyboard is open, the helper, notice or error under the field stays fully visible above the footer button, also when it appears while typing (iPhone SE). No per-screen offsets.
 - Screens scroll. The fixed footer holds only the button, the acceptance line and, on compact, the figure plus fee (rule 5).
 
