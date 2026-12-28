@@ -87,6 +87,7 @@ function DepositEntry({ navigation }: Props) {
       edges={['bottom']}
       padding="Regular16"
       keyboardAware
+      keepEndInView={onboarding}
       contentContainerStyle={styles.content}
     >
       {!onboarding && <RampStepBadge action="buy" label={t('rampProviders.bridgeramp.name')} />}
@@ -164,6 +165,7 @@ function WithdrawFlow({ prefill }: { prefill: DirectWithdrawPrefill | null }) {
         edges={['bottom']}
         padding="Regular16"
         keyboardAware
+        keepEndInView={onboarding}
         contentContainerStyle={styles.content}
       >
         {!onboarding && (

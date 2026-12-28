@@ -30,6 +30,7 @@ Decisions the product owner has made about TuCop Wallet. They win over every oth
 - Each service can be switched off on its own. A switched-off service stops new operations only. What is in progress can always finish.
 - TuCOP Ramp is an external service. The wallet adapts to its API, rules and timeline.
 - Every service asks a new client for an email, with no skip. P2P TuCOP decides by what the ramp has (`/p2p/users/me`), never by data saved on the phone: an email the ramp has comes filled in to confirm or change, otherwise the field is empty. The email is always sent on P2P buy and sell orders.
+- A new client always gives an email, in every service. In Rampa Externa the email is checked with a 6-digit code before the account is created, and the account is created only with that checked email: the app cannot change it later. A person who already has an account is never asked for the email or a code.
 
 ## Screens
 

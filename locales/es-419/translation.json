@@ -4691,7 +4691,8 @@
         "rate_limited_email": "Enviamos demasiados correos a esa dirección. Espera unos minutos e intenta de nuevo.",
         "rate_limited_party_session": "Hiciste demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.",
         "provider_unavailable": "El servicio de verificación no está disponible en este momento. Intenta de nuevo en unos minutos.",
-        "redirect_url_not_allowed": "No pudimos abrir la verificación. Actualiza la app e intenta de nuevo."
+        "redirect_url_not_allowed": "No pudimos abrir la verificación. Actualiza la app e intenta de nuevo.",
+        "email_not_verified_here": "Confirma tu correo con el código antes de crear la cuenta."
       },
       "nameTitle": "¿Cómo te llamas?",
       "nameBody": "Escríbelo como aparece en tu documento.",
@@ -4702,7 +4703,27 @@
       "fixDocument": "Corregir documento",
       "next": "Continuar",
       "back": "Atrás",
-      "pinReason": "Para crear tu cuenta de Rampa Externa"
+      "pinReason": "Para crear tu cuenta de Rampa Externa",
+      "sendCode": "Enviar código",
+      "codeTitle": "Revisa tu correo",
+      "codeBody": "Te enviamos un código de 6 dígitos a <0>{{email}}</0>.",
+      "codePlaceholder": "Código de 6 dígitos",
+      "changeEmail": "Cambiar correo",
+      "codeSpam": "Si no lo ves, revisa en correo no deseado.",
+      "resendCode": "Reenviar código",
+      "resendIn": "Reenviar en {{secondsRemaining}} s",
+      "creatingAccount": "Creando tu cuenta...",
+      "emailNotAllowed": "No podemos usar ese correo. Usa otro.",
+      "codeError": {
+        "wrong": "Ese código no sirve. Revísalo o pide uno nuevo.",
+        "tooMany": "Hiciste muchos intentos. Espera {{minutes}} min y pide un código nuevo.",
+        "dailyLimit": "Por hoy no podemos enviar más códigos. Intenta después de las {{time}}.",
+        "dailyLimitNoTime": "Por hoy no podemos enviar más códigos. Intenta de nuevo más tarde.",
+        "notSent": "No pudimos enviarte el código. Intenta de nuevo en un momento.",
+        "other": "No pudimos enviarte el código ({{code}}). Intenta de nuevo.",
+        "notChecked": "No pudimos revisar el código. Intenta de nuevo."
+      },
+      "createAccount": "Crear cuenta"
     },
     "deposit": {
       "keyCopied": "Llave copiada",

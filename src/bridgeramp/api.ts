@@ -1,5 +1,5 @@
 import { Address } from 'viem'
-import { PlatformFetchArgs, platformFetch } from 'src/bridgeramp/platformClient'
+import { PartySession, PlatformFetchArgs, platformFetch } from 'src/bridgeramp/platformClient'
 
 // Typed wrappers over TuCOPRamp's platform API for TuCOP Ramp powered by
 // Bridge. Shapes follow TuCOPRamp main developer-docs (parties.mdx,
@@ -69,6 +69,30 @@ export interface CreatePartyRequest {
   // Required for wallet sessions when the party has no verified email yet.
   email?: string
   redirect_url: string
+}
+
+// Email code (parties.mdx): a 6-digit code to the email, then the code back
+// for a session that proves it. Session calls take no Idempotency-Key.
+export function requestEmailCode(email: string, opts?: CallOpts): Promise<{ expires_at: string }> {
+  return platformFetch<{ expires_at: string }>({
+    ...opts,
+    method: 'POST',
+    path: '/sessions/email-otp',
+    body: { email },
+  })
+}
+
+export function verifyEmailCode(
+  email: string,
+  code: string,
+  opts?: CallOpts
+): Promise<PartySession> {
+  return platformFetch<PartySession>({
+    ...opts,
+    method: 'POST',
+    path: '/sessions/email-otp/verify',
+    body: { email, code },
+  })
 }
 
 export function createParty(

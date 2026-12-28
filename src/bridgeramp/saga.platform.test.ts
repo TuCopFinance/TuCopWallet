@@ -8,6 +8,7 @@ import * as api from 'src/bridgeramp/api'
 import { MentoOracleUnavailableError, MentoQuote, quoteMentoSwap } from 'src/bridgeramp/mentoRouter'
 import { prepareBridgeRampCalls } from 'src/bridgeramp/prepare'
 import { openWalletPartySession, revokePartySession } from 'src/bridgeramp/platformClient'
+import { confirmEmailCode, forgetVerifiedEmails } from 'src/bridgeramp/party/emailCheck'
 import {
   DEPOSIT_WINDOW_MS,
   SETTLE_GUARD_MS,
@@ -335,6 +336,31 @@ describe('createPartySaga', () => {
     consent: { version: '2026-10-10', accepted_at: '2026-10-10T18:00:00Z' },
     redirect_url: 'https://tucop.xyz/ramp/verificacion-lista',
   }
+
+  beforeEach(async () => {
+    mockedApi.verifyEmailCode.mockResolvedValue({
+      token: 'tps_email',
+      method: 'email_otp',
+      expires_at: '2026-12-28T17:00:00Z',
+      party_id: null,
+    } as any)
+    jest.mocked(revokePartySession).mockResolvedValue(undefined as any)
+    await confirmEmailCode(' Ana@Example.com', '493027')
+  })
+
+  afterEach(() => {
+    forgetVerifiedEmails()
+  })
+
+  it('never creates a party with an email that was not proven with a code', async () => {
+    forgetVerifiedEmails()
+    await expectSaga(createPartySaga, createBridgeRampParty({ request, idempotencyKey: 'idem' }))
+      .withReducer(rootReducer, root(withSession()))
+      .put(onboardingFailed({ code: 'email_not_verified_here' }))
+      .not.put(onboardingSubmitting())
+      .run()
+    expect(mockedApi.createParty).not.toHaveBeenCalled()
+  })
 
   it('creates the party and stores it with its verification links', async () => {
     const created = { ...party, links: { kyc: 'https://verify/kyc', tos: 'https://verify/tos' } }

@@ -18,6 +18,7 @@ import {
 import { checksumAddressFields } from 'src/tucopramp/checksumAddresses'
 import { rememberClientLimitError } from 'src/tucopramp/clientLimitErrors'
 import {
+  holdsIdentityLimit,
   identityLimitGroup,
   isIdentityLimitLocked,
   localIdentityRefusal,
@@ -283,11 +284,13 @@ async function platformFetchAttempt<T>(
     retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
     envelope,
   })
-  rememberIdentityLimit(
-    error.code,
-    error.retryAfterSeconds,
-    identityLimitGroup(args.method, args.path)
-  )
+  if (holdsIdentityLimit(args.path)) {
+    rememberIdentityLimit(
+      error.code,
+      error.retryAfterSeconds,
+      identityLimitGroup(args.method, args.path)
+    )
+  }
   reportServiceError(error, { api: 'direct', method: args.method })
   reportProviderRejection(error, envelope, args.method)
   throw error

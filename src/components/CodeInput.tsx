@@ -23,6 +23,8 @@ interface Props {
   testID?: string
   style?: StyleProp<ViewStyle>
   autoFocus?: boolean
+  // False while the caller does not take a code (e.g. a wait before a new one).
+  editable?: boolean
 }
 
 export default function CodeInput({
@@ -33,6 +35,7 @@ export default function CodeInput({
   testID,
   style,
   autoFocus,
+  editable,
 }: Props) {
   const showInput = status === CodeInputStatus.Inputting || status === CodeInputStatus.Error
   const showSpinner = status === CodeInputStatus.Processing
@@ -70,6 +73,7 @@ export default function CodeInput({
             }}
             autoCapitalize="none"
             autoFocus={autoFocus}
+            editable={editable}
             testID={testID}
           />
         ) : (
