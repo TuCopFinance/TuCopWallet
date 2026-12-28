@@ -443,7 +443,11 @@ function* showActionRequest(request: WalletKitTypes.EventArguments['session_requ
     yield* put(denyRequest(request, getSdkError('WC_METHOD_UNSUPPORTED')))
     return
   }
-  const refused = refusedSignRequest(method, request.params.request.params)
+  const refused = refusedSignRequest(
+    method,
+    request.params.request.params,
+    yield* select(walletAddressSelector)
+  )
   if (refused) {
     Logger.warn(TAG, `Refused dapp signing request: ${refused}`)
     yield* put(denyRequest(request, getSdkError('WC_METHOD_UNSUPPORTED')))

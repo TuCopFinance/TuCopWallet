@@ -18,10 +18,30 @@ function typedDataDomain(raw: unknown): { name?: unknown; verifyingContract?: un
   }
 }
 
+function transactionTo(params: unknown): string | null {
+  const tx = Array.isArray(params) ? params[0] : undefined
+  const to = tx && typeof tx === 'object' ? (tx as { to?: unknown }).to : undefined
+  return typeof to === 'string' ? to.toLowerCase() : null
+}
+
 // Why a dapp's signing request is refused, or null when it may go ahead.
-// eth_sign signs a raw hash, which can be a UserOperation hash.
-export function refusedSignRequest(method: string, params: unknown): string | null {
+// eth_sign signs a raw hash, which can be a UserOperation hash. A transaction
+// to the wallet itself runs the delegated code (executeBatch / execute) and
+// can move anything while the request screen shows "your address, 0".
+export function refusedSignRequest(
+  method: string,
+  params: unknown,
+  walletAddress?: string | null
+): string | null {
   if (method === SupportedActions.eth_sign) return 'eth_sign_refused'
+  if (
+    method === SupportedActions.eth_sendTransaction ||
+    method === SupportedActions.eth_signTransaction
+  ) {
+    const to = transactionTo(params)
+    if (!walletAddress || to === null) return null
+    return to === walletAddress.toLowerCase() ? 'self_call_refused' : null
+  }
   if (
     method !== SupportedActions.eth_signTypedData &&
     method !== SupportedActions.eth_signTypedData_v4

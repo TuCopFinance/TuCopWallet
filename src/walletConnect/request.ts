@@ -33,11 +33,6 @@ export function* handleRequest(
   // action using the default network even if the network is not supported.
   // Context
   // https://valora-app.slack.com/archives/C04B61SJ6DS/p1708336430158639?thread_ts=1708021233.998389&cid=C04B61SJ6DS
-  const refused = refusedSignRequest(method, params)
-  if (refused) {
-    throw new Error(`refused signing request: ${refused}`)
-  }
-
   const network: Network | undefined = walletConnectChainIdToNetwork[chainId]
   if (!network && !chainAgnosticActions.includes(method)) {
     throw new Error('unsupported network')
@@ -48,6 +43,12 @@ export function* handleRequest(
     networkConfig.viemChain[network ?? networkIdToNetwork[networkConfig.defaultNetworkId]]
   )
   const account = yield* call(getWalletAddress)
+  const refused =
+    refusedSignRequest(method, params, account) ??
+    refusedSignRequest(method, [serializableTransactionRequest], account)
+  if (refused) {
+    throw new Error(`refused signing request: ${refused}`)
+  }
   yield* call(unlockAccount, account)
 
   switch (method) {

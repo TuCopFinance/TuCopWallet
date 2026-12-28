@@ -401,12 +401,21 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
   }
 
   // Simple7702Account and our previous executor take different calls.
-  let walletKind: WalletCode
+  let walletKind: WalletCode | null = null
   try {
     walletKind = yield* call(readWalletCodeKind, walletAddress as Address, Network.Celo)
   } catch (err) {
     Logger.warn(TAG, `wallet code read failed: ${err instanceof Error ? err.message : String(err)}`)
-    yield* put(multiSwapStepFailed({ index: 0, errorMessage: 'Wallet check unavailable' }))
+  }
+  if (walletKind !== 'target' && walletKind !== 'previous') {
+    yield* put(
+      multiSwapStepFailed({
+        index: 0,
+        errorMessage: walletKind
+          ? `batch needs an activated wallet (${walletKind})`
+          : 'Wallet check unavailable',
+      })
+    )
     yield* delay(50)
     yield* put(multiSwapTransitionComplete())
     return

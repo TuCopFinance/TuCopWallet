@@ -34,6 +34,21 @@ describe('refusedSignRequest', () => {
     }
   })
 
+  it('refuses a dapp transaction to the wallet itself', () => {
+    const wallet = '0x00000000000000000000000000000000000000Ab'
+    for (const method of [
+      SupportedActions.eth_sendTransaction,
+      SupportedActions.eth_signTransaction,
+    ]) {
+      expect(
+        refusedSignRequest(method, [{ to: wallet.toLowerCase(), data: '0x34fcd5be' }], wallet)
+      ).toBe('self_call_refused')
+      expect(
+        refusedSignRequest(method, [{ to: '0x00000000000000000000000000000000000000cd' }], wallet)
+      ).toBeNull()
+    }
+  })
+
   it('lets other typed data, personal_sign and transactions through', () => {
     expect(
       refusedSignRequest(SupportedActions.eth_signTypedData_v4, [

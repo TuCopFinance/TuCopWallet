@@ -56,7 +56,8 @@ jest.mock('src/viem', () => ({
     celo: {
       readContract: jest.fn().mockResolvedValue(BigInt('100000000')), // matches stepUsat amount
       getBalance: jest.fn().mockResolvedValue(BigInt(1)), // > 0 -> picks CELO native
-      getCode: jest.fn().mockResolvedValue('0x'),
+      // Our previous executor's designator: the batch runs execute().
+      getCode: jest.fn().mockResolvedValue('0xef0100ae6a87e88b55644eda54c3aa55b11944ee5e1dfe'),
       waitForTransactionReceipt: jest.fn().mockResolvedValue({ status: 'success' }),
     },
   },
@@ -913,6 +914,25 @@ describe('7702 batch call by wallet code', () => {
     expect(decoded.args[0].map((c) => c.data)).toEqual(
       mentoQuoteResult.batchCalls.map((c) => c.data)
     )
+  })
+
+  it('sends nothing to a wallet that is not activated', async () => {
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(readWalletCodeKind), 'none'],
+      ])
+      .put(
+        multiSwapStepFailed({ index: 0, errorMessage: 'batch needs an activated wallet (none)' })
+      )
+      .not.call.fn(fetchSwapQuoteForExecution)
+      .silentRun()
+    expect(wallet.sendTransaction).not.toHaveBeenCalled()
   })
 
   it('sends nothing when the wallet code cannot be read', async () => {

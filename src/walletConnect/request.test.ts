@@ -181,6 +181,22 @@ describe(handleRequest, () => {
     ).rejects.toThrow('refused signing request: eth_sign_refused')
   })
 
+  it('refuses a dapp transaction to the wallet itself', async () => {
+    const selfCall = { from: '0xwallet', to: '0xWALLET', data: '0x34fcd5be' }
+    await expect(
+      expectSaga(
+        handleRequest,
+        {
+          request: { method: SupportedActions.eth_sendTransaction, params: [selfCall] },
+          chainId: 'eip155:42220',
+        },
+        selfCall as any
+      )
+        .withState(state)
+        .run()
+    ).rejects.toThrow('refused signing request: self_call_refused')
+  })
+
   it('supports eth_signTypedData_v4', async () => {
     await expectSaga(handleRequest, signTypedDataV4Request)
       .withState(state)
