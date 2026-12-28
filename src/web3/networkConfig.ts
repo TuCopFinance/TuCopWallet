@@ -96,6 +96,7 @@ interface NetworkConfig {
   celoTokenId: string
   batchExecutorAddressCelo: Address
   activationTargetCelo: Address | null
+  simple7702AccountCelo: Address
   spendTokenIds: string[]
   saveContactsUrl: string
   getPointsConfigUrl: string
@@ -184,10 +185,12 @@ const USAT_TOKEN_ID_MAINNET = `${NetworkId['celo-mainnet']}:0xd2ab3c9a02dbbab236
 // The saga7702 path stays gated behind StatsigFeatureGates.WRI_DOLLARS_SPEND_7702_V1
 // until Phase 1 internal dogfood + Phase 2 production rollout flip the flag.
 export const BATCH_EXECUTOR_ADDRESS_CELO: Address = '0xaE6a87E88b55644Eda54C3AA55B11944eE5E1DFe'
+// eth-infinitism Simple7702Account for EntryPoint v0.9, already live on Celo.
+// It takes plain CELO and safe NFT transfers, which the executor above
+// bounces (Tester, 2026-12-27). Wallets delegated to it run executeBatch.
+export const SIMPLE_7702_ACCOUNT_CELO: Address = '0xa46cc63eBF4Bd77888AA327837d20b23A63a56B5'
 // The only contract a wallet may be newly delegated to (EIP-7702). Null: no
-// new delegations at all. The executor above bounces plain CELO transfers and
-// NFT safeTransfers (Tester, 2026-12-27), so nobody is activated on it; this
-// gets the replacement's address once it is deployed and audited.
+// new delegations at all. When approved it is SIMPLE_7702_ACCOUNT_CELO.
 export const ACTIVATION_TARGET_CELO: Address | null = null
 
 const CLOUD_FUNCTIONS_MAINNET = 'https://api.mainnet.valora.xyz'
@@ -473,6 +476,7 @@ const networkConfig: NetworkConfig = {
   usatTokenId: USAT_TOKEN_ID_MAINNET,
   batchExecutorAddressCelo: BATCH_EXECUTOR_ADDRESS_CELO,
   activationTargetCelo: ACTIVATION_TARGET_CELO,
+  simple7702AccountCelo: SIMPLE_7702_ACCOUNT_CELO,
   spendTokenIds: [CUSD_TOKEN_ID_MAINNET, CELO_TOKEN_ID_MAINNET],
   saveContactsUrl: SAVE_CONTACTS_MAINNET,
   getPointsConfigUrl: GET_POINTS_CONFIG_MAINNET,

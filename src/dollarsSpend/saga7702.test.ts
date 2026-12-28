@@ -6,6 +6,7 @@ import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { decodeFunctionData } from 'viem'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
 import { checkActivation, readWalletCode } from 'src/swap/activation/check'
+import { readWalletCodeKind, SIMPLE_7702_ACCOUNT_ABI } from 'src/swap/activation/batchCall'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
 import {
@@ -874,5 +875,60 @@ describe('7702 batch receipt', () => {
       expect.any(Error),
       expect.objectContaining({ action: 'atomic_batch_7702_after_broadcast' })
     )
+  })
+})
+
+describe('7702 batch call by wallet code', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.useRealTimers()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+  })
+
+  it('sends executeBatch to a wallet on Simple7702Account', async () => {
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.select.selector(tokensByIdSelector), mockTokensById],
+        [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative]],
+        [matchers.call.fn(readWalletCodeKind), 'target'],
+        [matchers.call.fn(fetchSwapQuoteForExecution), mentoQuoteResult],
+        [matchers.call.fn(getViemWallet), dynamic(() => wallet)],
+        [matchers.call.fn(getConnectedUnlockedAccount), MOCK_WALLET],
+      ])
+      .put(multiSwapCompleted())
+      .silentRun()
+
+    expect(wallet.sendTransaction).toHaveBeenCalledTimes(1)
+    const decoded = decodeFunctionData({
+      abi: SIMPLE_7702_ACCOUNT_ABI,
+      data: wallet.sendTransaction.mock.calls[0][0].data,
+    })
+    expect(decoded.functionName).toBe('executeBatch')
+    expect(decoded.args[0].map((c) => c.data)).toEqual(
+      mentoQuoteResult.batchCalls.map((c) => c.data)
+    )
+  })
+
+  it('sends nothing when the wallet code cannot be read', async () => {
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(readWalletCodeKind), throwError(new Error('rpc down'))],
+      ])
+      .put(multiSwapStepFailed({ index: 0, errorMessage: 'Wallet check unavailable' }))
+      .not.call.fn(fetchSwapQuoteForExecution)
+      .silentRun()
+    expect(wallet.sendTransaction).not.toHaveBeenCalled()
   })
 })

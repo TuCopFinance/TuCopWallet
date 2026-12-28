@@ -27,7 +27,7 @@ import {
   UniswapV4BatchCall,
   UniswapV4Permit2Metadata,
 } from 'src/swap/types'
-import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { encodeWalletBatch, readWalletCodeKind } from 'src/swap/activation/batchCall'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
 import { TokenBalance } from 'src/tokens/slice'
 import { NetworkId } from 'src/transactions/types'
@@ -321,21 +321,26 @@ async function createSwapTransactionsFromQuote(
   // Delegated wallets: the batch is the whole execution (it carries its own
   // approve), so nothing else is added around it.
   if (batchCalls?.length) {
+    // Simple7702Account and our previous executor take different calls.
+    const kind = await readWalletCodeKind(
+      walletAddress as Address,
+      networkIdToNetwork[fromToken.networkId]
+    )
+    if (kind !== 'target' && kind !== 'previous') {
+      throw new Error(`batch needs an activated wallet (${kind})`)
+    }
     baseTransactions.push({
       from: walletAddress as Address,
       to: walletAddress as Address,
       value: BigInt(0),
-      data: encodeFunctionData({
-        abi: BATCH_EXECUTOR_ABI,
-        functionName: 'execute',
-        args: [
-          batchCalls.map((c) => ({
-            target: c.to as Address,
-            value: BigInt(c.value || '0'),
-            data: c.data as Hex,
-          })),
-        ],
-      }),
+      data: encodeWalletBatch(
+        kind,
+        batchCalls.map((c) => ({
+          target: c.to as Address,
+          value: BigInt(c.value || '0'),
+          data: c.data as Hex,
+        }))
+      ),
     })
     return { baseTransactions, amountToApprove }
   }

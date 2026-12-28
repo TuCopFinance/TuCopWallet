@@ -155,6 +155,32 @@ describe(handleRequest, () => {
       .run()
   })
 
+  it('refuses typed data for an EntryPoint and raw eth_sign', async () => {
+    const userOp = {
+      ...mockTypedData,
+      domain: { ...mockTypedData.domain, name: 'ERC4337', verifyingContract: undefined },
+    }
+    await expect(
+      expectSaga(handleRequest, {
+        request: {
+          method: SupportedActions.eth_signTypedData_v4,
+          params: ['0xdeadbeef', JSON.stringify(userOp)],
+        },
+        chainId: 'eip155:42220',
+      })
+        .withState(state)
+        .run()
+    ).rejects.toThrow('refused signing request: entry_point_typed_data')
+    await expect(
+      expectSaga(handleRequest, {
+        request: { method: SupportedActions.eth_sign, params: ['0xwallet', '0xdeadbeef'] },
+        chainId: 'eip155:42220',
+      })
+        .withState(state)
+        .run()
+    ).rejects.toThrow('refused signing request: eth_sign_refused')
+  })
+
   it('supports eth_signTypedData_v4', async () => {
     await expectSaga(handleRequest, signTypedDataV4Request)
       .withState(state)

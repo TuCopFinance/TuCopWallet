@@ -184,6 +184,8 @@ export interface FetchSwapQuoteArgs {
   maxSlippagePercent?: number
   /** Only when the signing quote is a batch one too, so both price the same fee. */
   atomicBatch?: boolean
+  /** The batch runs once the wallet is activated: price it as activated. */
+  activateFirst?: boolean
 }
 
 export interface FetchSwapQuoteResult {
@@ -335,6 +337,7 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     shownCostDecides,
     maxSlippagePercent,
     atomicBatch = false,
+    activateFirst = false,
   } = args
 
   // Token IDs are in the form "networkId:0xaddress"
@@ -359,6 +362,8 @@ export async function fetchSwapQuote(args: FetchSwapQuoteArgs): Promise<FetchSwa
     // The wallet calls a fresh quote with quoteOnly=false at commit time to
     // get the real prepared transactions.
     ...(quoteOnly && { quoteOnly: 'true' }),
+    // Only the VPS backend knows it; Railway answers 400 to the parameter.
+    ...(activateFirst && canSendAcceptedLoss() && { activateFirst: 'true' }),
   }
   const response = await fetchSwapQuoteAtomic(
     params,

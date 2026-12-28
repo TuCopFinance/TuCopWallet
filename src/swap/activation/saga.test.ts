@@ -14,7 +14,7 @@ jest.mock('src/sentry/captureBusinessError')
 jest.mock('src/swap/activation/delegateRelay', () => ({ signAndRelayDelegation: jest.fn() }))
 
 const WALLET = '0x0000000000000000000000000000000000007e57'
-const TARGET = '0x1111111111111111111111111111111111111111'
+const TARGET = '0xa46cc63eBF4Bd77888AA327837d20b23A63a56B5'
 const client = publicClient[Network.Celo]
 const designator = (address: string) => `0xef0100${address.slice(2).toLowerCase()}`
 

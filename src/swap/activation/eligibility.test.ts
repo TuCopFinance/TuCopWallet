@@ -9,7 +9,7 @@ import { createMockStore } from 'test/utils'
 
 jest.mock('src/statsig')
 
-const TARGET = '0x1111111111111111111111111111111111111111'
+const TARGET = '0xa46cc63eBF4Bd77888AA327837d20b23A63a56B5'
 const designator = (address: string) => `0xef0100${address.slice(2).toLowerCase()}`
 const DAY = 24 * 60 * 60 * 1000
 
@@ -54,5 +54,11 @@ describe('activation eligibility', () => {
     expect(walletCodeKind(designator(TARGET))).toBe('target')
     expect(walletCodeKind(designator(networkConfig.batchExecutorAddressCelo))).toBe('previous')
     expect(walletCodeKind(designator('0x2222222222222222222222222222222222222222'))).toBe('other')
+  })
+
+  it('reads a wallet on Simple7702Account as the target while no activation is approved', () => {
+    ;(networkConfig as any).activationTargetCelo = null
+    expect(walletCodeKind(designator(networkConfig.simple7702AccountCelo))).toBe('target')
+    expect(walletCodeKind(designator(networkConfig.batchExecutorAddressCelo))).toBe('previous')
   })
 })

@@ -75,8 +75,8 @@ import networkConfig from 'src/web3/networkConfig'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { getNetworkFromNetworkId } from 'src/web3/utils'
 import { call, put, select, takeEvery } from 'typed-redux-saga'
-import { Address, encodeFunctionData, Hash, Hex, TypedDataDefinition } from 'viem'
-import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { Address, Hash, Hex, TypedDataDefinition } from 'viem'
+import { encodeWalletBatch } from 'src/swap/activation/batchCall'
 import { swapWithPin } from 'src/swap/pinGate'
 import { assertUniswapV4BuildTxSafe, swapBusinessProvider } from 'src/swap/quoteGuards'
 
@@ -424,11 +424,7 @@ export function* uniswapV4SwapSubmitSaga(action: PayloadAction<SwapInfo>) {
         value: BigInt(c.value || '0'),
         data: c.data as Hex,
       }))
-      const executeCalldata = encodeFunctionData({
-        abi: BATCH_EXECUTOR_ABI,
-        functionName: 'execute',
-        args: [innerCalls],
-      })
+      const executeCalldata = encodeWalletBatch(kind, innerCalls)
       followerBaseTxs = [
         {
           from: userAddress,

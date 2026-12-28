@@ -7,6 +7,7 @@ import {
   getPreparedTransaction,
 } from 'src/viem/preparedTransactionSerialization'
 import { SupportedActions, chainAgnosticActions } from 'src/walletConnect/constants'
+import { refusedSignRequest } from 'src/walletConnect/signGuard'
 import { getViemWallet } from 'src/web3/contracts'
 import networkConfig, {
   networkIdToNetwork,
@@ -32,6 +33,11 @@ export function* handleRequest(
   // action using the default network even if the network is not supported.
   // Context
   // https://valora-app.slack.com/archives/C04B61SJ6DS/p1708336430158639?thread_ts=1708021233.998389&cid=C04B61SJ6DS
+  const refused = refusedSignRequest(method, params)
+  if (refused) {
+    throw new Error(`refused signing request: ${refused}`)
+  }
+
   const network: Network | undefined = walletConnectChainIdToNetwork[chainId]
   if (!network && !chainAgnosticActions.includes(method)) {
     throw new Error('unsupported network')
@@ -76,10 +82,6 @@ export function* handleRequest(
       return (yield* call([wallet, 'signTypedData'], JSON.parse(params[1]))) as string
     case SupportedActions.personal_sign: {
       const data = { message: { raw: params[0] } } as SignMessageParameters
-      return (yield* call([wallet, 'signMessage'], data)) as string
-    }
-    case SupportedActions.eth_sign: {
-      const data = { message: { raw: params[1] } } as SignMessageParameters
       return (yield* call([wallet, 'signMessage'], data)) as string
     }
     default:
