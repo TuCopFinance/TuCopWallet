@@ -2,9 +2,16 @@ import { Actions as AccountActions } from 'src/account/actions'
 import { multiSwapCompleted } from 'src/dollarsSpend/slice'
 import { depositSuccess, withdrawSuccess } from 'src/earn/slice'
 import { createFiatConnectTransferCompleted } from 'src/fiatconnect/slice'
-import { Actions, cleverTapInboxMessagesReceived, setLoading } from 'src/home/actions'
+import {
+  Actions,
+  cleverTapInboxMessagesReceived,
+  refreshAllBalances as refreshAllBalancesAction,
+  setLoading,
+} from 'src/home/actions'
 import { CleverTapInboxMessage, cleverTapInboxMessagesChannel } from 'src/home/cleverTapInbox'
 import { fetchLocalCurrencyRateSaga } from 'src/localCurrency/saga'
+import { Actions as NetworkInfoActions, setNetworkConnectivity } from 'src/networkInfo/actions'
+import { networkConnectedSelector } from 'src/networkInfo/selectors'
 import { fetchPositionsSaga, fetchShortcutsSaga } from 'src/positions/saga'
 import { executeShortcutSuccess } from 'src/positions/slice'
 import { withTimeout } from 'src/redux/sagas-helpers'
@@ -12,10 +19,11 @@ import { Actions as SendActions } from 'src/send/actions'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { swapSuccess } from 'src/swap/slice'
 import { fetchTokenBalancesSaga } from 'src/tokens/saga'
+import { tokenFetchErrorSelector } from 'src/tokens/selectors'
 import { updateFeedFirstPage, updateTransactions } from 'src/transactions/slice'
 import Logger from 'src/utils/Logger'
 import { safely } from 'src/utils/safely'
-import { all, call, cancelled, put, spawn, take, takeLeading } from 'typed-redux-saga'
+import { all, call, cancelled, put, select, spawn, take, takeLeading } from 'typed-redux-saga'
 
 const REFRESH_TIMEOUT = 15000
 const TAG = 'home/saga'
@@ -81,6 +89,24 @@ export function* watchRefreshBalances() {
   )
 }
 
+// A balance fetch that failed offline keeps the offline bar up until one
+// succeeds, so fetch again as soon as the connection is back. NetInfo sends
+// another event once the internet answers, so a refresh that went out too
+// early is tried again on it while the error is still set.
+export function* refreshBalancesOnReconnect() {
+  let wasConnected = yield* select(networkConnectedSelector)
+  while (true) {
+    const { connected } = yield* take<ReturnType<typeof setNetworkConnectivity>>(
+      NetworkInfoActions.SET_CONNECTED
+    )
+    const balancesFailed = yield* select(tokenFetchErrorSelector)
+    if (connected && (!wasConnected || balancesFailed)) {
+      yield* put(refreshAllBalancesAction())
+    }
+    wasConnected = connected
+  }
+}
+
 function* fetchCleverTapInboxMessages() {
   const channel = yield* call(cleverTapInboxMessagesChannel)
 
@@ -104,5 +130,6 @@ function* fetchCleverTapInboxMessages() {
 
 export function* homeSaga() {
   yield* spawn(watchRefreshBalances)
+  yield* spawn(refreshBalancesOnReconnect)
   yield* spawn(fetchCleverTapInboxMessages)
 }

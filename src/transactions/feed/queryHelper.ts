@@ -9,6 +9,7 @@ import AppAnalytics from 'src/analytics/AppAnalytics'
 import { SwapEvents } from 'src/analytics/Events'
 import { ErrorMessages } from 'src/app/ErrorMessages'
 import { getLocalCurrencyCode } from 'src/localCurrency/selectors'
+import { useOnReconnect } from 'src/networkInfo/useOnReconnect'
 import { useDispatch, useSelector } from 'src/redux/hooks'
 import { AppDispatch, store } from 'src/redux/store'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
@@ -436,6 +437,11 @@ export function useFetchTransactions(): QueryHookResult {
       setFetchingMoreTransactions(true)
     }
   }, [fetchedResult, pollNewTransactions.loading])
+
+  // Don't wait for the next poll tick to clear an offline error.
+  useOnReconnect(() => {
+    pollNewTransactions.execute().catch(() => undefined)
+  })
 
   return {
     loading: pollNewTransactions.loading,
