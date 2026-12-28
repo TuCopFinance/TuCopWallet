@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { useEffect, useState } from 'react'
-import { dollarsSpendRunsBatch } from 'src/dollarsSpend/batchQuote'
+import { DollarsSpendBatch, dollarsSpendBatchPlan } from 'src/dollarsSpend/batchQuote'
 import { SpendStep } from 'src/dollarsSpend/types'
 import Logger from 'src/utils/Logger'
 import { useSelector } from 'src/redux/hooks'
@@ -63,7 +63,7 @@ export function useMultiSwapQuote(
   const referencePrices = useSelector(swapReferencePricesSelector)
   const walletConnectBlocks = useSelector((state) => walletConnectBlocksActivation(state))
   // Unknown until the wallet's code is read; no quote is asked before.
-  const [runsBatch, setRunsBatch] = useState<boolean | null>(null)
+  const [batchPlan, setBatchPlan] = useState<DollarsSpendBatch | null>(null)
   const [priceCost, setPriceCost] = useState<SwapPriceCost | null>(null)
   const [loading, setLoading] = useState(steps.length > 0)
   const [error, setError] = useState<Error | undefined>(undefined)
@@ -82,15 +82,15 @@ export function useMultiSwapQuote(
   useEffect(() => {
     if (!walletAddress) return
     let stale = false
-    setRunsBatch(null)
-    dollarsSpendRunsBatch(walletAddress, walletConnectBlocks)
+    setBatchPlan(null)
+    dollarsSpendBatchPlan(walletAddress, walletConnectBlocks)
       .then((value) => {
-        if (!stale) setRunsBatch(value)
+        if (!stale) setBatchPlan(value)
       })
       .catch(() => {
         // Only reached with the 7702 gate on. The backend adds the Mento fee
         // only for a delegated wallet, so the batch quote is never too high.
-        if (!stale) setRunsBatch(true)
+        if (!stale) setBatchPlan('ready')
       })
     return () => {
       stale = true
@@ -114,7 +114,7 @@ export function useMultiSwapQuote(
     setLoading(true)
     setPriceCost(null)
     setError(undefined)
-    if (runsBatch === null) return
+    if (batchPlan === null) return
 
     // AbortController is shared across all N parallel quotes for this effect
     // cycle. When the user keeps typing (or unmounts), the cleanup function
@@ -158,7 +158,8 @@ export function useMultiSwapQuote(
             slippagePercentage: MULTI_SWAP_SLIPPAGE_PERCENTAGE,
             maxSlippagePercent: SWAP_PRICE_LIMITS.maxMultiLegSlippagePercent,
             // Same as the signing legs: the batch asks atomicBatch, the leg loop does not.
-            atomicBatch: runsBatch,
+            atomicBatch: batchPlan !== 'none',
+            activateFirst: batchPlan === 'activate',
           })
         })
       ).then((settled) => {
@@ -237,7 +238,7 @@ export function useMultiSwapQuote(
       controller.abort()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepsKey, toTokenId, walletAddress, refreshNonce, runsBatch])
+  }, [stepsKey, toTokenId, walletAddress, refreshNonce, batchPlan])
 
   return {
     loading,

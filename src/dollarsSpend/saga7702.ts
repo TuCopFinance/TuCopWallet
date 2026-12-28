@@ -1,20 +1,14 @@
 import { PayloadAction } from '@reduxjs/toolkit'
 import BigNumber from 'bignumber.js'
 import { call, delay, put, select } from 'typed-redux-saga'
-import {
-  Address,
-  encodeFunctionData,
-  erc20Abi,
-  Hex,
-  TransactionReceipt,
-  TypedDataDefinition,
-} from 'viem'
+import { Address, erc20Abi, Hex, TransactionReceipt, TypedDataDefinition } from 'viem'
 import AppAnalytics from 'src/analytics/AppAnalytics'
 import { FeeEvents } from 'src/analytics/Events'
 import { trackTxConfirmed, trackTxPending } from 'src/analytics/txTiming'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import { classifyHttpError } from 'src/sentry/classifyHttpError'
-import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { encodeWalletBatch, readWalletCodeKind } from 'src/swap/activation/batchCall'
+import { WalletCode } from 'src/swap/activation/eligibility'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
 import { ExecuteMultiSwapPayload } from 'src/dollarsSpend/saga'
 import {
@@ -406,6 +400,27 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
     return
   }
 
+  // Simple7702Account and our previous executor take different calls.
+  let walletKind: WalletCode | null = null
+  try {
+    walletKind = yield* call(readWalletCodeKind, walletAddress as Address, Network.Celo)
+  } catch (err) {
+    Logger.warn(TAG, `wallet code read failed: ${err instanceof Error ? err.message : String(err)}`)
+  }
+  if (walletKind !== 'target' && walletKind !== 'previous') {
+    yield* put(
+      multiSwapStepFailed({
+        index: 0,
+        errorMessage: walletKind
+          ? `batch needs an activated wallet (${walletKind})`
+          : 'Wallet check unavailable',
+      })
+    )
+    yield* delay(50)
+    yield* put(multiSwapTransitionComplete())
+    return
+  }
+
   const tokensById = yield* select(tokensByIdSelector, getSupportedNetworkIdsForSwap())
 
   // Preflight retry loop: build the batch, encode calldata, simulate via
@@ -452,11 +467,7 @@ export function* executeDollarsSpend7702Saga(action: PayloadAction<ExecuteMultiS
       return
     }
 
-    const attemptCalldata = encodeFunctionData({
-      abi: BATCH_EXECUTOR_ABI,
-      functionName: 'execute',
-      args: [built.innerCalls],
-    })
+    const attemptCalldata = encodeWalletBatch(walletKind, built.innerCalls)
 
     const sim = yield* call(preflightBatchSimulate, {
       walletAddress: walletAddress as Address,

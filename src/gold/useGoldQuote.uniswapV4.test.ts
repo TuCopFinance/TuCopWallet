@@ -1,5 +1,7 @@
 import BigNumber from 'bignumber.js'
 import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
+import { SIMPLE_7702_ACCOUNT_ABI } from 'src/swap/activation/batchCall'
+import networkConfig from 'src/web3/networkConfig'
 import { __TESTING__ } from 'src/gold/useGoldQuote'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
@@ -71,11 +73,16 @@ const v4Tx = {
   estimatedPriceImpact: '0.1',
 } as unknown as SwapTransaction
 
+const designator = (address: string) => `0xef0100${address.slice(2).toLowerCase()}`
+
 beforeEach(() => {
   jest.clearAllMocks()
   jest
     .spyOn(publicClient.celo, 'readContract')
     .mockResolvedValue(BigInt('100000000000000000000000') as never)
+  jest
+    .spyOn(publicClient.celo, 'getCode')
+    .mockResolvedValue(designator(networkConfig.batchExecutorAddressCelo) as never)
 })
 
 describe('createSwapTransactionsFromQuote on uniswap-v4', () => {
@@ -94,6 +101,33 @@ describe('createSwapTransactionsFromQuote on uniswap-v4', () => {
       { target: getAddress(COPM), value: BigInt(0), data: approveCall.data },
       { target: getAddress(UNIVERSAL_ROUTER), value: BigInt(0), data: executeCall.data },
     ])
+  })
+
+  it('turns batch calls into executeBatch for a wallet on Simple7702Account', async () => {
+    jest
+      .spyOn(publicClient.celo, 'getCode')
+      .mockResolvedValue(designator(networkConfig.simple7702AccountCelo) as never)
+    const { baseTransactions } = await createSwapTransactionsFromQuote(copm, v4Tx, WALLET, SELL, [
+      approveCall,
+      executeCall,
+    ])
+    expect(baseTransactions).toHaveLength(1)
+    const decoded = decodeFunctionData({
+      abi: SIMPLE_7702_ACCOUNT_ABI,
+      data: baseTransactions[0].data!,
+    })
+    expect(decoded.functionName).toBe('executeBatch')
+    expect(decoded.args[0]).toEqual([
+      { target: getAddress(COPM), value: BigInt(0), data: approveCall.data },
+      { target: getAddress(UNIVERSAL_ROUTER), value: BigInt(0), data: executeCall.data },
+    ])
+  })
+
+  it('refuses batch calls for a wallet that is not activated', async () => {
+    jest.spyOn(publicClient.celo, 'getCode').mockResolvedValue('0x' as never)
+    await expect(
+      createSwapTransactionsFromQuote(copm, v4Tx, WALLET, SELL, [approveCall, executeCall])
+    ).rejects.toThrow('batch needs an activated wallet (none)')
   })
 
   it('leaves the swap out on the Permit2 route, so it is built at send time', async () => {

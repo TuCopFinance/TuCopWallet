@@ -6,6 +6,7 @@ import { BATCH_EXECUTOR_ABI } from 'src/dollarsSpend/batchExecutorAbi'
 import { decodeFunctionData } from 'viem'
 import { preflightBatchSimulate } from 'src/dollarsSpend/preflightBatchSimulate'
 import { checkActivation, readWalletCode } from 'src/swap/activation/check'
+import { readWalletCodeKind, SIMPLE_7702_ACCOUNT_ABI } from 'src/swap/activation/batchCall'
 import { executeMultiSwap, executeMultiSwapSaga } from 'src/dollarsSpend/saga'
 import { executeDollarsSpend7702Saga } from 'src/dollarsSpend/saga7702'
 import {
@@ -55,7 +56,8 @@ jest.mock('src/viem', () => ({
     celo: {
       readContract: jest.fn().mockResolvedValue(BigInt('100000000')), // matches stepUsat amount
       getBalance: jest.fn().mockResolvedValue(BigInt(1)), // > 0 -> picks CELO native
-      getCode: jest.fn().mockResolvedValue('0x'),
+      // Our previous executor's designator: the batch runs execute().
+      getCode: jest.fn().mockResolvedValue('0xef0100ae6a87e88b55644eda54c3aa55b11944ee5e1dfe'),
       waitForTransactionReceipt: jest.fn().mockResolvedValue({ status: 'success' }),
     },
   },
@@ -874,5 +876,79 @@ describe('7702 batch receipt', () => {
       expect.any(Error),
       expect.objectContaining({ action: 'atomic_batch_7702_after_broadcast' })
     )
+  })
+})
+
+describe('7702 batch call by wallet code', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.useRealTimers()
+    jest.mocked(getFeatureGate).mockReturnValue(true)
+  })
+
+  it('sends executeBatch to a wallet on Simple7702Account', async () => {
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.select.selector(tokensByIdSelector), mockTokensById],
+        [matchers.select.selector(feeCurrenciesSelector), [mockCeloNative]],
+        [matchers.call.fn(readWalletCodeKind), 'target'],
+        [matchers.call.fn(fetchSwapQuoteForExecution), mentoQuoteResult],
+        [matchers.call.fn(getViemWallet), dynamic(() => wallet)],
+        [matchers.call.fn(getConnectedUnlockedAccount), MOCK_WALLET],
+      ])
+      .put(multiSwapCompleted())
+      .silentRun()
+
+    expect(wallet.sendTransaction).toHaveBeenCalledTimes(1)
+    const decoded = decodeFunctionData({
+      abi: SIMPLE_7702_ACCOUNT_ABI,
+      data: wallet.sendTransaction.mock.calls[0][0].data,
+    })
+    expect(decoded.functionName).toBe('executeBatch')
+    expect(decoded.args[0].map((c) => c.data)).toEqual(
+      mentoQuoteResult.batchCalls.map((c) => c.data)
+    )
+  })
+
+  it('sends nothing to a wallet that is not activated', async () => {
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(readWalletCodeKind), 'none'],
+      ])
+      .put(
+        multiSwapStepFailed({ index: 0, errorMessage: 'batch needs an activated wallet (none)' })
+      )
+      .not.call.fn(fetchSwapQuoteForExecution)
+      .silentRun()
+    expect(wallet.sendTransaction).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing when the wallet code cannot be read', async () => {
+    const wallet = mockWallet()
+    jest.mocked(getViemWallet as any).mockReturnValue(wallet)
+    await expectSaga(
+      executeDollarsSpend7702Saga,
+      executeMultiSwap({ steps: [stepUsat], toTokenId: 'celo-mainnet:copm' })
+    )
+      .provide([
+        [matchers.select.selector(walletAddressSelector), MOCK_WALLET],
+        [matchers.call.fn(readWalletCodeKind), throwError(new Error('rpc down'))],
+      ])
+      .put(multiSwapStepFailed({ index: 0, errorMessage: 'Wallet check unavailable' }))
+      .not.call.fn(fetchSwapQuoteForExecution)
+      .silentRun()
+    expect(wallet.sendTransaction).not.toHaveBeenCalled()
   })
 })

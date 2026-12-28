@@ -2,6 +2,7 @@ import { Address, Hex } from 'viem'
 import { publicClient } from 'src/viem'
 import { Network } from 'src/transactions/types'
 import Logger from 'src/utils/Logger'
+import { decodeBatchError, revertDataOf } from 'src/swap/activation/batchCall'
 
 const TAG = 'dollarsSpend/preflightBatchSimulate'
 
@@ -55,8 +56,12 @@ export async function preflightBatchSimulate(args: {
     // errors (they won't be fixed by widening slippage).
     const looksLikeRevert = /reverted|revert reason|execution reverted/i.test(rawMessage)
     if (looksLikeRevert) {
-      Logger.debug(TAG, `preflight reverted: ${rawMessage.slice(0, 300)}`)
-      return { ok: false, kind: 'revert', errorMessage: rawMessage }
+      const failed = decodeBatchError(revertDataOf(err))
+      const errorMessage = failed
+        ? `batch call ${failed.index} reverted (${failed.reason.slice(0, 10)}): ${rawMessage}`
+        : rawMessage
+      Logger.debug(TAG, `preflight reverted: ${errorMessage.slice(0, 300)}`)
+      return { ok: false, kind: 'revert', errorMessage }
     }
     Logger.warn(TAG, `preflight failed with non-revert error: ${rawMessage.slice(0, 300)}`)
     return { ok: false, kind: 'other', errorMessage: rawMessage }

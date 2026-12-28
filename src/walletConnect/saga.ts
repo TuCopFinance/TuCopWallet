@@ -62,6 +62,7 @@ import {
   getDefaultSessionTrackedProperties as getDefaultSessionTrackedPropertiesAnalytics,
 } from 'src/walletConnect/analytics'
 import { isSupportedAction, SupportedActions, SupportedEvents } from 'src/walletConnect/constants'
+import { refusedSignRequest } from 'src/walletConnect/signGuard'
 import { getPairingOrigin, isPairingCancelled, recordPairing } from 'src/walletConnect/pairingState'
 import { handleRequest } from 'src/walletConnect/request'
 import {
@@ -439,6 +440,16 @@ function* showActionRequest(request: WalletKitTypes.EventArguments['session_requ
   const method = request.params.request.method
   if (!isSupportedAction(method)) {
     // Directly deny unsupported requests
+    yield* put(denyRequest(request, getSdkError('WC_METHOD_UNSUPPORTED')))
+    return
+  }
+  const refused = refusedSignRequest(
+    method,
+    request.params.request.params,
+    yield* select(walletAddressSelector)
+  )
+  if (refused) {
+    Logger.warn(TAG, `Refused dapp signing request: ${refused}`)
     yield* put(denyRequest(request, getSdkError('WC_METHOD_UNSUPPORTED')))
     return
   }

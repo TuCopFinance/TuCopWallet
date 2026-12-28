@@ -12,14 +12,14 @@ const designator = (address: Address) => `0xef0100${address.slice(2).toLowerCase
 
 export type WalletCode = 'none' | 'target' | 'previous' | 'other'
 
-// What the wallet's code says: not delegated, delegated to the approved
-// target, delegated to our previous executor (moved to the target through the
-// same relay), or delegated to anything else (never touched).
+// What the wallet's code says: not delegated, delegated to Simple7702Account
+// (the target, also while no new activation is approved), delegated to our
+// previous executor (moved to the target through the same relay), or
+// delegated to anything else (never touched).
 export function walletCodeKind(code: string | undefined): WalletCode {
   if (!code || code === '0x') return 'none'
   const lower = code.toLowerCase()
-  const target = networkConfig.activationTargetCelo
-  if (target && lower === designator(target)) return 'target'
+  if (lower === designator(networkConfig.simple7702AccountCelo)) return 'target'
   if (lower === designator(networkConfig.batchExecutorAddressCelo)) return 'previous'
   return 'other'
 }
