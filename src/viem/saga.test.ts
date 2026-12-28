@@ -395,6 +395,18 @@ describe('sendPreparedTransactions', () => {
       await expect(resolveFailedRecord(Network.Celo, '0xabc', record)).resolves.toBe('mined')
     })
 
+    // A reverted transaction is final and moved no money. It counts as mined
+    // so the caller reads the reverted receipt, ends the attempt and clears
+    // the flow; the next attempt signs a new quote. Signing again here would
+    // replay the same attempt's calldata.
+    it('is mined, not replaced, when the receipt reverted', async () => {
+      const spy = jest
+        .spyOn(client, 'getTransactionReceipt')
+        .mockResolvedValueOnce({ status: 'reverted' } as any)
+      await expect(resolveFailedRecord(Network.Celo, '0xabc', record)).resolves.toBe('mined')
+      expect(spy).toHaveBeenCalledTimes(1)
+    })
+
     it('is unknown while the nonce is not used yet', async () => {
       jest.spyOn(client, 'getTransactionReceipt').mockRejectedValueOnce(notFound())
       jest.spyOn(client, 'getTransactionCount').mockResolvedValueOnce(10)

@@ -574,6 +574,31 @@ describe('a wallet without code on the Permit2 route', () => {
     expectPermit2Plan(plan, copmIn)
   })
 
+  it('refuses a body whose minimum equals the exact output, which reverts on rounding', async () => {
+    const copmIn = BigInt('200000000000000000000000')
+    fetchQuote.mockResolvedValue(
+      permit2Quote(copmIn.toString(), '0.000245', '49000000', { swapAmountTo: 49_000_000 })
+    )
+    await expect(
+      quoteCopmToUsdcExactIn({
+        walletAddress: WALLET,
+        copmIn,
+        copmToken,
+        usdcToken,
+        feeCurrencies: [copmToken],
+      })
+    ).rejects.toMatchObject({ code: 'invalid_quote' })
+    expect(prepareTransactions).not.toHaveBeenCalled()
+  })
+
+  it('pays with pesos only while the body minimum stays under the exact output', async () => {
+    fetchQuote.mockImplementation(async (a: any) =>
+      permit2Quote(a.amount, '0.00025', '51500000', { swapAmountTo: 51_500_000 })
+    )
+    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'invalid_quote' })
+    expect(prepareTransactions).not.toHaveBeenCalled()
+  })
+
   it('refuses a permit for another spender before anything is planned', async () => {
     const copmIn = BigInt('200000000000000000000000')
     fetchQuote.mockResolvedValue(

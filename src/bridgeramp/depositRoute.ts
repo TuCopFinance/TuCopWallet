@@ -205,6 +205,7 @@ async function quoteBackendDeposit(
       sellTokenAddress: USDC_ADDRESS_CELO,
       amountIn: usdcIn,
       minBuyAmount: minOut,
+      expectedBuyAmount: amountOut,
     })
   }
   const router = getAddress(quote.allowanceTarget)
