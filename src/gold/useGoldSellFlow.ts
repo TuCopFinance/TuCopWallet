@@ -80,8 +80,7 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
   const noFeeCurrency = feeCurrenciesWithBalance.length === 0
 
   useEffect(() => {
-    // Quoted also without a fee coin: the prepared transaction tells how much is missing.
-    if (!toToken || !parsedOunces.gt(0) || overBalance) return
+    if (!toToken || !parsedOunces.gt(0) || overBalance || noFeeCurrency) return
     const id = ++requestId.current
     const timer = setTimeout(
       () => {
@@ -111,12 +110,15 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
     )
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toToken?.tokenId, key, nonce, overBalance])
+  }, [toToken?.tokenId, key, nonce, overBalance, noFeeCurrency])
 
   const quote = quoteMatches ? result.value : null
   const quoteError = errorMatches ? error.value : null
   const loading =
-    parsedOunces.gt(0) && !overBalance && (fetching || (!quoteMatches && !errorMatches))
+    parsedOunces.gt(0) &&
+    !overBalance &&
+    !noFeeCurrency &&
+    (fetching || (!quoteMatches && !errorMatches))
 
   const receiveAmount: BigNumber | null =
     quote && toToken ? new BigNumber(quote.quote.toAmount).shiftedBy(-toToken.decimals) : null
@@ -148,12 +150,14 @@ export function useGoldSellFlow({ toTokenId, xautAmount, balance, immediate = fa
   const issue: SwapAmountIssue | null = (() => {
     if (!parsedOunces.gt(0)) return null
     if (overBalance && balance) return { kind: 'overBalance', balance }
+    // Without any fee coin there is nothing to estimate the fee with, so no amount.
+    if (noFeeCurrency) return { kind: 'feeMissing', feeTokens: [] }
     if (loading) return null
     const feeTokens = feeCurrenciesWithBalance.map((c) => c.symbol)
     if (quoteError instanceof GoldNotEnoughForFeeError) {
       return { kind: 'feeMissing', feeTokens, shortfall: quoteError.shortfall }
     }
-    if (quoteError instanceof GoldLowerAmountForFeeError || noFeeCurrency) {
+    if (quoteError instanceof GoldLowerAmountForFeeError) {
       return { kind: 'feeMissing', feeTokens }
     }
     if (!isConnected && (quoteError || !receiveAmount)) return { kind: 'offline' }

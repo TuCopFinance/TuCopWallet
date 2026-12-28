@@ -53,8 +53,9 @@ function renderFlow() {
         immediate: true,
       }),
     {
-      wrapper: ({ children }: { children: React.ReactNode }) =>
-        React.createElement(Provider, { store }, children),
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <Provider store={store}>{children}</Provider>
+      ),
     }
   )
 }
@@ -68,15 +69,15 @@ describe('useGoldSellFlow fee notice', () => {
     getQuote.mockRejectedValue(new GoldNotEnoughForFeeError(shortfall))
   })
 
-  it('quotes without a fee coin and passes on how much is missing', async () => {
+  it('says at once, with no amount, when there is no fee coin at all', () => {
     jest.mocked(feeCurrenciesWithPositiveBalancesSelector).mockReturnValue([])
     const { result } = renderFlow()
-    await waitFor(() => expect(result.current.issue?.kind).toBe('feeMissing'))
-    expect(getQuote).toHaveBeenCalledTimes(1)
-    expect(result.current.issue).toEqual({ kind: 'feeMissing', feeTokens: [], shortfall })
+    expect(result.current.issue).toEqual({ kind: 'feeMissing', feeTokens: [] })
+    expect(result.current.loading).toBe(false)
+    expect(getQuote).not.toHaveBeenCalled()
   })
 
-  it('names the fee coins the person holds', async () => {
+  it('passes on how much is missing and names the fee coins the person holds', async () => {
     jest.mocked(feeCurrenciesWithPositiveBalancesSelector).mockReturnValue([mockPesos])
     const { result } = renderFlow()
     await waitFor(() => expect(result.current.issue?.kind).toBe('feeMissing'))
