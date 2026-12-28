@@ -29,6 +29,7 @@ Decisions the product owner has made about TuCop Wallet. They win over every oth
 - Client levels belong to the client, not the phone. Restoring a wallet with its phrase keeps the level.
 - Each service can be switched off on its own. A switched-off service stops new operations only. What is in progress can always finish.
 - TuCOP Ramp is an external service. The wallet adapts to its API, rules and timeline.
+- A new client always gives an email, in every service. In Rampa Externa the email is checked with a 6-digit code before the account is created, and the account is created only with that checked email: the app cannot change it later. A person who already has an account is never asked for the email or a code.
 
 ## Screens
 

@@ -120,6 +120,7 @@ import {
 } from 'src/viem/preparedTransactionSerialization'
 import { sendPreparedTransactions } from 'src/viem/saga'
 import { clearFlow, findRecordByIndexSelector } from 'src/viem/sentTransactionLog'
+import { isEmailVerified } from 'src/bridgeramp/party/emailCheck'
 import { getKeychainAccounts } from 'src/web3/contracts'
 import { KeychainAccounts } from 'src/web3/KeychainAccounts'
 import networkConfig, { networkIdToNetwork } from 'src/web3/networkConfig'
@@ -780,6 +781,11 @@ export function* createPartySaga(
   action: PayloadAction<{ request: CreatePartyRequest; idempotencyKey: string }>
 ) {
   const { request, idempotencyKey } = action.payload
+  // Never with an email the person has not proven with a code on this device.
+  if (!isEmailVerified(request.email)) {
+    yield* put(onboardingFailed({ code: 'email_not_verified_here' }))
+    return
+  }
   yield* put(onboardingSubmitting())
   try {
     const { party } = yield* withSession((token) => createParty(token, request, idempotencyKey))

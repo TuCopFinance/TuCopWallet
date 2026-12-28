@@ -46,6 +46,8 @@ import {
   replace,
 } from 'src/navigator/NavigationService'
 import { navigateToURI } from 'src/utils/linking'
+import { confirmEmailCode, isEmailVerified, sendEmailCode } from 'src/bridgeramp/party/emailCheck'
+import { TucopRampError } from 'src/tucopramp/types'
 import { Screens } from 'src/navigator/Screens'
 import { getFeatureGate } from 'src/statsig'
 import { StatsigFeatureGates } from 'src/statsig/types'
@@ -57,6 +59,12 @@ import { mockCeloTokenId, mockTokenBalances } from 'test/values'
 import useMoneyFlowLeaving from 'src/navigator/useMoneyFlowLeaving'
 
 jest.mock('src/bridgeramp/mentoOracle')
+jest.mock('src/bridgeramp/party/emailCheck', () => ({
+  ...jest.requireActual('src/bridgeramp/party/emailCheck'),
+  sendEmailCode: jest.fn(),
+  confirmEmailCode: jest.fn(),
+  isEmailVerified: jest.fn(() => false),
+}))
 jest.mock('src/navigator/useMoneyFlowLeaving', () => {
   const actual = jest.requireActual('src/navigator/useMoneyFlowLeaving')
   return { __esModule: true, default: jest.fn(actual.default) }
@@ -375,7 +383,7 @@ describe('BridgeRampFlow', () => {
       )
       expect(queryByTestId('ramp-step-badge')).toBeNull()
       expect(getByTestId('bridgeramp-onboarding-step')).toHaveTextContent(
-        'registrationSteps, {"step":1,"totalSteps":3}'
+        'registrationSteps, {"step":1,"totalSteps":4}'
       )
     })
 
@@ -769,34 +777,70 @@ describe('BridgeRampFlow', () => {
       expect(getByTestId('bridgeramp-onboarding-first-names')).toHaveProp('value', 'Ana')
     })
 
-    it('creates the party with the typed identity, email and consent across the 3 steps', () => {
-      const { getByTestId, store } = renderFlow('offramp', readyState(onboardingParty))
+    const sendCode = jest.mocked(sendEmailCode)
+    const confirmCode = jest.mocked(confirmEmailCode)
+    const rampError = (httpStatus: number, code: string, extra: object = {}) =>
+      new TucopRampError({
+        httpStatus,
+        code,
+        message: code,
+        envelope: { code, status: httpStatus, ...extra } as any,
+        ...extra,
+      })
+
+    function toEmailStep(getByTestId: (id: string) => any, document = '1.017.123.456') {
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-first-names'), 'Ana  Maria ')
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-last-names'), 'Perez Gomez')
       fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
-      fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), '1.017.123.456')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-document'), document)
       fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
+    }
+
+    function createdRequest(store: any) {
+      const create = store.getActions().find((a: any) => a.type === createBridgeRampParty.type) as
+        | ReturnType<typeof createBridgeRampParty>
+        | undefined
+      return create?.payload.request
+    }
+
+    beforeEach(() => {
+      sendCode.mockReset().mockResolvedValue({ expires_at: '2026-12-28T16:30:00.000Z' })
+      confirmCode.mockReset().mockResolvedValue(undefined)
+      jest.mocked(isEmailVerified).mockReturnValue(false)
+    })
+
+    it('sends a code to the email and creates the party only once the code is right', async () => {
+      const { getByTestId, store } = renderFlow('offramp', readyState(onboardingParty))
+      toEmailStep(getByTestId)
       expect(getByTestId('bridgeramp-onboarding-step')).toHaveTextContent(
-        'registrationSteps, {"step":3,"totalSteps":3}'
+        'registrationSteps, {"step":3,"totalSteps":4}'
       )
-      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@example.com')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), ' ana@example.com ')
       expect(getByTestId('bridgeramp-onboarding-consent')).toHaveAccessibilityState({
         checked: false,
       })
       expect(getByTestId('bridgeramp-onboarding-submit')).toBeDisabled()
       fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
-      expect(getByTestId('bridgeramp-onboarding-consent')).toHaveAccessibilityState({
-        checked: true,
-      })
       expect(getByTestId('bridgeramp-onboarding-submit')).toBeEnabled()
+      expect(getByTestId('bridgeramp-onboarding-submit')).toHaveTextContent(
+        'bridgeramp.onboarding.sendCode'
+      )
 
       fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
-      const create = store
-        .getActions()
-        .find((a) => a.type === createBridgeRampParty.type) as ReturnType<
-        typeof createBridgeRampParty
-      >
-      expect(create.payload.request).toMatchObject({
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-step-code')).toBeTruthy())
+      expect(sendCode).toHaveBeenCalledWith('ana@example.com')
+      expect(getByTestId('bridgeramp-onboarding-code-body')).toHaveTextContent(
+        /bridgeramp.onboarding.codeBody/
+      )
+      // Nothing is created until the code is checked.
+      expect(createdRequest(store)).toBeUndefined()
+
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '49302')
+      expect(confirmCode).not.toHaveBeenCalled()
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '493027')
+      await waitFor(() => expect(createdRequest(store)).toBeDefined())
+      expect(confirmCode).toHaveBeenCalledWith('ana@example.com', '493027')
+      expect(createdRequest(store)).toMatchObject({
         type: 'individual',
         first_names: 'Ana Maria',
         last_names: 'Perez Gomez',
@@ -809,7 +853,100 @@ describe('BridgeRampFlow', () => {
       })
     })
 
-    it('leaves the nationality out for a foreigner document and never offers TI', () => {
+    it('clears a wrong code and creates nothing', async () => {
+      confirmCode.mockRejectedValue(rampError(401, 'invalid_code'))
+      const { getByTestId, store } = renderFlow('offramp', readyState(onboardingParty))
+      toEmailStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@example.com')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-step-code')).toBeTruthy())
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '111111')
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-onboarding-code-error')).toHaveTextContent(
+          'bridgeramp.onboarding.codeError.wrong'
+        )
+      )
+      expect(getByTestId('bridgeramp-onboarding-code')).toHaveProp('value', '')
+      expect(createdRequest(store)).toBeUndefined()
+    })
+
+    it('waits out too many tries with the code and resend off', async () => {
+      confirmCode.mockRejectedValue(
+        rampError(429, 'rate_limited_email', { retryAfterSeconds: 130 })
+      )
+      const { getByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      toEmailStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@example.com')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-step-code')).toBeTruthy())
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '111111')
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-onboarding-code-error')).toHaveTextContent(
+          'bridgeramp.onboarding.codeError.tooMany, {"minutes":3}'
+        )
+      )
+      expect(getByTestId('bridgeramp-onboarding-code')).toHaveProp('editable', false)
+      expect(getByTestId('bridgeramp-onboarding-resend')).toBeDisabled()
+    })
+
+    it('keeps a refused email on the email step and sends nothing until it changes', async () => {
+      sendCode.mockRejectedValue(rampError(422, 'email_not_allowed'))
+      const { getByTestId, queryByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      toEmailStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@mailinator.com')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-onboarding-email-refused')).toHaveTextContent(
+          'bridgeramp.onboarding.emailNotAllowed'
+        )
+      )
+      expect(queryByTestId('bridgeramp-onboarding-step-code')).toBeNull()
+      expect(getByTestId('bridgeramp-onboarding-submit')).toBeDisabled()
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@gmail.com')
+      expect(queryByTestId('bridgeramp-onboarding-email-refused')).toBeNull()
+      expect(getByTestId('bridgeramp-onboarding-submit')).toBeEnabled()
+    })
+
+    it('says when codes can be sent again after the daily limit', async () => {
+      sendCode.mockRejectedValue(
+        rampError(429, 'new_email_daily_limit', { retry_at: '2026-12-29T00:00:00.000Z' })
+      )
+      const { getByTestId } = renderFlow('offramp', readyState(onboardingParty))
+      toEmailStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@example.com')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() =>
+        expect(getByTestId('bridgeramp-onboarding-send-error')).toHaveTextContent(
+          /bridgeramp.onboarding.codeError.dailyLimit, \{"time":/
+        )
+      )
+    })
+
+    it('goes back to the email with Cambiar correo and sends a new code to the new one', async () => {
+      const { getByTestId, store } = renderFlow('offramp', readyState(onboardingParty))
+      toEmailStep(getByTestId)
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@gmial.com')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-step-code')).toBeTruthy())
+      fireEvent.press(getByTestId('bridgeramp-onboarding-change-email'))
+      expect(getByTestId('bridgeramp-onboarding-email')).toHaveProp('value', 'ana@gmial.com')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'ana@gmail.com')
+      fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
+      await waitFor(() => expect(getByTestId('bridgeramp-onboarding-step-code')).toBeTruthy())
+      expect(sendCode).toHaveBeenLastCalledWith('ana@gmail.com')
+      fireEvent.changeText(getByTestId('bridgeramp-onboarding-code'), '493027')
+      await waitFor(() => expect(createdRequest(store)).toBeDefined())
+      expect(confirmCode).toHaveBeenCalledWith('ana@gmail.com', '493027')
+      expect(createdRequest(store)).toMatchObject({ email: 'ana@gmail.com' })
+    })
+
+    it('leaves the nationality out for a foreigner document and never offers TI', async () => {
+      jest.mocked(isEmailVerified).mockReturnValue(true)
       const { getByTestId, queryByTestId, store } = renderFlow(
         'offramp',
         readyState(onboardingParty)
@@ -824,17 +961,15 @@ describe('BridgeRampFlow', () => {
       fireEvent.press(getByTestId('bridgeramp-onboarding-next'))
       fireEvent.changeText(getByTestId('bridgeramp-onboarding-email'), 'maria@example.com')
       fireEvent.press(getByTestId('bridgeramp-onboarding-consent'))
+      // An email already proven on this device spends no new code.
       fireEvent.press(getByTestId('bridgeramp-onboarding-submit'))
-      const create = store
-        .getActions()
-        .find((a) => a.type === createBridgeRampParty.type) as ReturnType<
-        typeof createBridgeRampParty
-      >
-      expect(create.payload.request).toMatchObject({
+      await waitFor(() => expect(createdRequest(store)).toBeDefined())
+      expect(sendCode).not.toHaveBeenCalled()
+      expect(createdRequest(store)).toMatchObject({
         document_type: 'PAS',
         last_names: 'Rodriguez',
       })
-      expect(create.payload.request).not.toHaveProperty('nationality')
+      expect(createdRequest(store)).not.toHaveProperty('nationality')
     })
 
     it('sends the user back to the document step when the server refuses the document', () => {

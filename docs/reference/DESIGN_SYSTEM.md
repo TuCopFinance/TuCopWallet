@@ -151,6 +151,7 @@ From 5% to 15% the review adds a short `InLineNotification` warning under the ti
 
 - No scroll at 402x874 for the main decision. At 320x568 the content may scroll but the main button stays fixed.
 - One question per step.
+- Code sent by email (Rampa Externa sign-up, step 4 of 4): title "Revisa tu correo", body with the email in bold, `CodeInput` (6 digits, numbers only, checks itself on the sixth digit, no button). Under it: the error line, "Creando tu cuenta..." while the account is created, `TextButton` "Cambiar correo" (back to the email step, typed data kept), `ResendButtonWithDelay` with 60 s ("Reenviar en N s", then "Reenviar código"), and a gray `bodyXSmall` line "Si no lo ves, revisa en correo no deseado.". No text about how long the code lasts or how many tries are left. A wrong code clears the boxes. Too many tries turns the boxes and resend off until the wait ends. A refused email goes back to the email step with the error under the field. The screen uses `keepEndInView`.
 
 ## 11. Switch
 
