@@ -10,7 +10,7 @@ import {
 import Logger from 'src/utils/Logger'
 import { errorNameOnly } from 'src/utils/errorNameOnly'
 import { safely } from 'src/utils/safely'
-import { signAndRelayDelegation } from 'src/wri/feeAdapterBootstrap/saga'
+import { signAndRelayDelegation } from 'src/swap/activation/delegateRelay'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { walletAddressSelector } from 'src/web3/selectors'
 import { call, put, select, takeLatest } from 'typed-redux-saga'

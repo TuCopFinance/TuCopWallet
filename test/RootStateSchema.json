@@ -41,46 +41,6 @@
             ],
             "type": "object"
         },
-        "AdapterState": {
-            "additionalProperties": false,
-            "properties": {
-                "bootstrapped": {
-                    "type": "boolean"
-                },
-                "lastAttemptAt": {
-                    "type": [
-                        "null",
-                        "number"
-                    ]
-                },
-                "lastError": {
-                    "type": [
-                        "null",
-                        "string"
-                    ]
-                },
-                "lastSuccessAt": {
-                    "type": [
-                        "null",
-                        "number"
-                    ]
-                }
-            },
-            "required": [
-                "bootstrapped",
-                "lastAttemptAt",
-                "lastError",
-                "lastSuccessAt"
-            ],
-            "type": "object"
-        },
-        "AdapterSymbol": {
-            "enum": [
-                "USDC",
-                "USDT"
-            ],
-            "type": "string"
-        },
         "AddressInfoToDisplay": {
             "additionalProperties": false,
             "properties": {
@@ -6007,25 +5967,6 @@
             ],
             "type": "object"
         },
-        "PendingState": {
-            "additionalProperties": false,
-            "properties": {
-                "candidates": {
-                    "items": {
-                        "$ref": "#/definitions/AdapterSymbol"
-                    },
-                    "type": "array"
-                },
-                "visible": {
-                    "type": "boolean"
-                }
-            },
-            "required": [
-                "candidates",
-                "visible"
-            ],
-            "type": "object"
-        },
         "PersistState": {
             "additionalProperties": false,
             "properties": {
@@ -6436,22 +6377,6 @@
                 "PhoneNumber"
             ],
             "type": "string"
-        },
-        "Record<AdapterSymbol,AdapterState>": {
-            "additionalProperties": false,
-            "properties": {
-                "USDC": {
-                    "$ref": "#/definitions/AdapterState"
-                },
-                "USDT": {
-                    "$ref": "#/definitions/AdapterState"
-                }
-            },
-            "required": [
-                "USDC",
-                "USDT"
-            ],
-            "type": "object"
         },
         "Record<string,InFlightDescriptor>": {
             "additionalProperties": false,
@@ -9108,29 +9033,6 @@
             ],
             "type": "object"
         },
-        "State_31": {
-            "additionalProperties": false,
-            "properties": {
-                "byAdapter": {
-                    "$ref": "#/definitions/Record<AdapterSymbol,AdapterState>"
-                },
-                "pending": {
-                    "anyOf": [
-                        {
-                            "$ref": "#/definitions/PendingState"
-                        },
-                        {
-                            "type": "null"
-                        }
-                    ]
-                }
-            },
-            "required": [
-                "byAdapter",
-                "pending"
-            ],
-            "type": "object"
-        },
         "State_4": {
             "additionalProperties": false,
             "properties": {
@@ -11463,9 +11365,6 @@
         },
         "web3": {
             "$ref": "#/definitions/State_7"
-        },
-        "wriFeeAdapterBootstrap": {
-            "$ref": "#/definitions/State_31"
         }
     },
     "required": [
@@ -11502,8 +11401,7 @@
         "transactions",
         "tucopramp",
         "walletConnect",
-        "web3",
-        "wriFeeAdapterBootstrap"
+        "web3"
     ],
     "type": "object"
 }

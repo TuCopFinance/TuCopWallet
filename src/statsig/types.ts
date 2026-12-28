@@ -57,11 +57,6 @@ export enum StatsigFeatureGates {
   // out the wallet flag until the backend indexer is live AND has caught up
   // to the latest block. See tasks/plans/wri-tx-feed-tucop.md.
   WRI_TX_FEED_TUCOP_V1 = 'wri_tx_feed_tucop_v1',
-  // Pre-approve the CIP-64 fee adapters for USDC/USDT (one-time MAX_UINT256
-  // grants) so users without CELO or Mento stables can still pay gas with
-  // their dollar balances. Decoupled from the feed flag — bootstrap is a
-  // wallet-only action with no feed dependency.
-  WRI_COPM_FEE_BOOTSTRAP_V1 = 'wri_copm_fee_bootstrap_v1',
   // Kill-switch for the 2026-08-10 Colombia earthquake donation feature.
   // When ON, the wallet shows the donation popup once per app-open session
   // AND renders a permanent card in the TabHome entrypoint list. When OFF

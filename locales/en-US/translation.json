@@ -3625,14 +3625,6 @@
   "legalScreen": {
     "licensesIntro": "These are the legal notices of the third-party software the app uses. They are in English because that is how their authors publish them."
   },
-  "feeAdapterBootstrap": {
-    "body": "To send and exchange with your Dollars we do an activation. It is only once.",
-    "reassure": "After that only the exact fee is charged on each operation. Never more than that.",
-    "progressTitle": "Activating your Dollars...",
-    "progressBody": "Do not close the app.",
-    "doneTitle": "Dollars activated",
-    "doneBody": "You can now send and exchange with your Dollars."
-  },
   "pinLock": {
     "wait": "Too many attempts. Try again in {{time}}.",
     "minutes": "{{count}} min",

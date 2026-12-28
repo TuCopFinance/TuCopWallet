@@ -2667,17 +2667,6 @@
       }
     }
   },
-  "feeAdapterBootstrap": {
-    "title": "Activate Dollars for fees",
-    "body": "To send and exchange with your Dollars we do an activation. It is only once.",
-    "reassure": "After that only the exact fee is charged on each operation. Never more than that.",
-    "activate": "Activate Dollars",
-    "later": "Not now",
-    "progressTitle": "Activating your Dollars...",
-    "progressBody": "Do not close the app.",
-    "doneTitle": "Dollars activated",
-    "doneBody": "You can now send and exchange with your Dollars."
-  },
   "earnFlow": {
     "gasSubsidized": "Transaction fees are covered for a limited time",
     "addCryptoBottomSheet": {

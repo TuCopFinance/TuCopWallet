@@ -18,7 +18,6 @@ import { AppLockOverlay, HiddenWhileLocked } from 'src/pincode/AppLock'
 import { AppLockProvider } from 'src/pincode/appLockContext'
 import { persistor, store } from 'src/redux/store'
 import Logger from 'src/utils/Logger'
-import BootstrapSheetHost from 'src/wri/feeAdapterBootstrap/BootstrapSheetHost'
 import { configureBigNumberFormat } from 'src/utils/numberFormat'
 import { capBodyFontScale } from 'src/styles/screenSize'
 
@@ -83,7 +82,6 @@ export class App extends React.Component<Props> {
                         <BottomSheetModalProvider>
                           <NavigatorWrapper />
                           <ErrorSheetHost />
-                          <BootstrapSheetHost />
                           <ToastHost />
                         </BottomSheetModalProvider>
                       </HiddenWhileLocked>

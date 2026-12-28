@@ -6,12 +6,12 @@ import { walletActivationDone, walletActivationFailed, walletActivationStart } f
 import { Network } from 'src/transactions/types'
 import { publicClient } from 'src/viem'
 import networkConfig from 'src/web3/networkConfig'
-import { signAndRelayDelegation } from 'src/wri/feeAdapterBootstrap/saga'
+import { signAndRelayDelegation } from 'src/swap/activation/delegateRelay'
 import { getConnectedUnlockedAccount } from 'src/web3/saga'
 import { createMockStore } from 'test/utils'
 
 jest.mock('src/sentry/captureBusinessError')
-jest.mock('src/wri/feeAdapterBootstrap/saga', () => ({ signAndRelayDelegation: jest.fn() }))
+jest.mock('src/swap/activation/delegateRelay', () => ({ signAndRelayDelegation: jest.fn() }))
 
 const WALLET = '0x0000000000000000000000000000000000007e57'
 const TARGET = '0x1111111111111111111111111111111111111111'
