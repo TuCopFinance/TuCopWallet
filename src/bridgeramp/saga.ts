@@ -92,9 +92,13 @@ import { BRIDGE_RAMP_QUOTE_TTL_SECONDS } from 'src/bridgeramp/swapCalls'
 import { captureBusinessError } from 'src/sentry/captureBusinessError'
 import {
   assertCopmSwapTransactions,
+  assertPermit2SwapTransactions,
   isAllowedCopmSwapRouter,
   usdcReceivedInReceipt,
 } from 'src/swap/copmToExactUsdc'
+import { fillPermit2Swap } from 'src/swap/permit2SwapCall'
+import { normalizeSwapProvider } from 'src/swap/quoteGuards'
+import { UniswapV4Permit2Metadata } from 'src/swap/types'
 import { isServiceError } from 'src/tucopramp/serviceErrors'
 import { CLIENT_LIMIT_EXCEEDED } from 'src/tucopramp/clientLimitErrors'
 import {
@@ -165,6 +169,9 @@ export interface ExecuteBridgeRampSwapPayload {
   // Deposit conversion on the backend route: the COPm (base units) the swap
   // guarantees to `recipient`; a receipt paying less is reported.
   minReceived?: string
+  // Backend two-pool route on a wallet without code: the swap is a placeholder
+  // that is signed for and built right before sending.
+  permit2?: UniswapV4Permit2Metadata
   // Only check a swap that was already broadcast (receipt unknown, or the
   // app restarted while waiting): wait for the logged transaction, or for
   // `swapTxHash` when the log no longer has it. Never signs.
@@ -241,8 +248,31 @@ export function assertRampTransactions(
 // (the user's wallet) for `amountIn` COPm.
 export function assertBackendRampTransactions(
   txs: SerializableTransactionRequest[],
-  expected: { amountIn: bigint; recipient: Address; provider: string; direction?: MentoDirection }
+  expected: {
+    amountIn: bigint
+    recipient: Address
+    provider: string
+    direction?: MentoDirection
+    // The calls come from a Permit2 plan already filled by build-tx.
+    permit2?: boolean
+  }
 ) {
+  if (expected.permit2) {
+    if (normalizeSwapProvider(expected.provider) !== 'uniswap-v4') {
+      throw new RampTransactionGuardError(`permit2 from ${expected.provider}`)
+    }
+    try {
+      assertPermit2SwapTransactions(txs as unknown as TransactionRequest[], {
+        walletAddress: expected.recipient,
+        sellTokenAddress: inputTokenFor(expected.direction ?? 'copmToUsdc'),
+        amountIn: expected.amountIn,
+        built: true,
+      })
+    } catch (err) {
+      throw new RampTransactionGuardError(err instanceof Error ? err.message : String(err))
+    }
+    return
+  }
   const router = txs[txs.length - 1]?.to ?? ''
   if (!isAllowedCopmSwapRouter(expected.provider, router)) {
     throw new RampTransactionGuardError(`router not allowed for ${expected.provider}`)
@@ -306,6 +336,7 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
     provider,
     transferUsdc,
     minReceived,
+    permit2,
   } = action.payload
   const logFlowId = sentLogFlowId(flowId)
   yield* put(swapSubmitting({ flowId, direction, amountIn, quotedAmountOut, recipient }))
@@ -353,16 +384,38 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
       yield* fail('stale_quote', new Error('quote expired before signing'), 'swap_stale_quote')
       return
     }
+    let transactions = serializablePreparedTransactions
+    if (permit2) {
+      // The least the swap must deliver: the USDC sent on, or the COPm guaranteed.
+      const minBuy = direction === 'copmToUsdc' ? transferUsdc : minReceived
+      try {
+        if (route !== 'backend' || !minBuy) throw new Error('permit2 outside a backend plan')
+        transactions = yield* call(fillPermit2Swap, transactions, permit2, {
+          walletAddress: recipient,
+          sellTokenAddress: inputTokenFor(direction),
+          amountIn: BigInt(amountIn),
+          minBuyAmount: BigInt(minBuy),
+        })
+      } catch (err) {
+        yield* fail(
+          'broadcast_failed',
+          err instanceof Error ? err : new Error(String(err)),
+          'swap_permit2_build_failed'
+        )
+        return
+      }
+    }
     try {
       if (route === 'backend') {
-        assertBackendRampTransactions(serializablePreparedTransactions, {
+        assertBackendRampTransactions(transactions, {
           amountIn: BigInt(amountIn),
           recipient,
           provider: provider ?? '',
           direction,
+          permit2: !!permit2,
         })
       } else {
-        assertRampTransactions(serializablePreparedTransactions, {
+        assertRampTransactions(transactions, {
           direction,
           amountIn: BigInt(amountIn),
           recipient,
@@ -431,7 +484,7 @@ export function* executeBridgeRampSwapSaga(action: PayloadAction<ExecuteBridgeRa
     try {
       const hashes = yield* call(
         sendPreparedTransactions,
-        serializablePreparedTransactions,
+        transactions,
         networkId,
         [createApproveStandbyTx, createSwapStandbyTx],
         false,
@@ -1235,6 +1288,7 @@ export function* convertBridgeDepositSaga(
         route: quote.route,
         provider: quote.provider,
         minReceived: quote.route === 'backend' ? quote.minOut.toString() : undefined,
+        ...(quote.permit2 && { permit2: quote.permit2 }),
       })
     )
   } catch (err) {

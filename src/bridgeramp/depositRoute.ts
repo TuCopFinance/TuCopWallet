@@ -19,8 +19,14 @@ import {
   RampCall,
   buildBridgeDepositConversionCalls,
 } from 'src/bridgeramp/swapCalls'
-import { CopmSwapError, isAllowedCopmSwapRouter } from 'src/swap/copmToExactUsdc'
-import { MAX_SWAP_FEE_PERCENTAGE } from 'src/swap/swapContracts'
+import {
+  assertPermit2SwapRequest,
+  CopmSwapError,
+  isAllowedCopmSwapRouter,
+} from 'src/swap/copmToExactUsdc'
+import { normalizeSwapProvider } from 'src/swap/quoteGuards'
+import { MAX_SWAP_FEE_PERCENTAGE, PERMIT2, UNISWAP_UNIVERSAL_ROUTER } from 'src/swap/swapContracts'
+import { UniswapV4Permit2Metadata } from 'src/swap/types'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { useTokenInfo } from 'src/tokens/hooks'
 import { feeCurrenciesSelector } from 'src/tokens/selectors'
@@ -56,6 +62,9 @@ interface DepositRouteQuote {
   swapEstimatedGasUse?: bigint
   // What the price costs; only the backend route measures it.
   priceCost: SwapPriceCost | null
+  // A wallet without code on the two-pool route: `router` is Permit2 and the
+  // swap call is a placeholder the signing saga fills from build-tx.
+  permit2?: UniswapV4Permit2Metadata
 }
 
 export interface DepositRouteTokens {
@@ -135,9 +144,8 @@ async function quoteBackendDeposit(
     // a row over 5% is refused like any price refusal.
     shownCostDecides: true,
   })
-  // Permit2 / batchCalls need the Uniswap V4 saga; this conversion signs one
-  // call after another and never sends a batch.
-  if (quote.permit2 || quote.batchCalls) {
+  // This conversion signs one call after another and never sends a batch.
+  if (quote.batchCalls) {
     throw new CopmSwapError('no_route', `unsupported route ${quote.provider}`)
   }
   if (quote.swapType !== 'same-chain') {
@@ -149,32 +157,58 @@ async function quoteBackendDeposit(
   if (BigInt(quote.sellAmount) !== usdcIn) {
     throw new CopmSwapError('invalid_quote', 'quote sells another amount')
   }
-  const { swapCall } = quote
-  if (
-    !isAddress(quote.allowanceTarget) ||
-    swapCall.to.toLowerCase() !== quote.allowanceTarget.toLowerCase()
-  ) {
-    throw new CopmSwapError('invalid_quote', 'swap target is not the quote router')
-  }
-  if (!isAllowedCopmSwapRouter(quote.provider, quote.allowanceTarget)) {
-    throw new CopmSwapError('invalid_quote', `router not allowed for ${quote.provider}`)
-  }
+  const { swapCall, permit2 } = quote
   if (swapCall.from.toLowerCase() !== walletAddress.toLowerCase()) {
     throw new CopmSwapError('invalid_quote', 'swap is not from the wallet')
   }
-  if (!swapCall.data || swapCall.data === '0x') {
-    throw new CopmSwapError('invalid_quote', 'swap has no calldata')
-  }
   if (swapCall.value && BigInt(swapCall.value) !== BigInt(0)) {
     throw new CopmSwapError('invalid_quote', 'swap carries value')
+  }
+  if (permit2) {
+    if (
+      normalizeSwapProvider(quote.provider) !== 'uniswap-v4' ||
+      quote.allowanceTarget?.toLowerCase() !== PERMIT2.toLowerCase() ||
+      swapCall.to.toLowerCase() !== UNISWAP_UNIVERSAL_ROUTER.toLowerCase() ||
+      !swapCall.gas ||
+      BigInt(swapCall.gas) <= BigInt(0)
+    ) {
+      throw new CopmSwapError('invalid_quote', 'permit2 quote is not Permit2 and the router')
+    }
+  } else {
+    if (
+      !isAddress(quote.allowanceTarget) ||
+      swapCall.to.toLowerCase() !== quote.allowanceTarget.toLowerCase()
+    ) {
+      throw new CopmSwapError('invalid_quote', 'swap target is not the quote router')
+    }
+    if (!isAllowedCopmSwapRouter(quote.provider, quote.allowanceTarget)) {
+      throw new CopmSwapError('invalid_quote', `router not allowed for ${quote.provider}`)
+    }
+    if (!swapCall.data || swapCall.data === '0x') {
+      throw new CopmSwapError('invalid_quote', 'swap has no calldata')
+    }
   }
   const amountOut = BigInt(quote.swapAmount.TO.integerValue(BigNumber.ROUND_FLOOR).toFixed(0))
   let minOut = quote.guaranteedBuyAmount
     ? BigInt(quote.guaranteedBuyAmount)
     : copmBaseUnits(wholeUsdc(usdcIn).times(quote.guaranteedPrice ?? 0))
   if (minOut > amountOut) minOut = amountOut
+  // The router call build-tx returns enforces the body's minimum, not more.
+  if (permit2) {
+    const floor = BigInt(permit2.buildTxRequest?.minBuyAmount ?? 0)
+    if (floor < minOut) minOut = floor
+  }
   assertDepositMinOut(minOut, usdcIn, await referenceCopPerUsd(usdcIn, tokens))
+  if (permit2) {
+    assertPermit2SwapRequest(permit2, {
+      walletAddress,
+      sellTokenAddress: USDC_ADDRESS_CELO,
+      amountIn: usdcIn,
+      minBuyAmount: minOut,
+    })
+  }
   const router = getAddress(quote.allowanceTarget)
+  const swapTo = permit2 ? UNISWAP_UNIVERSAL_ROUTER : router
   return {
     route: 'backend',
     provider: quote.provider,
@@ -186,9 +220,10 @@ async function quoteBackendDeposit(
     router,
     calls: [
       buildExactApprove(router, usdcIn),
-      { to: router, data: swapCall.data as Hex, value: BigInt(0) },
+      { to: swapTo, data: (permit2 ? '0x' : swapCall.data) as Hex, value: BigInt(0) },
     ],
     swapGas: swapCall.gas ? BigInt(swapCall.gas) : undefined,
+    ...(permit2 && { swapEstimatedGasUse: BigInt(swapCall.gas), permit2 }),
     priceCost: quote.priceCost ?? null,
   }
 }

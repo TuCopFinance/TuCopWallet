@@ -1,5 +1,11 @@
 import BigNumber from 'bignumber.js'
-import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, erc20Abi } from 'viem'
+import {
+  decodeFunctionData,
+  encodeAbiParameters,
+  encodeEventTopics,
+  encodeFunctionData,
+  erc20Abi,
+} from 'viem'
 import {
   assertCopmSwapTransactions,
   CopmSwapError,
@@ -12,9 +18,27 @@ import {
 } from 'src/swap/copmToExactUsdc'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 import { isLossNeedsAcceptanceError, SwapLossNeedsAcceptanceError } from 'src/swap/quoteGuards'
+import { PERMIT2, UNISWAP_UNIVERSAL_ROUTER } from 'src/swap/swapContracts'
+import { UniswapV4Permit2Metadata } from 'src/swap/types'
 import { TokenBalance } from 'src/tokens/slice'
+import { Network } from 'src/transactions/types'
+import { prepareTransactions } from 'src/viem/prepareTransactions'
+import networkConfig from 'src/web3/networkConfig'
 
 jest.mock('src/swap/useSwapQuote', () => ({ fetchSwapQuoteForExecution: jest.fn() }))
+jest.mock('src/viem/feeCurrencyAtSend', () => ({
+  withLiveSpendBalances: jest.fn(async (a: any) => ({
+    spendToken: a.spendToken,
+    feeCurrencies: a.feeCurrencies,
+  })),
+}))
+jest.mock('src/viem/prepareTransactions', () => ({
+  prepareTransactions: jest.fn(async (a: any) => ({
+    type: 'possible',
+    transactions: a.baseTransactions,
+    feeCurrency: a.feeCurrencies[0],
+  })),
+}))
 jest.mock('src/swap/swapQuoteRequest', () => ({
   ...jest.requireActual('src/swap/swapQuoteRequest'),
   canSendAcceptedLoss: () => true,
@@ -169,28 +193,28 @@ describe('quoteCopmForExactUsdc', () => {
     }
   })
 
-  it.each([
-    ['permit2', { permit2: { domain: {} } }],
-    ['batchCalls', { batchCalls: [{ to: ROUTER, data: '0xdeadbeef', value: '0' }] }],
-  ])('treats a Uniswap V4 %s quote as no route and returns no calls', async (_, extra) => {
-    fetchQuote.mockImplementation(async (a: any) =>
-      quote(a.amount, '0.00025', {
-        provider: 'uniswap-v4',
-        allowanceTarget: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
-        preparedTransactions: {
-          type: 'possible',
-          transactions: [
-            approveTx('0x000000000022D473030F116dDEE9F6B43aC78BA3', BigInt(a.amount)),
-            { from: WALLET, to: '0x8b844f885672f333bc0042cb669255f93a4c1e6b', data: '0x' },
-          ],
-          feeCurrency: copmToken,
-        },
-        ...extra,
-      })
-    )
-    await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'no_route' })
-    expect(fetchQuote).toHaveBeenCalledTimes(1)
-  })
+  it.each([['batchCalls', { batchCalls: [{ to: ROUTER, data: '0xdeadbeef', value: '0' }] }]])(
+    'treats a Uniswap V4 %s quote as no route and returns no calls',
+    async (_, extra) => {
+      fetchQuote.mockImplementation(async (a: any) =>
+        quote(a.amount, '0.00025', {
+          provider: 'uniswap-v4',
+          allowanceTarget: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+          preparedTransactions: {
+            type: 'possible',
+            transactions: [
+              approveTx('0x000000000022D473030F116dDEE9F6B43aC78BA3', BigInt(a.amount)),
+              { from: WALLET, to: '0x8b844f885672f333bc0042cb669255f93a4c1e6b', data: '0x' },
+            ],
+            feeCurrency: copmToken,
+          },
+          ...extra,
+        })
+      )
+      await expect(quoteCopmForExactUsdc(args)).rejects.toMatchObject({ code: 'no_route' })
+      expect(fetchQuote).toHaveBeenCalledTimes(1)
+    }
+  )
 
   it('refuses a swap call with empty calldata', () => {
     expect(() =>
@@ -412,5 +436,134 @@ describe('quoteCopmToUsdcExactIn', () => {
     await expect(quoteCopmToUsdcExactIn(exactIn)).rejects.toMatchObject({
       code: 'insufficient_gas',
     })
+  })
+})
+
+// A wallet without code on the two-pool route (backend PR 398).
+function permit2Metadata(
+  sellAmount: string,
+  minBuyAmount: string,
+  over: { spender?: string } = {}
+): UniswapV4Permit2Metadata {
+  return {
+    typedData: {
+      domain: {
+        name: 'Permit2',
+        chainId: networkConfig.viemChain[Network.Celo].id,
+        verifyingContract: PERMIT2,
+      },
+      types: {},
+      primaryType: 'PermitSingle',
+      message: {
+        details: { token: COPM, amount: sellAmount, expiration: 1, nonce: 0 },
+        spender: over.spender ?? UNISWAP_UNIVERSAL_ROUTER,
+        sigDeadline: '1',
+      },
+    },
+    existingAllowance: { amount: '0', expiration: 0, nonce: 0 },
+    buildTxUrl: '/api/swap/build-tx',
+    buildTxRequest: {
+      route: 'v4_v3',
+      sellToken: COPM,
+      buyToken: USDC,
+      userAddress: WALLET,
+      sellAmount,
+      minBuyAmount,
+      deadline: '1',
+      permitToken: COPM,
+      permitAmount: sellAmount,
+      permitExpiration: 1,
+      permitNonce: 0,
+      permitSigDeadline: '1',
+    },
+  }
+}
+
+function permit2Quote(
+  sellAmount: string,
+  guaranteedPrice: string,
+  minBuyAmount: string,
+  over: { spender?: string; swapAmountTo?: number } = {}
+) {
+  return quote(sellAmount, guaranteedPrice, {
+    provider: 'uniswap-v4',
+    allowanceTarget: PERMIT2,
+    swapCall: { from: WALLET, to: UNISWAP_UNIVERSAL_ROUTER, data: '0x', value: '0', gas: '650000' },
+    swapAmount: {
+      FROM: new BigNumber(sellAmount),
+      TO: new BigNumber(over.swapAmountTo ?? 60_000_000),
+    },
+    preparedTransactions: {
+      type: 'possible',
+      transactions: [approveTx(PERMIT2, BigInt(sellAmount))],
+      feeCurrency: copmToken,
+    },
+    permit2: permit2Metadata(sellAmount, minBuyAmount, over),
+  })
+}
+
+function expectPermit2Plan(plan: any, copmIn: bigint) {
+  expect(plan.permit2).toBeDefined()
+  expect(plan.allowanceTarget.toLowerCase()).toBe(PERMIT2.toLowerCase())
+  const [approve, swap] = plan.transactions
+  expect(approve.to).toBe(COPM)
+  expect(decodeFunctionData({ abi: erc20Abi, data: approve.data }).args).toEqual([PERMIT2, copmIn])
+  expect(swap).toMatchObject({
+    from: WALLET,
+    to: UNISWAP_UNIVERSAL_ROUTER,
+    data: '0x',
+    gas: BigInt(650000),
+  })
+  expect(jest.mocked(prepareTransactions).mock.calls[0][0]).toMatchObject({
+    spendTokenAmount: new BigNumber(copmIn.toString()),
+    origin: 'bridge-ramp',
+  })
+}
+
+describe('a wallet without code on the Permit2 route', () => {
+  it('pays with pesos: plans an exact approve to Permit2 and the router call to build', async () => {
+    fetchQuote.mockImplementation(async (a: any) => permit2Quote(a.amount, '0.00025', '51500000'))
+    const plan = await quoteCopmForExactUsdc(args)
+    expect(plan.copmIn).toBe(BigInt('206000000000000000000000'))
+    expect(plan.minUsdcOut).toBe(BigInt(51_500_000))
+    expectPermit2Plan(plan, plan.copmIn)
+  })
+
+  it('never counts on more than the minimum the build-tx body enforces', async () => {
+    fetchQuote.mockImplementation(async (a: any) => permit2Quote(a.amount, '0.00025', '51000000'))
+    const plan = await quoteCopmForExactUsdc(args)
+    expect(plan.minUsdcOut).toBe(BigInt(51_000_000))
+  })
+
+  it('withdraws: plans exactly the COPm typed through Permit2', async () => {
+    const copmIn = BigInt('200000000000000000000000')
+    fetchQuote.mockResolvedValue(permit2Quote(copmIn.toString(), '0.000245', '49000000'))
+    const plan = await quoteCopmToUsdcExactIn({
+      walletAddress: WALLET,
+      copmIn,
+      copmToken,
+      usdcToken,
+      feeCurrencies: [copmToken],
+    })
+    expect(plan.provider).toBe('uniswap-v4')
+    expect(plan.minUsdcOut).toBe(BigInt(49_000_000))
+    expectPermit2Plan(plan, copmIn)
+  })
+
+  it('refuses a permit for another spender before anything is planned', async () => {
+    const copmIn = BigInt('200000000000000000000000')
+    fetchQuote.mockResolvedValue(
+      permit2Quote(copmIn.toString(), '0.000245', '49000000', { spender: OTHER })
+    )
+    await expect(
+      quoteCopmToUsdcExactIn({
+        walletAddress: WALLET,
+        copmIn,
+        copmToken,
+        usdcToken,
+        feeCurrencies: [copmToken],
+      })
+    ).rejects.toMatchObject({ code: 'invalid_quote' })
+    expect(prepareTransactions).not.toHaveBeenCalled()
   })
 })

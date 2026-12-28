@@ -14,7 +14,9 @@ import {
   quoteMentoSwap,
 } from 'src/bridgeramp/mentoRouter'
 import { SwapLossNeedsAcceptanceError, SwapQuoteGuardError } from 'src/swap/quoteGuards'
-import { SQUID_ROUTER } from 'src/swap/swapContracts'
+import { PERMIT2, SQUID_ROUTER, UNISWAP_UNIVERSAL_ROUTER } from 'src/swap/swapContracts'
+import { Network } from 'src/transactions/types'
+import networkConfig from 'src/web3/networkConfig'
 import { fetchSwapQuoteForExecution } from 'src/swap/useSwapQuote'
 
 jest.mock('src/utils/Logger')
@@ -99,7 +101,7 @@ describe('quoteDepositConversionRoute', () => {
   })
 
   it.each([
-    ['a Permit2 route', { permit2: {} }],
+    ['a Permit2 route from another provider', { permit2: {} }],
     ['a batchCalls route', { batchCalls: [] }],
     ['an output that is not COPm', { buyTokenAddress: USDC_ADDRESS_CELO }],
     ['another input amount', { sellAmount: '99000000' }],
@@ -122,6 +124,84 @@ describe('quoteDepositConversionRoute', () => {
     jest.mocked(quoteMentoSwap).mockResolvedValue(mentoQuote)
     const quote = await quoteDepositConversionRoute(WALLET, USDC_IN, tokens)
     expect(quote.route).toBe('mento')
+  })
+
+  describe('on a wallet without code (Permit2 two-pool route)', () => {
+    const permit2 = (over: { spender?: string; userAddress?: string } = {}) => ({
+      typedData: {
+        domain: {
+          name: 'Permit2',
+          chainId: networkConfig.viemChain[Network.Celo].id,
+          verifyingContract: PERMIT2,
+        },
+        types: {},
+        primaryType: 'PermitSingle',
+        message: {
+          details: {
+            token: USDC_ADDRESS_CELO,
+            amount: USDC_IN.toString(),
+            expiration: 1,
+            nonce: 0,
+          },
+          spender: over.spender ?? UNISWAP_UNIVERSAL_ROUTER,
+          sigDeadline: '1',
+        },
+      },
+      existingAllowance: { amount: '0', expiration: 0, nonce: 0 },
+      buildTxUrl: '/api/swap/build-tx',
+      buildTxRequest: {
+        route: 'v4_v3',
+        userAddress: over.userAddress ?? WALLET,
+        sellAmount: USDC_IN.toString(),
+        minBuyAmount: COPM_MIN.toFixed(0),
+        deadline: '1',
+        permitToken: USDC_ADDRESS_CELO,
+        permitAmount: USDC_IN.toString(),
+        permitExpiration: 1,
+        permitNonce: 0,
+        permitSigDeadline: '1',
+      },
+    })
+    const permit2Quote = (over: { spender?: string; userAddress?: string } = {}) =>
+      backendQuote({
+        provider: 'uniswap-v4',
+        allowanceTarget: PERMIT2,
+        swapCall: {
+          from: WALLET,
+          to: UNISWAP_UNIVERSAL_ROUTER,
+          data: '0x',
+          value: '0',
+          gas: '650000',
+        },
+        permit2: permit2(over),
+      })
+
+    it('approves exactly the USDC to Permit2 and leaves the router call to build', async () => {
+      jest.mocked(fetchSwapQuoteForExecution).mockResolvedValue(permit2Quote() as any)
+      const quote = await quoteDepositConversionRoute(WALLET, USDC_IN, tokens)
+      expect(quote.route).toBe('backend')
+      expect(quote.router.toLowerCase()).toBe(PERMIT2.toLowerCase())
+      expect(quote.permit2).toBeDefined()
+      expect(quote.minOut).toBe(BigInt(COPM_MIN.toFixed(0)))
+      const [approve, swap] = quote.calls
+      expect(approve.to).toBe(USDC_ADDRESS_CELO)
+      expect(decodeFunctionData({ abi: erc20Abi, data: approve.data }).args).toEqual([
+        PERMIT2,
+        USDC_IN,
+      ])
+      expect(swap).toEqual({ to: UNISWAP_UNIVERSAL_ROUTER, data: '0x', value: BigInt(0) })
+      expect(quote.swapGas).toBe(BigInt(650000))
+    })
+
+    it.each([
+      ['a permit for another spender', { spender: '0x1111111111111111111111111111111111111111' }],
+      ['a body for another wallet', { userAddress: '0x1111111111111111111111111111111111111111' }],
+    ])('falls back to Mento on %s', async (_label, over) => {
+      jest.mocked(fetchSwapQuoteForExecution).mockResolvedValue(permit2Quote(over) as any)
+      jest.mocked(quoteMentoSwap).mockResolvedValue(mentoQuote)
+      const quote = await quoteDepositConversionRoute(WALLET, USDC_IN, tokens)
+      expect(quote.route).toBe('mento')
+    })
   })
 
   it('refuses the backend minimum when there is no reference rate at all', async () => {
