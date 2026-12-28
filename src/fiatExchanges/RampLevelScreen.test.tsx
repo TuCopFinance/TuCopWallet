@@ -87,7 +87,10 @@ describe('RampLevelScreen', () => {
       'clientLimits.titleService, {"service":"rampProviders.tucopramp.name","level":"clientLimits.levels.basico"}'
     )
     expect(getByTestId('ramp-level-p2p-p2p_onramp')).toHaveTextContent(
-      'clientLimits.services.p2p_onramp: clientLimits.short.maxAndDay'
+      /^clientLimits\.services\.p2p_onramp/
+    )
+    expect(getByTestId('ramp-level-p2p-p2p_onramp-line0')).toHaveTextContent(
+      /^clientLimits\.short\.perOperation/
     )
     expect(queryByTestId('ramp-level-direct-missing')).toBeNull()
   })
