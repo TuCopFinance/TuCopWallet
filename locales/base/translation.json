@@ -4648,7 +4648,7 @@
         "invalid_country": "We could not validate your document's country. Check the document type.",
         "not_supported_yet": "Only individuals can register for now.",
         "generic": "We could not create your account ({{code}}). Try again.",
-        "party_identity_not_proven": "We could not confirm this account is yours. Try again and, if it keeps happening, write to support@tucop.org with the code below.",
+        "party_identity_not_proven": "An account with this document already exists and we could not confirm it is yours. Check the document number. If it is right, write to support@tucop.org with the code below.",
         "invalid_document": "The document number is not valid. Check it and try again.",
         "invalid_name": "Check your names: write them as they appear on your ID.",
         "invalid_nationality": "We could not validate your nationality with that document. Check the document type.",
@@ -4687,7 +4687,8 @@
         "other": "We couldn't send you the code ({{code}}). Try again.",
         "notChecked": "We could not check the code. Try again."
       },
-      "createAccount": "Create account"
+      "createAccount": "Create account",
+      "emailConfirmed": "Your email is confirmed."
     },
     "deposit": {
       "keyCopied": "Key copied",

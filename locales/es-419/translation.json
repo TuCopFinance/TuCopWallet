@@ -4680,7 +4680,7 @@
         "invalid_country": "No pudimos validar el país de tu documento. Revisa el tipo de documento.",
         "not_supported_yet": "Por ahora solo personas naturales pueden registrarse.",
         "generic": "No pudimos crear tu cuenta ({{code}}). Intenta de nuevo.",
-        "party_identity_not_proven": "No pudimos confirmar que esta billetera es tuya. Intenta de nuevo y, si sigue pasando, escríbenos a support@tucop.org con el código de abajo.",
+        "party_identity_not_proven": "Ya existe una cuenta con este documento y no pudimos confirmar que es tuya. Revisa el número de documento. Si está bien, escríbenos a support@tucop.org con el código de abajo.",
         "invalid_document": "El número de documento no es válido. Revísalo e intenta de nuevo.",
         "invalid_name": "Revisa tus nombres y apellidos: escríbelos como aparecen en tu documento.",
         "invalid_nationality": "No pudimos validar tu nacionalidad con ese documento. Revisa el tipo de documento.",
@@ -4719,7 +4719,8 @@
         "other": "No pudimos enviarte el código ({{code}}). Intenta de nuevo.",
         "notChecked": "No pudimos revisar el código. Intenta de nuevo."
       },
-      "createAccount": "Crear cuenta"
+      "createAccount": "Crear cuenta",
+      "emailConfirmed": "Tu correo quedó confirmado."
     },
     "deposit": {
       "keyCopied": "Llave copiada",

@@ -75,6 +75,9 @@ export function emailCodeProblem(err: unknown, now = Date.now()): EmailCodeProbl
     case 'email_domain_not_allowed':
       return { kind: 'notAllowed' }
     case 'email_not_sent':
+    // A human check we cannot show yet: the person can only try again.
+    case 'turnstile_required':
+    case 'turnstile_failed':
       return { kind: 'notSent' }
     default:
       return { kind: 'other', code: err.code }
