@@ -23,7 +23,7 @@ import { Network } from 'src/transactions/types'
 import { feeCurrenciesSelector, tokensByIdSelector } from 'src/tokens/selectors'
 import { withLiveSpendBalances } from 'src/viem/feeCurrencyAtSend'
 import { prepareERC20TransferTransaction } from 'src/viem/prepareTransactions'
-import { sendPreparedTransactions } from 'src/viem/saga'
+import { sendPreparedTransactions, UnresolvedTransactionError } from 'src/viem/saga'
 import {
   clearFlow,
   findRecordByIndexSelector,
@@ -663,6 +663,44 @@ describe('paying with pesos', () => {
     expect(api.cancelPayment).not.toHaveBeenCalled()
     expect(getPayState()).toMatchObject({
       step: 'problem',
+      problem: 'swap_pending',
+      error: { scope: 'tracking', code: 'swap_pending' },
+    })
+  })
+
+  it('never swaps twice when an earlier swap whose receipt wait failed may still land', async () => {
+    // The earlier swap left and only its receipt wait failed: the send refuses
+    // to sign over it, and the payment waits instead of clearing the swap.
+    review('copm')
+    api.createPayment.mockResolvedValue(payment())
+    api.getPayment.mockResolvedValueOnce(payment())
+    const base = providers({
+      usdcBefore: 0,
+      swapLog: {
+        flowId: SWAP_FLOW,
+        approveOnly: true,
+        records: [
+          { flowId: SWAP_FLOW, index: 0, hash: '0xapprove', status: 'confirmed' },
+          { flowId: SWAP_FLOW, index: 1, hash: '0xlost', status: 'failed' },
+        ],
+      },
+    })
+    await expectSaga(sendSaga, paySend({ idempotencyKey: 'k' }))
+      .provide({
+        ...base,
+        call(effect: any, next: () => any) {
+          if (effect.fn === sendPreparedTransactions && effect.args[4] === SWAP_FLOW) {
+            sent.push(SWAP_FLOW)
+            throw new UnresolvedTransactionError('0xlost')
+          }
+          return base.call(effect, next)
+        },
+      })
+      .not.put(clearFlow({ flowId: SWAP_FLOW }))
+      .not.put(payPendingCleared({ paymentId: 'pay_1' }))
+      .run()
+    expect(sentFlows()).toEqual([SWAP_FLOW])
+    expect(getPayState()).toMatchObject({
       problem: 'swap_pending',
       error: { scope: 'tracking', code: 'swap_pending' },
     })

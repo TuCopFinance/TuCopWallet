@@ -20,7 +20,9 @@ const slice = createSlice({
   reducers: {
     recordSent(state, action: PayloadAction<Omit<SentTxRecord, 'status'>>) {
       const r = action.payload
-      state.byFlow[r.flowId] ??= []
+      // A resend for the same index replaces the old record, so lookups by
+      // index see the transaction that was sent last.
+      state.byFlow[r.flowId] = (state.byFlow[r.flowId] ?? []).filter((x) => x.index !== r.index)
       state.byFlow[r.flowId].push({ ...r, status: 'pending' })
     },
     markConfirmed(state, action: PayloadAction<{ flowId: string; hash: string }>) {

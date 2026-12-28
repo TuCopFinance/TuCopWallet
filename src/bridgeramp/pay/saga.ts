@@ -866,7 +866,8 @@ export function* fundUsdcFromCopm(paymentId: string, amount: string) {
       const after = yield* select(sentLogByFlowSelector, flowId)
       const swapRecord =
         after && after.length === plan.transactions.length ? after[after.length - 1] : undefined
-      if (swapRecord && swapRecord.status !== 'failed') {
+      // A 'failed' record left too: only its receipt wait failed.
+      if (swapRecord) {
         // The swap left: it may still land, and this payment must wait for it.
         report(err, 'pay_swap_receipt_failed', 'swap_pending')
         return { error: 'swap_pending' } as FundResult
@@ -1161,7 +1162,8 @@ function* fundAndTransfer(payment: Payment, amount: string, createdAt: number, w
     AppAnalytics.track(FiatExchangeEvents.pay_send_success)
   } catch (err) {
     const sent = yield* select(findRecordByIndexSelector, payFlowId(payment.id), 0)
-    const broadcast = !!sent && sent.status !== 'failed'
+    // A 'failed' record left too: only its receipt wait failed.
+    const broadcast = !!sent
     Logger.warn(TAG, `pay transfer failed (broadcast=${broadcast})`, err)
     report(err, broadcast ? 'pay_receipt_failed' : 'pay_broadcast_failed', 'transfer')
     if (!broadcast) {
@@ -1308,7 +1310,7 @@ export function* resumePaymentSaga() {
   }
   const transfer = yield* select(findRecordByIndexSelector, payFlowId(pending.paymentId), 0)
   const swap = yield* select(sentLogByFlowSelector, paySwapFlowId(pending.paymentId))
-  if (swap?.length && !(transfer && transfer.status !== 'failed')) {
+  if (swap?.length && !transfer) {
     yield* call(resumeCopmFunding, pending.paymentId, pending.createdAt, pending.usdc)
     return
   }

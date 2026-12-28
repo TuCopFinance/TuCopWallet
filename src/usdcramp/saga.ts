@@ -188,7 +188,8 @@ export function* sendUsdcToBridgeWithdrawalSaga(
       yield* put(swapBroadcast({ approveTxHash: null, swapTxHash: txHash }))
     } catch (err) {
       const sent = yield* select(findRecordByIndexSelector, flowId, 0)
-      const broadcast = !!sent && sent.status !== 'failed'
+      // A 'failed' record left too: only its receipt wait failed.
+      const broadcast = !!sent
       yield* fail(
         broadcast ? 'receipt_unknown' : 'broadcast_failed',
         err instanceof Error ? err : new Error(String(err)),
