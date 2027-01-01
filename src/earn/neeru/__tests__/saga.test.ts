@@ -8,6 +8,7 @@ import {
   neeruCatalogueCategoryByIdSelector,
   neeruMetaSelector,
 } from 'src/earn/neeru/configSelectors'
+import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
 import { parseDepositEvent } from 'src/earn/neeru/eventParsing'
 import {
   NEERU_ALREADY_CLOSED_ERROR,
@@ -414,7 +415,7 @@ describe('handleNeeruDepositOptimistic', () => {
     )
   })
 
-  it('falls back to fetchPositionsStart for a category the wallet does not know', async () => {
+  it('falls back to fetchPositionsStart for a category the catalogue does not list', async () => {
     ;(parseDepositEvent as jest.Mock).mockReturnValue({
       contractPositionId: '1',
       amount: '0',
@@ -425,8 +426,10 @@ describe('handleNeeruDepositOptimistic', () => {
       .provide([
         [matchers.select(walletAddressSelector), WALLET],
         [matchers.select(neeruMetaSelector), RESOLVED_META],
+        catalogueRowProvide(7) as any,
       ])
       .not.put.actionType('neeru/addOptimisticPosition')
+      .put(fetchCatalogueStart())
       .put(fetchPositionsStart())
       .run()
   })

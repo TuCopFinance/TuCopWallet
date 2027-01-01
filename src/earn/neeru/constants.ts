@@ -15,11 +15,6 @@ export const NEERU_APP_ID = 'neeru-vaults'
 // pool.displayProps.title/description when the id is not in their local map.
 export type NeeruCategoryId = number
 
-// Display order on the Earn screen: highest APR (longest lock) first.
-// Anything the backend adds beyond the last known id is appended dynamically
-// by expandNeeruPositions so new categories still surface.
-export const NEERU_CATEGORY_IDS: NeeruCategoryId[] = [5, 4, 3, 2, 1, 0]
-
 // i18n keys for the four originally-shipped categories. Newer categories
 // (180/365 dias) fall back to pool.displayProps.title at the callsite so we
 // don't need to keep hardcoding entries as Neeru extends the ladder.

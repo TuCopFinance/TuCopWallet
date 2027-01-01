@@ -8,6 +8,7 @@ import {
   positionBreakdown,
   positionValue,
   sumPositions,
+  pesosTermOrder,
   termLabel,
   termDays,
   termRateEa,
@@ -31,6 +32,30 @@ describe('investments', () => {
     expect(
       termLabel(t, 99, { ...mockEarnPositions[0], displayProps: { title: 'Nuevo' } } as any)
     ).toBe('Nuevo')
+  })
+
+  it('names a term with no text of its own by its days in the catalogue', () => {
+    const t = jest.fn((key: string, opts?: { count: number }) =>
+      opts ? `${key}:${opts.count}` : key
+    ) as any
+    const pool = { ...mockEarnPositions[0], displayProps: { title: 'Nuevo' } } as any
+    expect(termLabel(t, 6, pool, String(730 * 86400))).toBe('neeruVaults.categories.days:730')
+    expect(termLabel(t, 4, pool, String(180 * 86400))).toBe('neeruVaults.categories.oneEightyDays')
+    expect(termLabel(t, 6, pool, '100')).toBe('Nuevo')
+    expect(termLabel(t, 6, pool, '0')).toBe('Nuevo')
+  })
+
+  it('orders terms by the catalogue lock period, unknown ones last by id', () => {
+    const secs: Record<number, string> = {
+      0: '0',
+      1: String(30 * 86400),
+      4: String(180 * 86400),
+      6: String(120 * 86400),
+      5: String(365 * 86400),
+    }
+    expect(pesosTermOrder([5, 11, 4, 0, 6, 1, 10], (id) => secs[id])).toEqual([
+      0, 1, 6, 4, 5, 10, 11,
+    ])
   })
 
   it('prefers the catalogue rate and falls back to the pool rate', () => {

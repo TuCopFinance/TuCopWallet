@@ -1,7 +1,7 @@
 import fetchMock from 'jest-fetch-mock'
 import { adaptNeeruMeta } from 'src/earn/neeru/api'
 import { NEERU_META_HARDCODED_FALLBACK } from 'src/earn/neeru/configSelectors'
-import { NEERU_CATEGORY_IDS } from 'src/earn/neeru/constants'
+import { NEERU_CATEGORY_LABEL_KEYS } from 'src/earn/neeru/constants'
 import { NeeruMeta } from 'src/earn/neeru/types'
 
 // Gate the whole suite behind an env var so local `yarn test` runs offline
@@ -11,8 +11,21 @@ import { NeeruMeta } from 'src/earn/neeru/types'
 const RUN_LIVE = process.env.NEERU_LIVE_META_CHECK === '1'
 const describeLive = RUN_LIVE ? describe : describe.skip
 
-const BACKEND_BASE_URL =
-  process.env.NEERU_LIVE_META_BASE_URL ?? 'https://tucop-backend-production.up.railway.app'
+// The backend this branch's app reads (networkConfig TUCOP_BACKEND_BASE). The
+// store build's own copy of this file, on main, checks the one it reads.
+const BACKEND_BASE_URL = process.env.NEERU_LIVE_META_BASE_URL ?? 'https://backend.tucop.xyz'
+
+// Lock period of every category the wallet already names. A new category needs
+// no entry here: it shows on its own (label from its days, rate and penalty
+// read live), and adding it to this map is a deliberate step, not a fix.
+const KNOWN_LOCK_SECS: Record<number, string> = {
+  0: '0',
+  1: String(30 * 86400),
+  2: String(60 * 86400),
+  3: String(90 * 86400),
+  4: String(180 * 86400),
+  5: String(365 * 86400),
+}
 // Matches the wallet-side NEERU_FETCH_TIMEOUT_MS bump (45s) so the drift
 // check tolerates the backend's occasional cold-response tail
 // (Railway container spin-up + DB pool warm on first hit after idle can
@@ -98,24 +111,33 @@ describeLive('Neeru meta drift check (live backend)', () => {
     )
   })
 
-  it('catalogue exposes the 6 expected category IDs (structural, no rate assertion)', () => {
-    const ids = liveCatalogue.categories.map((c: { id: number }) => c.id).sort()
-    // Rates fluctuate operationally so we only validate the structural shape:
-    // the same 6 categories that the wallet hardcodes in NEERU_CATEGORY_IDS
-    // exist upstream. Retunes do not fail this check; adding or removing a
-    // category does.
-    expect(ids).toEqual([...NEERU_CATEGORY_IDS].sort())
+  it('every live category is one the wallet can show and open', () => {
+    expect(liveCatalogue.categories.length).toBeGreaterThan(0)
+    for (const c of liveCatalogue.categories) {
+      const where = `category ${c.id}`
+      expect({ where, id: Number.isInteger(c.id) && c.id >= 0 }).toEqual({ where, id: true })
+      const secs = Number(c.secs)
+      const days = Number.isInteger(secs) && secs >= 0 && secs % 86400 === 0
+      expect({ where, days }).toEqual({ where, days: true })
+      const named = NEERU_CATEGORY_LABEL_KEYS[c.id] !== undefined || secs > 0
+      expect({ where, named }).toEqual({ where, named: true })
+      const rate =
+        typeof c.annualEffectivePercentage === 'number' && c.annualEffectivePercentage > 0
+      expect({ where, rate }).toEqual({ where, rate: true })
+      // Missing is allowed (the backend could not read it); present must be sane.
+      const penalty =
+        c.penaltyBps === undefined ||
+        (Number.isInteger(c.penaltyBps) && c.penaltyBps >= 0 && c.penaltyBps <= 10000)
+      expect({ where, penalty }).toEqual({ where, penalty: true })
+    }
   })
 
-  it('catalogue category lock periods (secs) are the 6 expected buckets', () => {
+  it('the categories the wallet already names keep their lock periods', () => {
     const secsByCategory = new Map<number, string>(
       liveCatalogue.categories.map((c: { id: number; secs: string }) => [c.id, c.secs])
     )
-    expect(secsByCategory.get(0)).toBe('0')
-    expect(secsByCategory.get(1)).toBe(String(30 * 86400))
-    expect(secsByCategory.get(2)).toBe(String(60 * 86400))
-    expect(secsByCategory.get(3)).toBe(String(90 * 86400))
-    expect(secsByCategory.get(4)).toBe(String(180 * 86400))
-    expect(secsByCategory.get(5)).toBe(String(365 * 86400))
+    for (const [id, secs] of Object.entries(KNOWN_LOCK_SECS)) {
+      expect({ id, secs: secsByCategory.get(Number(id)) }).toEqual({ id, secs })
+    }
   })
 })

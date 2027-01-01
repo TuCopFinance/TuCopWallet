@@ -3364,7 +3364,9 @@
       "sixtyDays": "60 días",
       "ninetyDays": "90 días",
       "oneEightyDays": "180 días",
-      "threeSixtyFiveDays": "365 días"
+      "threeSixtyFiveDays": "365 días",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días"
     },
     "cardSubtitle": {
       "flexible": "Flexible",

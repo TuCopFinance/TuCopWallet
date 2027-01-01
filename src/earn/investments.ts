@@ -7,8 +7,19 @@ import { getTotalYieldRate } from 'src/earn/utils'
 import { EarnPosition, Position } from 'src/positions/types'
 
 // Pesos terms in the order the Invertir lists show them: Flexible first, then
-// by length. A category the backend adds later still shows, after these.
-export const PESOS_TERM_ORDER: NeeruCategoryId[] = [0, 1, 2, 3, 4, 5]
+// by length. The catalogue's lock period decides, so a category the backend
+// adds later lands in its place; without a lock period it goes last, by id.
+export function pesosTermOrder(
+  ids: NeeruCategoryId[],
+  secsById: (id: NeeruCategoryId) => string | undefined
+): NeeruCategoryId[] {
+  const secs = (id: NeeruCategoryId) => {
+    const raw = secsById(id)
+    const value = raw === undefined ? NaN : Number(raw)
+    return Number.isFinite(value) && value >= 0 ? value : Infinity
+  }
+  return [...ids].sort((a, b) => secs(a) - secs(b) || a - b)
+}
 
 export const FLEXIBLE_CATEGORY: NeeruCategoryId = 0
 
@@ -16,9 +27,19 @@ export function isPesosTermPool(pool: EarnPosition) {
   return pool.appId === NEERU_APP_ID
 }
 
-export function termLabel(t: TFunction, categoryId: NeeruCategoryId, pool?: EarnPosition) {
+// A category with no text of its own is named by its days in the catalogue.
+export function termLabel(
+  t: TFunction,
+  categoryId: NeeruCategoryId,
+  pool?: EarnPosition,
+  lockSecs?: string
+) {
   const key = NEERU_CATEGORY_LABEL_KEYS[categoryId]
   if (key) return t(key)
+  const secs = lockSecs === undefined ? NaN : Number(lockSecs)
+  if (Number.isInteger(secs) && secs > 0 && secs % 86400 === 0) {
+    return t('neeruVaults.categories.days', { count: secs / 86400 })
+  }
   return pool?.displayProps?.title ?? ''
 }
 
