@@ -12,11 +12,7 @@ import {
   neeruMetaSelector,
 } from 'src/earn/neeru/configSelectors'
 import { fetchCatalogueStart } from 'src/earn/neeru/configSlice'
-import {
-  NEERU_CATEGORY_IDS,
-  NEERU_CATEGORY_LABEL_KEYS,
-  NeeruCategoryId,
-} from 'src/earn/neeru/constants'
+import { NEERU_CATEGORY_LABEL_KEYS, NeeruCategoryId } from 'src/earn/neeru/constants'
 import { extractNeeruErrorCode } from 'src/earn/neeru/errorMapping'
 import { parseDepositEvent } from 'src/earn/neeru/eventParsing'
 import { computePayout } from 'src/earn/neeru/rateConversion'
@@ -792,13 +788,6 @@ export function* handleNeeruDepositOptimistic(receipt: TransactionReceipt) {
     return
   }
   const category = parsed.category
-  if (!NEERU_CATEGORY_IDS.includes(category as NeeruCategoryId)) {
-    Logger.warn(TAG, 'unknown category in deposit event, falling back to backend fetch', {
-      category,
-    })
-    yield* put(fetchPositionsStart())
-    return
-  }
   // Optimistic UI needs the lock-period (secs) and the monthly rate to
   // render the position row properly. Both come from the runtime catalogue
   // (no fallback: rates fluctuate operationally). If it is not loaded yet,

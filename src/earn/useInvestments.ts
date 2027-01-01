@@ -2,8 +2,8 @@ import BigNumber from 'bignumber.js'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  PESOS_TERM_ORDER,
   isPesosTermPool,
+  pesosTermOrder,
   sumPositions,
   termLabel,
   termRateEa,
@@ -113,10 +113,10 @@ export function usePesosTerms(
       const id = categoryIdFromPositionId(pool.positionId)
       if (id !== null) byCategory.set(id, pool)
     }
-    const order = [
-      ...PESOS_TERM_ORDER,
-      ...[...byCategory.keys()].filter((id) => !PESOS_TERM_ORDER.includes(id)).sort(),
-    ]
+    const order = pesosTermOrder(
+      [...byCategory.keys()],
+      (id) => catalogue?.categories.find((c) => c.id === id)?.secs
+    )
     return order.flatMap((categoryId) => {
       const pool = byCategory.get(categoryId)
       if (!pool) return []
@@ -129,7 +129,7 @@ export function usePesosTerms(
         {
           categoryId,
           pool,
-          label: termLabel(t, categoryId, pool),
+          label: termLabel(t, categoryId, pool, catalogueCategory?.secs),
           rate: termRateEa(catalogueCategory, pool),
           positions: termPositions,
           total,
