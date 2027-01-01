@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.react.CleverTapModule
@@ -53,6 +54,24 @@ class MainActivity : ReactActivity() {
         SplashScreen.show(this, R.style.SplashTheme, false)
         super.onCreate(null)
         CleverTapModule.setInitialUri(intent.data)
+        keepContentAboveKeyboard()
+    }
+
+    // From Android 15 (targetSdk 35+) the window is drawn edge to edge and
+    // adjustResize no longer shrinks it for the keyboard, so fixed footers
+    // ended up under it. Padding the content by the keyboard inset gives back
+    // the resize every screen was built for; safe-area insets drop to 0 there
+    // because the content no longer reaches the bottom edge.
+    private fun keepContentAboveKeyboard() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        val content = findViewById<View>(android.R.id.content) ?: return
+        content.setOnApplyWindowInsetsListener { view, insets ->
+            val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
+            if (view.paddingBottom != keyboard) {
+                view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, keyboard)
+            }
+            insets
+        }
     }
 
     override fun onResume() {

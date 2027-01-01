@@ -40,6 +40,12 @@ const defaultAnimation: LayoutAnimationConfig = {
   },
 }
 
+// Android 15+: MainActivity pads the content by the keyboard inset, so a
+// spacer measured before that layout lands would lift the footer twice.
+function nativeKeyboardPadding() {
+  return Platform.OS === 'android' && Number(Platform.Version) >= 35
+}
+
 interface Props {
   topSpacing: number
   onToggle: (visible: boolean, keyboardSpace?: number) => void
@@ -62,6 +68,7 @@ export default class KeyboardSpacer extends React.Component<Props> {
   }
 
   componentDidMount() {
+    if (nativeKeyboardPadding()) return
     const updateListener = Platform.OS === 'android' ? 'keyboardDidShow' : 'keyboardWillShow'
     const resetListener = Platform.OS === 'android' ? 'keyboardDidHide' : 'keyboardWillHide'
     this._listeners = [

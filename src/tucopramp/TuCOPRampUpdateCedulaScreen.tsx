@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +11,8 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes, BtnTypes } from 'src/components/Button'
+import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
+import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import StickyCtaBottom from 'src/components/StickyCtaBottom'
 import DownArrowIcon from 'src/icons/navigation/DownArrowIcon'
 import { navigateBack } from 'src/navigator/NavigationService'
@@ -132,7 +133,7 @@ function TuCOPRampUpdateCedulaScreen(_props: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>{t('tucopramp.settings.updateCedula.title')}</Text>
         <Text style={styles.subtitle}>{t('tucopramp.settings.updateCedula.subtitle')}</Text>
 
@@ -239,7 +240,7 @@ function TuCOPRampUpdateCedulaScreen(_props: Props) {
             )}
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {!sharedWallet && status !== 'success' && (
         <StickyCtaBottom>
           {status === 'updating' ? (
@@ -261,6 +262,7 @@ function TuCOPRampUpdateCedulaScreen(_props: Props) {
           )}
         </StickyCtaBottom>
       )}
+      <KeyboardSpacer />
 
       <PickerModal<DocumentType>
         visible={docTypePickerOpen}

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { BtnSizes } from 'src/components/Button'
 import FullAddress from 'src/components/FullAddress'
 import KeyboardAwareScrollView from 'src/components/KeyboardAwareScrollView'
+import KeyboardSpacer from 'src/components/KeyboardSpacer'
 import QrScanButton from 'src/components/QrScanButton'
 import StepProgress from 'src/components/StepProgress'
 import Touchable from 'src/components/Touchable'
@@ -186,6 +187,7 @@ export default function SendEnterAddress({ route }: Props) {
           testID="SendEnterAddress/Continue"
         />
       </View>
+      <KeyboardSpacer />
     </SafeAreaView>
   )
 }

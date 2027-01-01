@@ -66,7 +66,8 @@ export default function Screen({
       <SafeAreaView edges={edges} style={outer} testID={testID}>
         <KeyboardAwareScrollView
           // No KeyboardSpacer here: on iOS the inset is what lets the focused field scroll above
-          // the keyboard. Android resizes the window (adjustResize).
+          // the keyboard. Android resizes the window (adjustResize; on 15+ MainActivity pads
+          // the content by the keyboard inset to keep that).
           automaticallyAdjustKeyboardInsets
           keepEndInView={keepEndInView}
           contentContainerStyle={[styles.grow, inner]}
