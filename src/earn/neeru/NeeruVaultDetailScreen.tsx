@@ -187,7 +187,7 @@ export default function NeeruVaultDetailScreen({ navigation, route }: Props) {
             .sort((a, b) => a.startTs - b.startTs),
     [byCategory, categoryId]
   )
-  const label = categoryId === null ? '' : termLabel(t, categoryId, pool)
+  const label = categoryId === null ? '' : termLabel(t, categoryId, pool, catalogueCategory?.secs)
   const hasPositions = positions.length > 0
 
   useLayoutEffect(() => {

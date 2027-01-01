@@ -254,7 +254,8 @@ export default function EarnDepositReview({
       : usdLabel(feeInInput.times(inputToken?.priceUsd ?? 0))
   }, [mode, swapTransaction, inputAmount, inputIsPesos, inputToken])
 
-  const termName = categoryId !== null ? termLabel(t, categoryId, pool) : ''
+  const termName =
+    categoryId !== null ? termLabel(t, categoryId, pool, catalogueCategory?.secs) : ''
   const pesosRate = categoryId !== null ? termRateEa(catalogueCategory, pool) : null
   const dollarRate = getTotalYieldRate(pool).toNumber()
   const rate = isPesosPool

@@ -41,7 +41,10 @@ import {
   fetchPositionsStart,
 } from 'src/earn/neeru/slice'
 import { MaturedPill, PlazoBar } from 'src/earn/neeru/PlazoParts'
-import { catalogueFreeWindowSecs } from 'src/earn/neeru/configSelectors'
+import {
+  catalogueFreeWindowSecs,
+  neeruCatalogueCategoryByIdSelector,
+} from 'src/earn/neeru/configSelectors'
 import { plazoState } from 'src/earn/neeru/plazoState'
 import { useNeeruCloseFee } from 'src/earn/neeru/useCloseFee'
 import { useNowSeconds } from 'src/earn/neeru/useNowSeconds'
@@ -107,6 +110,9 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   }, [listBehind, started, nowSeconds, dispatch])
   const catalogueWindowSecs = useSelector((state) =>
     catalogueFreeWindowSecs(state.neeruConfig.catalogue, position.category)
+  )
+  const lockSecs = useSelector(
+    (state) => neeruCatalogueCategoryByIdSelector(state, position.category)?.secs
   )
   const plazo = plazoState(position, nowSeconds, catalogueWindowSecs)
   const fetchStatus = useSelector(neeruFetchStatusSelector)
@@ -316,7 +322,7 @@ export default function NeeruWithdrawReviewScreen({ route, navigation }: Props) 
   const provider = investmentProvider(route.params.pool)
   const withdrawSub = provider
     ? t('earnFlow.review.withdrawSubProvider', {
-        term: termLabel(t, position.category, route.params.pool),
+        term: termLabel(t, position.category, route.params.pool, lockSecs),
         provider: t('earnFlow.intro.byProvider', { provider: provider.name }),
       })
     : null
