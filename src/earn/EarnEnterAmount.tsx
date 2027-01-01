@@ -285,7 +285,7 @@ function EarnEnterAmount({ route }: Props) {
   const moneyBalanceLabel = (value: BigNumber) =>
     isPesos ? copBalanceLabel(value) : usdBalanceLabel(value.times(inputToken.priceUsd ?? 0))
 
-  const termName = categoryId !== null ? termLabel(t, categoryId, pool) : ''
+  const termName = categoryId !== null ? termLabel(t, categoryId, pool, catalogueCategory?.secs) : ''
   const termRate = categoryId !== null ? termRateEa(catalogueCategory, pool) : null
 
   const feeLabel = useMemo(() => {

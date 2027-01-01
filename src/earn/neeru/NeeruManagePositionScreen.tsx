@@ -102,7 +102,7 @@ export default function NeeruManagePositionScreen({ route, navigation }: Props) 
   )
   const isFlexible = phase === 'flexible'
   const matured = phase === 'free' || phase === 'renewing'
-  const termName = termLabel(t, position.category, pool)
+  const termName = termLabel(t, position.category, pool, catalogueCategory?.secs)
   const rate = termRateEa(catalogueCategory, pool)
   const rateText = rate !== null ? t('earnFlow.review.rateEa', { rate: formatRate(rate) }) : null
   const date = (secs: number) => formatDayMonthYear(secs * 1000, i18n)
